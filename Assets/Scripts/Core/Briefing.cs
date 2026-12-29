@@ -33,18 +33,18 @@ public sealed class Briefing
     /// </summary>
     public sealed class Binding
     {
-        public readonly string Action, P1, P2, Pad;
+        public readonly string Action, Keys, Pad;
         /// <summary>The only player who can do this, or -1 for both.</summary>
         public int Only = -1;
 
-        public Binding(string action, string p1, string p2, string pad)
+        public Binding(string action, string keys, string pad)
         {
-            Action = action; P1 = p1; P2 = p2; Pad = pad;
+            Action = action; Keys = keys; Pad = pad;
         }
     }
 
     // The same in every first-person game.
-    public static Binding Look => new Binding("Look", "[Mouse]", "[I] [J] [K] [L]", "[Right stick]");
-    public static Binding Move => new Binding("Move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]");
-    public static Binding Jump => new Binding("Jump", "[Space]", "[Right Shift]", "[A]");
+    public static Binding Look => new Binding("Look", "[Mouse]", "[Right stick]");
+    public static Binding Move => new Binding("Move", "[W] [A] [S] [D]", "[Left stick]");
+    public static Binding Jump => new Binding("Jump", "[Space]", "[A]");
 }

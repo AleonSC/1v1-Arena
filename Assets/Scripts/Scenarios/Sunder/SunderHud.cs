@@ -40,7 +40,6 @@ namespace Sunder
                 var r = new Rect(part.Value.x * w, 0f, part.Value.width * w, UI.H);
                 if (stage > 0f) DrawStage(d, r);
                 else if (open && !d.Over) DrawOwn(d, view, p, r);
-                if (part.Value.x > 0f) UI.Fill(new Rect(r.x - 2f, 0f, 4f, UI.H), Color.black);
             }
             for (int p = 0; p < 2; p++) DrawBars(d, view, p, w);
         }
@@ -89,7 +88,6 @@ namespace Sunder
         void DrawOwn(Duel d, SunderView view, int p, Rect r)
         {
             Fighter me = d.P[p], other = d.P[1 - p];
-            bool narrow = r.width < 1200f;
             Mark(d, view, p, r);
 
             // Blows landed in a row.
@@ -106,27 +104,27 @@ namespace Sunder
             var low = new Rect(r.x, 900f, r.width, 60f);
             if (d.Locked) DrawLock(d, r);
             else if (Quiet[p]) { }
-            else if (me.St == St.Flung && other.St == St.Chase && me.Fumble == 0) Prompt(low, Name(p, 0) + " NOW!", UI.Danger, 54);
+            else if (me.St == St.Flung && other.St == St.Chase && me.Fumble == 0) Prompt(low, Name(0) + " NOW!", UI.Danger, 54);
             else if (other.St == St.Flung && me.Energy >= Rules.HomingCost && me.Met && (me.St == St.Smash && me.F <= Rules.SmashAt + Rules.ChaseWindow || me.St == St.Strike && me.Combo == Rules.Combo - 1 || me.St == St.Chase && me.F > Rules.ChaseHit))
-                Prompt(low, Name(p, 1) + " VANISH   " + Name(p, 2) + " SLAM   " + Name(p, 3) + " FOLLOW", Gold, narrow ? 32 : 42);
-            else if (me.St == St.Stagger && me.Chain >= 2 && me.Dur < Rules.BreakStun && me.Energy >= Rules.RevengeCost) Prompt(low, Name(p, 6) + " REVENGE", UI.Danger, narrow ? 32 : 42);
+                Prompt(low, Name(1) + " VANISH   " + Name(2) + " SLAM   " + Name(3) + " FOLLOW", Gold, 42);
+            else if (me.St == St.Stagger && me.Chain >= 2 && me.Dur < Rules.BreakStun && me.Energy >= Rules.RevengeCost) Prompt(low, Name(6) + " REVENGE", UI.Danger, 42);
             else if (me.Surge >= Rules.Full)
             {
                 var first = new Rect(r.x, 930f, r.width, 44f);
-                if (me.Form < Rules.Top) UI.Text(first, Name(p, 4) + ": " + Rules.Natures[p].Forms[me.Form + 1], narrow ? 26 : 32, Color.Lerp(Gold, Color.white, 0.5f * UI.Pulse(7f)), TextAnchor.MiddleCenter, true, 2);
-                first.y += narrow ? 36f : 42f;
-                UI.Text(first, (me.Form < Rules.Top ? "or " : "") + Name(p, 5) + ": " + Title(Rules.Natures[p].Finale), narrow ? 22 : 26, UI.Alpha(Color.white, 0.8f), TextAnchor.MiddleCenter, true, 2);
+                if (me.Form < Rules.Top) UI.Text(first, Name(4) + ": " + Rules.Natures[p].Forms[me.Form + 1], 32, Color.Lerp(Gold, Color.white, 0.5f * UI.Pulse(7f)), TextAnchor.MiddleCenter, true, 2);
+                first.y += 42f;
+                UI.Text(first, (me.Form < Rules.Top ? "or " : "") + Name(5) + ": " + Title(Rules.Natures[p].Finale), 26, UI.Alpha(Color.white, 0.8f), TextAnchor.MiddleCenter, true, 2);
             }
             DrawCall(view, p, r);
         }
 
         // Guard, blast, sense, dash, change, finale, revenge.
-        static readonly string[] OnPad = { "RB", "Y", "B", "A", "D-PAD UP", "RT + B", "RIGHT STICK" }, First = { "E", "RIGHT CLICK", "Q", "F", "Z", "5", "R" }, Second = { "RIGHT CTRL", ".", "/", "RIGHT SHIFT", "O", "; + /", "P" };
-        /// <summary>What a button is called on whatever this player last used.</summary>
-        static string Name(int p, int which)
+        static readonly string[] OnPad = { "RB", "Y", "B", "A", "D-PAD UP", "RT + B", "RIGHT STICK" }, Keys = { "E", "RIGHT CLICK", "Q", "F", "Z", "5", "R" };
+        /// <summary>What a button is called on whatever was used last.</summary>
+        static string Name(int which)
         {
-            if (Controls.OnPad(p)) return OnPad[which];
-            string name = (Controls.SoloMachine || p == 0 ? First : Second)[which];
+            if (Controls.OnPad) return OnPad[which];
+            string name = Keys[which];
             int plus = name.IndexOf(" + ");
             return plus < 0 ? Controls.Say(name) : Controls.Say(name.Substring(0, plus)) + " + " + Controls.Say(name.Substring(plus + 3));
         }
@@ -191,14 +189,13 @@ namespace Sunder
             if (d.Star < 0) return;
             var f = d.P[star];
             var n = Rules.Natures[star];
-            bool narrow = r.width < 1200f;
             float since = unleash ? f.F - 6 : f.F - Rules.AscendAt; // the name of a form comes as it breaks open
             if (since < 0f) return;
             float slide = 220f * Mathf.Pow(1f - Mathf.Clamp01(since / 14f), 3f) + since * 0.5f, a = Mathf.Clamp01(since / 6f), side = star == 0 ? 1f : -1f;
             var c = Color.Lerp(SunderLook.Aura(star, starForm), Color.white, 0.3f);
-            int big = narrow ? 76 : 120;
+            int big = 120;
             var line = new Rect(r.x + side * slide, 770f, r.width, 50f);
-            UI.Text(line, unleash ? n.Name : n.Name + "  ·  FORM " + (starForm + 1), narrow ? 28 : 36, UI.Alpha(Color.white, a), TextAnchor.MiddleCenter, true, 2);
+            UI.Text(line, unleash ? n.Name : n.Name + "  ·  FORM " + (starForm + 1), 36, UI.Alpha(Color.white, a), TextAnchor.MiddleCenter, true, 2);
             line = new Rect(r.x - side * slide * 0.6f, 806f, r.width, 140f);
             UI.Text(line, unleash ? n.Finale : n.Forms[starForm].ToUpperInvariant(), big, UI.Alpha(c, a), TextAnchor.MiddleCenter, true, 5);
         }

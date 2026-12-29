@@ -26,12 +26,12 @@ public class SumoRing : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Dash", "Move + [Space]", "Move + [Enter]", "Move + [A]"),
-            new Briefing.Binding("Plant", "Hold [Space]", "Hold [Enter]", "Hold [A]"),
-            new Briefing.Binding("Grapple: push", "[W] [A] [S] [D] toward them", "[Arrows] toward them", "[Left stick] toward them"),
-            new Briefing.Binding("Grapple: brace", "Let go", "Let go", "Let go"),
-            new Briefing.Binding("Grapple: yank", "Tap [Space]", "Tap [Enter]", "Tap [A]"),
+            new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Dash", "Move + [Space]", "Move + [A]"),
+            new Briefing.Binding("Plant", "Hold [Space]", "Hold [A]"),
+            new Briefing.Binding("Grapple: push", "[W] [A] [S] [D] toward them", "[Left stick] toward them"),
+            new Briefing.Binding("Grapple: brace", "Let go", "Let go"),
+            new Briefing.Binding("Grapple: yank", "Tap [Space]", "Tap [A]"),
         },
     };
     public override int WinsNeeded => 2;

@@ -26,9 +26,9 @@ public class ArcheryDuel : Scenario
         Controls = new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Draw and shoot", "Hold [Click]", "Hold [Enter]", "Hold [RT]"),
-            new Briefing.Binding("Lower the bow", "[Right-click]", "[O]", "[LT]"),
-            new Briefing.Binding("Crouch", "Hold [C]", "Hold [H]", "Hold [B]"),
+            new Briefing.Binding("Draw and shoot", "Hold [Click]", "Hold [RT]"),
+            new Briefing.Binding("Lower the bow", "[Right-click]", "[LT]"),
+            new Briefing.Binding("Crouch", "Hold [C]", "Hold [B]"),
             Briefing.Jump,
         },
     };
@@ -356,12 +356,10 @@ public class ArcheryDuel : Scenario
     {
         if (d == null || d.Length < HudStride * 2 + 1) return;
         float h = UI.H;
-        int shown = 0;
         for (int i = 0; i < 2; i++)
         {
             var view = GameManager.ViewportFor(i);
             if (!view.HasValue) continue;
-            shown++;
             int o = i * HudStride;
             float health = d[o], hurt = d[o + 2], draw = d[o + 7], tired = d[o + 8];
             int arrows = (int)d[o + 1], rivalArrows = (int)d[(1 - i) * HudStride + 1];
@@ -369,11 +367,10 @@ public class ArcheryDuel : Scenario
             var c = Make.PlayerColors[i];
             var half = new Rect(view.Value.x * UI.W, 0, view.Value.width * UI.W, h);
             var ctr = new Vector2(half.center.x, h / 2);
-            bool right = view.Value.x > 0f; // outer top corner, clear of the scoreboard in split screen
-            var corner = right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
+            var corner = TextAnchor.MiddleLeft;
 
-            UI.Text(new Rect(right ? half.xMax - 430 : half.x + 30, 22, 400, 44), Make.PlayerName(i).ToUpper(), 28, c, corner, true, 2);
-            UI.Text(new Rect(right ? half.xMax - 430 : half.x + 30, 62, 400, 34), Places[(int)d[o + 11]], 22, UI.Muted, corner, false, 1);
+            UI.Text(new Rect(half.x + 30, 22, 400, 44), Make.PlayerName(i).ToUpper(), 28, c, corner, true, 2);
+            UI.Text(new Rect(half.x + 30, 62, 400, 34), Places[(int)d[o + 11]], 22, UI.Muted, corner, false, 1);
 
             if (health <= 0f || arrows <= 0 && !flying)
             {
@@ -413,7 +410,6 @@ public class ArcheryDuel : Scenario
                 UI.Fill(new Rect(x + 1, ap.y + 68, 9, 10), ink); // feathers
             }
         }
-        if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3, 0, 6, h), new Color(0.02f, 0.02f, 0.03f, 1f));
     }
 
     /// <summary>

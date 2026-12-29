@@ -25,7 +25,7 @@ public class SprayRush : Scenario
         Controls = new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Spray", "[Click] or hold", "[Enter] or hold", "[RT] or hold"),
+            new Briefing.Binding("Spray", "[Click] or hold", "[RT] or hold"),
             Briefing.Jump,
         },
     };
@@ -90,22 +90,18 @@ public class SprayRush : Scenario
     {
         if (d == null || d.Length < HudStride * 2 + 2) return;
         float h = UI.H;
-        int shown = 0;
         for (int i = 0; i < 2; i++)
         {
             var view = GameManager.ViewportFor(i);
             if (!view.HasValue) continue; // the bot's / remote player's view isn't on this screen
-            shown++;
             int o = i * HudStride;
             var half = new Rect(view.Value.x * UI.W, 0, view.Value.width * UI.W, h);
             var ctr = new Vector2(half.center.x, h / 2);
-            bool right = view.Value.x > 0f; // outer top corner, clear of the scoreboard in split screen
-            UI.Text(new Rect(right ? half.xMax - 430 : half.x + 30, 22, 400, 44), Make.PlayerName(i).ToUpper(), 28, SprayNight.Neon[i], right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, true, 2);
+            UI.Text(new Rect(half.x + 30, 22, 400, 44), Make.PlayerName(i).ToUpper(), 28, SprayNight.Neon[i], TextAnchor.MiddleLeft, true, 2);
 
             DrawCrosshair(ctr, (SprayPlayer.Aim)(int)d[o + 1], i);
             UI.HitMarker(ctr, d[o + 2], d[o + 3]); // gold when it was the rival's
         }
-        if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3, 0, 6, h), new Color(0.02f, 0.02f, 0.03f, 1f));
 
         int a = (int)d[0], b = (int)d[HudStride];
         DrawShare(new Vector2(UI.W / 2f, 174f), 330f, a, b);

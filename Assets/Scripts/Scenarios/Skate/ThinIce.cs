@@ -26,17 +26,11 @@ public class ThinIce : Scenario
             ("Thin ice", "Red lanterns mark it. Steer round, or it breaks."),
             ("Your rival", "Skate behind them for less wind, or shove them aside."),
         },
-        Controls = GameManager.LocalPlayer < 0
-            ? new[]
-            {
-                new Briefing.Binding("Push left", "[Left click] or [F]", "[,]", "[LT]"), new Briefing.Binding("Push right", "[Right click] or [G]", "[.]", "[RT]"),
-                new Briefing.Binding("Steer", "[A] [D]", "[Left] [Right]", "[Left stick]"), new Briefing.Binding("Music", "[M]", "[M]", ""),
-            }
-            : new[]
-            {
-                new Briefing.Binding("Push left", "[Left click]", "[Left click]", "[LT]"), new Briefing.Binding("Push right", "[Right click]", "[Right click]", "[RT]"),
-                new Briefing.Binding("Steer", "[A] [D]", "[A] [D]", "[Left stick]"), new Briefing.Binding("Music", "[M]", "[M]", ""),
-            },
+        Controls = new[]
+        {
+            new Briefing.Binding("Push left", "[Left click] or [F]", "[LT]"), new Briefing.Binding("Push right", "[Right click] or [G]", "[RT]"),
+            new Briefing.Binding("Steer", "[A] [D]", "[Left stick]"), new Briefing.Binding("Music", "[M]", ""),
+        },
     };
 
     public override bool UsesMouse => true;

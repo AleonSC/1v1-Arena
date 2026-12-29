@@ -47,7 +47,6 @@ namespace FloorIsLava
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * w, 0f, part.Value.width * w, UI.H);
-                if (part.Value.x > 0f) UI.Fill(new Rect(r.x - 2f, 0f, 4f, UI.H), Color.black);
                 Own(s, view, p, r);
             }
             Way(s, w);

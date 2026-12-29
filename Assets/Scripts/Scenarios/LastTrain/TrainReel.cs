@@ -108,7 +108,7 @@ namespace Train
             }
             var eye = World.transform;
             float tall = Mathf.Tan(World.fieldOfView * 0.5f * Mathf.Deg2Rad);
-            // Lines, crayon and the paper's edge are as large on every screen, and in both halves of a split one.
+            // Lines, crayon and the paper's edge are as large on every screen.
             material.SetVector(page, new Vector4(Mathf.Max(1, Screen.height) * Over / 1080f, Over, Now, 0f));
             material.SetVector(ahead, (Vector4)eye.forward);
             material.SetVector(aside, (Vector4)(eye.right * (tall * World.aspect)));

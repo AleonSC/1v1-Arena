@@ -82,7 +82,7 @@ namespace Neon
             return p.z > 0.3f;
         }
 
-        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second);
+        static string Key(string keys, string pad) => Controls.Say(keys, pad);
 
         /// <summary>Slams in, stays, and is gone.</summary>
         static bool Shout(Rect r, float y, string s, Color c, int size, float since, float lasts)
@@ -109,10 +109,7 @@ namespace Neon
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * w, 0f, part.Value.width * w, UI.H);
-                GUI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
                 DrawOwn(g, view, p, new Rect(0f, 0f, r.width, r.height), r.x, open);
-                GUI.EndGroup();
-                if (part.Value.x > 0f) UI.Fill(new Rect(r.x - 2f, 0f, 4f, UI.H), Color.black);
             }
             Lights(g, w);
             if (view.SinceRush < 3f)
@@ -221,7 +218,7 @@ namespace Neon
         {
             var c = NeonLook.Of(p); var rival = NeonLook.Of(1 - p);
             float y = 236f;
-            int big = r.width < 1200f ? 50 : 62;
+            int big = 62;
             // The newest is the one that shows
             float hit = view.SinceHit[p], caught = view.SinceCatch[p], bat = view.SinceBat[p], close = view.SinceClose[p], hurt = view.SinceHurt[p], lost = view.SinceCaught[p], first = Mathf.Min(Mathf.Min(Mathf.Min(hit, caught), Mathf.Min(bat, close)), Mathf.Min(hurt, lost));
             if (first == caught) Shout(r, y, "CAUGHT IT!", c, big, caught, 1.5f);
@@ -240,7 +237,7 @@ namespace Neon
             if (NetSession.Watching || p == 1 && Bot.Active) return;
             var me = g.R[p];
             string says = null;
-            string shoot = Key(p, "click", "Enter", "RT"), dodge = Key(p, "Space", "Right Shift", "A");
+            string shoot = Key("click", "RT"), dodge = Key("Space", "A");
             if (!thrown[p]) says = me.Ball < 0 ? "Run to a white ball" : me.Winding ? "Let go to throw" : "Hold " + shoot + " to wind up";
             else if (!bent[p] && g.Time < 40f) says = me.Act == Act.Plant ? "Now push a direction" : "Stand still and hold " + dodge + " to bend out of the way";
             if (says == null) return;

@@ -58,15 +58,12 @@ namespace Ships
                     o.Fresh = Mathf.MoveTowards(o.Fresh, 0f, dt * 0.9f);
                 }
             }
-            int shown = 0;
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
-                shown++;
                 Draw(s, new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H), p);
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
         }
 
         void Draw(ShipState s, Rect v, int p)
@@ -84,7 +81,7 @@ namespace Ships
             else UI.Circle(new Vector2(v.center.x, UI.H / 2f), 2.4f, new Color(1f, 1f, 1f, 0.55f));
             if (o.NewsLeft > 0f) UI.Text(new Rect(v.x, 236f, v.width, 46f), o.News, 28, UI.Alpha(o.NewsColor, Mathf.Clamp01(o.NewsLeft * 3f)), TextAnchor.MiddleCenter, true, 2);
 
-            float wide = v.width < 1000f ? 262f : 300f;
+            float wide = 300f;
             Tank(new Rect(v.x + 26f, UI.H - 162f, wide, 98f), me, "YOUR SHIP", Make.PlayerColors[p], Lasts(s, me), o.Hurt);
             Tank(new Rect(v.xMax - 26f - wide, UI.H - 162f, wide, 98f), foe, Make.PlayerName(1 - p).ToUpperInvariant() + "'S SHIP", Make.PlayerColors[1 - p], -1f, o.Hit);
             Helm(new Vector2(v.center.x, UI.H - 112f), me);
@@ -150,15 +147,15 @@ namespace Ships
         void Prompt(ShipState s, Rect v, int p, Ship me)
         {
             if (me.Floored > 0f || me.Bound != Post.Deck) return;
-            string use = Controls.Say(p, "[Space]", "[Right Shift]", "[A]"), fire = Controls.Say(p, "[Click]", "[Enter]", "[RT]"), swap = Controls.Say(p, "[E]", "[O]", "[LT]") + " wheel", what;
+            string use = Controls.Say("[Space]", "[A]"), fire = Controls.Say("[Click]", "[RT]"), swap = Controls.Say("[E]", "[LT]") + " wheel", what;
             if (me.GunsNext)
             {
                 int to = ShipSim.GunFor(me, s.Ships[1 - p]) - Post.PortAft;
-                swap = Controls.Say(p, "[E]", "[O]", "[LT]") + (to < 2 ? " left guns" : " right guns") + (me.Guns[to].Ready || me.Post == Post.Deck ? "" : " (not loaded)"); // on deck the line is long enough
+                swap = Controls.Say("[E]", "[LT]") + (to < 2 ? " left guns" : " right guns") + (me.Guns[to].Ready || me.Post == Post.Deck ? "" : " (not loaded)"); // on deck the line is long enough
             }
             var near = me.Post == Post.Deck ? Hull.Near(me.Spot) : Post.Deck;
             bool wet = me.Post == Post.Deck && me.Wading > 0.01f;
-            if (me.Post == Post.Wheel) what = Controls.Say(p, "[A] [D] steer   [W] [S] sail   ", "[Arrows] steer, sail   ", "[Left stick] steer, sail   ") + swap + "   " + use + " let go";
+            if (me.Post == Post.Wheel) what = Controls.Say("[A] [D] steer   [W] [S] sail   ", "[Left stick] steer, sail   ") + swap + "   " + use + " let go";
             else if (Hull.IsGun(me.Post)) what = (me.Manned.Ready ? fire + " fire   " : "spam " + fire + " to load faster   ") + swap + "   " + use + " let go";
             else if (near == Post.Wheel) what = use + " take the wheel   " + swap;
             else if (near != Post.Deck) what = use + " man this gun" + (me.Guns[near - Post.PortAft].Ready ? "" : " (not loaded)") + "   " + swap;
@@ -260,7 +257,7 @@ namespace Ships
             Ship me = s.Ships[p], foe = s.Ships[1 - p];
             UI.Vignette(v, won ? new Color(0.03f, 0.08f, 0.06f, 0.55f) : new Color(0.02f, 0.05f, 0.09f, 0.85f));
             string why = draw ? (me.Afloat ? "Just as much water in both ships" : "Both ships went down") : won ? (foe.Afloat ? "Less water in your ship" : "They went down with their ship") : me.Afloat ? "More water in your ship" : "The sea has your ship";
-            UI.Text(new Rect(v.x, 180f, v.width, 100f), draw ? "NOBODY'S SEA" : won ? (foe.Afloat ? "STILL AFLOAT" : "SUNK THEM") : me.Afloat ? "OUTLASTED" : "SUNK", v.width < 1000f ? 60 : 80, won ? Gold : draw ? Color.white : Red, TextAnchor.MiddleCenter, true, 4);
+            UI.Text(new Rect(v.x, 180f, v.width, 100f), draw ? "NOBODY'S SEA" : won ? (foe.Afloat ? "STILL AFLOAT" : "SUNK THEM") : me.Afloat ? "OUTLASTED" : "SUNK", 80, won ? Gold : draw ? Color.white : Red, TextAnchor.MiddleCenter, true, 4);
             UI.Text(new Rect(v.x, 272f, v.width, 44f), why, 30, Color.white, TextAnchor.MiddleCenter, true, 2);
         }
     }

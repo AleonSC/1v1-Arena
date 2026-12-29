@@ -30,14 +30,14 @@ public class Stopgap : Scenario
         Controls = new[]
         {
             Briefing.Look,
-            new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Small steps", "Hold [C]", "Hold [H]", "Hold [B]"),
-            new Briefing.Binding("Pick up, put down", "[Click]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Throw (hold), shove", "[Right click]", "[O]", "[LT]"),
-            new Briefing.Binding("Turn it", "[R]", "[U]", "[X]"),
-            new Briefing.Binding("Tape something to it", "[Q]", "[P]", "[Y]"),
-            new Briefing.Binding("Jump", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Music", "[M]", "[M]", ""),
+            new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Small steps", "Hold [C]", "Hold [B]"),
+            new Briefing.Binding("Pick up, put down", "[Click]", "[RT]"),
+            new Briefing.Binding("Throw (hold), shove", "[Right click]", "[LT]"),
+            new Briefing.Binding("Turn it", "[R]", "[X]"),
+            new Briefing.Binding("Tape something to it", "[Q]", "[Y]"),
+            new Briefing.Binding("Jump", "[Space]", "[A]"),
+            new Briefing.Binding("Music", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;

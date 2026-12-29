@@ -185,13 +185,11 @@ namespace Moon
             var e = eyes[p];
             var f = s.Ninjas[p];
             var o = s.Ninjas[1 - p];
-            var part = GameManager.ViewportFor(p);
-            bool narrow = part.HasValue && part.Value.width < 0.9f;
             var t = e.Cam.transform;
             bool jumped = !e.Set || (f.Pos - e.Was).sqrMagnitude > 4f;
             e.Was = f.Pos;
 
-            float yaw = f.Yaw, pitch = f.Pitch, far = narrow ? 3.5f : 3.15f, wide = narrow ? 68f : 60f, roll = 0f, rush = 0f;
+            float yaw = f.Yaw, pitch = f.Pitch, far = 3.15f, wide = 60f, roll = 0f, rush = 0f;
             Vector3 body = f.Pos + Vector3.up * 1.6f;
             if (s.Stage == Stage.Pick || s.Stage == Stage.Count && s.Clock > 0f)
             {
@@ -200,13 +198,13 @@ namespace Moon
                 e.Behind = back;
                 Vector3 ahead = Solid.Dir(f.Yaw), side = Solid.Dir(f.Yaw + 90f);
                 float drift = Mathf.Sin(Time.unscaledTime * 0.35f) * 0.12f;
-                Vector3 show = f.Pos + ahead * (narrow ? 3.1f : 2.75f) + side * ((narrow ? 0.55f : 1.1f) + drift) + Vector3.up * 1.35f;
-                Vector3 toward = f.Pos + Vector3.up * (narrow ? 0.62f : 0.98f) + side * (narrow ? 0f : 0.95f);
+                Vector3 show = f.Pos + ahead * 2.75f + side * (1.1f + drift) + Vector3.up * 1.35f;
+                Vector3 toward = f.Pos + Vector3.up * 0.98f + side * 0.95f;
                 Vector3 pivot = f.Eye, over = pivot - f.Look * far;
                 Vector3 round = Vector3.Slerp(show - body, over - body, back) + body;
                 Quaternion turn = Quaternion.Slerp(Quaternion.LookRotation(toward - show), Quaternion.LookRotation(f.Look), back);
                 t.SetPositionAndRotation(round, turn);
-                e.Cam.fieldOfView = Mathf.Lerp(narrow ? 58f : 44f, wide, back);
+                e.Cam.fieldOfView = Mathf.Lerp(44f, wide, back);
                 e.Focus = pivot; e.Far = far; e.Set = true; e.Side = 1f; e.Wide = wide;
                 Look(e, 0f, 0f, 0f, dt);
                 light.Hold(p, f.Pos + ahead * 1.5f + side * 1.1f + Vector3.up * 1.9f, world.RoomAt(f.Pos + Vector3.up), 1.5f * (1f - back)); // somebody holds up a lantern

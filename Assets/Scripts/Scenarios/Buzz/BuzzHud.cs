@@ -78,11 +78,8 @@ namespace Buzz
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H);
-                GUI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
-                Own(race, view, view.Eye(p), hands[p], p, new Rect(0f, 0f, r.width, r.height), r.x, racing);
-                GUI.EndGroup();
+                Own(race, view, view.Eye(p), hands[p], p, r, r.x, racing);
             }
-            if (GameManager.LocalPlayer < 0) UI.Fill(new Rect(UI.W / 2f - 2f, 0f, 4f, UI.H), new Color(0.03f, 0.02f, 0.02f, 1f));
             Way(race);
         }
 
@@ -101,7 +98,7 @@ namespace Buzz
             if (card[p] < Shown && area[p] >= 0 && !d.Done)
             {
                 float a = Mathf.Clamp01(card[p] * 5f) * Mathf.Clamp01((Shown - card[p]) * 2.5f), y = UI.H * 0.24f - 10f * (1f - Mathf.Clamp01(card[p] * 5f));
-                UI.Title(new Rect(cx - 420f, y, 840f, 60f), cards[area[p]].name, r.width < 1200f ? 38 : 46, UI.Alpha(White, a));
+                UI.Title(new Rect(cx - 420f, y, 840f, 60f), cards[area[p]].name, 46, UI.Alpha(White, a));
                 UI.Fill(new Rect(cx - 60f * a, y + 60f, 120f * a, 3f), UI.Alpha(mine, a));
                 UI.Text(new Rect(cx - 420f, y + 66f, 840f, 34f), cards[area[p]].hint, 22, UI.Alpha(White, 0.85f * a), TextAnchor.MiddleCenter, false, 2);
             }

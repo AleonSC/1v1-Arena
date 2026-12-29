@@ -5,7 +5,7 @@ namespace Foam
 {
     /// <summary>
     /// Everything that is drawn over the picture, as one mesh that is filled anew every time. It holds single points: the shader
-    /// (FoamInk) turns them towards whichever camera is looking, so both halves of a split screen share it.
+    /// (FoamInk) turns them towards whichever camera is looking.
     /// </summary>
     public sealed class FoamInk
     {

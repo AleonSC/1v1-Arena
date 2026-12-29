@@ -18,7 +18,7 @@ public partial class GameManager
     float resumeIn;              // the countdown after a pause. Full until the last menu closes
 
     /// <summary>What opens and closes the pause menu, on whatever was used last.</summary>
-    static string PauseKey => Controls.OnPadAs(-1) ? "Start" : "Esc";
+    static string PauseKey => Controls.OnPad ? "Start" : "Esc";
 
     /// <summary>The round is standing still because of a pause menu, or about to go on.</summary>
     public static bool Paused => Instance != null && (Instance.menuOpen || Instance.pausedBy != 0 || Instance.resumeIn > 0f);

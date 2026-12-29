@@ -581,8 +581,8 @@ namespace Pursuit
                 int car = s.CarOf(p);
                 var r = s.Rides[car];
                 var at = Shown(s, car).At;
-                bool half = cams[p].aspect < 1.2f;
-                if (s.Outcome == Ending.None || over < 0.35f) eyes[p].Follow(r, at, ready || s.Pace > 0f, half, dt);
+                bool narrow = cams[p].aspect < 1.2f;
+                if (s.Outcome == Ending.None || over < 0.35f) eyes[p].Follow(r, at, ready || s.Pace > 0f, narrow, dt);
                 else eyes[p].Circle(Shown(s, Robber).At + Vector3.up * 0.2f, over, dt);
                 cams[p].transform.SetPositionAndRotation(eyes[p].At, eyes[p].Turn);
                 cams[p].fieldOfView = eyes[p].Fov;

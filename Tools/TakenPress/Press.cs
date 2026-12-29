@@ -1,6 +1,6 @@
 // Plays Taken with two bots and writes down what there is to see at certain moments, for press.py to turn into pictures.
 //     TakenPress <models> <out> <seed> <skill> <who> <lines> <width / height> <linear> <moment> [<moment> ...]
-// who: 0 or 1 for one of the two (0 is always the alien here), or -1 for both on one screen. A moment is a second, or something that happened, which one of its kind, and how long
+// who: 0 or 1 for one of the two (0 is always the alien here). A moment is a second, or something that happened, which one of its kind, and how long
 // after it: ripped1+0.3 landed+1 shot+0.05. With `=alien` or `=farmer` behind it only that one's view is written: ripped1+0.3=farmer
 using System;
 using System.Collections.Generic;
@@ -88,9 +88,8 @@ public static class Press
             while (wanted.Count > 0 && t >= wanted[0].at)
             {
                 var w = wanted[0]; wanted.RemoveAt(0);
-                foreach (int p in w.only >= 0 ? new[] { w.only } : who >= 0 ? new[] { who } : new[] { -1 })
                 {
-                    GameManager.Who = p;
+                    GameManager.Who = w.only >= 0 ? w.only : who;
                     using var o = new StreamWriter(Path.Combine(folder, w.name + ".txt"));
                     o.WriteLine($"screen {Screen.width} {Screen.height}");
                     foreach (var v in root.GetComponentsInChildren<PlayerView>()) v.Place();

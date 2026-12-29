@@ -124,8 +124,6 @@ namespace Rainbow
         {
             var e = eyes[p];
             var c = s.Carriers[p];
-            var part = GameManager.ViewportFor(p);
-            bool narrow = part.HasValue && part.Value.width < 0.9f;
             float inward = p == 0 ? 1f : -1f; // the way to the rival
             bool walls = c.Doing == Doing.Climb || c.Doing == Doing.Mantle, bow = c.At.z > lanes[p].Course.BowFrom && c.At.z < lanes[p].Course.BowTo - 2f;
             Vector3 at = lanes[p].At + c.At + Vector3.up * 1.2f;
@@ -144,18 +142,18 @@ namespace Rainbow
             float lag = Mathf.Clamp(Ease(e.Focus.y, at.y, c.Doing == Doing.Air && c.Vel.y > 0f ? 3.5f : bow ? 14f : 7f, dt) - at.y, -1.9f, 1.4f);
             e.Focus.y = at.y + lag;
 
-            float down = 17f - c.Pitch * 0.85f - e.Slope * 0.72f, far = narrow ? 7.4f : 6.9f;
+            float down = 17f - c.Pitch * 0.85f - e.Slope * 0.72f, far = 6.9f;
             down = Mathf.Lerp(down, -3f - c.Pitch * 0.85f, e.Climb);
             down = Mathf.Lerp(down, 46f, e.Fall);
             down = Mathf.Lerp(down, 24f, e.Pour);
             far = Mathf.Lerp(far, 7.6f, e.Climb) - 1.1f * e.Pour + 0.7f * e.Fast;
             float straight = Mathf.Clamp01(Mathf.Cos(c.Yaw * Mathf.Deg2Rad));
-            float round = c.Yaw + inward * straight * Mathf.Lerp(5f, 17f, e.Climb) - inward * 38f * e.Pour, aside = inward * straight * (Mathf.Lerp(narrow ? 11f : 13f, narrow ? 17f : 15f, e.Climb) * (1f - e.Pour) * (1f - 0.5f * e.Fall));
+            float round = c.Yaw + inward * straight * Mathf.Lerp(5f, 17f, e.Climb) - inward * 38f * e.Pour, aside = inward * straight * (Mathf.Lerp(13f, 15f, e.Climb) * (1f - e.Pour) * (1f - 0.5f * e.Fall));
             Vector3 back = Quaternion.Euler(Mathf.Clamp(down, -30f, 70f), round, 0f) * Vector3.back;
             Vector3 from = e.Focus + back * far + Vector3.up * Mathf.Lerp(0.75f, 0.35f, e.Climb);
             var look = Quaternion.LookRotation(Vector3.Lerp(e.Focus + Vector3.up * 0.55f, HeadOf(p), e.Fall) - from);
             look = Quaternion.AngleAxis(aside, Vector3.up) * look;
-            float open = (narrow ? 61f : 52f) + 7f * e.Fast;
+            float open = 52f + 7f * e.Fast;
             if (e.Glance > 0f)
             {
                 float g = Mathf.SmoothStep(0f, 1f, e.Glance);
@@ -228,8 +226,7 @@ namespace Rainbow
         /// <summary>A sound on somebody's course: the rival's is further away. Both machines draw the race, so each makes its own.</summary>
         static void Say(int who, Sound sound, float volume, float pitch = 1f)
         {
-            int me = GameManager.LocalPlayer;
-            Sfx.PlayLocal(sound, volume * (me < 0 || me == who ? 1f : 0.28f), pitch);
+            Sfx.PlayLocal(sound, volume * (GameManager.LocalPlayer == who ? 1f : 0.28f), pitch);
         }
 
         void Puff(Vector3 at, int many, float size, float speed)

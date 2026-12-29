@@ -27,13 +27,13 @@ public class ApexRush : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Steer, gas, brake", "[W] [A] [S] [D]", "[Arrows]", "[Stick] [RT] [LT]"),
-            new Briefing.Binding("Drift", "Hold [Space]", "Hold [Enter]", "Hold [LB]"),
-            new Briefing.Binding("Boost", "[Left Shift]", "[Right Shift]", "[RB]"),
-            new Briefing.Binding("Power-up", "[E]", "[Right Ctrl]", "[X]"),
-            new Briefing.Binding("Next power-up", "[Q] or [Wheel]", "[Comma]", "[Right stick]"),
-            new Briefing.Binding("Phase", "[F]", "[Period]", "[Y]"),
-            new Briefing.Binding("Music", "[M]", "[M]", ""),
+            new Briefing.Binding("Steer, gas, brake", "[W] [A] [S] [D]", "[Stick] [RT] [LT]"),
+            new Briefing.Binding("Drift", "Hold [Space]", "Hold [LB]"),
+            new Briefing.Binding("Boost", "[Left Shift]", "[RB]"),
+            new Briefing.Binding("Power-up", "[E]", "[X]"),
+            new Briefing.Binding("Next power-up", "[Q] or [Wheel]", "[Right stick]"),
+            new Briefing.Binding("Phase", "[F]", "[Y]"),
+            new Briefing.Binding("Music", "[M]", ""),
         },
     };
     public override float TimeLimit => 240f;

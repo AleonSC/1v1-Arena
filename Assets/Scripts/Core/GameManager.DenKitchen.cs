@@ -19,7 +19,7 @@ public partial class GameManager
     readonly Perks perks = new Perks();
     bool others; // there's another game to swap this one for: only the host knows
 
-    Fridge FridgeOf(int p) => profiles[Slot(p)].Fridge;
+    Fridge FridgeOf(int p) => profile.Fridge;
 
     // ------------------------------------------------------------------ the fridge
 
@@ -46,14 +46,13 @@ public partial class GameManager
     void FridgeKeys(float dt)
     {
         if (!Mine(cook) || !party.Guests[cook].Here || homeward[cook]) { Show(Over.None); return; } // they've gone home
-        int who = Devices(cook);
-        int x = (Controls.LocalHeld(who, Controls.Right) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Left) ? 1 : 0), y = (Controls.LocalHeld(who, Controls.Down) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Up) ? 1 : 0);
-        bool pressed = Controls.LocalPressed(who, Controls.Right) || Controls.LocalPressed(who, Controls.Left) || Controls.LocalPressed(who, Controls.Up) || Controls.LocalPressed(who, Controls.Down);
+        int x = (Controls.LocalHeld(Controls.Right) ? 1 : 0) - (Controls.LocalHeld(Controls.Left) ? 1 : 0), y = (Controls.LocalHeld(Controls.Down) ? 1 : 0) - (Controls.LocalHeld(Controls.Up) ? 1 : 0);
+        bool pressed = Controls.LocalPressed(Controls.Right) || Controls.LocalPressed(Controls.Left) || Controls.LocalPressed(Controls.Up) || Controls.LocalPressed(Controls.Down);
         int now = (int)picking - 1;
         if (pressed && y > 0 && now / 2 == 2 || Controls.SwapPressed()) { ShutFridge(); return; }
         if (pressed) { pickHold = 0.35f; Reach(now, x, y); }
         else if ((x != 0 || y != 0) && (pickHold -= dt) <= 0f) { pickHold = 0.18f; Reach(now, x, y); }
-        if (Controls.LocalPressed(who, Controls.Action)) { TakeFood(); return; }
+        if (Controls.LocalPressed(Controls.Action)) { TakeFood(); return; }
 
         if (!Controls.LocalPointer(out var pos, clicks)) return;
         var pixel = new Vector2(pos.x * Screen.height + Screen.width * 0.5f, (pos.y + 0.5f) * Screen.height);
@@ -92,7 +91,7 @@ public partial class GameManager
             : fridge.Of(picking) == 0 ? "None left: order some from the catalogue" : party.AtFridge(g) ? "Somebody else is eating in here" : null;
         if (fridgeSays != null) { refused = Time.unscaledTime; Sfx.PlayLocal(Sound.Bump, 0.5f); return; }
         fridge.Eat(picking);
-        profiles[Slot(cook)].SaveFridge();
+        profile.SaveFridge();
         Show(Over.None);
         g.Eat(picking);
         Sfx.PlayLocal(Sound.Pickup, 0.35f, 0.9f);
@@ -126,8 +125,8 @@ public partial class GameManager
         string say = no ? fridgeSays : dish.Does;
         UI.Pixels(new Rect(r.x + 146f, r.y + 80f, r.width - 170f, 44f), say, UI.MeasurePixels(say, 34) > r.width - 176f ? 28 : 34, no ? Pixel.Rose : Color.white, TextAnchor.MiddleLeft);
         if (den.Find(Floor.OnShelf(picking) + new Vector3(0f, 0.15f, 0f), out var top)) Pixel.Arrow(top / UI.Scale - new Vector2(0f, Pixel.Tick(0.6f) ? 0f : 6f), 26f, 2, Pixel.Gold);
-        bool padded = Controls.OnPadAs(Devices(cook)), second = Devices(cook) == 1;
-        string how = padded ? "Stick to choose, A to eat it, Y to leave" : second ? "Arrows to choose, Enter to eat it, down again to leave" : "WASD to choose, Space to eat it, or click  ·  Esc to leave";
+        bool padded = Controls.OnPad;
+        string how = padded ? "Stick to choose, A to eat it, Y to leave" : "WASD to choose, Space to eat it, or click  ·  Esc to leave";
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored(left > 0 ? "One snack a match, and everybody can see what you had" : $"It's in the catalogue on the kitchen table, for {Catalogue.Money(dish.Price)}", Pixel.Gold)}  ·  {how}", 34, Color.white, TextAnchor.MiddleLeft);
     }
 
@@ -179,7 +178,7 @@ public partial class GameManager
         party.Guests[p].Fed = Food.None;
         if (!Mine(p) || FridgeOf(p).Eaten == Food.None) return;
         FridgeOf(p).Eaten = Food.None;
-        profiles[Slot(p)].SaveFridge();
+        profile.SaveFridge();
     }
 
     /// <summary>The first match on it, on the machine that runs it. There's nothing left of it for a rematch.</summary>
@@ -214,8 +213,8 @@ public partial class GameManager
         {
             var dish = Kitchen.Of(perks.Ate[p]);
             if (dish == null) continue;
-            bool on = perks.On(p), did = phase == Phase.Result && perks.Did == dish.Food && perks.By == p, swap = MaySwap(p) && (me < 0 || p == me) && !Paused;
-            string what = swap ? $"Press {(Controls.OnPad(p) ? "D-pad down" : me < 0 && p == 1 ? "Down" : "S")} to swap this game" : on ? dish.Short : did ? "That was it" : perks.Off(p) ? "Off: the other one had garlic" : "Used up";
+            bool on = perks.On(p), did = phase == Phase.Result && perks.Did == dish.Food && perks.By == p, swap = MaySwap(p) && p == me && !Paused;
+            string what = swap ? $"Press {(Controls.OnPad ? "D-pad down" : "S")} to swap this game" : on ? dish.Short : did ? "That was it" : perks.Off(p) ? "Off: the other one had garlic" : "Used up";
             float text = Mathf.Max(UI.MeasurePixels(dish.Name, 28), UI.MeasurePixels(what, 28)), wide = 64f + text + 22f;
             bool room = phase == Phase.Briefing && wide < w / 2f - half - 30f; // around a game its own things may be there
             if (!room) wide = 64f;

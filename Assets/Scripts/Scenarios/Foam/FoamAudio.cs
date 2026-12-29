@@ -38,7 +38,7 @@ namespace Foam
                 float far = to.magnitude, loud = 1f / (1f + far / reach * (far / reach));
                 if (loud <= best) continue;
                 best = loud;
-                side = part.Value.width < 0.9f ? (part.Value.x > 0f ? 0.45f : -0.45f) : 0.75f * Vector3.Dot(eye.right, to) / Mathf.Max(2.5f, far);
+                side = 0.75f * Vector3.Dot(eye.right, to) / Mathf.Max(2.5f, far);
             }
             return best;
         }
@@ -111,10 +111,9 @@ namespace Foam
 
             // The spring of the blaster sings while it points right at them, for whoever is in front of it
             int dodger = 1 - g.Shooter;
-            var part = GameManager.ViewportFor(dodger);
-            bool hears = part.HasValue && g.Phase == Phase.Fire && g.Drum > 0;
+            bool hears = GameManager.ViewportFor(dodger).HasValue && g.Phase == Phase.Fire && g.Drum > 0;
             tense = Mathf.MoveTowards(tense, hears ? g.R[g.Shooter].Bead : 0f, real * 6f);
-            Loop(whine, Noise.Whine, up * Sfx.Volume * 0.16f * tense, Mathf.Lerp(0.6f, 1f, speed) * (0.85f + 0.3f * tense), hears && part.Value.width < 0.9f ? (part.Value.x > 0f ? 0.45f : -0.45f) : 0f, real);
+            Loop(whine, Noise.Whine, up * Sfx.Volume * 0.16f * tense, Mathf.Lerp(0.6f, 1f, speed) * (0.85f + 0.3f * tense), 0f, real);
         }
 
         static void Loop(AudioSource s, Noise what, float volume, float pitch, float side, float dt)

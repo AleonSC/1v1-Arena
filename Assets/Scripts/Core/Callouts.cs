@@ -5,12 +5,10 @@ using UnityEngine;
 public sealed class Callout
 {
     /// <summary>What it says. Before and After are said quietly: "hold", Guard.</summary>
-    public readonly List<(string Before, string Name, string After, Color Color)> Lines = new List<(string, string, string, Color)>();
+    public readonly List<(string Before, string Name, string After)> Lines = new List<(string, string, string)>();
     /// <summary>The keys it's about, by their names on the board.</summary>
     public string[] Keys;
     public bool Pad;
-    /// <summary>Whose it is: 0, 1, or 2 for both.</summary>
-    public int Owner;
     public Color Color;
 
     public Vector2 Size;

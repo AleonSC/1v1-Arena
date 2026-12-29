@@ -36,7 +36,7 @@ namespace Posts
         }
 
         /// <summary>Whoever looks over their own shoulder has themselves on the left, and the other one on the right.</summary>
-        static float Side(int who) => GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue ? who == 0 ? -0.3f : 0.3f : GameManager.ViewportFor(who).HasValue ? -0.15f : 0.25f;
+        static float Side(int who) => GameManager.ViewportFor(who).HasValue ? -0.15f : 0.25f;
 
         /// <summary>How high each kind of blow sounds: on its way, the ting with its flash, and when it lands.</summary>
         static readonly float[] throws = { 1f, 1f, 1f, 1.22f, 0.84f, 1.1f, 0.85f, 1f }, glints = { 1.12f, 0.9f, 0.7f, 1.35f, 0.82f, 1f, 0.6f, 1f }, hits = { 1f, 1f, 1f, 1.14f, 0.9f, 1f, 0.86f, 1f };

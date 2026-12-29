@@ -8,7 +8,7 @@ using UnityEngine;
 /// How each of them comes on is theirs to pick, in the wardrobe: see Den/Sim/Entrances.cs.
 ///
 /// The host keeps the clock (phaseTimer). The others run along by themselves in between what they hear, so that it's smooth
-/// there too. It can be skipped with the ready button: online that takes both players, on one machine either of them.
+/// there too. It can be skipped with the ready button: online that takes both players.
 /// </summary>
 public partial class GameManager
 {
@@ -78,7 +78,7 @@ public partial class GameManager
         if (stage != null) stage.Shown = false;
     }
 
-    /// <summary>The host's part, and that of a match on one machine.</summary>
+    /// <summary>The host's part, and that of a match against the bot.</summary>
     void TickFaceOff()
     {
         phaseTimer -= Mathf.Min(Time.deltaTime, 0.05f); // getting the stage ready takes a moment: nothing is missed by it
@@ -204,6 +204,6 @@ public partial class GameManager
         int me = IsClient ? 1 : 0;
         var hint = new Rect(w - 660f, h - 50f, 640f, 38f);
         if (Online && ready[me]) UI.Pixels(hint, $"Waiting for {Make.PlayerName(1 - me)} to skip too", 28, Pixel.Mist, TextAnchor.MiddleRight);
-        else UI.Pixels(hint, (Online && ready[1 - me] ? Make.PlayerName(1 - me) + " wants to skip  ·  " : "") + (Controls.OnPadAs(-1) ? "A: skip" : "Space: skip"), 28, Pixel.Mist, TextAnchor.MiddleRight);
+        else UI.Pixels(hint, (Online && ready[1 - me] ? Make.PlayerName(1 - me) + " wants to skip  ·  " : "") + (Controls.OnPad ? "A: skip" : "Space: skip"), 28, Pixel.Mist, TextAnchor.MiddleRight);
     }
 }

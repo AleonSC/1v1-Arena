@@ -8,7 +8,7 @@ namespace Fold
 {
     /// <summary>
     /// Everything on screen but the writing. It only reads the Game and what happened in it. Folding and the scores are seen through
-    /// one camera; in between each player has their own, side by side if they share a screen.
+    /// one camera; in between each plane has its own.
     /// </summary>
     public sealed class FoldView
     {
@@ -46,13 +46,13 @@ namespace Fold
         float time, cheer;
         const int Hints = 14;
 
-        /// <summary>Whose plane the only camera follows, if a player has a screen of their own.</summary>
+        /// <summary>Whose plane is on the screen.</summary>
         public int Watched { get; private set; }
 
         public FoldView(Transform parent, Game game, int viewer)
         {
             this.viewer = viewer;
-            Watched = Mathf.Max(0, viewer);
+            Watched = viewer;
             root = new GameObject("Updraft").transform;
             root.SetParent(parent, false);
             stage = new GameObject("Players").transform;
@@ -93,7 +93,7 @@ namespace Fold
             foreach (var s in sides) s.Plane.Destroy();
         }
 
-        /// <summary>To the other plane and back. Only for someone with a screen of their own, whose plane is on its way.</summary>
+        /// <summary>To the other plane and back. Only once their own is on its way.</summary>
         public void Switch() => Watched = 1 - Watched;
 
         static float Ease(float t) => Mathf.SmoothStep(0f, 1f, t);
@@ -101,7 +101,7 @@ namespace Fold
         static float Toward(float rate, float dt) => 1f - Mathf.Exp(-rate * dt);
 
         /// <summary>The camera that shows player p's plane, or null.</summary>
-        public Camera Eye(int p) => game.Phase != Phase.Air ? Cam : viewer < 0 ? Cams[p] : p == Watched ? Cams[p] : null;
+        public Camera Eye(int p) => game.Phase != Phase.Air ? Cam : p == Watched ? Cams[p] : null;
 
         /// <summary>Where player p's plane is in the picture, measured like Controls.Pointer.</summary>
         public Vector2 Spot(int p)
@@ -126,7 +126,7 @@ namespace Fold
                 case Happening.Done: s.Mood = 0.75f; s.Glow = 1f; break;
                 case Happening.Opened:
                     foreach (var o in sides) o.Placed = false;
-                    Watched = Mathf.Max(0, viewer);
+                    Watched = viewer;
                     break;
                 case Happening.Thrown:
                     s.Gone = 0f; s.Shake = 0.25f + 0.5f * m.What; s.Path.Clear();
@@ -384,7 +384,7 @@ namespace Fold
             if (game.Phase != Phase.Air) return;
             for (int p = 0; p < 2; p++)
             {
-                if (game.Thrown(p) || (viewer >= 0 && viewer != p) || game.Age < Rules.ThrowDeaf) continue;
+                if (game.Thrown(p) || viewer != p || game.Age < Rules.ThrowDeaf) continue;
                 ref var seat = ref game.Seats[p];
                 var aim = Game.Aim(seat);
                 var fly = Flier.Throw(Game.Hand(p), aim.x, aim.y, seat.Winding ? Game.Power(seat.Held) : 0.55f);
@@ -411,13 +411,9 @@ namespace Fold
         {
             bool own = game.Phase == Phase.Air;
             Cam.enabled = !own;
-            for (int p = 0; p < 2; p++) Cams[p].enabled = own && (viewer < 0 || p == Watched);
+            for (int p = 0; p < 2; p++) Cams[p].enabled = own && p == Watched;
             if (!own) { if (game.Phase == Phase.Fold || cheer > 0f) Portrait(); else Overview(); return; }
-            for (int p = 0; p < 2; p++)
-            {
-                if (viewer < 0) Cams[p].rect = new Rect(p * 0.5f, 0f, 0.5f, 1f);
-                Chase(p, dt);
-            }
+            for (int p = 0; p < 2; p++) Chase(p, dt);
         }
 
         /// <summary>Both players on the balcony, the evening behind them.</summary>
@@ -508,7 +504,7 @@ namespace Fold
             float roll = plane.State == State.Fly ? Mathf.Clamp(-Vector3.Dot(plane.Body.Turn * Vector3.right, Vector3.up) * -9f, -9f, 9f) : 0f;
             s.Hang = Mathf.Lerp(s.Hang, roll, Toward(2f, dt));
             cam.transform.SetPositionAndRotation(spot, Quaternion.LookRotation(to - spot) * Quaternion.Euler(0f, 0f, s.Hang));
-            cam.fieldOfView = Mathf.Min(100f, viewer < 0 && cam.aspect < 1f ? s.Fov * 1.12f : s.Fov);
+            cam.fieldOfView = Mathf.Min(100f, s.Fov);
             posts[p + 1].Rush = plane.State == State.Fly ? Mathf.InverseLerp(26f, 48f, plane.Body.Vel.magnitude) * 0.35f : 0f;
         }
 

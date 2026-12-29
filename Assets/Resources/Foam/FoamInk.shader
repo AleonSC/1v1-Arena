@@ -1,5 +1,5 @@
 // What is drawn over the picture rather than built: puffs, streaks, stars, confetti, water drops, and where the blaster points. FoamInk.cs builds
-// the mesh from single points, and each camera turns them to face itself here, so both halves of a split screen can share it.
+// the mesh from single points, and each camera turns them to face itself here.
 //   vertex = the point.  color.rgb = colour, color.a = how it is put up: 0 faces the camera, 0.5 runs along axis, 1 lies across axis
 //   uv = where in the shape (-1..1), how much of it is there, kind.  uv1 = axis, size.  uv2 = turned by (0..1); age (0..1); metres along the whole of it; fade at this end
 Shader "Arena/Foam Ink"

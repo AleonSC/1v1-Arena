@@ -29,13 +29,13 @@ public class Broadside : Scenario
         Controls = new[]
         {
             Briefing.Look,
-            new Briefing.Binding("Walk", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Switch wheel / guns", "[Right click] or [E]", "[O]", "[LT]"),
-            new Briefing.Binding("Let go / take hold", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Wheel: steer, sail", "[A] [D], [W] [S]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Shoot", "[Click]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Scoop (let go: throw)", "Hold [Click]", "Hold [Enter]", "Hold [RT]"),
-            new Briefing.Binding("Music", "[M]", "[M]", ""),
+            new Briefing.Binding("Walk", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Switch wheel / guns", "[Right click] or [E]", "[LT]"),
+            new Briefing.Binding("Let go / take hold", "[Space]", "[A]"),
+            new Briefing.Binding("Wheel: steer, sail", "[A] [D], [W] [S]", "[Left stick]"),
+            new Briefing.Binding("Shoot", "[Click]", "[RT]"),
+            new Briefing.Binding("Scoop (let go: throw)", "Hold [Click]", "Hold [RT]"),
+            new Briefing.Binding("Music", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;

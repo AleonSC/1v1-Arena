@@ -11,7 +11,7 @@ using UnityEngine;
 /// <summary>
 /// Plays Cube Rage to a few good moments and writes down where everything is then: every limb, both cubes and all their pieces, each
 /// in its player's own frame. Art/CubeRage/look.py and menu.py make pictures of them. An argument sets how wide the picture is next
-/// to its height, for where they look from (1.6; one half of a split screen: 0.89).
+/// to its height, for where they look from (1.6).
 /// </summary>
 static class Poses
 {

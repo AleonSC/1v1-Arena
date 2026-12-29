@@ -13,12 +13,12 @@ public partial class GameManager
 
     void TowerKeys(int p, Guest g, Tower tower, float dt)
     {
-        int who = Devices(p), eyes = TableEyes, side = party.Guests[eyes >= 0 ? eyes : p].Side;
+        int eyes = TableEyes, side = party.Guests[eyes >= 0 ? eyes : p].Side;
         bool may = party.Table.May(party, g);
-        int x = (Controls.LocalHeld(who, Controls.Right) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Left) ? 1 : 0), y = (Controls.LocalHeld(who, Controls.Up) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Down) ? 1 : 0);
-        bool pressed = Controls.LocalPressed(who, Controls.Right) || Controls.LocalPressed(who, Controls.Left) || Controls.LocalPressed(who, Controls.Up) || Controls.LocalPressed(who, Controls.Down);
-        pulls[p] |= Controls.LocalHeld(who, Controls.Action);
-        grips[p] |= Controls.LocalPressed(who, Controls.Action);
+        int x = (Controls.LocalHeld(Controls.Right) ? 1 : 0) - (Controls.LocalHeld(Controls.Left) ? 1 : 0), y = (Controls.LocalHeld(Controls.Up) ? 1 : 0) - (Controls.LocalHeld(Controls.Down) ? 1 : 0);
+        bool pressed = Controls.LocalPressed(Controls.Right) || Controls.LocalPressed(Controls.Left) || Controls.LocalPressed(Controls.Up) || Controls.LocalPressed(Controls.Down);
+        pulls[p] |= Controls.LocalHeld(Controls.Action);
+        grips[p] |= Controls.LocalPressed(Controls.Action);
         int cell = tower.Held ? tower.Slot : Tower.Pointed(g.Hover);
         if (may && !pulls[p])
         {
@@ -27,7 +27,7 @@ public partial class GameManager
         }
         if (grips[p] && !may) Sfx.PlayLocal(Sound.Bump, 0.35f, 1.3f);
         // Held down, once there's nothing further down to point at.
-        upHold[p] = Controls.LocalHeld(who, Controls.Down) && !pulls[p] && (!may || tower.Held || tower.Beside(side, cell, 0, -1) == cell) ? upHold[p] + dt : 0f;
+        upHold[p] = Controls.LocalHeld(Controls.Down) && !pulls[p] && (!may || tower.Held || tower.Beside(side, cell, 0, -1) == cell) ? upHold[p] + dt : 0f;
         if (upHold[p] > 0.6f) { upHold[p] = 0f; g.StandUp(); }
     }
 
@@ -86,9 +86,9 @@ public partial class GameManager
 
     string SayTower(Tower tower, int turn, int won)
     {
-        bool you = rival != Rival.Friend, yours = you && turn == Me;
+        bool yours = turn == Me;
         if (tower.Over && party.Table.Clock < tower.Suspense) return "TIMBER!";
-        if (won >= 0) return you && won == Me ? "It's down: you win!" : $"It's down: {NameAt(won)} wins!";
+        if (won >= 0) return won == Me ? "It's down: you win!" : $"It's down: {NameAt(won)} wins!";
         if (tower.Over) return "As high as it gets: nobody lost!";
         if (turn < 0) return "";
         bool shaky = !tower.Held && tower.Danger() > 0.62f;
@@ -127,24 +127,4 @@ public partial class GameManager
         UI.Fill(new Rect(bar.x, bar.y, bar.width * near, bar.height), near < 0.45f ? DenLook.Rgb(0x58C25A) : near < 0.75f ? Pixel.Gold : Pixel.Rose);
     }
 
-    /// <summary>The tower in the corner: from the side, a row for each level, every other one seen from the end.</summary>
-    void DrawSmallTower(Tower tower, float left, float all, float y)
-    {
-        const float wide = 48f, high = 13f, edge = 14f;
-        var r = new Rect(left + (all - wide * 3f) / 2f - edge - 24f, y, wide * 3f + edge * 2f + 48f, high * Tower.Most + edge * 2f);
-        Pixel.Box(r);
-        var table = party.Table;
-        int turn = table.On(party) && !tower.Over && !table.Pouring ? table.Who[tower.Turn] : -1, side = turn >= 0 ? party.Guests[turn].Side : 0;
-        int hover = turn >= 0 && !tower.Held ? Tower.Pointed(party.Guests[turn].Hover) : -1;
-        float lean = (tower.Lean.x + tower.Lean.y) * (side == 0 ? 1f : -1f);
-        Rect At(int level, float column) => new Rect(r.center.x + (column - 1.5f) * wide + (tower.Over ? 0f : lean * level * high * 1.5f), r.yMax - edge - high * (level + 1), wide, high);
-        if (tower.Fell >= 0 || table.Pouring) { UI.Pixels(new Rect(r.x, r.yMax - 60f, r.width, 40f), table.Pouring ? "Next game" : "Timber!", 28, Pixel.Gold); return; }
-        for (int c = 0; c < tower.Levels * 3; c++)
-        {
-            if (!tower.Has(c)) continue;
-            var s = At(c / 3, Tower.Column(side, c) % 3 + (c == hover ? (c / 3 % 2 == 0 ? -0.5f : 0.5f) * tower.Pulled : 0f));
-            UI.Fill(Pixel.Grow(s, -1f), c == hover ? Pixel.Gold : c / 3 % 2 == 0 ? DenLook.Rgb(0xD8A56C) : DenLook.Rgb(0xB47C48));
-        }
-        if (tower.Held) UI.Fill(Pixel.Grow(At(tower.Top + 1, Tower.Column(side, tower.Top * 3 + tower.Slot) % 3 + 0.5f * tower.Swing), -1f), Pixel.Gold);
-    }
 }

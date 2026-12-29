@@ -1,5 +1,5 @@
 // Beams, sparks, flames, dust, lines. ClaimGlow.cs builds the mesh from single points, and each camera turns them to face itself
-// here, so both halves of a split screen can share it.
+// here.
 //   vertex = the point.  color.rgb = colour, color.a = how it is put up: 0 faces the camera, 0.5 runs along axis, 1 lies across axis
 //   uv = where in the shape (-1..1), how bright, kind.  uv1 = axis, size
 //   uv2 = seed; age (0..1), or for what runs along: metres from its beginning; how solid (0 adds light, 1 covers); metres along the whole of it

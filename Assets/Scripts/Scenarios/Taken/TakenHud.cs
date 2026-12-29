@@ -123,24 +123,24 @@ namespace Abduction
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var v = new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H);
-                bool alien = p == s.Pilot, right = part.Value.x > 0f;
+                bool alien = p == s.Pilot;
                 Noises(s, v, p, alien);
                 if (!Ending(s, v, alien))
                 {
-                    if (!alien) DrawFarmer(s, v, p, right); else if (s.Flying) DrawPilot(s, v, p); else DrawAlien(s, v, p, right);
+                    if (!alien) DrawFarmer(s, v, p); else if (s.Flying) DrawPilot(s, v, p); else DrawAlien(s, v, p);
                     var news = alien ? alienNews : farmerNews;
-                    if (news.Left > 0f) Caption(new Vector2(v.center.x, 208f), news.What, v.width < 1000f ? 26 : 30, news.Color);
+                    if (news.Left > 0f) Caption(new Vector2(v.center.x, 208f), news.What, 30, news.Color);
                 }
-                Role(v, p, right, alien ? "THE ALIEN" : "THE FARMER", alien ? "Take them to your ship" : "Last until morning, or steal the ship");
+                Role(v, p, alien ? "THE ALIEN" : "THE FARMER", alien ? "Take them to your ship" : "Last until morning, or steal the ship");
             }
         }
 
-        /// <summary>In the outer top corner, clear of the scoreboard in split screen.</summary>
-        static void Role(Rect v, int p, bool right, string what, string job)
+        /// <summary>In the top left corner.</summary>
+        static void Role(Rect v, int p, string what, string job)
         {
-            float wide = UI.MeasureComic(what, 38) + 32f, under = UI.MeasureCaption(job.ToUpperInvariant(), 20) + 26f, edge = right ? v.xMax - 34f : v.x + 34f;
-            Caption(new Vector2(right ? edge - under / 2f - 8f : edge + under / 2f + 8f, 101f), job, 20, White);
-            var box = new Rect(right ? edge - wide : edge, 30f, wide, 48f);
+            float wide = UI.MeasureComic(what, 38) + 32f, under = UI.MeasureCaption(job.ToUpperInvariant(), 20) + 26f, edge = v.x + 34f;
+            Caption(new Vector2(edge + under / 2f + 8f, 101f), job, 20, White);
+            var box = new Rect(edge, 30f, wide, 48f);
             Box(box, TakenLook.Hue(Make.PlayerColors[p]));
             UI.Comic(box, what, 38, Color.white, TextAnchor.MiddleCenter, 2.5f);
         }
@@ -210,7 +210,7 @@ namespace Abduction
                 if (n.Only >= 0 && n.Only != p || !find(p, n.At, out var q)) continue;
                 float far = (new Vector2(n.At.x, n.At.z) - me).magnitude;
                 if (far > n.Reach || q.x < -0.05f || q.x > 1.05f || q.y < -0.1f || q.y > 1.1f) continue;
-                float size = n.Size * Mathf.Lerp(1.15f, 0.5f, far / 34f) * (v.width < 1000f ? 0.8f : 1f);
+                float size = n.Size * Mathf.Lerp(1.15f, 0.5f, far / 34f);
                 // Drawn at one of a few sizes, or there'd be a new set of letters every frame.
                 int drawn = Mathf.Max(24, Mathf.RoundToInt(n.Size / 8f) * 8);
                 float pop = n.Age < 0.10f ? Mathf.Lerp(0.5f, 1.18f, n.Age / 0.10f) : Mathf.Lerp(1.18f, 1f, (n.Age - 0.10f) / 0.08f), leave = Mathf.Clamp01((n.Life - n.Age) / 0.12f);
@@ -244,12 +244,12 @@ namespace Abduction
 
         // ---------------------------------------------------------------- the farmer
 
-        void DrawFarmer(TakenState s, Rect v, int p, bool right)
+        void DrawFarmer(TakenState s, Rect v, int p)
         {
             var me = s.Farmer;
             var mid = new Vector2(v.center.x, UI.H / 2f);
-            float low = UI.H - (v.width < 1000f ? 120f : 0f); // on half a screen, the tools reach under what's in the middle
-            string use = Controls.Say(p, "HOLD CLICK", "HOLD ENTER", "HOLD RT"), tap = Controls.Say(p, "CLICK", "ENTER", "RT");
+            float low = UI.H;
+            string use = Controls.Say("HOLD CLICK", "HOLD RT"), tap = Controls.Say("CLICK", "RT");
             var team = Color.Lerp(TakenLook.Hue(Make.PlayerColors[s.Pilot]), Color.white, 0.45f);
             if (me.Held)
             {
@@ -271,7 +271,7 @@ namespace Abduction
             else
             {
                 Dot(mid);
-                if (me.InBeam > 0f) Shout(new Vector2(mid.x, mid.y - 180f), "GET OUT OF THE LIGHT!", v.width < 1000f ? 60 : 76, Color.Lerp(Red, Gold, UI.Pulse(14f)));
+                if (me.InBeam > 0f) Shout(new Vector2(mid.x, mid.y - 180f), "GET OUT OF THE LIGHT!", 76, Color.Lerp(Red, Gold, UI.Pulse(14f)));
                 else if (s.Flying && farmerNews.Left <= 0f) Caption(new Vector2(mid.x, 208f), Covered(s) ? "Under a roof... until it takes the roof" : "In the open! Its heat view shows you, and cows", 22, Covered(s) ? Green : White);
                 if (me.Doing != Job.None) Progress(mid, me.Doing == Job.Hide ? "Hiding" : me.Doing == Job.Gun ? "Taking the shotgun" : me.Doing == Job.Racket ? "Setting the " + Farm.RacketNames[me.Which] : "Hot-wiring: it can hear this", me.Progress, me.Doing == Job.Wire ? Red : Gold);
                 else if (s.Reach == Job.Hide) Prompt(mid, use, "hide: " + coverNames[(int)Farm.Hideouts[s.ReachWhich].What].ToLowerInvariant());
@@ -286,11 +286,11 @@ namespace Abduction
             }
 
             if (me.Calls > 0) Caption(new Vector2(mid.x, low - 76f), "Tracker on you: " + me.Calls + (me.Calls == 1 ? " call left" : " calls left"), 22, Color.Lerp(Red, White, 0.5f * UI.Pulse(5f)));
-            Tools(v, right,
-                ("RUN", Controls.Say(p, "SHIFT", "R SHIFT", "A"), me.Breath, me.Winded ? "WINDED" : "", me.Sprinting),
-                ("TORCH", Controls.Say(p, "R CLICK", "O", "LT"), me.Torch, me.Flat ? "FLAT" : "", me.TorchOn),
-                ("SHOOT", Controls.Say(p, "R", "U", "X"), me.Shells > 0 ? 1f : 0f, s.Gun >= 0 ? "NO GUN" : "× " + me.Shells, false),
-                ("CROUCH", Controls.Say(p, "C", "H", "B"), 1f, "", me.Duck > 0.5f && me.Hidden < 0));
+            Tools(v,
+                ("RUN", Controls.Say("SHIFT", "A"), me.Breath, me.Winded ? "WINDED" : "", me.Sprinting),
+                ("TORCH", Controls.Say("R CLICK", "LT"), me.Torch, me.Flat ? "FLAT" : "", me.TorchOn),
+                ("SHOOT", Controls.Say("R", "X"), me.Shells > 0 ? 1f : 0f, s.Gun >= 0 ? "NO GUN" : "× " + me.Shells, false),
+                ("CROUCH", Controls.Say("C", "B"), 1f, "", me.Duck > 0.5f && me.Hidden < 0));
         }
 
         static bool Covered(TakenState s) { int r = Farm.RoofOver(s.Farmer.At); return r >= 0 && !TakenState.Has(s.Ripped, r); }
@@ -325,10 +325,10 @@ namespace Abduction
                     if (s.Farmer.Calls == 0) Meter(new Rect(spot.x - 110f, spot.y + 112f, 220f, 20f), s.Farmer.Tag, Green, 8);
                 }
                 else if (it.Lifting >= 0) { Caption(new Vector2(spot.x, spot.y + 70f), what, 24, White); Meter(new Rect(spot.x - 90f, spot.y + 100f, 180f, 18f), it.Lift, TakenLook.Hue(Make.PlayerColors[p]), 8); }
-                else if (what != "" && !it.Beam) Hint(new Vector2(spot.x, spot.y + 72f), Controls.Say(p, "HOLD CLICK", "HOLD ENTER", "HOLD RT"), what == "ROOF" ? "tear off the roof" : what == "COW" ? "take the cow (+battery)" : "take the " + what, 24, Gold);
+                else if (what != "" && !it.Beam) Hint(new Vector2(spot.x, spot.y + 72f), Controls.Say("HOLD CLICK", "HOLD RT"), what == "ROOF" ? "tear off the roof" : what == "COW" ? "take the cow (+battery)" : "take the " + what, 24, Gold);
             }
 
-            var keys = new[] { (Controls.Say(p, "CLICK", "ENTER", "RT"), "beam"), (Controls.Say(p, "R CLICK", "O", "LT"), "heat view"), (Controls.Say(p, "SPACE", "R SHIFT", "A"), "land") };
+            var keys = new[] { (Controls.Say("CLICK", "RT"), "beam"), (Controls.Say("R CLICK", "LT"), "heat view"), (Controls.Say("SPACE", "A"), "land") };
             float each = Mathf.Min(260f, (v.width - 60f) / keys.Length), from = v.center.x - each * keys.Length / 2f;
             for (int i = 0; i < keys.Length; i++)
                 Hint(new Vector2(from + (i + 0.5f) * each, UI.H - 62f), keys[i].Item1, keys[i].Item2, 20, i == 2 && t < 0.3f ? Color.Lerp(Gold, White, UI.Pulse(8f)) : White);
@@ -336,7 +336,7 @@ namespace Abduction
 
         // ---------------------------------------------------------------- the alien on foot
 
-        void DrawAlien(TakenState s, Rect v, int p, bool right)
+        void DrawAlien(TakenState s, Rect v, int p)
         {
             var it = s.Alien;
             var mid = new Vector2(v.center.x, UI.H / 2f);
@@ -369,8 +369,8 @@ namespace Abduction
                 var to = s.Farmer.At - it.At;
                 bool close = s.Farmer.Hidden < 0 && s.Farmer.Safe <= 0f && to.magnitude < Rules.GrabReach && Mathf.Abs(Mathf.DeltaAngle(it.Yaw, TakenSim.Bearing(to))) < 65f;
                 if (it.Searching >= 0) Progress(mid, "Searching: " + coverNames[(int)Farm.Hideouts[it.Searching].What], it.Progress, Gold);
-                else if (close) Prompt(mid, Controls.Say(p, "CLICK", "ENTER", "RT"), "grab them!");
-                else if (s.Searchable >= 0) Prompt(mid, Controls.Say(p, "HOLD CLICK", "HOLD ENTER", "HOLD RT"), "search the " + coverNames[(int)Farm.Hideouts[s.Searchable].What].ToLowerInvariant());
+                else if (close) Prompt(mid, Controls.Say("CLICK", "RT"), "grab them!");
+                else if (s.Searchable >= 0) Prompt(mid, Controls.Say("HOLD CLICK", "HOLD RT"), "search the " + coverNames[(int)Farm.Hideouts[s.Searchable].What].ToLowerInvariant());
                 if (s.Farmer.Doing == Job.Wire || s.Farmer.Doing == Job.None && s.Ship.Wired > 0f && (s.Farmer.At - s.Ship.At).magnitude < Rules.WireReach + 0.5f)
                 {
                     Caption(new Vector2(mid.x, 266f), "They're stealing your ship! " + Mathf.RoundToInt(s.Ship.Wired * 100f) + "%", 30, Color.Lerp(Red, Gold, UI.Pulse(12f)));
@@ -379,10 +379,10 @@ namespace Abduction
             }
 
             bool pulse = denied > 0f && deniedWhich > 0.5f, ray = denied > 0f && !pulse;
-            Tools(v, right,
-                ("RAY", Controls.Say(p, "CLICK", "ENTER", "RT"), 1f - it.RayWait / Rules.RayWait, ray ? "NOT YET" : "", false),
-                ("PULSE", Controls.Say(p, "R CLICK", "O", "LT"), 1f - it.PulseWait / Rules.PulseWait, pulse ? "NOT YET" : "", it.PulseAge * Rules.PulseSpeed < Rules.PulseRange),
-                ("LEAP", Controls.Say(p, "SPACE", "R SHIFT", "A"), 1f - it.LeapWait / Rules.LeapWait, "", it.Leaping > 0f));
+            Tools(v,
+                ("RAY", Controls.Say("CLICK", "RT"), 1f - it.RayWait / Rules.RayWait, ray ? "NOT YET" : "", false),
+                ("PULSE", Controls.Say("R CLICK", "LT"), 1f - it.PulseWait / Rules.PulseWait, pulse ? "NOT YET" : "", it.PulseAge * Rules.PulseSpeed < Rules.PulseRange),
+                ("LEAP", Controls.Say("SPACE", "A"), 1f - it.LeapWait / Rules.LeapWait, "", it.Leaping > 0f));
             if (s.Farmer.Calls > 0) Caption(new Vector2(mid.x, UI.H - 76f), "Tracker: " + s.Farmer.Calls + (s.Farmer.Calls == 1 ? " call left" : " calls left"), 22, Green);
         }
 
@@ -413,16 +413,16 @@ namespace Abduction
             bool good = alien == (s.Outcome == 1);
             string what = s.Outcome == 1 ? (alien ? "SPECIMEN SECURED" : "ABDUCTED") : s.Outcome == 2 ? (alien ? "THAT WAS YOUR SHIP" : "GRAND THEFT SAUCER") : alien ? "DAYLIGHT" : "MORNING";
             string more = s.Outcome == 1 ? (alien ? "Next stop: the lab" : "Nobody will ever believe it") : s.Outcome == 2 ? (alien ? "It's a long walk home" : "It handles like a tractor") : alien ? "Your ship left without you" : "You made it through the night";
-            Shout(new Vector2(v.center.x, 236f), what + "!", v.width < 1000f ? 84 : 128, good ? Gold : Red);
+            Shout(new Vector2(v.center.x, 236f), what + "!", 128, good ? Gold : Red);
             Caption(new Vector2(v.center.x, 336f), more, 28, White);
             return true;
         }
 
         /// <summary>What they can do, and how long until they can do it again. ready: 0 to 1.</summary>
-        static void Tools(Rect v, bool right, params (string name, string key, float ready, string note, bool on)[] all)
+        static void Tools(Rect v, params (string name, string key, float ready, string note, bool on)[] all)
         {
             const float size = 92f, gap = 16f;
-            float x = right ? v.x + 36f : v.xMax - 40f - all.Length * (size + gap) + gap, y = UI.H - 142f;
+            float x = v.xMax - 40f - all.Length * (size + gap) + gap, y = UI.H - 142f;
             for (int i = 0; i < all.Length; i++)
             {
                 var t = all[i];

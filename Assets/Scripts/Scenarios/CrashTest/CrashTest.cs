@@ -29,11 +29,11 @@ public class CrashTest : Scenario
         Controls = new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Jab", "[Click]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Shield up", "Hold [Right click]", "Hold [O]", "Hold [LT]"),
-            new Briefing.Binding("Crouch", "Hold [C]", "Hold [H]", "Hold [B]"),
-            new Briefing.Binding("Sprint", "Hold [Left Shift]", "Hold [Right Shift]", "Hold [A]"),
-            new Briefing.Binding("Music", "[M]", "[M]", ""),
+            new Briefing.Binding("Jab", "[Click]", "[RT]"),
+            new Briefing.Binding("Shield up", "Hold [Right click]", "Hold [LT]"),
+            new Briefing.Binding("Crouch", "Hold [C]", "Hold [B]"),
+            new Briefing.Binding("Sprint", "Hold [Left Shift]", "Hold [A]"),
+            new Briefing.Binding("Music", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;
@@ -149,7 +149,7 @@ public class CrashTest : Scenario
     void Press()
     {
         if (GameManager.Paused) { wasDown = true; return; } // that's the menu they click on
-        bool down = Controls.LocalFps(-1).Fire;
+        bool down = Controls.LocalFps().Fire;
         if (down && !wasDown) { mine[0]++; mine[1] = now.Time; }
         wasDown = down;
     }

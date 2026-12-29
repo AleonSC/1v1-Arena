@@ -5,8 +5,8 @@ using UnityEngine;
 namespace Rip
 {
     /// <summary>
-    /// Everything on screen but the writing. It only reads the Arena and what happened in it, so it is the same for the host, the
-    /// joiner and two players at one screen, who all look through the same camera: nobody touches anything once the cords are out.
+    /// Everything on screen but the writing. It only reads the Arena and what happened in it, so it is the same for the host and
+    /// the joiner, who both look through the same camera: nobody touches anything once the cords are out.
     /// </summary>
     public sealed class RipView
     {
