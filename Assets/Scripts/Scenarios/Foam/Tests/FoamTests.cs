@@ -649,7 +649,7 @@ namespace Foam.Tests
         {
             var g = new Game(4);
             var rises = new List<(int round, int who, int what, int spot)>();
-            for (int n = 0; n < 60 * 300 && !g.Over; n++)
+            for (int n = 0; n < 60 * 480 && !g.Over; n++)
             {
                 Once(g, Still, Still);
                 if (g.Toy != Prize.None && g.ToyT == 0f) rises.Add((g.Round, g.Shooter, (int)g.Toy, g.ToySpot));

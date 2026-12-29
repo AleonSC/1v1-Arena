@@ -16,23 +16,33 @@ public class SoldSeparately : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "Shooter",
-        Goal = "Hit them more than they hit you. A dart that hits is a point.",
+        Goal = "Hit them more than they hit you.",
+        Clock = $"0:{Rules.TurnFor:00}/round",
         Rules = new[]
         {
-            ("Take turns", Rules.Darts + " darts, then the blaster goes over. " + Rules.Turns + " turns each."),
-            ("Shoot", "One dart a pull of the trigger. Pull it over and over, and a burst goes wide."),
-            ("Toys", "One stands near them all turn. Shoot it for a power-up. It costs you a dart."),
+            ("Take turns", $"One shooter, one dodger. {Rules.Turns} rounds each, {Rules.Darts} darts per round. The gun switches hands each round."),
+            ("Power-ups", "Power-ups spawn each round and offer different gameplay buffs. Shoot the power-up to claim it."),
             ("Dodge", "Tap Dodge and push to dive. Hold Lean and push to lean. Duck running sideways to slide."),
             ("Watch the blaster", "The mark on you shows where it points. It goes red as they shoot."),
         },
+        SticksLeft = true,
         Controls = new[]
         {
-            new Briefing.Binding("Move and lean", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Left stick]"),
             new Briefing.Binding("Aim", "[Mouse]", "[Right stick]"),
             new Briefing.Binding("Shoot", "[Click] or [F]", "[RT]"),
             new Briefing.Binding("Dodge", "[Space]", "[A]"),
-            new Briefing.Binding("Lean", "[Right click] or [E]", "[LT]"),
-            new Briefing.Binding("Duck", "[C] or [Left Ctrl]", "[B]"),
+            new Briefing.Binding("Lean (Hold)", "[Right click] or [E]", "[LT]"),
+            new Briefing.Binding("Duck (Hold)", "[C]", "[B]"),
+        },
+        Moves = new[]
+        {
+            new Briefing.Binding("Dive", "[A] or [D] + [Space]", "[Left stick] sideways + [A]"),
+            new Briefing.Binding("Slide", "[W] + [Space]", "[Left stick] up + [A]"),
+            new Briefing.Binding("Backflip", "[S] + [Space]", "[Left stick] down + [A]"),
+            new Briefing.Binding("Jump", "[Space]", "[A]"),
+            new Briefing.Binding("Lean", "Hold [Right click] + [W] [A] [S] [D]", "Hold [LT] + [Left stick]"),
+            new Briefing.Binding("Low slide", "[A] or [D] + [C]", "[Left stick] sideways + [B]"),
         },
     };
     public override bool Endless => true; // it lasts as long as ten turns do

@@ -135,7 +135,7 @@ public partial class GameManager
         int limit = Mathf.RoundToInt(game.TimeLimit);
         bool several = game.WinsNeeded > 1;
         if (several) Chip(ref chip, card.y + header - 52f, "Best of " + Bouts.BestOf(game.WinsNeeded));
-        Chip(ref chip, card.y + header - 52f, game.Endless ? "No time limit" : $"Time limit: {limit / 60}:{limit % 60:00}{(several ? "/round" : "")}");
+        Chip(ref chip, card.y + header - 52f, info.Clock != "" ? "Time limit: " + info.Clock : game.Endless ? "No time limit" : $"Time limit: {limit / 60}:{limit % 60:00}{(several ? "/round" : "")}");
         if (!game.Endless) Chip(ref chip, card.y + header - 52f, "Time up: " + info.TimeUp);
         if (paused != null && game.Hard) Chip(ref chip, card.y + header - 52f, "HARD MODE", true);
         if (about != null && info.HardMode != "") Chip(ref chip, card.y + header - 52f, "Has a hard mode", true);
