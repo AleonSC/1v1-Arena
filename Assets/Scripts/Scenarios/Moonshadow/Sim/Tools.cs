@@ -277,7 +277,7 @@ namespace Moon.Sim
                     if (o.Alive) o.Yanked(way * Mathf.Clamp(gap * 1.7f, 4f, 14f) + Vector3.up * 3.2f);
                     return true;
                 }
-                if (!hit || h.Solid == null || h.Solid.Stuff == Stuff.Water || h.Solid.Stuff == Stuff.Earth || far < 2f) continue;
+                if (!hit || h.Solid == null || h.Solid.Stuff == Stuff.Water || h.Solid.Stuff == Stuff.Earth || h.Solid.Stuff == Stuff.Snow || far < 2f) continue;
                 // A wall with a top close above, or the top itself
                 Vector3 to = h.At;
                 bool ledge = false;
@@ -385,7 +385,7 @@ namespace Moon.Sim
                 return;
             }
             t.Pos = b;
-            if (b.y < -5f) t.On = false;
+            if (b.y < -20f) t.On = false;
         }
 
         void Fly(Thing t, float dt)
@@ -399,7 +399,7 @@ namespace Moon.Sim
 
             // Lamps in its way go out.
             for (int i = 0; i < World.Lit.Length; i++)
-                if (World.Lit[i] && Near(a, way, far, Village.Place.Lamps[i].At, 0.42f)) Light(i, false, t.Owner);
+                if (World.Lit[i] && Near(a, way, far, Place.Lamps[i].At, 0.42f)) Light(i, false, t.Owner);
             int c = World.Leaves(a, end, leaves);
             for (int i = 0; i < c; i++) Tear(leaves[i], a, end, 0, dart ? 0.1f : 0.3f, t.Owner);
 

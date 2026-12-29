@@ -43,7 +43,21 @@ namespace Moon
     public sealed class MoonState
     {
         public const int MostThings = 28;
-        static readonly int Doors = Village.Place.Panels.Count, Lamps = Village.Place.Lamps.Count;
+
+        /// <summary>Which village they are in (Village.Of), and with it how many doors and lamps there are.</summary>
+        public int Place { get; private set; }
+
+        public MoonState(int place = 0) { Fit(place); }
+
+        void Fit(int place)
+        {
+            if (Open != null && place == Place) return;
+            var v = Village.Of(place);
+            Place = v.Index;
+            Open = new float[v.Panels.Count];
+            Burst = new bool[v.Panels.Count];
+            Lit = new bool[v.Lamps.Count];
+        }
 
         /// <summary>Seconds played, and how fast they go by (0 while nothing moves).</summary>
         public float Time, Pace;
@@ -54,8 +68,9 @@ namespace Moon
         public readonly Figure[] Ninjas = { new Figure(), new Figure() };
         public readonly Lying[] Things = new Lying[MostThings];
         /// <summary>See World.</summary>
-        public readonly float[] Open = new float[Doors];
-        public readonly bool[] Burst = new bool[Doors], Lit = new bool[Lamps];
+        public float[] Open { get; private set; }
+        public bool[] Burst { get; private set; }
+        public bool[] Lit { get; private set; }
 
         /// <summary>The latest things that happened: number n is at [n % MoonSim.Kept].</summary>
         public readonly Cue[] Cues = new Cue[MoonSim.Kept];
@@ -63,6 +78,7 @@ namespace Moon
 
         public void Take(MoonSim s, float pace)
         {
+            Fit(s.Place.Index);
             Time = s.Time; Pace = pace; Stage = s.Stage; Clock = s.Clock; Round = s.Round; RoundWinner = s.RoundWinner; Winner = s.Winner; Marked = s.Marked; Combat = s.Combat;
             for (int p = 0; p < 2; p++)
             {
@@ -94,6 +110,8 @@ namespace Moon
         /// <summary>The moment `t` of the way from a to b. What doesn't move comes from b.</summary>
         public void Blend(MoonState a, MoonState b, float t)
         {
+            if (a.Place != b.Place) a = b;
+            Fit(b.Place);
             float k = a == b ? 1f : Mathf.Clamp01(t);
             Time = Mathf.Lerp(a.Time, b.Time, k);
             Pace = b.Pace; Stage = b.Stage; Clock = b.Clock; Round = b.Round; RoundWinner = b.RoundWinner; Winner = b.Winner; Marked = b.Marked; Combat = b.Combat;
@@ -162,8 +180,9 @@ namespace Moon
         void Walk()
         {
             Pass(ref Time); Pass(ref Pace); Pass(ref Clock);
-            int all = (int)Stage | Round << 3 | RoundWinner + 1 << 7 | Winner + 1 << 9 | (Marked ? 1 << 11 : 0) | (Combat ? 1 << 12 : 0);
+            int all = (int)Stage | Round << 3 | RoundWinner + 1 << 7 | Winner + 1 << 9 | (Marked ? 1 << 11 : 0) | (Combat ? 1 << 12 : 0) | Place << 13;
             Pass(ref all);
+            if (!writing) Fit(all >> 13 & 7);
             Stage = (Stage)(all & 7); Round = all >> 3 & 15; RoundWinner = (all >> 7 & 3) - 1; Winner = (all >> 9 & 3) - 1; Marked = (all >> 11 & 1) != 0; Combat = (all >> 12 & 1) != 0;
             Pass(Ninjas[0]); Pass(Ninjas[1]);
 

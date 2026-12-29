@@ -10,7 +10,7 @@ namespace Moon
     {
         static readonly int glow = Shader.PropertyToID("_Glow"), color = Shader.PropertyToID("_Color"), rips = Shader.PropertyToID("_Rips"), fold = Shader.PropertyToID("_Fold");
 
-        readonly Village place = Village.Place;
+        readonly Village place;
         readonly Transform root;
         readonly World world;
 
@@ -45,11 +45,13 @@ namespace Moon
         readonly Stack<MoonModel> scraps = new Stack<MoonModel>(), logs = new Stack<MoonModel>();
         readonly Clouds[] clouds = new Clouds[2];
 
-        public MoonVillage(Transform root, World world)
+        public MoonVillage(Transform root, World world, MoonPlace looks)
         {
             this.root = root;
             this.world = world;
-            foreach (string part in new[] { "Earth", "Grounds", "Inn", "Tea", "Kura", "Dojo", "Home", "Trees", "Bamboo", "Far" }) MoonLook.Put(part, root, default, 0f, false);
+            place = world.Place;
+            foreach (string part in looks.Models) MoonLook.Put(part, root, default, 0f, false);
+            if (looks.Half != null) for (int i = 0; i < 2; i++) MoonLook.Put(looks.Half, root, default, i * 180f, false);
 
             leaves = new Leaf[place.Panels.Count];
             for (int i = 0; i < leaves.Length; i++)
@@ -66,22 +68,24 @@ namespace Moon
             for (int i = 0; i < lamps.Length; i++)
             {
                 var l = place.Lamps[i];
-                lamps[i] = MoonLook.Put(l.Kind == LampKind.Floor ? "LampFloor" : l.Kind == LampKind.Hanging ? "LampHanging" : "LampStone", root, l.At - (l.Kind == LampKind.Floor ? Vector3.up * 0.42f : Vector3.zero));
+                lamps[i] = MoonLook.Put("Lamp" + l.Kind, root, l.At - (l.Kind == LampKind.Floor ? Vector3.up * 0.42f : Vector3.zero));
                 halos[i] = MoonLook.Surface("Halo", root, MoonLook.Sheet, ring);
                 halos[i].transform.localPosition = l.At;
-                halos[i].transform.localScale = Vector3.one * (l.Kind == LampKind.Hanging ? 1.9f : l.Kind == LampKind.Stone ? 1.2f : 1.5f);
+                halos[i].transform.localScale = Vector3.one * (l.Kind == LampKind.Hanging ? 1.9f : l.Kind == LampKind.Stone ? 1.2f : l.Kind == LampKind.Afloat ? 1f : 1.5f);
                 halos[i].localBounds = new Bounds(Vector3.zero, Vector3.one * 1.5f);
             }
 
-            // The stream goes on under the walls and out into the dark.
-            var water = new Mesh { name = "Stream" };
-            const float far = 60f;
-            water.vertices = new[] { new Vector3(-far, Village.Water, -Village.Bank - 0.4f), new Vector3(far, Village.Water, -Village.Bank - 0.4f), new Vector3(far, Village.Water, Village.Bank + 0.4f), new Vector3(-far, Village.Water, Village.Bank + 0.4f) };
-            water.triangles = new[] { 0, 2, 1, 0, 3, 2 };
-            water.RecalculateBounds();
-            MoonLook.Surface("Stream", root, water, MoonLook.New("Water", "MoonWater")).receiveShadows = true;
+            for (int i = 0; i < looks.Water.Length; i++)
+            {
+                var sheet = new Mesh { name = "Water", vertices = looks.Water[i].At, triangles = new[] { 0, 2, 1, 0, 3, 2 } };
+                sheet.RecalculateBounds();
+                var water = MoonLook.New("Water " + place.Name + i, "MoonWater");
+                water.SetVector("_Flow", looks.Water[i].Flow);
+                water.SetFloat("_Falls", looks.Falls);
+                MoonLook.Surface("Water", root, sheet, water).receiveShadows = true;
+            }
 
-            MoonLook.Surface("Petals", root, Petals(), MoonLook.New("Petals", "MoonPetals"));
+            MoonLook.Surface(looks.Snows ? "Snow" : "Petals", root, Petals(looks.Snows ? 1100 : 420), MoonLook.New("Petals", "MoonPetals"));
             var ball = Make.Shape(PrimitiveType.Sphere);
             var sky = MoonLook.Surface("Sky", root, ball.GetComponent<MeshFilter>().sharedMesh, MoonLook.New("Sky", "MoonSky"));
             Object.Destroy(ball);
@@ -106,9 +110,8 @@ namespace Moon
             for (int p = 0; p < 2; p++) clouds[p] = new Clouds(root, p);
         }
 
-        static Mesh Petals()
+        static Mesh Petals(int many)
         {
-            const int many = 420;
             var at = new Vector3[many * 4];
             var uv = new Vector2[many * 4];
             var sides = new int[many * 6];
@@ -136,6 +139,7 @@ namespace Moon
                 block.Clear();
                 block.SetVector(color, new Vector4(1f, 0.52f, 0.2f, 0.2f * on));
                 halos[i].SetPropertyBlock(block);
+                if (place.Lamps[i].Kind == LampKind.Afloat) lamps[i].Root.localPosition = place.Lamps[i].At + Vector3.up * (0.018f * Mathf.Sin(s.Time * 1.4f + i * 2.1f));
                 if (place.Lamps[i].Kind != LampKind.Hanging) continue;
                 // Those that hang move a little, and more when somebody has just seen to them.
                 swing[i] = Mathf.MoveTowards(swing[i], 0f, dt * 0.5f);
