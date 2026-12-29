@@ -15,7 +15,7 @@ public class RainbowsEnd : Scenario
     public override string Title => "Rainbow's End";
     public override Briefing Briefing => new Briefing
     {
-        View = "Third person",
+        View = "Platformer",
         Goal = "Carry your gold to the pot at the rainbow's end. Most gold in the pot wins.",
         TimeUp = "Furthest along wins",
         Rules = new[]

@@ -15,7 +15,7 @@ public class MixedSignals : Scenario
     public override string Title => "Mixed Signals";
     public override Briefing Briefing => new Briefing
     {
-        View = "Your own conveyor belt, face to face",
+        View = "Sorting Game",
         Goal = "Sort more things right than your rival.",
         TimeUp = "Each right one is +1, each wrong one -1",
         Rules = new[]

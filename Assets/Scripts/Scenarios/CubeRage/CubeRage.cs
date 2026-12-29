@@ -16,7 +16,7 @@ public class CubeRage : Scenario
     public override string Title => "Cube Rage";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Puzzle Game",
         Goal = "You both smash your cube. Rebuild yours first.",
         TimeUp = "More pieces in place wins",
         Rules = new[]

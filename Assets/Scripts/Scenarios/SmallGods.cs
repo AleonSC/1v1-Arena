@@ -15,7 +15,7 @@ public class SmallGods : Scenario
     public override string Title => "Small Gods";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Strategy Game",
         Goal = "Raise tiny people on your planet until they launch a rocket.",
         TimeUp = "Whoever's people have got further wins",
         Rules = new[]

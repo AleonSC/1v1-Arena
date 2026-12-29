@@ -16,7 +16,7 @@ public class PopEm : Scenario
     public override string Title => "Pop 'Em";
     public override Briefing Briefing => new Briefing
     {
-        View = "Carnival shooting",
+        View = "Shooter",
         Goal = "Score more with your bullets than they do.",
         TimeUp = "Most points, or one last balloon",
         Rules = new[]

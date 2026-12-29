@@ -15,7 +15,7 @@ public class Ricochet : Scenario
     public override string Title => "Ricochet";
     public override Briefing Briefing => new Briefing
     {
-        View = "3D dodgeball",
+        View = "Sports Game",
         Goal = "Put out all " + Rules.Lights + " lights on their suit.",
         TimeUp = "Most lights left, or next hit wins",
         Rules = new[]

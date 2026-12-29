@@ -15,7 +15,7 @@ public class Tightrope : Scenario
     public override string Title => "Tightrope";
     public override Briefing Briefing => new Briefing
     {
-        View = "Third person",
+        View = "Balancing Game",
         Goal = "Knock your rival off the rope, and stay on it yourself.",
         TimeUp = "Furthest along the rope wins",
         Rules = new[]

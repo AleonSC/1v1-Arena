@@ -13,7 +13,7 @@ public class UntilSunrise : Scenario
     public override string Title => "Until Sunrise";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Horror",
         Goal = Roles(),
         RolesToCome = monster < 0,
         TimeUp = "The survivor wins",

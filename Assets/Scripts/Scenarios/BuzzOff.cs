@@ -16,7 +16,7 @@ public class BuzzOff : Scenario
     public override string Title => "Buzz Off";
     public override Briefing Briefing => new Briefing
     {
-        View = "3D drone race",
+        View = "Racing Game",
         Goal = "Fly " + Rules.Laps + " laps round the house before your rival does.",
         TimeUp = "Furthest ahead wins",
         Rules = new[]
