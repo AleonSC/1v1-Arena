@@ -1,21 +1,21 @@
 // Small Wheels: hands, sound, points on the screen, and what starts when
 {
-const $ = id => document.getElementById(id), { Game, Brain, Rules, Spots } = Sim, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const Moves = [ // what, player 1, player 2, gamepad button, words for the table
+const $ = id => document.getElementById(id), { Game, Brain, Rules, Spots, Names } = Sim, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const Moves = [ // what, key, another one, gamepad button
   ['left', 'KeyA', 'ArrowLeft'], ['right', 'KeyD', 'ArrowRight'], ['up', 'KeyW', 'ArrowUp'], ['down', 'KeyS', 'ArrowDown'],
-  ['jump', 'Space', 'ShiftRight', 0], ['hop', 'KeyE', 'Slash', 5], ['push', 'ShiftLeft', 'Period', 7], ['kick', 'KeyF', 'KeyJ', 2], ['shove', 'KeyG', 'KeyK', 3], ['grab', 'KeyH', 'KeyL', 1], ['manual', 'KeyQ', 'KeyM', 4]];
-document.querySelector('#keys tbody').innerHTML = [['Steer, in the air: spin', 'A D', 'Left Right', 'Left stick'], ['Faster, in the air: frontflip', 'W', 'Up', 'Stick up'], ['Brake, in the air: backflip', 'S', 'Down', 'Stick down'], ['Crouch, let go to ollie', 'Hold Space', 'Hold right Shift', 'Hold A'], ['Quick ollie', 'E', '/', 'RB'], ['Push harder', 'Hold left Shift', 'Hold .', 'Hold RT'], ['Kickflip', 'F', 'J', 'X'], ['Shove-it', 'G', 'K', 'Y'], ['Grab', 'Hold H', 'Hold L', 'Hold B'], ['Manual', 'Hold Q', 'Hold M', 'Hold LB'], ['Pause', 'Esc', 'Esc', 'Start']]
+  ['jump', 'Space', 'Enter', 0], ['hop', 'KeyE', '', 5], ['push', 'ShiftLeft', 'ShiftRight', 7], ['kick', 'KeyF', '', 2], ['shove', 'KeyG', '', 3], ['grab', 'KeyH', '', 1], ['manual', 'KeyQ', '', 4]];
+document.querySelector('#keys tbody').innerHTML = [['Steer, in the air: spin', 'A D', 'Left stick'], ['Faster, in the air: frontflip', 'W', 'Stick up'], ['Brake, in the air: backflip', 'S', 'Stick down'], ['Crouch, let go to ollie', 'Hold Space', 'Hold A'], ['Quick ollie', 'E', 'RB'], ['Push harder', 'Hold Shift', 'Hold RT'], ['Kickflip', 'F', 'X'], ['Shove-it', 'G', 'Y'], ['Grab', 'Hold H', 'Hold B'], ['Manual', 'Hold Q', 'Hold LB'], ['Pause', 'Esc', '']]
   .map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
 
 // ------------------------------------------------------------ hands
 const down = new Set(), hit = new Set(), touch = { x: 0, y: 0 };
-addEventListener('keydown', e => { if (e.repeat) { if (mode && /Space|Arrow|Slash/.test(e.code)) e.preventDefault(); return; } if (e.code === 'Escape' || e.code === 'KeyP') return pause(); if (!mode || held) return; if (/Space|Arrow|Slash/.test(e.code)) e.preventDefault(); down.add(e.code); hit.add(e.code); });
-addEventListener('keyup', e => down.delete(e.code)); addEventListener('blur', () => { down.clear(); if (mode === 'solo' || mode === 'duo') pause(true); });
-function read(p) { // on your own, both halves of the keyboard are yours
-  const both = mode !== 'duo', on = (a, b) => [both || !p ? a : 0, both || p ? b : 0].some(k => k && (down.has(k) || hit.has(k))), s = {}, pads = [...(navigator.getGamepads?.() || [])].filter(Boolean), pad = both ? pads[0] : pads[pads.length > 1 ? p : p ? 0 : 9];
-  for (const [k, a, b, n] of Moves) s[k] = on(a, b) || n !== undefined && pad?.buttons[n]?.pressed || !p && touch[k] || 0;
+addEventListener('keydown', e => { if (e.repeat) { if (mode && /Space|Arrow|Enter/.test(e.code)) e.preventDefault(); return; } if (e.code === 'Escape' || e.code === 'KeyP') return pause(); if (!mode || held) return; if (/Space|Arrow|Enter/.test(e.code)) e.preventDefault(); down.add(e.code); hit.add(e.code); });
+addEventListener('keyup', e => down.delete(e.code)); addEventListener('blur', () => { down.clear(); if (mode === 'solo') pause(true); });
+function read() {
+  const pad = [...(navigator.getGamepads?.() || [])].find(Boolean), s = {};
+  for (const [k, a, b, n] of Moves) s[k] = [a, b].some(c => down.has(c) || hit.has(c)) || n !== undefined && pad?.buttons[n]?.pressed || touch[k] || 0;
   const X = pad && Math.abs(pad.axes[0]) > .2 ? pad.axes[0] : 0, Y = pad && Math.abs(pad.axes[1]) > .3 ? -pad.axes[1] : 0;
-  s.x = Math.max(-1, Math.min(1, s.right - s.left + X + (p ? 0 : touch.x))); s.y = Math.max(-1, Math.min(1, s.up - s.down + Y + (p ? 0 : touch.y)));
+  s.x = Math.max(-1, Math.min(1, s.right - s.left + X + touch.x)); s.y = Math.max(-1, Math.min(1, s.up - s.down + Y + touch.y));
   return s;
 }
 const stick = document.querySelector('.stick'), knob = stick.firstChild;
@@ -41,11 +41,6 @@ const sounds = { hop: () => click(.6), launch: () => click(.25), land: () => { c
 const halves = [...document.querySelectorAll('.half')].map((el, p) => { el.innerHTML = `<div class="me"><div class="name"></div><div class="score fat"></div><div class="own">${'<i></i>'.repeat(Spots.length)}</div></div><div class="say fat"></div><div class="combo"><div class="tricks"></div><div class="pot fat"></div><div class="link"><i></i></div></div><div class="prey fat"></div>`; const q = c => el.querySelector(c); return { el, name: q('.name'), score: q('.score'), own: [...el.querySelectorAll('.own i')], say: q('.say'), combo: q('.combo'), tricks: q('.tricks'), pot: q('.pot'), link: q('.link'), bar: q('.link i'), prey: q('.prey'), list: [], shown: 0 }; });
 const text = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 function shout(p, t, colour = '#fff') { if (!mode || !views.includes(p)) return; const s = halves[p].say; s.textContent = t; s.style.color = colour; s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); }
-function layout() {
-  const w = innerWidth, h = innerHeight, two = views.length > 1, side = w >= h;
-  halves.forEach((H, p) => { const s = H.el.style; s.left = two && side && p ? '50%' : 0; s.top = two && !side && p ? '50%' : 0; s.width = two && side ? '50%' : '100%'; s.height = two && !side ? '50%' : '100%'; });
-  const l = $('split').style; l.display = two ? 'block' : 'none'; l.cssText += side ? ';left:calc(50% - 3px);top:0;width:6px;height:100%' : ';top:calc(50% - 3px);left:0;height:6px;width:100%';
-}
 function hud(dt) {
   halves.forEach((H, p) => {
     const r = game.r[p], mine = views.includes(p);
@@ -66,22 +61,22 @@ function happen(e) {
   if (e.what === 'trick' && e.kind !== 'Air') { if (game.r[e.who].pot <= e.much + 1) H.list.length = 0; H.list.push((e.n > 1 ? e.n + '× ' : '') + e.kind + (e.steal ? ' (double)' : '')); }
   else if (e.what === 'crash') { shout(e.who, 'Slam!', '#ff9ab8'); H.list.length = 0; }
   else if (e.what === 'bank') { if (!H.stole) shout(e.who, '+' + e.much.toLocaleString('en-US'), '#c6ff4d'); H.stole = false; H.list.length = 0; }
-  else if (e.what === 'tag' && e.stolen) { H.stole = true; shout(e.who, 'Painted over!', '#ffe14a'); shout(1 - e.who, `Lost the ${Spots[e.spot].toLowerCase()}${e.spot > 5 ? ' wall' : ''}`, '#fff'); }
+  else if (e.what === 'tag' && e.stolen) { H.stole = true; shout(e.who, `Took the ${Names[e.spot]}`, '#ffe14a'); shout(1 - e.who, `Lost the ${Names[e.spot]}`, '#fff'); }
   else if (e.what === 'knock') { shout(e.who, e.much ? `Stole ${e.much.toLocaleString('en-US')}` : 'Shoved!', '#ffe14a'); H.list.length = 0; }
   else if (e.what === 'time') views.forEach(p => shout(p, 'Time!'));
 }
 
 // ------------------------------------------------------------ what starts when
-let world, game, brains, views = [0], mode = '', held = false, ready = 0, acc = 0, before = 0, ending = 0, level = .5;
+const views = [0]; // whose eyes: one player at a machine
+let world, game, brains, mode = '', held = false, ready = 0, acc = 0, before = 0, ending = 0, level = .5;
 const show = id => { for (const k of ['menu', 'keys', 'end', 'pause', 'load']) $(k).hidden = k !== id; };
 function start(m) {
   mode = m; held = false; ending = 0; acc = 0; ready = m ? 3 : 0; down.clear(); hit.clear();
   game = new Game(); const s = () => Math.floor(Math.random() * 1e6);
-  brains = [m === 'watch' || !m ? new Brain(Math.max(level, m ? 0 : .8), s()) : null, m === 'duo' ? null : new Brain(m ? level : .8, s())];
-  views = m === 'duo' || m === 'watch' ? [0, 1] : [0];
+  brains = [m === 'watch' || !m ? new Brain(Math.max(level, m ? 0 : .8), s()) : null, new Brain(m ? level : .8, s())];
   world.clean(); world.eyes.forEach(e => { e.set = false; e.lap = 0; });
-  halves.forEach((H, p) => { H.list.length = 0; H.shown = 0; H.name.textContent = brains[p] ? (p ? 'bot blue' : 'bot red') : p ? 'player 2' : m === 'duo' ? 'player 1' : 'you'; });
-  $('hud').hidden = !m; $('pad').classList.toggle('on', m === 'solo'); layout(); show(m ? '' : 'menu');
+  halves.forEach((H, p) => { H.list.length = 0; H.shown = 0; H.name.textContent = brains[p] ? (p ? 'bot blue' : 'bot red') : 'you'; });
+  $('hud').hidden = !m; $('pad').classList.toggle('on', m === 'solo'); show(m ? '' : 'menu');
 }
 function pause(only) { if (!mode || game.over) return; if (only && held) return; held = !held; show(held ? 'pause' : ''); down.clear(); if (held) $('go').focus(); }
 function frame(now) {
@@ -90,7 +85,7 @@ function frame(now) {
   const run = !held && (mode || !still);
   if (run) {
     if (ready > 0) ready -= dt; else acc += dt;
-    for (let n = 0; acc >= Rules.Dt && n < 7; n++) { acc -= Rules.Dt; game.step(...[0, 1].map(p => brains[p] ? brains[p].think(game, p) : read(p))); hit.clear(); game.events.forEach(happen); game.events.length = 0; }
+    for (let n = 0; acc >= Rules.Dt && n < 7; n++) { acc -= Rules.Dt; game.step(...[0, 1].map(p => brains[p] ? brains[p].think(game, p) : read())); hit.clear(); game.events.forEach(happen); game.events.length = 0; }
     if (!mode && game.over) start('');
     if (game.over && mode && (ending += dt) > 2.6 && $('end').hidden) {
       const w = game.winner, [a, b] = game.r.map(r => r.score.toLocaleString('en-US'));
@@ -108,11 +103,10 @@ async function boot() {
   await new Promise(r => setTimeout(r, 30));
   world = new View.World($('gl')); start(''); requestAnimationFrame(frame);
 }
-for (const m of ['solo', 'duo', 'watch']) $(m).onclick = () => { wake(); start(m); };
+for (const m of ['solo', 'watch']) $(m).onclick = () => { wake(); start(m); };
 $('how').onclick = () => { show('keys'); $('back').focus(); }; $('back').onclick = () => show('menu');
 $('again').onclick = () => start(mode); $('quit').onclick = $('leave').onclick = () => start(''); $('go').onclick = () => pause();
 const levels = () => document.querySelectorAll('#level button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.l === level)); document.querySelectorAll('#level button').forEach(b => b.onclick = () => { level = +b.dataset.l; levels(); }); levels();
-addEventListener('resize', layout);
 boot().catch(e => { show('load'); $('load').textContent = 'This needs WebGL, and the browser would not start it.'; console.error(e); });
 window.Wheels = { get game() { return game; }, get world() { return world; }, start, step(n, blind) { for (let i = 0; i < n; i++) { game.step(...[0, 1].map(p => (brains[p] ||= new Brain(.9, 5)).think(game, p))); game.events.forEach(happen); game.events.length = 0; world.draw(game, Rules.Dt, { eyes: views, orbit: !mode, blind }); } hud(1); }, skip() { ready = 0; }, hold(v) { held = v; } };
 }

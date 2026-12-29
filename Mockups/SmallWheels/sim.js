@@ -27,6 +27,8 @@ class Curve {
   at(s) { return s <= 0 ? 0 : s >= this.long ? this.high : this.round - sqrt(max(0, this.round * this.round - s * s)); }
 }
 const Spots = ['Box', 'Spine', 'Pyramid', 'Rolls', 'Headphones', 'Pencils', 'North', 'South', 'East', 'West'];
+/** What each of them is, in a bedroom. */
+const Names = ['cardboard box', 'book', 'pillow', 'comics', 'headphones', 'rails', 'blanket', 'posters', 'records', 'toy track'];
 const S = Object.fromEntries(Spots.map((n, i) => [n, i]));
 class Rail {
   constructor(spot, ...p) { this.spot = spot; this.p = p; this.long = 0; for (let i = 1; i < p.length; i++) this.long += len(add(p[i], p[i - 1], -1)); }
@@ -68,9 +70,9 @@ const Park = {
     const ax = abs(x), az = abs(z);
     if (ax < 10 && az < 8) h = max(h, min(Park.BoxRamp.at(Park.BoxHalf + Park.BoxRamp.long - ax), max(0, Park.BoxWide + Park.BoxRamp.high - az)));
     const sx = abs(x - Park.SpineX);
-    if (sx < 6 && az < 10) h = max(h, min(Park.SpineRamp.at(Park.SpineHalf + Park.SpineRamp.long - sx), max(0, (Park.SpineLong + Park.SpineRamp.high * 1.2 - az) / 1.2)));
+    if (sx < 6 && az < 10) h = max(h, min(Park.SpineRamp.at(Park.SpineHalf + Park.SpineRamp.long - sx), max(0, (Park.SpineLong + Park.SpineRamp.high * .7 - az) / .7)));
     const px = abs(x - Park.PyrX);
-    if (px < 7 && az < 7) h = max(h, Park.PyrRamp.at(Park.PyrHalf + Park.PyrRamp.long - max(px, az)));
+    if (px < 7 && az < 7) h = max(h, Park.PyrRamp.at(Park.PyrHalf + Park.PyrRamp.long - (px ** 5 + az ** 5) ** .2));
     for (const [cx, cz] of Park.Rolls) {
       const rx = abs(x - cx), rz = abs(z - cz);
       if (rx < 5 && rz < 5) h = max(h, min(Park.RollRamp.at(Park.RollHalf + Park.RollRamp.long - rx), max(0, Park.RollWide + Park.RollRamp.high - rz)));
@@ -487,6 +489,6 @@ function stand(r) {
   const up = Park.normal(r.pos.x, r.pos.z);
   return { ahead: along(r.yaw, up), up };
 }
-const all = { Rules, Park, Spots, S, Game, Brain, stand, along, V };
+const all = { Rules, Park, Spots, Names, S, Game, Brain, stand, along, V };
 if (typeof module !== 'undefined') module.exports = all; else root.Sim = all;
 })(this);

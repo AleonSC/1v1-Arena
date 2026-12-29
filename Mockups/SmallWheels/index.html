@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Small Wheels mockup</title>
-<meta name="claude:search" content="A playable one-on-one fingerboarding game mockup, like Tech Deck: two hands ride tiny skateboards through a graffiti park with kickflips, shove-its, tre flips, grabs, grinds and manuals. Landed combos spray the ramp in your colour. Play a bot, two on one keyboard in split screen, or watch two bots. Spray paint style, 3D.">
+<meta name="claude:search" content="A playable one-on-one fingerboarding game mockup, like Tech Deck: two hands ride tiny skateboards over things on a bedroom floor, such as a cardboard box, a book lying face down, a pillow, bent comics, a pencil, a toothbrush and headphones. Landed combos spray the thing in your colour. Play a bot or watch two bots. Graffiti style, 3D.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Permanent+Marker&family=Sedgwick+Ave+Display&family=Barlow:wght@600;700&display=swap">
 <style>
@@ -11,7 +11,7 @@ html,body{height:100%}
 body{margin:0;background:var(--sun);color:var(--ink);font:600 16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden;position:relative;-webkit-user-select:none;user-select:none}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .fat{font-family:Chango,"Arial Black",sans-serif;font-weight:400;color:#fff;-webkit-text-stroke:.24em var(--ink);paint-order:stroke fill;line-height:1}
-.half{position:absolute;pointer-events:none;overflow:hidden;--c:var(--red)}
+.half{position:absolute;inset:0;pointer-events:none;overflow:hidden;--c:var(--red)}
 .half.p1{--c:var(--blue)}
 .me{position:absolute;top:12px;left:18px}.p1 .me{left:auto;right:18px;text-align:right}
 .name{font:30px/1 "Sedgwick Ave Display",cursive;color:#fff;background:var(--c);padding:3px 14px 5px;display:inline-block;transform:rotate(-3deg);clip-path:polygon(2% 8%,99% 0,100% 88%,60% 96%,1% 100%)}
@@ -28,7 +28,6 @@ body{margin:0;background:var(--sun);color:var(--ink);font:600 16px/1.4 Barlow,sy
 .say.go{animation:pop 1.3s}
 @keyframes pop{0%{opacity:0;transform:rotate(-9deg) scale(1.7)}12%{opacity:1;transform:rotate(-4deg) scale(1)}75%{opacity:1}100%{opacity:0}}
 .prey{position:absolute;font-size:22px;transform:translate(-50%,-100%)}
-#split{position:absolute;background:var(--ink);display:none}
 .card{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:14px;padding:16px;text-align:center;overflow:auto}
 .card[hidden]{display:none}
 #logo{width:min(660px,94%);height:auto;display:block}
@@ -49,18 +48,18 @@ td,th{padding:2px 12px}tr:nth-child(even){background:#ffe9a8}th{background:var(-
 @media(max-width:560px){.name{font-size:22px}.own{gap:1px}.own i{width:12px;height:12px;border-width:1px}#clock{font-size:26px;top:16px}td,th{padding:2px 6px}table{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.say.go{animation-timing-function:steps(1)}}
 </style></head><body>
-<canvas id="gl" aria-label="Two hands riding fingerboards through a graffiti park"></canvas>
+<canvas id="gl" aria-label="Two hands riding fingerboards across a bedroom floor"></canvas>
 <div id="hud" hidden>
-  <div class="half p0"></div><div class="half p1"></div><div id="split"></div><div id="clock" class="fat"></div>
+  <div class="half p0"></div><div class="half p1"></div><div id="clock" class="fat"></div>
 </div>
 <div id="pad"><div class="stick"><i></i></div><div class="btns"><button data-k="kick">Kick</button><button data-k="shove">Shove</button><button data-k="grab">Grab</button><button data-k="manual">Manual</button><button data-k="push">Push</button><button data-k="jump">Ollie</button></div></div>
 <section class="card" id="menu"><canvas id="logo" width="1320" height="500" role="img" aria-label="Small Wheels"></canvas>
-  <p class="pitch">Two fingers, one tiny board, two minutes. Land tricks to paint the park. Tricks off your rival's paint count double.</p>
-  <div class="row"><button class="big" id="solo">Play the bot</button><button id="duo">Two players</button><button id="watch">Watch bots</button><button id="how">Controls</button></div>
+  <p class="pitch">Two fingers, one tiny board, a messy bedroom floor. Land tricks to paint your things. Tricks off your rival's paint count double.</p>
+  <div class="row"><button class="big" id="solo">Play the bot</button><button id="watch">Watch bots</button><button id="how">Controls</button></div>
   <div class="row small" id="level"><button data-l=".2">Easy bot</button><button data-l=".5">Medium</button><button data-l=".9">Hard</button></div>
 </section>
 <section class="card" id="keys" hidden>
-  <table><thead><tr><th>Move</th><th>Player 1</th><th>Player 2</th><th>Gamepad</th></tr></thead><tbody></tbody></table>
+  <table><thead><tr><th>Move</th><th>Keys</th><th>Gamepad</th></tr></thead><tbody></tbody></table>
   <p>It rolls by itself. Ride at a ramp, crouch on the way up, let go at the top. Kick and shove together make a tre flip. Let go of everything before you land. After landing, a manual keeps the combo open until the next jump. Ride into your rival faster than they are and half of their combo is yours.</p>
   <button id="back">Back</button>
 </section>
