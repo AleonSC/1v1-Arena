@@ -24,18 +24,31 @@ public class Moonshadow : Scenario
             ("Interactables", "There are doors and lights that can be interacted with to aid in stealth."),
             ("Parkour", "You can climb and balance on most of the map geometry."),
         },
+        SticksLeft = true,
         Controls = new[]
         {
             new Briefing.Binding("Select equipment", "[1] [2] or [Wheel]", ""),
-            new Briefing.Binding("Light / heavy", "[Click] [Right click]", "[RB] [RT]"),
-            new Briefing.Binding("Block, parry", "[Q]", "[LT]"),
+            new Briefing.Binding("Light attack, Heavy attack", "[Click] [Right click]", "[RB] [RT]"),
+            new Briefing.Binding("Block (Hold)", "[Q]", "[LT]"),
             new Briefing.Binding("Ability", "[E]", "[LB]"),
             new Briefing.Binding("Use equipment", "[F]", ""),
-            new Briefing.Binding("Equipment", "", "[X] [Y]"),
-            new Briefing.Binding("Double jump, climb", "[Space]", "[A]"),
-            new Briefing.Binding("Dash, dodge", "Hold [Shift]", "[Left stick]"),
-            new Briefing.Binding("Sneak (tap or hold), slide, drop", "[C]", "[B]"),
-            new Briefing.Binding("Lantern, door", "[X]", "[Right stick]"),
+            new Briefing.Binding("Jump", "[Space]", "[A]"),
+            new Briefing.Binding("Dash (Hold)", "[Shift]", ""),
+            new Briefing.Binding("Sneak", "[C]", "[B]"),
+            new Briefing.Binding("Interact", "[X]", "Press [Right stick]"),
+            new Briefing.Binding("Equipment 1, Equipment 2", "", "[X] [Y]"),
+            new Briefing.Binding("Dash", "", "Press [Left stick]"),
+        },
+        Moves = new[]
+        {
+            new Briefing.Binding("Parry", "[Q] as a hit lands", "[LT] as a hit lands"),
+            new Briefing.Binding("Dodge roll", "Hold [Q] + [Shift]", "Hold [LT] + [Left stick]"),
+            new Briefing.Binding("Combo", "[Click] x3 then [Right click]", "[RB] x3 then [RT]"),
+            new Briefing.Binding("Feint", "[Right click] then [Q]", "[RT] then [LT]"),
+            new Briefing.Binding("Double jump", "[Space] [Space]", "[A] [A]"),
+            new Briefing.Binding("Wall run", "Hold [Space] at a wall", "Hold [A] at a wall"),
+            new Briefing.Binding("Slide", "Hold [Shift] + [C]", "[Left stick] + [B]"),
+            new Briefing.Binding("Let go, drop", "[C]", "[B]"),
         },
     };
     /// <summary>Not while there are cards to click.</summary>

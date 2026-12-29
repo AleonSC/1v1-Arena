@@ -113,9 +113,9 @@ public partial class GameManager
         if (game == null) return bar;
         var info = game.Briefing;
 
-        // The game's picture, name and goal. Little signs among the rules need the room: then the goal has a single line.
+        // The game's picture, name and goal. Little signs among the rules or a movelist need the room: then the goal has a single line.
         bool signs = info.Signs.Length > 0;
-        float header = signs ? 214f : 262f, tall = header - 55f;
+        float header = signs || info.Moves.Length > 0 ? 214f : 262f, tall = header - 55f;
         var picture = new Rect(x + 4f, card.y + 36f, tall * 4f / 3f, tall);
         Pixel.Edge(picture);
         if (Event.current.type == EventType.Repaint) Cover(picture, game.GetType(), Time.unscaledTime);
