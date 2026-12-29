@@ -1,4 +1,4 @@
-using System;
+using Foresight;
 using UnityEngine;
 
 namespace Pursuit.Sim
@@ -25,6 +25,17 @@ namespace Pursuit.Sim
             if (Look == 6) { Car.Mass = 1.5f; Car.Size = new Vector2(1.02f, 2.45f); }
         }
 
+        public void Sync(Tape t)
+        {
+            Car.Sync(t, false);
+            int way = a | b << 7 | c << 14;
+            t.Do(ref way);
+            a = way & 127; b = way >> 7 & 127; c = way >> 14 & 127;
+            t.Open();
+            t.Rare(ref waited); t.Rare(ref bold); t.Rare(ref side); t.Rare(ref Stunned); t.Rare(ref Stuck); t.Rare(ref Pulled);
+            t.Close();
+        }
+
         static bool Joined(int x, int y)
         {
             foreach (var l in Streets.Links[x])
@@ -32,7 +43,7 @@ namespace Pursuit.Sim
             return false;
         }
 
-        static int Beyond(int from, int at, System.Random dice)
+        static int Beyond(int from, int at, Dice dice)
         {
             int column = at % City.Lines, row = at / City.Lines, found = -1, n = 0;
             for (int w = 0; w < 4; w++)
@@ -50,7 +61,7 @@ namespace Pursuit.Sim
         }
 
         /// <summary>Somewhere on a street, well away from everyone who matters.</summary>
-        public void Place(System.Random dice, Car[] away, float far)
+        public void Place(Dice dice, Car[] away, float far)
         {
             for (int tries = 0; tries < 60; tries++)
             {
@@ -71,7 +82,7 @@ namespace Pursuit.Sim
         /// <summary>Knocked about: it takes them a while to get over it. Really hard, and that's it for the car.</summary>
         public void Bumped(float hard) { if (hard > 5f) Stunned = Mathf.Max(Stunned, hard > 13f ? Rules.WreckTime : 1.2f + hard * 0.12f); }
 
-        public Pedals Think(ChaseSim sim, System.Random dice, float dt)
+        public Pedals Think(ChaseSim sim, Dice dice, float dt)
         {
             var p = new Pedals();
             Stuck = Car.Speed < 1f ? Stuck + dt : 0f;

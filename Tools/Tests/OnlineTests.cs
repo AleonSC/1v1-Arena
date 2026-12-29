@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
@@ -49,6 +50,34 @@ public class OnlineTests
         one.Close();
         Assert.IsTrue(Soon(() => !two.IsOpen));
         Assert.IsFalse(two.Strange);
+    }
+
+    [Test]
+    public void AQuickClickIsNotLostAmongTheButtons()
+    {
+        // Down and up again before the host has looked: the newest alone would say that nothing was pressed.
+        var (a, b) = Pair();
+        Link one = new Link(a), two = new Link(b);
+        var got = new List<Letter>();
+        Assert.IsFalse(two.TakeAll(got));
+        foreach (byte held in new byte[] { 0, 1, 0 })
+        {
+            one.Send(new Letter { Kind = Mail.Input, Match = held, Body = new[] { held } });
+            Thread.Sleep(30);
+        }
+        var all = new List<byte>();
+        Assert.IsTrue(Soon(() => { two.TakeAll(got); foreach (var l in got) all.Add(l.Body[0]); return all.Count >= 3; }));
+        Assert.AreEqual(new byte[] { 0, 1, 0 }, all.ToArray());
+
+        // Nobody waits forever for a host that is busy: the last few will do.
+        for (int i = 0; i < Link.InputsKept + 20; i++) { one.Send(new Letter { Kind = Mail.Input, Body = new[] { (byte)i } }); Thread.Sleep(5); }
+        Thread.Sleep(100);
+        Assert.IsTrue(two.TakeAll(got));
+        Assert.LessOrEqual(got.Count, Link.InputsKept);
+        Assert.AreEqual(Link.InputsKept + 19, got[got.Count - 1].Body[0]);
+        for (int i = 1; i < got.Count; i++) Assert.Greater(got[i].Body[0], got[i - 1].Body[0]);
+        Assert.IsFalse(two.TakeAll(got));
+        one.Close(); two.Close();
     }
 
     [Test]

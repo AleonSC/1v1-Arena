@@ -445,6 +445,9 @@ namespace Pursuit.Sim
 
         public static bool OverWater(Vector2 p)
         {
+            // Over the railing, from the top of a ramp: the harbour. The two ways out over it are bridges.
+            if (p.y < -Rim - 1f) return Mathf.Abs(p.x - Line(4)) > 9f;
+            if (p.x > Rim + 1f) return Mathf.Abs(p.y - Line(5)) > 9f;
             if (p.y <= WaterLow || p.y >= WaterHigh) return false;
             for (int i = 0; i < Lines; i++) if (!IsJump(i) && Mathf.Abs(p.x - Line(i)) < 9.5f) return false;
             return true;

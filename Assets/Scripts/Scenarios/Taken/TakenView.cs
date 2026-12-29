@@ -367,7 +367,7 @@ namespace Abduction
                 var look = Mine(f, newest);
                 eyes[f].Farmer(s, farmer.Body, from.Farmer.Yaw + look.x, Mathf.Clamp(from.Farmer.Pitch + look.y, -80f, 80f), dt);
                 look = Mine(pilot, newest);
-                if (s.Ship.State == ShipPhase.Parked) eyes[pilot].Alien(s, alien.Body, from.Alien.Yaw + look.x, Mathf.Clamp(from.Alien.Pitch + look.y, -80f, 80f), 0f, dt);
+                if (s.Ship.State == ShipPhase.Parked) eyes[pilot].Alien(s, alien.Body, from.Alien.Yaw + look.x * from.Alien.Turning, Mathf.Clamp(from.Alien.Pitch + look.y * from.Alien.Turning, -80f, 80f), 0f, dt);
                 else eyes[pilot].Alien(s, alien.Body, from.Ship.View + look.x, Mathf.Clamp(from.Ship.Pitch - look.y, Rules.PilotLow, Rules.PilotSteep), 0f, dt);
             }
             else

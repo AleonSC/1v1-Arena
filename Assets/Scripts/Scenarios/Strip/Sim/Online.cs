@@ -31,6 +31,8 @@ namespace Strip.Sim
         public float Clock => Steps * Rules.Dt + Leftover;
         /// <summary>Seconds after green. Below 0: not yet.</summary>
         public float Now => Clock - Meet.Green;
+        /// <summary>The lights are still a while off. Until then the joiner's clock is brought level with the host's; from there on it keeps time by itself.</summary>
+        public bool Calm => Now < -Rules.Ambers * Meet.Chart.Beat - 0.15f;
         /// <summary>0 to 3 ambers, 4 for green.</summary>
         public int Lights => Watcher.Lights(Meet, Clock);
         /// <summary>The runs are on: engines may be heard.</summary>
@@ -175,7 +177,7 @@ namespace Strip.Sim
             if (running)
             {
                 // Until the lights start, a touch faster or slower than real time brings this clock level with the host's.
-                bool calm = Now < -Rules.Ambers * Meet.Chart.Beat - 0.15f || watch;
+                bool calm = Calm || watch;
                 float off = watch ? word.Clock + heard - Clock : (lag - (Clock - word.Clock - heard)) * 0.5f;
                 Leftover += dt * (calm ? 1f + Mathf.Clamp(off * 0.8f, -0.1f, 0.1f) : 1f);
                 heard += dt;
@@ -217,7 +219,15 @@ namespace Strip.Sim
                 if (first) delay = 0.03f;
                 else if (next && !watch) delay = Mathf.Clamp(delay, 0f, 0.3f);
             }
-            if (first || next || !running) { Steps = word.Tick + (running && !watch ? Mathf.RoundToInt(delay / Rules.Dt) : 0); Leftover = 0f; Remember(); }
+            if (first || next || !running)
+            {
+                Steps = word.Tick + (running && !watch ? Mathf.RoundToInt(delay / Rules.Dt) : 0);
+                // The song and the notes go by Steps, the car by its own count: apart, every beat would be judged early or late.
+                // Back after a lost line, the clock goes on from where the car was. Otherwise the car rolls along to where the clock is.
+                if (!watch && first && Meet.Cars[1].Tick > 0) Steps = Meet.Cars[1].Tick;
+                while (!watch && Meet.Cars[1].Tick < Steps) Meet.Cars[1].Step(default, Meet.Chart);
+                Leftover = 0f; Remember();
+            }
             // Half of there and back again.
             else if (!watch) delay = Mathf.Lerp(delay, Mathf.Max(0f, (lag + (Clock - word.Clock)) * 0.5f), 0.1f);
         }

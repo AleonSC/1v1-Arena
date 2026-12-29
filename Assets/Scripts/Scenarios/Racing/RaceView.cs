@@ -19,6 +19,7 @@ namespace Racing
         readonly ChaseCamera[] chase = new ChaseCamera[Race.Players];
         readonly bool[] shown = new bool[Race.Players];
         readonly PlayerState[] seen = new PlayerState[Race.Players];
+        readonly float[] unsure = new float[Race.Players]; // for how long more has been seen of them than there is
         readonly int[] charged = new int[Race.Players]; // the size of slingshot each had saved up
         readonly Vector4[] carAt = new Vector4[Race.CarCount], carWay = new Vector4[Race.CarCount], carGlow = new Vector4[Race.CarCount];
         readonly Effects effects;
@@ -109,7 +110,10 @@ namespace Racing
                     finished = true;
                     effects.Celebrate();
                 }
-                seen[i] = state.players[i];
+                // Online, something can be foreseen, taken back and foreseen again within a few frames. That is one thing, not two.
+                PlayerState most = PlayerState.Most(seen[i], state.players[i]);
+                unsure[i] = most.Counts == state.players[i].Counts ? 0 : unsure[i] + dt;
+                seen[i] = unsure[i] > 0.4f ? state.players[i] : most;
             }
             effects.Finish(dt);
         }
@@ -162,19 +166,19 @@ namespace Racing
         void React(int player, in PlayerState was, in PlayerState now, in CarState car)
         {
             ChaseCamera view = chase[player];
-            bool turbo = now.uses != was.uses && (Item)(int)now.lastUsed == Item.Turbo;
-            if (now.walls != was.walls)
+            bool turbo = now.uses > was.uses && (Item)(int)now.lastUsed == Item.Turbo;
+            if (now.walls > was.walls)
             {
                 view.Shake(now.wall / 35f);
                 effects.Sparks(cars[player], Mathf.Sign(car.pose.x), 26);
                 sound.Crash(player, now.wall / 28f);
             }
-            if (now.bumps != was.bumps)
+            if (now.bumps > was.bumps)
             {
                 view.Shake(0.15f + now.bump / 45f);
                 sound.Bump(player, now.bump / 25f);
             }
-            if (now.landings != was.landings)
+            if (now.landings > was.landings)
             {
                 view.Shake(now.landing / 28f);
                 effects.Landing(cars[player], Mathf.Clamp01(now.landing / 22f));
@@ -193,7 +197,7 @@ namespace Racing
                 sound.Charged(player, level);
             }
             charged[player] = level;
-            bool slung = now.slings != was.slings;
+            bool slung = now.slings > was.slings;
             if (slung)
             {
                 int size = Mathf.Clamp((int)now.sling, 1, Car.ChargeLevels);
@@ -203,25 +207,25 @@ namespace Racing
                 view.Shake(0.10f + 0.08f * size);
                 view.Kick(0.35f + 0.3f * size);
             }
-            if (now.boosts != was.boosts && !slung)
+            if (now.boosts > was.boosts && !slung)
             {
                 if (!turbo) sound.Boost(player);
                 view.Shake(0.2f);
                 view.Kick(0.7f);
             }
-            if (now.boxes != was.boxes) hud.Took(player);
-            if (now.uses != was.uses)
+            if (now.boxes > was.boxes) hud.Took(player);
+            if (now.uses > was.uses)
             {
                 hud.Used(player, (Item)(int)now.lastUsed);
                 sound.Used(player, (Item)(int)now.lastUsed);
                 if (turbo) view.Kick(1f);
             }
-            if (now.hits != was.hits)
+            if (now.hits > was.hits)
             {
                 hud.Hit(player);
                 view.Shake(0.5f);
             }
-            if (now.laps == was.laps) return;
+            if (now.laps <= was.laps) return;
 
             bool best = record <= 0 || now.lastLap < record;
             if (best)

@@ -143,6 +143,7 @@ public class Stopgap : Scenario
     float[] sent;
     /// <summary>Only somebody online needs to be told.</summary>
     public override float[] HudData() => sim == null || NetSession.Mode != NetSession.Role.Host ? alone : sent = after.Write(sent);
+    public override Vector2 Unturned => pads[1].Look;
     public override void Mirrored(float[] data) => stream?.Add(data);
 
     public override void DrawHud(float[] data) => view?.DrawHud(now);

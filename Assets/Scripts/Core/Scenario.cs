@@ -104,6 +104,13 @@ public abstract class Scenario : MonoBehaviour
     public virtual void JoinerSent(float[] data) { }
 
     /// <summary>
+    /// Host only: how far Player 2 has turned (Controls.Fps(1).Look, added up) without a step having used it yet. For a scenario
+    /// that says in HudData() which way they look and steps at a pace of its own: the joiner sees themselves turn at once, and has
+    /// to know how much of that is in what they were sent (see NetSession.LookOffset).
+    /// </summary>
+    public virtual Vector2 Unturned => Vector2.zero;
+
+    /// <summary>
     /// AI for "vs Bot" mode: return the buttons the bot holds this frame (use Bot.Bit / Bot.Dir / Bot.Tap,
     /// and Bot.Skill for difficulty). Default: the bot stands still.
     /// </summary>
