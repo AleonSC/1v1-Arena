@@ -37,6 +37,7 @@ public class PostHaste : Scenario
             new Briefing.Binding("Test jab: add a punch", "[Space] + [Left Shift]", "[Right Shift] + [Right Ctrl]", "Hold [LT]"),
         },
     };
+    public override int WinsNeeded => 2;
     public override float TimeLimit => Posts.Sim.Rules.Seconds;
     public override bool BuiltByJoiner => true;
 

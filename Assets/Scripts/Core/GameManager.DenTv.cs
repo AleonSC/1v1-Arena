@@ -64,7 +64,7 @@ public partial class GameManager
                 game = hudScenario.GetType().Name;
                 if (Time.timeScale > 0f) film.Shoot();
             }
-            else if (phase != Phase.Result && game != null)
+            else if (phase != Phase.Result && !BetweenBouts && game != null) // all the rounds of a game are one film
             {
                 // The window before the next round opens from black: nobody sees that this takes a moment. A round they walked out of doesn't count.
                 if (phase == Phase.Briefing || phase == Phase.MatchOver || Touring) film.Keep(game); else film.Drop();

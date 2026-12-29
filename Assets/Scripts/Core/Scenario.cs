@@ -21,6 +21,12 @@ public abstract class Scenario : MonoBehaviour
     public abstract string Title { get; }
     /// <summary>How to win, the rules and the controls, for the window between rounds and the pause menu.</summary>
     public abstract Briefing Briefing { get; }
+    /// <summary>
+    /// How many rounds of it win the game. 2 is best of three. Everything in here is about a single round: GameManager keeps count,
+    /// and makes a new one of these for the next, with nothing left over from the last (see GameManager.Bouts.cs).
+    /// </summary>
+    public virtual int WinsNeeded => 1;
+    /// <summary>In seconds, for one round.</summary>
     public virtual float TimeLimit => 60f;
     /// <summary>No time limit: the round runs until someone wins. The HUD timer counts up instead.</summary>
     public virtual bool Endless => false;
@@ -55,6 +61,12 @@ public abstract class Scenario : MonoBehaviour
 
     /// <summary>Create the scenario's world. Called once, before the briefing: play may start much later.</summary>
     public abstract void BuildWorld();
+
+    /// <summary>
+    /// This is another round of a game that takes several: take over what the players have chosen in the one before. Not called
+    /// on the joiner's machine. Comes right after BuildWorld(), and the 3-2-1 right after this.
+    /// </summary>
+    public virtual void Follow(Scenario last) { }
 
     /// <summary>Called every frame while the round is live.</summary>
     protected virtual void Tick() { }
