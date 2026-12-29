@@ -13,7 +13,7 @@ namespace Den.Sim
         /// <summary>How long you can look at a finished game, and how long it takes to tidy up.</summary>
         public const float Rest = 4.5f, Tidy = 1.5f;
 
-        readonly TableGame[] all = { new Four(), new Flip(), new Chess(), new Fast(true), new Draughts(), new Fast(false), new Pairs(), new Blackjack(), new Poker(), new War(), new Fish(), new Eights() };
+        readonly TableGame[] all = { new Four(), new Flip(), new Chess(), new Fast(true), new Draughts(), new Fast(false), new Pairs(), new Blackjack(), new Poker(), new War(), new Fish(), new Eights(), new Tower() };
         readonly System.Random dice;
         readonly byte[] bytes = new byte[TableGame.Size];
 
@@ -108,7 +108,12 @@ namespace Den.Sim
         public void Step(Party party, bool ours, float dt)
         {
             Hear(party, ours);
-            if (On(party) && !Pouring) Board.Tick(dt, ours);
+            if (On(party) && !Pouring)
+            {
+                for (int side = 0; side < 2; side++) if (Board.Active(side)) Board.Heed(side, party.Guests[Who[side]].Hover);
+                Board.Tick(dt, ours);
+            }
+            else if (!Pouring) Board.Idle(dt);
             int now = (Number * 256 + (Board.Count & 255)) * 2 + (Pouring ? 1 : 0);
             Clock = now == seen ? Clock + dt : 0f;
             if (!ours) { seen = now; return; }
@@ -209,6 +214,7 @@ namespace Den.Sim
         {
             var board = table.Board;
             if (board is Fast fast) { Hurry(table, fast, party, g, Mathf.Clamp(skill, 0, 2), dt); return; }
+            if (board is Tower tower) { Build(table, tower, party, g, Mathf.Clamp(skill, 0, 2), dt); return; }
             if (!table.May(party, g)) { plan = -1; return; }
             int now = table.Number * 256 + (board.Count & 255);
             if (plan < 0 || now != at)
@@ -229,6 +235,52 @@ namespace Den.Sim
         }
 
         float Chance(float from, float to) => from + (to - from) * (float)dice.NextDouble();
+
+        float feels, eye, mean;
+        bool holds;
+
+        /// <summary>The tower: they look for a block that comes easily, pull for as long as it seems to hold, and let go when it doesn't. How soon they notice is what makes a good one.</summary>
+        void Build(GameTable table, Tower tower, Party party, Guest g, int skill, float dt)
+        {
+            if (!table.May(party, g)) { plan = -1; holds = false; return; }
+            int now = table.Number * 256 + (tower.Count & 255);
+            if (plan < 0 || now != at)
+            {
+                at = now; holds = false; eye = feels = idle = 0f;
+                plan = tower.Think(skill, dice);
+                wait = tower.Held ? Chance(0.5f, 1.1f) : Chance(0.8f, 2.0f);
+                look = 0.3f;
+                mean = 0f;
+                for (int i = 0; i < 3; i++) mean += Chance(-1f, 1f) / 3f;
+                mean = Mathf.Clamp(mean * (skill == 0 ? 1.3f : skill == 1 ? 0.6f : 0.25f), -0.58f, 0.58f); // how far off its place it's going to be
+            }
+            wait -= dt; look -= dt; idle += dt;
+            bool begins = false;
+            float was = tower.Swing;
+            if (tower.Held)
+            {
+                g.Hover = Tower.Point(plan >= Tower.Lay ? (plan - Tower.Lay) / Tower.Fine : 1, 0.5f);
+                begins = wait <= 0f && (feels - mean) * (was - mean) <= 0f && Mathf.Abs(was - feels) < 0.5f;
+                feels = was;
+            }
+            else
+            {
+                if (wait > 0f) { if (look <= 0f) { look = Chance(0.35f, 0.65f); g.Hover = tower.Hint(plan, wait, dice); } }
+                else g.Hover = Tower.Point(plan, 0f);
+                eye -= dt;
+                if (eye <= 0f)
+                {
+                    // Every now and then they see how it's doing.
+                    eye = skill == 0 ? 0.30f : skill == 1 ? 0.14f : 0.08f;
+                    feels = tower.Danger();
+                    bool pulls = wait <= 0f && feels < (holds ? skill == 0 ? 0.70f : skill == 1 ? 0.53f : 0.46f : 0.30f) + 0.05f * Mathf.Max(0f, idle - 6f); // at some point it won't get any calmer
+                    begins = pulls && !holds;
+                    holds = pulls;
+                }
+            }
+            int move = tower.Handle(g.Side, ref g.Hover, holds, begins);
+            if (move >= 0) table.Play(party, g, move);
+        }
 
         /// <summary>Without turns: they look out for what's coming at them, and are never quicker than a hand could be.</summary>
         void Hurry(GameTable table, Fast board, Party party, Guest g, int skill, float dt)

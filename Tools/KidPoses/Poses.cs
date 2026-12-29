@@ -124,13 +124,14 @@ static class Poses
                 {
                     (Toy.Four, new Four(), new[] { 0, 3, 6 }), (Toy.Flip, new Flip(), new[] { 0, 7, 27, 56, 63 }), (Toy.Pairs, new Pairs(), new[] { 0, 9, Pairs.Cards - 1 }),
                     (Toy.Blackjack, new Blackjack(), new[] { 0 }), (Toy.War, new War(), new[] { 0 }), (Toy.Fish, new Fish(), new[] { 0 }), (Toy.Eights, new Eights(), new[] { Eights.Draw }),
+                    (Toy.Tower, new Tower(), new[] { Tower.Point(2, 0f), Tower.Point(21, 0f), Tower.Point(41, 0f) }),
                 })
                     foreach (int spot in spots)
                         foreach (bool own in new[] { false, true }) // own: as their own camera has it
                         {
                             board.Clear(0, 1);
                             Vector3 at = TableHand.Target(board, kind, seat.Style, spot);
-                            var s = new Stance { Mask = mask, Lift = 1f, Low = kind != Toy.Four, Own = own, Disc = TableHand.Own(seat.Style, at) };
+                            var s = new Stance { Mask = mask, Lift = 1f, Low = kind != Toy.Four && kind != Toy.Tower, Own = own, Disc = TableHand.Own(seat.Style, at) };
                             s.Take(new Guest { Seat = n, Now = Doing.Seated, At = seat.At, Turn = seat.Turn }, 2f, 0.6f, at);
                             Put((own ? "own-" : "table-") + kind.ToString().ToLowerInvariant() + spot, s, null);
                         }

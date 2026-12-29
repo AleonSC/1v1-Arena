@@ -11,7 +11,7 @@ MID, TOP = (LEFT + RIGHT) / 2, 2.06     # of the opening
 TX, TZ, _ = PLAN['things']['GameTable']
 BULB = (TX, 1.76, TZ)
 TEAL, FRAME = '#6fa79a', '#efe7d2'
-BOX_STEP, BOX_Y, BOX_Z = PLAN['boxes']  # Floor.cs: how far apart the four games stand on the shelf, how high up, and where
+BOX_STEP, BOX_Y, BOX_Z = PLAN['boxes']  # Floor.cs: how far apart the games stand on the shelf, how high up, and where
 LEVELS = [0.07, 0.45, BOX_Y - 0.0145, 1.25, 1.66]  # the shelf's boards
 DEPTH = 0.26
 
@@ -94,7 +94,7 @@ def ornaments():
 
 
 def GameShelf():
-    """From wall to wall, its back at +y. The third board is left free for the four games you can take: see DenGames.cs."""
+    """From wall to wall, its back at +y. The third board is left free for the games you can take: see DenGames.cs."""
     m = Model('Shelf'); m.part = 'Near'; r = random.Random(11); W, D, H = RIGHT - LEFT - 0.05, DEPTH, LEVELS[-1] + 0.012; wood, dark = '#9a6a3c', '#2c5a53'
     for x in (-1, 1): m.box((x * (W / 2 - 0.013), 0, H / 2), (0.026, D, H), 'Wood', wood, bevel=0.003, seg=1)
     m.box((0, D / 2 - 0.004, H / 2), (W - 0.03, 0.008, H - 0.02), 'Paint', dark)
