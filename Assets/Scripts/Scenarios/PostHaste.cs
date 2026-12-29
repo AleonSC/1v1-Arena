@@ -48,7 +48,7 @@ public class PostHaste : Scenario
             new Briefing.Binding("Jab combo", "[Left] [Right] [Left]", "[X] [B] [X]"),
             new Briefing.Binding("Uppercut", "[Space] + [S] then [Left] or [Right]", "[Left stick] down then [X] or [B]"),
             new Briefing.Binding("Superman punch", "[Space] + [W] then [Left] or [Right]", "[Left stick] up then [X] or [B]"),
-            new Briefing.Binding("Clinch", "[Left] + [Right]", "Press [Right stick]"),
+            new Briefing.Binding("Clinch", "[Left] + [Right]", "[X] + [B]"),
             new Briefing.Binding("Leg catch", "Block a kick, then [Left] or [Right]", "Block a kick, then [X] or [B]"),
             new Briefing.Binding("Fake out", "Hold [Shift] + two attacks", "Hold [RT] + two attacks"),
             new Briefing.Binding("Test jab", "[Space] + [Shift] then [Left] or [Right]", "Hold [LT] then [X] or [B]"),

@@ -230,7 +230,7 @@ namespace Posts
             if ((d & Combo) == 0) return "When a jab lands, jab twice more: they come faster";
             if ((d & Upper) == 0) return "Duck, then " + x + " or " + b + ": an uppercut";
             if ((d & Fly) == 0) return "Hop, then " + x + " or " + b + ": a superman punch";
-            if ((d & Clinch) == 0) return (Controls.OnPad ? "Press the right stick" : x + " and " + b + " at once") + ": a clinch, that no block stops";
+            if ((d & Clinch) == 0) return x + " and " + b + " at once" + ": a clinch, that no block stops";
             if ((d & Test) == 0) return "Hold " + test + ", then " + x + " or " + b + ": a test jab";
             return null;
         }

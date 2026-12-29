@@ -642,7 +642,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 | Keyboard | Left / right arrow | Up arrow | Down arrow | W A S D | Space + W A S D | Left Shift | Space + Left Shift |
 | Gamepad | X / B | Y | A | Right stick | Left stick | Right trigger | Left trigger |
 
-On a gamepad you can block and dodge at the same time. On keys the same four do both, so let go of Space to block. Pressing the right stick is the same as both punches at once.
+On a gamepad you can block and dodge at the same time. On keys the same four do both, so let go of Space to block.
 
 - **The flash:** the arm or leg that is about to hit lights up, with a ting. Gold is a jab, a kick or a knee. Green means a duck gets under it: a hook has a swirl round the fist, a superman punch and a clinch have a star. Purple is an uppercut, so lean.
 - **Dodge:** you stay out of the way as long as you push, and can sway from side to side. A quick flick works too. Don't stay there: hooks and kicks catch a lean, and a kick hurts more when you duck. You can punch out of it.
