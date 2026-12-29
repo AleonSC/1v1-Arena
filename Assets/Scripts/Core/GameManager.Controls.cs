@@ -435,7 +435,7 @@ public partial class GameManager
         return System.Array.IndexOf(Compass, name) >= 0;
     }
 
-    /// <summary>All the ways lines can go from a label's keys. Between the keys, never across one.</summary>
+    /// <summary>All the ways lines can go from a label's keys. Straight up or down if they can, over keys that do nothing; never across one that does something.</summary>
     static void FindRoutes(Callout label, Rect r)
     {
         label.Routes.Clear();
@@ -469,7 +469,7 @@ public partial class GameManager
         else Single(keys[0], 0f);
         label.Routes.Sort((a, b) => a.Cost.CompareTo(b.Cost));
         int ups = 0, downs = 0;
-        label.Routes.RemoveAll(way => (way.Up ? ++ups : ++downs) > 8); // the best few are plenty
+        label.Routes.RemoveAll(way => (way.Up ? ++ups : ++downs) > 10); // the best few are plenty
     }
 
     static List<(bool Up, Vector2[] Line, float Cost)> Ways(string key, Rect r)
@@ -500,7 +500,7 @@ public partial class GameManager
             bool up = side == 0;
             int edge = up ? first : Board.Length - 1, step = up ? -1 : 1;
             float Lane(int after) => y0 + (after - first + (up ? 0f : 1f)) * u - 1.5f; // the gap past a row
-            float middle = left + width / 2f, startY = Lane(row) + (up ? 8f : -8f);
+            float middle = left + width / 2f, startY = Lane(row) + (up ? 2f : -2f);
             if (row == edge)
             {
                 // Straight out of it, somewhere along its width.
@@ -512,7 +512,20 @@ public partial class GameManager
                 }
                 continue;
             }
-            // Through the gaps of the rows in the way. There's a choice of two at every one of them.
+            // Straight, over whatever isn't used.
+            foreach (float t in KeyStarts)
+            {
+                float at = left + width * t, cost = Mathf.Abs(t - 0.5f) + (row == 0 ? 12f : 0f);
+                bool free = true;
+                for (int next = row + step; free && next != edge + step; next += step)
+                {
+                    if (!KeyAt(next, at, out string name, out float off)) continue;
+                    free = !lit.ContainsKey(name);
+                    cost += off < 0.25f ? 0.8f : 0.4f; // rather not through its letter
+                }
+                if (free) ways.Add((up, new[] { new Vector2(x0 + at * u, startY), new Vector2(x0 + at * u, up ? above : below) }, cost));
+            }
+            // If there's no other way: through the gaps of the rows in between. There's a choice of two at every one of them.
             void Go(int next, float at, List<Vector2> line, float cost)
             {
                 if (next == edge + step)
@@ -535,9 +548,35 @@ public partial class GameManager
                 }
             }
             // A number has the whole board under it: its line only goes there if there is no other way.
-            Go(row + step, middle, new List<Vector2>(), row == 0 ? 12f : 0f);
+            Go(row + step, middle, new List<Vector2>(), Callouts.Bend + (row == 0 ? 12f : 0f));
         }
         return ways;
+    }
+
+    /// <summary>Where along a key a line can start.</summary>
+    static readonly float[] KeyStarts = { 0.5f, 0.35f, 0.65f, 0.22f, 0.78f, 0.1f, 0.9f };
+
+    /// <summary>The key at x in a row, and how far from its middle that is.</summary>
+    static bool KeyAt(int row, float x, out string name, out float off)
+    {
+        name = null;
+        off = 0f;
+        float at = 0f;
+        if (x > ArrowsLeft)
+        {
+            if (row < 3) return false;
+            int k = Mathf.Clamp((int)(x - ArrowsLeft), 0, 2);
+            if (row == 3 && k != 1) return false;
+            name = row == 3 ? "Up" : k == 0 ? "Left" : k == 1 ? "Down" : "Right";
+            off = Mathf.Abs(x - ArrowsLeft - k - 0.5f);
+            return true;
+        }
+        foreach (var key in Board[row])
+        {
+            if (x < at + key.Width) { name = key.Name; off = Mathf.Abs(x - at - key.Width / 2f); return true; }
+            at += key.Width;
+        }
+        return false;
     }
 
     /// <summary>The two gaps between keys that are nearest to x, in a row. Over the arrows it's all clear.</summary>
@@ -568,13 +607,6 @@ public partial class GameManager
         int first = showNumbers ? 0 : 1, rows = Board.Length - first;
         float u = keySize, x = BoardLeft(r), y = boardTop + CaseEdge, bottom = y + rows * u;
         UI.Fill(new Rect(x - CaseEdge, boardTop, ArrowsRight * u + CaseEdge * 2f - 2f, rows * u + CaseEdge * 2f - 2f), DeviceColor);
-        foreach (var label in onBoard)
-            foreach (var line in label.Way.Lines)
-            {
-                for (int i = 1; i < line.Length; i++) Lead(line[i - 1], line[i], label.Color);
-                var exit = line[line.Length - 1];
-                Lead(exit, new Vector2(exit.x, label.Way.Up ? label.Box.yMax : label.Box.y), label.Color);
-            }
         for (int i = first; i < Board.Length; i++)
         {
             float at = 0f;
@@ -589,6 +621,13 @@ public partial class GameManager
         DrawKey(new Rect(ax, bottom - u, u, u), "Left", "");
         DrawKey(new Rect(ax + u, bottom - u, u, u), "Down", "");
         DrawKey(new Rect(ax + u * 2f, bottom - u, u, u), "Right", "");
+        foreach (var label in onBoard)
+            foreach (var line in label.Way.Lines)
+            {
+                for (int i = 1; i < line.Length; i++) Lead(line[i - 1], line[i], label.Color);
+                var exit = line[line.Length - 1];
+                Lead(exit, new Vector2(exit.x, label.Way.Up ? label.Box.yMax : label.Box.y), label.Color);
+            }
         if (showMouse) DrawMouse(MouseRect(r));
         foreach (var label in onBoard) DrawLabel(label);
     }
