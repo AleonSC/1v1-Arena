@@ -48,6 +48,7 @@ public class SaberDuel : Scenario
             ("Bleeding", "A stump drains health for six seconds. It can't kill you."),
         },
     };
+    public override int WinsNeeded => 2;
     public override float TimeLimit => 90f;
     public override bool BuiltByJoiner => true;
 

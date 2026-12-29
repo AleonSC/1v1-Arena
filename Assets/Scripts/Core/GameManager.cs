@@ -5,7 +5,7 @@ using UnityEngine;
 
 /// <summary>
 /// Runs the match: picks a scenario, explains it until everyone is ready, plays the round, awards the point,
-/// then moves on to a different scenario until someone reaches RoundsToWin.
+/// then moves on to a different scenario until someone reaches RoundsToWin. Some fights are best of three: see GameManager.Bouts.cs.
 /// Created automatically when you press Play (see Bootstrap below) — no scene setup needed.
 ///
 /// Between matches everyone is in the living room (GameManager.Den.cs), where the match is set up on the TV. It begins with
@@ -102,7 +102,7 @@ public partial class GameManager : MonoBehaviour
     public Transform ScenarioRoot => current != null && !current.BuiltByJoiner ? current.transform : null;
 
     /// <summary>Lobby: the living room with the line open, on both machines. Connecting: our own, while we're calling.</summary>
-    enum Phase : byte { Menu, Lobby, Connecting, /* the living room up to here */ FaceOff, Briefing, Countdown, Playing, Result, MatchOver }
+    enum Phase : byte { Menu, Lobby, Connecting, /* the living room up to here */ FaceOff, Briefing, Countdown, Playing, /* between two rounds of the same game */ Interval, Result, MatchOver }
     Phase phase = Phase.Menu;
     float phaseTimer;
     int round;
@@ -123,7 +123,7 @@ public partial class GameManager : MonoBehaviour
     // What the HUD shows. Host/local: taken from `current`. Client: received from the host.
     Scenario hudScenario;
     string hudTypeName = "";
-    int hudRound; // client: which round our copy of the scenario was made for
+    int hudRound, hudBout; // client: which round our copy of the scenario was made for, and which one within the game
     float hudTimeLeft;
     float[] hudData;
 
@@ -313,6 +313,8 @@ public partial class GameManager : MonoBehaviour
                 {
                     SlowMo.Play(0.25f, 0.8f); // let the finishing blow land
                     lastResult = current.Result;
+                    if (!bouts.End(lastResult)) { OpenInterval(); break; }
+                    lastResult = bouts.Winner;
                     if (!current.Wildcard) perks.Round(lastResult, Scores[0], Scores[1], RoundsToWin, gains); // a point, and what they had to eat
                     for (int p = 0; p < 2; p++)
                     {
@@ -324,6 +326,11 @@ public partial class GameManager : MonoBehaviour
                     phase = Phase.Result;
                     phaseTimer = ResultSeconds;
                 }
+                break;
+
+            case Phase.Interval:
+                phaseTimer -= Time.deltaTime;
+                if (phaseTimer <= 0f) NextBout();
                 break;
 
             case Phase.Result:
@@ -367,10 +374,16 @@ public partial class GameManager : MonoBehaviour
     void Stage(Type type)
     {
         others = rotation.Count > 1;
+        Build(type);
+        bouts.Begin(current.WinsNeeded);
+        OpenBriefing();
+    }
+
+    void Build(Type type)
+    {
         var go = new GameObject("Scenario: " + type.Name);
         current = (Scenario)go.AddComponent(type);
         current.BuildWorld();
-        OpenBriefing();
     }
 
     void DestroyCurrent()
@@ -447,6 +460,10 @@ public partial class GameManager : MonoBehaviour
         w.Write((byte)Scores[0]);
         w.Write((byte)Scores[1]);
         w.Write(round);
+        w.Write((byte)bouts.Needed);
+        w.Write((byte)bouts.Round);
+        w.Write((byte)bouts.Won[0]);
+        w.Write((byte)bouts.Won[1]);
         w.Write((sbyte)lastResult);
         w.Write((sbyte)gains[0]);
         w.Write((sbyte)gains[1]);
@@ -478,6 +495,7 @@ public partial class GameManager : MonoBehaviour
         Scores[0] = r.ReadByte();
         Scores[1] = r.ReadByte();
         round = r.ReadInt32();
+        bouts.Set(r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadByte());
         lastResult = r.ReadSByte();
         gains[0] = r.ReadSByte();
         gains[1] = r.ReadSByte();
@@ -495,12 +513,13 @@ public partial class GameManager : MonoBehaviour
         float fogDensity = r.ReadSingle();
         Make.Atmosphere(sky, equator, ground, fogColor, fog ? fogDensity : 0f);
 
-        if (typeName != hudTypeName || round != hudRound)
+        if (typeName != hudTypeName || round != hudRound || bouts.Round != hudBout)
         {
             // A local copy of the scenario: world-less and used only for its text and DrawHud, unless it's BuiltByJoiner.
             // A new one every round, also when the same game comes up again: roles change, and so does the world.
             hudTypeName = typeName;
             hudRound = round;
+            hudBout = bouts.Round;
             if (hudScenario != null)
             {
                 Destroy(hudScenario.gameObject);
@@ -539,13 +558,15 @@ public partial class GameManager : MonoBehaviour
             case Phase.Briefing: DrawBriefing(); break;
             case Phase.Countdown: DrawCountdown(w, h); break;
             case Phase.Playing: DrawGo(w, h); break;
+            case Phase.Interval: DrawInterval(w, h); break;
             case Phase.Result: DrawResult(w, h); if (Wild) DrawToasts(w, h); break;
             case Phase.MatchOver: DrawMatchOver(w, h); DrawToasts(w, h); break;
         }
 
         // Fade between rounds.
         float fade = phase == Phase.Briefing ? Mathf.InverseLerp(0f, OpenSeconds, phaseTimer)
-                   : phase == Phase.Result ? Mathf.InverseLerp(0.4f, 0f, phaseTimer) : 0f;
+                   : phase == Phase.Countdown && BetweenBouts ? Mathf.InverseLerp(CountdownSeconds - FadeSeconds, CountdownSeconds, phaseTimer)
+                   : phase == Phase.Result || phase == Phase.Interval ? Mathf.InverseLerp(FadeSeconds, 0f, phaseTimer) : 0f;
         if (fade > 0f) UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, fade));
 
         if (menuOpen) DrawPauseMenu(w, h);
@@ -589,17 +610,20 @@ public partial class GameManager : MonoBehaviour
         UI.Pixels(new Rect(w / 2 - 90, r.y + 7, 180, 22), Wild ? "WILDCARD" : "ROUND", 24, Pixel.Mist);
         UI.Blocks(new Rect(w / 2 - 90, r.y + 28, 180, 30), Wild ? "?" : round.ToString(), 24, Pixel.Gold);
 
-        if (phase == Phase.Playing && !menuOpen && !OtherPaused && hudTimeLeft > (Wild ? 0.05f : -1e9f) && (hudScenario == null || hudScenario.ShowsClock)) // the pause window needs the room
+        if (menuOpen || OtherPaused) return; // the pause window needs the room
+        var tr = new Rect(w / 2 - ClockWide / 2f, r.yMax + ClockGap, ClockWide, ClockHigh);
+        bool clock = phase == Phase.Playing && hudTimeLeft > (Wild ? 0.05f : -1e9f) && (hudScenario == null || hudScenario.ShowsClock);
+        if (clock)
         {
             bool endless = hudScenario != null && hudScenario.Endless;
             int secs = endless ? Mathf.FloorToInt(hudScenario.TimeLimit - hudTimeLeft) : Mathf.CeilToInt(hudTimeLeft);
             bool low = !endless && secs <= 10;
-            var tr = new Rect(w / 2 - 70, r.yMax + 8, 140, 50);
             if (low && Pixel.Tick(0.5f)) Pixel.Box(tr, Pixel.Red, Color.white);
             else Pixel.Box(tr);
             UI.Blocks(tr, $"{secs / 60}:{secs % 60:00}", 22, low ? Color.white : Pixel.Gold);
-            if (hudScenario != null && hudScenario.Hard) Pixel.Skull(new Rect(tr.xMax + 8, tr.y + 1, 48, 48), Pixel.Red, Pixel.Red);
+            if (hudScenario != null && hudScenario.Hard) Pixel.Skull(new Rect(tr.xMax + ClockGap + (PipsWide > 0f ? PipsWide + ClockGap : 0f), tr.y + 1, 48, 48), Pixel.Red, Pixel.Red);
         }
+        if (bouts.Needed > 1 && phase != Phase.Briefing) DrawBouts(tr, clock);
     }
 
     void DrawGo(float w, float h)
@@ -611,15 +635,21 @@ public partial class GameManager : MonoBehaviour
         Pixel.Title(new Rect(0, h / 2 - 150, w, 300), "GO!", 150 + 24 * Mathf.FloorToInt(t * 5f));
     }
 
-    void DrawResult(float w, float h)
+    /// <summary>The stripe over the game that says who has won. since: how long that has been clear. False as long as there's no room on it yet.</summary>
+    static bool ResultBand(float w, float h, float since, Color c, out Rect band)
     {
-        float t = Mathf.Clamp01((ResultSeconds - phaseTimer - 0.2f) / 0.25f); // slide-in, once the slow motion is over
-        if (t <= 0f) return;
-        var band = new Rect(0, h / 2 - 110 * t, w, 220 * t);
-        var c = lastResult >= 0 ? Pixel.Team[lastResult] : !Wild && gains[0] + gains[1] > 0 ? Pixel.Team[perks.By] : gains[0] > 0 ? Pixel.Green : Pixel.Plum;
+        float t = Mathf.Clamp01((since - 0.2f) / 0.25f); // slide-in, once the slow motion is over
+        band = new Rect(0, h / 2 - 110 * t, w, 220 * t);
+        if (t <= 0f) return false;
         Pixel.Dim(w, h, 0.35f * t);
         Pixel.Band(band, c);
-        if (t < 1f) return;
+        return t >= 1f;
+    }
+
+    void DrawResult(float w, float h)
+    {
+        var c = lastResult >= 0 ? Pixel.Team[lastResult] : !Wild && gains[0] + gains[1] > 0 ? Pixel.Team[perks.By] : gains[0] > 0 ? Pixel.Green : Pixel.Plum;
+        if (!ResultBand(w, h, ResultSeconds - phaseTimer, c, out var band)) return;
         string who = hudScenario != null && hudScenario.Verdict != null ? hudScenario.Verdict : lastResult < 0 ? "DRAW" : $"{Make.PlayerName(lastResult).ToUpper()} WINS";
         Pixel.Title(new Rect(0, band.y + 30, w, 100), who, Pixel.Fitting(who, w - 120f, 80));
         int most = Mathf.Max(gains[0], gains[1]);
