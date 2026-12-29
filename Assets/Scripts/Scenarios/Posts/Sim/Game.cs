@@ -216,7 +216,14 @@ namespace Posts.Sim
                     break;
                 case Act.Hop:
                     f.SinceDodge = 0f;
-                    if (f.T >= Rules.HopFor) f.Change(Act.Stand);
+                    if (f.T <= Rules.Slack && s.Lifts && !Over)
+                    {
+                        // The other key came a moment later: it was meant to be one foot
+                        f.Feet = Vector2.one * Mathf.Clamp01(f.Air / Stance.Step);
+                        f.Change(Act.Dodge);
+                        f.Way = s.Move.normalized;
+                    }
+                    else if (f.T >= Rules.HopFor) f.Change(Act.Stand);
                     break;
                 case Act.Blow:
                     if (f.Hitting && f.Limbs[f.Hand].Test && f.T >= Rules.Pull) { BreakOff(f); f.Change(Act.Stand); break; }
@@ -301,11 +308,11 @@ namespace Posts.Sim
             if (f.Act == Act.Dodge) Tell(Ev.Dodge, f.Who);
         }
 
-        /// <summary>Up is a hop, anywhere else a lean, and always all the way.</summary>
+        /// <summary>Up is a hop, up and to a side one foot, anywhere else a lean, and always all the way.</summary>
         void Aim(Fighter f, Stick s)
         {
             f.Way = s.Move.normalized;
-            if (!s.Hops || f.Spent) return;
+            if (!s.Hops || f.Spent || Mathf.Max(f.Feet.x, f.Feet.y) > Rules.Down) return; // who lets go of two keys doesn't mean a hop
             f.Change(Act.Hop);
             f.Spent = true;
             Tell(Ev.Hop, f.Who);
@@ -314,11 +321,14 @@ namespace Posts.Sim
         /// <summary>The body goes to where the dodge is, and back again after it, on a spring.</summary>
         static void Sway(Fighter f, float dt)
         {
-            var to = f.Act == Act.Dodge ? Vector2.ClampMagnitude(new Vector2(f.Way.x, Mathf.Min(0f, f.Way.y)), 1f) : Vector2.zero;
+            int foot = f.Foot;
+            var to = f.Act == Act.Dodge && foot < 0 ? Vector2.ClampMagnitude(new Vector2(f.Way.x, Mathf.Min(0f, f.Way.y)), 1f) : Vector2.zero;
             const float w = Rules.LeanSpring;
             f.LeanVel += ((to - f.Lean) * (w * w) - f.LeanVel * (1.7f * w)) * dt; // a little past it, and back
             f.Lean += f.LeanVel * dt;
-            f.Away = f.Clear(Blow.Jab) || f.Clear(Blow.Kick) ? f.Away + dt : 0f;
+            f.Feet.x = Mathf.MoveTowards(f.Feet.x, foot == Fighter.Left ? 1f : 0f, dt / (foot == Fighter.Left ? Rules.Lift : Rules.Lower));
+            f.Feet.y = Mathf.MoveTowards(f.Feet.y, foot == Fighter.Right ? 1f : 0f, dt / (foot == Fighter.Right ? Rules.Lift : Rules.Lower));
+            f.Away = f.Clear(Blow.Jab, 0) || f.Clear(Blow.Kick, 0) || f.Clear(Blow.Kick, 1) ? f.Away + dt : 0f;
         }
 
         /// <summary>A fist goes where the head is. If that isn't there any more, it goes where the head was.</summary>
@@ -331,7 +341,7 @@ namespace Posts.Sim
             if (l.Kind == Blow.Catch) { l.Spot = Vector3.MoveTowards(l.Spot, f.Mine(Poses[rival.Who].At[rival.Hand == Fighter.Left ? Stance.FootL : Stance.FootR]), dt * 9f); return; }
             if (!f.Hitting || l.Kind == Blow.Kick) return;
             var to = l.Kind == Blow.Grab ? Stance.Nape : Stance.Face;
-            if (!rival.Clear(l.Kind))
+            if (!rival.Clear(l.Kind, f.Hand))
             {
                 bool grab = l.Kind == Blow.Grab;
                 to = f.Mine(grab ? Poses[rival.Who].At[Stance.Neck] : Poses[rival.Who].Face);
@@ -347,7 +357,7 @@ namespace Posts.Sim
         /// <summary>What becomes of a blow that lands now.</summary>
         public static Went Meets(Fighter it, Blow kind, int hand)
         {
-            if (it.Act == Act.Out || it.Clear(kind)) return Went.Air;
+            if (it.Act == Act.Out || it.Clear(kind, hand)) return Went.Air;
             if (!it.Blocking || kind >= Blow.Grab) return Went.Hit; // arms are no help against hands
             var aim = it.Aim;
             if (aim.magnitude < Rules.Push || aim.y > Mathf.Abs(aim.x) * 1.1f) return kind == Blow.Uppercut ? Went.Hit : Went.Blocked; // up: both arms in front of the face, and that one comes between them

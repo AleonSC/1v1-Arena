@@ -59,6 +59,8 @@ namespace Posts.Sim
         public static bool Leg(Blow kind) => kind == Blow.Kick || kind == Blow.Knee;
 
         const float Ankle = 0.085f;
+        /// <summary>How high one foot goes.</summary>
+        public const float Step = 0.40f;
 
         static float Ease(float t) => Mathf.SmoothStep(0f, 1f, t);
         /// <summary>From 0 at a to 1 at b.</summary>
@@ -77,6 +79,7 @@ namespace Posts.Sim
             Guard(f, h);
             Cocked(f, h);
             Bent(f, h);
+            Lifted(f, h);
             if (f.Act == Act.Hop) Hopping(h, Mathf.Clamp01(f.T / Rules.HopFor), 1f);
             else if (f.Flying) Fly(f, h, f.T, f.Air, 1f);
             else if (f.Knocked > 0f && f.SinceHurt < 0.2f)
@@ -153,6 +156,24 @@ namespace Posts.Sim
                 Mix(ref h.Tip[1], 34f, low); h.Foot[1].y += 0.04f * low;
                 Mix(ref h.Knee[0], V(-0.45f, 0f, 1f), low); Mix(ref h.Knee[1], V(0.6f, 0f, 1f), low);
                 h.Hand[0] += V(0f, 0.04f, -0.06f) * low; h.Hand[1].y += 0.04f * low;
+            }
+        }
+
+        /// <summary>One foot up, with the knee in front, and the weight over the other one.</summary>
+        static void Lifted(Fighter f, Hung h)
+        {
+            float both = Mathf.Min(Ease(f.Feet.x), Ease(f.Feet.y));
+            h.Hips.y += 0.2f * both; // from one to the other is a little hop
+            for (int i = 0; i < 2; i++)
+            {
+                float up = Ease(i == 0 ? f.Feet.x : f.Feet.y), s = i == 0 ? -1f : 1f;
+                if (up <= 0f) continue;
+                h.Foot[i] = new Vector3(Mathf.Lerp(h.Foot[i].x, s * 0.13f, up), h.Foot[i].y + Step * up, Mathf.Lerp(h.Foot[i].z, i == 0 ? 0.10f : 0.02f, up));
+                Mix(ref h.Tip[i], 28f, up); Mix(ref h.Out[i], s * 8f, up); Mix(ref h.Knee[i], V(s * 0.25f, 0.2f, 1f), up);
+                up -= both;
+                h.Hips += V(-s * 0.06f, -0.01f, 0f) * up;
+                h.HipTurn.z += 5f * s * up; h.ChestTurn.z += 7f * s * up; h.HeadTurn.z -= 3f * s * up;
+                h.Hand[i] += V(s * 0.07f, -0.05f, 0f) * up;
             }
         }
 
