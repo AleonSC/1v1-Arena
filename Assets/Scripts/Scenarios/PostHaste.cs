@@ -47,7 +47,7 @@ public class PostHaste : Scenario
             new Briefing.Binding("Superman punch", "[Space] + [W] then [Left] or [Right]", "[Left stick] up then [X] or [B]"),
             new Briefing.Binding("Clinch", "[Left] + [Right]", "Press [Right stick]"),
             new Briefing.Binding("Leg catch", "Block a kick, then [Left] or [Right]", "Block a kick, then [X] or [B]"),
-            new Briefing.Binding("Fake out", "Hold [Shift] + any two attacks", "Hold [RT] + any two attacks"),
+            new Briefing.Binding("Fake out", "Hold [Shift] + two attacks", "Hold [RT] + two attacks"),
         },
     };
     public override int WinsNeeded => 2;
