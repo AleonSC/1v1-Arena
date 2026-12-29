@@ -23,6 +23,7 @@ namespace Toys
 
         readonly Map map;
         readonly Transform door;
+        readonly Texture lit, air; // kept here, or Unity takes them for unused and unloads them
         readonly Vector3 hall = new Vector3(-2.3f, 1.9f, 3.3f); // the lamp behind the bedroom's door
         Vector4 way;                 // to the light that counts most, and how much of the rest comes from all round
         Color low, high;             // what smooth things show of the place
@@ -63,8 +64,8 @@ namespace Toys
             foreach (string part in map.Index == 1 ? new[] { name, name + "Walls", name + "Loose" } : new[] { name, name + "Loose" }) ToyLook.Add(part, root).Glow("", 1f);
             if (map.Index == 1) door = ToyLook.Add("BedroomDoor", root).Root;
             if (door != null) door.localPosition = new Vector3(-2.745f, 0f, 2.49f);
-            Shader.SetGlobalTexture("_ToyLit", Picture(name + "Light"));
-            Shader.SetGlobalTexture("_ToyAir", Picture(name + "Air"));
+            Shader.SetGlobalTexture("_ToyLit", lit = Picture(name + "Light"));
+            Shader.SetGlobalTexture("_ToyAir", air = Picture(name + "Air"));
             Shader.SetGlobalVector("_ToyArea", new Vector4(Area.x, Area.y, 1f / Area.z, 1f / Area.w));
             float far = new Vector3(way.x, way.y, way.z).magnitude;
             Shader.SetGlobalVector("_ToyWay", new Vector4(way.x / far, way.y / far, way.z / far, way.w));

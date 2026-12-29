@@ -25,7 +25,7 @@ def lamp(kind, at_, aim, watts, size, color, spread=None):
 
 def menu(size=SIZE, samples=64, out=OUT):
     from PIL import Image
-    denlook.scene(); denlook.light(('lamps',)); sc = bpy.context.scene; s = Stock(); tints = [men.painted(0), men.painted(1)]
+    clear(); denlook.scene(); denlook.light(('lamps',)); sc = bpy.context.scene; s = Stock(); tints = [men.painted(0), men.painted(1)]
     room = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render]
     for n in bpy.data.materials['Screen'].node_tree.nodes:  # the TV is as good as off
         for k in ('Strength', 'Emission Strength'):
