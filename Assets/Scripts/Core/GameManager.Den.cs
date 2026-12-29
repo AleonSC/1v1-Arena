@@ -25,8 +25,11 @@ public partial class GameManager
     DenRoom den;
     DenTune music;
 
-    readonly Dimmer dimmer = new Dimmer();
-    float dimWas = -1f, dimShown; // seconds left to show how bright the lamps are
+    readonly Dimmer[] dimmers = { new Dimmer(), new Dimmer(), new Dimmer(), new Dimmer(), new Dimmer(), new Dimmer() }; // one for each Lamp
+    readonly float[] dimWas = { -1f, -1f, -1f, -1f, -1f, -1f }, dimShown = new float[DenLook.Lamps], lampLight = new float[DenLook.Lamps]; // dimShown: seconds left to show how bright it is
+
+    /// <summary>The lamps the way they were left. They used to have one switch together: that's where one starts that nobody has touched since.</summary>
+    void LoadLamps() { for (int i = 0; i < dimmers.Length; i++) dimmers[i].Load(PlayerPrefs.GetFloat("denLamp" + (Lamp)i, PlayerPrefs.GetFloat("denLamps", Dimmer.Cosy))); }
 
     /// <summary>How often each player has pressed the boombox's button. Together they say what's on.</summary>
     readonly int[] tapes = new int[Party.Most];
@@ -92,7 +95,7 @@ public partial class GameManager
             den = new DenRoom();
             music = new DenTune(gameObject);
             tapes[0] = PlayerPrefs.GetInt("denTape", 0);
-            dimmer.Load(PlayerPrefs.GetFloat("denLamps", Dimmer.Cosy));
+            LoadLamps();
             ownEyes = PlayerPrefs.GetInt("denEyes", 0) != 0;
             NewArcade();
             LoadAlbum();
@@ -156,7 +159,7 @@ public partial class GameManager
         NetSession.Instance.Me = me;
         visiting = true;
         rival = Rival.Online;
-        for (int p = 0; p < Party.Most; p++) { homeward[p] = false; tapes[p] = 0; readyFor[p] = 0; dimmer.Hear(p, 0f, Dimmer.Cosy); } // it's the host's light until we touch it
+        for (int p = 0; p < Party.Most; p++) { homeward[p] = false; tapes[p] = 0; readyFor[p] = 0; foreach (var d in dimmers) d.Hear(p, 0f, Dimmer.Cosy); } // it's the host's light until we touch it
         ballot.Set(me, profile.Picks);
         left = -1;
         NewTable();
@@ -179,7 +182,7 @@ public partial class GameManager
             if (p > 0 || away) party.Guests[p].Vanish();
         }
         if (away) { NewTable(); NewArcade(); theirs = null; nestWas = null; Furnish(); }
-        if (away) { dimmer.Load(PlayerPrefs.GetFloat("denLamps", Dimmer.Cosy)); tapes[0] = PlayerPrefs.GetInt("denTape", 0); }
+        if (away) { LoadLamps(); tapes[0] = PlayerPrefs.GetInt("denTape", 0); }
         var me = party.Guests[0];
         me.Match = 0; me.Against = me.View = -1;
         ballot.Set(0, profile.Picks);
@@ -373,7 +376,9 @@ public partial class GameManager
         den.Trophies(profile.Record);
         den.Shop.Savings(profile.Savings.Cents);
         TuneTvs(dt);
-        den.Step(party, shot, tvAt, shot == DenRoom.Shot.Table ? TableEyes : shot == DenRoom.Shot.Shelf ? chooser : shot == DenRoom.Shot.Fridge ? cook : shot == DenRoom.Shot.Arcade ? party.Player : dresser, seer, dimmer.Light, dt);
+        Outline();
+        for (int i = 0; i < lampLight.Length; i++) lampLight[i] = dimmers[i].Light;
+        den.Step(party, shot, tvAt, shot == DenRoom.Shot.Table ? TableEyes : shot == DenRoom.Shot.Shelf ? chooser : shot == DenRoom.Shot.Fridge ? cook : shot == DenRoom.Shot.Arcade ? party.Player : dresser, seer, lampLight, dt);
         StepCamera(dt);
         StepRehearsal(dt);
         TableHeard();
@@ -524,7 +529,7 @@ public partial class GameManager
             case Use.Fridge: OpenFridge(p); break;
             case Use.Camera: TakeCamera(p); break;
             case Use.Album: OpenAlbum(p); break;
-            case Use.Lights: dimmer.Press(p); break; // see Dim
+            case Use.Lights: dimmers[seat].Press(p); break; // see Dim
             case Use.Boombox:
                 tapes[p]++;
                 if (!visiting) PlayerPrefs.SetInt("denTape", Tape);
@@ -539,26 +544,40 @@ public partial class GameManager
         }
     }
 
-    /// <summary>Their hand on the light switch: a tap is on or off, holding it dims.</summary>
+    /// <summary>Their hand on a lamp's switch: a tap is on or off, holding it dims.</summary>
     void Dim(int p, Guest g, float dt)
     {
-        bool there = g.Here && over == Over.None && g.Now == Doing.Free && g.Near(party, out _) == Use.Lights;
+        bool there = g.Near(party, out int lamp) == Use.Lights && g.Here && over == Over.None && g.Now == Doing.Free;
         bool down = there && (Controls.LocalHeld(Controls.Action) || p == Me && Controls.LocalPointerHeld());
-        if (dimmer.Step(p, down, dt) && !visiting) PlayerPrefs.SetFloat("denLamps", dimmer.Level);
+        for (int i = 0; i < dimmers.Length; i++) if (dimmers[i].Step(p, down && lamp == i, dt) && !visiting) PlayerPrefs.SetFloat("denLamp" + (Lamp)i, dimmers[i].Level);
     }
 
-    /// <summary>What you hear and see of the switch, whoever is at it.</summary>
+    /// <summary>What you hear and see of the switches, whoever is at them.</summary>
     void Dimmed(float dt)
     {
-        float now = dimmer.Light;
-        dimShown = Mathf.Max(0f, dimShown - dt);
-        if (dimWas >= 0f && now != dimWas)
+        for (int i = 0; i < dimmers.Length; i++)
         {
-            dimShown = 1.3f;
-            if (now == 0f || dimWas == 0f) Sfx.PlayLocal(Sound.Click, 0.9f, now == 0f ? 0.6f : 0.75f);
-            else if ((int)(now * 10f) != (int)(dimWas * 10f)) Sfx.PlayLocal(Sound.Click, 0.25f, 1f + now * 0.5f);
+            float now = dimmers[i].Light, was = dimWas[i];
+            dimShown[i] = Mathf.Max(0f, dimShown[i] - dt);
+            if (was >= 0f && now != was)
+            {
+                dimShown[i] = 1.3f;
+                if (now == 0f || was == 0f) Sfx.PlayLocal(Sound.Click, 0.9f, now == 0f ? 0.6f : 0.75f);
+                else if ((int)(now * 10f) != (int)(was * 10f)) Sfx.PlayLocal(Sound.Click, 0.25f, 1f + now * 0.5f);
+            }
+            dimWas[i] = now;
         }
-        dimWas = now;
+    }
+
+    /// <summary>What has a golden line round it: what Action does from where our guest stands, and what the mouse is on. Only we see ours.</summary>
+    void Outline()
+    {
+        var g = party.Guests[Me];
+        bool may = shot == DenRoom.Shot.Room && over == Over.None && phase != Phase.Connecting && !Films(Me), stands = may && g.Here && !homeward[Me] && !InGame(g) && !g.Linked && !LooksOn(g);
+        int seat = -1;
+        var near = stands ? Really(g.Near(party, out seat), Me) : Use.None;
+        den.Outline(0, near, seat, stands && near == Use.None ? ToyNear(Me) : -1);
+        den.Outline(1, may ? pointed : Use.None, pointedSeat, may && pointed == Use.None ? pointedToy : -1);
     }
 
     /// <summary>The mouse: click on something to go and use it, on the floor to go there, on the TV to play. Through their own eyes it's what they look at that counts, and the floor doesn't.</summary>
@@ -577,12 +596,12 @@ public partial class GameManager
         bool Nearer(Use what, int seat)
         {
             Vector3 handle = Handle(what, seat);
-            if (!den.Find(handle, out var at) || (at - top).magnitude >= least || !den.Sees(handle)) return false;
+            if (!den.Find(handle, out var at) || (at - top).magnitude >= least || !(what == Use.Lights ? den.Sees((Lamp)seat, handle) : den.Sees(handle))) return false;
             least = (at - top).magnitude;
             return true;
         }
         for (int i = 0; i < Floor.Seats.Length; i++) if (!party.Taken(i, g) && Nearer(Use.Seat, i)) { pointed = Use.Seat; pointedSeat = i; }
-        foreach (var s in Floor.Spots) if (!(s.What == Use.Arcade && (!Floor.HasArcade || party.AtArcade(g)) || s.What == Use.Fridge && party.AtFridge(g) || s.What == Use.Catalogue && party.Reading(g) || s.What == Use.Camera && party.Snapping(g)) && Nearer(s.What, -1)) { pointed = Really(s.What, Me); pointedSeat = -1; }
+        foreach (var s in Floor.Spots) if (!(s.What == Use.Arcade && (!Floor.HasArcade || party.AtArcade(g)) || s.What == Use.Fridge && party.AtFridge(g) || s.What == Use.Catalogue && party.Reading(g) || s.What == Use.Camera && party.Snapping(g)) && (s.What == Use.Lights ? (int)s.Lamp : -1) is var which && Nearer(s.What, which)) { pointed = Really(s.What, Me); pointedSeat = which; }
         if (pointed == Use.None && den.AtBedroom || pointed == Use.None && own && Floor.InBedroom(g.At)) pointedToy = den.Nest.Under(den.Through(pixel), Usable);
 
         bool click = false;
@@ -609,14 +628,14 @@ public partial class GameManager
         if (pointed == Use.Fridge) { ToFridge(g); return; }
         foreach (var s in Floor.Spots)
         {
-            if (Really(s.What, Me) != pointed) continue;
-            g.Set(Doing.Free); g.Seat = -1; clickTo = s.From; clickFor = 9f; clickUse = pointed;
+            if (Really(s.What, Me) != pointed || pointed == Use.Lights && (int)s.Lamp != pointedSeat) continue;
+            g.Set(Doing.Free); g.Seat = -1; clickTo = s.From; clickFor = 9f; clickUse = pointed; clickLamp = pointedSeat;
             return;
         }
     }
 
     readonly List<PointerEvent> clicks = new List<PointerEvent>();
-    Use clickUse;
+    Use clickUse; int clickLamp;
     int pointedToy = -1, clickToy = -1; // pieces in the bedroom
     Rect arrangeButton;
 
@@ -637,7 +656,7 @@ public partial class GameManager
         if (way.magnitude < (clickUse == Use.None || clickUse == Use.Lights ? 0.10f : 0.35f)) // the switch may be held, so right up to it
         {
             clickFor = 0f;
-            if (clickUse != Use.None) Do(Me, clickUse, -1);
+            if (clickUse != Use.None) Do(Me, clickUse, clickUse == Use.Lights ? clickLamp : -1);
             return Vector2.zero;
         }
         Vector2 next = Floor.Way(g.At, clickTo); // round what's in between
@@ -651,13 +670,13 @@ public partial class GameManager
         {
             case Use.Seat:
                 var s = Floor.Seats[seat];
-                return new Vector3(s.At.x, s.Kind == Rest.Couch ? 0.68f : s.Kind == Rest.Beanbag ? 0.5f : s.Kind == Rest.Stool ? 0.42f : s.Kind == Rest.Bar ? Floor.BarHeight + 0.06f : 0.12f, s.At.y);
+                return new Vector3(s.At.x, Floor.Step(s.At.x, s.At.y) + (s.Kind == Rest.Couch ? 0.68f : s.Kind == Rest.Beanbag ? 0.5f : s.Kind == Rest.Stool ? 0.42f : s.Kind == Rest.Bar ? Floor.BarHeight + 0.06f : 0.12f), s.At.y);
             case Use.Wardrobe: return Floor.ClosetKnob;
             case Use.Phone: { var table = Floor.Thing("SofaTable"); return On("SofaTable", new Vector3(table.At.x, 0.90f, table.At.y)); }
-            case Use.Boombox: return On("Shelf", new Vector3(4.32f, 1.25f, -1.92f));
-            case Use.Shelf: return new Vector3(Floor.NookX, 1.22f, Floor.BoxOut);
+            case Use.Boombox: return On("Shelf", new Vector3(4.32f, 1.00f, -1.92f));
+            case Use.Shelf: return new Vector3(Floor.ShelfX, Floor.NookUp + 1.22f, Floor.BoxOut);
             case Use.Fridge: return Floor.ByCounter(new Vector3(Floor.FridgeX, 1.20f, Floor.FridgeFront));
-            case Use.Lights: return new Vector3(-1.68f, 1.2f, 2.5f);
+            case Use.Lights: return seat <= (int)Lamp.Table ? On(seat == (int)Lamp.Floor ? "FloorLamp" : "SofaTable", Floor.Switches[seat]) : Floor.Switches[seat];
             case Use.Camera: return Floor.LedgeCam + new Vector3(0f, 0.10f, 0f);
             case Use.Album: return Floor.LedgeBook + new Vector3(0f, 0.10f, 0f);
             case Use.Arcade: return Floor.ArcadeGlass;

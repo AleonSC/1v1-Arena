@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Den.Sim;
 using UnityEngine;
 
@@ -82,6 +83,9 @@ namespace Den
             stash.SetPositionAndRotation(parent.TransformPoint(new Vector3(at.At.x, Floor.KitchenTop, at.At.y)), parent.rotation * Quaternion.Euler(0f, at.Turn, 0f));
             Savings(0);
         }
+
+        /// <summary>The catalogue, as it lies there.</summary>
+        public IEnumerable<Renderer> Book { get { foreach (var (part, _, r) in shop.All) if (part == "Book") yield return r; } }
 
         /// <summary>Hides every part of a new model but these. "Nut" stands for all that begin with it.</summary>
         static void Only(DenModel m, params string[] parts)

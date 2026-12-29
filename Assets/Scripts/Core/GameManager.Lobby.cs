@@ -76,7 +76,7 @@ public partial class GameManager
     /// <summary>Somebody has left the room. What they've changed in it stays that way.</summary>
     void Gone(int p)
     {
-        dimmer.Leave(p);
+        foreach (var d in dimmers) d.Leave(p);
         tapes[0] += tapes[p];
         tapes[p] = 0;
         readyFor[p] = 0;
@@ -145,7 +145,7 @@ public partial class GameManager
         HearArcade(body, least, -1);
     }
 
-    public const int PersonSize = 42 + Outfit.Floats + RaceSize;
+    public const int PersonSize = 52 + Outfit.Floats + RaceSize;
 
     /// <summary>Everything about a guest that the other machines have to know.</summary>
     float[] Person(int p)
@@ -154,8 +154,8 @@ public partial class GameManager
         told.Clear();
         told.Add((float)g.Now); told.Add(g.Clock); told.Add(g.At.x); told.Add(g.At.y); told.Add(g.Turn); told.Add(g.Pace); told.Add(g.Steps);
         told.Add(g.Seat); told.Add((float)g.Goal); told.Add(g.Mood); told.Add(g.Spin); told.Add(g.Sold ? 1f : 0f);
-        dimmer.Tell(p, out float touch, out float level);
-        told.Add(touch); told.Add(level); told.Add(tapes[p]);
+        foreach (var lamp in dimmers) { lamp.Tell(p, out float touch, out float level); told.Add(touch); told.Add(level); }
+        told.Add(tapes[p]);
         told.Add(FirstTo(p)); told.Add(Wildcards(p) ? 1f : 0f); told.Add(readyFor[p]);
         for (int i = 0; i < Ballot.Parts; i++) told.Add(Ballot.Part(ballot.Picks[p], i));
         told.Add(g.Match); told.Add(g.Against); told.Add(g.View); told.Add(g.Red); told.Add(g.Blue); told.Add(g.Game);
@@ -187,7 +187,8 @@ public partial class GameManager
         if (g.Seat < 0 && (g.Down || g.Now == Doing.Rising)) g.Seat = 0;
         g.Goal = (Use)Whole(0, (int)Use.Yard); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;
         if (!here) { g.At = farAt[p]; g.Turn = farTurn[p]; g.Steps = farSteps[p]; }
-        dimmer.Hear(p, Next(), Next()); tapes[p] = Whole(0, 1 << 20);
+        foreach (var lamp in dimmers) lamp.Hear(p, Next(), Next());
+        tapes[p] = Whole(0, 1 << 20);
         firstTo[p] = Whole(MinWinScore, MaxWinScore); wildcardsOf[p] = Next() != 0f; readyFor[p] = Whole(0, Ballot.MostTerms);
         ballot.Set(p, Ballot.Join(Next(), Next(), Next()));
         g.Match = Whole(0, 255); g.Against = Whole(-1, Party.Most - 1); g.View = Whole(-1, Party.Most - 1);

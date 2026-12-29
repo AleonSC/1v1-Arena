@@ -79,7 +79,7 @@ namespace Rip
             // Where it stands and how it leans.
             var at = Spot(arena, p, blend) + (arena.Phase >= Phase.Fight ? s.Slip.By : Vector3.zero);
             var flat = new Vector2(at.x, at.z);
-            float r = flat.magnitude, floor = Floor(flat), slope = Ground.Slope(Mathf.Min(r, Ground.Edge));
+            float r = flat.magnitude, floor = Floor(flat), slope = ground.Slope(Mathf.Min(r, Ground.Edge));
             Vector2 outward = r > 1e-3f ? flat / r : Vector2.zero;
             var lean = Vector2.ClampMagnitude(t.Lean, MostLean);
             var up = new Vector3(lean.x - outward.x * slope * 0.9f, 1f, lean.y - outward.y * slope * 0.9f).normalized;
@@ -122,13 +122,15 @@ namespace Rip
             s.Blade.Launcher(arena.Phase == Phase.Fly ? Mathf.Clamp01(1f - landed * 2.2f) : 0f, 1f, 0.2f + landed * 3f, dt);
 
             var slant = new Vector3(-outward.x * slope, 1f, -outward.y * slope);
+            float lift = 0.05f + Mathf.Max(0f, (Floor(outward * Mathf.Min(r + 1f, Ground.Edge)) + Floor(outward * Mathf.Max(0f, r - 1f))) * 0.5f - floor); // what lies flat on a floor that bends has to lie a little higher
             Trails(s, p, spin, dt);
             if (!t.Out && landed >= 1f)
             {
                 // A ring on the floor in the player's own colour: whose is whose, whatever the beasts do.
-                glow.Flat(new Vector3(at.x, floor + 0.05f, at.z), slant, spec.Radius * 1.7f, RipLook.Player(p), 1f, RipGlow.Ring, 0f, 0.45f);
-                Order(arena, p, held, new Vector3(at.x, floor + 0.06f, at.z), slant, dt);
+                glow.Flat(new Vector3(at.x, floor + lift, at.z), slant, spec.Radius * 1.7f, RipLook.Player(p), 1f, RipGlow.Ring, 0f, 0.45f);
+                Order(arena, p, held, new Vector3(at.x, floor + lift + 0.01f, at.z), slant, dt);
                 Kicked(arena, p, held, floor, dt);
+                Carving(arena, p, held, outward, r, dt);
             }
             // Its rim grinds along the floor when it is about to fall over.
             if (!t.Out && !held && t.Spin > 0f && t.Up <= 0f && t.Lean.magnitude > 0.24f && Random.value < dt * 60f * Mathf.InverseLerp(0.22f, 0.4f, t.Lean.magnitude))
@@ -144,7 +146,7 @@ namespace Rip
             {
                 s.Net = Mathf.MoveTowards(s.Net, 0f, dt * 1.6f);
                 var gap = new Vector3(outward.x, 0f, outward.y);
-                glow.Flat(gap * (Ground.Edge + 0.1f) + Vector3.up * (Ground.Height(Ground.Edge) + 0.4f), gap, 1.3f, new Color(0.35f, 0.75f, 1f), Mathf.Clamp01(1.8f * s.Net), RipGlow.Shell, veil: true);
+                glow.Flat(gap * (Ground.Edge + 0.1f) + Vector3.up * (ground.Height(Ground.Edge) + 0.4f), gap, 1.3f, new Color(0.35f, 0.75f, 1f), Mathf.Clamp01(1.8f * s.Net), RipGlow.Shell, veil: true);
             }
         }
 
@@ -198,6 +200,16 @@ namespace Rip
                 var spot = new Vector3(s.At.x, floor + 0.08f, s.At.z) - way * 0.55f + Vector3.Cross(Vector3.up, way) * Random.Range(-0.28f, 0.28f);
                 puffs.Throw(spot, way * (speed * 0.18f) + new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(0.4f, 1.2f), Random.Range(-0.5f, 0.5f)), (0.13f + 0.18f * much) * Random.Range(0.7f, 1.2f), 0.35f + 0.35f * much, dust);
             }
+        }
+
+        /// <summary>Up on the bank and fast: its rim cuts into the curve, and sparks run along it.</summary>
+        void Carving(Arena arena, int p, bool held, Vector2 outward, float r, float dt)
+        {
+            ref var t = ref arena.Tops[p];
+            float speed = t.Vel.magnitude, much = Mathf.InverseLerp(0.12f, 0.5f, Ground.Up(r)) * Mathf.InverseLerp(4f, 8f, speed);
+            if (held || t.Up > 0.1f || arena.Phase != Phase.Fight || much <= 0f || Random.value > dt * 45f * much) return;
+            var way = new Vector3(t.Vel.x, 0f, t.Vel.y) / speed;
+            glow.Sparks(sides[p].At + new Vector3(outward.x, 0.45f, outward.y) * (arena.Specs[p].Radius * 0.9f), Vector3.up * 0.35f - way * 0.8f, 2 + (int)(3f * much), 2.5f + 3f * much, 0.45f, Color.Lerp(Hot, RipLook.Player(p), 0.35f), 0.9f, 0.35f);
         }
 
         /// <summary>Where it has been, in its player's colour.</summary>

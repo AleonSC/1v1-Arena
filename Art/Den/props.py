@@ -345,30 +345,6 @@ def can(m, which, c, rot=(0, 0, 0)):
     m.place = keep
 
 
-def Chips(m, c, rot):
-    """A bag lying on its back, open at one end."""
-    keep, m.place = m.place, m.place @ at(c, rot)
-    n, W, L = 10, 0.20, 0.29
-    for side, name in ((1, 'Chips0'), (-1, 'Chips1')):
-        u0, v0, u1, v1 = cell(name)
-        bm = bmesh.new(); lay = bm.loops.layers.uv.new('uv'); g = []
-        for j in range(n + 1):
-            for i in range(n + 1):
-                u, v = i / n, j / n; puff = (1 - (2 * u - 1) ** 4) * (1 - (2 * v - 1) ** 6)
-                z = 0.036 + side * 0.033 * puff + 0.004 * math.sin(i * 2.7 + j * 1.9) * puff
-                g.append((bm.verts.new(((u - 0.5) * W * (1 - 0.05 * puff), (v - 0.5) * L, max(z, 0.002) if j not in (0, n) else 0.03)), (u0 + (u1 - u0) * u, v0 + (v1 - v0) * v)))
-        for j in range(n):
-            for i in range(n):
-                q = [g[j * (n + 1) + i], g[j * (n + 1) + i + 1], g[(j + 1) * (n + 1) + i + 1], g[(j + 1) * (n + 1) + i]]
-                if side < 0: q.reverse()
-                f = bm.faces.new([v for v, _ in q])
-                for l, (_, uv) in zip(f.loops, q): l[lay].uv = uv
-        m.add(bm, 'Decal', (1, 1, 1), smooth=80, uv='own')
-    r = random.Random(2)
-    for k in range(9): a, d = r.uniform(-0.9, 0.9), r.uniform(0.02, 0.13); m.slab([(0.022, 0), (-0.012, 0.019), (-0.012, -0.019)], 0.0025, 'Plastic', '#eea83a', m=at((math.sin(a) * d, L / 2 + math.cos(a) * d, 0.005 + 0.003 * (k % 3)), (r.uniform(-9, 9), r.uniform(-9, 9), r.uniform(0, 360))))
-    m.place = keep
-
-
 popped = {}
 
 
@@ -433,13 +409,10 @@ def Popcorn():
 
 def litter(name):
     """What lies about on the rug and around it: (0, 0, 0) is the middle of it, on whatever it lies on. Where each goes is in Floor.cs."""
-    if name == 'Pizza': return PizzaBox()
     if name == 'Popcorn': return Popcorn()
     m = Model(name)
     if name == 'Cup': m.merge(stored('Popcorn', only=lambda p: p[0] < -0.02), move(0.096, 0, 0))  # it came with a popcorn of its own
     elif name in ('Cola', 'Lime'): can(m, name, (0, 0, 0))
-    elif name == 'Empty': can(m, 'Cola', (0, 0.061, 0.0325), (90, 0, 0))
-    elif name == 'Chips': Chips(m, (0, -0.061, 0), (0, 0, 0))
     elif name == 'Tapes':
         for k in range(3): m.place = turn(z=(4, -6, 14)[k]) @ move(-0.0935, -0.052, 0.0142 + 0.0278 * k); tape(m, 9 + k * 4, (0, 0, 0), (0, 90, 0))
     elif name in ('Mag', 'Mags'):

@@ -283,21 +283,61 @@ namespace Rip.Tests
             Assert.Less(early, n / 25);
         }
 
+        /// <summary>No step, no corner, nothing to be caught on: from one side to the other the floor bends, and only gently.</summary>
         [Test]
-        public void ABladeGoesRoundWhatStandsInItsWayAndNeverInsideIt()
+        public void TheFloorIsSmooth()
         {
-            var r = new System.Random(37);
-            for (int i = 0; i < 40; i++)
+            const float step = 0.01f;
+            foreach (var ground in new[] { Ground.Of(Place.Canyon), Ground.Of(Place.Volcano) })
             {
-                var arena = Fighting(300 + i, Any(r), Any(r));
-                for (int k = 0; k < 120 * 30 && arena.Phase == Phase.Fight; k++)
+                Assert.AreEqual(0f, ground.Slope(0f), 1e-4f);
+                for (float r = step; r < Ground.Edge; r += step)
                 {
-                    arena.Step(default, default);
-                    foreach (var t in arena.Tops)
-                        foreach (var l in arena.Ground.Lumps)
-                            if (!l.Pool && !t.Out && t.Up <= l.High) Assert.Greater((t.At - l.At).magnitude, l.Wide + 0.3f);
+                    Assert.AreEqual((ground.Height(r + step) - ground.Height(r - step)) / (2f * step), ground.Slope(r), 0.01f, "at " + r);
+                    Assert.AreEqual(ground.Slope(r - step), ground.Slope(r), 0.004f, "a corner at " + r);
                 }
+                Assert.Greater(ground.Slope(Ground.Edge), 0.6f, "a bank to ride on");
             }
+        }
+
+        [Test]
+        public void ABladeRidesTheBankAndComesDownAsFastAsItWas()
+        {
+            foreach (Place place in new[] { Place.Canyon, Place.Volcano })
+            {
+                var arena = Facing(6f);
+                arena.Place = place;
+                arena.Tops[1].At = new Vector2(-2f, 0f);
+                ref var t = ref arena.Tops[0];
+                t.At = new Vector2(3f, 0f); t.Vel = new Vector2(8f, 2f); // straight at where the edge is open, or nearly
+                float high = 0f, turned = 0f;
+                for (int i = 0; i < 120 && arena.Phase == Phase.Fight; i++)
+                {
+                    var before = t.At;
+                    arena.Apart = 0f; // nobody is drawn to anybody
+                    arena.Step(default, default);
+                    high = Mathf.Max(high, Ground.Up(t.At.magnitude)); turned += Mathf.Abs(Vector2.SignedAngle(before, t.At));
+                }
+                Assert.AreEqual(Phase.Fight, arena.Phase);
+                Assert.Greater(high, 0.35f, "up onto it");
+                Assert.Greater(turned, 40f, "round on it");
+                Assert.Greater(t.Vel.magnitude, 4.5f);
+            }
+        }
+
+        [Test]
+        public void AnAttackFromHighUpTheBankIsFaster()
+        {
+            float Fastest(float from)
+            {
+                var arena = Facing(2f);
+                arena.Tops[0].At = new Vector2(-from, 0f); arena.Tops[1].At = new Vector2(4f, 0f);
+                float most = 0f;
+                arena.Step(new Pad(Pad.Of(Shout.Attack)), default);
+                for (int i = 0; i < 120 * 2; i++) { arena.Tops[1].At = new Vector2(4f, 0f); arena.Tops[1].Vel = default; arena.Step(default, default); if (arena.Apart == 0f) break; most = Mathf.Max(most, arena.Tops[0].Vel.magnitude); }
+                return most;
+            }
+            Assert.Greater(Fastest(7f), Fastest(2f) + 0.8f);
         }
 
         [Test]
@@ -305,7 +345,7 @@ namespace Rip.Tests
         {
             var r = new System.Random(41);
             const float dt = 1f / 60f, wide = 16f / 9f;
-            int frames = 0, lost = 0, hidden = 0;
+            int frames = 0, lost = 0, hidden = 0, covered = 0;
             var seen = new System.Collections.Generic.HashSet<Shots.Shot>();
             for (int i = 0; i < 30; i++)
             {
@@ -324,7 +364,8 @@ namespace Rip.Tests
                         if (m.Kind == Happening.Read && m.Who >= 0) shots.Strike();
                     }
                     if (arena.Phase != Phase.Fight) break;
-                    var at = arena.Tops.Select(t => new Vector3(t.At.x, Ground.Height(t.At.magnitude) + t.Up, t.At.y)).ToArray();
+                    var at = arena.Tops.Select(t => new Vector3(t.At.x, arena.Ground.Height(t.At.magnitude) + t.Up, t.At.y)).ToArray();
+                    shots.Keys = new Vector2(i % 2 == 0 ? -0.30f : 0.30f, arena.Tops[i % 2].Awake ? 0.34f : 0.27f);
                     shots.Update(arena.Ground, at[0], at[1], arena.Tops.Any(t => t.Awake) ? 1f : 0f, wide, dt, arena.Hold > 0f ? 0f : 1f);
                     seen.Add(shots.Now);
                     Assert.Less(shots.Eye.z, shots.Look.z, "it stays on its side");
@@ -337,12 +378,14 @@ namespace Rip.Tests
                         frames++;
                         if (v.z < 1f || Mathf.Abs(v.y) > v.z * half || Mathf.Abs(v.x) > v.z * half * wide) lost++;
                         if (!Shots.Sees(arena.Ground, shots.Eye, blade)) hidden++;
+                        if (v.x / (v.z * half * wide) * Mathf.Sign(shots.Keys.x) > 1f - 2f * Mathf.Abs(shots.Keys.x) && v.y / (v.z * half) < 2f * shots.Keys.y - 1f) covered++;
                     }
                 }
             }
             Assert.AreEqual(3, seen.Count);
             Assert.Less(lost, frames / 100, "out of the picture");
-            Assert.Less(hidden, frames / 25, "behind a rock");
+            Assert.Less(hidden, frames / 25, "behind the rim");
+            Assert.Less(covered, frames / 200, "behind the keys");
         }
 
         [Test]
@@ -440,17 +483,24 @@ namespace Rip.Tests
         }
 
         [Test]
-        public void WhoeverIsPushedIntoTheLavaIsOut()
+        public void WhoeverIsPushedOverAnOpenEdgeIsOutAndTheWallHoldsTheOthers()
         {
-            var arena = Facing(6f);
-            arena.Place = Place.Volcano;
-            var pool = arena.Ground.Lumps.First(l => l.Pool);
-            var from = -pool.At.normalized; // from the middle, where nothing stands in between
-            arena.Tops[0].At = pool.At + from * (pool.Wide + 1.2f); arena.Tops[0].Vel = from * -12f; arena.Tops[0].Spin = 20f; arena.Tops[0].Awake = true;
-            Run(arena, 0.4f);
-            Assert.AreEqual(Phase.Over, arena.Phase);
-            Assert.AreEqual(Ending.RingOut, arena.End);
-            Assert.AreEqual(1, arena.Winner);
+            foreach (bool open in new[] { true, false })
+            {
+                var arena = Facing(6f);
+                arena.Place = Place.Volcano;
+                float turn = open ? arena.Ground.Open[0].x * Mathf.Deg2Rad : 0f;
+                var way = new Vector2(Mathf.Cos(turn), Mathf.Sin(turn));
+                arena.Tops[1].At = -way * 3f;
+                arena.Tops[0].At = way * 7f; arena.Tops[0].Vel = way * 13f; arena.Tops[0].Spin = 20f; arena.Tops[0].Awake = true;
+                int from = arena.Moments.Count;
+                Run(arena, 0.4f);
+                Assert.AreEqual(open ? Phase.Over : Phase.Fight, arena.Phase);
+                Assert.IsTrue(Since(arena, from).Any(m => m.Kind == (open ? Happening.Out : Happening.Wall)));
+                if (!open) continue;
+                Assert.AreEqual(Ending.RingOut, arena.End);
+                Assert.AreEqual(1, arena.Winner);
+            }
         }
 
         [Test]

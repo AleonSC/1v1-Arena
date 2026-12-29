@@ -38,6 +38,10 @@ namespace Den
         /// <summary>Somebody at this machine has the album open.</summary>
         public bool Read { set { if (album.activeSelf == value) album.SetActive(!value); } }
 
+        /// <summary>The camera and the album.</summary>
+        public Transform Held => held;
+        public Transform Book => album.transform;
+
         public DenPolaroid(Transform room, Transform fridge)
         {
             this.room = room;

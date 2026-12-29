@@ -380,6 +380,37 @@ namespace Den.Tests
         }
 
         [Test]
+        public void FromTheBenchYouOnlyWatch()
+        {
+            int bench = System.Array.FindIndex(Floor.Seats, s => s.Kind == Rest.Couch && s.Tv < 0), red = System.Array.FindIndex(Floor.Seats, s => s.Kind == Rest.Stool);
+            Assert.AreEqual(3, Floor.Seats.Length - bench, "the last three");
+            for (int seat = bench; seat < Floor.Seats.Length; seat++)
+            {
+                var p = Seated(red, seat, red + 1);
+                var g = p.Guests[1];
+                Assert.AreEqual(Doing.Seated, g.Now); Assert.IsTrue(g.Benched); Assert.AreEqual(-1, g.Side); Assert.AreEqual(-1, g.Tv); Assert.AreEqual(-1, p.Port(g));
+                Assert.IsFalse(p.Guests[0].Benched); Assert.AreEqual(0, GameTable.Sitting(p, 0)); Assert.AreEqual(2, GameTable.Sitting(p, 1), "the other two play");
+                Assert.IsFalse(Floor.Blocked(Floor.Seats[seat].From)); Assert.IsTrue(Floor.InNook(g.At));
+                g.StandUp(); Run(p, 3f);
+                Assert.AreEqual(Doing.Free, g.Now); Assert.Less((g.At - Floor.Seats[seat].From).magnitude, 0.01f);
+            }
+        }
+
+        [Test]
+        public void TheNookIsAStepUpAndItsRailIsInTheWay()
+        {
+            Assert.AreEqual(Floor.NookUp, Floor.Ground(Floor.NookX, Floor.NookZ)); Assert.AreEqual(Floor.NookUp, Floor.Ground(0.7f, -Floor.Deep - 0.01f));
+            foreach (float x in new[] { Floor.NookLeft - 0.2f, 0.7f, 3f }) Assert.AreEqual(0f, Floor.Ground(x, -Floor.Deep + 0.05f), $"in front of it at {x}");
+            Assert.AreEqual(0f, Floor.Ground(-1.4f, -3f), "the hallway isn't");
+            // Whoever walks in goes up without a jump, and whoever stands at the rail stays down.
+            float was = 0f;
+            for (float z = -2f; z > -2.8f; z -= 0.02f) { float now = Floor.Ground(0.7f, z, 0.12f); Assert.That(now - was, Is.InRange(0f, 0.013f), $"at {z}"); was = now; }
+            Assert.AreEqual(Floor.NookUp, was);
+            Assert.AreEqual(0f, Floor.Ground(3f, Floor.Clear(new Vector2(3f, -2.4f)).y, 0.12f));
+            Assert.IsFalse(Floor.Open(new Vector2(3f, -1.95f), new Vector2(3f, -3.1f), Floor.Body)); Assert.IsTrue(Floor.Open(new Vector2(0.7f, -1.95f), new Vector2(0.7f, -2.9f), Floor.Body));
+        }
+
+        [Test]
         public void WhoeverSitsCanLookRoundButNotRightBehind()
         {
             var p = new Party();
@@ -435,7 +466,7 @@ namespace Den.Tests
             var gaze = new Gaze();
             var body = new Stance();
             for (float yaw = 0f; yaw < 360f; yaw += 30f)
-                foreach (var from in new[] { new Vector2(-1f, -0.4f), new Vector2(1.7f, 1f), new Vector2(-1.9f, 1.4f), new Vector2(-1.5f, -2f), new Vector2(1.2f, -2f), new Vector2(-0.24f, -3.1f), new Vector2(0.7f, -3.65f), new Vector2(-1.4f, -3.5f), new Vector2(-1.4f, -6f), new Vector2(-3.4f, -4f), new Vector2(-4.6f, -3f), new Vector2(-2.6f, 1f), new Vector2(-3.6f, 1f), new Vector2(-4.2f, -1f) })
+                foreach (var from in new[] { new Vector2(-1f, -0.4f), new Vector2(1.7f, 1f), new Vector2(-1.9f, 1.4f), new Vector2(-1.5f, -2f), new Vector2(1.2f, -2f), new Vector2(-0.24f, -3.1f), new Vector2(0.7f, -4.15f), new Vector2(3.1f, -3.4f), new Vector2(3.1f, -2.1f), new Vector2(-1.4f, -3.5f), new Vector2(-1.4f, -6f), new Vector2(-3.4f, -4f), new Vector2(-4.6f, -3f), new Vector2(-2.6f, 1f), new Vector2(-3.6f, 1f), new Vector2(-4.2f, -1f) })
                 {
                     g.At = Floor.Clear(from); g.Turn = yaw; g.Set(Doing.Free);
                     gaze.Face(yaw);
@@ -583,7 +614,7 @@ namespace Den.Tests
         {
             ("kitchen", new Vector2(-3.5f, 1.0f)), ("kitchen", new Vector2(-3.9f, -0.6f)), ("kitchen", new Vector2(-4.0f, -1.2f)),
             ("hall", new Vector2(-1.4f, -2.8f)), ("hall", new Vector2(-1.65f, -3.5f)), ("hall", new Vector2(-1.4f, -6.5f)),
-            ("nook", new Vector2(0.67f, -2.65f)), ("nook", new Vector2(-0.24f, -3.1f)), ("nook", new Vector2(0.67f, -3.63f)), ("nook", new Vector2(1.58f, -3.63f)),
+            ("nook", new Vector2(0.67f, -2.65f)), ("nook", new Vector2(-0.24f, -3.1f)), ("nook", new Vector2(0.72f, -4.18f)), ("nook", new Vector2(2.2f, -3.63f)), ("nook", new Vector2(3.7f, -3.0f)),
             ("bedroom", new Vector2(-2.3f, -3.5f)), ("bedroom", new Vector2(-3.8f, -4.4f)), ("bedroom", new Vector2(-5.2f, -5.8f)),
         };
 
@@ -1037,6 +1068,32 @@ namespace Den.Tests
             b.Blue = 2; b.Set(2, b.All);
             Assert.IsTrue(seen.Add(b.Terms(10, true)), "somebody else");
             foreach (int terms in seen) Assert.That(terms, Is.InRange(1, Ballot.MostTerms));
+        }
+
+        [Test]
+        public void EveryLampIsSwitchedByItselfFromItsOwnRoom()
+        {
+            var seen = new HashSet<Lamp>();
+            foreach (var s in Floor.Spots)
+            {
+                if (s.What != Use.Lights) continue;
+                Assert.IsTrue(seen.Add(s.Lamp), s.Lamp + " has two switches");
+                var p = new Party();
+                var g = p.Guests[0];
+                g.At = s.From; g.Set(Doing.Free);
+                Assert.AreEqual(Use.Lights, g.Near(p, out int lamp));
+                Assert.AreEqual((int)s.Lamp, lamp);
+                Assert.IsTrue(Floor.Sees(new Vector3(s.From.x, 1.1f, s.From.y), Floor.Switches[lamp]), s.Lamp + " is switched through a wall");
+                // Nobody in another room gets at it.
+                for (float x = s.At.x - 1f; x <= s.At.x + 1f; x += 0.04f)
+                    for (float z = s.At.y - 1f; z <= s.At.y + 1f; z += 0.04f)
+                    {
+                        g.At = new Vector2(x, z);
+                        if (Floor.Blocked(g.At, Floor.Body - 0.02f) || g.Near(p, out lamp) != Use.Lights || lamp != (int)s.Lamp) continue;
+                        Assert.IsTrue(Floor.Sees(new Vector3(x, 1.1f, z), Floor.Switches[lamp]), $"{s.Lamp} is switched through a wall from {x:0.00}, {z:0.00}");
+                    }
+            }
+            Assert.AreEqual(Floor.Switches.Length, seen.Count);
         }
 
         static void Hold(Dimmer d, int p, float seconds)

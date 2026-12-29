@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Game nook mockups</title>
+<meta name="claude:search" content="Three bigger versions of the game nook in a 1990s living room game lobby, next to how it is now. Pick a version and a camera, or hold a button to compare with the current nook. Dark green page filled by one large rendered picture. Also known as room makeover mockups or an alcove redesign viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#1d3734;color:#f8edd3;color-scheme:dark;font:16px/1.5 Rubik,system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:16px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.05;margin:4px 0 14px}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#views{grid-template-columns:repeat(3,minmax(0,1fr))}
+button{font:500 16px/1.2 Rubik,system-ui,sans-serif;min-height:46px;padding:8px 10px;border:0;border-radius:8px;background:#2b4f4a;color:inherit;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{background:#efb23c;color:#1d2220}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+figure{margin:8px 0;position:relative;background:#14161f;border-radius:10px;overflow:hidden;aspect-ratio:16/9}
+img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+figcaption{position:absolute;left:10px;top:10px;background:#0f1d1be0;padding:4px 10px;border-radius:6px;font-size:14px}
+h2{font-size:22px;margin:18px 0 6px}
+ul{margin:0;padding-left:20px;max-width:68ch}li{margin:3px 0}
+#hold{user-select:none;-webkit-user-select:none;background:#a8432f;color:#fff}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+@media(max-width:560px){#nooks{grid-template-columns:repeat(2,minmax(0,1fr))}button{font-size:14px;padding:6px 4px}figure.plan{aspect-ratio:1}}
+</style></head><body><main>
+<h1>Game nook mockups</h1>
+<nav id="nooks" aria-label="Version"></nav>
+<figure id="fig"><img id="pic" alt=""><figcaption id="cap"></figcaption></figure>
+<nav id="views" aria-label="Camera"></nav>
+<div class="row"><h2 id="name"></h2><button id="hold">Hold to see it now</button></div>
+<ul id="what"></ul>
+</main><script>{
+const L={now:['Now','How it is now',['2.3 m wide, 1.7 m deep','Blank wall to the left of it']],
+room:['1 Game room','1. Game room',['4.6 m wide, 2.6 m deep: twice as wide, and fills the wall','Two tables, so four can play at once','Shelves from wall to wall, and a dartboard','Bathroom moves 1 m back']],
+booth:['2 Booth','2. Booth',['3.4 m wide, 3 m deep: the deepest','Padded benches replace the stools','Dark green, with shelves down both sides','Bathroom moves 1.4 m back']],
+club:['3 Clubhouse','3. Clubhouse',['4.6 m wide, 2.2 m deep, open up to the ceiling and one step up','Brick wall, neon sign, wooden posts and a rail','One table, a bench to watch from, and a dartboard','Bathroom moves 0.6 m back']]};
+const V={wall:'From the room',inside:'Up close',plan:'From above'};
+const $=i=>document.getElementById(i);let l='room',v='wall';
+const src=(l,v)=>`pictures/${l}-${v}.jpg`;
+function show(now){const k=now===true?'now':l;$('pic').src=src(k,v);$('pic').alt=L[k][1]+', '+V[v].toLowerCase();$('cap').textContent=L[k][0];$('fig').className=v}
+function draw(){
+ $('nooks').innerHTML=Object.keys(L).map(k=>`<button data-k="${k}" aria-pressed="${k==l}">${L[k][0]}</button>`).join('');
+ $('views').innerHTML=Object.keys(V).map(k=>`<button data-k="${k}" aria-pressed="${k==v}">${V[k]}</button>`).join('');
+ $('name').textContent=L[l][1];$('what').innerHTML=L[l][2].map(t=>`<li>${t}</li>`).join('');$('hold').style.visibility=l=='now'?'hidden':'';show()}
+const pick=(id,f)=>$(id).addEventListener('click',e=>{const k=e.target.dataset.k;if(k){f(k);draw();$(id).querySelector(`[data-k=${k}]`).focus()}});
+pick('nooks',k=>l=k);pick('views',k=>v=k);
+const h=$('hold');h.addEventListener('pointerdown',()=>show(true));for(const e of['pointerup','pointerleave','pointercancel','blur','keyup'])h.addEventListener(e,()=>show());
+h.addEventListener('keydown',e=>{if(e.key==' '||e.key=='Enter'){e.preventDefault();show(true)}});h.addEventListener('contextmenu',e=>e.preventDefault());
+draw();for(const a in L)for(const b in V)new Image().src=src(a,b);
+}</script></body></html>

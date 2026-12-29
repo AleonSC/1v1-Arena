@@ -63,19 +63,15 @@ namespace Rip.Sim
             float far = Mathf.Max(0.01f, to.magnitude);
             Vector2 way = to / far;
 
-            void Go(Vector2 where, float speed, float pull)
-            {
-                float sees = Mathf.Min(2.4f, Mathf.Max(0f, far - 1.4f));
-                if (Doing(p) == Shout.Flee) sees = 2.4f;
-                Tops[p].Vel = Vector2.MoveTowards(Tops[p].Vel, Ground.Round(Tops[p].At, where, Specs[p].Radius, sees) * (speed * strong), pull * dt);
-            }
+            void Go(Vector2 where, float speed, float pull) => Tops[p].Vel = Vector2.MoveTowards(Tops[p].Vel, where * (speed * strong), pull * dt);
 
             switch (Doing(p))
             {
                 case Shout.Attack:
-                    if (Revving(p)) { Tops[p].Vel = Vector2.MoveTowards(Tops[p].Vel, -way * Rules.RevSpeed, 16f * dt); return true; }
+                    // Backwards, up the bank if there is one behind it; the higher it gets, the faster it comes down.
+                    if (Revving(p)) { t.Drop = Ground.Up(t.At.magnitude); Tops[p].Vel = Vector2.MoveTowards(Tops[p].Vel, -way * Rules.RevSpeed, Rules.RevPull * dt); return true; }
                     float soon = Mathf.Min(0.6f, far / Rules.AttackSpeed); // to where they will be by then
-                    Go((to + o.Vel * (soon * 0.8f)).normalized, Rules.AttackSpeed, Rules.AttackPull);
+                    Go((to + o.Vel * (soon * 0.8f)).normalized, Rules.AttackSpeed + Rules.DropSpeed * t.Drop, Rules.AttackPull);
                     return true;
 
                 case Shout.Counter:
@@ -90,11 +86,11 @@ namespace Rip.Sim
                     return true;
 
                 case Shout.Flee:
-                    // Away from them, and along the edge rather than over it.
+                    // Away from them, up onto the bank and round on it.
                     float r = t.At.magnitude;
                     Vector2 outward = r > 0.01f ? t.At / r : Vector2.right, round = new Vector2(-outward.y, outward.x);
                     if (Vector2.Dot(round, -way) + 0.3f * Vector2.Dot(round, t.Vel.normalized) < 0f) round = -round;
-                    float near = Mathf.InverseLerp(3.4f, 6.4f, r);
+                    float near = Mathf.InverseLerp(4.6f, 7.4f, r);
                     var go = -way * (1f - 0.75f * near) + round * (0.35f + near) - outward * (near * near * 0.7f);
                     Go(go.normalized, Rules.FleeSpeed, Rules.FleePull);
                     t.Spin = Mathf.Min(Rules.FullSpin, Mathf.Max(t.Spin, t.Spin + Rules.Rest * dt));

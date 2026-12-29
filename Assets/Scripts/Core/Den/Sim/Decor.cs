@@ -216,7 +216,7 @@ namespace Den.Sim
                 if (part[0] == "move")
                 {
                     if (own == null) continue;
-                    if (own.Of.Low) now = new Posed(new Vector3(now.At.x, own.Of.Home.At.y, now.At.z), now.Turn);
+                    if (own.Of.Low) now = new Posed(new Vector3(now.At.x, own.Of.Home.At.y + Floor.Step(now.At.x, now.At.z), now.At.z), now.Turn);
                     own.Now = now;
                     if (part.Length > 3) own.Solid = part[3] == "solid";
                 }
@@ -320,7 +320,7 @@ namespace Den.Sim
                 }
             if (best >= 0f) return true;
             if (!Try(0f, ref to)) return false;
-            to.At.y = p.Of.Low ? p.Of.Home.At.y : Floor.Ground(to.At.x, to.At.z) + lift;
+            to.At.y = p.Of.Low ? p.Of.Home.At.y + Floor.Step(to.At.x, to.At.z) : Floor.Ground(to.At.x, to.At.z) + lift;
             return true;
         }
 
@@ -362,7 +362,7 @@ namespace Den.Sim
             foreach (var s in Floor.Seats)
                 if (!Floor.Reaches(s.From)) Say(s.Kind == Rest.Couch ? "the couch" : s.Kind == Rest.Beanbag ? "a bean bag" : s.Kind == Rest.Floor ? "a seat on the rug" : s.Kind == Rest.Bar ? "a bar stool" : "the game table");
             foreach (var s in Floor.Spots)
-                if (!(s.What == Use.Arcade && !Floor.HasArcade || Floor.InYard(s.From)) && !Floor.Reaches(s.From)) Say(s.What == Use.Wardrobe ? "the closet" : s.What == Use.Phone ? "the phone" : s.What == Use.Boombox ? "the boombox" : s.What == Use.Lights ? "the light switch" : s.What == Use.Door ? "the front door" : s.What == Use.Shelf ? "the games"
+                if (!(s.What == Use.Arcade && !Floor.HasArcade || Floor.InYard(s.From)) && !Floor.Reaches(s.From)) Say(s.What == Use.Wardrobe ? "the closet" : s.What == Use.Phone ? "the phone" : s.What == Use.Boombox ? "the boombox" : s.What == Use.Lights ? s.Lamp == Lamp.Floor ? "the floor lamp" : s.Lamp == Lamp.Table ? "the table lamp" : "a light switch" : s.What == Use.Door ? "the front door" : s.What == Use.Shelf ? "the games"
                     : s.What == Use.Arcade ? "the arcade" : s.What == Use.Fridge ? "the fridge" : s.What == Use.Catalogue ? "the catalogue" : s.What == Use.Yard ? "the sliding door" : "the camera");
             if (!Floor.Reaches(Floor.EatStand)) Say("where they eat");
             if (!Floor.Reaches(Floor.UnboxStand)) Say("where they open parcels");

@@ -74,7 +74,7 @@ public static class RipPress
             Time.time = Time.unscaledTime = t; Time.frameCount = n; Time.deltaTime = Time.unscaledDeltaTime = Dt;
             for (int k = 0; k < steps; k++) arena.Step(bots[0].Think(), bots[1].Think());
             for (; seen < arena.Moments.Count; seen++) { view.React(arena, arena.Moments[seen]); hud.React(arena, arena.Moments[seen]); }
-            view.Update(arena, 1f, n > 30, Mathf.Repeat(t * 2.2f, 1f), Dt); hud.Update(arena, Dt); UI.Begin(); hud.Draw(arena, view);
+            view.Keys = hud.Keys(arena); view.Update(arena, 1f, n > 30, Mathf.Repeat(t * 2.2f, 1f), Dt); hud.Update(arena, Dt); UI.Begin(); hud.Draw(arena, view);
             for (; wanted.Count > 0 && t >= wanted[0].at - 0.001f; wanted.RemoveAt(0)) Write(wanted[0].name, root, view, hud);
         }
     }

@@ -54,7 +54,7 @@ def sizes(v, f):
     k[(lo[:, 1] > DEEP + 0.05) & (big < 0.3)] = 0.5
     cook = (lo[:, 0] > WIDE + 0.05) & (hi[:, 2] < TALL - 0.1); k[cook] = 0.8; k[cook & (big < 0.3)] = 0.5
     k[(hi[:, 2] < 0.02) & (thick > 1)] = 1.5
-    k[(lo[:, 1] > DEEP + 0.05) & (d[:, 1] < 0.01) & (thick > 1) & (hi[:, 0] < 0.2 - nook.LEFT)] = 1.3  # the back of its shelf, where the shadow of every board shows
+    k[(lo[:, 1] > DEEP + 0.05) & (d[:, 1] < 0.01) & (d[:, 1] > 0.004) & (thick > 1) & (hi[:, 0] < 0.2 - nook.LEFT)] = 1.3  # the back of its shelf, where the shadow of every board shows
     mid = (lo + hi) / 2; T = PLAN['things']; near = lambda at_, far: np.linalg.norm(mid[:, :2] - np.array(at_)[:2], axis=1) < far
     k[near(spot(*PLAN['things']['CoffeeTable'][:2]), 0.3) & (big < 0.05)] = 2.0  # popcorn: each piece with its own light and dark
     back = (lo[:, 1] > DEEP + 0.05) & ((lo[:, 0] > -hall.X1 - 0.05) | (lo[:, 1] > -hall.TZ1 - 0.05))  # the hallway and what's off it: large and plain
@@ -64,7 +64,7 @@ def sizes(v, f):
 
 def eyes():
     """Where somebody could be who looks at it all."""
-    all_ = [spot(x, z, y) for x in (-2.4, -1.2, 0, 1.2, 2.4, 3.4, 4.2) for z in (-2.2, -1, 0.2, 1.4) for y in (0.5, 1.2, 2.1)] + [spot(x, -2.9, y) for x in (-0.1, 1.4, -1.4) for y in (0.9, 1.5)] + [spot(x, z, y) for x, z in ((3.85, 2.2), (2.9, 2.2), (-0.6, -2.3), (3.3, -2.3)) for y in (0.9, 1.5)]
+    all_ = [spot(x, z, y) for x in (-2.4, -1.2, 0, 1.2, 2.4, 3.4, 4.2) for z in (-2.2, -1, 0.2, 1.4) for y in (0.5, 1.2, 2.1)] + [spot(x, -2.9, y) for x in (-0.1, 1.4, -1.4) for y in (0.9, 1.5)] + [spot(x, z, y) for x, z in ((2.7, -2.9), (3.8, -2.9), (-0.2, -4.0), (0.7, -4.2), (2.0, -4.1), (3.0, -3.8), (3.8, -3.8)) for y in (0.5, 1.2, 2.1)] + [spot(x, z, y) for x, z in ((3.85, 2.2), (2.9, 2.2), (-0.6, -2.3), (3.3, -2.3)) for y in (0.9, 1.5)]
     all_ += [spot(x, z, y) for x in (-3.65, -4.3) for z in (-2.3, -1.1, 0, 1.1, 2.0) for y in (0.5, 1.2, 2.1)] + [kitchen.PLACE @ spot(x, z, y) for x, z, y in ((kitchen.FX + 0.15, -3.2, 0.55), (kitchen.FX + 0.15, -3.2, 1.0), (kitchen.FX + 0.15, -3.2, 1.3), (kitchen.MX + 0.085, -3.3, 1.05), (-1.6, -3.2, 2.0))]
     all_ += [spot(x, z, y) for x, z in ((-1.4, -3.0), (-1.4, -4.4), (-1.5, -5.2), (-1.4, -6.2), (-2.4, -3.0), (-2.4, -4.9), (-3.4, -4.0), (-4.2, -3.4), (-4.2, -4.4), (-5.0, -3.6), (-5.3, -4.5), (-5.3, -5.9), (-3.8, -5.8), (-2.4, -5.8), (-3.8, -2.9)) for y in (0.6, 1.2, 1.7)]
     return all_
@@ -184,6 +184,7 @@ def shine(sets):
         for p, tone in nook.lights()[1]: lamp('POINT', p, 0.035, 0.012, rgb(tone))  # they glow more than they light: near the wall, and any stronger, all you'd see is specks
         # The fridge's, behind a door that's shut, and the one over the stove.
         _, inside, hood = kitchen.lights(); lamp('POINT', inside, 1.3, 0.04, (1.0, 0.93, 0.78)); lamp('AREA', hood, 1.1, 0.14, (1.0, 0.74, 0.44))
+        for p, power, size, tone in nook.neon(): lamp('AREA', p, power, size, tone)  # the nook's sign
         lamp('POINT', hall.lights()[1], 9, 0.06, (1.0, 0.86, 0.62))  # and in the bathroom somebody has left it on
         (x, front, wide), z = PLAN['fridge'][:3], 0; shut = bpy.data.meshes.new('Shut'); shut.from_pydata([kitchen.PLACE @ spot(x + s * wide / 2, front - 0.050, y) for s, y in ((1, z), (-1, z), (-1, 1.62), (1, 1.62))], [], [(0, 1, 2, 3)]); shut.materials.append(bpy.data.materials['Screen'])
         bpy.context.scene.collection.objects.link(bpy.data.objects.new('Shut_Screen', shut))

@@ -91,6 +91,8 @@ namespace Den.Sim
         public int Tv => Down && Seat >= 0 ? Floor.Seats[Seat].Tv : -1;
         /// <summary>Their side of the table with the rack: 0, 1, or -1 if they aren't there.</summary>
         public int Side => Down && Seat >= 0 && Floor.Seats[Seat].Kind == Rest.Stool ? Floor.Seats[Seat].Style : -1;
+        /// <summary>On the bench in the nook, to watch whoever plays at the table.</summary>
+        public bool Benched => Down && Seat >= 0 && Floor.Seats[Seat].Tv < 0 && Floor.Seats[Seat].Kind != Rest.Stool;
         /// <summary>Holds the controller where it can be seen.</summary>
         public bool Holding => Now == Doing.Linked || Now == Doing.Unpacking && Clock > Draws || Now == Doing.Packing && Clock < Stows;
         /// <summary>How far the plug has flown on its way to the console, 0 to 1.</summary>
@@ -190,7 +192,7 @@ namespace Den.Sim
             Set(Floor.Seats[seat].Plays ? Doing.Linked : Doing.Seated);
         }
 
-        /// <summary>Whatever they could use from where they stand, and which seat if it's one. The nearest wins; a seat has to be free.</summary>
+        /// <summary>Whatever they could use from where they stand, and which seat if it's one, or which lamp. The nearest wins; a seat has to be free.</summary>
         public Use Near(Party all, out int seat)
         {
             seat = -1;
@@ -208,7 +210,7 @@ namespace Den.Sim
             {
                 if (s.What == Use.Wardrobe && all.Dressing(this) || s.What == Use.Arcade && all.AtArcade(this) || s.What == Use.Fridge && all.AtFridge(this) || s.What == Use.Catalogue && all.Reading(this) || s.What == Use.Camera && all.Snapping(this)) continue; // there's one mirror, and one player at a time
                 float d = s.Far(At) / s.Reach;
-                if (d < least) { least = d; best = s.What; seat = -1; }
+                if (d < least) { least = d; best = s.What; seat = s.What == Use.Lights ? (int)s.Lamp : -1; }
             }
             return best;
         }

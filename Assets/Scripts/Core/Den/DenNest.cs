@@ -27,6 +27,8 @@ namespace Den
 
         readonly Transform root, lamp;
         readonly DenModel fittings;
+        /// <summary>What's built in, the light switch with it.</summary>
+        public DenModel Fittings => fittings;
         /// <summary>The model that most of the furniture is in, the arcade cabinet with it.</summary>
         public readonly DenModel Pieces;
         readonly Dictionary<string, MeshFilter> walls = new Dictionary<string, MeshFilter>();
@@ -94,6 +96,9 @@ namespace Den
             for (int i = 0; i < things.Length; i++) if (things[i] != null && Furniture.All[i].Model == model) return things[i].At;
             return root;
         }
+
+        /// <summary>The same for a piece by its number, or null.</summary>
+        public Transform Piece(int piece) => things[piece]?.At;
 
         static bool Has(DenModel m, string part) { foreach (var (name, _, _) in m.All) if (name == part) return true; return false; }
 
@@ -215,7 +220,7 @@ namespace Den
             }
             for (; n < glows.Length; n++) glows[n] = Vector4.zero;
             DenLook.Glows(glowAt, glows);
-            fittings.Glow("Lamp", 2.6f * 1.6f * DenLook.Bulbs);
+            fittings.Glow("Lamp", 2.6f * 1.6f * DenLook.Bulb(Den.Sim.Lamp.Bed));
         }
 
         /// <summary>Takes whatever is between a camera and what it's meant to show out of the picture. but: that's what it is, if it's a piece.</summary>

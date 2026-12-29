@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Rip.Sim
 {
-    /// <summary>What happens on the ground: slopes, hits, rocks and edges, and what the beasts do.</summary>
+    /// <summary>What happens on the ground: slopes, hits, walls and edges, and what the beasts do.</summary>
     public sealed partial class Arena
     {
         void Fight()
@@ -59,14 +59,11 @@ namespace Rip.Sim
                     var them = Tops[1 - p].At - t.At;
                     float far = Mathf.Max(0.01f, them.magnitude), rush = Eager * Mathf.Clamp01((Apart - 0.12f) * 4f); // a hit throws them apart first
                     float pull = Mathf.Max(Rules.Seek * Mathf.Clamp01((Apart - Rules.SeekFrom) / Rules.SeekIn), Rules.Rush * rush);
-                    var way = Ground.Round(t.At, them / far, s.Radius, Mathf.Min(1.8f, far));
+                    var way = them / far;
                     t.Vel += way * (pull * dt);
                     t.Vel -= (t.Vel - way * Vector2.Dot(t.Vel, way)) * (Rules.Aim * pull / Rules.Rush * dt);
                 }
-                Skirt(p);
-                // With spin to spare it holds on to the slope: only a tired one is easily thrown out.
-                float outwards = Vector2.Dot(t.Vel, outward);
-                if (r > Rules.HoldFrom && outwards > 0f && Phase == Phase.Fight) t.Vel -= outward * (outwards * Mathf.Min(1f, Rules.HoldOn * Mathf.Max(0f, spin - 0.12f) * dt));
+                Carve(ref t, outward, round, spin);
             }
             if (t.Up > 0f || t.UpVel > 0f)
             {
@@ -80,7 +77,6 @@ namespace Rip.Sim
                 }
             }
             t.At += t.Vel * dt;
-            Bump(p);
             Rim(p);
 
             // The lean goes round, slowly while it is fast and quicker as it tires. Spin sets it upright; without enough it tips over.
@@ -98,38 +94,17 @@ namespace Rip.Sim
             t.Spin -= (Rules.Fade * s.Lasts + Rules.Scrape * Mathf.Max(0f, to - 0.17f) * shell) * dt;
         }
 
-        /// <summary>What lies about in here: whoever isn't pushed goes round a pool, and up against its rim if they are.</summary>
-        void Skirt(int p)
+        /// <summary>
+        /// Up on the bank a blade leans into the curve: what would take it over the edge takes it along the bank instead, as fast as it
+        /// was, and down again further on. The more spin it has, the better: only a tired one is easily thrown out.
+        /// </summary>
+        void Carve(ref Top t, Vector2 outward, Vector2 round, float spin)
         {
-            ref var t = ref Tops[p];
-            foreach (var l in Ground.Lumps)
-            {
-                var from = t.At - l.At;
-                float far = from.magnitude, near = l.Wide + Ground.Rim - far;
-                if (!l.Pool || near <= 0f || far < 0.01f) continue;
-                float spin = Mathf.Clamp01(t.Spin / 90f), into = -Vector2.Dot(t.Vel, from) / far;
-                t.Vel += from / far * ((Rules.PoolRim * Mathf.Min(1f, near / Ground.Rim * 1.6f) + Mathf.Max(0f, into) * Rules.PoolHold * Mathf.Max(0f, spin - 0.12f)) * Rules.Dt);
-            }
-        }
-
-        /// <summary>Rocks throw a blade back, and pools take it.</summary>
-        void Bump(int p)
-        {
-            ref var t = ref Tops[p];
-            var s = Specs[p];
-            foreach (var l in Ground.Lumps)
-            {
-                var from = t.At - l.At;
-                float far = from.magnitude;
-                if (l.Pool)
-                {
-                    if (far < l.Wide - 0.1f && t.Up <= 0.02f && Phase == Phase.Fight) { Fall(p, far > 0.01f ? from / far : Vector2.up, true); return; }
-                    continue;
-                }
-                float reach = l.Wide + s.Radius;
-                if (far >= reach || far < 0.01f || t.Up > l.High) continue;
-                Against(p, from / far, l.At + from / far * reach);
-            }
+            float r = t.At.magnitude, out_ = Vector2.Dot(t.Vel, outward);
+            if (r <= Rules.HoldFrom || out_ <= 0f || Phase != Phase.Fight) return;
+            float along = Vector2.Dot(t.Vel, round), left = out_ * (1f - Mathf.Min(1f, Rules.HoldOn * Mathf.Max(0f, spin - 0.12f) * Rules.Dt));
+            along = (along < -1f ? -1f : 1f) * Mathf.Sqrt(along * along + out_ * out_ - left * left);
+            t.Vel = outward * left + round * along;
         }
 
         /// <summary>Up against something that doesn't give way. back: straight away from it.</summary>
@@ -141,29 +116,27 @@ namespace Rip.Sim
             float into = -Vector2.Dot(t.Vel, back);
             if (into <= 0f) return;
             Vector2 along = new Vector2(back.y, -back.x) * s.Way;
-            t.Vel += back * (into * (1f + Rules.WallBack)) - along * (into * 0.18f); // its rim runs along the rock, and is thrown back the way it came
+            t.Vel += back * (into * (1f + Rules.WallBack)) - along * (into * 0.18f); // its rim runs along the wall, and is thrown back the way it came
             if (into < 1.5f) return;
             if (Phase == Phase.Fight && !Shelled(p)) t.Spin -= into * Rules.WallHurt * s.Takes;
             Say(Happening.Wall, p, t.At - back * s.Radius, into);
         }
 
-        /// <summary>Over the edge, or into the lava.</summary>
-        void Fall(int p, Vector2 outward, bool pool)
+        /// <summary>Over the edge.</summary>
+        void Fall(int p, Vector2 outward)
         {
             ref var t = ref Tops[p];
             if (Specs[p].Net && !t.NetUsed)
             {
                 t.NetUsed = true;
-                if (pool) { t.At += outward * 1.2f; t.Vel = outward * 5f; }
-                else { t.At = outward * ((Ground.Edge - Specs[p].Radius) * 0.96f); t.Vel = -outward * 7f; }
+                t.At = outward * ((Ground.Edge - Specs[p].Radius) * 0.96f); t.Vel = -outward * 7f;
                 t.UpVel = 3.6f; t.Up = 0.03f;
                 Say(Happening.Saved, p, t.At);
                 return;
             }
             t.Out = true;
-            if (pool) { t.Vel *= 0.35f; t.UpVel = 0f; }
-            else { t.Vel = outward * Mathf.Max(3f, Vector2.Dot(t.Vel, outward)) + t.Vel * 0.2f; t.UpVel = Mathf.Max(t.UpVel, 2.2f); }
-            Say(Happening.Out, p, t.At, pool ? 1f : 0f);
+            t.Vel = outward * Mathf.Max(3f, Vector2.Dot(t.Vel, outward)) + t.Vel * 0.2f; t.UpVel = Mathf.Max(t.UpVel, 2.2f);
+            Say(Happening.Out, p, t.At, Place == Place.Volcano ? 1f : 0f);
         }
 
         void Rim(int p)
@@ -174,7 +147,7 @@ namespace Rip.Sim
             if (r < edge) return;
             var outward = t.At / r;
             if (Phase != Phase.Fight || !Ground.Gap(t.At, s.Radius * 0.72f)) Against(p, -outward, outward * edge);
-            else if (r >= Ground.Edge - 0.12f) Fall(p, outward, false);
+            else if (r >= Ground.Edge - 0.12f) Fall(p, outward);
         }
 
         // ---------------------------------------------------------------- against each other
@@ -315,12 +288,12 @@ namespace Rip.Sim
                 case Beast.Wyvern: // throws the blade at them
                     if (!Diving(p) || t.Up > 0f) break;
                     float soon = Mathf.Clamp(far / Rules.DiveSpeed, 0f, 0.7f);
-                    var there = Ground.Round(t.At, (to + o.Vel * (soon * 0.8f)).normalized, Specs[p].Radius, Mathf.Min(2f, Mathf.Max(0f, far - 1.4f)));
+                    var there = (to + o.Vel * (soon * 0.8f)).normalized;
                     t.Vel = now ? there * Rules.DiveSpeed : Vector2.MoveTowards(t.Vel, there * Rules.DiveSpeed, 45f * dt);
                     break;
 
                 case Beast.Tortoise: // draws in its head and slides at them like a boulder
-                    if (Shelled(p) && t.Up <= 0f) t.Vel = Vector2.MoveTowards(t.Vel, Ground.Round(t.At, way, Specs[p].Radius, Mathf.Min(2f, Mathf.Max(0f, far - 1.4f))) * Rules.ShellSpeed, 14f * dt);
+                    if (Shelled(p) && t.Up <= 0f) t.Vel = Vector2.MoveTowards(t.Vel, way * Rules.ShellSpeed, 14f * dt);
                     break;
 
                 case Beast.Stag: // a second wind

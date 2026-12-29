@@ -140,6 +140,7 @@ public class Ripcord : Scenario
     void Show(float between, bool live, float dt)
     {
         sound.Update(arena, live, dt);
+        view.Keys = hud.Keys(arena);
         view.Update(arena, Mathf.Clamp01(between), live, sound.Beat, dt);
         hud.Update(arena, dt);
     }

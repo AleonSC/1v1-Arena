@@ -23,11 +23,11 @@ namespace Den.Sim
         /// <summary>Over a column, just above the rack.</summary>
         public static Vector3 Over(int column) => Floor.Hole(Mathf.Clamp(column, 0, Four.Wide - 1), Four.Tall + 0.75f);
 
-        /// <summary>A place in the room as the guest on this side of the table sees it: to their right, up, and ahead.</summary>
+        /// <summary>A place in the room as the guest on this side of the table sees it: to their right, up from their floor, and ahead.</summary>
         public static Vector3 Own(int side, Vector3 p)
         {
             Vector3 right = Floor.Right(side), ahead = Floor.Ahead(side), off = p;
-            foreach (var s in Floor.Seats) if (s.Kind == Rest.Stool && s.Style == side) off = p - new Vector3(s.At.x, 0f, s.At.y);
+            foreach (var s in Floor.Seats) if (s.Kind == Rest.Stool && s.Style == side) off = p - new Vector3(s.At.x, Floor.NookUp, s.At.y);
             return new Vector3(Vector3.Dot(off, right), off.y, Vector3.Dot(off, ahead));
         }
 

@@ -42,7 +42,7 @@ namespace Den.Tests
             Assert.AreEqual(Props.All.Count, Props.All.Select(p => p.Name).Distinct().Count(), "every name just once");
             foreach (var p in own)
                 if (Floor.IsThing(p.Name, out var t)) { Near(t.At, p.Home.Spot); Assert.AreEqual(0f, Mathf.DeltaAngle(t.Turn, p.Home.Turn), 0.1f, p.Name); }
-            foreach (string used in new[] { "Couch", "Beanbag", "Loveseat", "SofaTable", "Shelf" }) Assert.IsTrue(Props.Find(used).Used, used);
+            foreach (string used in new[] { "Couch", "Beanbag", "Loveseat", "SofaTable", "Shelf", "FloorLamp" }) Assert.IsTrue(Props.Find(used).Used, used);
             foreach (var l in Floor.Litter) Assert.IsTrue(own.Any(p => (p.Home.Spot - l.At).magnitude < 0.002f && p.Name.StartsWith(l.Name)), l.Name + ": build the room again (Art/Den/README.md)");
             Assert.IsTrue(Props.Find("PosterZombies").Hangs && Props.Find("Clock").Hangs && !Props.Find("Couch").Hangs && !Props.Find("Radiator").Hangs);
         }
@@ -65,7 +65,7 @@ namespace Den.Tests
         {
             var d = new Decor();
             Move(Get(d, "Couch"), 0.4f, -1.3f, 15f);
-            d.Remove(Get(d, "Pizza"));
+            d.Remove(Get(d, "Tapes"));
             Get(d, "PosterZombies").Now.Lean = -8f;
             Get(d, "Plant").Solid = false;
             d.Add(Props.Find("Teddy"), new Posed(new Vector3(1.25f, 0.57f, -1.1f), 200f, 0f, 1.5f));
@@ -73,7 +73,7 @@ namespace Den.Tests
             string text = d.Write();
             var back = Decor.Read(text.Replace("\n", "\r\n"));
             Assert.AreEqual(text, back.Write());
-            Assert.IsTrue(back.Changed && Get(back, "Pizza").Gone && !Get(back, "Plant").Solid);
+            Assert.IsTrue(back.Changed && Get(back, "Tapes").Gone && !Get(back, "Plant").Solid);
             var chair = back.All.Last();
             Assert.IsTrue(chair.Of.Missing && chair.Solid, "nobody has the model, but it isn't forgotten");
             Assert.AreEqual(0.3f, chair.Of.Half.x, 1e-3f);

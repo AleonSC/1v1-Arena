@@ -21,6 +21,8 @@ namespace Rip.Sim
         public bool Spent;
         /// <summary>For how long it has been running from somebody who is only digging in.</summary>
         public float Slipping;
+        /// <summary>How far up the bank it was when it set off to attack, 0 to 1.</summary>
+        public float Drop;
     }
 
     /// <summary>What one player has chosen and how they pulled.</summary>
@@ -270,9 +272,7 @@ namespace Rip.Sim
             for (int p = 0; p < 2; p++)
             {
                 float side = p == 0 ? -1f : 1f, power = Seats[p].Power;
-                Vector2 at;
-                int tries = 0;
-                do at = new Vector2(side * Roll(3.6f, 4.8f), Roll(-1.8f, 1.8f)); while (!Ground.Free(at, 1.6f) && ++tries < 20);
+                var at = Aim(Roll(-0.4f, 0.4f)) * (side * Roll(4.9f, 5.8f)); // onto the bank
                 Vector2 outward = at.normalized, round = new Vector2(-outward.y, outward.x) * Specs[p].Way;
                 Tops[p] = new Top
                 {
@@ -321,7 +321,7 @@ namespace Rip.Sim
                 b.Shout = (Shout)Mathf.Clamp(shout, 0, 4);
                 t.Open();
                 t.Rare(ref s.Pulled); t.Rare(ref s.Clean); t.Rare(ref b.Awake); t.Rare(ref b.Reached); t.Rare(ref b.NetUsed); t.Rare(ref b.Out); t.Rare(ref b.Spent);
-                t.Rare(ref b.Up); t.Rare(ref b.UpVel); t.Rare(ref b.Slipping);
+                t.Rare(ref b.Up); t.Rare(ref b.UpVel); t.Rare(ref b.Slipping); t.Rare(ref b.Drop);
                 t.Close();
                 if (!t.Writing) Specs[p] = Spec.Of(s.Build);
             }

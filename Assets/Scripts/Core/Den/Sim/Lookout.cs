@@ -80,8 +80,8 @@ namespace Den.Sim
         public static Space InKitchen => new Space(-4.70f, Floor.KitchenRight - Off, Floor.KitchenNear + Off, Floor.KitchenFar - Off, 2.40f);
         /// <summary>The hallway, and a few steps into the living room.</summary>
         public static Space InHall => new Space(Floor.HallLeft + Off, Floor.HallRight - Off, Floor.HallEnd + Off, -1.20f, 2.25f);
-        /// <summary>The nook, up to its shelf and under its beams, and as far into the living room as Nook is.</summary>
-        public static Space InNook => new Space(Floor.NookLeft + Off, Floor.NookRight - Off, -3.78f, -0.35f, 2.04f);
+        /// <summary>The nook, up to its shelf and under its beam, and as far into the living room as Nook is.</summary>
+        public static Space InNook => new Space(Floor.NookLeft + Off, Floor.NookRight - Off, -Floor.Deep - Floor.NookDeep + 0.37f, -0.35f, 2.25f);
         /// <summary>The yard, between its fences.</summary>
         public static Space InYard => new Space(Floor.YardLeft + Off, Floor.YardRight - Off, Floor.YardNear + Off, Floor.YardFar - Off, 2.45f);
         public static Space InBedroom => new Space(Floor.BedLeft + Off, Floor.BedRight - Off, Floor.BedNear + Off, Floor.BedFar - Off, Floor.BedTall - 0.15f);
@@ -107,8 +107,9 @@ namespace Den.Sim
         /// <summary>The nook from the living room, over the couch and whoever sits on it. The same picture as Art/Den/look.py nook.</summary>
         public static void Nook(float aspect, out Vector3 at, out Vector3 look, out float fov)
         {
-            at = new Vector3(Floor.NookX, 2.25f, -0.35f);
-            look = new Vector3(Floor.NookX, 0.80f, -3.3f);
+            const float mid = (Floor.NookLeft + Floor.NookRight) / 2f;
+            at = new Vector3(mid, 2.25f, -0.35f);
+            look = new Vector3(mid, 0.90f, -3.5f);
             fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(28f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.1f / aspect)) * Mathf.Rad2Deg, 56f, 84f);
         }
 

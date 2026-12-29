@@ -109,9 +109,9 @@ namespace Rip
 
         // ---------------------------------------------------------------- the host's word: see Foresight.IPicture
 
-        static float Floor(Vector2 at) => Ground.Height(Mathf.Min(at.magnitude, Ground.Edge));
+        float Floor(Vector2 at) => ground.Height(Mathf.Min(at.magnitude, Ground.Edge));
         /// <summary>Where a blade is between two steps.</summary>
-        static Vector3 Spot(Arena a, int p, float t)
+        Vector3 Spot(Arena a, int p, float t)
         {
             ref var top = ref a.Tops[p];
             float back = a.Hold > 0f || a.Phase < Phase.Fight ? 0f : (t - 1f) * Rules.Dt;
@@ -244,7 +244,7 @@ namespace Rip
                 if (arena.Phase < Phase.Fly) Hold(arena, p, live, dt); else Fight(arena, p, held, dt);
             }
             float slow = held ? dt * 0.3f : dt;
-            glow.Fly(slow, ground.Below); puffs.Fly(slow); puffs.Draw();
+            glow.Fly(slow, ground); puffs.Fly(slow); puffs.Draw();
             Frame(arena, held, live, dt);
             for (int p = 0; p < 2; p++) Person(arena, p, dt);
             Lamps(arena, beat);

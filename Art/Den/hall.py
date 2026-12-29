@@ -13,9 +13,9 @@ TX0, TX1, TZ0, TZ1, GAP0, GAP1, AJAR = PLAN['bath']  # the same for the bathroom
 CZ0, CZ1, CTOP, CDEEP, KNOB = PLAN['closet']
 HIGH, MID = 2.3, (X0 + X1) / 2
 THICK = 0.10  # the wall that the closet's door is in
-WOOD, SHUT, FIELD = '#efe7d2', '#dcd2ba', '#e8dfc8'  # door frames, doors, and what's raised on those
+WOOD, SHUT, FIELD = '#efe7d2', '#dcd2ba', '#e8dfc8'  # sockets and the like, doors, and what's raised on those
 BARE, CEILING = '#cdc6b6', '#e6dfce'
-BULB, DOME, GLOBE = (-3.76, 1.93, -4.36), (MID, 2.20, -4.35), (TX1 - 0.16, 1.86, -4.74)  # what lights the bedroom, the hallway and the bathroom
+BULB, DOME, GLOBE = (-3.76, 1.93, -4.36), (MID, 2.20, -4.60), (TX1 - 0.16, 1.86, TZ1 - 0.44)  # what lights the bedroom, the hallway and the bathroom
 AQUA, WHITEWARE, TILE, GROUT = '#7fb8b0', '#f3efe4', '#ece8dc', '#b9b4a6'
 GOLD = '#d9a441'
 
@@ -28,13 +28,13 @@ def looks_in(z, x0, x1): return move(-x1, -z, 0), x1 - x0                       
 def looks_out(z, x0, x1): return move(-x0, -z, 0) @ turn(z=180), x1 - x0                             # away from it; its 0 is at x0
 
 
-def plain(m, side, tall, col, hole=None, low=0.0, skirt=WOOD):
+def plain(m, side, tall, col, hole=None, low=0.0, skirt=TIMBER):
     """Painted, with a board along the floor. hole: (from, to, how high), always from the floor up."""
     frame, length = side; keep, m.place = m.place, m.place @ frame; a, b, top = hole or (length, length, tall)
     for x0, x1, z0 in ((0, a, low), (a, b, top), (b, length, low)):
         if x1 - x0 < 1e-3 or tall - z0 < 1e-3: continue
         m.quad([(x0, 0, z0), (x1, 0, z0), (x1, 0, tall), (x0, 0, tall)], 'Plaster', col)
-        if skirt and z0 == 0: m.box(((x0 + x1) / 2, -0.006, 0.05), (x1 - x0, 0.016, 0.10), 'Paint', skirt, bevel=0.004, seg=1)
+        if skirt and z0 == 0: m.box(((x0 + x1) / 2, -0.006, 0.05), (x1 - x0, 0.016, 0.10), 'Panel', skirt, bevel=0.004, seg=1)
     m.place = keep
 
 
@@ -55,16 +55,16 @@ def tiles(m, frame, wide, high, step, paint, gap=0.007, hole=None, mat='Gloss'):
 
 
 def frame_round(m, block, x, z0, z1, top, side):
-    """White wood round a doorway in a wall along the hallway, on one face of it. side: 1 if that looks towards +x."""
+    """Dark wood round a doorway in a wall along the hallway, on one face of it. side: 1 if that looks towards +x."""
     a, b = sorted((x - side * 0.004, x + side * 0.022)); c, d = sorted((x - side * 0.004, x + side * 0.025))
-    for z in (z0 - 0.036, z1 + 0.036): block(m, a, b, 0, top + 0.072, z - 0.036, z + 0.036, 'Paint', WOOD, bevel=0.007)
-    block(m, c, d, top, top + 0.075, z0 - 0.076, z1 + 0.076, 'Paint', WOOD, bevel=0.007)
+    for z in (z0 - 0.036, z1 + 0.036): block(m, a, b, 0, top + 0.072, z - 0.036, z + 0.036, 'Panel', TIMBER, bevel=0.007)
+    block(m, c, d, top, top + 0.075, z0 - 0.076, z1 + 0.076, 'Panel', TIMBER, bevel=0.007)
 
 
 def lining(m, block, x0, x1, z0, z1, top):
     """What's in between its two faces."""
-    for z in (z0, z1): block(m, x0, x1, 0, top, z - 0.012, z + 0.012, 'Paint', WOOD, bevel=0.003, seg=1)
-    block(m, x0, x1, top - 0.012, top + 0.012, z0 - 0.012, z1 + 0.012, 'Paint', WOOD, bevel=0.003, seg=1)
+    for z in (z0, z1): block(m, x0, x1, 0, top, z - 0.012, z + 0.012, 'Panel', TIMBER, bevel=0.003, seg=1)
+    block(m, x0, x1, top - 0.012, top + 0.012, z0 - 0.012, z1 + 0.012, 'Panel', TIMBER, bevel=0.003, seg=1)
 
 
 def Leaf(wide, high):
@@ -87,7 +87,7 @@ def Hallway(m, wall, block):
     block(m, X0, X1, TOP + 0.05, HIGH, -DEEP - 0.036, -DEEP - 0.012, 'Plaster', CEILING)  # over the way in, for whoever comes out
     lining(m, block, X1, TX0, GAP0, GAP1, WAYTOP); frame_round(m, block, X0, WAY0, WAY1, WAYTOP, 1); frame_round(m, block, X1, GAP0, GAP1, WAYTOP, -1)
     # The parents' door.
-    block(m, MID - 0.43, MID + 0.43, 0, 2.04, END - 0.01, END + 0.030, 'Paint', WOOD, bevel=0.008); m.merge(Leaf(0.72, 1.96), move(-MID - 0.36, -END - 0.040, 0), part='Near')
+    block(m, MID - 0.43, MID + 0.43, 0, 2.04, END - 0.01, END + 0.030, 'Panel', TIMBER, bevel=0.008); m.merge(Leaf(0.72, 1.96), move(-MID - 0.36, -END - 0.040, 0), part='Near')
     # A round lamp under the ceiling.
     x, y, z = DOME; c = spot(x, z, 0); m.lathe([(0.150, 0), (0.150, 0.016), (0.135, 0.022), (0, 0.022)], 'Steel', BRASS, c=c + Vector((0, 0, HIGH - 0.022)), seg=36)
     m.lathe([(0, -0.075), (0.045, -0.071), (0.088, -0.056), (0.118, -0.030), (0.128, 0)], 'Glow', '#ffe0ae', c=c + Vector((0, 0, HIGH - 0.021)), seg=36, caps=False, alpha=0.25); m.cyl(c + Vector((0, 0, HIGH - 0.102)), 0.008, 0.016, 'Steel', BRASS, seg=12)
@@ -119,7 +119,7 @@ def Runner(m):
     m.box(spot(MID, (z0 + z1) / 2, 0.004), (w, z1 - z0, 0.008), 'Cloth', '#7a2f2a', smooth=1)
     for a, b, col in ((0.028, 0.044, GOLD), (0.066, 0.074, '#e8dfc8')):  # borders
         for s in (-1, 1): m.box(spot(MID + s * (w / 2 - (a + b) / 2), (z0 + z1) / 2, 0.0084), (b - a, z1 - z0 - 2 * a, 0.0012), 'Cloth', col, smooth=1); m.box(spot(MID, (z0 + a if s < 0 else z1 - a) + (b - a) / 2 * -s, 0.0084), (w - 2 * a, b - a, 0.0012), 'Cloth', col, smooth=1)
-    n = 9
+    n = round((z1 - z0 - 0.44) / 0.33) + 1
     for k in range(n):
         z = z0 + 0.22 + (z1 - z0 - 0.44) * k / (n - 1); at_ = Matrix.Translation(spot(MID, z, 0.0080))
         for q, col, up in ((0.128, '#24324f', 0.0008), (0.088, GOLD, 0.0014), (0.050, '#7a2f2a', 0.0020)): m.slab([(0, -q * 1.15), (q, 0), (0, q * 1.15), (-q, 0)], up, 'Cloth', col, m=at_, smooth=1)
@@ -143,10 +143,10 @@ def panelled(m, side, hole=None, high=0.86):
         xs.append((x1, 0.004)); low, top = [[bm.verts.new((x, -d, z)) for x, d in xs] for z in (0.10, high)]
         for k in range(len(xs) - 1): bm.faces.new((low[k], low[k + 1], top[k + 1], top[k]))
         m.add(bm, 'Paint', FIELD, smooth=1)
-        run(x0, x1, [(0.022, 0), (0.022, 0.105), (0.017, 0.118), (0.017, 0.124), (0.010, 0.136)], 'Paint', WOOD)
-        run(x0, x1, [(0.010, high - 0.030), (0.018, high - 0.024), (0.018, high - 0.006), (0.030, high), (0.034, high + 0.007), (0.030, high + 0.014), (0.0, high + 0.016)], 'Paint', WOOD)
-        for x in (x0, x1): m.box((x + (0.004 if x == x0 else -0.004), -0.008, (high + 0.10) / 2), (0.008, 0.016, high - 0.10), 'Paint', WOOD, smooth=1)
-    run(0, length, [(0.0, BTALL - 0.092), (0.010, BTALL - 0.088), (0.012, BTALL - 0.070), (0.026, BTALL - 0.052), (0.046, BTALL - 0.030), (0.052, BTALL - 0.018), (0.066, BTALL - 0.014), (0.066, BTALL)], 'Plaster', WOOD)
+        run(x0, x1, [(0.022, 0), (0.022, 0.105), (0.017, 0.118), (0.017, 0.124), (0.010, 0.136)], 'Panel', TIMBER)
+        run(x0, x1, [(0.010, high - 0.030), (0.018, high - 0.024), (0.018, high - 0.006), (0.030, high), (0.034, high + 0.007), (0.030, high + 0.014), (0.0, high + 0.016)], 'Panel', TIMBER)
+        for x in (x0, x1): m.box((x + (0.004 if x == x0 else -0.004), -0.008, (high + 0.10) / 2), (0.008, 0.016, high - 0.10), 'Panel', TIMBER, smooth=1)
+    run(0, length, [(0.0, BTALL - 0.092), (0.010, BTALL - 0.088), (0.012, BTALL - 0.070), (0.026, BTALL - 0.052), (0.046, BTALL - 0.030), (0.052, BTALL - 0.018), (0.066, BTALL - 0.014), (0.066, BTALL)], 'Panel', TIMBER)
     m.place = keep
 
 
@@ -186,8 +186,8 @@ def Closet(m, block):
     x1, x0, z0, z1, tall = BX0 - THICK, BX0 - THICK - CDEEP, CZ0 - 0.20, CZ1 + 0.12, 2.16; pale = '#d8d0bf'
     plain(m, looks_right(x0, z0, z1), tall, pale); plain(m, looks_in(z0, x0, x1), tall, pale); plain(m, looks_out(z1, x0, x1), tall, pale)
     m.quad([spot(x0, z1, tall), spot(x0, z0, tall), spot(x1, z0, tall), spot(x1, z1, tall)][::-1], 'Plaster', pale); m.quad([spot(x0, z1, 0), spot(x0, z0, 0), spot(BX0, z0, 0), spot(BX0, z1, 0)], 'Carpet', NEUTRAL)
-    for z in (CZ0, CZ1): block(m, x1, BX0, 0, CTOP, z - 0.012, z + 0.012, 'Paint', WOOD, bevel=0.003, seg=1)
-    block(m, x1, BX0, CTOP - 0.012, CTOP + 0.012, CZ0 - 0.012, CZ1 + 0.012, 'Paint', WOOD, bevel=0.003, seg=1); frame_round(m, block, BX0, CZ0, CZ1, CTOP, 1)
+    for z in (CZ0, CZ1): block(m, x1, BX0, 0, CTOP, z - 0.012, z + 0.012, 'Panel', TIMBER, bevel=0.003, seg=1)
+    block(m, x1, BX0, CTOP - 0.012, CTOP + 0.012, CZ0 - 0.012, CZ1 + 0.012, 'Panel', TIMBER, bevel=0.003, seg=1); frame_round(m, block, BX0, CZ0, CZ1, CTOP, 1)
     # A shelf over a rail.
     up, rail, x = 1.72, 1.62, x0 + 0.29; block(m, x0, x0 + 0.40, up, up + 0.020, z0, z1, 'Paint', WOOD, bevel=0.003)
     for z in (z0 + 0.004, z1 - 0.004): block(m, x0, x0 + 0.40, up - 0.06, up, z - 0.010, z + 0.010, 'Paint', WOOD, bevel=0.003, seg=1)
@@ -294,7 +294,7 @@ def Tub(m, block):
 
 def Toilet(m):
     """Against the back wall, facing the door."""
-    keep, m.place = m.place, m.place @ standing(TX1, -5.24, 0, 270); c = WHITEWARE  # from here on its back is at y = 0, and it looks along -y
+    keep, m.place = m.place, m.place @ standing(TX1, TZ1 - 0.94, 0, 270); c = WHITEWARE  # from here on its back is at y = 0, and it looks along -y
     m.box((0, -0.095, 0.60), (0.40, 0.17, 0.36), 'Gloss', c, bevel=0.022, seg=3); m.box((0, -0.095, 0.795), (0.42, 0.19, 0.034), 'Gloss', c, bevel=0.012, seg=3)
     m.cyl((-0.15, -0.185, 0.70), 0.012, 0.014, 'Steel', '#d5d9dc', rot=(90, 0, 0), seg=14); m.box((-0.125, -0.196, 0.698), (0.070, 0.010, 0.014), 'Steel', '#d5d9dc', bevel=0.004)
     egg = lambda s, y, z: [(0.185 * s * math.cos(a), y + (0.245 if a > math.pi else 0.165) * s * math.sin(a), z) for a in (2 * math.pi * k / 32 for k in range(32))]

@@ -490,7 +490,7 @@ namespace Den.Tests
         {
             Spot shelf = default;
             foreach (var s in Floor.Spots) if (s.What == Use.Shelf) shelf = s;
-            var from = new[] { Floor.Mat, new Vector2(2.1f, 1.5f), new Vector2(-1.5f, -1.9f), new Vector2(1.9f, -0.9f), new Vector2(-4.2f, -2f), Floor.Seats[Red].From, Floor.Seats[Yellow].From, new Vector2(-0.2f, -3.1f), new Vector2(1.6f, -3.4f) };
+            var from = new[] { Floor.Mat, new Vector2(2.1f, 1.5f), new Vector2(-1.5f, -1.9f), new Vector2(1.9f, -0.9f), new Vector2(-4.2f, -2f), Floor.Seats[Red].From, Floor.Seats[Yellow].From, new Vector2(-0.2f, -3.1f), new Vector2(2.2f, -3.4f), new Vector2(3.7f, -2.9f), new Vector2(3.0f, -2.2f) };
             foreach (var start in from)
             {
                 var p = new Party();
@@ -525,7 +525,7 @@ namespace Den.Tests
                 Assert.IsTrue(room || nook || kitchen || hall || bedroom, $"{p} ends up at {q}");
             }
             // Straight at the wall on either side of it, nobody gets in; through the middle they do.
-            foreach (var (x, inside) in new[] { (-0.62f, false), (2.0f, false), (0.67f, true), (-0.2f, true), (1.5f, true), (-1.6f, true), (-1.4f, true), (-1.1f, true), (-0.75f, false), (-2.1f, false), (-2.6f, false) })
+            foreach (var (x, inside) in new[] { (-0.62f, false), (2.0f, false), (3.0f, false), (3.7f, false), (4.2f, false), (0.67f, true), (-0.2f, true), (1.7f, true), (-1.6f, true), (-1.4f, true), (-1.1f, true), (-0.75f, false), (-2.1f, false), (-2.6f, false) })
             {
                 var at = new Vector2(x, -2.1f);
                 for (int i = 0; i < 60; i++) at = Floor.Clear(at + Vector2.down * 0.02f);
