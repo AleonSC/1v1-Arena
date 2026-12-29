@@ -1,11 +1,9 @@
-"""Twelve masks for the living room's kids. Each one is a head: while it's on, nothing of theirs is drawn from the neck up.
+"""Masks: hats that are a whole head. While one is on, nothing of theirs is drawn from the neck up, so nothing can poke through.
 
-Measured like Art/Den/kid.py: the head's joint is at 0, z is up and the face looks along -y. A mask has up to two parts:
+Measured like kid.py: the head's joint is at 0, z is up and the face looks along -y. A mask has two parts at most:
 Mask<Name> bends with the neck exactly as their own head does, Mask<Name>Bits is stiff and goes along with the head.
+Den/Sim/Mask.cs knows roughly what room each takes up, and keeps hands out of it: change both. maskcheck.py says whether it does.
 """
-import os, sys
-DEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Art', 'Den')
-sys.path.insert(0, DEN)
 from soft import *
 import kid
 from kid import MAIN, W
@@ -70,8 +68,8 @@ class Mask:
         self.m.add(bm, mat, col, Matrix.Translation((a + b) / 2) @ (b - a).to_track_quat('Z', 'Y').to_matrix().to_4x4(), smooth=60, alpha=0.0, part=self.bits)
     def eye(self, shape, x, z, r, white='#fbf8ee', pupil=0.55, look=(0, 0), black='#141216'):
         """A ball half sunk into the shape, a pupil on it."""
-        p = meet(shape, [(x, -0.4, z)], (0, 1, 0))[0]; self.ball(tuple(p + (0, r * 0.45, 0)), r, 'Gloss', white, seg=28)
-        d = Vector((look[0], -1, look[1])).normalized(); c = Vector(p + (0, r * 0.45, 0)); q = d.to_track_quat('Z', 'Y').to_matrix().to_4x4(); bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=14, radius=1)
+        p = meet(shape, [(x, -0.4, z)], (0, 1, 0))[0]; self.ball(tuple(p + (0, r * 0.45, 0)), r, 'Gloss', white, seg=20)
+        d = Vector((look[0], -1, look[1])).normalized(); c = Vector(p + (0, r * 0.45, 0)); q = d.to_track_quat('Z', 'Y').to_matrix().to_4x4(); bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=10, radius=1)
         self.m.add(bm, 'Gloss', black, Matrix.Translation(c + d * r * 0.80) @ q @ scale(r * pupil, r * pupil, r * 0.26), smooth=80, alpha=0.0, part=self.bits)
 
 
@@ -98,8 +96,8 @@ def Pumpkin(k):
     holes = [[(-0.104, 0.205), (-0.030, 0.196), (-0.060, 0.262)], [(0.104, 0.205), (0.030, 0.196), (0.060, 0.262)], [(-0.015, 0.166), (0.015, 0.166), (0, 0.192)], grin]
     def shape(P): return cut(cut(round_(P), -egg(P, (0, 0, 0.190), (0.160, 0.150, 0.126)), k=0.002), -np.min([front(P, h) for h in holes], axis=0), k=0.004)
     def colour(V): deep = -round_(V); a = np.arctan2(V[:, 0], -V[:, 1]); return paint(mix('#f07a16', '#c9500c', np.abs(np.cos(a * 5)) ** 5), '#ffc64a', ease(0.004, 0.011, deep))
-    k.solid(shape, 'Plastic', W, (-0.21, -0.21, 0.01), (0.21, 0.21, 0.37), 0.0047, 24000, colour); k.own_neck()
-    k.ball((0, 0.012, 0.185), (0.140, 0.125, 0.112), 'Glow', (0.60, 0.34, 0.0), seg=32)
+    k.solid(shape, 'Plastic', W, (-0.21, -0.21, 0.01), (0.21, 0.21, 0.37), 0.0047, 9000, colour); k.own_neck()
+    k.ball((0, 0.012, 0.185), (0.140, 0.125, 0.112), 'Glow', (0.60, 0.34, 0.0), seg=20)
     k.tube([(0, 0, 0.300), (0.002, 0, 0.345), (0.016, -0.006, 0.375), (0.040, -0.010, 0.392)], [0.034, 0.020, 0.018, 0.021], 'Cloth', '#5d6b2c', seg=9)
 
 
@@ -113,7 +111,7 @@ def Horse(k):
     def colour(V):
         c = paint(mix('#8a5230', '#6d3d22', ease(0.20, 0.05, V[:, 2])), '#3a2620', ease(-0.17, -0.225, V[:, 1])); inside = ease(0.012, 0.0, np.abs(V[:, 2] - (0.088 + (V[:, 1] + 0.23) * 0.25))) * ease(-0.09, -0.12, V[:, 1])
         c = paint(c, '#7d2a30', inside * (np.abs(V[:, 0]) < 0.045)); blaze = ease(0.026, 0.019, np.abs(V[:, 0]) * (1 + 6 * np.maximum(0, V[:, 2] - 0.24))) * (V[:, 1] < -0.03) * ease(0.165, 0.18, V[:, 2]) * ease(0.325, 0.31, V[:, 2]); return paint(c, '#efe4d0', blaze)
-    k.head(skull, 'Rubber', W, colour, voxel=0.0056, faces=16000)
+    k.head(skull, 'Rubber', W, colour, voxel=0.0056, faces=8000)
     for s in (-1, 1):
         k.ball((s * 0.096, -0.066, 0.252), (0.021, 0.030, 0.027), 'Gloss', '#fbf6ea', seg=24); k.ball((s * 0.107, -0.074, 0.252), (0.0135, 0.0190, 0.0185), 'Gloss', '#141014', seg=20); k.ball((s * 0.118, -0.082, 0.260), 0.0034, 'Glow', '#ffffff', seg=8)
         k.solid(lambda P: cut(egg(P, (s * 0.066, 0.010, 0.370), (0.026, 0.020, 0.062), (0, s * 14, 0)), -egg(P, (s * 0.070, -0.012, 0.376), (0.016, 0.016, 0.044), (0, s * 14, 0)), k=0.005), 'Rubber', '#7a4628', (s * 0.07 - 0.06, -0.03, 0.29), (s * 0.07 + 0.06, 0.05, 0.45), 0.0048, 900)
@@ -121,7 +119,7 @@ def Horse(k):
         x = (i - 2.5) * 0.0150; k.box((x, -0.246 + 9 * x * x, 0.098), (0.0140, 0.010, 0.020), 'Gloss', '#efe4c4', bevel=0.003); k.box((x * 0.82, -0.206 + 9 * x * x, 0.082), (0.0115, 0.009, 0.015), 'Gloss', '#e8dbb6', bevel=0.003)
     for i in range(15):  # its mane, from between the ears down the back
         t = i / 14; a = math.radians(-22 + 128 * min(1, t * 1.25)); r = 0.122; y = 0.018 + r * math.sin(a); z = 0.215 + 0.126 * math.cos(a) - max(0, t - 0.72) * 0.28; lean = 0.018 * (-1) ** i
-        k.tube([(0, y, z), (lean * 0.8, y + 0.024 * math.sin(a), z + 0.032 * max(0.2, math.cos(a))), (lean * 2.2, y + 0.032 * math.sin(a) + (0.01 if t > .2 else -0.030), z - 0.012), (lean * 2.6, y + 0.030 * math.sin(a) + (0.012 if t > .2 else -0.048), z - 0.046)], [0.017, 0.019, 0.014, 0.004], 'Hair', '#2a1a14')
+        k.tube([(0, y, z), (lean * 0.8, y + 0.024 * math.sin(a), z + 0.032 * max(0.2, math.cos(a))), (lean * 2.2, y + 0.032 * math.sin(a) + (0.01 if t > .2 else -0.030), z - 0.012), (lean * 2.6, y + 0.030 * math.sin(a) + (0.012 if t > .2 else -0.048), z - 0.046)], [0.017, 0.019, 0.014, 0.004], 'Hair', '#2a1a14', seg=8, smooth_path=3)
 
 
 @mask('Shark')
@@ -132,7 +130,7 @@ def Shark(k):
         Q_ = right(P); return join(d, egg(P, (0, 0.070, 0.350), (0.016, 0.060, 0.085), (-32, 0, 0)), egg(Q_, (0.170, 0.060, 0.150), (0.060, 0.040, 0.013), (0, 28, 20)), k=0.022)
     def colour(V):
         c = mix('#eef0ec', '#5f7f98', ease(0.150, 0.172, V[:, 2] + 0.10 * np.minimum(0, V[:, 1] + 0.02) + 0.02 * np.abs(V[:, 0]) / 0.15)); return paint(c, '#8e2430', ease(0.006, 0.0005, jaws(V)))
-    k.head(skin_, 'Rubber', W, colour, voxel=0.0056, faces=16000)
+    k.head(skin_, 'Rubber', W, colour, voxel=0.0056, faces=9000)
     for up, n in ((1, 11), (-1, 9)):
         for i in range(n):  # where the mouth's edge is, seen from its middle
             a = math.radians(-74 + 148 * i / (n - 1)); way = np.array((math.sin(a), -math.cos(a), 0)); z = np.linspace(0.02, 0.24, 120); hit = None
@@ -144,7 +142,7 @@ def Shark(k):
             if best is not None: b = Vector(best); k.spike(b + Vector((0, 0, 0.006 * up)), b + Vector((way[0] * 0.004, way[1] * 0.004, -up * (0.036 if up > 0 else 0.028))), 0.0125, 'Gloss', '#fdfbf2', 10)
     for s in (-1, 1):
         k.ball((s * 0.112, -0.118, 0.250), (0.013, 0.020, 0.020), 'Gloss', '#0e0e12', seg=22); k.ball((s * 0.123, -0.126, 0.257), 0.0035, 'Glow', '#ffffff', seg=8)
-        for i in range(3): y = 0.010 + i * 0.026; k.tube([tuple(p) for p in meet(skin_, [(s * 0.35, y + 0.008 * math.sin(t * 3), 0.135 + 0.075 * t) for t in np.linspace(0, 1, 7)], (-s, 0, 0))], [0.001, 0.003, 0.0038, 0.004, 0.0038, 0.003, 0.001], 'Rubber', '#33485a')
+        for i in range(3): y = 0.010 + i * 0.026; k.tube([tuple(p) for p in meet(skin_, [(s * 0.35, y + 0.008 * math.sin(t * 3), 0.135 + 0.075 * t) for t in np.linspace(0, 1, 7)], (-s, 0, 0))], [0.001, 0.003, 0.0038, 0.004, 0.0038, 0.003, 0.001], 'Rubber', '#33485a', seg=6, smooth_path=2)
 
 
 @mask('Paper Bag')
@@ -201,7 +199,7 @@ def Gorilla(k):
     fur = lambda P: (1 - np.clip(bare(P), 0, 1)) * ease(0.02, 0.07, P[:, 2]) * ease(0.02, 0.07, np.hypot(P[:, 0], P[:, 1]))
     def furry(P): return shape(P) - (0.003 + 0.008 * tufts(P)) * fur(P)
     def colour(V): c = mix('#232329', '#4a4a55', np.clip(tufts(V), 0, 1)); b = np.clip(bare(V), 0, 1); return c * (1 - b[:, None]) + np.array(rgb('#6b5a56')) * b[:, None]
-    k.head(furry, 'Rubber', W, colour, voxel=0.0058, faces=None)
+    k.head(furry, 'Rubber', W, colour, voxel=0.0058, faces=13000)
     k.tube(arc_on(shape, [(x, 0.100 + 2.6 * x * x) for x in np.linspace(-0.068, 0.068, 21)], 0.0005), [0.001] + [0.0036] * 19 + [0.001], 'Rubber', '#1a1416', smooth_path=0)
     for s in (-1, 1): k.ball((s * 0.043, -0.120, 0.199), (0.0170, 0.0120, 0.0150), 'Gloss', '#c8781e', seg=22); k.ball((s * 0.043, -0.1300, 0.199), (0.0085, 0.0045, 0.0085), 'Gloss', '#0d0a0a', seg=16); k.ball((s * 0.043 - 0.004, -0.1335, 0.204), 0.0025, 'Glow', '#ffffff', seg=8)
 
@@ -215,7 +213,7 @@ def Frog(k):
         x, y, z = V.T; c = mix('#e9efa8', '#58b13c', ease(-0.004, 0.006, z - (0.128 + 1.5 * x * x) * (y < 0) - 0.128 * (y >= 0) * (1 - ease(0, 0.1, y)))); dots = np.zeros(len(V))
         for p in ((0.03, 0.05, 0.285, 0.026), (-0.05, 0.075, 0.262, 0.022), (0.105, 0.075, 0.235, 0.022), (-0.125, 0.045, 0.222, 0.018), (0.0, 0.13, 0.225, 0.024), (-0.09, 0.125, 0.19, 0.020), (0.085, 0.13, 0.175, 0.018), (0.0, -0.03, 0.288, 0.015)): dots = np.maximum(dots, ease(p[3], p[3] - 0.005, np.linalg.norm(V - p[:3], axis=1)))
         return paint(c, '#357f2c', dots)
-    k.head(shape, 'Rubber', W, colour, voxel=0.0056, faces=16000)
+    k.head(shape, 'Rubber', W, colour, voxel=0.0056, faces=8500)
     for s in (-1, 1): k.ball((s * 0.094, -0.076, 0.274), (0.041, 0.040, 0.041), 'Gloss', '#f6c832', seg=30); k.ball((s * 0.096, -0.109, 0.274), (0.0265, 0.0105, 0.0150), 'Gloss', '#121410', seg=24); k.ball((s * 0.096 - 0.010, -0.1185, 0.284), 0.0045, 'Glow', '#ffffff', seg=8); k.ball((s * 0.018, -0.171, 0.190), (0.0042, 0.004, 0.0034), 'Rubber', '#2c6424', seg=10)
     way = [(0.92 * math.sin(a), -0.92 * math.cos(a)) for a in np.radians(np.linspace(-82, 82, 41))]; at_ = [np.array((x * 0.187, y * 0.170, 0.128 + 1.5 * (x * 0.187) ** 2)) for x, y in way]
     k.tube([tuple(p) for p in settle(shape, np.array(at_), 8, 0.0002)], [0.0015] + [0.0046] * 39 + [0.0015], 'Rubber', '#1f4a1c', smooth_path=0)
@@ -243,8 +241,8 @@ def Luchador(k):
         p = Vector(arc_on(F_, [(0.056 * s, 0.178)])[0]); k.ball(tuple(p + Vector((0, 0.001, 0))), (0.0135, 0.0085, 0.0190), 'Gloss', '#141216', seg=20); k.ball(tuple(p + Vector((-0.004, -0.0078, 0.006))), 0.0034, 'Glow', '#ffffff', seg=8)
     k.lay(F_, circle(0, 0.091, 0.062, 0.032), 'Steel', gold, lift=0.0018); k.lay(F_, circle(0, 0.091, 0.052, 0.0235), 'Skin', '#d9a07a', lift=0.0036)
     k.tube(arc_on(F_, [(x, 0.0845 + 5.5 * x * x) for x in np.linspace(-0.034, 0.034, 9)], 0.0040), [0.001, 0.003, 0.0038, 0.004, 0.004, 0.004, 0.0038, 0.003, 0.001], 'Paint', '#7a2c28')
-    back = lambda x, z: tuple(meet(shape, [(x, 0.45, z)], (0, -1, 0))[0] + (0, 0.003, 0)); k.tube([back(0, z) for z in np.linspace(0.075, 0.300, 14)], 0.0085, 'Cloth', '#10307a')
-    for i in range(7): z = 0.095 + i * 0.030; [k.tube([back(s * x, z + 0.024 * (x + 0.022) / 0.044) for x in np.linspace(-0.022, 0.022, 5)], 0.0036, 'Cloth', white) for s in (-1, 1)]
+    back = lambda x, z: tuple(meet(shape, [(x, 0.45, z)], (0, -1, 0))[0] + (0, 0.003, 0)); k.tube([back(0, z) for z in np.linspace(0.075, 0.300, 14)], 0.0085, 'Cloth', '#10307a', seg=8, smooth_path=1)
+    for i in range(7): z = 0.095 + i * 0.030; [k.tube([back(s * x, z + 0.024 * (x + 0.022) / 0.044) for x in np.linspace(-0.022, 0.022, 5)], 0.0036, 'Cloth', white, seg=6, smooth_path=1) for s in (-1, 1)]
 
 
 @mask('Disco Ball')
@@ -277,21 +275,20 @@ def Burger(k):
     k.own_neck(); wob = lambda n, h, f=0: (lambda P: h * np.sin(np.arctan2(P[:, 0], -P[:, 1]) * n + f))
     def puck(P, z, r, half, rr): q = np.stack([np.hypot(P[:, 0], P[:, 1]) - (r - rr), np.abs(P[:, 2] - z) - (half - rr)], 1); return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - rr
     low, high = (-0.23, -0.23, 0.0), (0.23, 0.23, 0.38); top = lambda P: cut(egg(P, (0, 0, 0.196), (0.186, 0.186, 0.160)), 0.196 - P[:, 2], k=0.022)
-    k.solid(lambda P: puck(P, 0.060, 0.176, 0.034, 0.024), 'Plastic', '#d8923e', low, high, 0.0075, 3000); k.solid(top, 'Plastic', W, low, high, 0.0068, 6000, lambda V: mix('#e8b060', '#c8762a', ease(0.20, 0.27, V[:, 2])))
-    k.solid(lambda P: puck(P, 0.119, 0.186, 0.026, 0.020) + wob(23, 0.0022)(P) + wob(9, 0.002, 1)(P), 'Rubber', '#5c3018', low, high, 0.0068, 6000)
-    leaf = wob(11, 0.0085); k.solid(lambda P: (lambda q: np.maximum(puck(q, 0.186, 0.202, 0.0075, 0.0070), 0.13 - np.hypot(q[:, 0], q[:, 1])))(P - np.stack([0 * P[:, 0], 0 * P[:, 0], leaf(P) * ease(0.14, 0.2, np.hypot(P[:, 0], P[:, 1]))], 1)) * 0.7, 'Rubber', '#6cbf38', low, high, 0.0050, 12000)
-    k.solid(lambda P: puck(P, 0.170, 0.184, 0.012, 0.010), 'Gloss', '#d2382a', low, high, 0.0062, 4000)
+    k.solid(lambda P: puck(P, 0.060, 0.176, 0.034, 0.024), 'Plastic', '#d8923e', low, high, 0.0075, 1500); k.solid(top, 'Plastic', W, low, high, 0.0068, 2600, lambda V: mix('#e8b060', '#c8762a', ease(0.20, 0.27, V[:, 2])))
+    k.solid(lambda P: puck(P, 0.119, 0.186, 0.026, 0.020) + wob(23, 0.0022)(P) + wob(9, 0.002, 1)(P), 'Rubber', '#5c3018', low, high, 0.0068, 2600)
+    leaf = wob(11, 0.0085); k.solid(lambda P: (lambda q: np.maximum(puck(q, 0.186, 0.202, 0.0075, 0.0070), 0.13 - np.hypot(q[:, 0], q[:, 1])))(P - np.stack([0 * P[:, 0], 0 * P[:, 0], leaf(P) * ease(0.14, 0.2, np.hypot(P[:, 0], P[:, 1]))], 1)) * 0.7, 'Rubber', '#6cbf38', low, high, 0.0050, 5000)
+    k.solid(lambda P: puck(P, 0.170, 0.184, 0.012, 0.010), 'Gloss', '#d2382a', low, high, 0.0062, 1400)
     def cheese(P): q = P[:, :2]; drop = np.maximum(0, np.hypot(q[:, 0], q[:, 1]) - 0.180); sq = np.abs(q[:, 0] * C45 + q[:, 1] * S45), np.abs(q[:, 0] * S45 - q[:, 1] * C45); return np.maximum(np.maximum(sq[0], sq[1]) - 0.153, np.abs(P[:, 2] - (0.1485 - np.minimum(drop * 2.2, 0.075))) - 0.0062 * (1 + drop * 14)) * 0.45
-    k.solid(cheese, 'Plastic', '#ffc126', low, high, 0.0048, 9000)
+    k.solid(cheese, 'Plastic', '#ffc126', low, high, 0.0048, 3400)
     rnd = np.random.default_rng(3); spots = []
     while len(spots) < 46:
         a, f = rnd.uniform(0, 2 * math.pi), math.radians(rnd.uniform(4, 68)); d = np.array((math.sin(f) * math.cos(a), math.sin(f) * math.sin(a), math.cos(f)))
         if all(d @ o < 0.975 for o in spots) and not (d[1] < -0.55 and abs(d[0]) < 0.75): spots.append(d)
-    for d in spots: p = meet(top, [np.array((0, 0, 0.2)) + d * 0.4], -d)[0]; q = Vector(d).to_track_quat('Z', 'Y').to_euler(); k.ball(tuple(p), (0.0042, 0.0068, 0.0028), 'Plastic', '#fbeecb', seg=10, rot=(math.degrees(q.x), math.degrees(q.y), math.degrees(q.z) + 0))
+    for d in spots: p = meet(top, [np.array((0, 0, 0.2)) + d * 0.4], -d)[0]; q = Vector(d).to_track_quat('Z', 'Y').to_euler(); k.ball(tuple(p), (0.0042, 0.0068, 0.0028), 'Plastic', '#fbeecb', seg=6, rot=(math.degrees(q.x), math.degrees(q.y), math.degrees(q.z) + 0))
     for s in (-1, 1): k.eye(top, s * 0.056, 0.262, 0.036, look=(-s * 0.10, -0.10))
 
 
-def Masks(names=None):
-    m = Skin('Masks')
+def Masks(m, names=None):
     for n in names or NAMES: NAMES[n][1](Mask(m, n))
     return m

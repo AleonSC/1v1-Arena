@@ -119,8 +119,9 @@ namespace Quiz
                 s.Kid.Dress(GameManager.Dressed(p));
                 s.Kid.Root.localRotation = Quaternion.Euler(0f, 180f + Side(p) * 12f, 0f); // to the audience, and a little to each other
                 s.Blob = QuizLook.Put("Blob", s.Kid.On(Limb.Head));
-                s.Blob.localPosition = new Vector3(0f, 0.335f, 0.005f);
-                s.Blob.localScale = Vector3.one * 1.12f;
+                var mask = s.Kid.Stance.Mask; // it lies on top of that
+                s.Blob.localPosition = new Vector3(0f, mask == null ? 0.335f : mask.Top - 0.013f, 0.005f);
+                s.Blob.localScale = Vector3.one * 1.12f * (mask == null ? 1f : mask.Side / Mask.Wide);
                 s.Blob.gameObject.SetActive(false);
                 s.Eyes = new Vector3(0f, 1f, 5f);
             }

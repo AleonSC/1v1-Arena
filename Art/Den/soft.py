@@ -144,7 +144,9 @@ def fewer(V, F, faces, longest=None):
         if not long: break
         bmesh.ops.subdivide_edges(bm, edges=long, cuts=1); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3], quad_method='SHORT_EDGE')
     bm.verts.index_update(); V = np.array([v.co for v in bm.verts]); F = [tuple(v.index for v in f.verts) for f in bm.faces]; bm.free()
-    return V, F
+    times = {}
+    for f in F: times[frozenset(f)] = times.get(frozenset(f), 0) + 1
+    return V, [f for f in F if times[frozenset(f)] == 1]  # a tuft that has become flat has two faces in the same place: neither is of any use
 
 
 # ---------------------------------------------------------------- what moves what

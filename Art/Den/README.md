@@ -8,7 +8,7 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 
 | Changed | Run | Takes |
 |---|---|---|
-| The characters, controller, doors, clothes, trophies, the rack and discs of Connect Four, the nook's other games and their boxes, the kitchen's doors and food, the catalogue, shoebox and parcel, the instant camera, or the arcade's moving stick (`kid.py`, `hair.py`, `wear.py`, `hats.py`, `four.py`, `games.py`, `hall.py`, `kitchen.py`, `shop.py`, `polaroid.py`, `cabinet.py`) | `python3 export.py Kid Wear` (no names = all) | seconds |
+| The characters, controller, doors, clothes, trophies, the rack and discs of Connect Four, the nook's other games and their boxes, the kitchen's doors and food, the catalogue, shoebox and parcel, the instant camera, or the arcade's moving stick (`kid.py`, `hair.py`, `wear.py`, `masks.py`, `hats.py`, `four.py`, `games.py`, `hall.py`, `kitchen.py`, `shop.py`, `polaroid.py`, `cabinet.py`) | `python3 export.py Kid Wear` (no names = all) | seconds |
 | A picture or pattern (`textures.py`) | `python3 textures.py Rug Posters` | seconds |
 | The pictures in the catalogue, the money or the stamp (`shop.py`) | `python3 shop.py photos`, then `python3 shop.py sheet`; for the food `python3 shop.py snacks` | photos: minutes, the others: seconds |
 | The menu on the TV: its sunset, or a game's pixel picture (`tv.py`) | `python3 tv.py sky`, `python3 tv.py covers` (needs the .NET SDK, not Blender) | seconds |
@@ -55,6 +55,7 @@ python3 light.py air       # the light on whoever walks about
 - **Something new to buy:** the same, but its line in `Locker.cs` gets a price. Give it a place in `Catalogue.Spreads` (`Den/Sim/Shop.cs`), run `dotnet run` in `Tools/KidPoses`, then `shop.py photos` and `shop.py sheet`: `Shop.png` has every photo in the order of the catalogue.
 - **Dyes:** hair knows how far a strand is from its roots: that's in its alpha, 0.5 to 1 (`TIPS` in `hair.py`). A dye with a second colour in `Locker.cs`, as *Frosted Tips* has, only takes at the tips, and the second colour is that of the roots, brows and mustache.
 - **Hats:** those that go over the hair are in `wear.py`, and in `COVER` (`people.py`) and `Covers` (`DenKid.cs`): hair that stands up lies down under them. What sits on the hair (ears, crown, headphones, party hat, halo) is in `hats.py`, which measures the hair and makes it to fit, once more for every style that stands up (`CatEarsAfro`). After changing a hairstyle (`hair.py`): `python3 export.py Kid Wear`, and `shop.py` for the photos in the catalogue. After adding one: a line in `Locker.cs`; what it becomes under a hat, in `UNDER` (`people.py`) and `Under` (`DenKid.cs`); and in `hats.py` either a place in `FLAT` or a line in `FIT`.
+- **Masks** (`masks.py`) are hats whose model starts with `Mask`, and they stand in for the whole head: with one on, nothing else on the head is drawn (`parts()` in `people.py`, `Dress` in `DenKid.cs`). `Den/Sim/Mask.cs` has the rough shape of each, so that hands go round it (`Stance.Mask.cs`). Another one needs its function in `masks.py`, its shape there and its line at the end of `Hat` in `Locker.cs`. Then: `dotnet run` in `Tools/KidPoses`, and `python3 maskcheck.py`, which looks for anything that still goes through. [Pictures of all of them](../../Mockups/Masks)
 - `python3 look.py room` or `python3 look.py Tv` draws a quick preview into `work/`.
 
 ## The characters
@@ -68,6 +69,7 @@ Every game that has the living room's characters in it uses these. Skin, clothes
 ```
 cd ../../Tools/KidPoses && dotnet run && cd -    # writes them all down, out of every game
 python3 clips.py                                 # which limbs go through the body, the head, each other or the floor
+python3 maskcheck.py                             # and which go through a mask
 python3 people.py line poses eating read         # pictures, into work/
 ```
 

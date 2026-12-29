@@ -134,6 +134,13 @@ namespace Den.Sim
             return a;
         }
 
+        /// <summary>Their own head just fits between their arms, right under what they hang from. For anything bigger they go lower, and their hands further apart.</summary>
+        static void Under(ref Aim a, float lower, float wide)
+        {
+            a.Hips.y -= lower; a.FootL.y -= lower; a.FootR.y -= lower;
+            a.HandL.x = Mathf.Min(a.HandL.x, -wide); a.HandR.x = Mathf.Max(a.HandR.x, wide);
+        }
+
         /// <summary>Sideways on something that goes by itself: the banister, or a chair on wheels.</summary>
         static Aim Surfing(in Moves m)
         {
@@ -202,6 +209,7 @@ namespace Den.Sim
         public void Take(in Moves m)
         {
             Aim a;
+            float taller = Mask == null ? 0f : Mathf.Max(0f, Mask.Top - Mask.High + 0.01f); // than their own head
             if (started && m.Now != doing) { from = shown; changed = m.Clock; longer = LongL; }
             doing = m.Now;
             PadShown = Angry = false;
@@ -210,7 +218,7 @@ namespace Den.Sim
             {
                 case Moves.Is.Air: a = Leaping(m); if (m.Rise < -4f) Mouth = Mouth.Oh; break;
                 case Moves.Is.Climb: a = Climbing(m); Mouth = Mouth.Grit; break;
-                case Moves.Is.Hang: a = Hanging(m); Mouth = m.Speed > 2.5f ? Mouth.Grin : Mouth.Grit; break;
+                case Moves.Is.Hang: a = Hanging(m); if (Mask != null) Under(ref a, taller, Mask.Side + 0.045f); Mouth = m.Speed > 2.5f ? Mouth.Grin : Mouth.Grit; break;
                 case Moves.Is.Surf: a = Surfing(m); Mouth = Mouth.Grin; break;
                 case Moves.Is.Burn: a = Burning(m); Mouth = Mouth.Oh; break;
                 case Moves.Is.Win: a = Cheer(Stand(m.Clock), m.Clock, 1f); Mouth = Mouth.Grin; break;
@@ -240,7 +248,7 @@ namespace Den.Sim
             Eyes = blink < 0.13f ? 0.12f + 0.88f * Mathf.Abs(blink / 0.065f - 1f) : m.Now == Moves.Is.Burn ? 1.12f : 1f;
             if (started && m.Clock >= changed) a = Aim.Swing(from, a, Q.Ease(0f, Turnover, m.Clock - changed));
             else { started = true; changed = m.Clock - 1f; }
-            LongL = LongR = Mathf.Lerp(longer, m.Now == Moves.Is.Hang ? Overhead : 1f, Q.Ease(0f, Turnover, m.Clock - changed));
+            LongL = LongR = Mathf.Lerp(longer, m.Now == Moves.Is.Hang ? Overhead + taller / (Frame.Arm + Frame.Fore) : 1f, Q.Ease(0f, Turnover, m.Clock - changed));
             shown = a;
             Solve(a);
         }

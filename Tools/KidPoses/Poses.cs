@@ -10,11 +10,13 @@ using UnityEngine;
 /// <summary>
 /// Writes down where every limb of a player is, in poses out of the living room, the face-off and every game that uses the same bodies:
 /// Art/Den/work/poses.json, what there is to wear in items.json, and what of it is for sale in shop.json. Art/Den/people.py makes pictures of them, and clips.py looks for
-/// limbs that go through each other. A name like walk.3 is the fourth moment of the same thing.
+/// limbs that go through each other. A name like walk.3 is the fourth moment of the same thing. masks.json has the poses that are
+/// different with a mask on: hands stay out of it. shapes.json: how far out Mask.cs has each of them, all round.
 /// </summary>
 static class Poses
 {
     static readonly Dictionary<string, string> all = new Dictionary<string, string>();
+    static Mask mask; // what they have on
 
     static string N(float v) => v.ToString("R", CultureInfo.InvariantCulture);
     static string List(params float[] v) => "[" + string.Join(",", v.Select(N)) + "]";
@@ -32,7 +34,7 @@ static class Poses
 
     /// <summary>ground: how high the floor is under them, where there is one.</summary>
     static void Put(string name, Stance s, float? ground = 0f) =>
-        all[name] = "{\"limbs\":{" + string.Join(",", Enumerable.Range(0, Frame.Limbs).Select(i => "\"" + (Limb)i + "\":" + Spot(s.At[i], s.Turn[i]))) + "},\"bones\":[" + Bones(s) + "],\"long\":" + List(s.LongL, s.LongR) + ",\"slim\":" + N(s.Slim) + ",\"eyes\":" + N(s.Eyes)
+        all[name] = "{\"limbs\":{" + string.Join(",", Enumerable.Range(0, Frame.Limbs).Select(i => "\"" + (Limb)i + "\":" + Spot(s.At[i], s.Turn[i]))) + "},\"bones\":[" + Bones(s) + "],\"long\":" + List(s.ArmL, s.ArmR) + ",\"slim\":" + N(s.Slim) + ",\"eyes\":" + N(s.Eyes)
             + ",\"mouth\":\"" + s.Mouth + "\",\"angry\":" + Yes(s.Angry) + ",\"pad\":" + Yes(s.PadShown) + ",\"at\":[0,0,0],\"ground\":" + (ground.HasValue ? N(ground.Value) : "null") + (s.Treat == Food.None ? "" : ",\"" + s.Treat + "\":" + Spot(s.TreatAt, s.TreatTurn)) + (s.Spoon ? ",\"Spoon\":" + Spot(s.SpoonAt, s.SpoonTurn) : "") + (s.CamShown ? ",\"Cam\":" + Spot(s.Cam, s.CamTurn) : "") + "}";
 
     /// <summary>A few moments of the same thing.</summary>
@@ -40,7 +42,7 @@ static class Poses
     {
         for (int i = 0; i < count; i++)
         {
-            var s = new Stance();
+            var s = new Stance { Mask = mask };
             take(s, count == 1 ? from : Mathf.Lerp(from, to, i / (count - 1f)));
             Put(count == 1 ? name : name + "." + i, s, ground);
         }
@@ -128,7 +130,7 @@ static class Poses
                         {
                             board.Clear(0, 1);
                             Vector3 at = TableHand.Target(board, kind, seat.Style, spot);
-                            var s = new Stance { Lift = 1f, Low = kind != Toy.Four, Own = own, Disc = TableHand.Own(seat.Style, at) };
+                            var s = new Stance { Mask = mask, Lift = 1f, Low = kind != Toy.Four, Own = own, Disc = TableHand.Own(seat.Style, at) };
                             s.Take(new Guest { Seat = n, Now = Doing.Seated, At = seat.At, Turn = seat.Turn }, 2f, 0.6f, at);
                             Put((own ? "own-" : "table-") + kind.ToString().ToLowerInvariant() + spot, s, null);
                         }
@@ -211,7 +213,7 @@ static class Poses
             if (stage != Bridge.Sim.Stage.Walk) { deal.Do(0, red ? Bridge.Sim.Press.Full : Bridge.Sim.Press.Empty); deal.Do(1, blue ? Bridge.Sim.Press.Full : Bridge.Sim.Press.Empty); }
             if (talks) { deal.Do(0, Bridge.Sim.Press.Promise); deal.Do(1, Bridge.Sim.Press.Doubt); }
             while (deal.Stage != stage || deal.Since < until) deal.Step(1f / 60f);
-            for (int who = 0; who < 2; who++) { var s = new Stance(); s.Take(Bridge.Sim.Scene.Act(deal, who, deal.Since + 5f, 1f, 0f)); Put("swap-" + name + (who == 0 ? "" : "2"), s); }
+            for (int who = 0; who < 2; who++) { var s = new Stance { Mask = mask }; s.Take(Bridge.Sim.Scene.Act(deal, who, deal.Since + 5f, 1f, 0f)); Put("swap-" + name + (who == 0 ? "" : "2"), s); }
         }
         Swap("walk", Bridge.Sim.Stage.Walk, 1.5f); Swap("talk", Bridge.Sim.Stage.Talk, 0.6f, talks: true); Swap("trade", Bridge.Sim.Stage.Swap, 1.5f); Swap("leave", Bridge.Sim.Stage.Swap, 2.4f); Swap("wait", Bridge.Sim.Stage.Swap, 4.1f);
         Swap("trust", Bridge.Sim.Stage.Swap, 6.1f); Swap("sold", Bridge.Sim.Stage.Swap, 5.6f, true, false); Swap("sulk", Bridge.Sim.Stage.Swap, 6.9f, true, false); Swap("none", Bridge.Sim.Stage.Swap, 6.2f, false, false);
@@ -222,7 +224,7 @@ static class Poses
             for (float t = 0f; t < after; t += 1f / 60f) table.Step(1f / 60f);
             Vector3 cube = Cubes.Sim.Body.Cube(table, 0, 3.3f, Cubes.Sim.Puzzle.Held(table.Sides[0].Hand.View), 9f, out _);
             var tip = new Vector3(right.x, Cubes.Sim.Rules.High + 0.05f, right.y);
-            var s = new Stance();
+            var s = new Stance { Mask = mask };
             s.Take(Cubes.Sim.Body.Do(table, 0, 3.3f, cube, tip, new Vector3(0f, 1.12f, 2f * Cubes.Sim.Rules.Middle - 0.1f), 9f, lefty));
             Put("cube-" + name, s);
         }
@@ -243,13 +245,35 @@ static class Poses
         return "[\"" + kind + "\"," + number + ",\"" + Catalogue.Name(place) + "\"," + Locker.All(kind)[number].Price + "]";
     }
 
+    /// <summary>All round, evenly.</summary>
+    static IEnumerable<Vector3> Ways(int n)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            float y = 1f - (2f * i + 1f) / n, r = Mathf.Sqrt(1f - y * y), a = i * 2.3999632f;
+            yield return new Vector3(Mathf.Sin(a) * r, y, Mathf.Cos(a) * r);
+        }
+    }
+
     /// <summary>layout: also what the Blender scripts read, as Unity's menu writes it.</summary>
     static void Main(string[] args)
     {
         Room(); Before(); Games();
+        var plain = new Dictionary<string, string>(all);
+        var masks = new List<string>();
+        foreach (var m in Mask.All)
+        {
+            mask = m;
+            Room(); Before(); Games();
+            masks.Add("\"" + m.Model + "\":{" + string.Join(",\n", all.Where(s => s.Value != plain[s.Key]).Select(s => "\"" + s.Key + "\":" + s.Value)) + "}");
+        }
+        all.Clear();
+        foreach (var s in plain) all[s.Key] = s.Value;
         string work = Path.Combine(Folder(), "..", "..", "Art", "Den", "work");
         Directory.CreateDirectory(work);
         File.WriteAllText(Path.Combine(work, "poses.json"), "{" + string.Join(",\n", all.Select(s => "\"" + s.Key + "\":" + s.Value)) + "}");
+        File.WriteAllText(Path.Combine(work, "masks.json"), "{" + string.Join(",\n", masks) + "}");
+        File.WriteAllText(Path.Combine(work, "shapes.json"), "{" + string.Join(",\n", Mask.All.Select(m => "\"" + m.Model + "\":[" + string.Join(",", Ways(800).Select(w => List(w.x, w.y, w.z, m.Out(Mask.Middle, w)))) + "]")) + "}");
         File.WriteAllText(Path.Combine(work, "items.json"), Items());
         File.WriteAllText(Path.Combine(work, "shop.json"), "[" + string.Join(",\n", Enumerable.Range(0, Catalogue.Count).Where(i => Catalogue.Snack(Catalogue.Name(i)) == Food.None).Select(ForSale)) + "]");
         File.WriteAllText(Path.Combine(work, "rest.json"), "[" + string.Join(",", Enumerable.Range(0, Rig.Count).Select(i => Spot(Rig.RestAt[i], Rig.RestTurn[i]))) + "]");

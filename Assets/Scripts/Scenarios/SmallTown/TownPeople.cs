@@ -60,8 +60,16 @@ namespace Tiny
                 TownLook.Paint(TownLook.Part("Gear", part, joint), Color.white, Color.white);
                 return joint;
             }
-            Fit("Headset", head, false);
+            var set = Fit("Headset", head, false);
             laser = Fit("Laser", head, true);
+            if (Big.Masked) // it has to go round that: see Art/SmallTown/gear.py for its own size
+            {
+                const float Band = 0.250f;
+                Big.Stance.Mask.Strap(Band, new Vector3(0.175f, 0.128f, 0.171f), out Vector3 larger, out float ahead);
+                set.localScale = larger;
+                set.localPosition = new Vector3(0f, Band * (1f - larger.y), ahead);
+                laser.localPosition = set.localPosition + Vector3.Scale(laser.localPosition, larger);
+            }
             Laser = laser.GetComponentInChildren<MeshRenderer>();
             foreach (var hand in hands) Fit("Cuff", hand, false);
             // Their own body isn't in the giant's way, and both see the hands. Through the glass neither is to be seen.
