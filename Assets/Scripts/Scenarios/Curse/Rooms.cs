@@ -5,35 +5,26 @@ using UnityEngine;
 
 namespace Cursed
 {
-    /// <summary>Builds the house: walls, doors, windows, lamps and all the furniture in House.Pieces.</summary>
+    /// <summary>
+    /// Builds the house: a home from the early nineties, in the middle of the night. Walls, doors, windows, televisions and
+    /// all the furniture in House.Pieces.
+    /// </summary>
     public static class Rooms
     {
-        /// <summary>How a room is done up.</summary>
-        sealed class Style
-        {
-            public Color Paper, Wood, Floor, Curtain, Rug;
-            public Stuff Ground = Stuff.Boards;
-            public float Tile = 0.5f, RugX, RugZ;
-            public Vector2 RugAt;
-            public bool Panels, Beams, Tiled;
-        }
-
         static Color C(float r, float g, float b) => new Color(r, g, b);
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
-        static readonly Color Walnut = C(0.33f, 0.235f, 0.17f), Oak = C(0.48f, 0.37f, 0.265f), Black = C(0.13f, 0.10f, 0.09f), White = C(0.74f, 0.70f, 0.62f), Brass = C(0.80f, 0.60f, 0.30f), Iron = C(0.24f, 0.24f, 0.25f), Sheet = C(0.80f, 0.77f, 0.70f), Marble = C(0.80f, 0.77f, 0.72f);
+        static readonly Color Walnut = C(0.33f, 0.235f, 0.17f), Oak = C(0.48f, 0.37f, 0.265f), Black = C(0.13f, 0.10f, 0.09f), White = C(0.74f, 0.70f, 0.62f), Brass = C(0.80f, 0.60f, 0.30f), Iron = C(0.24f, 0.24f, 0.25f), Sheet = C(0.80f, 0.77f, 0.70f);
 
-        static readonly Style[] Styles =
+        /// <summary>The same in every room: gloss paint on the woodwork, what's on the floor, and the curtains.</summary>
+        static readonly Color Gloss = C(0.86f, 0.85f, 0.82f), Floor = C(0.52f, 0.49f, 0.45f), Curtain = C(0.5f, 0.46f, 0.42f);
+
+        /// <summary>What each room is painted.</summary>
+        static readonly Color[] Walls =
         {
-            new Style { Paper = C(0.20f, 0.34f, 0.25f), Wood = Walnut, Floor = Oak, Curtain = C(0.15f, 0.27f, 0.19f), Panels = true, Beams = true, Rug = C(0.36f, 0.15f, 0.125f), RugAt = new Vector2(-12.2f, 7.4f), RugX = 0.85f, RugZ = 1.5f },
-            new Style { Paper = C(0.45f, 0.17f, 0.155f), Wood = Walnut, Floor = C(0.43f, 0.32f, 0.23f), Curtain = C(0.33f, 0.10f, 0.105f), Panels = true, Rug = C(0.22f, 0.20f, 0.36f), RugAt = new Vector2(1f, 7f), RugX = 2.9f, RugZ = 1.65f },
-            new Style { Paper = C(0.58f, 0.57f, 0.46f), Wood = C(0.40f, 0.45f, 0.38f), Curtain = C(0.6f, 0.55f, 0.42f), Ground = Stuff.Tiles, Floor = C(0.66f, 0.62f, 0.50f), Tile = 0.34f, Tiled = true },
-            new Style { Paper = C(0.24f, 0.33f, 0.47f), Wood = C(0.60f, 0.56f, 0.48f), Floor = Oak, Curtain = C(0.17f, 0.23f, 0.37f), Rug = C(0.30f, 0.17f, 0.34f), RugAt = new Vector2(-11.5f, 0f), RugX = 1.35f, RugZ = 1.9f },
-            new Style { Paper = C(0.45f, 0.36f, 0.22f), Wood = Walnut, Floor = C(0.41f, 0.30f, 0.215f), Curtain = C(0.4f, 0.1f, 0.1f), Panels = true, Beams = true, Rug = C(0.38f, 0.14f, 0.13f), RugAt = new Vector2(-3.4f, 0.6f), RugX = 1.0f, RugZ = 2.1f },
-            new Style { Paper = C(0.40f, 0.40f, 0.44f), Wood = C(0.56f, 0.54f, 0.50f), Curtain = C(0.33f, 0.33f, 0.37f), Ground = Stuff.Tiles, Floor = Marble, Tile = 0.85f },
-            new Style { Paper = C(0.64f, 0.44f, 0.42f), Wood = C(0.66f, 0.62f, 0.55f), Floor = C(0.52f, 0.42f, 0.32f), Curtain = C(0.58f, 0.46f, 0.36f), Rug = C(0.35f, 0.42f, 0.44f), RugAt = new Vector2(-10f, -6.9f), RugX = 1.5f, RugZ = 1.2f },
-            new Style { Paper = C(0.40f, 0.42f, 0.32f), Wood = Walnut, Curtain = C(0.3f, 0.12f, 0.10f), Ground = Stuff.Tiles, Floor = Marble, Tile = 0.62f, Panels = true, Rug = C(0.40f, 0.12f, 0.10f), RugAt = new Vector2(-0.5f, -9.0f), RugX = 0.8f, RugZ = 0.55f },
-            new Style { Paper = C(0.38f, 0.27f, 0.42f), Wood = C(0.44f, 0.30f, 0.20f), Floor = C(0.42f, 0.32f, 0.235f), Curtain = C(0.29f, 0.17f, 0.31f), Rug = C(0.32f, 0.12f, 0.20f), RugAt = new Vector2(9.4f, -6.7f), RugX = 1.9f, RugZ = 1.5f },
+            C(0.60f, 0.56f, 0.50f), C(0.62f, 0.54f, 0.50f), C(0.66f, 0.63f, 0.52f),
+            C(0.56f, 0.58f, 0.60f), C(0.62f, 0.58f, 0.52f), C(0.60f, 0.58f, 0.56f),
+            C(0.66f, 0.54f, 0.54f), C(0.60f, 0.58f, 0.52f), C(0.58f, 0.53f, 0.60f),
         };
 
         /// <summary>One room with everything in it.</summary>
@@ -41,13 +32,12 @@ namespace Cursed
         {
             var c = new Carpenter();
             var r = House.Rooms[room];
-            var s = Styles[room];
             var mid = r.Middle;
             Vector2 half = (r.Max - r.Min) / 2f;
 
             // Floor and ceiling.
             c.Put(V(mid.x, 0f, mid.y));
-            c.Use(s.Ground, s.Floor, s.Ground == Stuff.Tiles ? 0.62f : 0.5f, s.Tile);
+            c.Use(room == (int)Place.Kitchen ? Stuff.Tiles : Stuff.Carpet, Floor, 0f, 0.34f);
             c.Panel(Vector3.zero, V(half.x, 0f, 0f), V(0f, 0f, half.y), Vector3.up, r.Min.x, r.Min.y, r.Max.x, r.Max.y);
             c.Use(Stuff.Plaster, C(0.56f, 0.52f, 0.45f), 0.05f);
             if (room == (int)Place.Hall)
@@ -56,7 +46,7 @@ namespace Cursed
                 Vector2 a = new Vector2(0.45f, -0.95f) - mid, b = new Vector2(2.75f, 0.95f) - mid;
                 Lid(c, -half.x, a.x, -half.y, half.y); Lid(c, b.x, half.x, -half.y, half.y);
                 Lid(c, a.x, b.x, -half.y, a.y); Lid(c, a.x, b.x, b.y, half.y);
-                c.Use(Stuff.Wallpaper, s.Paper, 0.1f);
+                c.Use(Stuff.Paint, Walls[room], 0f);
                 float up = House.Tall + 0.9f;
                 c.Panel(V((a.x + b.x) / 2f, up, a.y), V((b.x - a.x) / 2f, 0f, 0f), V(0f, 0.9f, 0f), Vector3.forward);
                 c.Panel(V((a.x + b.x) / 2f, up, b.y), V((b.x - a.x) / 2f, 0f, 0f), V(0f, 0.9f, 0f), Vector3.back);
@@ -66,26 +56,8 @@ namespace Cursed
                 c.Panel(V((a.x + b.x) / 2f, House.Tall + 1.8f, (a.y + b.y) / 2f), V((b.x - a.x) / 2f, 0f, 0f), V(0f, 0f, (b.y - a.y) / 2f), Vector3.down);
             }
             else Lid(c, -half.x, half.x, -half.y, half.y);
-            if (s.Beams)
-            {
-                c.Use(Stuff.Wood, Make(s.Wood, 0.75f), 0.25f);
-                bool x = half.x > half.y;
-                int n = Mathf.RoundToInt((x ? half.x : half.y) / 0.9f);
-                for (int i = 1; i < n; i++)
-                {
-                    float at = ((float)i / n * 2f - 1f) * (x ? half.x : half.y);
-                    if (room == (int)Place.Hall && at + mid.x > 0.3f && at + mid.x < 2.9f) continue;
-                    c.Box(x ? V(at, House.Tall - 0.07f, 0f) : V(0f, House.Tall - 0.07f, at), x ? V(0.13f, 0.16f, half.y * 2f) : V(half.x * 2f, 0.16f, 0.13f), 0.012f);
-                }
-            }
-            if (s.RugX > 0f)
-            {
-                c.Put(V(s.RugAt.x, 0.012f, s.RugAt.y));
-                c.Use(Stuff.Rug, s.Rug, s.RugZ / 4f, s.RugX);
-                c.Panel(Vector3.zero, V(s.RugX, 0f, 0f), V(0f, 0f, s.RugZ), Vector3.up, -s.RugX, -s.RugZ, s.RugX, s.RugZ);
-            }
 
-            for (int side = 0; side < 4; side++) Wall(c, room, side, r, s);
+            for (int side = 0; side < 4; side++) Wall(c, room, side, r);
             if (room == (int)Place.Hall)
             {
                 c.Place = Pose.None;
@@ -96,7 +68,7 @@ namespace Cursed
                 var p = House.Pieces[i];
                 if (House.RoomAt(p.At) != room) continue;
                 c.Put(V(p.At.x, 0f, p.At.y), p.Turn * 90f);
-                Furnish(c, p, i, s);
+                Furnish(c, p, i);
             }
             for (int i = 0; i < House.Lamps.Length; i++) if ((int)House.Lamps[i].Room == room) Light(c, i);
             Clutter(c, (Place)room);
@@ -111,10 +83,10 @@ namespace Cursed
 
         struct Hole { public float At, Half, Low, High; public bool Door; }
 
-        const float Skirt = 0.2f, Panel = 0.88f, Crown = 0.17f;
+        const float Skirt = 0.2f, Crown = 0.17f;
 
         /// <summary>Everything on the inside of one wall. Side: 0 north, 1 east, 2 south, 3 west.</summary>
-        static void Wall(Carpenter c, int room, int side, Room r, Style s)
+        static void Wall(Carpenter c, int room, int side, Room r)
         {
             // x runs along the wall, z into the room.
             bool x = side % 2 == 0;
@@ -133,86 +105,70 @@ namespace Cursed
                     if (w.Wall == side && w.Along > from && w.Along < to) holes.Add(new Hole { At = w.Along, Half = House.WindowHalf, Low = House.WindowLow, High = House.WindowHigh });
             holes.Sort((a, b) => a.At.CompareTo(b.At));
 
-            float low = s.Panels ? Panel : Skirt, top = House.Tall - Crown;
-            float start = from;
-            c.Use(Stuff.Wallpaper, s.Paper, 0.12f);
+            float top = House.Tall - Crown, start = from;
             for (int i = 0; i <= holes.Count; i++)
             {
                 float end = i < holes.Count ? holes[i].At - holes[i].Half : to;
-                Paper(c, s, start, end, low, top);
+                Painted(c, room, start, end, Skirt, top);
                 if (i == holes.Count) break;
                 var h = holes[i];
-                Paper(c, s, end, h.At + h.Half, h.High, top);
-                if (!h.Door) Paper(c, s, end, h.At + h.Half, low, h.Low);
+                Painted(c, room, end, h.At + h.Half, h.High, top);
+                if (!h.Door) Painted(c, room, end, h.At + h.Half, Skirt, h.Low);
                 start = h.At + h.Half;
             }
 
-            // The woodwork along the bottom stops for doors, and only for them.
+            // The board along the bottom stops for doors, and only for them.
             start = from;
             for (int i = 0; i <= holes.Count; i++)
             {
                 if (i < holes.Count && !holes[i].Door) continue;
                 float end = i < holes.Count ? holes[i].At - holes[i].Half - 0.1f : to;
-                if (end - start > 0.05f) Woodwork(c, s, start, end);
+                if (end - start > 0.05f) Skirting(c, start, end);
                 if (i < holes.Count) start = holes[i].At + holes[i].Half + 0.1f;
             }
-            c.Use(Stuff.Wood, s.Wood, 0.35f);
+            c.Use(Stuff.Wood, Gloss, 0.35f);
             float w2 = (from + to) / 2f, len = to - from;
             c.Box(V(w2, House.Tall - 0.035f, 0.06f), V(len, 0.07f, 0.12f), 0.015f);
             c.Box(V(w2, House.Tall - 0.105f, 0.035f), V(len, 0.08f, 0.07f), 0.02f);
             c.Box(V(w2, House.Tall - 0.16f, 0.015f), V(len, 0.035f, 0.035f), 0.01f);
 
-            foreach (var h in holes) if (!h.Door) Window(c, s, h, room);
+            foreach (var h in holes) if (!h.Door) Window(c, h, room);
             Hang(c, room, side, from, to, holes);
         }
 
-        static void Paper(Carpenter c, Style s, float x0, float x1, float y0, float y1)
+        static void Painted(Carpenter c, int room, float x0, float x1, float y0, float y1)
         {
             if (x1 - x0 < 0.01f || y1 - y0 < 0.01f) return;
-            c.Use(Stuff.Wallpaper, s.Paper, 0.12f);
-            if (s.Tiled && y0 < 1.6f)
+            if (room == (int)Place.Kitchen && y0 < 1.6f)
             {
                 // White tiles up to shoulder height.
                 float m = Mathf.Min(y1, 1.62f);
                 c.Use(Stuff.Tiles, C(0.62f, 0.62f, 0.56f), 0.75f, -0.155f);
                 c.Panel(V((x0 + x1) / 2f, (y0 + m) / 2f, 0f), V((x1 - x0) / 2f, 0f, 0f), V(0f, (m - y0) / 2f, 0f), Vector3.forward, x0, y0, x1, m);
                 if (y1 <= m) return;
-                c.Use(Stuff.Wood, s.Wood, 0.4f);
+                c.Use(Stuff.Wood, Gloss, 0.4f);
                 c.Box(V((x0 + x1) / 2f, m, 0.015f), V(x1 - x0, 0.05f, 0.03f), 0.01f);
                 y0 = m;
-                c.Use(Stuff.Wallpaper, s.Paper, 0.12f);
             }
+            c.Use(Stuff.Paint, Walls[room], 0f);
             c.Panel(V((x0 + x1) / 2f, (y0 + y1) / 2f, 0f), V((x1 - x0) / 2f, 0f, 0f), V(0f, (y1 - y0) / 2f, 0f), Vector3.forward, x0, y0, x1, y1);
         }
 
-        static void Woodwork(Carpenter c, Style s, float x0, float x1)
+        static void Skirting(Carpenter c, float x0, float x1)
         {
             float mid = (x0 + x1) / 2f, len = x1 - x0;
-            c.Use(Stuff.Wood, s.Wood, 0.4f);
+            c.Use(Stuff.Wood, Gloss, 0.4f);
             c.Box(V(mid, Skirt / 2f, 0.012f), V(len, Skirt, 0.034f), 0.008f);
             c.Box(V(mid, 0.02f, 0.03f), V(len, 0.04f, 0.03f), 0.012f);
-            if (!s.Panels) return;
-            c.Panel(V(mid, (Skirt + Panel) / 2f, 0.006f), V(len / 2f, 0f, 0f), V(0f, (Panel - Skirt) / 2f, 0f), Vector3.forward, 0f, 0f, len, Panel - Skirt);
-            int n = Mathf.Max(1, Mathf.RoundToInt(len / 0.62f));
-            float step = len / n;
-            for (int i = 0; i < n; i++)
-            {
-                float at = x0 + (i + 0.5f) * step;
-                c.Box(V(at, 0.54f, 0.012f), V(step - 0.16f, 0.46f, 0.03f), 0.012f);
-                c.Box(V(at - step / 2f, 0.54f, 0.012f), V(0.07f, 0.68f, 0.026f), 0.006f);
-            }
-            c.Box(V(x1, 0.54f, 0.012f), V(0.07f, 0.68f, 0.026f), 0.006f);
-            c.Box(V(mid, Panel - 0.01f, 0.025f), V(len, 0.05f, 0.05f), 0.014f);
-            c.Box(V(mid, Panel - 0.055f, 0.014f), V(len, 0.035f, 0.03f), 0.008f);
         }
 
-        static void Window(Carpenter c, Style s, Hole h, int room)
+        static void Window(Carpenter c, Hole h, int room)
         {
             float x0 = h.At - h.Half, x1 = h.At + h.Half, mid = (h.Low + h.High) / 2f, tall = (h.High - h.Low) / 2f;
             var place = c.Place;
             c.Use(Stuff.Window, White, 0.8f);
             c.Panel(V(h.At, mid, -0.17f), V(h.Half, 0f, 0f), V(0f, tall, 0f), Vector3.forward, -h.Half, 0f, h.Half, tall * 2f);
-            c.Use(Stuff.Wood, s.Wood, 0.35f);
+            c.Use(Stuff.Wood, Gloss, 0.35f);
             // The sides of the hole, then the bars. CurseMoonlight draws the same ones on the floor.
             c.Panel(V(x0, mid, -0.08f), V(0f, 0f, 0.1f), V(0f, tall, 0f), Vector3.right);
             c.Panel(V(x1, mid, -0.08f), V(0f, 0f, 0.1f), V(0f, tall, 0f), Vector3.left);
@@ -232,7 +188,7 @@ namespace Cursed
             {
                 float seed = h.At * 3.1f + side + room, wide = 0.36f + 0.18f * Carpenter.Odd(seed, 1f), foot = 0.03f + 0.05f * Carpenter.Odd(seed, 2f), at = h.At + side * (h.Half + 0.36f - wide / 2f), hang = h.High + 0.25f;
                 int folds = 5;
-                c.Use(Stuff.Cloth, s.Curtain, 0f, 0.25f);
+                c.Use(Stuff.Cloth, Curtain, 0f, 0.25f);
                 c.Skin(folds * 6, 10, false, (u, v) =>
                 {
                     float y = Mathf.Lerp(foot + 0.02f * Mathf.Sin(u * 17f + seed), hang, v), pinch = 1f - 0.2f * Mathf.Exp(-Mathf.Pow((v - 0.42f) * 5f, 2f));
@@ -247,7 +203,7 @@ namespace Cursed
         static void Frame(Carpenter c, Doorway d)
         {
             c.Place = d.Across ? new Pose { At = V(d.At.x, 0f, d.At.y), X = Vector3.forward, Y = Vector3.up, Z = Vector3.right } : new Pose { At = V(d.At.x, 0f, d.At.y), X = Vector3.right, Y = Vector3.up, Z = Vector3.forward };
-            c.Use(Stuff.Wood, Walnut, 0.42f);
+            c.Use(Stuff.Wood, Gloss, 0.42f);
             float w = House.DoorHalf, h = House.DoorTall;
             for (int k = -1; k <= 1; k += 2)
             {
@@ -307,7 +263,7 @@ namespace Cursed
         {
             var c = new Carpenter();
             float w = House.DoorHalf - 0.04f, h = House.DoorTall - 0.03f;
-            c.Use(Stuff.Wood, Make(Walnut, 0.92f), 0.42f);
+            c.Use(Stuff.Wood, C(0.84f, 0.83f, 0.80f), 0.42f);
             c.Box(V(w / 2f, h / 2f + 0.012f, 0f), V(w, h, 0.034f), 0.004f);
             foreach (float x in new[] { 0.055f, w - 0.055f }) c.Box(V(x, h / 2f + 0.012f, 0f), V(0.11f, h, 0.05f), 0.006f);
             foreach (var (y, tall) in new[] { (0.13f, 0.24f), (0.98f, 0.16f), (h - 0.06f, 0.13f) }) c.Box(V(w / 2f, y, 0f), V(w - 0.2f, tall, 0.05f), 0.006f);
@@ -323,107 +279,50 @@ namespace Cursed
             return c;
         }
 
-        // ---------------------------------------------------------------- lamps
-
-        static void Flame(Carpenter c, Vector3 at, float tall, float which)
-        {
-            c.Use(Stuff.Flame, White, 0f, which);
-            float r = tall * 0.19f;
-            c.Skin(8, 8, true, (u, v) =>
-            {
-                float a = u * Mathf.PI * 2f, wide = r * Mathf.Pow(Rig.Bulge(Mathf.Pow(v, 0.62f)), 0.9f);
-                return at + V(Mathf.Cos(a) * wide, v * tall, Mathf.Sin(a) * wide);
-            });
-        }
-
-        static void Candle(Carpenter c, Vector3 at, float tall, float radius, int lamp)
-        {
-            c.Use(Stuff.Glow, C(0.62f, 0.52f, 0.36f), 0.3f, lamp);
-            c.Lathe(at, 8, radius, 0f, radius * 0.96f, tall * 0.8f, radius * 1.04f, tall * 0.97f, radius * 0.5f, tall, 0.001f, tall - 0.003f);
-            c.Use(Stuff.Plain, C(0.02f, 0.02f, 0.02f), 0f);
-            c.Bar(at + V(0f, tall, 0f), at + V(0f, tall + 0.012f, 0f), 0.0015f, 4);
-            Flame(c, at + V(0f, tall + 0.004f, 0f), 0.062f, 2f + lamp);
-        }
+        // ---------------------------------------------------------------- what has been left on
 
         static void Light(Carpenter c, int i)
         {
             var l = House.Lamps[i];
-            var at = l.At;
-            c.Place = Pose.None;
-            switch (l.Kind)
+            c.Put(l.Foot, l.Yaw);
+            if (l.Kind == LampKind.NightLight)
             {
-                case LampKind.Chandelier:
-                    c.Use(Stuff.Metal, C(0.42f, 0.31f, 0.16f), 0.5f);
-                    c.Bar(at + V(0f, 0.02f, 0f), V(at.x, House.Tall, at.z), 0.012f, 6);
-                    c.Lathe(at, 12, 0.001f, -0.24f, 0.03f, -0.21f, 0.02f, -0.17f, 0.06f, -0.12f, 0.035f, -0.04f, 0.05f, 0.02f, 0.015f, 0.09f);
-                    c.Lathe(V(at.x, House.Tall - 0.05f, at.z), 12, 0.02f, 0f, 0.07f, 0.03f, 0.08f, 0.05f);
-                    for (int k = 0; k < 8; k++)
-                    {
-                        float a = k * Mathf.PI / 4f + 0.2f;
-                        Vector3 o = V(Mathf.Cos(a), 0f, Mathf.Sin(a)), tip = at + o * 0.46f + V(0f, 0.01f, 0f);
-                        c.Use(Stuff.Metal, C(0.42f, 0.31f, 0.16f), 0.5f);
-                        c.Bend(new[] { at + V(0f, -0.08f, 0f), at + o * 0.2f + V(0f, -0.17f, 0f), at + o * 0.42f + V(0f, -0.1f, 0f), tip }, new[] { 0.013f, 0.011f, 0.01f, 0.009f }, 6);
-                        c.Lathe(tip, 10, 0.01f, 0f, 0.04f, 0.012f, 0.042f, 0.016f, 0.016f, 0.016f);
-                        Candle(c, tip + V(0f, 0.014f, 0f), 0.07f + 0.05f * Carpenter.Odd(k, i), 0.012f, i);
-                        // Glass drops.
-                        c.Use(Stuff.Metal, C(0.8f, 0.85f, 0.9f), 0.85f);
-                        c.Ball(tip + V(0f, -0.06f, 0f), V(0.009f, 0.026f, 0.009f), 6, 5);
-                    }
-                    break;
-                case LampKind.Hanging:
-                    c.Use(Stuff.Metal, Iron, 0.5f);
-                    c.Bar(at + V(0f, 0.2f, 0f), V(at.x, House.Tall, at.z), 0.008f, 6);
-                    c.Lathe(at, 16, 0.24f, 0.02f, 0.245f, 0.025f, 0.2f, 0.08f, 0.09f, 0.14f, 0.05f, 0.16f, 0.045f, 0.22f, 0.01f, 0.23f);
-                    c.Use(Stuff.Glow, C(0.95f, 0.85f, 0.62f), 0.7f, i);
-                    c.Lathe(at, 14, 0.001f, -0.13f, 0.05f, -0.12f, 0.1f, -0.06f, 0.11f, 0f, 0.085f, 0.05f, 0.05f, 0.09f);
-                    break;
-                case LampKind.Table:
-                case LampKind.Standing:
-                    float foot = l.Kind == LampKind.Standing ? 0f : at.y - 0.42f;
-                    c.Use(Stuff.Metal, Brass, 0.5f);
-                    c.Lathe(V(at.x, foot, at.z), 14, 0.12f, 0f, 0.12f, 0.015f, 0.1f, 0.03f, 0.03f, 0.05f, 0.022f, 0.1f, l.Kind == LampKind.Standing ? 0.016f : 0.045f, (at.y - foot) * 0.45f, 0.016f, (at.y - foot) * 0.75f, 0.012f, at.y - foot + 0.1f);
-                    c.Use(Stuff.Glow, l.Room == Place.Nursery ? C(0.95f, 0.6f, 0.5f) : C(0.9f, 0.7f, 0.42f), 0.1f, i);
-                    float wide = l.Kind == LampKind.Standing ? 0.23f : 0.15f;
-                    c.Skin(30, 5, true, (u, v) =>
-                    {
-                        float a = u * Mathf.PI * 2f, r = Mathf.Lerp(wide, wide * 0.55f, Mathf.Pow(v, 0.8f)) * (1f + 0.025f * Mathf.Sin(a * 15f));
-                        return V(at.x + Mathf.Cos(a) * r, at.y - 0.1f + v * 0.24f, at.z + Mathf.Sin(a) * r);
-                    }, null, 1f, 1f, both: true);
-                    break;
-                case LampKind.Sconce:
-                    // Out from the nearest wall.
-                    var room = House.Rooms[(int)l.Room];
-                    float w = at.x - room.Min.x, e = room.Max.x - at.x, s = at.z - room.Min.y, n = room.Max.y - at.z, least = Mathf.Min(Mathf.Min(w, e), Mathf.Min(s, n));
-                    var way = least == w ? Vector3.left : least == e ? Vector3.right : least == s ? Vector3.back : Vector3.forward;
-                    var back = at + way * (least - House.WallHalf - 0.005f) + V(0f, -0.14f, 0f);
-                    var across = Vector3.Cross(Vector3.up, way);
-                    c.Use(Stuff.Metal, C(0.5f, 0.37f, 0.18f), 0.55f);
-                    c.Tube(new[] { back + V(0f, -0.14f, 0f), back, back + V(0f, 0.14f, 0f) }, new[] { 0.02f, 0.05f, 0.02f }, 10, 0.35f, way);
-                    for (int k = -1; k <= 1; k += 2)
-                    {
-                        var tip = at + across * k * 0.11f + V(0f, -0.13f, 0f);
-                        c.Use(Stuff.Metal, C(0.5f, 0.37f, 0.18f), 0.55f);
-                        c.Bend(new[] { back, back - way * 0.06f + across * k * 0.05f + V(0f, -0.08f, 0f), tip + V(0f, -0.06f, 0f), tip }, new[] { 0.01f, 0.009f, 0.008f, 0.008f }, 6);
-                        c.Lathe(tip, 10, 0.008f, 0f, 0.036f, 0.01f, 0.038f, 0.014f, 0.014f, 0.014f);
-                        Candle(c, tip + V(0f, 0.012f, 0f), 0.09f + 0.04f * Carpenter.Odd(i, k + 3f), 0.012f, i);
-                    }
-                    break;
-                case LampKind.Fire:
-                    var hearth = V(-13.56f, 0.1f, at.z);
-                    for (int k = 0; k < 5; k++)
-                    {
-                        c.Use(Stuff.Wood, C(0.10f, 0.07f, 0.05f), 0.05f);
-                        float z = (k - 2) * 0.03f;
-                        c.Bar(hearth + V(0.04f - 0.05f * (k % 2), 0.04f + 0.035f * k, -0.24f + z), hearth + V(-0.04f + 0.05f * (k % 2), 0.05f + 0.03f * k, 0.24f + z), 0.042f, 7, 0.036f);
-                    }
-                    for (int k = 0; k < 9; k++) Flame(c, hearth + V(0.05f * (Carpenter.Odd(k, 1f) - 0.3f), 0.1f + 0.05f * Carpenter.Odd(k, 2f), (k - 4) * 0.052f), 0.16f + 0.24f * Carpenter.Odd(k, 3f) * (1f - Mathf.Abs(k - 4) * 0.14f), 2f + i);
-                    break;
+                c.Use(Stuff.Plain, C(0.75f, 0.74f, 0.70f), 0.1f);
+                c.Box(V(0f, 0f, 0.004f), V(0.075f, 0.12f, 0.008f), 0.003f);
+                c.Box(V(0f, 0.012f, 0.03f), V(0.05f, 0.05f, 0.045f), 0.008f);
+                c.Use(Stuff.Glow, C(1f, 0.96f, 0.86f), 0.1f, i);
+                c.Ball(V(0f, 0.055f, 0.045f), V(0.030f, 0.045f, 0.026f), 14, 10);
+                return;
+            }
+            // An old set: a deep box, a bulging screen and two knobs.
+            c.Use(Stuff.Plain, C(0.10f, 0.095f, 0.09f), 0.1f);
+            c.Box(V(0f, 0.27f, 0.05f), V(0.66f, 0.52f, 0.30f), 0.022f);
+            c.Box(V(0f, 0.26f, -0.18f), V(0.46f, 0.38f, 0.26f), 0.05f);
+            c.Use(Stuff.Screen, White, 0f, i);
+            c.Skin(10, 8, false, (u, v) => { float x = 1f - u * 2f, y = v * 2f - 1f; return V(x * 0.235f - 0.045f, 0.285f + y * 0.185f, 0.204f + 0.022f * (1f - x * x) * (1f - y * y)); });
+            c.Use(Stuff.Plain, C(0.3f, 0.29f, 0.27f), 0.1f);
+            for (int k = 0; k < 2; k++) c.Lathe(V(0.262f, 0.40f - 0.1f * k, 0.2f), 10, 0.022f, -0.01f, 0.022f, 0.012f, 0.001f, 0.013f);
+            if (l.Room == Place.Bedroom) return;
+            for (int k = -1; k <= 1; k += 2) c.Bar(V(0.02f * k, 0.53f, 0f), V(0.24f * k, 1.0f - 0.08f * k, -0.05f), 0.004f, 5, 0.0025f); // a pair of ears
+        }
+
+        /// <summary>Building bricks, left where they were played with. n: how many, from: a number for the first.</summary>
+        static void Bricks(Carpenter c, float x, float z, int from, int n)
+        {
+            var hues = new[] { C(0.75f, 0.12f, 0.10f), C(0.10f, 0.25f, 0.70f), C(0.85f, 0.70f, 0.10f), C(0.80f, 0.80f, 0.78f), C(0.10f, 0.50f, 0.20f) };
+            for (int i = from; i < from + n; i++)
+            {
+                c.Put(V(x + (Carpenter.Odd(i, 1f) - 0.5f) * 1.5f, 0.016f, z + (Carpenter.Odd(i, 2f) - 0.5f) * 1.2f), Carpenter.Odd(i, 3f) * 360f);
+                c.Use(Stuff.Plain, hues[i % 5], 0.1f);
+                int studs = i % 3 == 0 ? 2 : 4;
+                c.Box(Vector3.zero, V(studs * 0.022f, 0.030f, 0.044f), 0.002f);
+                for (int a = 0; a < studs; a++) for (int b = 0; b < 2; b++) c.Lathe(V((a - (studs - 1) / 2f) * 0.022f, 0.015f, b * 0.022f - 0.011f), 7, 0.007f, 0f, 0.007f, 0.006f, 0.001f, 0.006f);
             }
         }
 
         // ---------------------------------------------------------------- furniture. Backs to +z, fronts to -z.
 
-        static void Furnish(Carpenter c, Piece p, int number, Style s)
+        static void Furnish(Carpenter c, Piece p, int number)
         {
             float w = p.Half.x, d = p.Half.y, h = p.High;
             void Wood(Color k, float gloss = 0.45f) => c.Use(Stuff.Wood, k, gloss);
@@ -475,15 +374,6 @@ namespace Cursed
                     break;
                 case Thing.Sofa:
                     Padded(c, w, d, h, C(0.35f, 0.14f, 0.17f), 2);
-                    break;
-                case Thing.Globe:
-                    Wood(Walnut, 0.5f);
-                    for (int k = 0; k < 3; k++) { float a = k * 2.094f; c.Bend(new[] { V(Mathf.Cos(a) * 0.3f, 0f, Mathf.Sin(a) * 0.3f), V(Mathf.Cos(a) * 0.12f, 0.16f, Mathf.Sin(a) * 0.12f), V(Mathf.Cos(a) * 0.05f, 0.4f, Mathf.Sin(a) * 0.05f), V(Mathf.Cos(a) * 0.28f, 0.72f, Mathf.Sin(a) * 0.28f) }, new[] { 0.03f, 0.022f, 0.026f, 0.018f }, 7); }
-                    Ring(c, V(0f, 0.74f, 0f), 0.31f, 0.022f);
-                    c.Use(Stuff.Metal, Brass, 0.55f); c.Bar(V(-0.14f, 0.47f, 0f), V(0.14f, 1.05f, 0f), 0.008f);
-                    c.Use(Stuff.Plain, White, 0.5f);
-                    c.Skin(28, 18, true, (u, v) => { float a = v * Mathf.PI, b = u * Mathf.PI * 2f; return V(Mathf.Sin(a) * Mathf.Cos(b) * 0.265f, 0.76f - Mathf.Cos(a) * 0.265f, Mathf.Sin(a) * Mathf.Sin(b) * 0.265f); },
-                        (u, v) => { float land = Mathf.Sin(u * 19f + 2f * Mathf.Sin(v * 9f)) + Mathf.Sin(v * 14f + 3f * Mathf.Sin(u * 12.566f)); var k = land > 0.35f ? C(0.45f, 0.34f, 0.18f) : C(0.17f, 0.25f, 0.24f); k.a = 0.55f; return k; }, 1.6f, 0.8f);
                     break;
                 case Thing.DiningTable:
                 {
@@ -539,13 +429,13 @@ namespace Cursed
                     break;
                 case Thing.Counter:
                 {
-                    Wood(s.Wood, 0.35f); c.Box(V(0f, 0.46f, 0.01f), V(w * 2f, 0.8f, d * 2f - 0.05f), 0.008f);
+                    Wood(Gloss, 0.35f); c.Box(V(0f, 0.46f, 0.01f), V(w * 2f, 0.8f, d * 2f - 0.05f), 0.008f);
                     c.Use(Stuff.Plain, C(0.52f, 0.48f, 0.40f), 0.55f); c.Box(V(0f, h - 0.02f, 0f), V(w * 2f + 0.04f, 0.05f, d * 2f + 0.03f), 0.012f);
                     for (int n = 0; n < 9; n++)
                     {
                         float x = -w + 0.345f + n * 0.69f;
-                        if (n % 3 == 1) { for (int k = 0; k < 3; k++) Drawer(x, 0.22f + k * 0.24f, 0.6f, 0.21f, s.Wood); continue; }
-                        Wood(s.Wood, 0.35f); c.Box(V(x, 0.46f, -d + 0.02f), V(0.62f, 0.7f, 0.024f), 0.008f); c.Box(V(x, 0.46f, -d + 0.01f), V(0.42f, 0.5f, 0.02f), 0.01f); Knob(x + (n % 2 == 0 ? 0.26f : -0.26f), 0.7f, -d);
+                        if (n % 3 == 1) { for (int k = 0; k < 3; k++) Drawer(x, 0.22f + k * 0.24f, 0.6f, 0.21f, Gloss); continue; }
+                        Wood(Gloss, 0.35f); c.Box(V(x, 0.46f, -d + 0.02f), V(0.62f, 0.7f, 0.024f), 0.008f); c.Box(V(x, 0.46f, -d + 0.01f), V(0.42f, 0.5f, 0.02f), 0.01f); Knob(x + (n % 2 == 0 ? 0.26f : -0.26f), 0.7f, -d);
                     }
                     // A sink with a tap that drips, jars, pots and knives.
                     c.Use(Stuff.Metal, C(0.6f, 0.6f, 0.58f), 0.6f); c.Box(V(-1.4f, h + 0.012f, -0.02f), V(0.72f, 0.02f, 0.5f), 0.008f);
@@ -586,13 +476,14 @@ namespace Cursed
                     }
                     break;
                 case Thing.Larder:
-                    Wood(s.Wood, 0.35f);
+                    Wood(Gloss, 0.35f);
                     c.Box(V(0f, h / 2f, 0.01f), V(w * 2f, h, d * 2f - 0.03f), 0.012f); c.Box(V(0f, h, 0f), V(w * 2f + 0.07f, 0.07f, d * 2f + 0.04f), 0.02f);
-                    for (int k = -1; k <= 1; k += 2) for (int n = 0; n < 2; n++) { Wood(s.Wood, 0.35f); c.Box(V(k * w / 2f, 0.55f + n * 1.0f, -d), V(w - 0.07f, 0.92f, 0.026f), 0.01f); c.Box(V(k * w / 2f, 0.55f + n * 1.0f, -d - 0.012f), V(w - 0.27f, 0.7f, 0.02f), 0.012f); Knob(k * 0.06f, 0.6f + n * 0.75f, -d - 0.035f); }
+                    for (int k = -1; k <= 1; k += 2) for (int n = 0; n < 2; n++) { Wood(Gloss, 0.35f); c.Box(V(k * w / 2f, 0.55f + n * 1.0f, -d), V(w - 0.07f, 0.92f, 0.026f), 0.01f); c.Box(V(k * w / 2f, 0.55f + n * 1.0f, -d - 0.012f), V(w - 0.27f, 0.7f, 0.02f), 0.012f); Knob(k * 0.06f, 0.6f + n * 0.75f, -d - 0.035f); }
                     break;
-                case Thing.Fireplace:
-                    Fireplace(c, w, d, h);
+                case Thing.TvStand:
+                    Wood(C(0.22f, 0.16f, 0.12f), 0.1f); c.Box(V(0f, 0.21f, 0f), V(w * 2f, 0.42f, d * 2f), 0.012f);
                     break;
+                case Thing.OldSet: break; // see Light
                 case Thing.Piano:
                     Wood(Black, 0.8f);
                     c.Box(V(0f, 0.68f, 0.13f), V(w * 2f, 1.22f, 0.4f), 0.012f); c.Box(V(0f, h - 0.01f, 0.12f), V(w * 2f + 0.05f, 0.035f, 0.46f), 0.01f); c.Box(V(0f, 0.68f, -0.14f), V(w * 2f, 0.09f, 0.42f), 0.01f);
@@ -614,20 +505,7 @@ namespace Cursed
                     Vase(c, V(0f, h, 0f), C(0.42f, 0.16f, 0.12f), true);
                     break;
                 case Thing.Stairs:
-                    Stairs(c, w, d, s);
-                    break;
-                case Thing.Clock:
-                    Wood(Walnut, 0.55f);
-                    c.Box(V(0f, 0.18f, 0f), V(w * 2f, 0.36f, d * 2f), 0.014f); c.Box(V(0f, 0.39f, 0f), V(w * 2f - 0.05f, 0.06f, d * 2f - 0.04f), 0.02f);
-                    for (int k = -1; k <= 1; k += 2) c.Box(V(k * 0.17f, 1f, 0f), V(0.09f, 1.2f, d * 2f - 0.1f), 0.01f);
-                    c.Box(V(0f, 1f, 0.1f), V(0.34f, 1.2f, 0.1f), 0.004f); c.Box(V(0f, 1.6f, 0f), V(w * 2f - 0.04f, 0.07f, d * 2f - 0.04f), 0.02f);
-                    c.Box(V(0f, 1.9f, 0.02f), V(w * 2f - 0.05f, 0.56f, d * 2f - 0.08f), 0.012f); c.Box(V(0f, 2.21f, 0f), V(w * 2f + 0.02f, 0.06f, d * 2f), 0.018f);
-                    for (int k = -1; k <= 1; k += 2) { c.Bend(new[] { V(k * 0.29f, 2.24f, -0.12f), V(k * 0.18f, 2.3f, -0.12f), V(k * 0.05f, 2.38f, -0.12f) }, new[] { 0.03f, 0.03f, 0.022f }, 8); }
-                    c.Use(Stuff.Metal, Brass, 0.6f); c.Ball(V(0f, 2.36f, -0.12f), V(0.03f, 0.045f, 0.03f), 8, 6);
-                    Ring(c, V(0f, 1.9f, -0.165f), 0.225f, 0.016f, upright: true);
-                    c.Use(Stuff.Dial, White, 0.5f); c.Panel(V(0f, 1.9f, -0.162f), V(0.22f, 0f, 0f), V(0f, 0.22f, 0f), Vector3.back, -1f, -1f, 1f, 1f);
-                    c.Use(Stuff.Metal, Brass, 0.7f); c.Bar(V(-0.045f, 1.52f, -0.03f), V(-0.045f, 0.92f, -0.03f), 0.004f, 5); c.Bar(V(0.05f, 1.52f, 0f), V(0.05f, 1.1f, 0f), 0.003f, 4); c.Bar(V(0.05f, 1.1f, 0f), V(0.05f, 0.9f, 0f), 0.026f, 10);
-                    { var keep = c.Place; c.Place = keep.On(V(-0.045f, 0.87f, -0.03f), 90f); c.Lathe(Vector3.zero, 18, 0.001f, -0.012f, 0.05f, -0.01f, 0.06f, 0f, 0.05f, 0.01f, 0.001f, 0.012f); c.Place = keep; }
+                    Stairs(c, w, d);
                     break;
                 case Thing.Console:
                     Wood(Walnut, 0.55f); c.Box(V(0f, h - 0.02f, 0f), V(w * 2f, 0.04f, d * 2f), 0.012f); c.Box(V(0f, h - 0.1f, 0.01f), V(w * 2f - 0.08f, 0.13f, d * 2f - 0.06f), 0.006f);
@@ -641,13 +519,8 @@ namespace Cursed
                 case Thing.Sheeted:
                     Sheeted(c, number);
                     break;
-                case Thing.Showcase:
-                    Wood(Walnut, 0.5f); c.Box(V(0f, 0.38f, 0f), V(w * 2f, 0.76f, d * 2f), 0.014f);
-                    for (int k = -1; k <= 1; k += 2) for (int n = 0; n < 3; n++) c.Box(V((n - 1) * 0.7f, 0.4f, k * (d + 0.004f)), V(0.56f, 0.52f, 0.02f), 0.01f);
-                    c.Use(Stuff.Cloth, C(0.32f, 0.07f, 0.08f)); c.Box(V(0f, 0.775f, 0f), V(w * 2f - 0.06f, 0.03f, d * 2f - 0.06f), 0.006f);
-                    c.Use(Stuff.Metal, Brass, 0.55f);
-                    for (int k = -1; k <= 1; k += 2) { for (int z = -1; z <= 1; z += 2) c.Box(V(k * (w - 0.015f), 0.94f, z * (d - 0.015f)), V(0.02f, 0.34f, 0.02f), 0.003f); c.Box(V(0f, h, k * (d - 0.015f)), V(w * 2f, 0.022f, 0.022f), 0.004f); c.Box(V(k * (w - 0.015f), h, 0f), V(0.022f, 0.022f, d * 2f), 0.004f); }
-                    for (int n = 0; n < 4; n++) Mask(c, V(-0.78f + n * 0.52f, 0.83f, 0f), n);
+                case Thing.Covered:
+                    Covered(c, w, d, h);
                     break;
                 case Thing.Crib:
                     Wood(White, 0.35f); c.Box(V(0f, 0.36f, 0f), V(w * 2f - 0.06f, 0.05f, d * 2f - 0.06f), 0.006f);
@@ -707,9 +580,6 @@ namespace Cursed
                 case Thing.Dresser:
                     Wood(Walnut, 0.5f); c.Box(V(0f, h / 2f + 0.03f, 0f), V(w * 2f, h - 0.12f, d * 2f - 0.02f), 0.01f); c.Box(V(0f, h - 0.02f, 0f), V(w * 2f + 0.05f, 0.04f, d * 2f + 0.03f), 0.012f);
                     for (int k = -1; k <= 1; k += 2) { for (int z = -1; z <= 1; z += 2) { Wood(Walnut); Turned(k * (w - 0.06f), z * (d - 0.06f), 0.1f, 0.035f); } for (int n = 0; n < 3; n++) Drawer(k * w / 2f, 0.22f + n * 0.21f, w - 0.06f, 0.185f, Walnut); }
-                    c.Use(Stuff.Plain, C(0.03f, 0.034f, 0.04f), 0.97f);
-                    { var keep = c.Place; c.Place = keep.On(V(0f, h + 0.5f, d - 0.08f), 5f); Oval(c, 0.3f, 0.42f); c.Place = keep; }
-                    Wood(Walnut, 0.5f); for (int k = -1; k <= 1; k += 2) c.Lathe(V(k * 0.4f, h, d - 0.08f), 8, 0.025f, 0f, 0.016f, 0.1f, 0.02f, 0.5f, 0.012f, 0.62f, 0.02f, 0.65f, 0.001f, 0.68f);
                     c.Use(Stuff.Plain, C(0.6f, 0.42f, 0.42f), 0.8f); c.Lathe(V(-0.45f, h, -0.05f), 12, 0.03f, 0f, 0.05f, 0.03f, 0.045f, 0.07f, 0.014f, 0.1f, 0.014f, 0.13f, 0.024f, 0.14f, 0.001f, 0.17f); c.Use(Stuff.Metal, C(0.7f, 0.68f, 0.62f), 0.6f); c.Box(V(0.3f, h + 0.012f, -0.1f), V(0.24f, 0.02f, 0.06f), 0.008f);
                     break;
                 case Thing.Nightstand:
@@ -726,14 +596,6 @@ namespace Cursed
                 float a = u * Mathf.PI * 2f, b = -v * Mathf.PI * 2f, q = r + Mathf.Cos(b) * thick, y = Mathf.Sin(b) * thick;
                 return at + (upright ? V(Mathf.Cos(a) * q, Mathf.Sin(a) * q, y) : V(Mathf.Cos(a) * q, y, Mathf.Sin(a) * q));
             }, null, r * 6f, thick * 6f);
-        }
-
-        static void Oval(Carpenter c, float w, float h)
-        {
-            int mid = c.Point(Vector3.zero, Vector3.back, 0f, 0f), first = c.Points.Count;
-            for (int i = 0; i <= 28; i++) { float a = i * Mathf.PI / 14f; c.Point(V(Mathf.Cos(a) * w, Mathf.Sin(a) * h, 0f), Vector3.back, 0f, 0f); if (i > 0) c.Triangle(mid, first + i - 1, first + i); }
-            c.Use(Stuff.Wood, Walnut, 0.5f);
-            c.Skin(28, 6, true, (u, v) => { float a = u * Mathf.PI * 2f, b = -v * Mathf.PI * 2f; return V(Mathf.Cos(a) * (w + 0.02f + Mathf.Cos(b) * 0.025f), Mathf.Sin(a) * (h + 0.02f + Mathf.Cos(b) * 0.025f), Mathf.Sin(b) * 0.02f); });
         }
 
         static void Book(Carpenter c, Vector3 at, float yaw, Color k)
@@ -819,44 +681,19 @@ namespace Cursed
             c.Bend(new[] { V(-w + 0.05f, 0.36f + (h - 0.36f) * 0.86f, d - 0.12f), V(0f, h + 0.02f, d - 0.12f), V(w - 0.05f, 0.36f + (h - 0.36f) * 0.86f, d - 0.12f) }, new[] { 0.025f, 0.04f, 0.025f }, 8, 6);
         }
 
-        static void Fireplace(Carpenter c, float w, float d, float h)
-        {
-            // Marble round a hole of black brick, and a mirror's frame over it with a portrait in it.
-            float a = 0.42f, b = 0.72f; // half as wide as the hole, and how tall
-            c.Use(Stuff.Plain, C(0.62f, 0.59f, 0.54f), 0.6f);
-            for (int k = -1; k <= 1; k += 2) { c.Box(V(k * (w + a) / 2f, h / 2f - 0.05f, 0f), V(w - a, h - 0.1f, d * 2f - 0.05f), 0.01f); c.Box(V(k * (w - 0.13f), h / 2f - 0.08f, -d + 0.02f), V(0.2f, h - 0.24f, 0.07f), 0.016f); c.Box(V(k * (w - 0.13f), 0.08f, -d + 0.01f), V(0.25f, 0.16f, 0.1f), 0.014f); }
-            c.Box(V(0f, (b + h - 0.1f) / 2f, 0f), V(a * 2f, h - 0.1f - b, d * 2f - 0.05f), 0.006f);
-            c.Box(V(0f, h - 0.17f, -d + 0.03f), V(w * 2f - 0.1f, 0.16f, 0.05f), 0.012f);
-            c.Lathe(V(0f, h - 0.17f, -d + 0.02f), 12, 0.001f, -0.07f, 0.06f, -0.04f, 0.07f, 0f, 0.06f, 0.04f, 0.001f, 0.07f);
-            c.Box(V(0f, h - 0.055f, -0.02f), V(w * 2f + 0.06f, 0.04f, d * 2f + 0.03f), 0.012f); c.Box(V(0f, h - 0.015f, -0.03f), V(w * 2f + 0.16f, 0.045f, d * 2f + 0.1f), 0.016f);
-            c.Use(Stuff.Plain, C(0.09f, 0.07f, 0.06f), 0.1f);
-            c.Panel(V(0f, b / 2f, d - 0.02f), V(a, 0f, 0f), V(0f, b / 2f, 0f), Vector3.back);
-            for (int k = -1; k <= 1; k += 2) c.Panel(V(k * a, b / 2f, 0f), V(0f, 0f, d), V(0f, b / 2f, 0f), V(-k, 0f, 0f));
-            c.Panel(V(0f, b, 0f), V(a, 0f, 0f), V(0f, 0f, d), Vector3.down);
-            c.Use(Stuff.Tiles, C(0.4f, 0.36f, 0.32f), 0.4f, 0.2f); c.Box(V(0f, 0.02f, -d - 0.18f), V(w * 2f, 0.045f, 0.4f), 0.01f);
-            c.Use(Stuff.Metal, Iron, 0.4f);
-            for (int i = 0; i < 9; i++) c.Bar(V(-0.32f + i * 0.08f, 0.05f, -0.16f), V(-0.32f + i * 0.08f, 0.17f, -0.17f), 0.008f, 5);
-            c.Bar(V(-0.36f, 0.17f, -0.17f), V(0.36f, 0.17f, -0.17f), 0.01f, 6);
-            c.Use(Stuff.Metal, Brass, 0.6f);
-            c.Lathe(V(-0.62f, h + 0.008f, -0.02f), 12, 0.05f, 0f, 0.05f, 0.012f, 0.014f, 0.03f, 0.012f, 0.2f, 0.028f, 0.22f, 0.012f, 0.225f); c.Lathe(V(0.62f, h + 0.008f, -0.02f), 12, 0.05f, 0f, 0.05f, 0.012f, 0.014f, 0.03f, 0.012f, 0.2f, 0.028f, 0.22f, 0.012f, 0.225f);
-            c.Use(Stuff.Plain, C(0.62f, 0.57f, 0.46f)); foreach (float x in new[] { -0.62f, 0.62f }) c.Lathe(V(x, h + 0.23f, -0.02f), 8, 0.012f, 0f, 0.013f, 0.07f, 0.004f, 0.08f);
-            c.Use(Stuff.Portrait, White, 0.4f, 0.31f); c.Panel(V(0f, 2.15f, d - 0.03f), V(0.42f, 0f, 0f), V(0f, 0.56f, 0f), Vector3.back, 0f, 0f, 1f, 1f);
-            c.Use(Stuff.Metal, C(0.55f, 0.39f, 0.17f), 0.45f); for (int k = -1; k <= 1; k += 2) { c.Box(V(k * 0.46f, 2.15f, d - 0.05f), V(0.1f, 1.3f, 0.07f), 0.024f); c.Box(V(0f, 2.15f + k * 0.6f, d - 0.05f), V(1.0f, 0.1f, 0.07f), 0.024f); }
-        }
-
-        static void Stairs(Carpenter c, float w, float d, Style s)
+        static void Stairs(Carpenter c, float w, float d)
         {
             const int steps = 18;
             float rise = House.Tall / steps, tread = (w * 2f - 0.1f) / steps, x0 = -w + 0.05f;
             for (int i = 0; i < steps; i++)
             {
                 float y = (i + 1) * rise, x = x0 + (i + 0.5f) * tread;
-                c.Use(Stuff.Wood, s.Wood, 0.45f);
+                c.Use(Stuff.Wood, Gloss, 0.45f);
                 c.Box(V(x - 0.015f, y - 0.018f, 0f), V(tread + 0.03f, 0.036f, d * 2f - 0.06f), 0.01f);
                 c.Panel(V(x - tread / 2f + 0.004f, y - rise / 2f - 0.018f, 0f), V(0f, 0f, d - 0.05f), V(0f, rise / 2f, 0f), Vector3.left);
                 for (int k = -1; k <= 1; k += 2)
                 {
-                    c.Use(Stuff.Wood, Make(s.Wood, 0.85f), 0.4f);
+                    c.Use(Stuff.Wood, Make(Gloss, 0.85f), 0.4f);
                     c.Panel(V(x, y / 2f, k * (d - 0.045f)), V(tread / 2f, 0f, 0f), V(0f, y / 2f, 0f), V(0f, 0f, k), x, 0f, x + tread, y);
                     if (i % 2 == 0 || i == steps - 1) c.Lathe(V(x, y, k * (d - 0.08f)), 7, 0.016f, 0f, 0.022f, 0.05f, 0.012f, 0.12f, 0.02f, 0.4f, 0.012f, 0.62f, 0.017f, 0.82f);
                 }
@@ -870,13 +707,13 @@ namespace Cursed
             for (int k = -1; k <= 1; k += 2)
             {
                 c.Place = keep.On(V(x0 + steps * tread / 2f, House.Tall / 2f + 0.02f, k * (d - 0.03f)), 0f, 0f, slope);
-                c.Use(Stuff.Wood, s.Wood, 0.45f); c.Box(Vector3.zero, V(long2, 0.2f, 0.045f), 0.01f);
+                c.Use(Stuff.Wood, Gloss, 0.45f); c.Box(Vector3.zero, V(long2, 0.2f, 0.045f), 0.01f);
                 c.Place = keep;
                 Vector3 a = V(x0 + tread * 0.3f, rise + 0.84f, k * (d - 0.08f)), b = V(x0 + tread * (steps - 0.5f), House.Tall + 0.84f, k * (d - 0.08f));
                 c.Use(Stuff.Wood, Black, 0.6f); c.Bar(a, b, 0.036f, 10);
                 c.Lathe(V(x0 + 0.02f, 0f, k * (d - 0.08f)), 12, 0.065f, 0f, 0.065f, 0.22f, 0.045f, 0.26f, 0.055f, 0.6f, 0.04f, 0.95f, 0.06f, 1.02f, 0.06f, 1.1f, 0.03f, 1.13f, 0.055f, 1.2f, 0.045f, 1.26f, 0.001f, 1.29f);
             }
-            c.Use(Stuff.Wood, Make(s.Wood, 0.85f), 0.4f);
+            c.Use(Stuff.Wood, Make(Gloss, 0.85f), 0.4f);
             c.Panel(V(w - 0.045f, House.Tall / 2f, 0f), V(0f, 0f, d - 0.04f), V(0f, House.Tall / 2f, 0f), Vector3.right);
             for (int i = 0; i < 2; i++) for (int k = 0; k < 3; k++) c.Box(V(w - 0.04f, 0.55f + k * 0.98f, (i - 0.5f) * 0.76f), V(0.03f, 0.8f, 0.6f), 0.012f);
             // Somebody has nailed it shut.
@@ -908,26 +745,19 @@ namespace Cursed
             }, null, 2f, tall);
         }
 
-        static void Mask(Carpenter c, Vector3 at, int n)
+        /// <summary>A sofa under another one. It sags in the middle, as if somebody were sitting on it.</summary>
+        static void Covered(Carpenter c, float w, float d, float h)
         {
-            var keep = c.Place;
-            c.Place = keep.On(at, -70f, 180f + (n - 1.5f) * 6f);
-            var k = n == 0 ? C(0.70f, 0.66f, 0.56f) : n == 1 ? C(0.42f, 0.24f, 0.13f) : n == 2 ? C(0.66f, 0.50f, 0.18f) : C(0.12f, 0.10f, 0.10f);
-            c.Use(n == 2 ? Stuff.Metal : Stuff.Plain, k, 0.45f);
-            c.Skin(22, 18, true, (u, v) =>
+            c.Use(Stuff.Cloth, Sheet, 0f, 0.2f);
+            float Step(float a, float b, float v) => Mathf.SmoothStep(0f, 1f, (v - a) / (b - a));
+            float Top(float x, float z) => Mathf.Max(Mathf.Lerp(0.52f, h - 0.02f, Step(0.02f, 0.2f, z)), Mathf.Lerp(0.52f, 0.76f, Step(w - 0.36f, w - 0.2f, Mathf.Abs(x)))) - 0.06f * Mathf.Exp(-(x * x * 5f + (z + 0.12f) * (z + 0.12f) * 20f)) - 0.05f * Step(w - 0.12f, w, Mathf.Abs(x));
+            c.Skin(84, 30, true, (u, v) =>
             {
-                float a = v * Mathf.PI, b = u * Mathf.PI * 2f, x = Mathf.Sin(a) * Mathf.Cos(b), y = -Mathf.Cos(a), z = Mathf.Sin(a) * Mathf.Sin(b);
-                float push = z > 0f ? 0.03f * Mathf.Exp(-(x * x * 40f + (y + 0.05f) * (y + 0.05f) * 9f)) : 0f;
-                foreach (int s in new[] { -1, 1 }) if (z > 0f) push -= 0.03f * Mathf.Exp(-(Mathf.Pow((x - s * 0.36f) * 5f, 2f) + Mathf.Pow((y - 0.18f) * 8f, 2f)));
-                if (z > 0f) push -= 0.03f * Mathf.Exp(-(Mathf.Pow(x * 4f, 2f) + Mathf.Pow((y + 0.5f) * 9f, 2f)));
-                return V(x * 0.095f * (1f - 0.25f * Mathf.Max(0f, -y)), y * 0.135f, z * 0.05f + push);
-            }, (u, v) =>
-            {
-                float a = v * Mathf.PI, b = u * Mathf.PI * 2f, x = Mathf.Sin(a) * Mathf.Cos(b), y = -Mathf.Cos(a), z = Mathf.Sin(a) * Mathf.Sin(b);
-                bool hole = z > 0f && (Mathf.Pow((Mathf.Abs(x) - 0.36f) * 6f, 2f) + Mathf.Pow((y - 0.18f) * 11f, 2f) < 1f || Mathf.Pow(x * 4f, 2f) + Mathf.Pow((y + 0.5f) * 10f, 2f) < 1f);
-                var q = hole ? C(0.015f, 0.012f, 0.012f) : k; q.a = 0.45f; return q;
-            });
-            c.Place = keep;
+                float a = u * Mathf.PI * 2f, x = Mathf.Cos(a), z = Mathf.Sin(a), up = Mathf.Min(1f, v / 0.55f), r = v < 0.55f ? 1f : 1f - (v - 0.55f) / 0.45f, low = 1f - up;
+                x = Mathf.Sign(x) * Mathf.Pow(Mathf.Abs(x), 0.4f) * r * (w - 0.08f); z = Mathf.Sign(z) * Mathf.Pow(Mathf.Abs(z), 0.4f) * r * (d - 0.07f);
+                float fold = 1f + low * (0.05f + 0.035f * Mathf.Sin(a * 19f + 2f * Mathf.Sin(a * 5f)));
+                return V(x * fold, Mathf.Lerp(0.004f, Top(x, z), up) + 0.008f * Mathf.Sin(x * 21f + z * 13f) * r * up, z * fold);
+            }, null, 3f, 1.6f);
         }
 
         static void Bed(Carpenter c, float w, float d, Color linen, Color cover, Color wood, bool posts)
@@ -1021,7 +851,7 @@ namespace Cursed
                 {
                     if (row == 0 && k == 0) { c.Use(Stuff.Wood, C(0.3f, 0.09f, 0.08f), 0.4f); c.Box(V(0f, 0.31f, front), V(0.1f, 0.17f, 0.014f), 0.003f); continue; }
                     bool lit = row == 1 && k == 1; // somebody's in
-                    c.Use(lit ? Stuff.Glow : Stuff.Plain, lit ? C(0.9f, 0.55f, 0.2f) : C(0.02f, 0.025f, 0.03f), 0.8f, 9f);
+                    c.Use(lit ? Stuff.Glow : Stuff.Plain, lit ? C(0.9f, 0.55f, 0.2f) : C(0.02f, 0.025f, 0.03f), 0.8f, System.Array.FindIndex(House.Lamps, l => l.Room == Place.Nursery));
                     c.Panel(V(k * 0.165f, 0.37f + row * 0.26f, front - 0.004f), V(0.04f, 0f, 0f), V(0f, 0.055f, 0f), Vector3.back);
                     c.Use(Stuff.Wood, White, 0.3f); c.Box(V(k * 0.165f, 0.37f + row * 0.26f, front - 0.006f), V(0.006f, 0.12f, 0.006f), 0.001f); c.Box(V(k * 0.165f, 0.37f + row * 0.26f, front - 0.006f), V(0.09f, 0.006f, 0.006f), 0.001f); c.Box(V(k * 0.165f, 0.305f + row * 0.26f, front - 0.008f), V(0.11f, 0.012f, 0.02f), 0.002f);
                 }
@@ -1067,6 +897,14 @@ namespace Cursed
                     c.Use(Stuff.Metal, Brass, 0.55f); c.Box(V(0f, 0.8f, 0.17f), V(0.13f, 0.12f, 0.045f), 0.012f);
                     break;
                 }
+                case Place.Hall:
+                    Bricks(c, -3.9f, -1.5f, 0, 26);
+                    // A kitchen clock, that ticks.
+                    c.Put(House.Clock);
+                    c.Use(Stuff.Plain, C(0.55f, 0.53f, 0.48f), 0.1f); Ring(c, V(0f, 0f, 0.02f), 0.16f, 0.018f, upright: true);
+                    c.Use(Stuff.Dial, White, 0.1f); c.Panel(V(0f, 0f, 0.022f), V(0.155f, 0f, 0f), V(0f, 0.155f, 0f), Vector3.forward, 1f, -1f, -1f, 1f);
+                    break;
+                case Place.Parlour: Bricks(c, -11.9f, 0.9f, 26, 20); break;
                 case Place.Library:
                     for (int i = 0; i < 9; i++) { float a = i * 2.1f; Book(c, V(-9.4f + 0.45f * Mathf.Cos(a) * Carpenter.Odd(i, 4f), 0.022f + (i > 6 ? 0.04f : 0f), 6.2f + 1.4f * (Carpenter.Odd(i, 5f) - 0.3f)), i * 57f, Carpenter.Odd(i, 6f) > 0.5f ? C(0.3f, 0.09f, 0.07f) : C(0.09f, 0.14f, 0.2f)); }
                     break;

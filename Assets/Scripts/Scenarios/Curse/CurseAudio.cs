@@ -30,10 +30,10 @@ namespace Cursed
 
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
-        readonly Loop dread, chase, rain, croak, fire, clock, box;
+        readonly Loop dread, chase, rain, croak, tube, clock, box;
         readonly AudioSource[] shots = new AudioSource[16];
         readonly Ear[] ears = new Ear[2];
-        readonly Vector2 clockAt, boxAt = House.Rooms[(int)Place.Nursery].Middle;
+        readonly Vector2 clockAt = new Vector2(House.Clock.x, House.Clock.z), boxAt = House.Rooms[(int)Place.Nursery].Middle;
         int earCount, nextShot, foot;
         float hot, duck, heart, creak = 8f;
 
@@ -50,9 +50,8 @@ namespace Cursed
         {
             CurseSounds.Prepare();
             dread = new Loop(host, CurseNoise.Dread); chase = new Loop(host, CurseNoise.Chase); rain = new Loop(host, CurseNoise.Rain);
-            croak = new Loop(host, CurseNoise.Croak); fire = new Loop(host, CurseNoise.Fire); clock = new Loop(host, CurseNoise.Clock); box = new Loop(host, CurseNoise.MusicBox);
+            croak = new Loop(host, CurseNoise.Croak); tube = new Loop(host, CurseNoise.Television); clock = new Loop(host, CurseNoise.Clock); box = new Loop(host, CurseNoise.MusicBox);
             for (int i = 0; i < shots.Length; i++) shots[i] = Source(host, false);
-            foreach (var p in House.Pieces) if (p.Kind == Thing.Clock) clockAt = p.At;
         }
 
         // ---------------------------------------------------------------- hearing
@@ -98,7 +97,7 @@ namespace Cursed
 
         // ---------------------------------------------------------------- things that happen
 
-        static bool Tiled(Vector2 at) { var room = (Place)House.RoomAt(at); return room == Place.Foyer || room == Place.Kitchen || room == Place.Gallery; }
+        static bool Tiled(Vector2 at) => (Place)House.RoomAt(at) == Place.Kitchen;
 
         public void React(CurseState s, Moment m)
         {
@@ -178,15 +177,15 @@ namespace Cursed
             Around(clock, clockAt, 0.35f, 3f, 1f, master);
             // The music box runs down when it is in the room with it.
             Around(box, boxAt, 0.42f, 3f, Mathf.Lerp(0.55f, 1f, Mathf.InverseLerp(2.5f, 7f, (s.It - boxAt).magnitude)), master);
-            Vector2 hearth = Vector2.zero;
+            var set = Vector2.zero;
             float near = float.MaxValue;
             foreach (var l in House.Lamps)
             {
-                if (l.Kind != LampKind.Fire) continue;
+                if (l.Kind != LampKind.Television) continue;
                 var at = new Vector2(l.At.x, l.At.z);
-                for (int i = 0; i < earCount; i++) if ((ears[i].At - at).magnitude < near) { near = (ears[i].At - at).magnitude; hearth = at; }
+                for (int i = 0; i < earCount; i++) if ((ears[i].At - at).magnitude < near) { near = (ears[i].At - at).magnitude; set = at; }
             }
-            Around(fire, hearth, 0.45f, 2.6f, 1f, near < 99f ? master : 0f);
+            Around(tube, set, 0.5f, 2.8f, 1f, near < 99f ? master : 0f);
 
             hot = Mathf.MoveTowards(hot, still ? 0f : Mathf.Clamp01(fear * 1.15f - 0.1f), dt * (fear > hot ? 1.5f : 0.35f));
             duck = Mathf.MoveTowards(duck, 0f, dt * 0.5f);

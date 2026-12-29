@@ -6,15 +6,15 @@ namespace Cursed
 {
     /// <summary>
     /// Shadows, worked out here rather than by Unity: there are more lamps in the house than it could cast shadows from.
-    /// The lamps don't move, so what each of them can see is worked out once (Bake). The two candles do: every frame, Look
+    /// Whatever has been left on doesn't move, so what each of those can see is worked out once (Bake). The lights of the players' cameras do: every frame, Look
     /// goes round each of them and measures how far their light gets. Plain arrays, so it can work on another thread.
     /// </summary>
     public static class Shade
     {
         // As in CurseLit.cginc.
         public const int Tile = 128, Across = 4, Size = Tile * Across, Angles = 1024;
-        /// <summary>How far a lamp's map reaches to each side, and a candle's light.</summary>
-        public const float Reach = 8f, CandleReach = 9f;
+        /// <summary>How far a lamp's map reaches to each side, and a player's light.</summary>
+        public const float Reach = 8f, CarryReach = 6f;
 
         // ---------------------------------------------------------------- the lamps
 
@@ -39,7 +39,7 @@ namespace Cursed
             int walls = near.Count;
             foreach (var s in House.Solids) if (Close(s, at, Reach + 1f) && !(House.Meet(s, at, new Vector2(1e-5f, 0f)) < 1f && s.High > lamp.At.y)) near.Add(s);
             var room = House.Rooms[(int)lamp.Room];
-            float wide = lamp.Kind == LampKind.Chandelier ? 0.3f : lamp.Kind == LampKind.Fire ? 0.22f : 0.11f;
+            float wide = lamp.Kind == LampKind.Television ? 0.22f : 0.11f;
             const int rays = 8;
             int x0 = index % Across * Tile, y0 = index / Across * Tile;
             var from = new Vector2[rays];
@@ -99,22 +99,25 @@ namespace Cursed
             return x * x + y * y < reach * reach;
         }
 
-        // ---------------------------------------------------------------- the candles
+        // ---------------------------------------------------------------- the players' lights
+
+        /// <summary>Light doesn't get over anything taller than this.</summary>
+        const float Tall = 1.3f;
 
         /// <summary>
-        /// Goes all the way round a candle. For each angle, in row `row` of a picture as wide as Angles. r: 1 / how far to the
-        /// nearest wall or tall thing. b: how tall the nearest low thing is, and a and g: 1 / how far to where it starts and ends.
+        /// Goes all the way round a light. For each angle, in row `row` of a picture as wide as Angles. r: 1 / how far to the
+        /// nearest wall or tall thing. b: how tall the nearest low thing is, and a and g: 1 / how far to where it starts and ends. Light from below its top goes up over it.
         /// </summary>
-        public static void Look(Vector3 candle, float[] shut, Vector4[] into, int row)
+        public static void Look(Vector3 light, float[] shut, Vector4[] into, int row)
         {
-            var at = new Vector2(candle.x, candle.z);
+            var at = new Vector2(light.x, light.z);
             int start = row * Angles;
             for (int i = 0; i < Angles; i++) into[start + i] = new Vector4(1f / 30f, 0f, 0f, 0f);
-            foreach (var s in House.Walls) if (Close(s, at, CandleReach)) Mark(s, at, true, into, start);
-            foreach (var s in House.Solids) if (Close(s, at, CandleReach)) Mark(s, at, s.High > candle.y - 0.05f, into, start);
+            foreach (var s in House.Walls) if (Close(s, at, CarryReach)) Mark(s, at, true, into, start);
+            foreach (var s in House.Solids) if (Close(s, at, CarryReach)) Mark(s, at, s.High > Tall, into, start);
             for (int i = 0; i < House.Doors.Length; i++)
             {
-                if ((House.Doors[i].At - at).sqrMagnitude > CandleReach * CandleReach) continue;
+                if ((House.Doors[i].At - at).sqrMagnitude > CarryReach * CarryReach) continue;
                 for (int side = -1; side <= 1; side += 2) { Leaf(i, side, shut[i], out var a, out var b); Mark(a, b, at, into, start); }
             }
         }
@@ -161,9 +164,9 @@ namespace Cursed
             {
                 int i = ((from + k) % Angles + Angles) % Angles;
                 float a = (i + 0.5f) * Mathf.PI * 2f / Angles;
-                float enter = House.Meet(s, at, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * CandleReach, out float leave);
+                float enter = House.Meet(s, at, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * CarryReach, out float leave);
                 if (enter >= 1f) continue;
-                enter = 1f / Mathf.Max(enter * CandleReach, 0.05f); leave = 1f / Mathf.Max(leave * CandleReach, 0.05f);
+                enter = 1f / Mathf.Max(enter * CarryReach, 0.05f); leave = 1f / Mathf.Max(leave * CarryReach, 0.05f);
                 var v = into[start + i];
                 if (tall) v.x = Mathf.Max(v.x, enter);
                 else if (enter > v.w) { v.w = enter; v.y = leave; v.z = s.High; }

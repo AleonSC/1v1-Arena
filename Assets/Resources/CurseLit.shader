@@ -1,17 +1,15 @@
 // Everything in the haunted house of The Curse. All its light is worked out in CurseLit.cginc; Unity's lights play no
-// part. What a surface is made of comes with every point: see Stuff in Carpenter.cs.
+// part. What a surface is made of comes with every point: see Stuff in Carpenter.cs. What comes out is plain light:
+// CurseTape.shader makes a picture of it.
 Shader "Arena/Curse Lit"
 {
     Properties
     {
-        _Haunt ("Curse, faded, its own light, held", Vector) = (0, 0, 0, 0)
+        _Haunt ("Curse, faded, pale, held", Vector) = (0, 0, 0, 0)
     }
 
     CGINCLUDE
     #include "UnityCG.cginc"
-    #ifndef UNITY_COLORSPACE_GAMMA
-    #define ARENA_LINEAR_TARGET
-    #endif
     #include "ArenaArt.cginc"
     #include "CurseLit.cginc"
 
@@ -70,34 +68,7 @@ Shader "Arena/Curse Lit"
             float4 frag(v2f i) : SV_Target
             {
                 Fade(i.world);
-                return float4(ArtOut(CurseSurface(i.world, _WorldSpaceCameraPos, i.normal, i.uv, i.color, 1.0)), 1.0);
-            }
-            ENDCG
-        }
-
-        // For the camera's depth picture, which soft shade in corners is made from.
-        Pass
-        {
-            Tags { "LightMode" = "ShadowCaster" }
-            CGPROGRAM
-            #pragma target 3.5
-            #pragma vertex vert
-            #pragma fragment frag
-
-            struct v2f { float4 pos : SV_POSITION; float3 world : TEXCOORD0; };
-
-            v2f vert(float4 vertex : POSITION)
-            {
-                v2f o;
-                o.world = mul(unity_ObjectToWorld, float4(vertex.xyz, 1.0)).xyz;
-                o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1.0));
-                return o;
-            }
-
-            float4 frag(v2f i) : SV_Target
-            {
-                Fade(i.world);
-                return float4(0.0, 0.0, 0.0, 0.0);
+                return float4(CurseSurface(i.world, _WorldSpaceCameraPos, i.normal, i.uv, i.color, 1.0), 1.0);
             }
             ENDCG
         }
