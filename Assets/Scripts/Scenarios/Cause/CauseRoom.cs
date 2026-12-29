@@ -4,7 +4,7 @@ using UnityEngine;
 namespace TrafficStop
 {
     /// <summary>
-    /// How much room there is in the car, for elbows, shoulders and heads: its insides as a handful of boxes, measured from the model
+    /// How much room there is in the car, for hands, shoulders and heads: its insides as a handful of boxes, measured from the model
     /// (Art/Cause/wagon.py). CausePose keeps the driver and the officer out of them, and out of themselves.
     /// </summary>
     public sealed class CauseRoom
@@ -50,7 +50,7 @@ namespace TrafficStop
             return new Box { Mid = new Vector3(x0 + x1, y0 + y1, z0 + z1) * 0.5f, Half = new Vector3(x1 - x0, y1 - y0, z1 - z0) * 0.5f, Sin = Mathf.Sin(a), Cos = Mathf.Cos(a) };
         }
 
-        /// <summary>Everything as thick as it is: for arms, which may well reach over or behind it.</summary>
+        /// <summary>Everything as thick as it is: for hands, which may well reach over or behind it.</summary>
         public static readonly CauseRoom Cabin = new CauseRoom(
             B(-0.91f, 0.30f, -1.24f, -0.826f, 1.045f, 1.18f), B(0.826f, 0.30f, -1.24f, 0.91f, 1.045f, 1.18f),           // doors
             B(-0.86f, 0.66f, 0.18f, -0.805f, 0.94f, 0.66f), B(0.805f, 0.66f, 0.18f, 0.86f, 0.94f, 0.66f),               // what's on their insides
@@ -67,26 +67,6 @@ namespace TrafficStop
             B(-0.68f, 0.35f, -1.24f, 0.68f, 0.72f, -0.60f), B(-0.68f, 0.35f, -1.24f, 0.68f, 1.17f, -1.04f),             // the back seat
             B(-0.135f, 1.30f, 0.485f, 0.135f, 1.39f, 0.53f), B(-0.055f, 1.15f, 0.49f, 0.055f, 1.31f, 0.55f),            // the mirror, and what dangles from it
             B(0.17f, 0.57f, 0.03f, 0.59f, 0.79f, 0.29f));                                                                // the bag
-
-        /// <summary>What swings open in there, and then is in the way too. Which spots: see Lid.</summary>
-        static readonly Box[] lids =
-        {
-            B(-0.10f, 0.72f, -0.16f, 0.10f, 1.02f, -0.08f), B(0.25f, 0.70f, 0.65f, 0.59f, 0.76f, 0.81f), B(-0.10f, 0.84f, 0.62f, 0.10f, 0.95f, 0.80f),
-            B(-0.72f, 0.76f, 0.20f, -0.67f, 0.90f, 0.64f), B(0.67f, 0.76f, 0.20f, 0.72f, 0.90f, 0.64f), B(0.23f, 0.80f, -0.96f, 0.69f, 1.03f, -0.86f),
-        };
-        static int Lid(int spot)
-        {
-            switch (spot)
-            {
-                case Car.Armrest: return 0;
-                case Car.Glovebox: return 1;
-                case Car.Radio: return 2;
-                case Car.Door: return 3;
-                case Car.OtherDoor: return 4;
-                case Car.CoolBox: return 5;
-                default: return -1;
-            }
-        }
 
         /// <summary>For the driver's body, which stays on this side of everything: that goes on for ever behind.</summary>
         public static readonly CauseRoom Seat = new CauseRoom(
@@ -109,34 +89,19 @@ namespace TrafficStop
             return p - from;
         }
 
-        // ---------------------------------------------------------------- what's near one arm
+        // ---------------------------------------------------------------- their own bodies
 
         /// <summary>A part of a body: from a to b, and how thick at both ends.</summary>
         struct Part { public Vector3 A, B; public float Ra, Rb; }
 
-        /// <summary>One body's own parts, and what of the car is anywhere near the arm that's being moved.</summary>
+        /// <summary>One body's own parts.</summary>
         public sealed class Around
         {
             readonly Part[] parts = new Part[16];
-            readonly Box[] near = new Box[40];
-            Part sight;
-            int count, close;
-            bool looks;
+            int count;
 
-            public void Clear() { count = 0; close = 0; looks = false; }
-            /// <summary>They'd rather not have their own elbows in front of their eyes.</summary>
-            public void Look(Vector3 eye, Vector3 way) { looks = true; sight = new Part { A = eye, B = eye + way * 0.55f, Ra = 0.09f, Rb = 0.15f }; }
+            public void Clear() => count = 0;
             public void Add(Vector3 a, Vector3 b, float ra, float rb) { if (count < parts.Length) parts[count++] = new Part { A = a, B = b, Ra = ra, Rb = rb }; }
-
-            /// <summary>Only what's within reach. car: whether that's where it was. open: the hiding spot whose lid is.</summary>
-            public void Near(Vector3 mid, float reach, bool car, int open)
-            {
-                close = 0;
-                if (!car) return;
-                foreach (var b in Cabin.all) if (close < near.Length && b.Deep(mid, reach) > 0f) near[close++] = b;
-                int lid = Lid(open);
-                if (lid >= 0 && close < near.Length) near[close++] = lids[lid];
-            }
 
             static float Deep(in Part q, Vector3 p, float r, out Vector3 from)
             {
@@ -144,16 +109,6 @@ namespace TrafficStop
                 float t = Mathf.Clamp01(Vector3.Dot(p - q.A, ab) / Mathf.Max(ab.sqrMagnitude, 1e-6f));
                 from = p - (q.A + ab * t);
                 return Mathf.Lerp(q.Ra, q.Rb, t) + r - from.magnitude;
-            }
-
-            /// <summary>How deep a ball is in all of it together.</summary>
-            public float Deep(Vector3 p, float r)
-            {
-                float sum = 0f;
-                for (int i = 0; i < close; i++) sum += Mathf.Max(0f, near[i].Deep(p, r));
-                for (int i = 0; i < count; i++) sum += Mathf.Max(0f, Deep(parts[i], p, r, out _) - 0.012f); // cloth gives a little
-                if (looks) sum += Mathf.Max(0f, Deep(sight, p, r, out _)) * 0.5f;
-                return sum;
             }
 
             /// <summary>Out of their own body: hands lie on it, not in it.</summary>

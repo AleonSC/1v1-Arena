@@ -1,11 +1,11 @@
-// The windows of the car: next to nothing head on, the sky and somebody's strobes at a slant, and smears where a torch catches them.
+// The windows of the car: nothing at all head on, a strip of sky at a slant, and two slashes of light across them, red or blue with the strobes.
 Shader "Cause/Glass"
 {
     SubShader
     {
         Tags { "Queue" = "Transparent-10" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
         ZWrite Off
-        Blend One OneMinusSrcAlpha
+        Blend SrcAlpha OneMinusSrcAlpha
 
         Pass
         {
@@ -34,22 +34,16 @@ Shader "Cause/Glass"
             {
                 // A window that has been wound down is inside the door.
                 clip(i.world.y - 1.035 + step(i.world.z - _CauseCar.z, -1.40) * 0.1);
-                float3 v = normalize(_WorldSpaceCameraPos - i.world), n = normalize(i.normal), r = reflect(-v, n);
-                float edge = pow(1.0 - saturate(abs(dot(n, v))), 4.0), f = 0.045 + 0.80 * edge;
-                float3 c = CauseHeaven(normalize(float3(r.x, max(r.y, 0.02), r.z))) * (2.0 * f);
-                c += _CauseMoonLook.rgb * (CauseGloss(n, v, _CauseMoon.xyz, 0.08) * 0.05);
-                float2 q = i.uv;
-                float wiped = smoothstep(0.10, 0.02, abs(length(q - float2(0.32, -0.15)) - 0.62)), dirt = smoothstep(0.45, 0.80, Fbm(i.world * 7.0)) * 0.6 + wiped * step(0.6, i.world.z - _CauseCar.z) * 0.35;
-                float3 lit = float3(0, 0, 0);
-                [unroll] for (int k = 0; k < 4; k++)
-                {
-                    float3 to = _CauseLamp[k].xyz - i.world;
-                    float far = dot(to, to);
-                    to /= sqrt(max(far, 1e-3));
-                    lit += _CauseLampLook[k].rgb * ((CauseGloss(n, v, to, 0.14) * 0.03 + 0.02 * dirt) / (1.0 + far * 0.10));
-                }
-                c += lit;
-                return float4(CauseOut(c, 1.0).rgb, saturate(0.05 + 0.45 * edge + 0.10 * dirt));
+                float3 v = normalize(_WorldSpaceCameraPos - i.world), n = normalize(i.normal), p = i.world - _CauseCar.xyz;
+                float slant = Cut(1.0 - abs(dot(n, v)), 0.80, 0.0);
+                // The slashes go along with whoever looks, a little.
+                float across = (abs(n.x) > 0.6 ? p.z : p.x) + p.y * 0.55 + dot(_WorldSpaceCameraPos - _CauseCar.xyz, float3(0.10, 0.0, 0.10)), q = frac(across * 0.62) / 0.62;
+                float slash = saturate((0.085 - abs(q - 0.50)) / max(fwidth(across), 0.002) + 0.5) + saturate((0.022 - abs(q - 0.66)) / max(fwidth(across), 0.002) + 0.5);
+                float outside = 1.0 - Cabin(_WorldSpaceCameraPos), red = _CauseStrobe.x * step(p.z, 0.4), blue = _CauseStrobe.y * step(p.z, 0.4);
+                float3 c = lerp(slant > 0.5 ? SKY_LOW : PALE, RED_PALE, step(0.5, red)); c = lerp(c, BLUE_PALE, step(0.5, blue));
+                float a = saturate(slant * 0.34 + saturate(slash) * lerp(0.05, 0.13, outside));
+                clip(a - 0.004);
+                return CauseOut(c, a);
             }
             ENDCG
         }
