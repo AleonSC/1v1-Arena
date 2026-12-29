@@ -20,3 +20,13 @@ def enclosed(P, tree):
         d = tree.find_nearest(p)[3]
         if d > worst and all(tree.ray_cast(p, w, 0.6)[0] is not None for w in WAYS): worst = d
     return worst
+
+
+def outwards(V, F, mid):
+    """How many faces look the wrong way: Unity leaves those out. What isn't closed has to look away from `mid`, a function."""
+    from trinkets import pieces
+    bad = 0
+    for fs, open_, much in pieces(V, F):
+        if open_: T = V[[(F[i][0], F[i][k], F[i][k + 1]) for i in fs for k in range(1, len(F[i]) - 1)]]; c = T.mean(1); much = np.einsum('ij,ij->i', np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), c - mid(c)).sum()
+        bad += len(fs) if much < 0 else 0
+    return bad

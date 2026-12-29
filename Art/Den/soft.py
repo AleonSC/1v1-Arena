@@ -349,7 +349,7 @@ def patch(m, shape, outline, way, mat, col='#ffffff', alpha=0.0, lift=0.0008, hi
         for i in range(n): k = (i + 1) % n; F.append((j * n + i, j * n + k, (j + 1) * n + k, (j + 1) * n + i))
     j = len(ts) - 1
     for i in range(n): F.append((j * n + i, j * n + (i + 1) % n, last))
-    g = np.cross(P[F[0][1]] - P[F[0][0]], P[F[0][3]] - P[F[0][0]])
+    T = np.array([f[:3] for f in F]); g = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]).sum(0)  # all of them: the first few can stand on edge
     if g @ way > 0: F = [f[::-1] for f in F]
     if high and dome: nor = None
     if high and not dome: nor = None

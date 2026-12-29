@@ -1031,25 +1031,25 @@ public static class GameArt
 
     static readonly Texture2D[] taken = new Texture2D[3];
 
-    /// <summary>The farmer goes up, and so did the cow. Art/Taken/menu.py drew them and says where the ship's hatch is.</summary>
+    /// <summary>The farmer goes up, and so did the cow: a page of an old comic. Art/Taken/menu.py printed it and says where the ship's hatch is.</summary>
     static void Abductee(Canvas c, float t)
     {
-        c.Box(0f, 0f, 900f, 900f, new Color(0.03f, 0.06f, 0.12f));
+        c.Box(0f, 0f, 900f, 900f, new Color(0.06f, 0.13f, 0.36f));
         for (int i = 0; i < taken.Length; i++) if (taken[i] == null) taken[i] = Resources.Load<Texture2D>("Taken/Menu" + i);
         if (taken[0] == null || taken[1] == null || taken[2] == null) return;
-        var beam = new Color(0.25f, 0.62f, 1f);
-        c.Image(taken[0], new Shift(-1.5f * Sin(t * 0.4f), 8f, 1.03f));
-        var ship = new Shift(2.5f * Sin(t * 0.7f), 8f + 1.6f * Sin(t * 1.3f), 1.02f, 0f, 120f);
+        Color ink = new Color(0.09f, 0.08f, 0.11f), paper = new Color(0.98f, 0.95f, 0.84f), yellow = new Color(1f, 0.86f, 0.16f);
+        c.Image(taken[0], new Shift(-1.2f * Sin(t * 0.4f), 0f, 1.03f));
+        var ship = new Shift(1.6f * Sin(t * 0.7f), 1.4f * Sin(t * 1.3f), 1.03f, 0f, 120f);
         c.Image(taken[1], ship);
-        // The hatch flickers, and what's loose on the ground goes up the beam.
-        c.Glow(ship.Of(-8f, -35f), 46f, UI.Alpha(beam, 0.42f + 0.12f * Sin(t * 9f)));
-        c.Glow(ship.Of(-10f, 60f), 95f, UI.Alpha(beam, 0.10f + 0.03f * Sin(t * 5f)));
-        for (int i = 0; i < 14; i++)
+        // What's loose on the ground goes up the beam.
+        for (int i = 0; i < 11; i++)
         {
-            float age = Mathf.Repeat(t * 0.34f + i * 0.618f, 1f), wide = Mathf.Lerp(46f, 13f, age);
-            c.Glow(ship.Of(-10f + wide * Sin(i * 2.4f + t * 1.5f), Mathf.Lerp(120f, -32f, age)), 2.8f - 1.4f * age, new Color(0.7f, 0.9f, 1f, 0.9f * Sin(age * Mathf.PI)));
+            float age = Mathf.Repeat(t * 0.34f + i * 0.618f, 1f), wide = Mathf.Lerp(46f, 13f, age), size = (3.4f - 1.8f * age) * Mathf.Min(1f, 6f * Mathf.Min(age, 1f - age));
+            var at = ship.Of(-10f + wide * Sin(i * 2.4f + t * 1.5f), Mathf.Lerp(120f, -30f, age));
+            c.Dot(at.x, at.y, size + 0.9f, UI.Alpha(ink, size > 0.2f ? 1f : 0f));
+            c.Dot(at.x, at.y, size, i % 3 == 0 ? yellow : paper);
         }
-        c.Image(taken[2], new Shift(2.5f * Sin(t * 0.7f) + 2f * Sin(t * 1.9f), -2f + 5f * Sin(t * 1.1f), 1.03f, -18f, 40f));
+        c.Image(taken[2], new Shift(1.6f * Sin(t * 0.7f) + 2f * Sin(t * 1.9f), 5f * Sin(t * 1.1f), 1.03f, -18f, 40f));
     }
 
     static readonly Texture2D[] diorama = new Texture2D[3];

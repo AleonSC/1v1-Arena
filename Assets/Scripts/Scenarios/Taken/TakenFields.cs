@@ -34,7 +34,7 @@ namespace Abduction
             readonly List<Color32> paint = new List<Color32>();
             readonly List<int> corners = new List<int>();
 
-            public void Add(Plant p, Vector3 where, float turn, float size, float tall, float bright, float dry)
+            public void Add(Plant p, Vector3 where, float turn, float size, float tall)
             {
                 int first = at.Count;
                 var q = Quaternion.Euler(0f, turn, 0f);
@@ -44,8 +44,7 @@ namespace Abduction
                     at.Add(where + q * new Vector3(v.x * size, v.y * tall, v.z * size));
                     out_.Add(q * p.Out[i]);
                     uv.Add(p.Uv[i]); made.Add(p.Made[i]);
-                    var c = p.Paint[i];
-                    paint.Add(new Color32((byte)Mathf.Min(255f, c.r * bright * (1f + 0.25f * dry)), (byte)Mathf.Min(255f, c.g * bright), (byte)Mathf.Min(255f, c.b * bright * (1f - 0.2f * dry)), c.a));
+                    paint.Add(p.Paint[i]); // inks come in quarters, so no two shades of it
                 }
                 foreach (int c in p.Corners) corners.Add(first + c);
             }
@@ -77,7 +76,7 @@ namespace Abduction
                 Vector2 low = Farm.CornLow, high = Farm.CornHigh;
                 for (float z = low.y + RowGap * 0.5f; z < high.y; z += RowGap)
                     for (float x = low.x + PieceLong * (0.2f + 0.3f * Roll()); x < high.x - 0.2f; x += PieceLong * 0.98f)
-                        add(new Vector2(Mathf.Min(x, high.x - PieceLong * 0.5f), z + 0.10f * (Roll() - 0.5f)), corn[luck.Next(3)], luck.Next(2) * 180f + 6f * (Roll() - 0.5f), 1f, 0.92f + 0.16f * Roll(), 0.80f + 0.35f * Roll(), Roll());
+                        add(new Vector2(Mathf.Min(x, high.x - PieceLong * 0.5f), z + 0.10f * (Roll() - 0.5f)), corn[luck.Next(3)], luck.Next(2) * 180f + 6f * (Roll() - 0.5f), 1f, 0.92f + 0.16f * Roll());
             });
 
             var grass = new[] { new Plant("Grass0"), new Plant("Grass1"), new Plant("Grass2") };
@@ -89,21 +88,21 @@ namespace Abduction
                     // More of it in some places than in others, along fences most of all, and none where people and wheels go.
                     float thick = 0.25f + 0.75f * Mathf.PerlinNoise(p.x * 0.13f + 40f, p.y * 0.13f + 40f) + 0.8f * Mathf.Clamp01(1f - Fence(p) / 0.7f);
                     if (Roll() > thick || Worn(p) || Farm.InCorn(p)) continue;
-                    add(p, grass[Roll() < 0.12f ? 2 : luck.Next(2)], 360f * Roll(), 0.8f + 0.6f * Roll(), 0.7f + 0.7f * Roll(), 0.85f + 0.4f * Roll(), Roll());
+                    add(p, grass[Roll() < 0.12f ? 2 : luck.Next(2)], 360f * Roll(), 0.8f + 0.6f * Roll(), 0.7f + 0.7f * Roll());
                 }
             });
         }
 
-        delegate void Adder(Vector2 at, Plant plant, float turn, float size, float tall, float bright, float dry);
+        delegate void Adder(Vector2 at, Plant plant, float turn, float size, float tall);
 
         void Fill(Transform holder, string name, float size, bool casts, System.Action<Adder> all)
         {
             var patches = new Dictionary<(int, int), Patch>();
-            all((at, plant, turn, wide, tall, bright, dry) =>
+            all((at, plant, turn, wide, tall) =>
             {
                 var key = (Mathf.FloorToInt(at.x / size), Mathf.FloorToInt(at.y / size));
                 if (!patches.TryGetValue(key, out var patch)) patches[key] = patch = new Patch();
-                patch.Add(plant, new Vector3(at.x, 0f, at.y), turn, wide, tall, bright, dry);
+                patch.Add(plant, new Vector3(at.x, 0f, at.y), turn, wide, tall);
             });
             foreach (var p in patches.Values)
             {
