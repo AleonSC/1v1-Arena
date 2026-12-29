@@ -177,7 +177,7 @@ namespace Den.Tests
                 }
                 // And out again.
                 var at = Floor.ClosetStand;
-                for (int k = 0; k < 900 && Floor.InBedroom(at); k++) at = Floor.Clear(at + (Floor.Way(at, new Vector2(-1.4f, -2.12f)) - at).normalized * 0.02f);
+                for (int k = 0; k < 900 && Floor.InBedroom(at); k++) at = Floor.Clear(at + (Floor.Way(at, new Vector2(-1.4f, -2.12f)) - at).normalized * 0.02f, Floor.Body - 0.04f); // as close as a guest passes by
                 Assert.IsFalse(Floor.InBedroom(at), $"{i}: still at {at} in {n.Save()}");
             }
         }

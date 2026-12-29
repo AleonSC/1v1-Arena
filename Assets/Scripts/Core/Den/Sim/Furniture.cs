@@ -104,6 +104,8 @@ namespace Den.Sim
             Make("Pocket Pet", "PocketPet", Goes.Top, 0.16f, 0.12f, 0.16f, 1795, 2, "It lives in there! Feed it, wash it, play with it. It does not forget. It never forgets.", does: Trick.Pet),
             Make("Space Egg", "SpaceEgg", Goes.Top, 0.16f, 0.12f, 0.16f, 1995, 2, "The same, but from space, and with a bigger appetite. Hatches in two minutes.", does: Trick.Pet),
 
+            Make("Vector Sector Cabinet", "Arcade", Goes.Floor, 0.90f, 0.94f, 1.60f, 9995, 6, "The real thing, out of a real arcade! Every quarter you ever put into one of these, back in your own bedroom. No quarters needed. Shoot everything that's pink."),
+
             // This one was always there.
             new Piece { Name = "Closet", Model = "Closet", Goes = Goes.Built, Half = new Vector2(0.60f, 0.03f), High = 2.09f },
         };
@@ -111,6 +113,8 @@ namespace Den.Sim
         /// <summary>How many of them are for sale: all but the closet, which comes last.</summary>
         public static int Sold => All.Length - 1;
         public static int Closet => All.Length - 1;
+        /// <summary>The model of the arcade cabinet: see Floor.HasArcade.</summary>
+        public const string Cabinet = "Arcade";
         public const string Wider = "Wider Room Kit", Deeper = "Deeper Room Kit", Wheels = "Closet on Wheels";
 
         /// <summary>Its number, or -1 if it's something else.</summary>
@@ -272,7 +276,11 @@ namespace Den.Sim
             }
             if (!put.Solid && !closet) return null;
             int was = Where(put.Piece);
-            return new Trail(closet ? Solid() : Stands(was, put), Floor.Body - 0.002f, room).Reaches(room.Stand) ? null : "You couldn't get to the closet any more";
+            var trail = new Trail(closet ? Solid() : Stands(was, put), Floor.Body - 0.002f, room);
+            if (!trail.Reaches(room.Stand)) return "You couldn't get to the closet any more";
+            // Whoever plays at the arcade cabinet stands in front of it.
+            var game = put.Of.Model == Furniture.Cabinet ? put : all.Find(p => p.Of.Model == Furniture.Cabinet);
+            return game.Of.Model != Furniture.Cabinet || trail.Reaches(Floor.ArcadeFrom(game.At, game.Degrees)) ? null : "You couldn't get to the arcade cabinet's front any more";
         }
 
         Placed[] Stands(int but, Put? and = null)
@@ -473,7 +481,7 @@ namespace Den.Sim
         Trail()
         {
             left = Mathf.Min(Floor.KitchenLeft, Floor.BedLeft) + Floor.Body; near = Mathf.Min(Floor.HallEnd, Floor.BedNear) + Floor.Body;
-            wide = (int)((Floor.Wide - Floor.Body - left) / Step + 0.01f) + 1; deep = (int)((Floor.Deep - Floor.Body - near) / Step + 0.01f) + 1;
+            wide = (int)((Floor.RightWall - Floor.Body - left) / Step + 0.01f) + 1; deep = (int)((Floor.Deep - Floor.Body - near) / Step + 0.01f) + 1;
             free = new bool[wide * deep]; tight = new bool[wide * deep];
             for (int i = 0; i < free.Length; i++)
             {

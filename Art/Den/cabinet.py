@@ -1,4 +1,4 @@
-"""The arcade in the corner: GALACTIC ARCADE, the cabinet from Pixel Clicker's studio intro, by the numbers of PixelStudioIntro.cs (BuildArcade).
+"""The arcade that they can buy for the bedroom: GALACTIC ARCADE, the cabinet from Pixel Clicker's studio intro, by the numbers of PixelStudioIntro.cs (BuildArcade).
 
 Those are in metres: to the right of whoever plays, up, and away from them. Floor.cs says how large it is here. What's on its
 screen is the game's own (Den/VectorPicture.cs). The bulbs round its name are three parts, so that the game can let them chase.
@@ -25,8 +25,8 @@ def sign(m, words, c, wide):
     m.add_mesh(me, 'Paint', (0.12, 0.05, 0.25), at(c, (90, 0, 0), k) @ move(-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, 0), smooth=30)
 
 
-def Cabinet():
-    m = Model('Arcade'); m.place = base(); m.part = 'Arcade'
+def Cabinet(part='Arcade'):
+    m = Model('Arcade'); m.place = base(); m.part = part
     def box(x, y, z, w, h, d, mat, col, tilt=0.0, **k):
         k.setdefault('bevel', min(w, h, d) * 0.2 if min(w, h, d) < 0.03 else 0.006); m.box((x, z, y), (w, d, h), mat, col, rot=(-tilt, 0, 0), seg=k.pop('seg', 1), **k)
     def glow(x, y, z, w, h, d, col, k=FULL, **o): box(x, y, z, w, h, d, 'Glow', lit(col, k), alpha=0.0, bevel=0, **o)
@@ -43,8 +43,8 @@ def Cabinet():
     glow(0, 1.78, -0.12, 0.96, 0.22, 0.1, GOLD, 1.4)
     sign(m, 'GALACTIC ARCADE', (0, -0.1712, 1.78), 0.86)
     ring = [(-0.44 + i * 0.11, 1.896) for i in range(9)] + [(0.475, 1.84), (0.475, 1.72)] + [(0.44 - i * 0.11, 1.664) for i in range(9)] + [(-0.475, 1.72), (-0.475, 1.84)]
-    for i, (x, y) in enumerate(ring): m.part = 'Bulb%d' % (i % 3); m.box((x, -0.176, y), (0.022, 0.022, 0.022), 'Glow', BULB, alpha=0.0)
-    m.part = 'Arcade'
+    for i, (x, y) in enumerate(ring): m.part = '%sBulb%d' % (part, i % 3); m.box((x, -0.176, y), (0.022, 0.022, 0.022), 'Glow', BULB, alpha=0.0)
+    m.part = part
     # Two players: a stick and three buttons each, and START between them.
     box(0, 0.95, -0.28, 0.96, 0.08, 0.38, 'Paint', shade(PURPLE, 1.25), -12, bevel=0.008, seg=2); glow(0, 0.93, -0.468, 0.98, 0.05, 0.02, PINK, 0.5, tilt=-12)
     for s in (-1, 1):
@@ -53,7 +53,7 @@ def Cabinet():
             x, y, z = s * (0.26 - b * 0.075), 0.992 + (0.010 if b == 1 else 0), -0.32 + (0.03 if b == 1 else 0)
             cyl(x, y, z, 0.031, 0.022, 'Plastic', DARK, rot=(12, 0, 0), bevel=0.003); cyl(x, y + 0.006, z, 0.024, 0.030, 'Gloss', col, rot=(12, 0, 0), bevel=0.005)
     stick(m, 0.38, BLUE)  # the other one moves: see Stick
-    m.part = 'Start'; cyl(-0.035, 1.012, -0.22, 0.018, 0.022, 'Glow', (0.95, 0.95, 0.80), alpha=0.0, bevel=0.003); m.part = 'Arcade'; cyl(0.035, 1.012, -0.22, 0.018, 0.022, 'Gloss', (0.85, 0.85, 0.85), bevel=0.003)
+    m.part = part + 'Start'; cyl(-0.035, 1.012, -0.22, 0.018, 0.022, 'Glow', (0.95, 0.95, 0.80), alpha=0.0, bevel=0.003); m.part = part; cyl(0.035, 1.012, -0.22, 0.018, 0.022, 'Gloss', (0.85, 0.85, 0.85), bevel=0.003)
     # The coin door, and what kids' feet get to.
     box(0, 0.55, -0.16, 0.32, 0.3, 0.02, 'Steel', (0.42, 0.42, 0.48))
     for s in (-1, 1):
