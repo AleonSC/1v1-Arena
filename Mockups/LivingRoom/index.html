@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Living room layouts</title>
+<meta name="claude:search" content="Three ways to rearrange the living room lobby of 1v1 Arena, next to how it is now. Pick a layout and a camera to see it, or hold a button to compare with the current room. Dark page filled by one large rendered picture. Also known as furniture layout mockups or a room makeover viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#1d3734;color:#f8edd3;color-scheme:dark;font:16px/1.5 Rubik,system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:16px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.05;margin:4px 0 14px}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+button{font:500 16px/1.2 Rubik,system-ui,sans-serif;min-height:46px;padding:8px 10px;border:0;border-radius:8px;background:#2b4f4a;color:inherit;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{background:#efb23c;color:#1d2220}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+figure{margin:8px 0;position:relative;background:#0f1d1b;border-radius:10px;overflow:hidden;aspect-ratio:16/9}
+img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+figcaption{position:absolute;left:10px;top:10px;background:#0f1d1be0;padding:4px 10px;border-radius:6px;font-size:14px}
+h2{font-size:22px;margin:18px 0 6px}
+ul{margin:0;padding-left:20px;max-width:68ch}li{margin:3px 0}
+#hold{user-select:none;-webkit-user-select:none;background:#a8432f;color:#fff}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+@media(max-width:560px){#layouts{grid-template-columns:repeat(2,minmax(0,1fr))}button{font-size:14px;padding:6px 4px}}
+</style></head><body><main>
+<h1>Living room layouts</h1>
+<nav id="layouts" aria-label="Layout"></nav>
+<figure><img id="pic" alt=""><figcaption id="cap"></figcaption></figure>
+<nav id="views" aria-label="Camera"></nav>
+<div class="row"><h2 id="name"></h2><button id="hold">Hold to see it now</button></div>
+<ul id="what"></ul>
+</main><script>{
+const L={now:['Now','How it is now',['The couch’s back and empty carpet are what you see first','Seats: 3 couch, 2 bean bags, 3 floor']],
+media:['1 TV wall','1. TV wall',['Matching bookshelves either side of the TV, posters framed and lined up','Armchairs replace the bean bags; a table with lamps covers the couch’s back','Seats: 3 couch, 2 armchairs, floor kept open']],
+lounge:['2 L-shape','2. L-shape with an entryway',['A second couch under the window, coffee table in the middle','The bookshelf turns sideways and makes a small hall by the front door','Seats: 3 couch, 2 couch, 1 bean bag, floor in front of the table']],
+hearth:['3 Fireplace','3. Fireplace',['Brick fireplace in the middle of the wall, TV angled in the corner','Two couches round a coffee table see both','Seats: 3 couch, 2 couch, 1 bean bag, floor','Most work: the TV moves, so seats and controller cords have to follow']]};
+const V={game:'Game view',eye:'Hallway',back:'Front door',plan:'From above'};
+const $=i=>document.getElementById(i);let l='media',v='game';
+const src=(l,v)=>`pictures/${l}-${v}.jpg`;
+function show(now){const k=now?'now':l;$('pic').src=src(k,v);$('pic').alt=L[k][1]+', '+V[v];$('cap').textContent=now?'Now':L[l][0]}
+function draw(){
+ $('layouts').innerHTML=Object.keys(L).map(k=>`<button data-k="${k}" aria-pressed="${k==l}">${L[k][0]}</button>`).join('');
+ $('views').innerHTML=Object.keys(V).map(k=>`<button data-k="${k}" aria-pressed="${k==v}">${V[k]}</button>`).join('');
+ $('name').textContent=L[l][1];$('what').innerHTML=L[l][2].map(t=>`<li>${t}</li>`).join('');$('hold').style.visibility=l=='now'?'hidden':'';show()}
+const pick=(id,f)=>$(id).addEventListener('click',e=>{const k=e.target.dataset.k;if(k){f(k);draw();$(id).querySelector(`[data-k=${k}]`).focus()}});
+pick('layouts',k=>l=k);pick('views',k=>v=k);
+const h=$('hold');h.addEventListener('pointerdown',()=>show(1));for(const e of['pointerup','pointerleave','pointercancel','blur','keyup'])h.addEventListener(e,()=>show());
+h.addEventListener('keydown',e=>{if(e.key==' '||e.key=='Enter'){e.preventDefault();show(1)}});h.addEventListener('contextmenu',e=>e.preventDefault());
+draw();for(const a in L)for(const b in V)new Image().src=src(a,b);
+}</script></body></html>
