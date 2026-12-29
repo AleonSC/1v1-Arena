@@ -1044,6 +1044,29 @@ namespace Den.Tests
             // Saved before there were entrances to pick from.
             var old = Outfit.Parse("3,2,4,1,5,2,1,2,1,4", default);
             Assert.AreEqual(3, old[Wear.Hat]); Assert.AreEqual(4, old[Wear.Skin]); Assert.AreEqual(Entrance.Classic, old.Comes);
+            // And before there was anything for their neck and wrists.
+            old = Outfit.Parse("3,2,4,1,5,2,1,2,1,4,2", default);
+            Assert.AreEqual(3, old[Wear.Hat]); Assert.AreEqual(4, old[Wear.Skin]); Assert.AreEqual(Entrance.Moonwalk, old.Comes); Assert.AreEqual(0, old[Wear.Neck]); Assert.AreEqual(0, old[Wear.Wrist]);
+        }
+
+        [Test]
+        public void EverySlotKeepsToItself()
+        {
+            for (int w = 0; w < Outfit.Parts; w++)
+            {
+                var o = new Outfit { [(Wear)w] = 255 };
+                for (int other = 0; other < Outfit.Parts; other++) Assert.AreEqual(other == w ? 255 : 0, o[(Wear)other], $"{(Wear)other}, with only {(Wear)w} on");
+                o[(Wear)w] = 0;
+                Assert.IsTrue(o.Same(default));
+            }
+        }
+
+        [Test]
+        public void TheWardrobeShowsEverySlotOnce()
+        {
+            Assert.AreEqual(Outfit.Parts, System.Enum.GetValues(typeof(Wear)).Length);
+            CollectionAssert.AreEquivalent(System.Enum.GetValues(typeof(Wear)), Locker.Shown);
+            Assert.AreEqual(Outfit.Parts, Locker.Titles.Length);
         }
 
         [Test]
@@ -1076,7 +1099,7 @@ namespace Den.Tests
             var won = new List<string>();
             var has = Record.Load(had.Save());
             Assert.AreEqual(0, has.Trusts);
-            for (int i = 1; i <= 6; i++)
+            for (int i = 1; i <= 7; i++)
             {
                 var before = Record.Load(has.Save());
                 has.Trusts++;
@@ -1084,9 +1107,9 @@ namespace Den.Tests
                 Assert.AreEqual(1, fresh.Count, "one new thing each time");
                 won.Add(Locker.All(fresh[0].Item1)[fresh[0].Item2].Name);
             }
-            CollectionAssert.AreEqual(new[] { "Fedora", "Best Friends Tee", "Spy Shades", "Briefcase", "Detective Jacket", "Pinky Promise" }, won);
+            CollectionAssert.AreEqual(new[] { "Fedora", "Best Friends Tee", "Spy Shades", "Briefcase", "Detective Jacket", "Pinky Promise", "Half a Heart" }, won);
             var again = Record.Load(has.Save());
-            Assert.AreEqual(6, again.Trusts); Assert.AreEqual(has.Wins.Count, again.Wins.Count, "it isn't one of the games");
+            Assert.AreEqual(7, again.Trusts); Assert.AreEqual(has.Wins.Count, again.Wins.Count, "it isn't one of the games");
         }
 
         [Test]

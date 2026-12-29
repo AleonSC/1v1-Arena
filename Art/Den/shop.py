@@ -3,6 +3,7 @@
     python3 export.py Shop Mail     the models
     python3 shop.py photos [0 7 23] everything to wear that's for sale, as Tools/KidPoses wrote it down, into work/photos/
     python3 shop.py sheet           those, the money and the paper, into Shop.png
+    python3 shop.py bling           the six there was no room for on that one, into Bling.png
     python3 shop.py snacks          the food from kitchen.py, photographed, into Snacks.png
 """
 from base import *
@@ -106,12 +107,15 @@ PLACES = json.load(open(os.path.join(WORK, 'shop.json'))) if os.path.exists(os.p
 SHOTS = {
     'Legs': dict(pose='dress', to=(0, 0.42), fov=11.5, face=-14), 'Top': dict(pose='dress', to=(0, 0.80), fov=9.0, face=12), 'Hat': dict(pose='stand', to=(0, 1.20), fov=8.6, face=-20), 'Face': dict(pose='stand', to=(0, 1.12), fov=6.6, face=-24),
     'Dye': dict(pose='stand', to=(0, 1.13), fov=7.4, face=22), 'Shoes': dict(pose='walk.1', to=(0.0, 0.13), fov=5.4, face=-52, high=0.62), 'Back': dict(pose='stand', to=(0, 0.72), fov=9.6, face=152), 'Pad': dict(pose=None, to=(0, 0.0), fov=2.1, face=0, high=0.0),
+    'Neck': dict(pose='stand', to=(0, 0.87), fov=4.6, face=-16, high=0.20), 'Wrist': dict(pose='folded.1', fov=2.9, face=24, high=0.30),  # that one looks at their left hand
 }
+PRINTED = 24  # that's how many photos Shop.png has room for; the rest goes into Bling.png
 ALSO = {
     'Wide-Leg Jeans': dict(Top=2, Hair=3, Dye=4, Shoes=1, Skin=3), 'Pajama Pants': dict(Top=3, Hair=0, Skin=1), 'Parachute Pants': dict(Top=1, Hair=8, Dye=1, Skin=5, pose='wave.2'), 'Camo Pants': dict(Top=0, Hair=6, Dye=0, Skin=2), 'Leopard Pants': dict(Top=1, Hair=5, Dye=1, Skin=4, Shoes=1), 'Tie-Dye Shorts': dict(Top=2, Hair=1, Dye=2, Skin=0),
     'Tie-Dye Tee': dict(Legs=0, Hair=5, Dye=0, Skin=3), 'Ugly Sweater': dict(Legs=1, Hair=0, Dye=3, Skin=0, Face=1), 'Pit Crew Jacket': dict(Legs=1, Hair=6, Dye=1, Skin=4), 'Camo Hoodie': dict(Legs=0, Hair=1, Dye=2, Skin=1), 'Satin Jacket': dict(Legs=1, Hair=4, Dye=1, Skin=2), 'Fake Fur Coat': dict(Legs=1, Hair=7, Dye=0, Skin=5),
     'X-Ray Specs': dict(Top=1, Hair=0, Dye=3, Skin=1), 'Googly Glasses': dict(Top=2, Hair=8, Dye=1, Skin=4), 'Arrow Through the Head': dict(Top=0, Hair=0, Dye=1, Skin=2, fov=10.5, face=-8), 'Cowboy Hat': dict(Top=4, Hair=3, Dye=0, Skin=3), 'Checkerboard Slip-Ons': dict(Legs=0), 'Pink Light-Ups': dict(Legs=1),
     'Rocket Pack': dict(Top=3, Legs=0, Hair=6, Skin=2), 'Vampire Cape': dict(Top=1, Legs=1, Hair=1, Dye=1, Skin=0, to=(0, 0.62), fov=12.5), 'Neon Backpack': dict(Top=2, Legs=0, Hair=3, Dye=3, Skin=1), 'Grape Hair Goo': dict(Hair=2, Top=3, Skin=3, to=(0, 1.16)), 'Cherry Hair Goo': dict(Hair=4, Top=2, Skin=0),
+    'Candy Necklace': dict(Top=0, Hair=3, Dye=2, Skin=2), 'Giant Clock': dict(Top=8, Hair=8, Dye=1, Skin=4), 'Flower Lei': dict(Top=2, Hair=4, Dye=0, Skin=3), 'Calculator Watch': dict(Top=1, Hair=0, Skin=1), 'Jelly Bracelets': dict(Top=2, Hair=4, Dye=1, Skin=3), 'Spy Watch': dict(Top=0, Hair=6, Dye=1, Skin=0),
 }
 
 
@@ -121,6 +125,7 @@ def photos(which):
     for i in which or range(len(PLACES)):
         slot, number, name = PLACES[i]; how = {**SHOTS[slot], **{k: v for k, v in ALSO.get(name, {}).items() if k[0].islower()}}; worn = {**{k: v for k, v in ALSO.get(name, {}).items() if k[0].isupper()}, slot: number}
         kit.clear()
+        if 'to' not in how: p = (standing(0, 0, 0, how['face']) @ people.placed(people.POSES[how['pose']]['limbs']['HandL'])).translation; how['to'] = (-p.x, p.z + 0.02)
         if slot == 'Pad':
             it = people.ITEMS['Pad'][number]; made = people.cut_from(it['cloth'], rgb(it['paint']), rgb(it['trim'])); t = people.Skin('Pad'); times = people.CLOTHS[it['cloth']][1]; main, trim = rgb(it['paint']), rgb(it['trim'])
             for (part, mat), b in people.kid.Pad().bins.items():
@@ -137,6 +142,14 @@ def photos(which):
         x, y = how['to']; path = os.path.join(WORK, 'photos', '%d.png' % i)
         kit.render(path, look.camera((x, y + how.get('high', 0.35), 5.6), (x, y, 0), how['fov'], (510, 510)), (510, 510), 24, (0.55, 0.56, 0.6), -0.05); print(i, name, flush=True)
     bpy.context.scene.render.film_transparent = False
+
+
+def bling():
+    """What there was no room for in Shop.png, into Bling.png: three in a row, in the catalogue's order."""
+    from PIL import Image
+    im = Image.new('RGB', (1020, 680))
+    for i in range(PRINTED, len(PLACES)): k = i - PRINTED; im.paste(before(i, os.path.join(WORK, 'photos', '%d.png' % i)).convert('RGB'), (k % 3 * 340, k // 3 * 340))
+    im.save(os.path.join(OUT, 'Bling.png'), optimize=True)
 
 
 def snacks():
@@ -187,7 +200,7 @@ def sheet():
     r = random.Random(5); im = Image.new('RGBA', (SHEET, SHEET), hexed('#efe6d0') + (255,)); photo = {}
     ink, green, pale = (34, 46, 38), (46, 92, 62), (222, 232, 208)
     def put(name, made): _, x, y, w, h = CELL[name]; im.paste(made.resize((w, h), Image.LANCZOS) if made.size != (w, h) else made, (x, y))
-    for i in range(len(PLACES)): photo[i] = before(i, os.path.join(WORK, 'photos', '%d.png' % i)); put('Photo%d' % i, photo[i])
+    for i in range(min(PRINTED, len(PLACES))): photo[i] = before(i, os.path.join(WORK, 'photos', '%d.png' % i)); put('Photo%d' % i, photo[i])
     # Bills: a kid's idea of them, but a good one.
     def engraved(w, h, seed):
         """Fine wavy lines, as on real ones."""
@@ -270,4 +283,5 @@ PLACES = [p[:3] for p in PLACES]
 if __name__ == '__main__':
     if sys.argv[1:2] == ['photos']: photos([int(a) for a in sys.argv[2:]])
     if sys.argv[1:2] == ['sheet']: sheet()
+    if sys.argv[1:2] == ['bling']: bling()
     if sys.argv[1:2] == ['snacks']: snacks()

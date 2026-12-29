@@ -8,9 +8,9 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 
 | Changed | Run | Takes |
 |---|---|---|
-| The characters, controller, doors, clothes, trophies, the rack and discs of Connect Four, the nook's other games and their boxes, the kitchen's doors and food, the catalogue, shoebox and parcel, the instant camera, or the arcade's moving stick (`kid.py`, `hair.py`, `wear.py`, `masks.py`, `hats.py`, `four.py`, `games.py`, `hall.py`, `kitchen.py`, `shop.py`, `polaroid.py`, `cabinet.py`) | `python3 export.py Kid Wear` (no names = all) | seconds |
+| The characters, controller, doors, clothes, trophies, the rack and discs of Connect Four, the nook's other games and their boxes, the kitchen's doors and food, the catalogue, shoebox and parcel, the instant camera, or the arcade's moving stick (`kid.py`, `hair.py`, `wear.py`, `masks.py`, `hats.py`, `trinkets.py`, `four.py`, `games.py`, `hall.py`, `kitchen.py`, `shop.py`, `polaroid.py`, `cabinet.py`) | `python3 export.py Kid Wear` (no names = all) | seconds |
 | A picture or pattern (`textures.py`) | `python3 textures.py Rug Posters` | seconds |
-| The pictures in the catalogue, the money or the stamp (`shop.py`) | `python3 shop.py photos`, then `python3 shop.py sheet`; for the food `python3 shop.py snacks` | photos: minutes, the others: seconds |
+| The pictures in the catalogue, the money or the stamp (`shop.py`) | `python3 shop.py photos`, then `python3 shop.py sheet` and `python3 shop.py bling`; for the food `python3 shop.py snacks` | photos: minutes, the others: seconds |
 | The menu on the TV: its sunset, or a game's pixel picture (`tv.py`) | `python3 tv.py sky`, `python3 tv.py covers` (needs the .NET SDK, not Blender) | seconds |
 | What you see through the window and the front door (`outside.py`) | `python3 outside.py` (a quick try into `work/`: `python3 outside.py 4 24`) | 20 minutes on 4 cores |
 | Furniture, toys and what fills the holes in the bedroom's walls (`furniture.py`, `toys.py`, `bedroom.py`) | `python3 export.py Furniture Toys Bedroom`, then their photos: `python3 furniture.py sheet` | seconds; photos: minutes |
@@ -52,10 +52,11 @@ python3 light.py air       # the light on whoever walks about
 - **Another card game** needs less: a `CardGame` (`Den/Sim/Cards.cs`) that says where every card lies, a name at the end of `Toy`, its line in `ToyNames` and `ToyRules`, and its words in `GameManager.DenCards.cs`. The cards, chips and racks are there already (`DenCards.cs`).
 - **Angry faces:** `Scowl` (brows and lids) and `Grit` (teeth) in `kid.py` are only shown in the face-off before a match. Anything new on the head is measured by the game, so noses still meet: `DenKid.cs`, `Measure`.
 - **A new thing to wear:** model it in `wear.py` under a name of its own, export, then add a line to `Den/Sim/Locker.cs` that says what it's called and how it's won.
-- **Something new to buy:** the same, but its line in `Locker.cs` gets a price. Give it a place in `Catalogue.Spreads` (`Den/Sim/Shop.cs`), run `dotnet run` in `Tools/KidPoses`, then `shop.py photos` and `shop.py sheet`: `Shop.png` has every photo in the order of the catalogue.
+- **Something new to buy:** the same, but its line in `Locker.cs` gets a price. Give it a place in `Catalogue.Spreads` (`Den/Sim/Shop.cs`), run `dotnet run` in `Tools/KidPoses`, then `shop.py photos` and `shop.py sheet`: `Shop.png` has the first 24 photos in the order of the catalogue. What's to wear after that is in `Bling.png` (`shop.py bling`), which has room for six.
 - **Dyes:** hair knows how far a strand is from its roots: that's in its alpha, 0.5 to 1 (`TIPS` in `hair.py`). A dye with a second colour in `Locker.cs`, as *Frosted Tips* has, only takes at the tips, and the second colour is that of the roots, brows and mustache.
 - **Hats:** those that go over the hair are in `wear.py`, and in `COVER` (`people.py`) and `Covers` (`DenKid.cs`): hair that stands up lies down under them. What sits on the hair (ears, crown, headphones, party hat, halo) is in `hats.py`, which measures the hair and makes it to fit, once more for every style that stands up (`CatEarsAfro`). After changing a hairstyle (`hair.py`): `python3 export.py Kid Wear`, and `shop.py` for the photos in the catalogue. After adding one: a line in `Locker.cs`; what it becomes under a hat, in `UNDER` (`people.py`) and `Under` (`DenKid.cs`); and in `hats.py` either a place in `FLAT` or a line in `FIT`.
 - **Masks** (`masks.py`) are hats whose model starts with `Mask`, and they stand in for the whole head: with one on, nothing else on the head is drawn (`parts()` in `people.py`, `Dress` in `DenKid.cs`). `Den/Sim/Mask.cs` has the rough shape of each, so that hands go round it (`Stance.Mask.cs`). Another one needs its function in `masks.py`, its shape there and its line at the end of `Hat` in `Locker.cs`. Then: `dotnet run` in `Tools/KidPoses`, and `python3 maskcheck.py`, which looks for anything that still goes through. [Pictures of all of them](../../Mockups/Masks)
+- **Necklaces and watches** (`trinkets.py`) bend like clothes. A necklace is made three times, to lie on a tee, a hoodie and a jacket (`NeckClockTee`), and what goes on a wrist twice, for a bare one and over a cuff (`WristSpyL`, `WristSpyCuffL`); what's on both wrists has an `R` too, and is in `BOTH` (`people.py`). `Dress` in `DenKid.cs` and `parts()` in `people.py` pick the one that fits. Another one needs its function in `trinkets.py`, a place in `NECKS` or `WRISTS` there, and its line at the end of `Neck` or `Wrist` in `Locker.cs`. Then: `dotnet run` in `Tools/KidPoses`, and `python3 trinketcheck.py`, which says what goes through it in any pose, and whether a face of it looks inwards, where Unity wouldn't show it.
 - `python3 look.py room` or `python3 look.py Tv` draws a quick preview into `work/`.
 
 ## The characters
@@ -70,6 +71,7 @@ Every game that has the living room's characters in it uses these. Skin, clothes
 cd ../../Tools/KidPoses && dotnet run && cd -    # writes them all down, out of every game
 python3 clips.py                                 # which limbs go through the body, the head, each other or the floor
 python3 maskcheck.py                             # and which go through a mask
+python3 trinketcheck.py                          # or a necklace, or a watch (names = only those)
 python3 people.py line poses eating read         # pictures, into work/
 ```
 

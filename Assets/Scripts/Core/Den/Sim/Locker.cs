@@ -5,13 +5,13 @@ using System.Text;
 
 namespace Den.Sim
 {
-    /// <summary>What can be changed about a guest, in the order the wardrobe shows it. Entrance is how they come on before a match: its items are those of the enum with that name.</summary>
-    public enum Wear { Hat, Face, Hair, Dye, Top, Legs, Shoes, Back, Pad, Skin, Entrance }
+    /// <summary>What can be changed about a guest, in the order it's saved: only ever add at the end. The wardrobe has an order of its own, Locker.Shown. Entrance is how they come on before a match: its items are those of the enum with that name.</summary>
+    public enum Wear { Hat, Face, Hair, Dye, Top, Legs, Shoes, Back, Pad, Skin, Entrance, Neck, Wrist }
 
     /// <summary>What has to be done to get something. Win: rounds won of one mini-game. Trust: handoffs where both cases were full. Buy: it's in the mail-order catalogue, see Shop.cs.</summary>
     public enum Need { Free, Rounds, Matches, Played, Streak, Games, Hard, Online, Win, Trust, Buy }
 
-    /// <summary>Something to wear. Model: which one of Art/Den/kid.py's or wear.py's; Paint and Trim: its colours (a dye with one only takes at the tips: that's the colour of the roots); Cloth: its pattern; Print: what's on the chest, from 1.</summary>
+    /// <summary>Something to wear. Model: which one of Art/Den/kid.py's, wear.py's or trinkets.py's; Paint and Trim: its colours (a dye with one only takes at the tips: that's the colour of the roots); Cloth: its pattern; Print: what's on the chest, from 1.</summary>
     public sealed class Item
     {
         public string Name, Model, Cloth, Game;
@@ -31,17 +31,17 @@ namespace Den.Sim
     /// <summary>What somebody has on: an item for every kind of Wear.</summary>
     public struct Outfit
     {
-        public const int Parts = 11, Floats = 4;
-        long low;  // eight of them
-        int high;  // the other three
+        public const int Parts = 13, Floats = (Parts + 2) / 3;
+        long low, high;  // eight to each
 
         public int this[Wear w]
         {
-            get => (int)w < 8 ? (int)(low >> ((int)w * 8) & 0xFF) : high >> (((int)w - 8) * 8) & 0xFF;
+            get => (int)(((int)w < 8 ? low : high) >> ((int)w % 8 * 8) & 0xFF);
             set
             {
-                if ((int)w < 8) { int s = (int)w * 8; low = low & ~(0xFFL << s) | (long)(value & 0xFF) << s; }
-                else { int s = ((int)w - 8) * 8; high = high & ~(0xFF << s) | (value & 0xFF) << s; }
+                int s = (int)w % 8 * 8;
+                if ((int)w < 8) low = low & ~(0xFFL << s) | (long)(value & 0xFF) << s;
+                else high = high & ~(0xFFL << s) | (long)(value & 0xFF) << s;
             }
         }
 
@@ -90,8 +90,8 @@ namespace Den.Sim
         public static Outfit Parse(string text, Outfit fallback)
         {
             var p = (text ?? "").Split(',');
-            const int before = Parts - 1; // from when nobody could pick an entrance
-            if (p.Length != Parts && p.Length != before) return fallback;
+            // From when nobody could pick an entrance yet, or wear anything round their neck and wrists.
+            if (p.Length != Parts && p.Length != (int)Wear.Neck && p.Length != (int)Wear.Entrance) return fallback;
             var o = new Outfit();
             for (int i = 0; i < p.Length; i++)
             {
@@ -281,6 +281,21 @@ namespace Den.Sim
             {
                 I("Classic", null), I("Superhero", null), I("Moonwalk", null), I("Kickflip", null), I("Power Up", null), I("Ninja", null), I("Rock Star", null),
             },
+            new[] // Neck
+            {
+                I("Nothing", null), I("Puka Shells", "Puka"), I("Yin-Yang Cord", "YinYang"), I("Dog Tags", "DogTags", need: Need.Rounds, count: 6), I("Whistle", "Whistle", 0xC0392F, need: Need.Win, game: "KickTheCan"),
+                I("Shark Tooth", "Tooth", need: Need.Games, count: 7), I("Bow Tie", "BowTie", 0xC0392F, 0xF2EEE4, need: Need.Win, count: 3, game: "Masquerade"), I("First Place Medal", "Medal", need: Need.Matches, count: 6),
+                I("Dollar Chain", "Dollar", need: Need.Win, count: 3, game: "Heist"), I("Bandana", "Bandana", 0xB4302C, 0xF2EEE4, need: Need.Win, game: "Getaway"), I("Half a Heart", "Heart", need: Need.Trust, count: 7),
+                Buy(195, 2, "Tastes like summer, string and neck.", I("Candy Necklace", "Candy")), Buy(2495, 4, "Always right! Twice a day!", I("Giant Clock", "Clock", 0xC23A30)),
+                Buy(695, 2, "Aloha from our warehouse in Ohio.", I("Flower Lei", "Lei")),
+            },
+            new[] // Wrist
+            {
+                I("Nothing", null), I("Digital Watch", "Digital"), I("Friendship Bracelet", "Friendship"), I("Sweatbands", "Sweatband", 0xF2EEE4, 0xC0392F, need: Need.Played, count: 4), I("Slap Bracelet", "Slap", need: Need.Rounds, count: 9),
+                I("Pop Watch", "Pop", need: Need.Games, count: 6), I("Gold Watch", "Gold", need: Need.Matches, count: 8), I("Spiked Cuff", "Spikes", need: Need.Win, game: "FleshWound"), I("Glow Bracelets", "Glow", need: Need.Online, count: 2),
+                Buy(1995, 3, "Math class will never see it coming.", I("Calculator Watch", "Calculator")), Buy(295, 2, "Seven of them! Stretchy! Squeaky!", I("Jelly Bracelets", "Jelly")),
+                Buy(3495, 5, "Laser not included. We asked.", I("Spy Watch", "Spy")),
+            },
         };
 
         public static Item[] All(Wear w) => items[(int)w];
@@ -303,7 +318,10 @@ namespace Den.Sim
             return from;
         }
 
-        public static readonly string[] Titles = { "Hat", "Face", "Hair", "Hair colour", "Top", "Legs", "Shoes", "Back", "Controller", "Skin", "VS entrance" };
+        public static readonly string[] Titles = { "Hat", "Face", "Hair", "Hair colour", "Top", "Legs", "Shoes", "Back", "Controller", "Skin", "VS entrance", "Neck", "Wrist" };
+
+        /// <summary>The order in which the wardrobe has them: from their head down.</summary>
+        public static readonly Wear[] Shown = { Wear.Hat, Wear.Face, Wear.Hair, Wear.Dye, Wear.Neck, Wear.Top, Wear.Wrist, Wear.Legs, Wear.Shoes, Wear.Back, Wear.Pad, Wear.Skin, Wear.Entrance };
 
         /// <summary>What a player wears before they've ever changed.</summary>
         public static Outfit First(int player)
@@ -331,6 +349,8 @@ namespace Den.Sim
             o[Wear.Back] = skill >= 1 ? Roll(4) : 0;
             o[Wear.Pad] = skill >= 2 ? 5 : 1 + Roll(2);
             o[Wear.Entrance] = Roll(Entrances.Count);
+            o[Wear.Neck] = skill <= 0 ? Roll(3) : skill == 1 ? 1 + Roll(5) : 6 + Roll(4);
+            o[Wear.Wrist] = skill <= 0 ? Roll(3) : skill == 1 ? 1 + Roll(5) : 6 + Roll(3);
             return o;
         }
 

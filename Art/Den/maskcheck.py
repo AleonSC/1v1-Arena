@@ -7,20 +7,11 @@
 2. Each mask against each kind of top. 3. Hands and bare arms against each mask, in the pose they'd have with their own head and in the one
 that Stance.Mask.cs makes of it. Where a camera looks out of the mask nobody sees it, so those poses are left out. 4. What Mask.cs takes a mask for, against the mask.
 """
-import pickle
 from soft import *
 import kid, masks, people, wear
 from masks import NAMES, UP
 from mathutils.bvhtree import BVHTree
-
-
-def kept(name, make):
-    """A model that takes a while to make: once is enough, until one of these scripts changes."""
-    path = os.path.join(WORK, name + '.pickle'); made = [os.path.getmtime(os.path.join(HERE, f)) for f in sorted(os.listdir(HERE)) if f.endswith('.py') and f != os.path.basename(__file__)]
-    try: old, bins, stiff, calm = pickle.load(open(path, 'rb'))
-    except OSError: old = None
-    if old != made: m = make(); bins, stiff, calm = m.bins, m.stiff, m.calm; tmp = f'{path}.{os.getpid()}'; pickle.dump((made, bins, stiff, calm), open(tmp, 'wb')); os.replace(tmp, path)
-    m = Skin(name); m.bins, m.stiff, m.calm = bins, stiff, calm; return m
+from checks import kept, enclosed
 
 
 CHOSEN = sys.argv[1:] or list(NAMES); HATS = {i['model']: n for n, i in enumerate(people.ITEMS['Hat'])}
@@ -39,16 +30,6 @@ def spots(src, want):
             if stiff: v = v + UP
             V.append(v); w.append(weights(v, src.calm.get(part, 0.0)) if not stiff else weights(v, only='Head')); F += [tuple(i + at_ for i in f) for f in b['f']]
     return np.concatenate(V), F, np.concatenate(w)
-
-
-WAYS = [Vector(v).normalized() for v in ((1, .1, .2), (-1, .2, -.1), (.1, 1, .1), (.2, -1, .1), (.1, .2, 1), (-.2, .1, -1), (1, 1, 1), (-1, -1, 1), (1, -1, -1), (-1, 1, -1))]
-def enclosed(P, tree):
-    """How deep the deepest spot is that has some of the mask on every side. A mask is several shapes in one another, so their normals say nothing."""
-    worst = 0
-    for p in P:
-        d = tree.find_nearest(p)[3]
-        if d > worst and all(tree.ray_cast(p, w, 0.6)[0] is not None for w in WAYS): worst = d
-    return worst
 
 
 def hood(P):  # as in Tops() in kid.py
