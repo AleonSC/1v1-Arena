@@ -8,7 +8,6 @@ namespace UnityEngine
 {
     public enum RuntimePlatform { LinuxPlayer, WebGLPlayer }
     public static partial class Application { public static RuntimePlatform platform => RuntimePlatform.LinuxPlayer; }
-    public static partial class Debug { public static void LogError(object what) => throw new Exception(what.ToString()); }
 
     public struct Color
     {

@@ -7,7 +7,7 @@ namespace Aces
     /// Everything you see of a battle, on every machine: the world, the planes, bullets, rockets and balloons, and all the smoke
     /// and fire. It only looks at the battle and never changes it.
     /// </summary>
-    public sealed class AcesView
+    public sealed class AcesView : Foresight.IPicture<Battle>
     {
         struct Bit
         {
@@ -105,6 +105,7 @@ namespace Aces
         readonly int[] flaresOut = { Flares, Flares }; // how many have left the plane since they were last dropped
         readonly float[] flareIn = new float[2];
         readonly Vector3[] rocketWas = new Vector3[Battle.MaxRockets];
+        readonly Foresight.Slip[] rocketSlide = new Foresight.Slip[Battle.MaxRockets];
         readonly float[] puffIn = new float[2], fireIn = new float[2], sprayIn = new float[2], muzzle = new float[4], rocketIn = new float[Battle.MaxRockets];
         int nextBit, nextWave;
         float time;
@@ -209,6 +210,7 @@ namespace Aces
                 for (int s = 0; s < 2; s++) { tips[i, s].Clear(); pipes[i, s].Clear(); }
             }
             foreach (var s in smoke) s.Clear();
+            for (int k = 0; k < rocketSlide.Length; k++) rocketSlide[k] = default;
             foreach (var f in flares) { f.Age = Flare.Life; f.Smoke.Clear(); }
             flaresOut[0] = flaresOut[1] = Flares;
             for (int i = 0; i < bits.Length; i++) bits[i].Life = 0f;
@@ -260,11 +262,12 @@ namespace Aces
 
         // ---------------------------------------------------------------- what has just happened
 
-        /// <summary>here: on the machine that plays the game. The joiner's hears of it a moment later, and its sounds are its own either way.</summary>
+        /// <summary>On every machine. The joiner's hears a moment later of what it couldn't foresee.</summary>
         public void Happen(Battle b, Sim.Event e)
         {
             int who = Mathf.Clamp(e.Who, 0, 1), other = 1 - who;
             var own = Planes[who];
+            if (e.OnThem) e.At += b.P[who].Pos + own.Off(Vector3.zero);
             var c = AcesLook.Of(who);
             switch (e.Kind)
             {
@@ -354,11 +357,32 @@ namespace Aces
             return b.Floats[best].Gift;
         }
 
-        /// <summary>Joiner: the host's word on where the planes are differed by this much from what was shown.</summary>
-        public void Corrected(Vector3 a, Vector3 b) { Planes[0].Nudge(a); Planes[1].Nudge(b); }
-
         /// <summary>After every step of the game.</summary>
         public void Tick(Battle b) { for (int i = 0; i < 2; i++) Planes[i].Tick(b.P[i]); }
+
+        /// <summary>Instead of that, for whoever isn't the host: their game goes back and forth between two pictures.</summary>
+        public void Follow(Battle before, Battle b) { for (int i = 0; i < 2; i++) Planes[i].Follow(before.P[i], b.P[i]); }
+
+        // See Foresight.IPicture
+        static Vector3 RocketAt(Battle b, int k, float t) => b.Shots[k].Pos + b.Shots[k].Way * (b.Shots[k].Speed * Rules.Frame * (t - 1f));
+        void Foresight.IPicture<Battle>.Mark(Battle a, Battle b, float t)
+        {
+            for (int i = 0; i < 2; i++) Planes[i].Mark(a.P[i], b.P[i], t);
+            for (int k = 0; k < rocketSlide.Length; k++) rocketSlide[k].Mark(RocketAt(b, k, t));
+        }
+        void Foresight.IPicture<Battle>.Settle(Battle a, Battle b, float t)
+        {
+            for (int i = 0; i < 2; i++) Planes[i].Settle(a.P[i], b.P[i], t);
+            for (int k = 0; k < rocketSlide.Length; k++) rocketSlide[k].Settle(RocketAt(b, k, t), 20f);
+        }
+        void Foresight.IPicture<Battle>.Fade(float left)
+        {
+            foreach (var p in Planes) p.Fade(left);
+            for (int k = 0; k < rocketSlide.Length; k++) rocketSlide[k].Fade(left);
+        }
+
+        /// <summary>Where to shoot to hit the other one, seen from the plane as it is on screen.</summary>
+        public Vector3 LeadOn(Battle b, int shooter) { var lead = b.LeadOn(shooter); return lead + Planes[1 - shooter].Off(lead - b.P[1 - shooter].Pos); }
 
         // ---------------------------------------------------------------- one picture
 
@@ -493,7 +517,7 @@ namespace Aces
             {
                 var r = b.Shots[k];
                 bool on = r.Left > 0f;
-                var at = r.Pos + r.Way * (r.Speed * Rules.Frame * (t - 1f));
+                var at = RocketAt(b, k, t) + rocketSlide[k].By;
                 if (missiles[k].gameObject.activeSelf != on) missiles[k].gameObject.SetActive(on);
                 if (on && (at - rocketWas[k]).sqrMagnitude > 400f) smoke[k].Clear();
                 if (on)

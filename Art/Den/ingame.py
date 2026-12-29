@@ -1,0 +1,131 @@
+"""The characters as the game itself shows them, without Unity: its own shaders (Den.shader, ArenaPost.shader), models and baked light.
+Blender's pictures (people.py, Mockups/) flatter: they have real shadows and mirrors, and show a face from behind too. This doesn't.
+
+    python3 ingame.py masks [NAME...]    each mask from close by, in the middle of the living room: work/game-masks.png
+    python3 ingame.py room               five of them at home: work/game-room.png
+
+Needs what Art/Handoff/look.py needs: UNITY_CG, the folder with Unity's own UnityCG.cginc, glslang-tools, spirv-cross and moderngl.
+"""
+import importlib.util
+from soft import *
+import bend, people
+import moderngl
+from PIL import Image, ImageDraw
+spec = importlib.util.spec_from_file_location('handoff_look', os.path.join(HERE, '..', 'Handoff', 'look.py')); game = importlib.util.module_from_spec(spec); spec.loader.exec_module(game)
+
+CS = os.path.join(kit.ROOT, 'Assets', 'Scripts', 'Core', 'Den', 'DenLook.cs')
+TABLE = {n: (t, float(s), float(m), float(k)) for n, t, s, m, k in re.findall(r'\["(\w+)"\] = \("([\w/]+)", ([\d.]+)f, ([\d.]+)f, ([\d.]+)f\)', open(CS).read())}  # DenLook.Table
+KIND = {'Glow': 1, 'Shade': 2, 'Print': 3, 'Sky': 4}
+ROUND = (('Head', 0.19, 0.17), ('Chest', 0.14, 0.15), ('Hips', 0, 0.14), ('ThighL', -0.2, 0.08), ('ThighR', -0.2, 0.08), ('FootL', -0.02, 0.09), ('FootR', -0.02, 0.09))  # DenKid.Balls
+MOODS = {'off': (0, 0.20, 0.55, 0.9, 0.62, 0.3, 0.6, (1.6, 0.95, 0.5)), 'cosy': (0.08, 0.11, 0.5, 1.1, 0.6, 0.5, 0.7, (1.5, 1, 0.62)), 'full': (0.25, 0.30, 0.8, 0.35, 0.95, 0.85, 0.8, (1.05, 1, 0.95))}  # DenLook.Off, Cosy, Full
+HATS = {i['model']: n for n, i in enumerate(people.ITEMS['Hat'])}
+
+
+def lit(me, m):
+    """game.flat, with the light map's coordinates."""
+    a = game.flat(me, m)
+    if len(me.uv_layers) == 2:
+        n = len(me.loop_triangles); li = np.empty(n * 3, np.int32); me.loop_triangles.foreach_get('loops', li); uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers[1].data.foreach_get('uv', uv); a[:, 12:14] = uv.reshape(-1, 2)[li]
+    return a
+
+
+def guest(o, pose, at_=None):
+    """[(material, cloth, tint, trim, print, corners)] and their balls, as DenKid.cs dresses and places them."""
+    P = people.POSES[pose]; want, it = people.parts(o); x, z, a = at_ or P['at']; root = standing(x, z, 0, a); out = []; hat = it['Hat']['model'] or ''
+    if hat.startswith('Mask'): P = people.MASKS[hat].get(pose, P)
+    else: want[P['mouth']] = ('Head', 'ffffff', 'ffffff')
+    bones = bend.matrices(P['limbs'], P.get('long') or (1, 1), P.get('slim', 1), P.get('stub', False)); limb = {n: root @ people.placed(P['limbs'][n]) for n in P['limbs']}
+    hexed = lambda c: '#' + c if isinstance(c, str) and c[0] != '#' else c if isinstance(c, str) else '#%02x%02x%02x' % tuple(round(v * 255) for v in c)
+    for path in ('Den/Kid.fbx', 'Den/Wear.fbx') + (('Den/Pad.fbx',) if P['pad'] else ()):
+        for name, me, own in game.fetch(path):
+            part, mat = name.rsplit('_', 1)
+            if path == 'Den/Pad.fbx':
+                if part != 'Pad': continue
+                want[part] = ('Pad', it['Pad']['paint'], it['Pad']['trim'])
+            if part not in want: continue
+            on, main, trim = want[part]; m = limb[on]
+            if bend.bends(me): me, m, own = bend.bent(me, own, bones), root, Matrix.Identity(4)
+            if part == 'Eyes': m = m @ move(0, 0, kid_eyes) @ scale(1, 1, max(0.05, P['eyes']))
+            slot = 'Top' if part.startswith(('Arm', 'Chest')) else 'Legs' if part.startswith('Legs') else 'Shoes' if part.startswith('Foot') else None
+            out.append((mat, it[slot]['cloth'] if slot and mat == 'Cloth' else None, hexed(main), hexed(trim), it['Top']['print'], game.flat(me, m @ own)))
+    balls = [(-q.x, q.z, -q.y, r) for q, r in ((limb[n] @ Vector((0, 0, up)), r) for n, up, r in ROUND)]
+    return out, balls
+
+
+kid_eyes = 0.178
+
+
+class Stage(game.Stage):
+    def __init__(self):
+        self.gl = gl = moderngl.create_standalone_context(backend='egl'); self.pictures = {}; self.shaders = {'Den': game.Shader(gl, 'Den/Den.shader')}; self.post = [game.Shader(gl, 'ArenaPost.shader', i) for i in range(8)]
+        for n, c in (('black', b'\0\0\0\xff'), ('gray', b'\x80\x80\x80\xff'), ('white', b'\xff' * 4), ('flat', b'\x80\x80\xff\xff')): self.pictures[n] = gl.texture((1, 1), 4, c)
+        for n in ('Lamps', 'Night', 'Extra', 'Around', 'Bare'): self.pictures['_Den' + n] = self.load('Den/' + n, False, n == 'Around')
+        self.room = None
+
+    def furnish(self):
+        """The living room, as it was baked."""
+        if self.room is None: self.room = [(n.rsplit('_', 1), self.mesh(lit(me, own))) for n, me, own in game.fetch('Den/Room.fbx') if not n.startswith(('Under', 'CouchRest'))]
+        return self.room
+
+    def thing(self, base, mat, mesh, cloth=None, tint='#ffffff', trim='#ffffff', cell=0, still=0.0):
+        tex, smooth, metal, sort = TABLE.get(mat, ('Heist/Smooth', 0.5, 0, 0)); place = [1, 1, 0, 0]
+        if cloth in people.CLOTHS: t, times, smooth, metal, sort = people.CLOTHS[cloth]; tex = ('Heist/' if t == 'Metal' else 'Den/') + t; place = [times, times, 0, 0]
+        if mat == 'Print': place = [0.25, 0.5, cell % 8 % 4 * 0.25, 0.5 - 0.5 * (cell % 8 // 4)]
+        bumps = mat != 'Mirror' and os.path.exists(os.path.join(game.RES, tex + 'Bumps.png'))
+        self.draw('Den', mesh, dict(base, _Look=[smooth, metal, sort, KIND.get(mat, 0)], _Tint=game.lin(tint), _Trim=game.lin(trim), _Cell=place, _Still=still, _Glow=[0, 0, 0, {'Glow': 2.6, 'Sky': 0.75}.get(mat, 1.0)]),
+                  {'_Main': self.load(tex, True, tex != 'Den/Outside'), '_Bumps': self.load(tex + 'Bumps', False, True) if bumps else self.pictures['flat']})
+
+    def shot(self, them, size, at_, to, fov, room=True, mood='cosy', near=False, stage=None, more=(), bed=(-5.5, -6.1), fx=(0.55, 0.8, 0.42, 1.08, 0.18, 0.35), back=(0.02, 0.02, 0.04), cull=True, balls=True):
+        """A picture of `them` (see guest). at_, to: the camera, in the room's own axes. near: with the wall that's behind the camera. stage: the numbers of a face-off instead of the room's light."""
+        gl = self.gl; w, h = size; at_, to = np.array(at_, float), np.array(to, float); f = to - at_; f /= np.linalg.norm(f); r = np.cross((0, 1, 0), f); r /= np.linalg.norm(r); u = np.cross(f, r)
+        view = np.eye(4); view[0, :3], view[1, :3], view[2, :3] = r, u, -f; view[:3, 3] = -view[:3, :3] @ at_
+        n, fa, t = 0.08, 40.0, 1 / math.tan(math.radians(fov) / 2); proj = np.array([[t * h / w, 0, 0, 0], [0, t, 0, 0], [0, 0, -(fa + n) / (fa - n), -2 * fa * n / (fa - n)], [0, 0, -1, 0]])
+        lamps, night, tv, fall, gain, bulbs, mirrors, warm = MOODS[mood]; e = 1.9; round_ = sum((b for _, b in them), []) if balls else []
+        base = {'unity_MatrixVP': proj @ view, 'unity_ObjectToWorld': np.eye(4), 'unity_WorldToObject': np.eye(4), '_WorldSpaceCameraPos': list(at_), '_Time': [1, 20, 40, 60],
+                '_DenPower': [lamps * e, night * e, tv * e, 0], '_DenMood': [fall, gain, bulbs, mirrors], '_DenWarm': [*warm, 0], '_DenTv': [0.62, 0.36, 0.45, 0], '_DenTv2': [0.62, 0.36, 0.45, 0], '_DenFlash': [0, 0, 0, 0], '_DenBox': [0, 0, 0, 0],
+                '_DenCount': float(len(round_)), '_DenBalls': round_ or [[0] * 4], '_DenBed': [*bed, (bed[0] - 2.02) / 2, (bed[1] - 2.62) / 2], '_DenStands': 0.0, '_DenMoved': [0] * 4, '_DenStage': [0] * 4, **(stage or {})}
+        ms = gl.framebuffer([gl.renderbuffer(size, 4, samples=4, dtype='f2')], gl.depth_renderbuffer(size, samples=4)); ms.use(); ms.clear(*np.power(back, 2.2), 1)
+        gl.enable(moderngl.DEPTH_TEST); gl.disable(moderngl.BLEND); gl.front_face = 'ccw'; gl.cull_face = 'back'; (gl.enable if cull else gl.disable)(moderngl.CULL_FACE)
+        for (part, mat), mesh in self.furnish() if room else ():
+            if part.startswith('Near') and not near: continue
+            self.thing(base, 'Sky' if part == 'Sky' or mat == 'Pane' else mat, mesh, still=1.0)
+        for mat, corners, still in more: mesh = self.mesh(corners); self.thing(base, mat, mesh, still=still); mesh[0].release()
+        for things, _ in them:
+            for mat, cloth, tint, trim, cell, corners in things: mesh = self.mesh(corners); self.thing(base, mat, mesh, cloth, tint, trim, cell); mesh[0].release()
+        gl.disable(moderngl.CULL_FACE); gl.disable(moderngl.DEPTH_TEST); tex, deep = gl.texture(size, 4, dtype='f2'), gl.depth_texture(size); gl.copy_framebuffer(gl.framebuffer([tex], deep), ms); tex.repeat_x = tex.repeat_y = False
+        tex = self.finish(tex, size, fx, deep, (t, n, fa)); a = np.frombuffer(tex.read(), np.float16).reshape(h, w, 4)[::-1, :, :3].astype(np.float32); a = np.nan_to_num(np.clip(a, 0, 1))
+        a = np.where(a < 0.0031308, a * 12.92, 1.055 * np.maximum(a, 1e-9) ** (1 / 2.4) - 0.055); return Image.fromarray((a * 255 + 0.5).astype(np.uint8))
+
+    def finish(self, source, size, fx, deep, lens):
+        """PostFx.cs, with the soft shade in corners."""
+        gl = self.gl; tri = gl.buffer(np.array([[-1, -1, 0, 0, 0], [3, -1, 0, 2, 0], [-1, 3, 0, 0, 2]], np.float32).tobytes()); w, h = size; t, n, f = lens; bloom, threshold, vignette, saturation, contrast, occlude = fx
+        z = 1 - np.frombuffer(deep.read(alignment=1), np.float32); z = gl.texture(size, 1, z.tobytes(), dtype='f4'); z.filter = moderngl.NEAREST, moderngl.NEAREST; z.repeat_x = z.repeat_y = False  # Unity's runs the other way
+        base = {'unity_MatrixVP': np.eye(4), 'unity_ObjectToWorld': np.eye(4), '_Threshold': threshold, '_Bloom': bloom, '_Vignette': vignette, '_Saturation': saturation, '_Contrast': contrast, '_Rush': 0.0, '_Occlusion': occlude, '_Dark': [1] * 4, '_Light': [1] * 4, '_Grain': 0.0, '_Fringe': 0.0,
+                '_Time': [1, 20, 40, 60], '_ScreenParams': [w, h, 1 + 1 / w, 1 + 1 / h], '_View': [w / h / t, 1 / t, 1 / w, 1 / h], '_ZBufferParams': [f / n - 1, 1, (f / n - 1) / f, 1 / f]}
+        def blit(shader, src, dst, extra={}, add=False, **more):
+            sh = self.post[shader]; fbo = gl.framebuffer([dst]); fbo.use(); sh.use(dict(base, _MainTex_TexelSize=[1 / src.width, 1 / src.height, src.width, src.height], **more), dict(self.pictures, _MainTex=src, _ShaftTex=self.pictures['black'], _CameraDepthTexture=z, **extra))
+            if add: gl.enable(moderngl.BLEND); gl.blend_func = moderngl.ONE, moderngl.ONE
+            names = [n for n in ('v_vertex', 'v_texcoord') if n in sh.prog]; gl.vertex_array(sh.prog, [(tri, '3f 2f', *names)]).render(vertices=3); gl.disable(moderngl.BLEND)
+        def sheet(w, h): t = gl.texture((w, h), 4, dtype='f2'); t.repeat_x = t.repeat_y = False; return t
+        a, b = sheet(w // 2, h // 2), sheet(w // 2, h // 2); blit(6, source, a); blit(7, a, b, _Step=[2 / w, 0, 0, 0]); blit(7, b, a, _Step=[0, 2 / h, 0, 0]); chain, x, y = [], w // 2, h // 2
+        for i in range(5): s = sheet(x, y); blit(0 if i == 0 else 1, source if i == 0 else chain[-1], s); chain.append(s); x //= 2; y //= 2
+        for i in range(4, 0, -1): blit(2, chain[i], chain[i - 1], add=True)
+        out = sheet(w, h); blit(3, source, out, {'_BloomTex': chain[0], '_OccludeTex': a}); return out
+
+
+CLOTHES = [dict(Top=3, Legs=1, Skin=1), dict(Top=4, Legs=0, Shoes=1, Skin=3), dict(Top=2, Legs=2, Skin=4), dict(Top=1, Legs=4, Shoes=1, Skin=0), dict(Top=8, Legs=6, Shoes=3, Skin=5), dict(Top=7, Legs=1, Skin=2), dict(Top=9, Legs=2, Shoes=2, Skin=0), dict(Top=0, Legs=3, Skin=1), dict(Top=11, Legs=0, Skin=3), dict(Top=14, Legs=7, Shoes=5, Skin=2), dict(Top=10, Legs=1, Shoes=4, Skin=4), dict(Top=13, Legs=2, Shoes=1, Skin=1)]  # as in Mockups/Masks
+
+
+def sheet(pictures, columns=4):
+    w, h = pictures[0].size; im = Image.new('RGB', (w * columns, h * -(-len(pictures) // columns)))
+    for i, p in enumerate(pictures): im.paste(p, (i % columns * w, i // columns * h))
+    return im
+
+
+if __name__ == '__main__':
+    import masks
+    what, names = sys.argv[1], sys.argv[2:] or list(masks.NAMES); kit.clear(); stage = Stage(); each = {n: dict(CLOTHES[i], Hat=HATS['Mask' + n]) for i, n in enumerate(masks.NAMES)}
+    if what == 'room':
+        home = [guest(each[n], p, tuple(PLAN['seats'][seat][1:])) for n, p, seat in (('Shark', 'play-couch.1', 4), ('Pumpkin', 'play-couch.0', 5), ('Gorilla', 'play-couch.2', 6), ('Telly', 'play-floor0.1', 0), ('Frog', 'play-floor2.0', 2))]
+        stage.shot(home, (1600, 900), (0.45, 1.30, 2.12), (0.55, 0.66, -1.0), 52).save(os.path.join(WORK, 'game-room.png'))
+    if what == 'masks': sheet([stage.shot([guest(each[n], 'stand', (0, 0, -24))], (520, 560), (0, 1.32, 2.6), (0, 1.085, 0), 15.5) for n in names], min(4, len(names))).save(os.path.join(WORK, 'game-masks.png'))

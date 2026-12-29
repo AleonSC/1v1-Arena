@@ -281,15 +281,10 @@ namespace Aces.Tests
             var a = new Battle(5);
             var one = new Brain(0.7f, 1); var two = new Brain(0.7f, 2);
             var copy = new Battle(9);
+            var tape = new Foresight.Tape();
             for (int n = 0; n < 60 * 60 && !a.Over; n++)
             {
-                if (n % 90 == 0)
-                {
-                    int handfuls = a.Handfuls();
-                    var d = new float[Battle.Size(handfuls) + 3];
-                    a.Save(d, 3, handfuls);
-                    Assert.IsTrue(copy.Load(d, 3));
-                }
+                if (n % 90 == 0) { a.Sync(tape.Start(true)); copy.Sync(tape.Start(false)); }
                 Stick x = one.Think(a, 0), y = two.Think(a, 1);
                 a.Step(x, y); copy.Step(x, y);
                 for (int i = 0; i < 2; i++)
@@ -301,17 +296,45 @@ namespace Aces.Tests
             }
         }
 
+        /// <summary>On the joiner's machine: see Battle.Led.</summary>
         [Test]
-        public void ALoadThatIsCutShortIsRefused()
+        public void WhatOnlyTheHostCanSayIsWaitedFor()
         {
-            var a = new Battle();
-            Run(a, 60, Guns, Guns);
-            int handfuls = a.Handfuls();
-            Assert.Greater(handfuls, 0);
-            var d = new float[Battle.Size(handfuls)];
-            a.Save(d, 0, handfuls);
-            Array.Resize(ref d, d.Length - 1);
-            Assert.IsFalse(new Battle().Load(d, 0));
+            // Everything this one shoots gets to the other, and nothing is said about it
+            var b = Tail(150f);
+            b.Led = 0;
+            Until(b, Ev.Locked);
+            b.Step(Launch, default);
+            Run(b, 200, Guns);
+            Assert.IsFalse(b.Events.Any(e => e.Kind == Ev.Hit || e.Kind == Ev.RocketHit || e.Kind == Ev.Down));
+            Assert.AreEqual(Rules.Health, b.P[1].Hp);
+            var rocket = b.Shots.Single(r => r.Left > 0f);
+            Assert.IsTrue(rocket.Waits);
+            Assert.Less((rocket.Pos - b.P[1].Pos).magnitude, Rules.RocketNear + 1f, "it isn't with them any more");
+
+            // What comes to them they see at once, but not that it was the end of them
+            b = Tail(150f);
+            Run(b, 12, Guns);
+            b.Led = 1;
+            b.P[1].Hp = 3f;
+            Until(b, Ev.Hit);
+            Assert.Less(b.P[1].Hp, 3f);
+            Run(b, 30);
+            Assert.IsTrue(b.P[1].Flying);
+
+            // What the other one may not have fired at all does nothing to them
+            b.Events.Clear();
+            Run(b, 120, Guns);
+            Assert.IsFalse(b.Events.Any(e => e.Kind == Ev.Hit));
+
+            // Into the sea on their own, though: that can only be so
+            Put(b.P[1], new Vector3(180f, 60f, 60f), new Vector3(0f, -1f, 0.1f));
+            b.P[0].Kills = Rules.Goal - 1;
+            Until(b, Ev.Down);
+            Assert.IsFalse(b.P[1].Flying);
+            Assert.IsFalse(b.Over);
+            Run(b, 300);
+            Assert.IsFalse(b.P[1].Flying, "nobody has said where they come back");
         }
 
         [Test]

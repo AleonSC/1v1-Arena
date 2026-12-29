@@ -25,6 +25,7 @@ namespace UnityEngine
     public static partial class Debug
     {
         public static void Log(object what) => TestContext.Progress.WriteLine(what);
+        public static void LogError(object what) => Log(what);
     }
 
     public static class Mathf
@@ -230,6 +231,7 @@ namespace UnityEngine
     public struct Vector4
     {
         public static Vector4 zero => new Vector4(0f, 0f, 0f, 0f);
+        public static Vector4 one => new Vector4(1f, 1f, 1f, 1f);
         public static Vector4 operator +(Vector4 a, Vector4 b) => new Vector4(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w);
         public static Vector4 operator *(Vector4 a, float by) => new Vector4(a.x * by, a.y * by, a.z * by, a.w * by);
         public float x, y, z, w;
@@ -240,6 +242,7 @@ namespace UnityEngine
             set { if (i == 0) x = value; else if (i == 1) y = value; else if (i == 2) z = value; else if (i == 3) w = value; else throw new IndexOutOfRangeException(); }
         }
         public static implicit operator Vector3(Vector4 v) => new Vector3(v.x, v.y, v.z);
+        public static implicit operator Vector4(Vector3 v) => new Vector4(v.x, v.y, v.z, 0f);
     }
 
     public struct Vector3Int
@@ -279,8 +282,10 @@ namespace UnityEngine
         public static Quaternion Euler(float x, float y, float z) => AngleAxis(y, Vector3.up) * AngleAxis(x, Vector3.right) * AngleAxis(z, Vector3.forward);
         public static Quaternion Euler(Vector3 v) => Euler(v.x, v.y, v.z);
         public static Quaternion Inverse(Quaternion q) => new Quaternion(-q.x, -q.y, -q.z, q.w);
-        /// <summary>Up may not point the same way as ahead.</summary>
+        /// <summary>Only for what isn't rolled over.</summary>
+        public Vector3 eulerAngles { get { var a = this * Vector3.forward; return new Vector3(-Mathf.Asin(Mathf.Clamp(a.y, -1f, 1f)) * Mathf.Rad2Deg, Mathf.Atan2(a.x, a.z) * Mathf.Rad2Deg, 0f); } }
         public static Quaternion LookRotation(Vector3 ahead) => LookRotation(ahead, Vector3.up);
+        /// <summary>Up may not point the same way as ahead.</summary>
         public static Quaternion LookRotation(Vector3 ahead, Vector3 up)
         {
             ahead = ahead.normalized;

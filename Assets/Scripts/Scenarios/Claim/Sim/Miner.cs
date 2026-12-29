@@ -1,3 +1,4 @@
+using Foresight;
 using UnityEngine;
 
 namespace Claim.Sim
@@ -11,6 +12,26 @@ namespace Claim.Sim
         public bool Cut, Pull, Boost, Throw, Drop;
 
         public int Buttons => (Cut ? 1 : 0) | (Pull ? 2 : 0) | (Boost ? 4 : 0) | (Throw ? 8 : 0) | (Drop ? 16 : 0);
+        /// <summary>Hands off, eyes where they were.</summary>
+        public static Stick Idle(Miner m) => new Stick { Yaw = m.Yaw, Pitch = m.Pitch };
+        /// <summary>What counts even if it was only pressed for a moment.</summary>
+        public const long Taps = 31;
+
+        void Through(ref Press p)
+        {
+            p.Do(ref Cut); p.Do(ref Pull); p.Do(ref Boost); p.Do(ref Throw); p.Do(ref Drop); p.Do(ref Move, 8);
+            p.Turn(ref Yaw, 14); p.Do(ref Pitch, -Rules.Steepest, Rules.Steepest, 13);
+        }
+        /// <summary>All of it in one number, for the line: see Foresight.</summary>
+        public long Pack() { var p = Press.Packing(); Through(ref p); return p.All; }
+        public static Stick Unpack(long all) { var p = Press.Unpacking(all); var s = new Stick(); s.Through(ref p); return s; }
+
+        public void Sync(Tape t)
+        {
+            t.Open();
+            t.Rare(ref Move); t.Rare(ref Yaw); t.Rare(ref Pitch); t.Rare(ref Cut); t.Rare(ref Pull); t.Rare(ref Boost); t.Rare(ref Throw); t.Rare(ref Drop);
+            t.Close();
+        }
         public static Stick From(Vector2 move, float yaw, float pitch, int buttons) => new Stick
         {
             Move = move, Yaw = yaw, Pitch = pitch, Cut = (buttons & 1) != 0, Pull = (buttons & 2) != 0, Boost = (buttons & 4) != 0, Throw = (buttons & 8) != 0, Drop = (buttons & 16) != 0,
@@ -54,34 +75,17 @@ namespace Claim.Sim
 
         public static Quaternion Look(float yaw, float pitch) => Quaternion.AngleAxis(yaw, Vector3.up) * Quaternion.AngleAxis(-pitch, Vector3.right);
 
-        public const int Size = 40;
-
-        public int Save(float[] d, int at)
+        public void Sync(Tape t)
         {
-            int end = at + Size;
-            void V(Vector3 v) { d[at++] = v.x; d[at++] = v.y; d[at++] = v.z; }
-            V(Pos); V(Vel); V(Spot);
-            d[at++] = Yaw; d[at++] = Pitch; d[at++] = Fuel; d[at++] = Heat; d[at++] = Peace; d[at++] = Dazed; d[at++] = Safe; d[at++] = NoSnag; d[at++] = ChargeIn; d[at++] = BumpIn;
-            d[at++] = Charges; d[at++] = Boosting ? 1f : 0f; d[at++] = LineCut; d[at++] = LineAt; d[at++] = (int)Target; d[at++] = Which; d[at++] = Drawing; d[at++] = Count;
-            for (int k = 0; k < Rules.Most; k++) d[at++] = Line[k];
-            d[at++] = Held.Move.x; d[at++] = Held.Move.y; d[at++] = Held.Buttons; d[at++] = Before; d[at++] = Held.Yaw; d[at++] = Held.Pitch;
-            return end;
-        }
-
-        public int Load(float[] d, int at)
-        {
-            int end = at + Size;
-            Vector3 V() { var v = new Vector3(d[at], d[at + 1], d[at + 2]); at += 3; return v; }
-            Pos = V(); Vel = V(); Spot = V();
-            Yaw = d[at++]; Pitch = d[at++]; Fuel = d[at++]; Heat = d[at++]; Peace = d[at++]; Dazed = d[at++]; Safe = d[at++]; NoSnag = d[at++]; ChargeIn = d[at++]; BumpIn = d[at++];
-            Charges = (int)d[at++]; Boosting = d[at++] != 0f; LineCut = d[at++]; LineAt = (int)d[at++]; Target = (Aim)(int)d[at++]; Which = (int)d[at++]; Drawing = (int)d[at++];
-            Count = Mathf.Clamp((int)d[at++], 0, Rules.Most);
-            for (int k = 0; k < Rules.Most; k++) Line[k] = Mathf.Clamp((int)d[at++], 0, Dig.MaxPieces - 1);
-            var move = new Vector2(d[at], d[at + 1]);
-            int buttons = (int)d[at + 2];
-            Before = (int)d[at + 3];
-            Held = Stick.From(move, d[at + 4], d[at + 5], buttons);
-            return end;
+            int what = Charges | (Boosting ? 4 : 0) | LineAt + 1 << 3 | (int)Target << 6 | Count << 10 | Before << 13 | Drawing + 1 << 18;
+            int near = Line[0] | Line[1] << 6 | Line[2] << 12, far = Line[3] | Line[4] << 6 | Line[5] << 12;
+            t.Do(ref what); t.Do(ref near); t.Do(ref far); t.Do(ref Which);
+            Charges = Mathf.Min(what & 3, Rules.Charges); Boosting = (what & 4) != 0; LineAt = Mathf.Min((what >> 3 & 7) - 1, Rules.Most - 1); Target = (Aim)Mathf.Min(what >> 6 & 15, (int)Aim.Ship);
+            Count = Mathf.Min(what >> 10 & 7, Rules.Most); Before = what >> 13 & 31; Drawing = Mathf.Min((what >> 18 & 63) - 1, Dig.MaxPieces - 1);
+            for (int k = 0; k < Rules.Most; k++) Line[k] = Mathf.Min((k < 3 ? near : far) >> k % 3 * 6 & 63, Dig.MaxPieces - 1);
+            t.Do(ref Pos); t.Do(ref Vel); t.Do(ref Spot); t.Do(ref Yaw); t.Do(ref Pitch); t.Do(ref Fuel); t.Do(ref ChargeIn);
+            t.Open(); t.Rare(ref Heat); t.Rare(ref Peace); t.Rare(ref Dazed); t.Rare(ref Safe); t.Rare(ref NoSnag); t.Rare(ref BumpIn); t.Rare(ref LineCut); t.Close();
+            Held.Sync(t);
         }
     }
 
@@ -107,6 +111,17 @@ namespace Claim.Sim
         public float Radius => Rules.Size[(int)Kind];
         public float Mass => Rules.Mass[(int)Kind];
         public int Worth => Rules.Worth[(int)Kind];
+
+        public static Piece None => new Piece { On = -1, By = -1, Into = -1 };
+
+        /// <summary>Of one that is there.</summary>
+        public void Sync(Tape t)
+        {
+            int what = (int)Kind | On + 1 << 2 | By + 1 << 4 | Into + 1 << 6;
+            t.Do(ref what); t.Do(ref Pos);
+            There = true; Kind = (Ore)(what & 3); On = Mathf.Min(1, (what >> 2 & 3) - 1); By = Mathf.Min(1, (what >> 4 & 3) - 1); Into = Mathf.Min(1, (what >> 6 & 3) - 1);
+            t.Open(); t.Rare(ref Vel); t.Rare(ref Age); t.Rare(ref Fuse); t.Rare(ref Home); t.Close();
+        }
     }
 
     /// <summary>What a charge has stuck to.</summary>
@@ -119,6 +134,17 @@ namespace Claim.Sim
         /// <summary>Where it is while it flies. Once stuck: from the middle of what it is on, on a rock as that was before it began to turn.</summary>
         public Vector3 Pos, Vel;
         public float Left; // flying: until it is gone. On a rock: until it is armed. On a miner or ship: until it goes off
+        /// <summary>On a machine that isn't the host's: it has got where only the host can say what comes of it.</summary>
+        public bool Waits;
+
+        public void Sync(Tape t)
+        {
+            int what = (int)State | Who << 3 | On << 4;
+            t.Do(ref what);
+            State = (Stuck)Mathf.Min(what & 7, (int)Stuck.Ship); Who = what >> 3 & 1; On = what >> 4; Waits = false;
+            if (State == Stuck.Not) { this = default; return; }
+            t.Open(); t.Rare(ref Pos); t.Rare(ref Vel); t.Rare(ref Left); t.Close();
+        }
     }
 
     /// <summary>A miner's home: one end takes ore in, the other has the hatch of its silo.</summary>
@@ -139,9 +165,7 @@ namespace Claim.Sim
         public Vector3 Bow => Pos + Ahead * 1.5f;
         public const float Thick = 4.6f;
 
-        public const int Size = 7;
-        public int Save(float[] d, int at) { d[at] = Score; d[at + 1] = Lost; d[at + 2] = Jam; d[at + 3] = Hatch; d[at + 4] = HatchIn; d[at + 5] = Alarm; d[at + 6] = BankIn; return at + Size; }
-        public int Load(float[] d, int at) { Score = (int)d[at]; Lost = (int)d[at + 1]; Jam = d[at + 2]; Hatch = d[at + 3]; HatchIn = d[at + 4]; Alarm = d[at + 5]; BankIn = d[at + 6]; return at + Size; }
+        public void Sync(Tape t) { t.Do(ref Score); t.Do(ref Lost); t.Open(); t.Rare(ref Jam); t.Rare(ref Hatch); t.Rare(ref HatchIn); t.Rare(ref Alarm); t.Rare(ref BankIn); t.Close(); }
     }
 
     public enum Ev
@@ -159,7 +183,7 @@ namespace Claim.Sim
     }
 
     /// <summary>Something that has just happened, for whoever draws it and makes it heard.</summary>
-    public struct Event
+    public struct Event : IMoment
     {
         public Ev Kind;
         /// <summary>Whose doing it is; for Burn, Dazed, Woken, Ram, Wallop, Bump and Cut, who it happened to; for Booby, Jam, Unjam, Alarm and Spill, whose ship.</summary>
@@ -167,5 +191,15 @@ namespace Claim.Sim
         public Vector3 At;
         /// <summary>How much, or which kind of ore.</summary>
         public int N;
+        /// <summary>In which step, counted up to this and round again: many of the same come close together.</summary>
+        public int When;
+        public const int Round = 1024;
+
+        public void Sync(Tape t)
+        {
+            int what = (int)Kind | Who << 5 | Mathf.Clamp(N, 0, 255) << 6 | When << 14;
+            t.Do(ref what); t.Do(ref At);
+            Kind = (Ev)Mathf.Clamp(what & 31, 0, (int)Ev.Won); Who = what >> 5 & 1; N = what >> 6 & 255; When = what >> 14 & Round - 1;
+        }
     }
 }

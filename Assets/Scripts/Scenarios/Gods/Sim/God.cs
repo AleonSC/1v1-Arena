@@ -1,3 +1,4 @@
+using Foresight;
 using UnityEngine;
 
 namespace Gods.Sim
@@ -16,6 +17,14 @@ namespace Gods.Sim
         {
             Spin = spin, Yaw = yaw, Pitch = pitch, Use = (buttons & 1) != 0, Cool = (buttons & 2) != 0, Say = (buttons & 4) != 0,
         };
+
+        /// <summary>What counts even if it was only pressed for a moment.</summary>
+        public const long Taps = 7;
+
+        void Through(ref Press p) { p.Do(ref Use); p.Do(ref Cool); p.Do(ref Say); p.Do(ref Spin, 8); p.Do(ref Yaw, -Rules.Widest, Rules.Widest, 14); p.Do(ref Pitch, -Rules.Down, Rules.Up, 14); }
+        /// <summary>All of it in one number, for the line: see Foresight.</summary>
+        public long Pack() { var p = Press.Packing(); Through(ref p); return p.All; }
+        public static Gesture Unpack(long all) { var p = Press.Unpacking(all); var g = new Gesture(); g.Through(ref p); return g; }
     }
 
     public enum Act { None, Sun, Rain, Ice, Good, Bad }
@@ -49,6 +58,14 @@ namespace Gods.Sim
         public bool Silly => Idea > 0f;
         /// <summary>How many of them get something done.</summary>
         public float Busy => Frozen || Silly ? 0f : Folk * (Green ? 1f : Rules.Lazy);
+
+        /// <summary>Six numbers, all of them Rare.</summary>
+        public void Sync(Tape t)
+        {
+            float which = Which;
+            t.Rare(ref Wet); t.Rare(ref Folk); t.Rare(ref Ice); t.Rare(ref Idea); t.Rare(ref which); t.Rare(ref Scar);
+            Which = Mathf.Clamp((int)which, 0, Words.Ideas.Length - 1);
+        }
     }
 
     /// <summary>A god, and the planet they look after.</summary>
@@ -83,39 +100,26 @@ namespace Gods.Sim
         public float Busy { get { float n = 0f; foreach (var l in Lots) n += l.Busy; return n; } }
         public bool Stuck => Pad >= 0 && (Lots[Pad].Frozen || Lots[Pad].Silly);
 
-        const int Head = 23, Each = 5;
-        public const int Size = Head + Globe.Lots * Each;
-
-        public int Save(float[] d, int at)
+        /// <summary>Over the network: everything but On, which follows from the rest.</summary>
+        public void Sync(Tape t)
         {
-            int end = at + Size;
-            d[at++] = Yaw; d[at++] = Pitch; d[at++] = Held.Spin.x; d[at++] = Held.Spin.y; d[at++] = Held.Yaw; d[at++] = Held.Pitch; d[at++] = Held.Buttons; d[at++] = Before;
-            d[at++] = (int)Act; d[at++] = Done; d[at++] = Wait; d[at++] = Ember;
-            d[at++] = Turn.x; d[at++] = Turn.y; d[at++] = Turn.z; d[at++] = Turn.w; d[at++] = Spin.x; d[at++] = Spin.y;
-            d[at++] = Work; d[at++] = Faith; d[at++] = Age + 8 * (Pad + 1); d[at++] = Count; d[at++] = Empty;
-            foreach (var l in Lots) { d[at++] = l.Wet; d[at++] = l.Folk; d[at++] = l.Ice; d[at++] = l.Idea; d[at++] = l.Which + l.Scar * 0.5f; }
-            return end;
-        }
-
-        public int Load(float[] d, int at)
-        {
-            int end = at + Size;
-            Yaw = d[at++]; Pitch = d[at++];
-            Held = Gesture.From(new Vector2(d[at], d[at + 1]), d[at + 2], d[at + 3], (int)d[at + 4]); at += 5;
-            Before = (int)d[at++]; Act = (Act)Mathf.Clamp((int)d[at++], 0, 5); Done = d[at++]; Wait = d[at++]; Ember = Mathf.Clamp((int)d[at++], 0, 99);
-            Turn = Unit(new Quaternion(d[at], d[at + 1], d[at + 2], d[at + 3])); at += 4;
-            Spin = new Vector2(d[at], d[at + 1]); at += 2;
-            Work = d[at++]; Faith = d[at++];
-            int both = Mathf.Max(0, (int)d[at++]);
-            Age = Mathf.Min(both % 8, 3); Pad = Mathf.Min(both / 8 - 1, Globe.Lots - 1);
-            Count = d[at++]; Empty = d[at++];
+            int what = (int)Act | Age << 3 | Pad + 1 << 5 | Ember << 10 | Held.Buttons << 17 | Before << 20;
+            t.Do(ref what); t.Do(ref Yaw); t.Do(ref Pitch); t.Do(ref Turn.x); t.Do(ref Turn.y); t.Do(ref Turn.z); t.Do(ref Turn.w); t.Do(ref Work); t.Do(ref Faith);
+            t.Open();
+            t.Rare(ref Held.Spin); t.Rare(ref Spin); t.Rare(ref Done); t.Rare(ref Wait); t.Rare(ref Count); t.Rare(ref Empty);
+            t.Close();
             for (int i = 0; i < Lots.Length; i++)
             {
-                ref var l = ref Lots[i];
-                l.Wet = d[at++]; l.Folk = d[at++]; l.Ice = d[at++]; l.Idea = d[at++];
-                l.Which = Mathf.Max(0, (int)d[at]); l.Scar = Mathf.Clamp01((d[at++] - l.Which) * 2f);
+                if (i % 4 == 0) t.Open();
+                Lots[i].Sync(t);
+                if (i % 4 == 3) t.Close();
             }
-            return end;
+            if (t.Writing) return;
+            Held = Gesture.From(Held.Spin, Yaw, Pitch, what >> 17 & 7);
+            Act = (Act)Mathf.Min(what & 7, (int)Act.Bad); Age = what >> 3 & 3; Pad = Mathf.Min((what >> 5 & 31) - 1, Globe.Lots - 1); Ember = what >> 10 & 127; Before = what >> 20 & 7;
+            // Nonsense
+            if (Pad < 0) Count = 0f;
+            if (Turn.x * Turn.x + Turn.y * Turn.y + Turn.z * Turn.z + Turn.w * Turn.w < 0.5f) Turn = Quaternion.identity;
         }
 
         public static Quaternion Unit(Quaternion q)
