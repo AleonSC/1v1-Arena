@@ -21,6 +21,8 @@ public class Moonshadow : Scenario
         Rules = new[]
         {
             ("Objective", "The round starts in stealth mode and the goal is to get a lethal sneak attack on the enemy. Click on an enemy from any distance to mark them as \"Noticed\" and pivot the gameplay to faster-paced direct combat. Utilize a selected loadout for the mission."),
+            ("Interactables", "There are doors and lights that can be interacted with to aid in stealth."),
+            ("Parkour", "You can climb and balance on most of the map geometry."),
         },
         Controls = new[]
         {
