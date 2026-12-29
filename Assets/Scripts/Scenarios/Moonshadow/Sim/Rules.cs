@@ -90,6 +90,9 @@ namespace Moon.Sim
         public const float FlowFor = 1.1f, FlowWind = 0.2f;
         /// <summary>Nobody can be kept from moving for longer than this in one go.</summary>
         public const float MostHeld = 2f;
+        /// <summary>So many clicks get them out of a stun, or out of a row of hits; and for how many seconds nothing stuns them after that.</summary>
+        public const int Shakes = 4;
+        public const float Firm = 2.5f;
         /// <summary>Before anybody has been noticed: from behind or above a blow kills (from how close, and how far round), from anywhere else it does this much more.</summary>
         public const float KillReach = 1.9f, KillAngle = 85f, DropFrom = 1.9f, KillTime = 1.15f, Ambush = 38f;
         /// <summary>

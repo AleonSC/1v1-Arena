@@ -47,6 +47,7 @@ namespace Moon
                 case CueKind.Catch: News(who, "BLADE CAUGHT", Gold); News(1 - who, "CAUGHT", Blood); break;
                 case CueKind.Clash: News(0, "CLASH", Steel, 0.7f); News(1, "CLASH", Steel, 0.7f); break;
                 case CueKind.Break: News(who, "GUARD BROKEN", Blood, 1.6f); News(1 - who, "GUARD BROKEN", Gold); break;
+                case CueKind.Freed: News(0, "SHOOK IT OFF", Steel, 0.9f); News(1, "SHOOK IT OFF", Steel, 0.9f); break;
                 case CueKind.DoublePop: News(1 - who, "ONLY A LOG", UI.Muted); break;
                 case CueKind.Begin: silent = false; break;
                 case CueKind.Noticed:
@@ -121,7 +122,7 @@ namespace Moon
             Ears(view.Camera(p), o, me, mid);
             if (o.Hurt > 0f && o.HurtWay.sqrMagnitude > 0.01f)
                 MoonInk.Bow(mid, 150f, Mathf.DeltaAngle(me.Yaw, Mathf.Atan2(-o.HurtWay.x, -o.HurtWay.z) * Mathf.Rad2Deg), 24f, 2, UI.Alpha(UI.Danger, 0.8f * Mathf.Clamp01(o.Hurt)));
-            Sight(me, o, mid);
+            Sight(me, o, mid, p);
             Rival(view, foe, o, v, p);
             if (o.NewsLeft > 0f) MoonInk.Shout(new Rect(v.x, 245f, v.width, 60f), o.News, 48, o.Color);
             Life(s, me, o, v, p);
@@ -185,7 +186,7 @@ namespace Moon
             }
         }
 
-        static void Sight(Figure me, Own o, Vector2 mid)
+        static void Sight(Figure me, Own o, Vector2 mid, int p)
         {
             if (!me.Alive) return;
             if (!me.IsShadow) { UI.Fill(new Rect(mid.x - 5f, mid.y - 5f, 10f, 10f), new Color(0f, 0f, 0f, 0.5f)); UI.Fill(new Rect(mid.x - 2.5f, mid.y - 2.5f, 5f, 5f), Color.white); }
@@ -204,8 +205,23 @@ namespace Moon
             {
                 var r = new Rect(mid.x - 75f, mid.y + 75f, 150f, 15f);
                 Pixel.Ring(r, 0f, 5f, Pixel.Ink);
-                MoonInk.Bar(r, me.Stun / Rules.BreakStun, Blood);
+                MoonInk.Bar(r, (me.Stun - me.ActFor) / Rules.BreakStun, Blood);
                 Pixel.Say(new Rect(r.x - 60f, r.y + 20f, r.width + 120f, 36f), me.Act == Act.Downed ? "DOWN" : "STUNNED", 37, Blood);
+                // The way out, and how far along it is.
+                Pixel.Say(new Rect(r.x - 60f, r.y + 56f, r.width + 120f, 36f), "spam " + Keys.Of(p, Key.Light), 37, Pixel.Tick(0.15f) ? Color.white : Gold);
+                for (int i = 0; i < Rules.Shakes; i++)
+                {
+                    var at = new Vector2(mid.x + (i - (Rules.Shakes - 1) * 0.5f) * 25f, r.y + 110f);
+                    UI.Fill(new Rect(at.x - 10f, at.y - 10f, 20f, 20f), Pixel.Ink);
+                    UI.Fill(new Rect(at.x - 5f, at.y - 5f, 10f, 10f), i < me.Shaken ? Gold : MoonInk.Dim);
+                }
+            }
+            else if (me.Firm > 0f)
+            {
+                var r = new Rect(mid.x - 75f, mid.y + 75f, 150f, 15f);
+                Pixel.Ring(r, 0f, 5f, Pixel.Ink);
+                MoonInk.Bar(r, me.Firm / Rules.Firm, Steel);
+                Pixel.Say(new Rect(r.x - 60f, r.y + 20f, r.width + 120f, 36f), "STUN-PROOF", 28, Steel);
             }
         }
 
