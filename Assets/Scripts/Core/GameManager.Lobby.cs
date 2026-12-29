@@ -359,7 +359,7 @@ public partial class GameManager
     void DrawWatching(float h)
     {
         float x = 20f, y = h - 58f;
-        string how = $"{(Controls.Pads > 0 ? "A" : "SPACE")}: other view  ·  Esc: get up";
+        string how = $"{(Controls.OnPadAs(-1) ? "A" : "SPACE")}: other view  ·  {PauseKey}: get up";
         const int size = 28;
         const float words = 114f, wide = 62f;
         Pixel.Box(new Rect(x, y, 16f + words + (wide + 6f) * 2f + 8f + UI.MeasurePixels(how, size) + 20f, 48f));

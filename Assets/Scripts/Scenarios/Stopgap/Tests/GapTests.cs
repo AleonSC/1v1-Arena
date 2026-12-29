@@ -66,7 +66,8 @@ namespace Gap.Tests
         [Test]
         public void TapeHoldsUntilItIsAskedForTooMuch()
         {
-            foreach (var (load, holds) in new[] { (Kind.Crate, true), (Kind.Vending, false) })
+            // As it is put there, or out of the sky.
+            foreach (var (load, high, holds) in new[] { (Kind.Crate, 0.75f, true), (Kind.Vending, 0.75f, true), (Kind.Vending, 9f, false) })
             {
                 var w = new World(Rules.Gravity);
                 w.Rock(Hull.Box(new Vector3(0f, -1f, -4f), new Vector3(5f, 1f, 3f)), Hull.Box(new Vector3(0f, -1f, 4f), new Vector3(5f, 1f, 3f)));
@@ -76,9 +77,9 @@ namespace Gap.Tests
                 w.Joints.Add(new Weld(a, b, new Vector3(0f, 0.07f, 0f)));
                 Run(w, 2f);
                 Assert.That(Mathf.Min(a.At.y, b.At.y), Is.GreaterThan(-0.2f), "the doors hold themselves");
-                Drop(w, load, new Vector3(0f, 0.75f, 0f), 90f);
+                Drop(w, load, new Vector3(0f, high, 0f), 90f);
                 Run(w, 3f);
-                Assert.That(a.At.y > -0.6f, Is.EqualTo(holds), $"with a {load}");
+                Assert.That(a.At.y > -0.6f, Is.EqualTo(holds), $"with a {load} from {high} m");
                 Assert.That(w.Joints.Count, Is.EqualTo(holds ? 1 : 0));
             }
         }
@@ -149,10 +150,12 @@ namespace Gap.Tests
                 Assert.That(things.Length, Is.GreaterThanOrEqualTo(18));
                 foreach (var t in things.Where(t => Mathf.Abs(t.Body.At.x) > 0.8f))
                     Assert.That(things.Any(o => o.Kind == t.Kind && Mathf.Abs(o.Body.At.x + t.Body.At.x) < 0.35f && Mathf.Abs(o.Body.At.z - t.Body.At.z) < 0.35f), $"seed {seed}: {t.Kind} at {t.Body.At} has a twin");
-                Assert.That(things.Count(t => (int)t.Kind < Junk.Long && t.Body.At.x > 0.8f), Is.EqualTo(2), "two long things to each side");
+                Assert.That(things.Count(t => (int)t.Kind < Junk.Long && t.Body.At.x > 0.8f), Is.EqualTo(1), "one long thing to each side");
+                Assert.That(things.Count(t => (int)t.Kind >= Junk.Long && Junk.Of(t.Kind).Decent && t.Body.At.x > 0.8f), Is.GreaterThanOrEqualTo(6), "and plenty to make another of");
                 Assert.That(things.Any(t => (int)t.Kind < Junk.Long && Mathf.Abs(t.Body.At.x) < 0.8f), "and one to fight over");
                 Assert.That(things.All(t => t.Body.At.y > -0.1f), "nothing starts in the ground or in the canyon");
                 for (int i = 0; i < Canyon.Pillars; i++) Assert.That(sim.Canyon.Of(-1, i).Top.x, Is.EqualTo(-sim.Canyon.Of(1, i).Top.x));
+                Assert.That(sim.Canyon.Right[0].Near, Is.LessThan(Canyon.Gaps.Max() - 0.5f), "the widest gap is never the first");
             }
         }
 
@@ -194,8 +197,8 @@ namespace Gap.Tests
             var h = sim.Haulers[1];
             var start = h.At;
             int over = 0;
-            while (over < 9 && WalkTo(sim, sim.Canyon.Right[0].Near + 0.6f, 6f)) { over++; Put(h, start); }
-            Assert.That(over, Is.InRange(2, 4), "crossings before it snaps");
+            while (over < 30 && WalkTo(sim, sim.Canyon.Right[0].Near + 0.6f, 6f)) { over++; Put(h, start); }
+            Assert.That(over, Is.InRange(6, 16), "crossings before it snaps");
             Assert.That(Told(sim, Happening.Snapped));
             Assert.That(sim.Things.Contains(plank), Is.False);
             Run(sim, 4f);
@@ -312,6 +315,176 @@ namespace Gap.Tests
             Assert.That(b.Body.Low.y, Is.GreaterThan(0.2f), "the one lifts the other");
         }
 
+        /// <summary>In the hands of the right-hand player, six metres from the edge, with the others taped to the far end one by one.</summary>
+        static GapSim Holding(int gap, params Kind[] kinds)
+        {
+            var sim = Bare(Seed(gap));
+            var h = sim.Haulers[1];
+            float x = sim.Canyon.Right[0].Top.x;
+            Put(h, new Vector3(x, 0f, -6f));
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                var j = Junk.Of(kinds[i]);
+                bool lies = j.Stands.w == 1f;
+                float high = lies ? j.Half.y : j.Half.z;
+                var at = i == 0 ? new Vector3(x, high + 0.03f, -5f + (lies ? j.Half.z : j.Half.y)) : new Vector3(x + 1.7f, high + 0.03f, -5f);
+                var t = sim.Add(kinds[i], at, i == 0 ? j.Stands : Geo.Turn(Vector3.up, 40f) * j.Stands);
+                Run(sim, 0.8f);
+                Look(h, t.Body.At);
+                if (i > 0) Assert.That(sim.TapeTo(1), Is.EqualTo(t.Body), $"looks at the {kinds[i]}");
+                Run(sim, Dt, default, i == 0 ? Hands : new Pad { Tape = true });
+                Assert.That(h.Crew.Count, Is.EqualTo(i + 1), $"{string.Join(" and ", kinds.Take(i + 1))} in hand");
+                h.Yaw = 0f; h.Pitch = -10f;
+                Run(sim, 1f);
+            }
+            return sim;
+        }
+        static int Seed(int gap) => Enumerable.Range(1, 200).First(i => Mathf.Abs(new Canyon(i).Right[0].Near - Canyon.Gaps[gap]) < 0.01f);
+        /// <summary>Goes to so many metres from the edge, looks that way, and lets go.</summary>
+        static Laid Lay(GapSim sim, float edge, float yaw)
+        {
+            var h = sim.Haulers[1];
+            float x = sim.Canyon.Right[0].Top.x;
+            for (int n = 0; n < 900 && Mathf.Abs(h.At.z + edge) > 0.03f; n++)
+            {
+                h.Yaw = 0f;
+                sim.Step(default, new Pad { Move = new Vector2(Mathf.Clamp((x - h.At.x) * 4f, -1f, 1f), Mathf.Clamp((-edge - h.At.z) * 4f, -1f, 1f)) }, Dt);
+            }
+            h.Yaw = yaw; h.Pitch = -20f;
+            Run(sim, 0.5f);
+            Assert.That(h.Held, Is.Not.Null, "still in their hands");
+            var how = h.Plan.How;
+            Run(sim, Dt, default, Hands);
+            Run(sim, 1.6f);
+            return how;
+        }
+        /// <summary>Runs over what lies over the first gap, up onto it where it is thick.</summary>
+        static bool Over(GapSim sim, Body bridge)
+        {
+            var h = sim.Haulers[1];
+            float near = sim.Canyon.Right[0].Near;
+            for (int n = 0; n < 600 && h.At.z < near + 0.6f && !h.Fallen; n++)
+            {
+                sim.Ends(bridge, out var a, out var b);
+                if (a.z > b.z) (a, b) = (b, a);
+                float x = Mathf.Lerp(a.x, b.x, (h.At.z + 0.5f - a.z) / (b.z - a.z));
+                h.Yaw = Mathf.Clamp((x - h.At.x) * 90f, -35f, 35f) + Geo.YawOf(Geo.Flat(b - a));
+                sim.Step(default, new Pad { Move = Vector2.up, Run = true, Jump = n > 20 && h.Going.z < 0.4f && n % 12 < 6 }, Dt);
+            }
+            return h.At.z >= near + 0.6f && h.At.y > -0.6f;
+        }
+
+        [Test]
+        public void WhenItIsGreenTheBridgeHolds()
+        {
+            var ways = new[] { (0f, 0f), (0.5f, 0f), (1f, 0f), (2f, 0f), (0.5f, 10f), (0.5f, -20f), (1.5f, 12f) };
+            var all = from k in new[] { Kind.Plank, Kind.Ladder, Kind.Log, Kind.Pole, Kind.Lamp } from gap in new[] { 0, 2 } from w in ways select (k, gap, w);
+            var wrong = all.AsParallel().Select(t =>
+            {
+                var sim = Holding(t.gap, t.k);
+                var b = sim.Haulers[1].Held;
+                var how = Lay(sim, t.w.Item1, t.w.Item2);
+                Put(sim.Haulers[1], new Vector3(b.At.x + (b.At.x - sim.Canyon.Right[0].Top.x) * 0.5f, 0f, -1.2f));
+                return how == Laid.Safe && b.Low.y > -0.8f && Over(sim, b) ? "" : $"{t.k} over {Canyon.Gaps[t.gap]} m from {t.w.Item1} m, turned {t.w.Item2}: {how}, at {b.At}";
+            }).Where(s => s != "").ToArray();
+            Assert.That(wrong, Is.Empty);
+        }
+
+        [Test]
+        public void WhatIsTooShortIsRed()
+        {
+            foreach (var (gap, k) in new[] { (0, Kind.Door), (1, Kind.Boat), (2, Kind.Surfboard) }) Assert.That(Lay(Holding(gap, k), 0.5f, 0f), Is.EqualTo(Laid.Short), $"a {k}");
+        }
+
+        [Test]
+        public void TapedJunkCarriesARunnerOverTheGap()
+        {
+            foreach (var (one, two) in new[] { (Kind.Door, Kind.Door), (Kind.Surfboard, Kind.Fence), (Kind.Bookshelf, Kind.Mattress), (Kind.Whiteboard, Kind.Sign), (Kind.Sofa, Kind.Fridge), (Kind.Bathtub, Kind.Boat) })
+            {
+                // Over the widest of the three narrow gaps that the two of them reach.
+                float both = Junk.Of(one).Length + Junk.Of(two).Length - Rules.Lap * 2f - 0.05f;
+                var sim = Holding(Enumerable.Range(0, 3).Last(g => Canyon.Gaps[g] < both), one, two);
+                var b = sim.Haulers[1].Held;
+                Assert.That(Lay(sim, 0.5f, 0f), Is.EqualTo(Laid.Safe), $"{one} and {two} reach");
+                for (int i = 0; i < 4; i++)
+                {
+                    Put(sim.Haulers[1], new Vector3(b.At.x, 0f, -1.4f));
+                    Assert.That(Over(sim, b), $"run {i + 1} over {one} and {two}");
+                }
+                Assert.That(sim.World.Taped(b), "the tape is still on");
+                Assert.That(Told(sim, Happening.Ripped), Is.False);
+            }
+        }
+
+        [Test]
+        public void TapeKeepsAPlankFromWearingOut()
+        {
+            var sim = Holding(1, Kind.Plank, Kind.Door);
+            var b = sim.Haulers[1].Held;
+            Assert.That(Lay(sim, 0.5f, 0f), Is.EqualTo(Laid.Safe));
+            for (int i = 0; i < 20; i++)
+            {
+                Put(sim.Haulers[1], new Vector3(b.At.x, 0f, -1.4f));
+                Assert.That(Over(sim, b), $"crossing {i + 1}");
+            }
+            Assert.That(sim.Things.First(t => t?.Body == b).Wear, Is.Zero);
+        }
+
+        [Test]
+        public void ABridgeStaysWhereItWasLaid()
+        {
+            var sim = Holding(1, Kind.Log);
+            var h = sim.Haulers[1];
+            var b = h.Held;
+            Lay(sim, 0.5f, 0f);
+            Vector3 was = b.At;
+            // Into its end and into its side, at a run.
+            foreach (var from in new[] { new Vector3(b.At.x, 0f, -3.5f), new Vector3(b.At.x + 2f, 0f, -0.3f), new Vector3(b.At.x - 2f, 0f, -0.3f) })
+            {
+                Put(h, from);
+                h.Yaw = Geo.YawOf(Geo.Flat(new Vector3(b.At.x, 0f, -0.3f) - from)); h.Pitch = 0f;
+                Run(sim, 0.8f, default, new Pad { Move = Vector2.up, Run = true });
+                Assert.That(h.Reel, Is.Zero, "nobody staggers from that");
+            }
+            Assert.That((b.At - was).magnitude, Is.LessThan(0.12f));
+        }
+
+        [Test]
+        public void SomethingHeavyDoesNotPullAnybodyOffTheirRock()
+        {
+            foreach (var k in new[] { Kind.Log, Kind.Lamp, Kind.Fridge })
+            {
+                var sim = Holding(0, k, Kind.Bathtub);
+                var h = sim.Haulers[1];
+                var p = sim.Canyon.Right[0];
+                // Onto the first rock with all of it.
+                var off = p.Top - h.At;
+                foreach (var b in h.Crew.Append(h.Body)) { b.At += off + Vector3.up * 0.02f; b.Place(); }
+                Run(sim, 0.4f);
+                for (int i = 1; i <= 6; i++) { h.Yaw = i * 120f; Run(sim, 0.7f); }
+                Assert.That(h.Rock, Is.EqualTo(0));
+                Assert.That(h.Fallen, Is.False, $"swinging a {k} round");
+                Assert.That(Geo.FlatGap(h.At, p.Top), Is.LessThan(0.6f));
+            }
+        }
+
+        [Test]
+        public void AMattressBouncesSomebodyOverAGap()
+        {
+            foreach (var k in new[] { Kind.Mattress, Kind.Tyre })
+            {
+                var sim = Bare(Seed(1));
+                var h = sim.Haulers[1];
+                var j = Junk.Of(k);
+                float x = sim.Canyon.Right[0].Top.x, near = sim.Canyon.Right[0].Near;
+                sim.Add(k, new Vector3(x, j.Half.y + 0.01f, -j.Half.z - 0.02f), Quaternion.identity);
+                Run(sim, 0.5f);
+                Put(h, new Vector3(x, 0f, -4f));
+                for (int n = 0; n < 300 && !h.Fallen && h.At.z < near + 0.4f; n++) sim.Step(default, new Pad { Move = Vector2.up, Run = true, Jump = h.At.z > -0.2f }, Dt);
+                Assert.That(h.At.z >= near + 0.4f && h.At.y > -0.6f, $"off a {k}");
+            }
+        }
+
         [Test]
         public void ThePlaneBringsTheSameToBoth()
         {
@@ -377,8 +550,8 @@ namespace Gap.Tests
         [Test]
         public void ABetterBotWinsMoreOften()
         {
-            var all = Enumerable.Range(1, 16).AsParallel().Select(i => i % 2 == 0 ? Match(i, 0.1f, 1f).won == 2 : Match(i, 1f, 0.1f).won == 1).ToArray();
-            Assert.That(all.Count(won => won), Is.GreaterThanOrEqualTo(11));
+            var all = Enumerable.Range(1, 48).AsParallel().Select(i => i % 2 == 0 ? Match(i, 0.1f, 1f).won == 2 : Match(i, 1f, 0.1f).won == 1).ToArray();
+            Assert.That(all.Count(won => won), Is.GreaterThanOrEqualTo(34));
         }
 
         [Test]

@@ -126,7 +126,7 @@ public partial class GameManager
         string say = no ? fridgeSays : dish.Does;
         UI.Pixels(new Rect(r.x + 146f, r.y + 80f, r.width - 170f, 44f), say, UI.MeasurePixels(say, 34) > r.width - 176f ? 28 : 34, no ? Pixel.Rose : Color.white, TextAnchor.MiddleLeft);
         if (den.Find(Floor.OnShelf(picking) + new Vector3(0f, 0.15f, 0f), out var top)) Pixel.Arrow(top / UI.Scale - new Vector2(0f, Pixel.Tick(0.6f) ? 0f : 6f), 26f, 2, Pixel.Gold);
-        bool padded = Controls.WalksOnPad(Devices(cook)), second = Devices(cook) == 1;
+        bool padded = Controls.OnPadAs(Devices(cook)), second = Devices(cook) == 1;
         string how = padded ? "Stick to choose, A to eat it, Y to leave" : second ? "Arrows to choose, Enter to eat it, down again to leave" : "WASD to choose, Space to eat it, or click  ·  Esc to leave";
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored(left > 0 ? "One snack a match, and everybody can see what you had" : $"It's in the catalogue on the kitchen table, for {Catalogue.Money(dish.Price)}", Pixel.Gold)}  ·  {how}", 34, Color.white, TextAnchor.MiddleLeft);
     }
@@ -215,7 +215,7 @@ public partial class GameManager
             var dish = Kitchen.Of(perks.Ate[p]);
             if (dish == null) continue;
             bool on = perks.On(p), did = phase == Phase.Result && perks.Did == dish.Food && perks.By == p, swap = MaySwap(p) && (me < 0 || p == me) && !Paused;
-            string what = swap ? $"Press {(me < 0 && p == 1 ? "Down" : "S")} to swap this game" : on ? dish.Short : did ? "That was it" : perks.Off(p) ? "Off: the other one had garlic" : "Used up";
+            string what = swap ? $"Press {(Controls.OnPad(p) ? "D-pad down" : me < 0 && p == 1 ? "Down" : "S")} to swap this game" : on ? dish.Short : did ? "That was it" : perks.Off(p) ? "Off: the other one had garlic" : "Used up";
             float text = Mathf.Max(UI.MeasurePixels(dish.Name, 28), UI.MeasurePixels(what, 28)), wide = 64f + text + 22f;
             bool room = phase == Phase.Briefing && wide < w / 2f - half - 30f; // around a game its own things may be there
             if (!room) wide = 64f;

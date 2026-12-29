@@ -23,7 +23,7 @@ public class FleshWound : Scenario
             ("Attack", "Swing through them to cut, push the point to stab. Speed goes deep."),
             ("Wounds", "What you hit stops working: arms weaken, legs limp, arteries bleed."),
             ("Block", "Catch their blade with your shield, or yours near the hilt."),
-            ("Stuck?", "Flick the mouse hard, over and over, to free your blade."),
+            ("Stuck?", "Flick your blade hard, over and over, to free it."),
             ("Breath", "Swinging, lunging and blocking all cost it."),
         },
         Controls = new[]

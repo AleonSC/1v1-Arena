@@ -1,3 +1,4 @@
+using Foresight;
 using Racing.Sim;
 using UnityEngine;
 
@@ -26,8 +27,7 @@ namespace Racing
     }
 
     /// <summary>
-    /// How a player's race is going, plus running counts of what has happened to them. Counts survive a
-    /// missed update, where a flag that was only up for a moment would be lost.
+    /// How a player's race is going, plus running counts of what has happened to them (see Tally).
     /// </summary>
     public struct PlayerState
     {
@@ -42,11 +42,24 @@ namespace Racing
         public float boxes, uses, lastUsed, hits;
         /// <summary>Seconds until they can phase out again.</summary>
         public float recharge;
+
+        /// <summary>Everything that is counted here, added up.</summary>
+        public float Counts => laps + walls + bumps + landings + boosts + slings + boxes + uses + hits;
+
+        /// <summary>How it is now, but no count lower than it was.</summary>
+        public static PlayerState Most(in PlayerState was, PlayerState now)
+        {
+            now.laps = Mathf.Max(now.laps, was.laps);
+            now.walls = Mathf.Max(now.walls, was.walls); now.bumps = Mathf.Max(now.bumps, was.bumps); now.landings = Mathf.Max(now.landings, was.landings);
+            now.boosts = Mathf.Max(now.boosts, was.boosts); now.slings = Mathf.Max(now.slings, was.slings);
+            now.boxes = Mathf.Max(now.boxes, was.boxes); now.uses = Mathf.Max(now.uses, was.uses); now.hits = Mathf.Max(now.hits, was.hits);
+            return now;
+        }
     }
 
     /// <summary>
-    /// One moment of the race: all the views need, and all that is sent to an online joiner. The simulation
-    /// fills it on the host; the joiner blends it from the last two that arrived.
+    /// One moment of the race: all that the views need. It comes from the simulation on this machine, or for someone who
+    /// only watches, from between the last two that the host has sent.
     /// </summary>
     public sealed class RaceState
     {
@@ -67,14 +80,7 @@ namespace Racing
         public readonly Moment[] events = new Moment[Items.Kept];
         public float eventCount;
 
-        const int MaxBoxes = 48, BoxesPerNumber = 24; // a float holds that many bits exactly
-        const int CarSize = 22, PlayerSize = 22, SlotSize = 2, MineSize = 3, SeekerSize = 4, PortalSize = 4, EventSize = 4;
-        const int Size = 3 + Race.CarCount * CarSize + Race.Players * (PlayerSize + Items.Slots * SlotSize) + MaxBoxes / BoxesPerNumber
-            + Items.MaxMines * MineSize + Items.MaxSeekers * SeekerSize + Race.Players * 2 * PortalSize + Items.Kept * EventSize;
-
-        // For counting what happens to a player: whether they were boosting, and the time since each kind of knock.
-        readonly bool[] wasBoosting = new bool[Race.Players];
-        readonly float[] quiet = new float[Race.Players * 3];
+        const int MaxBoxes = 48;
 
         public bool BoxThere(int i) => boxes[i];
         public Slot SlotOf(int player, int i) => slots[player * Items.Slots + i];
@@ -107,6 +113,9 @@ namespace Racing
                 p.lastLap = car.lastLap;
                 p.bestLap = car.bestLap;
                 p.finish = car.finishTime;
+                Tally t = car.tally;
+                p.walls = t.walls; p.wall = t.wall; p.bumps = t.bumps; p.bump = t.bump; p.landings = t.landings; p.landing = t.landing;
+                p.boosts = t.boosts; p.slings = t.slings; p.sling = t.sling;
                 p.chosen = car.chosen;
                 car.slots.CopyTo(slots, i * Items.Slots);
                 p.threat = car.threat;
@@ -127,29 +136,13 @@ namespace Racing
             eventCount = items.EventCount;
         }
 
-        /// <summary>Counts what the latest simulation step did to a player, for the effects. Call after every step.</summary>
-        public void Note(int player, Car car)
+        /// <summary>The joiner's own race, which runs ahead of the host's.</summary>
+        public void Take(RaceFollower follower)
         {
-            ref PlayerState p = ref players[player];
-            Count(car.wallHit, 5f, ref p.walls, ref p.wall, ref quiet[player * 3]);
-            Count(car.bump, 1.5f, ref p.bumps, ref p.bump, ref quiet[player * 3 + 1]);
-            Count(car.landing, 4f, ref p.landings, ref p.landing, ref quiet[player * 3 + 2]);
-            if (car.slingshot > 0)
-            {
-                p.slings++;
-                p.sling = car.slingshot;
-            }
-            if (car.IsBoosting && !wasBoosting[player] || car.padHit) p.boosts++;
-            wasBoosting[player] = car.IsBoosting;
-        }
-
-        static void Count(float hit, float least, ref float count, ref float size, ref float since)
-        {
-            since += Race.Dt;
-            if (hit < least || since < 0.12f && hit < size * 1.5f) return; // one knock can touch for several steps
-            since = 0;
-            count++;
-            size = hit;
+            Take(follower.Race, follower.Blend, follower.Pace);
+            for (int i = 0; i < cars.Length; i++) cars[i].pose = follower.Shown(i, cars[i].pose);
+            follower.Events.CopyTo(events, 0);
+            eventCount = follower.EventCount;
         }
 
         /// <summary>The moment `t` of the way from a to b. Everything that isn't a movement comes from b.</summary>
@@ -194,127 +187,18 @@ namespace Racing
             b.events.CopyTo(events, 0);
             eventCount = b.eventCount;
         }
-
-        // Read and Write walk the same fields in the same order; a float array is what the network carries.
-        float[] data;
-        int at;
-        bool writing;
-
-        public float[] Write(float[] into)
-        {
-            if (into == null || into.Length != Size) into = new float[Size];
-            Walk(into, true);
-            return into;
-        }
-
-        public bool Read(float[] from)
-        {
-            if (from == null || from.Length != Size) return false;
-            Walk(from, false);
-            return true;
-        }
-
-        void Walk(float[] array, bool write)
-        {
-            data = array;
-            at = 0;
-            writing = write;
-            Pass(ref time); Pass(ref pace); Pass(ref eventCount);
-            for (int i = 0; i < cars.Length; i++)
-            {
-                ref CarState c = ref cars[i];
-                Pass(ref c.pose.progress); Pass(ref c.pose.x); Pass(ref c.pose.y); Pass(ref c.pose.yaw);
-                Pass(ref c.pose.wheel); Pass(ref c.pose.roll); Pass(ref c.pose.pitch);
-                Pass(ref c.along); Pass(ref c.side); Pass(ref c.lift); Pass(ref c.throttle); Pass(ref c.meter); Pass(ref c.charge);
-                Pass(ref c.frontSlide); Pass(ref c.rearSlide); Pass(ref c.shield); Pass(ref c.stall); Pass(ref c.tumble); Pass(ref c.phase); Pass(ref c.wormhole);
-                float flags = (c.boosting ? 1 : 0) + (c.drifting ? 2 : 0) + (c.airborne ? 4 : 0) + (c.scraping ? 8 : 0) + (c.drafting ? 16 : 0) + (c.turbo ? 32 : 0);
-                Pass(ref flags);
-                int f = (int)flags;
-                c.boosting = (f & 1) != 0; c.drifting = (f & 2) != 0; c.airborne = (f & 4) != 0; c.scraping = (f & 8) != 0; c.drafting = (f & 16) != 0; c.turbo = (f & 32) != 0;
-                Pass(ref c.pose.lane);
-            }
-            for (int i = 0; i < players.Length; i++)
-            {
-                ref PlayerState p = ref players[i];
-                Pass(ref p.place); Pass(ref p.laps); Pass(ref p.lapStart); Pass(ref p.lastLap); Pass(ref p.bestLap); Pass(ref p.finish);
-                Pass(ref p.walls); Pass(ref p.wall); Pass(ref p.bumps); Pass(ref p.bump); Pass(ref p.landings); Pass(ref p.landing);
-                Pass(ref p.boosts); Pass(ref p.slings); Pass(ref p.sling);
-                Pass(ref p.chosen); Pass(ref p.threat); Pass(ref p.boxes); Pass(ref p.uses); Pass(ref p.lastUsed); Pass(ref p.hits); Pass(ref p.recharge);
-            }
-            for (int i = 0; i < slots.Length; i++)
-            {
-                ref Slot s = ref slots[i];
-                int item = (int)s.item;
-                Pass(ref item);
-                s.item = (Item)item;
-                Pass(ref s.roulette);
-            }
-            for (int i = 0; i < MaxBoxes; i += BoxesPerNumber)
-            {
-                int bits = 0;
-                for (int k = 0; k < BoxesPerNumber; k++) if (boxes[i + k]) bits |= 1 << k;
-                Pass(ref bits);
-                for (int k = 0; k < BoxesPerNumber; k++) boxes[i + k] = (bits & 1 << k) != 0;
-            }
-            for (int i = 0; i < mines.Length; i++)
-            {
-                ref Mine m = ref mines[i];
-                Pass(ref m.live, ref m.owner, ref m.lane);
-                Pass(ref m.s); Pass(ref m.x);
-            }
-            for (int i = 0; i < seekers.Length; i++)
-            {
-                ref Seeker r = ref seekers[i];
-                Pass(ref r.live, ref r.owner, ref r.lane);
-                Pass(ref r.s); Pass(ref r.x); Pass(ref r.speed);
-            }
-            for (int i = 0; i < portals.Length; i++)
-            {
-                ref Portal p = ref portals[i];
-                Pass(ref p.lane); Pass(ref p.s); Pass(ref p.x); Pass(ref p.open);
-            }
-            for (int i = 0; i < events.Length; i++)
-            {
-                ref Moment e = ref events[i];
-                int what = (int)e.what * 8 + e.lane;
-                Pass(ref what);
-                e.what = (Happening)(what / 8);
-                e.lane = what % 8;
-                Pass(ref e.s); Pass(ref e.x); Pass(ref e.y);
-            }
-        }
-
-        void Pass(ref bool live, ref int owner, ref int lane)
-        {
-            int all = (live ? 1 : 0) + owner * 2 + lane * 4;
-            Pass(ref all);
-            live = all % 2 == 1;
-            owner = all / 2 % 2;
-            lane = all / 4;
-        }
-
-        void Pass(ref int value)
-        {
-            float f = value;
-            Pass(ref f);
-            value = (int)f;
-        }
-
-        void Pass(ref float value)
-        {
-            if (writing) data[at++] = value;
-            else value = data[at++];
-        }
     }
 
     /// <summary>
-    /// Joiner: plays the host's updates back a moment late, so there is nearly always one on either side to
-    /// glide between. At 400 km/h anything else looks like stuttering.
+    /// Someone who only watches: plays the host's updates back a moment late, so there is nearly always one on either side to
+    /// glide between. At 400 km/h anything else looks like stuttering. Whoever plays has a RaceFollower.
     /// </summary>
     public sealed class RaceStream
     {
         const float Delay = 0.06f, Lost = 0.3f;
         readonly Track track;
+        readonly Race race; // what the host's updates are read into
+        readonly Tape tape = new Tape();
         readonly RaceState[] ring = new RaceState[8];
         int count; // updates received; the newest is ring[(count - 1) % length]
         float clock, sinceNewest;
@@ -322,6 +206,7 @@ namespace Racing
         public RaceStream(Track track)
         {
             this.track = track;
+            race = new Race(track);
             for (int i = 0; i < ring.Length; i++) ring[i] = new RaceState();
         }
 
@@ -330,7 +215,13 @@ namespace Racing
         public void Add(float[] data)
         {
             var next = ring[count % ring.Length];
-            if (!next.Read(data)) return;
+            if (data == null || data.Length < 100) return;
+            tape.Data = data;
+            tape.Start(false);
+            var word = new Word();
+            word.Sync(tape);
+            race.Sync(tape);
+            next.Take(race, 1, word.Pace);
             count++;
             // A new race: forget the old one.
             if (count > 1 && next.time < Back(1).time - 0.01f)
@@ -340,7 +231,7 @@ namespace Racing
                 count = 1;
                 clock = next.time;
             }
-            sinceNewest = 0;
+            sinceNewest = word.Over;
         }
 
         /// <summary>False until something has arrived.</summary>

@@ -1,3 +1,4 @@
+using Foresight;
 using UnityEngine;
 
 namespace Pursuit.Sim
@@ -10,6 +11,27 @@ namespace Pursuit.Sim
         public bool Drift, Nitro;
         /// <summary>The three gadgets, one bit each. They go off when pressed, not while held.</summary>
         public int Use;
+
+        /// <summary>All of it in one number, for the line.</summary>
+        public int Pack() =>
+            Mathf.RoundToInt(Mathf.Clamp(Steer, -1f, 1f) * 127f) + 127 | Mathf.RoundToInt(Mathf.Clamp01(Gas) * 31f) << 8 | Mathf.RoundToInt(Mathf.Clamp01(Brake) * 31f) << 13
+            | (Drift ? 1 << 18 : 0) | (Nitro ? 1 << 19 : 0) | (Use & 7) << 20;
+        /// <summary>The gadgets in there.</summary>
+        public const int Taps = 7 << 20;
+
+        public static Pedals Unpack(int bits) => new Pedals
+        {
+            Steer = Mathf.Clamp(((bits & 255) - 127) / 127f, -1f, 1f), Gas = (bits >> 8 & 31) / 31f, Brake = (bits >> 13 & 31) / 31f,
+            Drift = (bits >> 18 & 1) != 0, Nitro = (bits >> 19 & 1) != 0, Use = bits >> 20 & 7,
+        };
+
+        public void Sync(Tape t)
+        {
+            t.Do(ref Steer); t.Do(ref Gas); t.Do(ref Brake);
+            int keys = (Drift ? 1 : 0) | (Nitro ? 2 : 0) | Use << 2;
+            t.Do(ref keys);
+            Drift = (keys & 1) != 0; Nitro = (keys & 2) != 0; Use = keys >> 2;
+        }
     }
 
     public enum Happening : byte

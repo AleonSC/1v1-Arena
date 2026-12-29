@@ -25,6 +25,8 @@ namespace Crash.Sim
         sealed class Mind
         {
             public bool Fire, Winded;
+            /// <summary>A click that is still waiting for the hand to be free, for how much longer, and how late what they clicked on was.</summary>
+            public float Asked, Late;
             public float Rest, Slow, Seed, Shove;
             public Vector2 Push;
             // The jab under way.
@@ -33,8 +35,10 @@ namespace Crash.Sim
             public Vector3 OnSpot;
             public bool OnKnife, OnShield, Struck;
             public Vector3 Bounce;
-            /// <summary>Where their eyes are, as they see it.</summary>
-            public Vector3 Eye;
+            /// <summary>Where their eyes and the shoulder of their knife arm are, as they see it.</summary>
+            public Vector3 Eye, Shoulder;
+            /// <summary>Where they stood when their bones were last worked out.</summary>
+            public Vector2 Stood;
         }
         readonly Mind[] minds = { new Mind { Seed = 1.3f }, new Mind { Seed = 7.9f } };
 
@@ -67,6 +71,7 @@ namespace Crash.Sim
             Separate(dt);
             for (int i = 0; i < 2; i++) Hands(i, dt, false); // both see each other as they were
             for (int i = 0; i < 2; i++) Stand(i);
+            Remember();
             Strike(dt);
             Judge();
         }
@@ -75,7 +80,38 @@ namespace Crash.Sim
         {
             Poses[who].Take(Fighters[who], Time);
             minds[who].Eye = Fighters[who].In(Poses[who].Eye);
+            minds[who].Shoulder = Fighters[who].In(Poses[who].From[(int)(Fighters[who].KnifeHand > 0 ? Bone.ArmR : Bone.ArmL)]);
+            minds[who].Stood = Fighters[who].At;
         }
+
+        // The last half second, for whoever sees things late: see Pad.Saw.
+        const int Past = 32;
+        readonly Pose[][] past = new Pose[Past][];
+        readonly float[] pastTime = new float[Past];
+        int steps;
+
+        void Remember()
+        {
+            int n = steps++ % Past;
+            past[n] ??= new[] { new Pose(), new Pose() };
+            pastTime[n] = Time;
+            for (int i = 0; i < 2; i++) past[n][i].Copy(Poses[i]);
+        }
+
+        /// <summary>Where everybody was that long ago, or as far back as is known.</summary>
+        Pose[] Before(float late, out float time)
+        {
+            time = Time;
+            if (late <= 0f || steps == 0) return Poses;
+            int back = 1;
+            while (back < Mathf.Min(steps, Past) && pastTime[(steps - back) % Past] > Time - late) back++;
+            time = pastTime[(steps - back) % Past];
+            return past[(steps - back) % Past];
+        }
+
+        /// <summary>Where a place on one of someone's bones is by now: they may have moved since their bones were worked out.</summary>
+        Vector3 Spot(int who, int bone, Vector3 spot) => Poses[who].World(bone, spot) + Moved(who);
+        Vector3 Moved(int who) { var d = Fighters[who].At - minds[who].Stood; return new Vector3(d.x, 0f, d.y); }
 
         /// <summary>It's over: whoever lost goes down.</summary>
         void Settle(float dt)
@@ -203,8 +239,11 @@ namespace Crash.Sim
             if (old < 0.5f && f.Guard >= 0.5f && !f.Jabbing) Tell(Happening.ShieldUp, who, Poses[who].Boss);
 
             // The knife.
-            if (pad.Fire && !m.Fire && f.Stage == Stage.Ready && f.Swap <= 0f && f.KnifeArmHurt < 1f) Begin(who);
+            if (pad.Fire && !m.Fire) { m.Asked = Rules.Patience; m.Late = pad.Saw > 0f ? Mathf.Max(0f, Time - pad.Saw) : 0f; }
             m.Fire = pad.Fire;
+            // A click that comes a little early waits for the hand to be back.
+            if (m.Asked > 0f && f.Stage == Stage.Ready && f.Swap <= 0f && f.KnifeArmHurt < 1f) { m.Asked = 0f; Begin(who); }
+            m.Asked -= dt;
         }
 
         // ---------------------------------------------------------------- the knife
@@ -232,6 +271,8 @@ namespace Crash.Sim
             var end = eye + way * far;
             float best = 2f;
             int p = rival.Touch(eye, end, out float t, out int b);
+            bool beside = p < 0;
+            if (beside) p = rival.Touch(eye, end, out t, out b, -1, Rules.Beside); // right next to them is close enough
             if (p >= 0) { best = t; see.Part = p; see.Bone = b; }
             float s = rival.TouchShield(eye, end);
             if (s < best) { best = s; see.Part = see.Bone = -1; see.Shield = true; }
@@ -244,15 +285,23 @@ namespace Crash.Sim
             float near = Geo.Apart(eye, end, rival.Heel, rival.Tip, out float k);
             if (near < (g.Jabbing ? 0.055f : 0.022f) && k < best + 0.04f && !g.Unarmed) { best = k; see.Knife = true; see.Part = see.Bone = see.Dummy = -1; see.Shield = false; }
             see.At = best > 1f ? eye + way * 1.15f : eye + way * (far * best);
-            see.Reach = best <= 1f && Far(f, me, see.At) < 1f;
+            if (beside && see.Part >= 0) see.At = rival.Skin(see.Bone, see.At);
+            // Red means the knife gets there: also when one of them is walking away.
+            Vector2 drift = Vector2.zero;
+            if (see.Part >= 0 || see.Knife || see.Shield) drift += g.Going;
+            drift -= f.Going * (f.Stage == Stage.Ready ? Rules.JabFactor : 1f);
+            drift *= (Rules.Windup + Rules.Thrust) * Slowness(f);
+            see.Reach = best <= 1f && Far(f, me, see.At + new Vector3(drift.x, 0f, drift.y)) < 1f;
             return see;
         }
 
         /// <summary>How far a place is for a jab: below 1 the knife gets there.</summary>
         public static float Far(Fighter f, Pose pose, Vector3 at)
         {
-            // Where the shoulder will be, with the body behind it.
-            var shoulder = pose.From[(int)(f.KnifeHand > 0 ? Bone.ArmR : Bone.ArmL)] + Geo.Heading(f.Yaw) * 0.38f - Vector3.up * 0.09f;
+            // Where the shoulder will be, with the body and a little step behind it. Measured on some fifteen thousand jabs.
+            var shoulder = pose.From[(int)(f.KnifeHand > 0 ? Bone.ArmR : Bone.ArmL)] + Geo.Heading(f.Yaw) * 0.38f - Vector3.up * 0.13f;
+            var step = Vector2.ClampMagnitude(Geo.Flat(at - shoulder), 0.14f * Legs(f));
+            shoulder += new Vector3(step.x, 0f, step.y);
             float arm = (Pose.UpperArm + Pose.LowerArm) * (1f - 0.1f * Mathf.Min(1f, f.KnifeArmHurt)) + Pose.Palm + Rules.Blade;
             return (at - shoulder).magnitude / arm;
         }
@@ -261,9 +310,11 @@ namespace Crash.Sim
         {
             var f = Fighters[who];
             var m = minds[who];
-            var see = Under(Fighters, Poses, Time, who);
+            // What counts is what was on their screen when they clicked.
+            var then = Before(m.Late, out float time);
+            var see = Under(Fighters, then, time, who);
             m.Goal = see.At; m.OnPart = see.Part; m.OnBone = see.Bone; m.OnKnife = see.Knife; m.OnShield = see.Shield;
-            if (m.OnPart >= 0) m.OnSpot = Poses[1 - who].Local(m.OnBone, m.Goal);
+            if (m.OnPart >= 0) { m.OnSpot = then[1 - who].Local(m.OnBone, m.Goal); m.Goal = Spot(1 - who, m.OnBone, m.OnSpot); }
             m.Struck = false;
             m.From = f.Knife;
             m.FromBlade = f.Blade;
@@ -276,8 +327,23 @@ namespace Crash.Sim
         /// <summary>How much longer everything takes a hurt arm.</summary>
         static float Slowness(Fighter f) => 1f + Rules.ArmSlow * Mathf.Min(1f, f.KnifeArmHurt);
 
+        /// <summary>Keeps the goal of a jab on what was clicked, wherever that goes.</summary>
+        void Follow(int who)
+        {
+            var m = minds[who];
+            if (m.OnKnife) m.Goal = Vector3.Lerp(Poses[1 - who].Heel, Poses[1 - who].Tip, 0.6f) + Moved(1 - who);
+            else if (m.OnPart >= 0) m.Goal = Spot(1 - who, m.OnBone, m.OnSpot);
+        }
+
+        /// <summary>Where the hand has to come from for a jab at a goal: at least `back` behind where it was, and up close far enough that the blade still fits in between.</summary>
+        static Vector3 Behind(Mind m, Vector3 hand, Vector3 goal, float back, float room)
+        {
+            var way = (goal - m.Shoulder).normalized;
+            return hand - way * Mathf.Max(back, room - Vector3.Dot(goal - hand, way));
+        }
+
         /// <summary>Where the knife is held when nothing is going on, as its owner sees it.</summary>
-        void Rest(Fighter f, out Vector3 at, out Vector3 blade)
+        void Rest(Fighter f, Fighter rival, out Vector3 at, out Vector3 blade)
         {
             float h = f.KnifeHand, hurt = Mathf.Min(1f, f.KnifeArmHurt), pitch = Mathf.Clamp(f.Pitch, -55f, 40f);
             float eye = EyeHeight(f);
@@ -290,6 +356,10 @@ namespace Crash.Sim
             at += new Vector3(Mathf.Sin(f.Stride) * 0.011f, Mathf.Abs(Mathf.Cos(f.Stride)) * 0.013f, 0f) * bob;
             // The point looks at what is being pointed at, tipped up and in.
             blade = (Geo.Way(x - h * 13f, f.Pitch * 0.9f + y + 17f - 26f * hurt)).normalized;
+            // With someone right in front of them they hold it back, or it would be inside them without having stabbed.
+            var tip = at + blade * Rules.Blade;
+            var there = f.In(new Vector3(rival.At.x, 0f, rival.At.y));
+            if (there.z > 0f) at.z -= Mathf.Clamp(tip.z - (there.z - 0.17f) - 4f * Mathf.Max(0f, Mathf.Abs(there.x - tip.x) - 0.2f), 0f, 0.28f);
         }
         static float EyeHeight(Fighter f) => f.Kneels ? 1.13f : Mathf.Lerp(1.57f, 1.17f, Geo.Ease(f.Low));
 
@@ -329,7 +399,7 @@ namespace Crash.Sim
                 f.Face = Vector3.Lerp(f.Face, face, q).normalized;
             }
 
-            Rest(f, out var rest, out var blade);
+            Rest(f, Fighters[1 - who], out var rest, out var blade);
             if (f.Swap > 0f)
             {
                 // Both hands to the middle, and it changes over.
@@ -347,11 +417,10 @@ namespace Crash.Sim
                     break;
                 case Stage.Windup:
                 {
-                    // Drawn back along the line it will take. Until it goes, it keeps to the spot that was clicked.
-                    if (m.OnKnife) m.Goal = Vector3.Lerp(Poses[1 - who].Heel, Poses[1 - who].Tip, 0.6f);
-                    else if (m.OnPart >= 0) m.Goal = Poses[1 - who].World(m.OnBone, m.OnSpot);
-                    var way = (f.In(m.Goal) - m.From).normalized;
-                    f.Knife = Vector3.Lerp(m.From, m.From - way * 0.13f + new Vector3(0f, 0.02f, 0f), Geo.Ease(t));
+                    // Drawn back along the line it will take.
+                    Follow(who);
+                    Vector3 goal = f.In(m.Goal), back = Behind(m, m.From, goal, 0.13f, Rules.Blade + 0.08f), way = (goal - back).normalized;
+                    f.Knife = Vector3.Lerp(m.From, back + new Vector3(0f, 0.02f, 0f), Geo.Ease(t));
                     f.Blade = Vector3.Lerp(m.FromBlade, way, Geo.Ease(t * 1.3f)).normalized;
                     lunge = -0.25f * Geo.Ease(t);
                     if (f.StageTime < f.StageLong) break;
@@ -364,23 +433,23 @@ namespace Crash.Sim
                 }
                 case Stage.Thrust:
                 {
-                    if (m.OnKnife) m.Goal = Vector3.Lerp(m.Goal, Vector3.Lerp(Poses[1 - who].Heel, Poses[1 - who].Tip, 0.6f), 0.5f);
-                    else if (m.OnPart >= 0) { var g = Fighters[1 - who].Going * (Rules.Track * dt); m.Goal += new Vector3(g.x, 0f, g.y); }
+                    Follow(who);
                     // As far as the arm goes, with the body behind it.
                     lunge = Mathf.Lerp(-0.25f, 1f, Geo.Ease(t * 1.15f));
                     float e = 1f - (1f - t) * (1f - t) * (1f - 0.35f * t);
-                    Vector3 goal = f.In(m.Goal), way = (goal - m.From).normalized;
+                    Vector3 goal = f.In(m.Goal), from = Behind(m, m.From, goal, 0f, Rules.Blade), way = (goal - from).normalized;
                     f.Blade = Vector3.Lerp(m.FromBlade, way, Mathf.Clamp01(t * 2f)).normalized;
                     var last = Reach(who, goal + way * (Rules.Deep - Rules.Blade), way);
-                    f.Knife = Vector3.Lerp(m.From, last, e);
-                    if (f.StageTime < f.StageLong) break;
-                    Enter(f, Stage.Hold, Rules.Hold);
-                    if (!m.Struck) Tell(Happening.Whiff, who, Poses[who].Tip);
+                    f.Knife = Vector3.Lerp(from, last, e);
+                    if (f.StageTime >= f.StageLong) Enter(f, Stage.Hold, Rules.Hold);
                     break;
                 }
                 case Stage.Hold:
                     lunge = f.Lunge; // however far it got
-                    if (f.StageTime >= f.StageLong) { m.From = f.Knife; m.FromBlade = f.Blade; Enter(f, Stage.Back, Rules.Recover * Slowness(f)); }
+                    if (f.StageTime < f.StageLong) break;
+                    if (!m.Struck) Tell(Happening.Whiff, who, Poses[who].Tip);
+                    m.From = f.Knife; m.FromBlade = f.Blade;
+                    Enter(f, Stage.Back, Rules.Recover * Slowness(f));
                     break;
                 case Stage.Back:
                 case Stage.Recoil:
@@ -406,7 +475,7 @@ namespace Crash.Sim
         {
             var f = Fighters[who];
             float arm = (Pose.UpperArm + Pose.LowerArm) * (1f - 0.1f * Mathf.Min(1f, f.KnifeArmHurt));
-            var shoulder = f.In(Poses[who].From[(int)(f.KnifeHand > 0 ? Bone.ArmR : Bone.ArmL)]);
+            var shoulder = minds[who].Shoulder;
             // The wrist is what the arm reaches with; the hand and the blade carry on from there.
             Vector3 wrist = grip - blade * Pose.Palm, d = wrist - shoulder;
             return d.magnitude <= arm ? grip : shoulder + d.normalized * arm + blade * Pose.Palm;
@@ -454,6 +523,13 @@ namespace Crash.Sim
             if (shield <= 1f && (g.Guard > 0.35f || m.OnShield)) first = new Contact { Kind = Happening.Block, T = shield };
             // It's meant for the spot that was clicked: anything else only counts once that was missed.
             int part = them.Touch(from, to, out float t, out int bone, f.Stage == Stage.Hold ? -1 : m.OnBone);
+            if (part < 0 && m.OnPart >= 0)
+            {
+                // Through the very spot that was clicked, but only just: the eyes see an edge the hand comes in along.
+                Vector3 spot = them.World(m.OnBone, m.OnSpot), along = to - from;
+                float s = Mathf.Clamp01(Vector3.Dot(spot - from, along) / along.sqrMagnitude);
+                if ((from + along * s - spot).magnitude < Rules.Graze) { part = m.OnPart; bone = m.OnBone; t = s; }
+            }
             if (part >= 0 && t < first.T) first = new Contact { Kind = Happening.Stab, T = t, What = part, Bone = bone };
             for (int i = 0; i < Lab.Dummies.Length; i++)
             {

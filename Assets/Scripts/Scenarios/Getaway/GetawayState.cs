@@ -1,11 +1,12 @@
+using Foresight;
 using Pursuit.Sim;
 using UnityEngine;
 
 namespace Pursuit
 {
     /// <summary>
-    /// Everything it takes to draw and hear the chase at one moment. The host copies it out of ChaseSim; online, the same numbers
-    /// go to the joiner, who draws from them too. Lists by car: 0 is the police car, 1 the robber's, whichever player is in it.
+    /// Everything it takes to draw and hear the chase at one moment, copied out of a ChaseSim: the host's, or the one that the
+    /// joiner's machine runs. Lists by car: 0 is the police car, 1 the robber's, whichever player is in it.
     /// </summary>
     public sealed class GetawayState
     {
@@ -91,6 +92,18 @@ namespace Pursuit
             MomentCount = s.MomentCount;
         }
 
+        /// <summary>The joiner's: their own chase, drawn smoothly over the host's corrections.</summary>
+        public void Take(ChaseFollower f)
+        {
+            Take(f.Sim, f.Cop, f.Pace);
+            Time -= (1f - f.Blend) * ChaseFollower.Dt;
+            for (int i = 0; i < 2; i++) f.Where(i, out Rides[i].At, out Rides[i].Yaw, out Rides[i].High);
+            for (int i = 0; i < Others.Length; i++) f.Where(2 + i, out Others[i].At, out Others[i].Yaw, out Others[i].High);
+            f.Where(2 + Others.Length, out Heli, out _, out _);
+            f.Events.CopyTo(Moments, 0);
+            MomentCount = f.EventCount;
+        }
+
         /// <summary>The moment `t` of the way from a to b. What doesn't move comes from b.</summary>
         public void Blend(GetawayState a, GetawayState b, float t)
         {
@@ -119,84 +132,29 @@ namespace Pursuit
         static Vector2 Near(Vector2 a, Vector2 b, float t) => (b - a).sqrMagnitude > 36f ? b : Vector2.Lerp(a, b, t);
         static float Turn(float a, float b, float t) => a + Car.Wrap(b - a) * t;
 
-        float[] scratch;
-        void Copy(GetawayState from) { scratch = from.Write(scratch); Read(scratch); }
-
-        // Read and Write walk the same fields in the same order; a float array is what the network carries.
-        float[] data;
-        int at;
-        bool writing;
-        static int size;
-
-        static int Size
+        void Copy(GetawayState from)
         {
-            get
-            {
-                if (size == 0) { var s = new GetawayState { data = new float[2048], writing = true }; s.Walk(); size = s.at; }
-                return size;
-            }
+            Time = from.Time; Pace = from.Pace; Cop = from.Cop; Clock = from.Clock; Outcome = from.Outcome;
+            from.Rides.CopyTo(Rides, 0); from.Others.CopyTo(Others, 0);
+            Emptied = from.Emptied; Got = from.Got; Loading = from.Loading; Loaded = from.Loaded; Bust = from.Bust; Seen = from.Seen; LastSeen = from.LastSeen;
+            System.Array.Copy(from.Rest, Rest, Rest.Length);
+            from.Spikes.CopyTo(Spikes, 0); from.Oil.CopyTo(Oil, 0);
+            Block = from.Block; BlockLeft = from.BlockLeft; BlockWarn = from.BlockWarn; BlockBroken = from.BlockBroken;
+            HeliLeft = from.HeliLeft; Heli = from.Heli; Lit = from.Lit; Smoking = from.Smoking; Disguise = from.Disguise;
+            from.Broken.CopyTo(Broken, 0); from.Moments.CopyTo(Moments, 0);
+            MomentCount = from.MomentCount;
         }
-
-        public float[] Write(float[] into)
-        {
-            if (into == null || into.Length != Size) into = new float[Size];
-            data = into; at = 0; writing = true;
-            Walk();
-            return into;
-        }
-
-        public bool Read(float[] from)
-        {
-            if (from == null || from.Length != Size) return false;
-            data = from; at = 0; writing = false;
-            Walk();
-            return true;
-        }
-
-        void Walk()
-        {
-            int outcome = (int)Outcome;
-            Pass(ref Time); Pass(ref Pace); Pass(ref Cop); Pass(ref Clock); Pass(ref outcome); Outcome = (Ending)outcome;
-            for (int i = 0; i < 2; i++)
-            {
-                ref var r = ref Rides[i];
-                Pass(ref r.At); Pass(ref r.Going); Pass(ref r.Yaw); Pass(ref r.High); Pass(ref r.Rising); Pass(ref r.Turning); Pass(ref r.Wheel); Pass(ref r.Throttle); Pass(ref r.Slide);
-                Pass(ref r.Nitro); Pass(ref r.Health); Pass(ref r.Flat); Pass(ref r.Slip); Pass(ref r.Dead); Pass(ref r.Wet); Pass(ref r.Boosting); Pass(ref r.Drifting); Pass(ref r.Flying);
-                for (int g = 0; g < 3; g++) Pass(ref Rest[i, g]);
-            }
-            for (int i = 0; i < Others.Length; i++)
-            {
-                ref var r = ref Others[i];
-                Pass(ref r.At); Pass(ref r.Yaw); Pass(ref r.High); Pass(ref r.Speed); Pass(ref r.Wheel);
-                int how = (r.Wrecked ? 1 : 0) | (r.Pulled ? 2 : 0);
-                Pass(ref how); r.Wrecked = (how & 1) != 0; r.Pulled = (how & 2) != 0;
-            }
-            Pass(ref Emptied); Pass(ref Got); Pass(ref Loading); Pass(ref Loaded); Pass(ref Bust); Pass(ref Seen); Pass(ref LastSeen);
-            for (int i = 0; i < Spikes.Length; i++) { ref var s = ref Spikes[i]; Pass(ref s.From); Pass(ref s.At); Pass(ref s.Yaw); Pass(ref s.Flight); Pass(ref s.Left); }
-            for (int i = 0; i < Oil.Length; i++) { ref var o = ref Oil[i]; Pass(ref o.At); Pass(ref o.Left); }
-            Pass(ref Block); Pass(ref BlockLeft); Pass(ref BlockWarn); Pass(ref BlockBroken);
-            Pass(ref HeliLeft); Pass(ref Heli); Pass(ref Lit); Pass(ref Smoking); Pass(ref Disguise);
-            for (int i = 0; i < Broken.Length; i++) Pass(ref Broken[i]);
-            Pass(ref MomentCount);
-            for (int i = 0; i < Moments.Length; i++)
-            {
-                ref var m = ref Moments[i];
-                int kind = (int)m.Kind;
-                Pass(ref kind); m.Kind = (Happening)kind;
-                Pass(ref m.At); Pass(ref m.What); Pass(ref m.Who);
-            }
-        }
-
-        void Pass(ref float v) { if (writing) data[at++] = v; else v = data[at++]; }
-        void Pass(ref int v) { float f = v; Pass(ref f); v = Mathf.RoundToInt(f); }
-        void Pass(ref bool v) { float f = v ? 1f : 0f; Pass(ref f); v = f > 0.5f; }
-        void Pass(ref Vector2 v) { Pass(ref v.x); Pass(ref v.y); }
     }
 
-    /// <summary>Joiner: plays the host's updates back a moment late, so there is nearly always one on either side to glide between.</summary>
+    /// <summary>
+    /// Someone who only watches: plays the host's updates back a moment late, so there is nearly always one on either side to
+    /// glide between. Whoever plays has a ChaseFollower.
+    /// </summary>
     public sealed class GetawayStream
     {
         const float Delay = 0.05f, Lost = 0.3f;
+        readonly ChaseSim sim = new ChaseSim(1); // what the host's updates are read into
+        readonly Tape tape = new Tape();
         readonly GetawayState[] ring = new GetawayState[8];
         int count; // updates received; the newest is Back(0)
         float clock, since;
@@ -207,8 +165,14 @@ namespace Pursuit
 
         public void Add(float[] data)
         {
+            if (data == null || data.Length < 40) return;
+            tape.Data = data;
+            tape.Start(false);
+            var word = new Word();
+            word.Sync(tape);
+            sim.Sync(tape);
             var next = ring[count % ring.Length];
-            if (!next.Read(data)) return;
+            next.Take(sim, word.About, word.Pace);
             count++;
             if (count > 1 && next.Time < Back(1).Time - 0.01f) // a new round: forget the old one
             {
@@ -217,7 +181,7 @@ namespace Pursuit
                 count = 1;
                 clock = next.Time;
             }
-            since = 0f;
+            since = word.Over;
         }
 
         /// <summary>False until something has arrived.</summary>

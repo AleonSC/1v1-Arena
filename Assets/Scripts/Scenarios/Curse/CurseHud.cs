@@ -55,7 +55,7 @@ namespace Cursed
 
         void Draw(CurseState s, Rect v, int p, bool right)
         {
-            bool cursed = s.Holder == p, mouse = p == 0 || Controls.SoloMachine;
+            bool cursed = s.Holder == p;
             var me = s.Bodies[p];
             var mid = new Vector2(v.center.x, UI.H / 2f);
             if (s.Outcome != 0) { Ending(s, v, cursed); return; }
@@ -101,7 +101,7 @@ namespace Cursed
                 UI.Bar(new Rect(mid.x - 150f, mid.y + 150f, 300f, 22f), me.Push, Bone);
                 UI.Text(new Rect(mid.x - 400f, mid.y + 176f, 800f, 34f), "BREAKING THROUGH", 22, Color.white, TextAnchor.MiddleCenter, true, 2);
             }
-            else if (me.Slam >= 0) UI.Text(new Rect(mid.x - 400f, mid.y + 92f, 800f, 40f), UI.Colored(Controls.Say(mouse ? "SPACE" : "RIGHT SHIFT"), UI.Accent) + "  slam the door", 24, Color.white, TextAnchor.MiddleCenter, true, 2);
+            else if (me.Slam >= 0) UI.Text(new Rect(mid.x - 400f, mid.y + 92f, 800f, 40f), UI.Colored(Controls.Say(p, "SPACE", "RIGHT SHIFT", "A"), UI.Accent) + "  slam the door", 24, Color.white, TextAnchor.MiddleCenter, true, 2);
 
             // What they can do.
             var box = new Rect(mid.x - 170f, UI.H - 96f, 340f, 58f);
@@ -112,7 +112,7 @@ namespace Cursed
                 UI.Panel(box, Ink);
                 if (safe) UI.Fill(new Rect(box.x + 4f, box.yMax - 9f, (box.width - 8f) * rival.Safe / Rules.SafeTime, 5f), UI.Alpha(Red, 0.8f));
                 else UI.Fill(new Rect(box.x + 4f, box.yMax - 9f, (box.width - 8f) * Mathf.Clamp01(ready), 5f), UI.Alpha(Green, can ? 0.9f : 0.4f));
-                UI.Text(new Rect(box.x, box.y + 4f, box.width, 42f), safe ? "They're safe for " + Mathf.CeilToInt(rival.Safe) : UI.Colored(Controls.Say(mouse ? "CLICK" : "ENTER"), can ? UI.Accent : UI.Muted) + "  lunge at them", 24, can || safe ? Color.white : UI.Muted, TextAnchor.MiddleCenter, true, 2);
+                UI.Text(new Rect(box.x, box.y + 4f, box.width, 42f), safe ? "They're safe for " + Mathf.CeilToInt(rival.Safe) : UI.Colored(Controls.Say(p, "CLICK", "ENTER", "RT"), can ? UI.Accent : UI.Muted) + "  lunge at them", 24, can || safe ? Color.white : UI.Muted, TextAnchor.MiddleCenter, true, 2);
             }
             else if (me.Safe > 0f)
             {
