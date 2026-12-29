@@ -3,8 +3,13 @@ using UnityEngine;
 
 namespace Toys.Sim
 {
-    /// <summary>What stands on the battlefield. The first two can be shot over, and protect whoever is right behind them; nobody sees through the others.</summary>
-    public enum Prop : byte { Blocks, Tape, Video, Can, Comics, Lamp, Box, Pizza }
+    /// <summary>What stands on the battlefield. The first two come apart. All before Video can be shot over, and protect whoever is right behind them; nobody sees through the others.</summary>
+    public enum Prop : byte
+    {
+        Blocks, Weak,
+        Tape, Crayons, Pencils, Car, Shell, Spade, Rake,
+        Video, Can, Comics, Lamp, Box, Pizza, Books, Ball, Teddy, Tunnel, Tower, Wall, Bucket, Truck,
+    }
 
     /// <summary>Something to hide behind. Turn: degrees clockwise. Half: before it's turned; a round one's x is how far it reaches.</summary>
     public struct Cover
@@ -13,69 +18,22 @@ namespace Toys.Sim
         public Vector2 At, Half;
         public float Turn;
         public bool Round;
-        /// <summary>Which of its kind it is: colours and letters go by it.</summary>
+        /// <summary>Which of its kind it is, from 0: colours and letters go by it.</summary>
         public int Look;
 
         public bool Tall => What >= Prop.Video;
-        public bool Breaks => What == Prop.Blocks;
+        public bool Breaks => What <= Prop.Weak;
     }
 
     /// <summary>
-    /// The living room floor as the soldiers know it, in the room's own metres (see Den/Sim/Floor.cs): x to the right, y towards the
-    /// TV. Red comes from the couch, blue from the bean bag, and everything between them is the same for both, mirrored at Mid.
+    /// How large a battlefield is, in the living room's own metres (see Den/Sim/Floor.cs): x to the right, y towards the far end. All of
+    /// them are the same size; what stands on them is in Map.cs.
     /// </summary>
     public static class Field
     {
         public const float Mid = -0.1f, Left = Mid - 1.8f, Right = Mid + 1.8f, Near = -1.95f, Far = 0.85f;
-
-        /// <summary>The three places to hold: by the pizza, under the lamp and by the comics.</summary>
-        public static readonly Vector2[] Spots = { new Vector2(Mid, 0.38f), new Vector2(Mid, -0.60f), new Vector2(Mid, -1.55f) };
+        /// <summary>How close to a spot somebody has to be to hold it.</summary>
         public const float Reach = 0.27f;
-        /// <summary>The spot that the lamp shines on.</summary>
-        public const int Lit = 1;
-
-        /// <summary>Where a side's soldiers come out of their shoebox, and where the box stands.</summary>
-        public static Vector2 Gate(int side) => new Vector2(side == 0 ? Mid - 1.34f : Mid + 1.34f, -0.6f);
-        public static Vector2 Box(int side) => new Vector2(side == 0 ? Mid - 1.65f : Mid + 1.65f, -0.6f);
-
-        // Where the others live.
-        public static readonly Vector2 Door = new Vector2(-2.3f, 2.5f), Basket = new Vector2(1.62f, 1.38f), Garage = new Vector2(1.95f, -1.30f);
-
-        public static Vector2 Mirror(Vector2 p) => new Vector2(2f * Mid - p.x, p.y);
-
-        public static readonly Cover[] Things = Build();
-
-        static Cover[] Build()
-        {
-            var all = new List<Cover>();
-            void One(Prop what, float x, float z, float turn, float halfX, float halfZ, bool round = false) =>
-                all.Add(new Cover { What = what, At = new Vector2(Mid + x, z), Turn = turn, Half = new Vector2(halfX, halfZ), Round = round, Look = all.Count });
-            void Two(Prop what, float x, float z, float turn, float halfX, float halfZ)
-            {
-                One(what, -x, z, turn, halfX, halfZ);
-                One(what, x, z, -turn, halfX, halfZ);
-            }
-            // In front of the spots.
-            Two(Prop.Blocks, 0.56f, 0.44f, 0f, 0.024f, 0.120f);
-            Two(Prop.Blocks, 0.55f, -0.42f, 0f, 0.024f, 0.096f);
-            Two(Prop.Blocks, 0.55f, -0.80f, 0f, 0.024f, 0.096f);
-            Two(Prop.Blocks, 0.56f, -1.58f, 0f, 0.024f, 0.120f);
-            // On the way there.
-            Two(Prop.Video, 0.80f, -0.08f, 28f, 0.100f, 0.030f);
-            Two(Prop.Video, 0.80f, -1.16f, -28f, 0.100f, 0.030f);
-            Two(Prop.Tape, 1.08f, 0.36f, -50f, 0.055f, 0.035f);
-            Two(Prop.Tape, 1.08f, -1.52f, 50f, 0.055f, 0.035f);
-            // Between the vacuum cleaner's lanes.
-            One(Prop.Can, 0f, -1.08f, 0f, 0.034f, 0.034f, true);
-            One(Prop.Lamp, 0f, -0.24f, 0f, 0.060f, 0.060f, true);
-            One(Prop.Comics, 0f, -1.88f, 0f, 0.100f, 0.055f);
-            // Their boxes.
-            Two(Prop.Box, 1.65f, -0.60f, 0f, 0.170f, 0.185f);
-            // The room's own pizza box reaches in at the back, and so that this is fair, there's a board game across from it.
-            One(Prop.Pizza, -0.32f, 0.98f, 24f, 0.200f, 0.200f);
-            One(Prop.Pizza, 0.32f, 0.98f, -24f, 0.200f, 0.200f);
-            return all.ToArray();
-        }
 
         // ---------------------------------------------------------------- shapes
 
@@ -136,7 +94,7 @@ namespace Toys.Sim
     public sealed class Paths
     {
         const float Cell = 0.04f;
-        const float Room = Rules.Body + 0.004f;
+        readonly Map map;
         readonly int wide, deep;
         readonly bool[] shut;
         readonly float[] cost;
@@ -145,8 +103,9 @@ namespace Toys.Sim
         readonly float[] guess;
         int round;
 
-        public Paths()
+        public Paths(Map map)
         {
+            this.map = map;
             wide = Mathf.CeilToInt((Field.Right - Field.Left) / Cell);
             deep = Mathf.CeilToInt((Field.Far - Field.Near) / Cell);
             int n = wide * deep;
@@ -155,42 +114,21 @@ namespace Toys.Sim
         }
 
         Vector2 Middle(int i) => new Vector2(Field.Left + (i % wide + 0.5f) * Cell, Field.Near + (i / wide + 0.5f) * Cell);
-        int At(Vector2 p) => Mathf.Clamp((int)((p.x - Field.Left) / Cell), 0, wide - 1) + wide * Mathf.Clamp((int)((p.y - Field.Near) / Cell), 0, deep - 1);
+        // Right between two squares, which the spots are, red gets the one that is for them what blue's is for blue.
+        Vector2 tilt = new Vector2(1e-4f, 1e-4f);
+        int At(Vector2 p) => Mathf.Clamp((int)((p.x + tilt.x - Field.Left) / Cell), 0, wide - 1) + wide * Mathf.Clamp((int)((p.y + tilt.y - Field.Near) / Cell), 0, deep - 1);
 
-        /// <summary>broken: which of the things are gone, a bit for each.</summary>
-        public void Survey(int broken)
+        /// <summary>broken: which of the things are gone, a bit for each. also: what stands in the way besides, for now.</summary>
+        public void Survey(int broken, Cover[] also = null)
         {
-            for (int i = 0; i < shut.Length; i++) shut[i] = !Free(Middle(i), broken);
-        }
-
-        public static bool Free(Vector2 p, int broken, float room = Room)
-        {
-            if (p.x < Field.Left + room || p.x > Field.Right - room || p.y < Field.Near + room || p.y > Field.Far - room) return false;
-            for (int k = 0; k < Field.Things.Length; k++)
-                if ((broken >> k & 1) == 0 && Field.Off(Field.Things[k], p, out _) < room) return false;
-            return true;
-        }
-
-        /// <summary>The nearest place to p where somebody can stand.</summary>
-        public static Vector2 Settle(Vector2 p, int broken)
-        {
-            p = Field.Clamp(p, Room + 0.002f);
-            for (int go = 0; go < 6; go++)
+            for (int i = 0; i < shut.Length; i++)
             {
-                bool moved = false;
-                for (int k = 0; k < Field.Things.Length; k++)
-                {
-                    if ((broken >> k & 1) != 0) continue;
-                    float d = Field.Off(Field.Things[k], p, out var way);
-                    if (d >= Room) continue;
-                    p = Field.Clamp(p + way * (Room - d + 0.002f), Room + 0.002f);
-                    moved = true;
-                }
-                if (!moved) return p;
+                var p = Middle(i);
+                // A hair less room than they need, so that what fits exactly fits on both sides.
+                const float room = Map.Room - 1e-4f;
+                shut[i] = !map.Free(p, broken, room);
+                if (also != null) foreach (var c in also) shut[i] |= Field.Off(c, p, out _) < room;
             }
-            // In between something and the edge: towards the middle, then.
-            for (int go = 0; go < 60 && !Free(p, broken, Room - 0.001f); go++) p.x = Mathf.MoveTowards(p.x, Field.Mid, 0.02f);
-            return p;
         }
 
         bool Straight(Vector2 a, Vector2 b)
@@ -201,9 +139,14 @@ namespace Toys.Sim
             return true;
         }
 
-        /// <summary>Fills `way` with the corners from a to b, b last. Straight there if there's no way round.</summary>
-        public void Find(Vector2 a, Vector2 b, List<Vector2> way)
+        /// <summary>
+        /// Fills `way` with the corners from a to b, b last. Straight there if there's no way round. side: of two ways that are equally
+        /// long blue takes the one that is for them what the other one is for red, or one of them would have the better corners.
+        /// </summary>
+        public void Find(Vector2 a, Vector2 b, List<Vector2> way, int side = 0)
         {
+            int flipX = side == 0 ? 1 : -1, flipY = side == 1 && map.Turned ? -1 : 1;
+            tilt = new Vector2(flipX, flipY) * 1e-4f;
             way.Clear();
             int start = At(a), goal = At(b);
             if (start == goal || Straight(a, b)) { way.Add(b); return; }
@@ -218,9 +161,10 @@ namespace Toys.Sim
                 if (mark[best] == -round) continue; // done with it
                 mark[best] = -round;
                 int x = best % wide, y = best / wide;
-                for (int dy = -1; dy <= 1; dy++)
-                    for (int dx = -1; dx <= 1; dx++)
+                for (int ky = -1; ky <= 1; ky++)
+                    for (int kx = -1; kx <= 1; kx++)
                     {
+                        int dx = kx * flipX, dy = ky * flipY;
                         if (dx == 0 && dy == 0 || x + dx < 0 || y + dy < 0 || x + dx >= wide || y + dy >= deep) continue;
                         int next = best + dx + dy * wide;
                         if (mark[next] == -round || shut[next] && next != goal) continue;

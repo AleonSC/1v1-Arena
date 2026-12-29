@@ -12,7 +12,7 @@ public class FloorWarImport : AssetPostprocessor
     bool Ours => assetPath.StartsWith(Folder);
 
     // Raise this after changing anything below: Unity then imports the files again.
-    public override uint GetVersion() => 1;
+    public override uint GetVersion() => 2;
 
     void OnPreprocessModel()
     {
@@ -36,17 +36,20 @@ public class FloorWarImport : AssetPostprocessor
     void OnPreprocessTexture()
     {
         if (!Ours) return;
-        var t = (TextureImporter)assetImporter; // the picture for the menu, in layers
+        string name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
+        bool light = name.EndsWith("Light") || name.EndsWith("Air"); // baked light: numbers, not colours, and nothing may run into its neighbour
+        bool cloth = name == "Sand" || name == "PlayMat";            // seen from low down, too
+        var t = (TextureImporter)assetImporter;                      // the rest: the picture for the menu, in layers
         t.textureType = TextureImporterType.Default;
-        t.sRGBTexture = true;
+        t.sRGBTexture = !light;
         t.maxTextureSize = 2048;
         t.npotScale = TextureImporterNPOTScale.None;
         t.alphaSource = TextureImporterAlphaSource.FromInput;
-        t.alphaIsTransparency = true;
-        t.filterMode = FilterMode.Trilinear;
-        t.wrapMode = TextureWrapMode.Clamp;
-        t.mipmapEnabled = true;
-        t.anisoLevel = 1;
+        t.alphaIsTransparency = !light && !cloth; // Sand has its smoothness there
+        t.filterMode = light ? FilterMode.Bilinear : FilterMode.Trilinear;
+        t.wrapMode = name == "Sand" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+        t.mipmapEnabled = !light;
+        t.anisoLevel = cloth ? 8 : 1;
         t.textureCompression = TextureImporterCompression.CompressedHQ;
     }
 }

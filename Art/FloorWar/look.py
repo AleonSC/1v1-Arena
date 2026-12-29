@@ -56,7 +56,7 @@ def battle(s, d, tints):
     for side, squad, n, x, z, yaw, act, heat, safe in d['men']: out += s.put(pose(squad, n, act, safe), standing(x, z, 0.0018, yaw) @ scale(TALL), tints[side])
     for what, x, z, turn_, broken in d['things']:
         i = seen.get(what, 0); seen[what] = i + 1
-        if broken or what == 'Pizza' and i == 0: continue
+        if broken: continue
         name = {'Can': 'Can', 'Comics': 'Comics', 'Lamp': 'Lamp', 'Pizza': 'BoardGame', 'Box': 'Shoebox%d' % i}.get(what, what + str(i)); others = ('Bulb',) if what == 'Lamp' else ()
         yaw = (90 if i == 0 else -90) if what == 'Box' else turn_
         out += s.put(name, standing(x, z, 0, yaw), tints[i] if what == 'Box' else None, others=others)
@@ -73,11 +73,16 @@ def painted_grey():
     return m
 
 
+def clear():
+    """The living room without what stands on the battlefield there."""
+    all_, gone = denlook.room.movable, away()[0]; denlook.room.movable = lambda: [x for x in all_() if x[0] not in gone]
+
+
 if __name__ == '__main__':
     what = sys.argv[1:]; samples = int(what.pop()) if len(what) > 1 and what[-1].isdigit() else 24
     views = [w for w in what if w in VIEWS] or ['view']; when = next((w for w in what if w not in VIEWS), '60')
     d = json.load(open(os.path.join(WORK, 'poses.json')))[when]
-    denlook.scene(); denlook.light(); s = Stock(); battle(s, d, [men.painted(0), men.painted(1)])
+    clear(); denlook.scene(); denlook.light(); s = Stock(); battle(s, d, [men.painted(0), men.painted(1)])
     for v in views:
         a, b, f = VIEWS[v]; size = (1280, 720)
         kit.render(os.path.join(WORK, 'look-%s-%s.png' % (when, v)), denlook.camera(a, b, f, size), size, samples, (0.012, 0.013, 0.02), exposure=0.6)

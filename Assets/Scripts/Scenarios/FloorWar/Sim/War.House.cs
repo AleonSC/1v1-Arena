@@ -6,7 +6,7 @@ namespace Toys.Sim
     public enum Mom : byte { Away, Coming, Looking, Leaving }
     public enum Dog : byte { Sleeps, Wakes, Hunts, Sits, Carries }
 
-    /// <summary>Mom, the dog, the vacuum cleaner and the lamp. None of them takes sides.</summary>
+    /// <summary>Mom and the dog, who are everywhere, and the living room's vacuum cleaner and lamp. None of them takes sides.</summary>
     public sealed partial class War
     {
         // ---- Mom: how long she has been doing it, and where her light is
@@ -19,7 +19,7 @@ namespace Toys.Sim
         // ---- the dog
         public Dog Dog;
         public float DogT;
-        public Vector2 DogAt = Field.Basket;
+        public Vector2 DogAt;
         public float DogYaw = 215f;
         int prey = -1, trips, hunted;
 
@@ -27,16 +27,20 @@ namespace Toys.Sim
         public float Vacuum = -1f, VacuumWakes;
         public bool RightFirst;
 
-        enum Visit { Mom, Dog, Vacuum }
+        enum Visit { Mom, Dog, Vacuum, Water }
         readonly List<(float at, Visit who)> visits = new List<(float, Visit)>();
 
-        /// <summary>Who comes when. Mom always comes at about the same times; the other two swap.</summary>
+        /// <summary>Who comes when. Mom always comes at about the same times; the other two swap. The train has its own timetable.</summary>
         void Plan()
         {
             bool dogs = Roll() < 0.5f;
-            Visit one = dogs ? Visit.Dog : Visit.Vacuum, two = dogs ? Visit.Vacuum : Visit.Dog;
+            Visit loud = Map.Sprinkler ? Visit.Water : Visit.Vacuum, one = dogs ? Visit.Dog : loud, two = dogs ? loud : Visit.Dog;
             foreach (var (at, who) in new[] { (22f, Visit.Mom), (48f, one), (76f, two), (100f, Visit.Mom), (126f, one), (150f, two), (176f, Visit.Mom), (200f, one), (222f, Visit.Mom) })
-                visits.Add((at + Roll(-3f, 3f), who));
+            {
+                float late = Roll(-3f, 3f);
+                if (who != Visit.Vacuum || Map.Vacuum) visits.Add((at + late, who));
+            }
+            PlanTrain();
         }
 
         // For the tests, and for the pictures in Tools/ToyPoses.
@@ -44,6 +48,7 @@ namespace Toys.Sim
         public void CallMom() => Call(Visit.Mom);
         public void CallDog() => Call(Visit.Dog);
         public void CallVacuum() => Call(Visit.Vacuum);
+        public void CallWater() => Call(Visit.Water);
         void Call(Visit who) => visits.Insert(0, (Rules.Seconds - Clock, who));
 
         void House()
@@ -56,14 +61,17 @@ namespace Toys.Sim
                 switch (who)
                 {
                     case Visit.Mom: Mom = Mom.Coming; MomT = 0f; Tell(Happening.MomComing, 0); break;
-                    case Visit.Dog: Dog = Dog.Wakes; DogT = 0f; trips = 0; Tell(Happening.DogUp, 0, 0, Field.Basket); break;
-                    case Visit.Vacuum: VacuumWakes = Rules.VacuumWarn; RightFirst = Roll() < 0.5f; Tell(Happening.VacuumUp, RightFirst ? 1 : 0, 0, Field.Garage); break;
+                    case Visit.Dog: Dog = Dog.Wakes; DogT = 0f; trips = 0; Tell(Happening.DogUp, 0, 0, Map.Basket); break;
+                    case Visit.Vacuum: VacuumWakes = Rules.VacuumWarn; RightFirst = Roll() < 0.5f; Tell(Happening.VacuumUp, RightFirst ? 1 : 0, 0, Garage); break;
+                    case Visit.Water: WaterWakes = Rules.WaterWarn; Tell(Happening.WaterUp, 0, 0, Tap); break;
                 }
             }
             DoMom();
             DoDog();
             DoVacuum();
             DoLamp(played);
+            DoTrain();
+            DoWater();
         }
 
         // ---------------------------------------------------------------- Mom
@@ -79,8 +87,8 @@ namespace Toys.Sim
             {
                 if (MomT < Rules.MomWarn) return;
                 Mom = Mom.Looking; MomT = 0f; listen = 0.9f;
-                Beam = new Vector2(Field.Left - 0.1f, Field.Far + 0.5f);
-                beamTo = Field.Spots[dice.Next(3)]; beamWay = Vector2.zero;
+                Beam = Map.Entry;
+                beamTo = Map.Spots[dice.Next(3)]; beamWay = Vector2.zero;
                 foreach (var m in Men) m.Lit = 0f;
                 Tell(Happening.MomHere, 0);
                 return;
@@ -114,8 +122,9 @@ namespace Toys.Sim
                 m.Lit += Dt;
                 if (m.Lit < Rules.Grace) continue;
                 Sides[m.Side].Squads[m.Squad].Hand = 0f;
-                for (int n = 0; n < Rules.Men; n++) { var o = Men[Index(m.Side, m.Squad, n)]; if (o.Here) { o.Do(Act.Held); o.Moves = false; o.Way.Clear(); } }
-                Sides[m.Side].Squads[m.Squad].Goal = Field.Gate(m.Side) + new Vector2(0f, (1 - m.Squad) * 0.2f);
+                for (int n = 0; n < Rules.Men; n++) { var o = Men[Index(m.Side, m.Squad, n)]; if (o.Here) { o.Do(Act.Held); o.Moves = false; o.Way.Clear(); o.Seat = -1; o.Aboard = false; } }
+                Sides[m.Side].Squads[m.Squad].Goal = Map.Gate(m.Side) + Map.By(m.Side, 0f, (1 - m.Squad) * 0.2f);
+                Sides[m.Side].Squads[m.Squad].Rides = false;
                 Tell(Happening.Caught, m.Side, m.Squad, m.At);
             }
             if (MomT < Rules.MomLooks) return;
@@ -168,7 +177,7 @@ namespace Toys.Sim
                     Dog = Dog.Carries; DogT = 0f;
                     return;
                 case Dog.Carries:
-                    if (!Trot(Field.Basket, 0.05f)) return;
+                    if (!Trot(Map.Basket, 0.05f)) return;
                     prey = -1;
                     if (++trips < 2) { hunted = 1 - hunted; Dog = Dog.Wakes; DogT = Rules.DogWarn - 0.7f; return; }
                     Dog = Dog.Sleeps;
@@ -192,12 +201,14 @@ namespace Toys.Sim
 
         // ---------------------------------------------------------------- the vacuum cleaner
 
+        /// <summary>Its corner.</summary>
+        public static readonly Vector2 Garage = new Vector2(1.95f, -1.30f);
         const float Margin = -2.14f, Turnpike = 0.52f;
         /// <summary>From its corner along the front, up one lane, down the other, and back.</summary>
         static Vector2[] Route(bool rightFirst)
         {
             float a = Field.Mid + (rightFirst ? Rules.Lane : -Rules.Lane), b = Field.Mid - (rightFirst ? Rules.Lane : -Rules.Lane);
-            return new[] { Field.Garage, new Vector2(1.86f, -1.86f), new Vector2(1.55f, Margin), new Vector2(a, Margin), new Vector2(a, Turnpike), new Vector2(b, Turnpike), new Vector2(b, Margin), new Vector2(1.55f, Margin), new Vector2(1.86f, -1.86f), Field.Garage };
+            return new[] { Garage, new Vector2(1.86f, -1.86f), new Vector2(1.55f, Margin), new Vector2(a, Margin), new Vector2(a, Turnpike), new Vector2(b, Turnpike), new Vector2(b, Margin), new Vector2(1.55f, Margin), new Vector2(1.86f, -1.86f), Garage };
         }
         static readonly Vector2[][] routes = { Route(false), Route(true) };
         public static Vector2[] VacuumRoute(bool rightFirst) => routes[rightFirst ? 1 : 0];
@@ -257,7 +268,7 @@ namespace Toys.Sim
             }
             if (Vacuum < RouteLength(RightFirst)) return;
             Vacuum = -1f;
-            Tell(Happening.VacuumOff, 0, 0, Field.Garage);
+            Tell(Happening.VacuumOff, 0, 0, Garage);
         }
 
         // ---------------------------------------------------------------- the lamp
@@ -272,6 +283,7 @@ namespace Toys.Sim
 
         void DoLamp(float played)
         {
+            if (Map.Lit < 0) return;
             float t = LampT(played), was = LampT(played - Dt);
             if (t >= -Rules.LampClick && was < -Rules.LampClick) Tell(Happening.LampClick, 0);
             if (t >= 0f && was < 0f) Tell(Happening.LampOn, 0);
@@ -280,7 +292,7 @@ namespace Toys.Sim
             foreach (var m in Men)
             {
                 if (!m.Here || m.Act == Act.Held) continue;
-                bool under = on && (m.At - Field.Spots[Field.Lit]).sqrMagnitude < Rules.LampReach * Rules.LampReach;
+                bool under = on && (m.At - Map.Spots[Map.Lit]).sqrMagnitude < Rules.LampReach * Rules.LampReach;
                 m.Heat = under ? m.Heat + Dt / Rules.MeltTime : Mathf.Max(0f, m.Heat - Dt / Rules.CoolTime);
                 if (m.Heat >= 1f) { Tell(Happening.Melted, m.Id, 0, m.At); Die(m, Death.Lamp); }
             }

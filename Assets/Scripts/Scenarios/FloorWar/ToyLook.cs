@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Toys.Sim;
 using UnityEngine;
 
 namespace Toys
@@ -14,7 +15,8 @@ namespace Toys
         {
             ["Toy"] = ("Heist/Smooth", 0.62f, 0f, 0f), ["Paint"] = ("Heist/Smooth", 0.45f, 0f, 0f), ["Plastic"] = ("Heist/Smooth", 0.55f, 0f, 0f), ["Gloss"] = ("Heist/Smooth", 0.9f, 0f, 0f), ["Rubber"] = ("Heist/Smooth", 0.3f, 0f, 0f),
             ["Steel"] = ("Heist/Metal", 0.6f, 0.85f, 0f), ["Mirror"] = ("Heist/Smooth", 1f, 1f, 0f), ["Wood"] = ("Heist/Wood", 0.5f, 0f, 0f), ["Cloth"] = ("Heist/Fabric", 0.06f, 0f, 0f), ["Skin"] = ("Heist/Plaster", 0.4f, 0f, 0f),
-            ["Hair"] = ("Den/Hair", 0.35f, 0f, 0f), ["Decal"] = ("Den/Decals", 0.45f, 0f, 1f), ["Paper"] = ("Den/Posters", 0.3f, 0f, 1f), ["Glow"] = ("Heist/Smooth", 0.5f, 0f, 0f),
+            ["Panel"] = ("Heist/Wood", 0.42f, 0f, 0f), ["Stone"] = ("Heist/Stone", 0.3f, 0f, 0f), ["Plaid"] = ("Den/Plaid", 0.06f, 0f, 0f), ["Leather"] = ("Heist/Leather", 0.45f, 0f, 0f), ["Grass"] = ("Heist/Smooth", 0.1f, 0f, 0f),
+            ["Sand"] = ("FloorWar/Sand", 0.05f, 0f, 0f), ["PlayMat"] = ("FloorWar/PlayMat", 0.05f, 0f, 1f), ["Goods"] = ("Mart/Goods", 0.5f, 0f, 1f), ["Hair"] = ("Den/Hair", 0.35f, 0f, 0f), ["Decal"] = ("Den/Decals", 0.45f, 0f, 1f), ["Paper"] = ("Den/Posters", 0.3f, 0f, 1f), ["Glow"] = ("Heist/Smooth", 0.5f, 0f, 0f),
         };
 
         static readonly Dictionary<string, List<Piece>> stock = new Dictionary<string, List<Piece>>();
@@ -30,11 +32,12 @@ namespace Toys
             return Make.LitBase.shader;
         }
 
-        public static void Prepare()
+        /// <summary>Has everything ready that this map shows.</summary>
+        public static void Prepare(Map map)
         {
             if (solid == null) { solid = Load("Toy"); mark = Load("ToyMark"); }
             stock.Clear(); // the meshes may have been unloaded since the last round
-            foreach (string file in new[] { "Men", "Things", "House" })
+            foreach (string file in map.Index == 0 ? new[] { "Men", "Things", "House" } : new[] { "Men", "Things", "House", "Props", map.Index == 1 ? "Bedroom" : "Sandbox" })
             {
                 var source = Resources.Load<GameObject>("FloorWar/" + file);
                 if (source == null) { Debug.LogError("Missing model: Resources/FloorWar/" + file); continue; }
@@ -49,16 +52,18 @@ namespace Toys
             }
         }
 
-        static Material Get(string name)
+        /// <summary>still: it's part of a room, so its light is baked.</summary>
+        static Material Get(string name, bool still)
         {
-            if (made.TryGetValue(name, out var m) && m != null) return m;
+            string key = still ? name + " still" : name;
+            if (made.TryGetValue(key, out var m) && m != null) return m;
             if (!Table.TryGetValue(name, out var row)) row = ("Heist/Smooth", 0.5f, 0f, 0f);
-            m = new Material(solid) { name = "Toy " + name, hideFlags = HideFlags.DontUnloadUnusedAsset };
+            m = new Material(solid) { name = "Toy " + key, hideFlags = HideFlags.DontUnloadUnusedAsset };
             var t = Resources.Load<Texture2D>(row.texture);
             if (t != null) m.SetTexture(main, t);
-            m.SetVector(look, new Vector4(row.smooth, row.metal, row.picture, name == "Glow" ? 1f : name == "Toy" ? 2f : 0f));
+            m.SetVector(look, new Vector4(row.smooth, row.metal, row.picture, name == "Glow" ? 1f : name == "Toy" ? 2f : name == "Grass" ? 4f : still ? 3f : 0f));
             m.SetColor(glow, new Color(0f, 0f, 0f, 2f));
-            return made[name] = m;
+            return made[key] = m;
         }
 
         /// <summary>The material for marks. light: it brightens what's under it, rather than covering it.</summary>
@@ -99,7 +104,7 @@ namespace Toys
         {
             r.GetComponent<MeshFilter>().sharedMesh = piece.Mesh;
             r.transform.localPosition = piece.At; r.transform.localRotation = piece.Turn; r.transform.localScale = piece.Size;
-            r.sharedMaterial = Get(piece.Made);
+            r.sharedMaterial = Get(piece.Made, piece.Part == "Bedroom" || piece.Part == "BedroomWalls" || piece.Part == "Sandbox");
             r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             r.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
@@ -202,11 +207,31 @@ namespace Toys
         readonly Material material;
         readonly GameObject go;
 
-        /// <summary>How high the floor is: there's a rug on some of it.</summary>
-        public static float Ground(Vector2 p) => p.x > -0.68f && p.x < 1.92f && p.y > -0.55f && p.y < 1.25f ? 0.0155f : 0.0012f;
+        static Map map = Map.Home;
+        /// <summary>Over everything flat that lies on the floor.</summary>
+        public static float Top { get; private set; } = 0.0166f;
+        public static void Lie(Map on) { map = on; Top = on.Index == 0 ? 0.0166f : on.Index == 1 ? 0.0188f : 0.0016f; }
+
+        /// <summary>How high the floor is: there's a rug on some of the living room's, and rather more on the bedroom's.</summary>
+        public static float Ground(Vector2 p) => Under(p, 0f);
 
         /// <summary>How high something that reaches this far has to lie: a mark that's only partly on the rug would vanish under its edge.</summary>
-        public static float Under(Vector2 p, float reach) => Ground(new Vector2(Mathf.MoveTowards(p.x, 0.62f, reach), Mathf.MoveTowards(p.y, 0.35f, reach)));
+        public static float Under(Vector2 p, float reach)
+        {
+            if (map.Index == 2) return 0.0012f;
+            if (map.Index == 0)
+            {
+                p = new Vector2(Mathf.MoveTowards(p.x, 0.62f, reach), Mathf.MoveTowards(p.y, 0.35f, reach));
+                return p.x > -0.68f && p.x < 1.92f && p.y > -0.55f && p.y < 1.25f ? 0.0155f : 0.0012f;
+            }
+            // The rails, the platform, the jigsaw and the comics, all of them on the mat. places.py has the same sizes.
+            if (Rails.Off(p, out _) < 0.069f + reach) return 0.0184f;
+            if (On(p, map.Spots[1], 0.200f, 0.130f, reach)) return 0.0127f;
+            if (On(p, map.Spots[0], 0.186f, 0.186f, reach)) return 0.0112f;
+            if (On(p, map.Spots[2], 0.215f, 0.170f, reach)) return 0.0098f;
+            return On(p, new Vector2(Field.Mid, -0.55f), 1.645f, 1.375f, reach) ? 0.0045f : 0.0012f;
+        }
+        static bool On(Vector2 p, Vector2 middle, float wide, float deep, float reach) => Mathf.Abs(p.x - middle.x) < wide + reach && Mathf.Abs(p.y - middle.y) < deep + reach;
 
         public ToyMarks(Transform parent, string name, bool light, int layer, int queue)
         {
@@ -244,12 +269,13 @@ namespace Toys
         public void Round(Shape s, Vector2 at, float radius, Color c, float w = 0f, bool shines = false, float up = -1f) => Floor(s, at, new Vector2(radius, radius), 0f, c, w, shines, up);
 
         /// <summary>Along the floor from a to b: its shape is given in metres that way.</summary>
-        public void Along(Shape s, Vector2 a, Vector2 b, float half, Color c, float w = 0f, float from = 0f, bool shines = false, float up = 0.0165f)
+        public void Along(Shape s, Vector2 a, Vector2 b, float half, Color c, float w = 0f, float from = 0f, bool shines = false, float up = -1f)
         {
             Vector2 way = b - a;
             float far = way.magnitude;
             if (far < 1e-4f) return;
             way /= far;
+            if (up < 0f) up = Top - 0.0001f;
             Vector3 side = new Vector3(-way.y, 0f, way.x) * half, p = new Vector3(a.x, up, a.y), q = new Vector3(b.x, up, b.y);
             Four(p - side, q - side, q + side, p + side, new Vector2(from, -1f), new Vector2(from + far, 1f), s, c, w, shines);
         }
