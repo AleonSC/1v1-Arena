@@ -970,6 +970,28 @@ namespace Den.Tests
                 Assert.AreEqual(v, Ballot.Join(Ballot.Part(v, 0), Ballot.Part(v, 1), Ballot.Part(v, 2)));
         }
 
+        [Test]
+        public void WhoeverIsReadyIsReadyForThisMatchOnly()
+        {
+            var b = new Ballot { Games = 61, Red = 0, Blue = 1 };
+            b.Set(0, b.All); b.Set(1, b.All);
+            int now = b.Terms(10, true);
+            Assert.AreEqual(now, b.Terms(10, true));
+            Assert.AreEqual(now, (int)(float)now, "it's sent as a float");
+            var seen = new HashSet<int> { now };
+            Assert.IsTrue(seen.Add(b.Terms(15, true)), "to how many");
+            Assert.IsTrue(seen.Add(b.Terms(10, false)), "the Handoff");
+            for (int i = 0; i < b.Games; i++)
+            {
+                b.Flip(0, i); b.Flip(1, i);
+                Assert.IsTrue(seen.Add(b.Terms(10, true)), "without game " + i);
+                b.Flip(0, i); b.Flip(1, i);
+            }
+            b.Blue = 2; b.Set(2, b.All);
+            Assert.IsTrue(seen.Add(b.Terms(10, true)), "somebody else");
+            foreach (int terms in seen) Assert.That(terms, Is.InRange(1, Ballot.MostTerms));
+        }
+
         static void Hold(Dimmer d, int p, float seconds)
         {
             d.Press(p);

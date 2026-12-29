@@ -86,6 +86,18 @@ def LampStone():
     return m
 
 
+def LampAfloat():
+    """A paper lantern set adrift on a bit of wood. Its foot is .26 below the middle of it."""
+    m = Model('LampAfloat', 16)
+    m.block((-.2, -.27, -.2), (.2, -.19, .2), 'Wood', TIMBER)
+    w = .14
+    for x, z in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+        P = lambda u, y: (x * w + z * u, y, z * w - x * u)
+        m.face(P(-w, -.19), P(w, -.19), P(w, .16), P(-w, .16), 'Lamp', '#ffc27a', (x, 0, z))
+        m.block([min(a, b) for a, b in zip(P(w - .012, -.19), P(w + .012, .18))], [max(a, b) + .012 for a, b in zip(P(w - .012, -.19), P(w + .012, .18))], 'Paint', LACQUER, skip='b')
+    return m
+
+
 # ---------------------------------------------------------------- weapons
 
 def curve(z): return .03 * (z / .7) ** 2  # how far a katana bends back, towards y
@@ -213,4 +225,4 @@ def Scrap():
     return m
 
 
-ALL = {f.__name__: f for f in (Shoji, ShojiBroken, DoorWood, LampFloor, LampHanging, LampStone, Katana, Saya, Bo, Sai, Kunai, Spike, Cracker, Hook, Pipe, Dart, Bomb, Log, Scrap)}
+ALL = {f.__name__: f for f in (Shoji, ShojiBroken, DoorWood, LampFloor, LampHanging, LampStone, LampAfloat, Katana, Saya, Bo, Sai, Kunai, Spike, Cracker, Hook, Pipe, Dart, Bomb, Log, Scrap)}

@@ -217,7 +217,7 @@ namespace Ships.Sim
         {
             s.Post = s.Last = what;
             s.Bound = Post.Deck;
-            s.Detent = 0f;
+            s.Detent = s.Heaved = s.Rest = 0f;
             Tell(Happening.Took, who, Lie(who).Out(s.Eye), default, (int)what);
         }
 
@@ -281,10 +281,19 @@ namespace Ships.Sim
             g.Swing = Mathf.MoveTowards(g.Swing, held, 170f * dt);
             g.Up = Mathf.MoveTowards(g.Up, Mathf.Clamp(s.LookPitch, -Rules.GunDown, Rules.GunUp), 90f * dt);
 
-            if (fire && g.Ready) Shoot(who, s, n, g);
-            else if (!g.Ready && g.Kick <= 0f)
+            s.Rest = Mathf.Max(0f, s.Rest - dt);
+            if (g.Ready)
             {
-                g.Load = Mathf.Min(1f, g.Load + dt / Rules.ReloadTime);
+                if (fire && s.Rest <= 0f) Shoot(who, s, n, g);
+                return;
+            }
+            // It loads by itself, and quicker for whoever keeps clicking.
+            if (fire) { s.Heaved = Mathf.Min(Rules.HeaveAhead, s.Heaved + Rules.Heave); s.Rest = Rules.HeaveRest; }
+            if (g.Kick <= 0f)
+            {
+                float more = Mathf.Min(s.Heaved, Rules.HeaveRate * dt);
+                s.Heaved -= more;
+                g.Load = Mathf.Min(1f, g.Load + dt / Rules.ReloadTime + more);
                 if (g.Ready) Tell(Happening.Loaded, who, Lie(who).Out(Hull.Guns[n]), default, n);
             }
         }
@@ -302,7 +311,7 @@ namespace Ships.Sim
             Ball b = Balls[0];
             foreach (var o in Balls) if (!o.Flying) { b = o; break; }
             b.Flying = true; b.Who = who; b.At = from; b.Going = way * Rules.ShotSpeed; b.Number = ++shots;
-            g.Load = 0f; g.Kick = 1f;
+            g.Load = 0f; g.Kick = 1f; s.Heaved = 0f;
             s.Heel += n < 2 ? 1.6f : -1.6f;
             Tell(Happening.Shot, who, from, way, n);
         }

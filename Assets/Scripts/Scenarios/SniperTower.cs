@@ -523,11 +523,14 @@ public class SniperGlass : MonoBehaviour
 
 /// <summary>
 /// The shade of one window. Pulled down it hides whoever is behind it, but it doesn't stop bullets: one through
-/// it lets go of the spring, and it flies up again. The origin is where it comes off its roller.
+/// it lets go of the spring, and it flies up again. Left alone it does so by itself after a while. The origin
+/// is where it comes off its roller.
 /// </summary>
 public class SniperShade : MonoBehaviour
 {
     public const float Width = 3.5f, Length = 2.87f;
+    /// <summary>Seconds it stays all the way down before it goes up by itself.</summary>
+    public const float StayTime = 10f;
     const float DownTime = 0.38f, UpTime = 0.22f;
 
     /// <summary>Pulled down, or on its way.</summary>
@@ -535,7 +538,7 @@ public class SniperShade : MonoBehaviour
 
     Transform cloth, bar;
     BoxCollider sheet;
-    float shown;
+    float shown, stay;
 
     public static SniperShade Hang(Transform tower, Vector3 pos, int player)
     {
@@ -555,6 +558,7 @@ public class SniperShade : MonoBehaviour
     {
         if (Down == down) return;
         Down = down;
+        stay = StayTime;
         Sfx.Play(Sound.Shade, 0.5f, down ? 1f : 1.35f);
     }
 
@@ -569,7 +573,11 @@ public class SniperShade : MonoBehaviour
     void Update()
     {
         float to = Down ? 1f : 0f;
-        if (shown == to) return;
+        if (shown == to)
+        {
+            if (Down && (stay -= Time.deltaTime) <= 0f) Pull(false);
+            return;
+        }
         shown = Mathf.MoveTowards(shown, to, Time.deltaTime / (Down ? DownTime : UpTime));
         Refresh();
     }

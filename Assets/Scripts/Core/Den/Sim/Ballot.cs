@@ -2,7 +2,7 @@ namespace Den.Sim
 {
     /// <summary>
     /// Which mini-games everyone wants to play: one bit each, 64 games at most. It's counted for the two who hold the controllers of
-    /// one TV: their match can only start once both want exactly the same ones.
+    /// one TV: their match can only start once both want exactly the same ones, and have said that they're ready.
     /// </summary>
     public sealed class Ballot
     {
@@ -25,6 +25,22 @@ namespace Den.Sim
         public bool Agreed => (Picks[Red] & All) != 0 && Apart == 0;
         /// <summary>What a match would be made of.</summary>
         public ulong Both => (Two ? Picks[Red] & Picks[Blue] : Picks[Red]) & All;
+
+        /// <summary>The most that Terms can be: a float carries it exactly.</summary>
+        public const int MostTerms = (1 << 20) - 1;
+
+        /// <summary>
+        /// A number for the match as it would be now: other games, players or rules make another one. Players say they're ready for that number,
+        /// so they never are for something they haven't seen. to: how many wins. wild: whether the Handoff may turn up. Never 0.
+        /// </summary>
+        public int Terms(int to, bool wild)
+        {
+            ulong hash = 14695981039346656037; // FNV-1a, but by whole numbers
+            void Add(ulong v) => hash = unchecked((hash ^ v) * 1099511628211);
+            for (int part = 0; part < Parts; part++) Add(Both >> 22 * part & 0x3FFFFFul);
+            Add((ulong)to); Add(wild ? 1ul : 0ul); Add((ulong)Red); Add((ulong)(Blue + 1));
+            return 1 + (int)((hash ^ hash >> 32) % MostTerms);
+        }
 
         public static int Count(ulong bits)
         {

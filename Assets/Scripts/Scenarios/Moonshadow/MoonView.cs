@@ -29,8 +29,8 @@ namespace Moon
         static readonly Color Dust = new Color(0.16f, 0.18f, 0.24f, 0.42f), Spark = new Color(1f, 0.72f, 0.36f), Pale = new Color(0.62f, 0.78f, 1f), Red = new Color(0.32f, 0.015f, 0.02f), Violet = new Color(0.34f, 0.2f, 0.62f, 0.5f);
 
         readonly Transform root;
-        readonly World world = new World(Village.Place);
-        readonly MoonLight light = new MoonLight();
+        readonly World world;
+        readonly MoonLight light;
         readonly MoonVillage village;
         readonly MoonNinja[] ninjas = new MoonNinja[2];
         readonly Eye[] eyes = new Eye[2];
@@ -48,13 +48,16 @@ namespace Moon
         int heard = -1, round = -1;
         float wisps;
 
-        public MoonView(Transform root)
+        public MoonView(Transform root, Village place)
         {
             this.root = root;
+            world = new World(place);
+            var looks = MoonPlace.Of(place);
+            light = new MoonLight(place, looks.Snows);
             // Only for sparks and dust: everything else has the light in its shaders.
             Make.Atmosphere(new Color(0.09f, 0.13f, 0.22f), new Color(0.05f, 0.07f, 0.12f), new Color(0.02f, 0.03f, 0.05f), Color.black, 0f);
-            village = new MoonVillage(root, world);
-            audio = new MoonAudio(root.gameObject, world);
+            village = new MoonVillage(root, world, looks);
+            audio = new MoonAudio(root.gameObject, world, looks);
             Hud = new MoonHud(audio);
             for (int p = 0; p < 2; p++)
             {
@@ -114,9 +117,6 @@ namespace Moon
 
         // ---------------------------------------------------------------- every frame
 
-        /// <summary>Starts listening over, after a picture that only filled the time until the host was heard. Whoever comes in halfway doesn't get everything from before at once.</summary>
-        public void Forget() => heard = -1;
-
         /// <summary>newest: online, the joiner's own last update, for turning without delay (see MoonStream). Otherwise null.</summary>
         public void Update(MoonState s, float dt, MoonState newest = null)
         {
@@ -135,6 +135,7 @@ namespace Moon
 
             while (heard < s.CueCount)
             {
+                // Whoever comes in halfway doesn't get everything from before at once.
                 if (heard < 0) { heard = s.Time < 1f ? 0 : s.CueCount; continue; }
                 heard = Mathf.Max(heard, s.CueCount - MoonSim.Kept);
                 var c = s.Cues[heard++ % MoonSim.Kept];
@@ -379,7 +380,7 @@ namespace Moon
                 var f = s.Ninjas[p];
                 if (f.IsShadow) Fx.Smoke(root, f.Pos + new Vector3(Random.Range(-0.4f, 0.4f), 0.08f, Random.Range(-0.4f, 0.4f)), new Color(0.05f, 0.03f, 0.1f, 0.5f), 0.25f, 0.6f, 0.7f, Vector3.up * 0.5f);
                 if (f.Poison > 0f && Random.value < 0.35f) Fx.Ember(root, f.Pos + Vector3.up * Random.Range(0.6f, 1.6f) + Random.insideUnitSphere * 0.25f, new Color(0.35f, 0.8f, 0.2f), 0.05f, 0.6f, Vector3.up * 0.5f);
-                if (f.Wading && new Vector2(f.Vel.x, f.Vel.z).magnitude > 1.5f) Fx.Sparks(root, new Vector3(f.Pos.x, Village.Water + 0.03f, f.Pos.z), new Color(0.4f, 0.5f, 0.65f), 2, 1.8f, 0.05f, 0.4f);
+                if (f.Wading && new Vector2(f.Vel.x, f.Vel.z).magnitude > 1.5f) Fx.Sparks(root, new Vector3(f.Pos.x, world.Place.Water + 0.03f, f.Pos.z), new Color(0.4f, 0.5f, 0.65f), 2, 1.8f, 0.05f, 0.4f);
                 if (f.Mode == Mode.Slide || f.Mode == Mode.WallSlide) Fx.Smoke(root, (f.Mode == Mode.Slide ? f.Pos : f.Pos + Vector3.up * 1.5f - f.Wall * 0.3f) + Vector3.up * 0.08f, Dust, 0.15f, 0.55f, 0.5f, Vector3.up * 0.4f);
             }
             foreach (var t in s.Things)
@@ -404,7 +405,7 @@ namespace Moon
             switch (c.Kind)
             {
                 case CueKind.Land: if (c.Size > 6f) { Puff(c.At, 7, 0.7f, 1.9f, Dust); Shake(c.Who, Mathf.Clamp01(c.Size * 0.022f)); } break;
-                case CueKind.Splash: for (int i = 0; i < 3; i++) Fx.Sparks(root, new Vector3(c.At.x, Village.Water, c.At.z), new Color(0.42f, 0.52f, 0.68f), 7, 3.4f, 0.07f, 0.55f); break;
+                case CueKind.Splash: for (int i = 0; i < 3; i++) Fx.Sparks(root, new Vector3(c.At.x, world.Place.Water, c.At.z), new Color(0.42f, 0.52f, 0.68f), 7, 3.4f, 0.07f, 0.55f); break;
                 case CueKind.Dash: Puff(c.At, 5, 0.6f, 1.5f, Dust); break;
                 case CueKind.Kick: Puff(c.At, 5, 0.5f, 1.3f, Dust); if (Random.value < 0.65f) ninjas[c.Who].Pose.Flip(); break;
                 case CueKind.Jump:
