@@ -12,7 +12,7 @@ static class Paper
     static readonly Dictionary<string, object> meshes = new Dictionary<string, object>();
     static readonly List<object> shots = new List<object>();
     static readonly List<Dictionary<string, float[]>> blocks = new List<Dictionary<string, float[]>>();
-    static readonly Dictionary<Texture, string> textures = new Dictionary<Texture, string>();
+    static readonly Dictionary<(Texture, int), string> textures = new Dictionary<(Texture, int), string>();
     static string folder;
 
     public static void Begin(string into)
@@ -21,17 +21,17 @@ static class Paper
         bytes = new BinaryWriter(new BufferedStream(File.Create(Path.Combine(folder, "meshes.bin"))));
     }
 
-    public static void End(string name)
+    public static void End(string name, bool font = false)
     {
         bytes.Dispose();
-        File.WriteAllText(Path.Combine(folder, "scene.json"), JsonSerializer.Serialize(new { name, keywords = Shader.Keywords, meshes, blocks, shots, textures = textures.Values }, new JsonSerializerOptions { NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals }));
+        File.WriteAllText(Path.Combine(folder, "scene.json"), JsonSerializer.Serialize(new { name, font, keywords = Shader.Keywords, meshes, blocks, shots, textures = textures.Values }, new JsonSerializerOptions { NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals }));
     }
 
     static float[] V(Vector3 v) => new[] { v.x, v.y, v.z };
     static float[] M(Matrix4x4 m) => new[] { m.m00, m.m10, m.m20, 0, m.m01, m.m11, m.m21, 0, m.m02, m.m12, m.m22, 0, m.m03, m.m13, m.m23, 1 }; // by column
 
-    /// <summary>What a camera sees now.</summary>
-    public static void Shoot(Camera eye, string name, string about)
+    /// <summary>What a camera sees now. painter: if it films onto a texture instead, whatever makes the picture of that (its OnRenderImage).</summary>
+    public static void Shoot(Camera eye, string name, string about, Component painter = null)
     {
         foreach (var part in eye.gameObject.Parts) GameObject.Say(part, "OnPreCull");
         var materials = new List<Material>();
@@ -48,26 +48,29 @@ static class Paper
             things.Add(new { name = r.gameObject.name, mesh = Keep(mesh), material = Of(r.sharedMaterial), block, at = r is TrailRenderer ? M(Matrix4x4.identity) : M(r.transform.localToWorldMatrix), casts = r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On, takes = r.receiveShadows, middle = V(r is TrailRenderer ? b.center : r.transform.TransformPoint(b.center)), size = b.size.magnitude * 0.5f });
         }
         Graphics.Steps.Clear();
-        GameObject.Say(eye.GetComponent<PostFx>(), "OnRenderImage", new RenderTexture { name = "picture", width = eye.pixelWidth, height = eye.pixelHeight, format = RenderTextureFormat.DefaultHDR }, null);
+        GameObject.Say(painter ?? eye.GetComponent<PostFx>(), "OnRenderImage", new RenderTexture { name = "picture", width = eye.pixelWidth, height = eye.pixelHeight, format = RenderTextureFormat.DefaultHDR }, null);
         int sky = RenderSettings.skybox == null ? -1 : Of(RenderSettings.skybox);
         foreach (var p in Shader.GlobalTextures) Image(p.Value);
         var sun = GameObject.All.First(g => g.name == "Sun" && g.activeInHierarchy).transform.forward;
         shots.Add(new
         {
-            name, about, width = eye.pixelWidth, height = eye.pixelHeight, eye = V(eye.transform.position), right = V(eye.transform.right), up = V(eye.transform.up), ahead = V(eye.transform.forward), fov = eye.fieldOfView, near = eye.nearClipPlane, far = eye.farClipPlane,
-            sun = V(sun), back = new[] { eye.backgroundColor.r, eye.backgroundColor.g, eye.backgroundColor.b }, sky, things,
-            globals = Shader.Globals.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()), images = Shader.GlobalTextures.ToDictionary(p => p.Key, p => textures[p.Value]),
+            name, about, width = eye.pixelWidth, height = eye.pixelHeight, film = eye.targetTexture?.name, screenWidth = Screen.width, screenHeight = Screen.height, eye = V(eye.transform.position), right = V(eye.transform.right), up = V(eye.transform.up), ahead = V(eye.transform.forward), fov = eye.fieldOfView, near = eye.nearClipPlane, far = eye.farClipPlane,
+            sun = V(sun), back = new[] { eye.backgroundColor.r, eye.backgroundColor.g, eye.backgroundColor.b, eye.backgroundColor.a }, sky, things,
+            globals = Shader.Globals.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()), images = Shader.GlobalTextures.ToDictionary(p => p.Key, p => Image(p.Value)),
             materials = materials.Select(m => new { shader = m.shader.name, queue = m.renderQueue, values = m.Values.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()) }).ToList(),
-            post = Graphics.Steps.Select(s => new { from = s.from.name, to = s.to?.name, width = s.to?.width ?? eye.pixelWidth, height = s.to?.height ?? eye.pixelHeight, fromWidth = s.from.width, fromHeight = s.from.height, hdr = s.to != null && s.to.format == RenderTextureFormat.DefaultHDR, s.pass, s.values, textures = s.textures.ToDictionary(p => p.Key, p => p.Value.name) }).ToList(),
+            post = Graphics.Steps.Select(s => new { s.shader, from = s.from.name, to = s.to?.name, width = s.to?.width ?? Screen.width, height = s.to?.height ?? Screen.height, fromWidth = s.from.width, fromHeight = s.from.height, hdr = s.to != null && s.to.format == RenderTextureFormat.DefaultHDR, s.pass, s.values, textures = s.textures.ToDictionary(p => p.Key, p => p.Value is Texture2D q && q.Pixels != null ? Image(q) : p.Value.name) }).ToList(),
             hud = UI.Drawn.ToList(),
         });
     }
 
-    static void Image(Texture t)
+    /// <summary>Under which name page.js knows it.</summary>
+    public static string Image(Texture t)
     {
-        if (textures.ContainsKey(t) || !(t is Texture2D p)) return;
-        string name = textures[t] = "texture" + textures.Count + "." + t.width;
+        var p = t as Texture2D;
+        if (textures.TryGetValue((t, p?.Version ?? 0), out string name) || p == null) return name;
+        name = textures[(t, p.Version)] = "texture" + textures.Count + "." + t.width + (t.filterMode == FilterMode.Point ? ".point" : "");
         File.WriteAllBytes(Path.Combine(folder, name), p.Pixels.SelectMany(c => new[] { c.r, c.g, c.b, c.a }).ToArray());
+        return name;
     }
 
     static string Keep(Mesh m)

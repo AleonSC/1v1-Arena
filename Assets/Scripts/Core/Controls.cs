@@ -104,6 +104,18 @@ public struct StaffInput
     public bool BlockLeft, BlockRight;
 }
 
+/// <summary>A burglar, seen from above. See Controls.LocalThief.</summary>
+public struct ThiefInput
+{
+    /// <summary>Length ≤ 1. Aim: the same on a gamepad's right stick, which moves a spot over the house.</summary>
+    public Vector2 Move, Aim;
+    /// <summary>Held down.</summary>
+    public bool Run, Take, Shove, Throw, Phone, Light, Tip;
+    /// <summary>Where the mouse is (same units as Controls.Pointer), if there is one.</summary>
+    public bool HasMouse;
+    public Vector2 Mouse;
+}
+
 /// <summary>A ninja: runs, climbs, fights and sneaks. See Controls.LocalNinja.</summary>
 public struct NinjaInput
 {
@@ -236,6 +248,10 @@ public struct PointerEvent
 /// Cube Rage uses Controls.LocalCube():
 ///   The mouse, left click take and place, right click (or the wheel, Q / E) spin the piece, W A S D turn the cube, Space thump or hold on
 ///   Gamepad:  left stick hand, A take and place, LB / RB spin, right stick (or d-pad) turn the cube, Y (or RT) thump or hold on
+///
+/// Robbers and Robbers uses Controls.LocalThief():
+///   W A S D, Left Shift run, Space take, E shove, the mouse points and left click (or F) throws, 1 telephone, 2 lights, 3 tip-off
+///   Gamepad:  left stick, LT run, A take, X shove, right stick points, RT throw, LB telephone, RB lights, Y tip-off
 ///
 /// The fighting game uses Controls.Fight(player):
 ///   W A S D, F light, G heavy, H special, T throw (or J K L I), Left Shift (or Space) dash, Q weave
@@ -740,6 +756,24 @@ public static class Controls
         input.Duck = FpsKeyPressed(FpsCrouch);
         input.Sneak = FpsKeyHeld(FpsCrouch);
         PadNinja(ref input);
+        return input;
+    }
+
+    // ================================================================ thief API
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static ThiefInput LocalThief()
+    {
+        var input = new ThiefInput();
+        if (frozen) return input;
+        PadThief(ref input);
+        input.Move = Vector2.ClampMagnitude(input.Move + KeyAxis(), 1f);
+        input.Run |= FpsKeyHeld(FpsSprint);
+        input.Take |= KeyHeld(Action);
+        input.Shove |= FpsKeyHeld(FpsAim);
+        input.Throw |= MouseHeld() || FpsKeyHeld(FpsFire);
+        input.Phone |= FpsKeyHeld(Digits[1]); input.Light |= FpsKeyHeld(Digits[2]); input.Tip |= FpsKeyHeld(Digits[3]);
+        input.HasMouse = LocalPointer(out input.Mouse, unused);
         return input;
     }
 
@@ -1322,6 +1356,21 @@ public static class Controls
         input.Sneak |= p.buttonEast.isPressed;
     }
 
+    static void PadThief(ref ThiefInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        input.Move += p.leftStick.ReadValue() + p.dpad.ReadValue();
+        input.Aim = p.rightStick.ReadValue();
+        input.Run |= p.leftTrigger.isPressed || p.leftStickButton.isPressed;
+        input.Take |= p.buttonSouth.isPressed;
+        input.Shove |= p.buttonWest.isPressed;
+        input.Throw |= p.rightTrigger.isPressed;
+        input.Phone |= p.leftShoulder.isPressed;
+        input.Light |= p.rightShoulder.isPressed;
+        input.Tip |= p.buttonNorth.isPressed;
+    }
+
     static void PadSword(ref SwordInput input)
     {
         var p = Pad();
@@ -1560,6 +1609,7 @@ public static class Controls
     static void PadHand(ref HandInput input) { }
     static void PadStaff(ref StaffInput input) { }
     static void PadNinja(ref NinjaInput input) { }
+    static void PadThief(ref ThiefInput input) { }
     static void PadSword(ref SwordInput input) { }
     static void PadCube(ref CubeInput input) { }
     static void PadFists(ref FistInput input) { }

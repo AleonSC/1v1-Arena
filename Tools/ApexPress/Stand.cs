@@ -48,7 +48,7 @@ namespace UnityEngine
         public HideFlags hideFlags;
         public static void Destroy(Object o) { if (o is GameObject g) g.SetActive(false); }
     }
-    public enum HideFlags { None, HideAndDontSave, DontUnloadUnusedAsset }
+    public enum HideFlags { None, HideAndDontSave, DontUnloadUnusedAsset, DontSave }
     public sealed class TextAsset : Object { public byte[] bytes; }
     [AttributeUsage(AttributeTargets.All, AllowMultiple = true)] public sealed class RequireComponent : Attribute { public RequireComponent(Type t) { } }
 
@@ -165,8 +165,9 @@ namespace UnityEngine
     public sealed class Texture2D : Texture
     {
         public Color32[] Pixels;
+        public int Version;
         public Texture2D(int w, int h, TextureFormat f = TextureFormat.RGBA32, bool mips = false, bool linear = false) { width = w; height = h; }
-        public void SetPixels32(Color32[] px) => Pixels = px;
+        public void SetPixels32(Color32[] px) { Pixels = px; Version++; }
         public void Apply(bool mips = false, bool forget = false) { }
         public static readonly Texture2D whiteTexture = new Texture2D(1, 1) { name = "white" }, blackTexture = new Texture2D(1, 1) { name = "black" };
     }
@@ -174,22 +175,27 @@ namespace UnityEngine
     public enum TextureWrapMode { Clamp, Repeat }
     public enum FilterMode { Point, Bilinear, Trilinear }
 
-    public enum RenderTextureFormat { ARGB32, Default, DefaultHDR }
+    public enum RenderTextureFormat { ARGB32, Default, DefaultHDR, ARGBHalf }
     public enum RenderTextureReadWrite { Default, Linear, sRGB }
     public sealed class RenderTexture : Texture
     {
         static int count;
         public RenderTextureFormat format;
+        public int antiAliasing;
+        public bool useMipMap;
+        public RenderTexture() { }
+        public RenderTexture(int w, int h, int depth, RenderTextureFormat f, RenderTextureReadWrite way) { width = w; height = h; format = f; }
+        public void Release() { }
         public static RenderTexture GetTemporary(int w, int h, int depth = 0, RenderTextureFormat f = RenderTextureFormat.Default, RenderTextureReadWrite way = RenderTextureReadWrite.Default) => new RenderTexture { width = w, height = h, format = f, name = "t" + count++ };
         public static void ReleaseTemporary(RenderTexture t) { }
     }
     /// <summary>What it wants done to the picture is only noted.</summary>
     public static class Graphics
     {
-        public sealed class Step { public Texture from; public RenderTexture to; public int pass; public Dictionary<string, float[]> values; public Dictionary<string, Texture> textures; }
+        public sealed class Step { public string shader; public Texture from; public RenderTexture to; public int pass; public Dictionary<string, float[]> values; public Dictionary<string, Texture> textures; }
         public static readonly List<Step> Steps = new List<Step>();
         public static void Blit(Texture from, RenderTexture to) => throw new NotSupportedException();
-        public static void Blit(Texture from, RenderTexture to, Material m, int pass = 0) => Steps.Add(new Step { from = from, to = to, pass = pass, values = m.Values.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()), textures = new Dictionary<string, Texture>(m.Textures) });
+        public static void Blit(Texture from, RenderTexture to, Material m, int pass = 0) => Steps.Add(new Step { shader = m.shader.name, from = from, to = to, pass = pass, values = m.Values.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()), textures = new Dictionary<string, Texture>(m.Textures) });
     }
 
     public sealed class Shader : Object
@@ -240,6 +246,9 @@ namespace UnityEngine
     public sealed class Light : Behaviour { public float shadowStrength, shadowBias, shadowNormalBias; }
     [Flags] public enum DepthTextureMode { None = 0, Depth = 1 }
     public enum CameraClearFlags { Skybox, SolidColor }
+    public enum RenderingPath { UsePlayerSettings, Forward }
+    public enum ColorSpace { Gamma, Linear }
+    public static class QualitySettings { public static ColorSpace activeColorSpace => ColorSpace.Gamma; }
     public sealed class Camera : Behaviour
     {
         public float nearClipPlane = 0.3f, farClipPlane = 1000f, fieldOfView = 60f;
@@ -248,9 +257,14 @@ namespace UnityEngine
         public DepthTextureMode depthTextureMode;
         public CameraClearFlags clearFlags;
         public Color backgroundColor;
-        public int pixelWidth => Mathf.RoundToInt(Screen.width * rect.width);
-        public int pixelHeight => Mathf.RoundToInt(Screen.height * rect.height);
-        public float aspect => (float)pixelWidth / pixelHeight;
+        public bool allowHDR, allowMSAA;
+        public float depth;
+        public RenderingPath renderingPath;
+        public RenderTexture targetTexture;
+        float asked;
+        public int pixelWidth => targetTexture != null ? targetTexture.width : Mathf.RoundToInt(Screen.width * rect.width);
+        public int pixelHeight => targetTexture != null ? targetTexture.height : Mathf.RoundToInt(Screen.height * rect.height);
+        public float aspect { get => asked > 0f ? asked : (float)pixelWidth / pixelHeight; set => asked = value; }
         public Vector3 WorldToViewportPoint(Vector3 p)
         {
             var q = Quaternion.Inverse(transform.rotation) * (p - transform.position);
@@ -284,7 +298,7 @@ namespace UnityEngine
     }
 
     public enum TextAnchor { UpperLeft, UpperCenter, UpperRight, MiddleLeft, MiddleCenter, MiddleRight, LowerLeft, LowerCenter, LowerRight }
-    public static class GUI { public static Matrix4x4 matrix = Matrix4x4.identity; }
+    public static partial class GUI { public static Matrix4x4 matrix = Matrix4x4.identity; }
     public static class GUIUtility { public static void RotateAroundPivot(float angle, Vector2 round) { } }
 }
 

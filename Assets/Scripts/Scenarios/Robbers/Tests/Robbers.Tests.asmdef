@@ -1,0 +1,13 @@
+{
+    "name": "Robbers.Tests",
+    "rootNamespace": "Robbers.Tests",
+    "references": ["Robbers.Sim", "Foresight", "Foresight.Tests"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "ROBBERS_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "ROBBERS_TESTS" }
+    ]
+}

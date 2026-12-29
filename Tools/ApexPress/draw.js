@@ -14,7 +14,7 @@ exports.press = (here, name, args, reach) => {
   return (async () => {
     if (!fs.existsSync(path.join(here, `bin/Release/net8.0/${name}.dll`)) || !flags.quick) execFileSync('dotnet', ['build', '-c', 'Release', '-v', 'q', '--nologo'], { cwd: here, stdio: ['ignore', 'ignore', 'inherit'] });
     console.log(execFileSync('dotnet', [path.join(here, `bin/Release/net8.0/${name}.dll`), first, folder, ...more]).toString().trim());
-    const scene = JSON.parse(fs.readFileSync(path.join(folder, 'scene.json'))), names = new Set(['ArenaPost']); for (const s of scene.shots) for (const m of s.materials) names.add(m.shader);
+    const scene = JSON.parse(fs.readFileSync(path.join(folder, 'scene.json'))), names = new Set(['ArenaPost']); for (const s of scene.shots) { for (const m of s.materials) names.add(m.shader); for (const b of s.post) if (b.shader) names.add(b.shader); }
     const shaders = {}; for (const n of names) shaders[n] = { passes: shader(n, scene.keywords), defaults: defaults(n) };
     const server = http.createServer((q, r) => { const f = q.url === '/' ? null : path.join(folder, path.basename(q.url)); if (!f) { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<canvas id=c></canvas>'); } fs.createReadStream(f).on('error', () => { r.writeHead(404); r.end(); }).pipe(r); }).listen(0, '127.0.0.1');
     await new Promise(r => server.on('listening', r));
@@ -24,13 +24,14 @@ exports.press = (here, name, args, reach) => {
     await page.evaluate(async shaders => {
       const get = async n => new Uint8Array(await (await fetch('/' + n)).arrayBuffer());
       window.scene = JSON.parse(new TextDecoder().decode(await get('scene.json'))); window.bytes = await get('meshes.bin'); window.shaders = shaders;
-      window.press = new Press(document.getElementById('c')); for (const t of scene.textures) press.image(t, await get(t), Number(t.split('.')[1]));
+      window.press = new Press(document.getElementById('c')); for (const t of scene.textures) press.image(t, await get(t), Number(t.split('.')[1]), t.endsWith('.point'));
+      if (scene.font) { const f = new FontFace('Theirs', await get('font.ttf')); await f.load(); document.fonts.add(f); }
     }, shaders);
     const how = { reach, eye: nums(flags.eye), to: nums(flags.to), fov: flags.fov && Number(flags.fov), globals: flags.set && JSON.parse(flags.set) }, all = await page.evaluate(() => scene.shots.map(s => s.name));
     for (let i = 0; i < all.length; i++) {
       const t0 = Date.now(), url = await page.evaluate(([i, how, showHud]) => {
         const shot = scene.shots[i]; press.shoot(scene, shot, bytes, shaders, how);
-        const c = document.createElement('canvas'); c.width = shot.width; c.height = shot.height; const d = c.getContext('2d'); d.drawImage(press.canvas, 0, 0); if (showHud) hud(d, shot, shot.height / 1080);
+        const c = document.createElement('canvas'); c.width = shot.screenWidth; c.height = shot.screenHeight; const d = c.getContext('2d'); d.drawImage(press.canvas, 0, 0); if (showHud) hud(d, shot, shot.screenHeight / 1080);
         return c.toDataURL('image/png');
       }, [i, how, flags.hud]);
       const file = path.join(folder, all[i] + (flags.tag || '') + '.png'); fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64')); console.log(file, scene.shots[i].about, ((Date.now() - t0) / 1000).toFixed(1) + ' s');
