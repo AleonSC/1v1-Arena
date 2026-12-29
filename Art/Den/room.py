@@ -227,7 +227,7 @@ def movable():
     lx, lz, _ = table_lamp(); thing('SofaTable', 'Long table', lounge.SofaTable(), more, wires([spot(lx + 0.10, lz, 0.77), spot(lx + 0.155, lz + 0.01, 0.74), spot(lx + 0.165, lz + 0.03, 0.30), spot(lx + 0.16, lz + 0.05, 0.006), spot(lx + 0.16, lz + 0.40, 0.006)]))
     x, z, _ = T['FloorLamp']; thing('FloorLamp', 'Floor lamp', stored('FloorLamp', alpha=0.25), wires([spot(x + 0.10, z + 0.05, 0.006), spot(x + 0.20, z + 0.10, 0.006), spot(RIGHT - 0.03, z + 0.12, 0.12)]))
     thing('Rug', 'Rug', Rug()); thing('Plant', 'Potted plant', leaning(plant())); thing('Fern', 'Fern', plant()); thing('Guitar', 'Guitar', stored('Guitar')); thing('Records', 'Records', props.Records()); thing('Radiator', 'Radiator', props.Radiator())
-    seen = set(); called = {'Pizza': 'Pizza box', 'Cup': 'Popcorn cup', 'Cola': 'Cola can', 'Lime': 'Lime soda', 'Empty': 'Empty can', 'Chips': 'Chips', 'Tapes': 'Tapes', 'Mags': 'Magazines', 'Mag': 'Magazine', 'CartGrey': 'Grey cartridge', 'CartBlack': 'Black cartridge'}
+    seen = set(); called = {'Cup': 'Popcorn cup', 'Cola': 'Cola can', 'Lime': 'Lime soda', 'Tapes': 'Tapes', 'Mags': 'Magazines', 'Mag': 'Magazine', 'CartGrey': 'Grey cartridge', 'CartBlack': 'Black cartridge'}
     for name, x, z, a in PLAN['litter']: put(name + '2' if name in seen else name, called.get(name, name), props.litter(name), standing(x, z, ground(x, z), a)); seen.add(name)
     # On the round table.
     x, z, _ = T['CoffeeTable']

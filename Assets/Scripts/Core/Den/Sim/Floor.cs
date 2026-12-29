@@ -219,8 +219,7 @@ namespace Den.Sim
         /// </summary>
         public static readonly Placed[] Litter =
         {
-            Lie("Pizza", 0.72f, 1.70f, 5f, 0.205f, 0.205f, 0.045f), Lie("Lime", 1.36f, 0.30f, 20f, 0.033f, 0.033f, 0.122f, true),
-            Lie("Empty", 4.02f, 0.74f, 155f, 0.033f, 0.062f, 0.065f), Lie("Chips", 3.72f, 0.78f, 181f, 0.11f, 0.21f, 0.075f), Lie("Tapes", 2.52f, 1.50f, 45f, 0.105f, 0.075f, 0.083f),
+            Lie("Lime", 1.36f, 0.30f, 20f, 0.033f, 0.033f, 0.122f, true), Lie("Tapes", 2.52f, 1.50f, 45f, 0.105f, 0.075f, 0.083f),
             Lie("Mags", 2.10f, 1.64f, 165f, 0.20f, 0.17f, 0.015f), Lie("CartGrey", 3.38f, 1.00f, 75f, 0.047f, 0.036f, 0.018f), Lie("CartBlack", 3.50f, 0.92f, 3f, 0.047f, 0.036f, 0.018f),
         };
 
