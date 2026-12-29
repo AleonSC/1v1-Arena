@@ -5,7 +5,7 @@ perspective or theme. The round winner gets a point, then the game switches to a
 First to 10 wins, or 15, 20 or 25 if you want more of it. Now and then a wildcard turns up in between: *The Handoff*.
 
 ## Run it
-1. Unity Hub → **Add project from disk** → select this folder (Unity 6 LTS).
+1. Unity Hub → **Add project from disk** → select this folder (Unity 6.7 LTS, 6000.7.1f1).
 2. Open any scene (the empty default is fine) and press **Play**. The game boots itself — no setup. Scripts that change while you play, after a git pull for instance, wait until you press Stop.
 
 ## The living room
