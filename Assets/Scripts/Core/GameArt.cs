@@ -1277,10 +1277,10 @@ public static class GameArt
 
     static readonly Texture2D[] floor = new Texture2D[3];
 
-    /// <summary>Floor War: rifles crack, and a rocket goes across the carpet. Art/FloorWar/menu.py drew them; the numbers are where it put their muzzles.</summary>
+    /// <summary>Floor War: rifles crack, and a rocket goes across the sandbox. Art/FloorWar/menu.py drew them; the numbers are where it put their muzzles.</summary>
     static void Troops(Canvas c, float t)
     {
-        c.Box(0f, 0f, 900f, 900f, new Color(0.24f, 0.16f, 0.10f));
+        c.Box(0f, 0f, 900f, 900f, new Color(0.12f, 0.12f, 0.17f));
         for (int i = 0; i < floor.Length; i++) if (floor[i] == null) floor[i] = Resources.Load<Texture2D>("FloorWar/Menu" + i);
         if (floor[0] == null || floor[1] == null || floor[2] == null) return;
         const float round = 3.6f, fires = 0.8f, flies = 0.42f;
@@ -1290,7 +1290,10 @@ public static class GameArt
         var blue = new Shift(1.2f * sway + 1.6f * shake, 1.5f * shake, 1.03f, 90f, 90f);
         var red = new Shift(1.8f * sway - 3f * kick, 0.6f * shake, 1.03f, -90f, 90f);
         c.Image(floor[0], back);
-        c.Glow(back.Of(-11f, -106f), 44f, new Color(1f, 0.82f, 0.5f, 0.34f + 0.03f * Sin(t * 23f)));
+        // The moon, a window of the house, and Mom's flashlight.
+        c.Glow(back.Of(88f, -152f), 62f, new Color(1f, 0.95f, 0.78f, 0.30f));
+        c.Glow(back.Of(-90f, -97f), 34f, new Color(1f, 0.75f, 0.35f, 0.26f));
+        c.Glow(back.Of(-157f, -160f), 58f, new Color(1f, 0.93f, 0.7f, 0.50f + 0.05f * Sin(t * 23f)));
         c.Image(floor[1], blue);
         Vector2 muzzle = red.Of(-58f, 35f), target = new Vector2(47f, 62f);
         // It lands just short of them.
@@ -1300,7 +1303,7 @@ public static class GameArt
             {
                 float age = Mathf.Clamp01(hit / (0.9f + 0.6f * Odd(i, 1f))), way = (Odd(i, 2f) - 0.5f) * 2.6f;
                 float grey = 0.20f + 0.16f * Odd(i, 3f);
-                c.Glow(target.x + Sin(way) * 34f * age, target.y - 8f - (16f + 34f * Odd(i, 4f)) * age, 13f + 22f * age, new Color(grey, grey * 0.94f, grey * 0.88f, 0.75f * (1f - age)));
+                c.Glow(target.x + Sin(way) * 34f * age, target.y - 8f - (16f + 34f * Odd(i, 4f)) * age, 13f + 22f * age, new Color(grey * 1.9f, grey * 1.55f, grey * 1.1f, 0.75f * (1f - age)));
             }
             float flash = Mathf.Clamp01(1f - hit / 0.30f);
             c.Glow(target.x, target.y - 6f, 66f, new Color(1f, 0.62f, 0.22f, 0.9f * flash));

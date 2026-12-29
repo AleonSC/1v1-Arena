@@ -273,6 +273,18 @@ def build(name):
     kit.export(name, [root] + made); print(name + '.fbx', os.path.getsize(os.path.join(OUT, name + '.fbx')) >> 10, f'KB, {time.time() - t:.0f}s')
 
 
+def grain():
+    """The sand is flat, but it doesn't have to look flat: the light makes something of its lumps."""
+    sand_ = bpy.data.materials.get('Sand')
+    if sand_:
+        nt = sand_.node_tree; n, l = nt.nodes, nt.links; b = next(x for x in n if x.type == 'BSDF_PRINCIPLED'); geo, last = n.new('ShaderNodeNewGeometry'), None
+        for size, high in ((9, .020), (34, .006), (120, .0016)):
+            x, bu = n.new('ShaderNodeTexNoise'), n.new('ShaderNodeBump'); x.inputs['Scale'].default_value, x.inputs['Detail'].default_value = size, 2; bu.inputs['Strength'].default_value, bu.inputs['Distance'].default_value = .8, high; l.new(geo.outputs['Position'], x.inputs['Vector']); l.new(x.outputs[0], bu.inputs['Height'])
+            if last: l.new(last.outputs[0], bu.inputs['Normal'])
+            last = bu
+        l.new(last.outputs[0], b.inputs['Normal'])
+
+
 def light(name, samples):
     t = time.time(); bpy.ops.wm.open_mainfile(filepath=os.path.join(WORK, name + '.blend'))
     for im in bpy.data.images: im.alpha_mode = 'CHANNEL_PACKED'
@@ -281,14 +293,7 @@ def light(name, samples):
         if 'Grass' in o.name: continue  # it keeps the lamps off the lawn
         if dark(o): o.hide_render = True
         elif 'Walls' in o.name: o.visible_shadow = False
-    sand_ = bpy.data.materials.get('Sand')
-    if sand_:  # it's flat, but it doesn't have to look flat: what the light makes of its lumps is in the picture
-        nt = sand_.node_tree; n, l = nt.nodes, nt.links; b = next(x for x in n if x.type == 'BSDF_PRINCIPLED'); geo, last = n.new('ShaderNodeNewGeometry'), None
-        for size, high in ((9, .020), (34, .006), (120, .0016)):
-            x, bu = n.new('ShaderNodeTexNoise'), n.new('ShaderNodeBump'); x.inputs['Scale'].default_value, x.inputs['Detail'].default_value = size, 2; bu.inputs['Strength'].default_value, bu.inputs['Distance'].default_value = .8, high; l.new(geo.outputs['Position'], x.inputs['Vector']); l.new(x.outputs[0], bu.inputs['Height'])
-            if last: l.new(last.outputs[0], bu.inputs['Normal'])
-            last = bu
-        l.new(last.outputs[0], b.inputs['Normal'])
+    grain()
     sc.world.node_tree.nodes['Background'].inputs[0].default_value = (*PLACES[name][1](), 1)
     im = bpy.data.images.new('bake', SIZE, SIZE, float_buffer=True, alpha=True); im.colorspace_settings.name = 'Non-Color'
     for m in bpy.data.materials:
