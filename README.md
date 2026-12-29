@@ -215,8 +215,8 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 
 **The Curse (first-person):** something walks towards whoever is cursed. It never stops, and only they can see it. Don't let it catch you, and don't be the cursed one at midnight (2 minutes).
 P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement keys as Zombie Survival, Enter lunge, Right Shift slam. Gamepad: RT lunge, A slam. M: music on/off.
-- **Cursed:** touch your rival to pass it on. They can't give it back for 4 seconds. You run faster, and your candle leans towards them.
-- **The lamps** die down when it comes near, whoever it's after. Lightning shows it to both of you.
+- **Cursed:** touch your rival to pass it on. They can't give it back for 4 seconds. You run faster, and an arrow on your camera shows where they are.
+- **The televisions and night-lights** go dim when it comes near, whoever it's after. Lightning shows it to both of you.
 - **Doors:** slam one behind you. Your rival has to break through; it just opens them.
 - The longer you keep the curse, the faster it walks.
 
@@ -1346,7 +1346,8 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Heist/` + `Resources/Heist/` — Heist's models, textures and baked light, made in Blender by script. [How to change them](Art/Heist/README.md)
 - `Scenarios/Curse/` — The Curse. `Sim/` is the game itself (no scene objects, 60 steps a second): `House.cs` (floor plan, furniture, finding the way), `CurseSim.cs` (rules), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `CurseState.cs` is one moment of it, from the simulation or the network; `CurseView.cs`, `CurseHud.cs` and `CurseAudio.cs` turn that into picture and sound. Everything is made from code when the game starts: `Rooms.cs` builds the house, `Figure.cs`, `Visitor.cs` and `Rig.cs`
-  what walks, the players and their hands, `Shade.cs` the baked shadows, `CurseSounds.cs` the sounds. `Mood.cs` + `Resources/CurseLit.*` are the light. Tested in `Tests/`.
+  what walks, the players and their hands, `Shade.cs` the baked shadows, `CurseSounds.cs` the sounds. `Mood.cs` + `Resources/CurseLit.*` are the light, and `CurseTape.cs` + `Resources/CurseTape.*` turn it into an old home video. Tested in `Tests/`.
+- `Tools/CurseFrames/` — draws The Curse at a few moments, with its own code and shaders, for a look at it without Unity. `Mockups/Curse/` is where the look comes from
 - `Scenarios/CrashTest/` — Crash Test. `Sim/` is the fight itself (no scene objects, 60 steps a second): `CrashSim.cs` (rules), `Fighter.cs` (every bone of a fighter; the knife is tested against those, and the picture is made from them), `Rules.cs` (every number to tune), `Lab.cs` (floor and dummies), `Brain.cs` (bot).
   `CrashState.cs` is one moment of it, from the simulation or the network; `CrashView.cs`, `CrashPeople.cs`, `CrashLook.cs`, `CrashHud.cs`, `CrashSounds.cs` and `CrashAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/CrashTest/` + `Resources/CrashTest/` — its lab, fighters and dummies, made in Blender by script. [How to change them](Art/CrashTest/README.md)
@@ -1453,9 +1454,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Mart/` — Express Lane. `Sim/` is the game itself (no scene objects, 60 steps a second): `MartSim.cs` (carts, crashes, what falls out, the registers), `Shopper.cs` (one of the two), `Shop.cs` (the floor plan, what stands where, finding the way), `Goods.cs` (the 48 things for sale), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `ExpressLane.cs` ties it to the match and `MartState.cs` is one moment of it, from the simulation or the network. `MartView.cs` (cameras, shelves, what happens), `MartCart.cs` (a cart and whoever pushes it: the same people as in the living room, see `Core/Den/Sim/Stance.Shopping.cs`), `MartTower.cs` (tins), `MartLook.cs` (models, materials, signs), `MartHud.cs`, `MartSounds.cs` and `MartAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Mart/` + `Resources/Mart/` — its shop, goods, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Mart/README.md)
-- `Scenarios/Cause/` — Probable Cause. `Sim/` is the traffic stop itself (no scene objects, 60 steps a second): `StopSim.cs` (hands, eyes, questions, trouble, looks), `Car.cs` (the 16 hiding spots, where it all lies at first, and what can't be seen through), `Rules.cs` (every number to tune, and everything that's said), `Brains.cs` (both bots), `Layout.cs` (the car's plan for Blender).
+- `Scenarios/Cause/` — Probable Cause. `Sim/` is the traffic stop itself (no scene objects, 60 steps a second): `StopSim.cs` (hands, eyes, questions, trouble, looks), `Car.cs` (the 16 hiding spots, where it all lies at first, and what can't be seen through), `Rules.cs` (every number to tune, and everything that's said), `Brains.cs` (both bots), `Layout.cs` (the car's plan for Blender). It's printed like a cop show's poster: `Cause.cginc` and `CauseSolid.shader` have the inks, `CauseNight.cs` has the lights. Nobody has arms: `DriverHand` and `OfficerHand` in `CausePose.cs` say where each hand floats.
   `ProbableCause.cs` ties it to the match and `CauseState.cs` is one moment of it, from the simulation or the network. `CauseView.cs` (what happens), `CauseEye.cs` (cameras), `CauseWagon.cs` (the car, its lids and what swings in it), `CauseBody.cs` and `CausePose.cs` (the two people), `CauseRoom.cs` (what of the car they have to stay out of), `CauseMirrors.cs`, `CauseNight.cs` (torch, headlights, strobes), `CauseRoad.cs` (the bridge, the river, and who drives by), `CauseLook.cs` (models), `CauseHud.cs`, `CauseSounds.cs` and `CauseAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Cause/` + `Resources/Cause/` — its car, bridge, people and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Cause/README.md)
+- `Tools/CauseFrames/` — draws any moment of Probable Cause, from both seats, with the game's own shaders and without Unity
 - `Scenarios/Ends/` — Loose Ends. `Sim/` is the game itself (no scene objects, 60 steps a second): `Cleanup.cs` (jobs, straps, engines), `Crew.cs` (a player, floating), `Station.cs` (the rooms, and where everything goes), `Labels.cs` (the words, and who gets which), `Report.cs` (the inspection), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `LooseEnds.cs` ties it to the match and `Grip.cs` turns mouse, keys and sticks into floating. `EndsView.cs` (what happens), `EndsCrew.cs` (the players: the same people as in the living room, see `Core/Den/Sim/Stance.Floating.cs`), `EndsCable.cs`, `EndsEye.cs` (their cameras, and the inspector's), `EndsLook.cs` (models, materials, light), `EndsHud.cs`, `EndsSounds.cs` and `EndsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Ends/` + `Resources/Ends/` — its station, things, labels, Earth, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Ends/README.md)
@@ -1948,6 +1950,10 @@ All in `Scenarios/Cause/Sim/Rules.cs`:
 - `BeatSlow`, `BeatFast`, `BeatWindow`, `NerveHit`, `NerveMiss` — the driver's heart
 
 Questions, answers and excuses are at the bottom of the same file. How long each spot takes, how loud it is and how much fits is in `Car.cs`; if you move one, the car has to be made again: see `Art/Cause/README.md`. In `Brains.cs`, the `By(easy, hard)` pairs set how good the bots are.
+
+**To change how a hand moves,** find what it's doing in `DriverHand` or `OfficerHand` in `CausePose.cs`. Each line returns a `Want`: where the hand goes, which way the fingers and the back of the hand point, one of the `Grasp` shapes, and how fast it gets there. To see it without Unity, use `Tools/CauseFrames` (see the top of its `Frames.cs`).
+
+**The colours** are the inks at the top of `Cause.cginc`; the ones on the screen's edges are at the top of `CauseHud.cs`.
 
 ## Tune Loose Ends
 All in `Scenarios/Ends/Sim/Rules.cs`:

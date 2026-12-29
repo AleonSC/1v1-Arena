@@ -31,6 +31,15 @@ namespace Cursed
             for (int side = -1; side <= 1; side += 2) Limb(c, side);
             Locks(c);
             c.Hang = null;
+            // The face comes out of the dark without a forehead.
+            for (int i = 0; i < c.Points.Count; i++)
+            {
+                float gone = Mathf.SmoothStep(0f, 1f, (c.Points[i].y - 2.13f) / 0.08f);
+                if (gone <= 0f || c.Paint[i].z == (float)Stuff.Eye) continue;
+                var k = c.Colors[i];
+                float left = Mathf.Pow(1f - 0.97f * gone, 0.45f);
+                c.Colors[i] = new Color(k.r * left, k.g * left, k.b * left, k.a);
+            }
         }
 
         void Dress(Carpenter c)

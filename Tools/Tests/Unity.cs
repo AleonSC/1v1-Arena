@@ -16,13 +16,13 @@ public class ProjectFolder
 
 namespace UnityEngine
 {
-    public static class Application
+    public static partial class Application
     {
         public static string dataPath => Path.GetFullPath(Path.Combine(Here(), "..", "..", "Assets"));
         static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file);
     }
 
-    public static class Debug
+    public static partial class Debug
     {
         public static void Log(object what) => TestContext.Progress.WriteLine(what);
         public static void LogError(object what) => Log(what);
@@ -282,8 +282,16 @@ namespace UnityEngine
         public static Quaternion Euler(float x, float y, float z) => AngleAxis(y, Vector3.up) * AngleAxis(x, Vector3.right) * AngleAxis(z, Vector3.forward);
         public static Quaternion Euler(Vector3 v) => Euler(v.x, v.y, v.z);
         public static Quaternion Inverse(Quaternion q) => new Quaternion(-q.x, -q.y, -q.z, q.w);
-        /// <summary>Only for what isn't rolled over.</summary>
-        public Vector3 eulerAngles { get { var a = this * Vector3.forward; return new Vector3(-Mathf.Asin(Mathf.Clamp(a.y, -1f, 1f)) * Mathf.Rad2Deg, Mathf.Atan2(a.x, a.z) * Mathf.Rad2Deg, 0f); } }
+        /// <summary>The other way round, each from 0 to 360.</summary>
+        public Vector3 eulerAngles
+        {
+            get
+            {
+                Vector3 ahead = this * Vector3.forward, right = this * Vector3.right, up = this * Vector3.up;
+                float x = -Mathf.Asin(Mathf.Clamp(ahead.y, -1f, 1f)), y = Mathf.Atan2(ahead.x, ahead.z), z = Mathf.Atan2(right.y, up.y);
+                return new Vector3(Mathf.Repeat(x * Mathf.Rad2Deg, 360f), Mathf.Repeat(y * Mathf.Rad2Deg, 360f), Mathf.Repeat(z * Mathf.Rad2Deg, 360f));
+            }
+        }
         public static Quaternion LookRotation(Vector3 ahead) => LookRotation(ahead, Vector3.up);
         /// <summary>Up may not point the same way as ahead.</summary>
         public static Quaternion LookRotation(Vector3 ahead, Vector3 up)

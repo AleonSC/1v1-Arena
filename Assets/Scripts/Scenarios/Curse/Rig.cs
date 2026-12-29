@@ -151,53 +151,37 @@ namespace Cursed
             }
         }
 
-        // ---------------------------------------------------------------- the candle
+        // ---------------------------------------------------------------- the camera
 
-        /// <summary>How far the flame is above where the candlestick is held.</summary>
-        public const float FlameUp = 0.205f;
-
-        /// <summary>A candlestick with a candle, held by its stem at the origin. which: whose.</summary>
-        protected static void Candlestick(Carpenter c, int which)
+        /// <summary>
+        /// A camcorder on a grip. It's held at the origin and looks along z: the eye goes up against the back of it. which:
+        /// whose, for the lamp on top.
+        /// </summary>
+        protected static void Camcorder(Carpenter c, int which)
         {
-            c.Use(Stuff.Metal, new Color(0.72f, 0.55f, 0.30f), 0.62f);
-            c.Lathe(Vector3.zero, 22, 0.001f, -0.088f, 0.045f, -0.088f, 0.047f, -0.083f, 0.043f, -0.076f, 0.018f, -0.066f, 0.011f, -0.055f, 0.016f, -0.046f, 0.010f, -0.036f, 0.0095f, 0.03f, 0.016f, 0.044f, 0.010f, 0.054f, 0.014f, 0.062f, 0.037f, 0.070f, 0.040f, 0.077f, 0.037f, 0.077f, 0.013f, 0.069f, 0.014f, 0.092f, 0.0115f, 0.093f);
-            int first = c.Points.Count;
-            c.Use(Stuff.Wax, new Color(0.80f, 0.74f, 0.62f), 0.35f, which);
-            c.Skin(16, 18, true, (u, v) =>
-            {
-                float a = u * Mathf.PI * 2f, y = Mathf.Lerp(0.085f, 0.196f, Mathf.Min(1f, v * 1.12f)), r = 0.0105f;
-                // Wax has run down it.
-                for (int k = 0; k < 4; k++)
-                {
-                    float off = Mathf.DeltaAngle(u * 360f, k * 83f + 20f) / 17f, low = 0.35f + 0.17f * k % 0.5f;
-                    r += 0.0042f * Mathf.Exp(-off * off) * Mathf.Clamp01((v - low) * 9f) * (0.6f + 0.6f * Mathf.Exp(-Mathf.Pow((v - low - 0.08f) * 14f, 2f)));
-                }
-                if (v > 0.9f) { float t = (v - 0.9f) * 10f; r *= 1f - 0.92f * t; y -= 0.007f * t * t; }
-                return new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
-            });
-            for (int i = first; i < c.Points.Count; i++) { var p = c.Paint[i]; p.y = Mathf.Clamp01(p.y * 1.1f); c.Paint[i] = p; }
-            c.Use(Stuff.Plain, new Color(0.02f, 0.018f, 0.015f), 0f);
-            c.Bar(new Vector3(0f, 0.186f, 0f), new Vector3(0.001f, 0.204f, 0f), 0.0011f, 5);
+            Color shell = new Color(0.16f, 0.16f, 0.17f), dark = new Color(0.05f, 0.05f, 0.055f);
+            c.Use(Stuff.Plain, dark, 0.2f);
+            c.Bar(new Vector3(0f, -0.055f, 0f), new Vector3(0f, 0.06f, 0f), 0.0125f, 12);
+            c.Bar(new Vector3(0f, 0.112f, 0.09f), new Vector3(0f, 0.112f, 0.150f), 0.031f, 20);
+            c.Bar(new Vector3(0f, 0.128f, -0.08f), new Vector3(0f, 0.131f, -0.135f), 0.015f, 14, 0.019f);
+            c.Use(Stuff.Plain, shell, 0.3f);
+            c.Box(new Vector3(0f, 0.10f, 0f), new Vector3(0.072f, 0.092f, 0.19f), 0.010f);
+            c.Box(new Vector3(-0.037f, 0.10f, -0.01f), new Vector3(0.010f, 0.070f, 0.13f), 0.004f); // where the tape goes in
+            c.Box(new Vector3(0f, 0.160f, 0.055f), new Vector3(0.050f, 0.034f, 0.045f), 0.006f);
+            c.Use(Stuff.Plain, new Color(0.02f, 0.02f, 0.035f), 1f);
+            c.Ball(new Vector3(0f, 0.112f, 0.152f), new Vector3(0.024f, 0.024f, 0.010f), 16, 8);
+            c.Use(Stuff.Bulb, Color.white, 0f, which);
+            c.Ball(new Vector3(0f, 0.160f, 0.078f), new Vector3(0.020f, 0.013f, 0.006f), 14, 8);
         }
+
+        /// <summary>The lamp on it.</summary>
+        protected static readonly Vector3 CamcorderLamp = new Vector3(0f, 0.160f, 0.09f);
 
         /// <summary>
         /// 0 at both ends, 1 in the middle. Never below 0: Sin(PI) is, by a hair, and Pow makes that NaN. One such point in a
         /// room's mesh spoils its bounds, and Unity stops drawing the whole room.
         /// </summary>
         internal static float Bulge(float t) => Mathf.Max(0f, Mathf.Sin(Mathf.PI * t));
-
-        /// <summary>The flame on it, standing at the origin.</summary>
-        public static Carpenter Flame(int which)
-        {
-            var c = new Carpenter();
-            c.Use(Stuff.Flame, Color.white, 0f, which);
-            c.Skin(12, 14, true, (u, v) =>
-            {
-                float a = u * Mathf.PI * 2f, wide = 0.0105f * Mathf.Pow(Bulge(Mathf.Pow(v, 0.56f)), 0.85f);
-                return new Vector3(Mathf.Cos(a) * wide, v * 0.062f - 0.004f, Mathf.Sin(a) * wide);
-            });
-            return c;
-        }
 
         /// <summary>Where the palm of the left hand is when it holds something at `at` by an upright stem. in2: how far the hand is turned inwards.</summary>
         protected static Pose Grip(Vector3 at, Vector3 way, Vector3 up)
@@ -209,26 +193,21 @@ namespace Cursed
         }
     }
 
-    /// <summary>A player's own two hands: a candle in the left one. In front of the eyes, x right, y up, z ahead.</summary>
+    /// <summary>
+    /// A player's own right hand: the left one holds the camera they look through. In front of the eyes, x right, y up, z ahead.
+    /// </summary>
     public sealed class Hands : Rig
     {
-        const int ForeL = 0, PalmL = 1, ForeR = PalmL + HandBones, PalmR = ForeR + 1, Stick = PalmR + HandBones;
+        const int Fore = 0, Palm = 1;
 
         public static readonly Color Skin = new Color(0.80f, 0.60f, 0.49f);
 
-        public Hands(Color coat, int who) : base(Stick + 1)
+        public Hands(Color coat) : base(Palm + HandBones)
         {
-            for (int side = -1; side <= 1; side += 2)
-            {
-                int palm = side < 0 ? PalmL : PalmR, fore = side < 0 ? ForeL : ForeR;
-                Rest[fore] = Pose.Turn(new Vector3(side * 0.2f, 0f, 0f), 0f);
-                Rest[palm] = Rest[fore].On(new Vector3(0f, 0f, 0.27f));
-                Hand(palm, side, Skin);
-                Sleeve(Shape, Rest[fore], fore, palm, side, coat, 0.27f);
-            }
-            Shape.Place = Pose.None;
-            Shape.Hang = _ => new Weight(Stick);
-            Candlestick(Shape, who);
+            Rest[Fore] = Pose.Turn(new Vector3(0.2f, 0f, 0f), 0f);
+            Rest[Palm] = Rest[Fore].On(new Vector3(0f, 0f, 0.27f));
+            Hand(Palm, 1, Skin);
+            Sleeve(Shape, Rest[Fore], Fore, Palm, 1, coat, 0.27f);
             Shape.Hang = null;
         }
 
@@ -261,7 +240,7 @@ namespace Cursed
             }, null, 0.3f, to - from);
 
         /// <summary>
-        /// t: seconds. bob: where walking has moved the hands. held: 0 to 1, how close the player is to passing the curse on.
+        /// t: seconds. bob: where walking has moved the hand. held: 0 to 1, how close the player is to passing the curse on.
         /// reach: 0 to 1 while they lunge. drop: 0 to 1, how much they flinch.
         /// </summary>
         public void Set(float t, Vector2 bob, float cursed, float held, float reach, float drop)
@@ -270,25 +249,15 @@ namespace Cursed
             float shiver = cursed * 0.0016f;
             var tremble = new Vector3(Mathf.Sin(t * 31f), Mathf.Sin(t * 37f + 1f), 0f) * shiver;
 
-            // The candle stands upright, whatever the hand does.
-            var at = new Vector3(-0.235f, -0.225f, 0.50f) + breath + sway + new Vector3(-0.05f * reach - 0.02f * drop, -0.05f * reach - 0.16f * drop, -0.07f * reach);
-            Now[Stick] = Pose.Turn(at, 3f + bob.y * 60f, 0f, -bob.x * 90f - 4f * reach);
-            Now[PalmL] = Grip(at, new Vector3(0.52f, 0.10f, 1f), Now[Stick].Y);
-            Fingers(PalmL, -1, f => f == 0 ? 44f : 78f + f * 2f);
-            Now[ForeL] = Pose.Along(Now[PalmL].At - (Now[PalmL].At - new Vector3(-0.34f, -0.52f, 0.13f)).normalized * 0.27f, Now[PalmL].At - new Vector3(-0.34f, -0.52f, 0.13f), new Vector3(-0.8f, 0.6f, 0f));
-
-            // The other one comes up when it's cursed, and shoots out in a lunge.
+            // It comes up when it's cursed, and shoots out in a lunge.
             Vector3 low = new Vector3(0.30f, -0.50f, 0.34f), up = new Vector3(0.24f, -0.235f, 0.43f), near = new Vector3(0.19f, -0.17f, 0.50f), far = new Vector3(0.05f, -0.075f, 0.74f);
             var hand = Vector3.Lerp(Vector3.Lerp(Vector3.Lerp(low, up, cursed), near, held), far, reach) - breath + new Vector3(sway.x, -sway.y, 0f) + tremble + new Vector3(0.03f, -0.10f, -0.04f) * drop;
             var elbow = Vector3.Lerp(new Vector3(0.36f, -0.55f, 0.02f), new Vector3(0.27f, -0.40f, 0.30f), reach);
-            Now[ForeR] = Pose.Along(hand - (hand - elbow).normalized * 0.27f, hand - elbow, new Vector3(0.35f, 1f, -0.2f));
+            Now[Fore] = Pose.Along(hand - (hand - elbow).normalized * 0.27f, hand - elbow, new Vector3(0.35f, 1f, -0.2f));
             // Raised: the back of the hand towards the eyes. Reaching: palm forward and down.
-            Now[PalmR] = Pose.Along(hand, Vector3.Lerp(new Vector3(-0.34f, 0.95f, 0.55f), new Vector3(-0.12f, 0.20f, 1f), Mathf.Max(reach, 1f - cursed)), Vector3.Lerp(new Vector3(0.30f, 0.45f, -0.85f), new Vector3(0.30f, 1f, -0.1f), Mathf.Max(reach, 1f - cursed)));
+            Now[Palm] = Pose.Along(hand, Vector3.Lerp(new Vector3(-0.34f, 0.95f, 0.55f), new Vector3(-0.12f, 0.20f, 1f), Mathf.Max(reach, 1f - cursed)), Vector3.Lerp(new Vector3(0.30f, 0.45f, -0.85f), new Vector3(0.30f, 1f, -0.1f), Mathf.Max(reach, 1f - cursed)));
             float open = Mathf.Max(reach, held * 0.5f);
-            Fingers(PalmR, 1, f => Mathf.Lerp(f == 0 ? 20f : 30f + f * 4f, f == 0 ? 6f : 15f, open) + cursed * (1f - reach) * 6f * Mathf.Sin(t * 2.1f + f * 1.1f), 1f, 1f + 1.1f * open + 0.4f * cursed);
+            Fingers(Palm, 1, f => Mathf.Lerp(f == 0 ? 20f : 30f + f * 4f, f == 0 ? 6f : 15f, open) + cursed * (1f - reach) * 6f * Mathf.Sin(t * 2.1f + f * 1.1f), 1f, 1f + 1.1f * open + 0.4f * cursed);
         }
-
-        /// <summary>Where the flame starts.</summary>
-        public Pose Wick => Now[Stick].On(new Vector3(0f, FlameUp - 0.004f, 0f));
     }
 }
