@@ -7,7 +7,7 @@ Shader "Arena/Den"
     {
         _Main ("Texture, smoothness in alpha", 2D) = "gray" {}
         _Bumps ("Bumps", 2D) = "bump" {}
-        _Look ("Smoothness, metal, texture (0 painted round grey, 1 a picture, 2 where the trim goes), kind (0 solid, 1 shines, 2 lamp shade, 3 cut out, 4 what's outside)", Vector) = (0.5, 0, 0, 0)
+        _Look ("Smoothness, metal, texture (0 painted round grey, 0.75 a picture with smoothness in alpha, 1 a picture, 2 where the trim goes), kind (0 solid, 1 shines, 2 lamp shade, 3 cut out, 4 what's outside)", Vector) = (0.5, 0, 0, 0)
         _Still ("Part of the room: 1 baked, 0.6 what was hidden behind something, 0.3 the bedroom, 0.2 what stands in there, 0.15 what has been moved out of the baked room, 0 everything else", Float) = 0
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _Trim ("Second tint", Color) = (1, 1, 1, 1)
@@ -105,7 +105,7 @@ Shader "Arena/Den"
                     if (_Still < 0.5) paint *= tint;
                 }
                 paint = min(paint, 0.92);
-                half metal = _Look.y, smooth = saturate(_Look.x * (_Look.z > 0.5 ? 1 : 0.55 + 0.9 * tex.a));
+                half metal = _Look.y, smooth = saturate(_Look.x * (_Look.z > 0.9 ? 1 : _Look.z > 0.5 ? tex.a : 0.55 + 0.9 * tex.a));
                 half3 spec = lerp(half3(0.04, 0.04, 0.04), paint, metal), diff = paint * (0.96 - 0.96 * metal);
                 half3 plain = normalize(i.normal), n = Bumped(i.world, plain, i.uv.xy), view = normalize(_WorldSpaceCameraPos - i.world);
                 if (_DenStage.x > 4.5) return Out(Calm(InYard(n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // out in the sun

@@ -1,4 +1,4 @@
-// The dome of the ship: glass that mostly shows its edges and the sky.
+// The dome of the ship: a bubble with a pale blue tint, a bright edge and two hard highlights.
 Shader "Taken/Glass"
 {
     Properties { _Team ("Player's colour, and in w how bright it is inside", Vector) = (1, 1, 1, 1) }
@@ -6,7 +6,7 @@ Shader "Taken/Glass"
     {
         Tags { "Queue" = "Transparent-10" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
         ZWrite Off
-        Blend One OneMinusSrcAlpha
+        Blend SrcAlpha OneMinusSrcAlpha, Zero One
 
         Pass
         {
@@ -31,13 +31,12 @@ Shader "Taken/Glass"
 
             float4 frag(v2f i) : SV_Target
             {
-                float3 v = normalize(_WorldSpaceCameraPos - i.world), n = normalize(i.normal), r = reflect(-v, n), team = Pick(_Team.rgb);
-                float edge = pow(1.0 - saturate(dot(n, v)), 3.0), f = 0.05 + 0.95 * edge;
-                float3 c = TakenHeaven(normalize(float3(r.x, max(r.y, 0.02), r.z))) * (3.0 * f) + _TakenMoonLook.rgb * (TakenGloss(n, v, _TakenMoon.xyz, 0.10) * 0.10);
-                c += team * (_Team.w * (0.035 + 0.55 * edge));
-                float a = 0.10 + 0.55 * edge;
-                if (_TakenEyes.y > 0.001) c = lerp(c, Thermal(0.30) * a, _TakenEyes.y);
-                return float4(TakenOut(c, 1.0).rgb, a);
+                float3 v = normalize(_WorldSpaceCameraPos - i.world), n = normalize(i.normal), r = reflect(-v, n), hue = Hue(_Team.rgb * _Team.rgb);
+                float edge = 1.0 - abs(dot(n, v)), rim = Crisp(edge, 0.74), line_ = Crisp(edge, 0.925), shine = Crisp(dot(r, normalize(float3(-0.45, 0.80, -0.40))), 0.90), low = Crisp(dot(r, normalize(float3(0.55, 0.55, 0.62))), 0.965);
+                float3 c = lerp(lerp(hue, 1.0, 0.55), 1.0, max(shine, low)); c = lerp(c, lerp(hue, 1.0, 0.2), rim * (1.0 - shine)); c = lerp(c, 0.0, line_);
+                float a = max(max(0.26, rim * 0.72), max(max(shine, low) * 0.95, line_));
+                if (_TakenEyes.y > 0.5) { c = Thermal(0.30); a = 0.5; }
+                return TakenOut(c, a);
             }
             ENDCG
         }
