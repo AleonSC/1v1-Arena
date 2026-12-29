@@ -1418,34 +1418,24 @@ public static class GameArt
         }
     }
 
-    static readonly Texture2D[] stop = new Texture2D[3];
+    static readonly Texture2D[] stop = new Texture2D[5];
 
-    /// <summary>Probable Cause: the package goes the other way while the officer leans in for a look. Art/Cause/menu.py drew them and says where the lamps are.</summary>
+    /// <summary>Probable Cause: the driver points at nothing at all, and the package goes the other way. Art/Cause/menu.py drew them, with the game's own shaders.</summary>
     static void PulledOver(Canvas c, float t)
     {
-        c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.11f, 0.18f));
+        c.Box(0f, 0f, 900f, 900f, new Color(0.09f, 0.11f, 0.29f));
         for (int i = 0; i < stop.Length; i++) if (stop[i] == null) stop[i] = Resources.Load<Texture2D>("Cause/Menu" + i);
-        if (stop[0] == null || stop[1] == null || stop[2] == null) return;
-        float k = Mathf.Repeat(t * 1.3f, 1f);
-        float Flash(float x) => x < 0f || x > 0.5f ? 0f : Mathf.Clamp01(1f - Mathf.Repeat(x, 0.25f) / 0.25f);
-        float red = Flash(k), blue = Flash(k - 0.5f);
-        Color r = new Color(1f, 0.10f, 0.08f), b = new Color(0.15f, 0.35f, 1f), beam = new Color(1f, 0.90f, 0.66f);
+        foreach (var picture in stop) if (picture == null) return;
+        // The strobes take turns, as slowly as in the game: the road and the bridge once more, in the red and in the blue.
+        float Flash(float x) { x = Mathf.Repeat(x, 1f); return Mathf.Clamp01(x / 0.16f) * Mathf.Clamp01((0.52f - x) / 0.18f); }
         var road = new Shift(-1.5f * Sin(t * 0.4f), 0f, 1.03f);
         c.Image(stop[0], road);
-        // The strobes behind the car, and what they do to the sky.
-        c.Glow(road.Of(-133f, -34f), 120f, UI.Alpha(r, 0.32f * red)); c.Glow(road.Of(-150f, -34f), 120f, UI.Alpha(b, 0.34f * blue));
-        c.Glow(road.Of(-131f, -34f), 34f, UI.Alpha(r, 0.95f * red)); c.Glow(road.Of(-146f, -34f), 34f, UI.Alpha(b, 0.95f * blue));
+        c.Image(stop[3], road, Flash(t * 0.8f)); c.Image(stop[4], road, Flash(t * 0.8f + 0.5f));
         // The driver can't sit still.
-        var car = new Shift(0.6f * Sin(t * 0.9f), 0.5f * Sin(t * 7f) * Mathf.Max(0f, Sin(t * 1.7f)), 1.03f, 0f, 60f);
-        c.Image(stop[1], car);
-        c.Glow(car.Of(-60f, 12f), 90f, UI.Alpha(red > blue ? r : b, 0.12f * Mathf.Max(red, blue)));
-        // The officer leans in, a little further every time.
-        float lean = 0.5f - 0.5f * Mathf.Cos(t * 1.1f);
-        var cop = new Shift(-5f * lean, 1.2f * lean, 1.03f + 0.012f * lean, 60f, 110f);
-        var tip = cop.Of(35f, 26f);
-        c.Glow(new Vector2(Mathf.Lerp(tip.x, -56f, 0.55f), 22f), 46f, UI.Alpha(beam, 0.13f + 0.02f * Sin(t * 13f)));
-        c.Image(stop[2], cop);
-        c.Glow(tip, 22f, UI.Alpha(beam, 0.75f)); c.Glow(tip, 7f, new Color(1f, 0.98f, 0.90f, 0.95f));
+        c.Image(stop[1], new Shift(0.6f * Sin(t * 0.9f), 0.5f * Sin(t * 7f) * Mathf.Max(0f, Sin(t * 1.7f)), 1.03f, 0f, 60f));
+        // The officer goes up on their toes. Where? What?
+        float look = 0.5f - 0.5f * Mathf.Cos(t * 1.6f);
+        c.Image(stop[2], new Shift(3f * look, -1.6f * look, 1.03f + 0.012f * look, 80f, 150f));
     }
 
     static readonly Texture2D[] mart = new Texture2D[3];

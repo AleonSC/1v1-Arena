@@ -81,7 +81,7 @@ Shader "Cause/Solid"
         if (team || kind > 23.5 && kind < 24.5) c *= _Team.rgb;
         if (kind > 11.5 && kind < 12.5 && Lum(c) < 0.5) { float2 q = step(0.5, frac(i.at.xz * 5.5)); c *= 0.72 + 0.28 * abs(q.x - q.y) + 0.3 * q.x * q.y; } // a blanket
         float lum = Lum(c);
-        s.normal = n; s.open = i.color.a; s.grit = Grit(i.at, far); s.lamp = float3(0, 0, 0); s.glows = 0.0;
+        s.normal = n; s.open = i.color.a; s.grit = Grit(i.at, far); s.lamp = s.dim = float3(0, 0, 0); s.glows = 0.0;
 
         // Night: three flat tones, by which way it looks and how pale it is. In the car the moon doesn't matter.
         float inside = Cabin(i.world + n * 0.02), faces = max(n.y * 0.8, dot(n, _CauseMoon.xyz));
@@ -103,6 +103,7 @@ Shader "Cause/Solid"
             if (!glove && inside < 0.5) s.night = lerp(s.night, SKY_LOW, 0.42 * step(62.0, far) + 0.38 * step(130.0, far));
             s.red = glove ? RED_PALE : s.red; s.blue = glove ? BLUE_PALE : s.blue;
         }
+        else if (kind > 8.5 && kind < 9.5) s.night = lerp(float3(0.170, 0.196, 0.420), float3(0.290, 0.333, 0.620), Cut(max(faces, n.y), 0.20, 0.0)); // faces a little less well
         else if (goods)
         {
             // The only thing that is this yellow.
@@ -110,6 +111,7 @@ Shader "Cause/Solid"
             s.own = letters ? INK : stamp ? float3(0.627, 0.165, 0.141) : lum > 0.68 ? float3(1.0, 0.890, 0.560) : lum > 0.40 ? YELLOW : float3(0.851, 0.541, 0.071);
             s.night = letters || stamp ? INK : s.own * float3(0.50, 0.44, 0.62);
             s.dim = letters || stamp ? INK : s.own * float3(0.80, 0.70, 0.70);
+            s.red = s.blue = s.dim; // whatever lights it
         }
         if (!goods) s.dim = s.own * (glove ? float3(0.90, 0.74, 0.66) : float3(0.62, 0.50, 0.58));
 

@@ -298,9 +298,9 @@ namespace TrafficStop
             }
             else if (d.Doing == Job.Throw && k == 1)
             {
-                // Back a little, and out with it.
+                // On the flat of their hand, back a little, and out with it.
                 float swing = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1f, d.Progress));
-                return new Want(Vector3.Lerp(new Vector3(-0.06f, 1.06f, 0.24f), Car.FarWindow + new Vector3(-0.34f, 0.05f, -0.02f), swing), new Vector3(0.6f + 0.2f * swing, 0.8f - 0.2f * swing, 0.1f), new Vector3(-0.8f, 0.6f, -0.2f), swing > 0.93f ? Grasp.Wave : Grasp.Grip, 22f);
+                return new Want(Vector3.Lerp(new Vector3(-0.06f, 1.06f, 0.24f), Car.FarWindow + new Vector3(-0.34f, 0.05f, -0.02f), swing), new Vector3(0.75f, 0.15f + 0.25f * swing, 0.55f - 0.5f * swing), new Vector3(0.35f * swing, -1f, -0.1f), swing > 0.93f ? Grasp.Wave : Grasp.Grip, 22f);
             }
             if (d.Holding || d.Low > 0.3f)
             {
@@ -514,7 +514,7 @@ namespace TrafficStop
                 if (m.Note > 0.5f)
                 {
                     float writes = s.Step == Step.Write && !s.Interrupted ? 1f : 0.12f;
-                    return new Want(L(0.160f + 0.026f * writes * Mathf.Sin(t * 7f), -0.105f + 0.008f * Mathf.Sin(t * 29f) * writes, 0.31f), -r * 0.6f + f * 0.5f - top * 0.5f, r * 0.8f + top * 0.5f - f * 0.1f, Grasp.Pinch, 13f);
+                    return new Want(L(0.118f + 0.026f * writes * Mathf.Sin(t * 7f), -0.085f + 0.008f * Mathf.Sin(t * 29f) * writes, 0.31f), -r * 0.6f + f * 0.5f - top * 0.5f, r * 0.8f + top * 0.5f - f * 0.1f, Grasp.Pinch, 13f);
                 }
                 if (s.Phase == Phase.Look && s.Tool == Tool.Crowbar) return new Want(L(0.28f, -0.27f, 0.38f), Barred(f * 0.3f - r * 0.25f + top, r), r * 0.9f + f * 0.3f, Grasp.Fist, 13f);
                 return rest;
@@ -526,12 +526,12 @@ namespace TrafficStop
             {
                 // In between the seat and what's ahead of it. If there's no room for it there, they hold it by their ear.
                 bool front = o.At.y > -0.28f, below = Below(o, search ? o.Aim : -1);
-                var light = search ? L(!own && below && o.At.x < 0f ? 0.20f : -0.21f, -0.10f, 0.26f) : L(-0.25f, -0.16f, 0.32f);
+                var light = search ? own ? L(-0.27f, -0.18f, 0.31f) : L(below && o.At.x < 0f ? 0.20f : -0.21f, -0.10f, 0.26f) : L(-0.25f, -0.16f, 0.32f);
                 float z = Mathf.Clamp(light.z, front ? -0.02f : -0.94f, front ? 0.68f : -0.34f), off = Mathf.Abs(z - light.z);
                 light = own ? Vector3.Lerp(light, L(-0.19f, 0.03f, -0.11f), below ? 1f : Mathf.Clamp01(off * 6f)) : new Vector3(light.x + (o.At.x > 0f ? -0.6f : 0.6f) * off, light.y, z);
                 return Torch(light, f, r, top);
             }
-            if (search) return Torch(L(-0.21f, -0.10f, 0.26f), f, r, top);
+            if (search) return Torch(own ? L(-0.27f, -0.18f, 0.31f) : L(-0.21f, -0.10f, 0.26f), f, r, top);
             return Torch(own ? L(-0.27f, -0.21f - 0.008f * amp * Mathf.Abs(Mathf.Sin(beat)), 0.38f) : L(-0.30f, -0.17f, 0.28f), f, r, top);
         }
 
@@ -665,6 +665,7 @@ namespace TrafficStop
             {
                 int k = open >= 0 ? 1 - n : n;
                 Float(k, eye, OfficerHand(s, m, k, eye, turn, true, amp, Beat), true, s.Outcome != 2, dt);
+                Size[k] *= 1f - 0.24f * leaning; // in at a window their hands are right in front of their eyes, and there has to be something left to see
             }
             begun = true;
         }

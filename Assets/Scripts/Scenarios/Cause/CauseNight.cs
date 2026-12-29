@@ -33,8 +33,8 @@ namespace TrafficStop
         readonly Star[] stars = new Star[6]; // the strobes, the cruiser's headlights, whoever comes by, the torch
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         readonly Mesh cone, sphere, quad;
-        Vector3 torchFrom, torchTo = Vector3.forward;
-        float shining, dome = 1f, coming, beat = -1f;
+        Vector3 torchFrom, torchTo = Vector3.forward, headAt;
+        float beams, shining, dome = 1f, coming, beat = -1f;
         int early = 8; // frames in which everything is on already, out of sight: getting it ready takes a moment, and nobody should wait for that when the cruiser pulls up
 
         /// <summary>How bright red and blue are at this moment.</summary>
@@ -104,7 +104,10 @@ namespace TrafficStop
             way[8] = new Vector4(0.02f, -0.08f, 0.99f * road.ByWay, 0.80f);
             lamp[9] = At(road.TruckComes ? road.TruckAt + new Vector3(1.3f, 1.4f, 0f) : road.By + new Vector3(0f, 0.2f, -4.4f * road.ByWay), road.TruckComes ? 12f : 5f);
             look[9] = road.TruckComes ? Look(0f, 0f, 4f, 1f) : Look(1.5f * road.BySize, 0f, 0f, 1f);
-            for (int i = 10; i < Lamps; i++) look[i] = Vector4.zero;
+            // Caught: the last picture gets a light of its own, from where the camera goes.
+            lamp[10] = At(new Vector3(s.Officer.At.x < 0f ? -2.2f : 2.2f, 2.1f, 3.6f), 9f);
+            look[10] = Look(0f, 0f, s.Outcome == 1 ? 9f * Mathf.SmoothStep(0f, 1f, over / 0.5f) : 0f);
+            look[11] = Vector4.zero;
             Shader.SetGlobalVectorArray(lampId, lamp); Shader.SetGlobalVectorArray(lookId, look); Shader.SetGlobalVectorArray(wayId, way);
 
             // These two Unity knows about as well; how much light they give is up to the shaders.
@@ -124,10 +127,10 @@ namespace TrafficStop
             for (int i = 0; i < 2; i++)
             {
                 float side = i == 0 ? -1f : 1f, on = i == 0 ? Red : Blue;
-                Shine(headCones[i], nose + new Vector3(0.62f * side, 0f, 0.02f), Quaternion.Euler(3f, 1.5f * side, 0f) * Vector3.forward, 0.24f, 9f, ready ? 0.004f : rig ? 0f : 0.42f, 0.10f);
                 Set(stars[i], cruiser + new Vector3(0.38f * side, 1.62f, 0.05f), Vector3.zero, on > 0.04f ? 0.22f + 0.62f * on : 0f);
                 Set(stars[2 + i], nose + new Vector3(0.62f * side, 0f, 0f), Vector3.forward, rig ? 0f : 0.55f);
             }
+            headAt = nose; beams = ready ? 0.004f : rig ? 0f : 0.42f;
             Set(stars[4], road.By, Vector3.forward * road.ByWay, 1.5f * road.BySize);
             Set(stars[5], torchAt, torchWay, 0.34f * shining);
             if (ready) foreach (var star in stars) Set(star, new Vector3(0f, -3f, 10f), Vector3.zero, 0.2f); // under the road
@@ -163,12 +166,19 @@ namespace TrafficStop
         {
             ball.position = eye;
             Shine(torchCone, torchFrom - torchTo * 0.08f, torchTo, Mathf.Tan((TorchWide * 0.5f - 1.5f) * Mathf.Deg2Rad), own ? 1.5f : 5f, (own ? 0.55f : 1f) * shining, 0.10f);
+            for (int i = 0; i < 2; i++)
+            {
+                // From behind, or right in front, a beam is no more than an odd shape in the air. (While it's only getting ready, it has to be drawn all the same.)
+                var tip = headAt + new Vector3(i == 0 ? -0.62f : 0.62f, 0f, 0.02f); var to = Quaternion.Euler(3f, i == 0 ? -1.5f : 1.5f, 0f) * Vector3.forward;
+                Shine(headCones[i], tip, to, 0.24f, 9f, beams * (beams < 0.01f ? 1f : Mathf.Clamp01((0.93f - Mathf.Abs(Vector3.Dot((eye - tip).normalized, to))) * 5f)), 0.10f);
+            }
             for (int i = 0; i < stars.Length; i++)
             {
                 var star = stars[i];
                 // A headlight only dazzles who is in front of it.
                 float size = star.Size * (star.Way == Vector3.zero ? 1f : Mathf.Clamp01((Vector3.Dot((eye - star.At).normalized, star.Way) - 0.30f) * 1.8f));
                 if (i == 5 && own) size = 0f;
+                size = Mathf.Min(size, 0.13f * (eye - star.At).magnitude); // right beside it there would be nothing else
                 star.Look.enabled = size > 0.03f;
                 if (size <= 0.03f) continue;
                 star.Look.transform.position = star.At;

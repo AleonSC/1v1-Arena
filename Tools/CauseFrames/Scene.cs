@@ -242,6 +242,7 @@ public static class Scene
     public static float Aspect = 16f / 9f;
     public static string Folder => Path.Combine(Path.GetDirectoryName(Application.dataPath), "Art", "Cause", "work", "frames");
     public static readonly List<string> Shots = new List<string>();
+    public static readonly Dictionary<GameObject, int> Layers = new Dictionary<GameObject, int>(); // of the menu's picture
     static string N(float v) => v.ToString("0.######", CultureInfo.InvariantCulture);
     static string L(IEnumerable<float> v) => "[" + string.Join(",", v.Select(N)) + "]";
     static string L(Vector3 v) => L(new[] { v.x, v.y, v.z });
@@ -257,7 +258,7 @@ public static class Scene
             if (r != null && r.enabled && go.activeInHierarchy && go.GetComponent<MeshFilter>()?.sharedMesh is Mesh mesh)
             {
                 var values = new Dictionary<string, float[]>(r.sharedMaterial.Values); foreach (var p in r.Own) values[p.Key] = p.Value;
-                things.Add($"{{\"name\":\"{go.name}\",\"mesh\":\"{mesh.Kept()}\",\"shader\":\"{r.sharedMaterial.shader.name}\",\"casts\":{(int)r.shadowCastingMode},\"gets\":{(r.receiveShadows ? 1 : 0)},\"at\":{L(go.transform.localToWorldMatrix)},\"own\":{T(values)}}}");
+                things.Add($"{{\"name\":\"{go.name}\",\"layer\":{(Layers.TryGetValue(go, out int n) ? n : 0)},\"mesh\":\"{mesh.Kept()}\",\"shader\":\"{r.sharedMaterial.shader.name}\",\"casts\":{(int)r.shadowCastingMode},\"gets\":{(r.receiveShadows ? 1 : 0)},\"at\":{L(go.transform.localToWorldMatrix)},\"own\":{T(values)}}}");
             }
             var l = go.GetComponent<Light>();
             if (l != null && l.enabled && go.activeInHierarchy) lights.Add($"{{\"spot\":{(l.Spot ? "true" : "false")},\"at\":{L(go.transform.position)},\"way\":{L(go.transform.forward)},\"up\":{L(go.transform.rotation * Vector3.up)},\"range\":{N(l.range)},\"angle\":{N(l.spotAngle)},\"near\":{N(l.shadowNearPlane)}}}");

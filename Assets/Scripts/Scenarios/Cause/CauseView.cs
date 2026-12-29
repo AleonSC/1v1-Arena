@@ -267,7 +267,7 @@ namespace TrafficStop
             int l = (int)Bone.HandL, r = (int)Bone.HandR;
             // Flat on the palm, which is turned up.
             book.SetPositionAndRotation(p.At[l] + p.Turn[l] * new Vector3(0.005f, -0.052f, 0.100f), Quaternion.LookRotation(p.Turn[l] * Vector3.forward, p.Turn[l] * Vector3.down));
-            pen.transform.parent.SetPositionAndRotation(p.At[r] + p.Turn[r] * new Vector3(-0.045f, -0.058f, 0.135f), p.Turn[r] * Quaternion.LookRotation(new Vector3(0.25f, 0.75f, -0.62f), Vector3.right));
+            pen.transform.parent.SetPositionAndRotation(p.At[r] + p.Turn[r] * new Vector3(-0.024f, -0.076f, 0.150f), p.Turn[r] * Quaternion.LookRotation(new Vector3(-0.60f, -0.05f, -0.78f), Vector3.right));
         }
 
         void Things(CauseState s, float dt)

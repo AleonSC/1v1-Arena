@@ -1,7 +1,10 @@
 """Draws what Frames.cs wrote down, with the game's own shaders, as Unity's built-in renderer would: a depth picture, shadows of the moon, the solid things,
 the two spots over that, then the sky and whatever can be seen through. python see.py [folder] [width] [part of parts]
+python see.py menu [folder] draws the layers of the menu's picture, after dotnet run -- menu.
 Needs moderngl, numpy and pillow, OpenGL 4.5 (Mesa's software one will do), and what shaders.py needs."""
 import json, os, re, sys, time
+MENU = sys.argv[1:2] == ['menu']
+if MENU: del sys.argv[1]
 import moderngl, numpy as np
 from PIL import Image
 import shaders
@@ -145,7 +148,7 @@ def shadow(place, things, V, P, light, lean, camera, now):
     gl.polygon_offset = 0.0, 0.0
 
 
-def shoot(shot, w, h):
+def shoot(shot, w, h, layer=None, back=0.0):
     T = target(w, h); right, up, ahead = (np.array(a) for a in shot['axes']); at = np.array(shot['at'])
     V, P = view(at, right, up, ahead), project(shot['fov'], w / h, shot['near'], shot['far']); near, far = shot['near'], shot['far']
     camera = dict(_WorldSpaceCameraPos=at, _ProjectionParams=[1, near, far, 1 / far], _ScreenParams=[w, h, 1 + 1 / w, 1 + 1 / h], _ZBufferParams=[1 - far / near, far / near, (1 - far / near) / far, 1 / near])
@@ -154,7 +157,7 @@ def shoot(shot, w, h):
     for t in shot['things']:
         if 'm' not in t:
             t['m'] = m = np.vstack([np.array(t['at']).reshape(3, 4), [0, 0, 0, 1]]); t['back'] = np.linalg.inv(m); t['side'] = 1.0 if np.linalg.det(m[:3, :3]) > 0 else -1.0
-    things = shot['things']; solid = [t for t in things if t['shader'] == 'CauseSolid']; seen = [t for t in solid if t['casts'] != 3]
+    things = shot['things']; solid = [t for t in things if t['shader'] == 'CauseSolid']; seen = [t for t in solid if t['casts'] != 3 and layer in (None, t['layer'])]
 
     sun = next(l for l in shot['lights'] if not l['spot']); S = []
     for (place, reach) in zip(moons, SPLITS):
@@ -174,7 +177,7 @@ def shoot(shot, w, h):
     for k, v in dict(back=np.linalg.inv(P @ V), nearly=S[0], farly=S[1]).items(): MOON[k].write(v.T.astype('f4').tobytes())
     EMPTY[0].render(moderngl.TRIANGLES, 3)
 
-    T['many'].use(); T['many'].clear(0, 0, 0, 1); gl.enable(moderngl.DEPTH_TEST); gl.depth_func = '<='
+    T['many'].use(); T['many'].clear(back, back, back, 1); gl.enable(moderngl.DEPTH_TEST); gl.depth_func = '<='
     T['shade'].use(0)
     for p, which in ((SOLID, 1), (SOLID_PLAIN, 0)):
         begin(p, F, camera, now, None, {})
@@ -189,7 +192,7 @@ def shoot(shot, w, h):
         begin(MORE, F, camera, now, dict(_WorldSpaceLightPos0=[*l['at'], 1]), dict(unity_WorldToShadow=turned, _LightShadowData=[0, 0, 0, 0]))
         for s in MORE.samplers: MORE.prog[s].value = 0
         for t in seen: draw(MORE, t)
-    rest = [t for t in things if t['shader'] != 'CauseSolid']
+    rest = [t for t in things if t['shader'] != 'CauseSolid' and layer in (None, t['layer'])]
     rest.sort(key=lambda t: (OTHER[t['shader']].queue, -np.linalg.norm(t['m'][:3, 3] - at)))
     for t in rest:
         p = OTHER[t['shader']]; T['many'].depth_mask = p.write; begin(p, F, camera, now)
@@ -206,7 +209,23 @@ def shoot(shot, w, h):
     gl.copy_framebuffer(T['single'], T['many']); return T
 
 
-if __name__ == '__main__':
+def menu(size=900, fine=2):
+    """Each layer over black and over white: what's the same in both is solid."""
+    shots = [s for s in json.load(open(os.path.join(WORK, 'frames.json'))) if s['target'] is None]; shot = shots[0]; big = size * fine; whole = None
+    small = lambda a: a.reshape(size, fine, size, fine, -1).mean((1, 3))
+    grit = (np.random.default_rng(3).random((size, size, 1)) - 0.5) * shot['grain'] * 255
+    taken = lambda s, i, back: small(np.frombuffer(shoot(s, big, big, i, back)['single'].read(), np.uint8).reshape(big, big, 3)[::-1].astype(float))
+    for i, (s, layer) in enumerate(((shot, 0), (shot, 1), (shot, 2), (shots[1], 0), (shots[2], 0))):
+        dark = taken(s, layer, 0.0); a = np.clip(1 - (taken(s, layer, 1.0) - dark).mean(2, keepdims=True) / 255, 0, 1) if layer else np.ones((size, size, 1))
+        c = np.clip(dark / np.maximum(a, 1 / 255) + grit, 0, 255); c[a[..., 0] < 1 / 255] = 0
+        Image.fromarray((np.concatenate([c, a * 255], 2) if layer else c).round().astype(np.uint8)).save(os.path.join(OUT, f'Menu{i}.png'), optimize=True)
+        if i < 3: whole = c if whole is None else whole * (1 - a) + c * a
+    Image.fromarray(whole.round().astype(np.uint8)).save(os.path.join(WORK, 'menu.png'))
+
+
+if __name__ == '__main__' and MENU:
+    os.makedirs(OUT, exist_ok=True); menu()
+elif __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); shots = json.load(open(os.path.join(WORK, 'frames.json'))); began = time.time()
     # Mirrors go with the picture after them.
     groups, waiting = [], []

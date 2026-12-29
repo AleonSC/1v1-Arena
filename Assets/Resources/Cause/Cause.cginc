@@ -104,7 +104,7 @@ float CauseBeam(int which, float3 p, float3 n, float open)
     float far = dot(to, to), near = saturate(1.0 - far / max(_CauseSpot[which].w * _CauseSpot[which].w, 1e-4)), wide = _CauseSpotWay[which].w;
     to /= sqrt(max(far, 1e-3));
     // The headlights only just come in at the back window.
-    return (which == 0 ? _CauseSpotLook.x : _CauseSpotLook.y * (1.0 - 0.45 * Cabin(p))) * near * near * saturate((dot(-to, _CauseSpotWay[which].xyz) - wide) / (1.0 - wide) * 2.4) * saturate(dot(n, to) * 1.7 + 0.08) * lerp(0.5, 1.0, open);
+    return (which == 0 ? _CauseSpotLook.x : _CauseSpotLook.y * (1.0 - 0.62 * Cabin(p))) * near * near * saturate((dot(-to, _CauseSpotWay[which].xyz) - wide) / (1.0 - wide) * 2.4) * saturate(dot(n, to) * 1.7 + 0.08) * lerp(0.5, 1.0, open);
 }
 
 // Grass and leaves in the wind, and in the draught of whatever passes. All in the world's metres.

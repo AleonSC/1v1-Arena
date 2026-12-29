@@ -7,7 +7,7 @@ namespace TrafficStop
     /// <summary>What each of the two sees over their own view. Drawn from the state alone, so it's the same on both machines.</summary>
     public sealed class CauseHud
     {
-        static readonly Color Gold = new Color(1f, 0.8f, 0.32f), Red = new Color(1f, 0.28f, 0.2f), Green = new Color(0.4f, 1f, 0.55f), Blue = new Color(0.55f, 0.82f, 1f), Ink = new Color(0.03f, 0.035f, 0.05f, 0.82f), Paper = new Color(0.94f, 0.91f, 0.82f), Pencil = new Color(0.16f, 0.17f, 0.24f);
+        static readonly Color Gold = new Color(1f, 0.76f, 0.10f), Red = new Color(1f, 0.36f, 0.30f), Green = new Color(0.72f, 0.86f, 0.42f), Blue = new Color(0.52f, 0.68f, 1f), Ink = new Color(0.043f, 0.047f, 0.102f, 0.88f), Paper = new Color(1f, 0.94f, 0.81f), Pencil = new Color(0.16f, 0.17f, 0.24f);
         static readonly string[] zones = { "SOMEWHERE IN THE DASHBOARD", "BY THE FRONT SEATS", "IN THE BACK", "NOTHING IN HERE" };
         static readonly (string Name, string What)[] tools =
         {
@@ -123,7 +123,7 @@ namespace TrafficStop
                 }
                 Role(v, p, right, cop ? "THE OFFICER" : "THE DRIVER", cop ? "Catch them, or finish your questions" : "Hide it, then lose it in the river");
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
+            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.043f, 0.047f, 0.102f, 1f));
         }
 
         /// <summary>In the outer top corner, clear of the scoreboard in split screen.</summary>
@@ -167,7 +167,7 @@ namespace TrafficStop
             string text = "“" + said + "”";
             float wide = Mathf.Min(v.width - 40f, UI.Measure(text, size, true) + 48f);
             var r = new Rect(v.center.x - wide / 2f, 196f, wide, 56f);
-            UI.Panel(r, new Color(0.03f, 0.035f, 0.05f, 0.72f * Mathf.Clamp01(saidLeft * 3f)));
+            UI.Panel(r, new Color(0.043f, 0.047f, 0.102f, 0.80f * Mathf.Clamp01(saidLeft * 3f)));
             UI.Text(r, text, size, UI.Alpha(c, Mathf.Clamp01(saidLeft * 3f)), TextAnchor.MiddleCenter, true, 1);
         }
 
@@ -276,7 +276,7 @@ namespace TrafficStop
                 bool on = (int)s.Tool == i;
                 var r = new Rect(x + i * (wide + gap), on ? y - 14f : y, wide, 200f);
                 if (on) UI.Panel(new Rect(r.x - 4f, r.y - 4f, r.width + 8f, r.height + 8f), s.OfficerReady ? Green : Gold);
-                UI.Panel(r, on ? new Color(0.13f, 0.14f, 0.19f, 0.97f) : Ink);
+                UI.Panel(r, on ? new Color(0.137f, 0.169f, 0.361f, 0.97f) : Ink);
                 UI.Text(new Rect(r.x, r.y + 18f, r.width, 44f), tools[i].Name, 30, on ? Gold : Color.white, TextAnchor.MiddleCenter, true, 1);
                 UI.Text(new Rect(r.x + 18f, r.y + 68f, r.width - 36f, 116f), tools[i].What, v.width < 1000f ? 20 : 23, on ? Color.white : UI.Muted, TextAnchor.UpperCenter, false, 1);
             }
@@ -330,11 +330,11 @@ namespace TrafficStop
         {
             float w = 46f, h = Mathf.Max(3f, 25f * open);
             UI.Glow(new Rect(at.x - w * 1.6f, at.y - h * 1.8f, w * 3.2f, h * 3.6f), UI.Alpha(c, 0.25f * open));
-            UI.Circle(new Rect(at.x - w, at.y - h, w * 2f, h * 2f), new Color(0.03f, 0.035f, 0.05f, 0.9f));
+            UI.Circle(new Rect(at.x - w, at.y - h, w * 2f, h * 2f), new Color(0.043f, 0.047f, 0.102f, 0.9f));
             UI.Circle(new Rect(at.x - w + 3f, at.y - h + 3f, w * 2f - 6f, Mathf.Max(1f, h * 2f - 6f)), UI.Alpha(c, 0.35f));
             if (open < 0.5f) return;
             UI.Circle(at, 9f + 13f * fill, c);
-            UI.Circle(at, 6f, new Color(0.03f, 0.035f, 0.05f, 1f));
+            UI.Circle(at, 6f, new Color(0.043f, 0.047f, 0.102f, 1f));
         }
 
         /// <summary>The question, and what could be said to it.</summary>
@@ -355,7 +355,7 @@ namespace TrafficStop
             for (int i = 0; i < 3; i++)
             {
                 var b = new Rect(r.x + 24f + i * (each + 12f), r.y + 76f, each, 76f);
-                UI.Panel(b, holds ? new Color(0.13f, 0.14f, 0.18f, 0.9f) : UI.Raised);
+                UI.Panel(b, holds ? new Color(0.137f, 0.169f, 0.361f, 0.9f) : UI.Raised);
                 Key(new Vector2(b.x + 28f, b.center.y), Letter(i), ways[i], holds);
                 string a = topic.Answers[s.Options[i]];
                 UI.Text(new Rect(b.x + 52f, b.y, b.width - 58f, b.height), a, each < 260f ? a.Length > 13 ? 18 : 21 : 25, holds ? UI.Muted : Color.white, TextAnchor.MiddleCenter, true, 1);
@@ -389,10 +389,10 @@ namespace TrafficStop
                 bool gone = i < s.Gone, away = !gone && i < s.Gone + hidden, held = !gone && !away && s.Driver.Holding && i == s.Gone + hidden;
                 var r = new Rect(x + i * (w + gap), y, w, h);
                 if (!gone && !away) UI.Panel(new Rect(r.x - 3f, r.y - 3f, w + 6f, h + 6f), Color.Lerp(held ? Gold : Red, Color.white, 0.4f * UI.Pulse(8f)), true);
-                UI.Panel(r, gone ? new Color(0.10f, 0.20f, 0.30f, 0.75f) : new Color(0.72f, 0.56f, 0.36f, away ? 0.8f : 1f), true);
+                UI.Panel(r, gone ? new Color(0.09f, 0.19f, 0.49f, 0.75f) : new Color(1f, 0.76f, 0.10f, away ? 0.8f : 1f), true);
                 if (gone) { UI.Tick(r.center, 24f, Green); continue; }
-                UI.Fill(new Rect(r.x + w * 0.43f, r.y + 2f, w * 0.14f, h - 4f), new Color(0.9f, 0.8f, 0.6f, 0.8f));
-                UI.Fill(new Rect(r.x + 2f, r.y + h * 0.41f, w - 4f, h * 0.18f), new Color(0.9f, 0.8f, 0.6f, 0.8f));
+                UI.Fill(new Rect(r.x + w * 0.43f, r.y + 2f, w * 0.14f, h - 4f), new Color(1f, 0.90f, 0.63f, 0.85f));
+                UI.Fill(new Rect(r.x + 2f, r.y + h * 0.41f, w - 4f, h * 0.18f), new Color(1f, 0.90f, 0.63f, 0.85f));
             }
         }
 
@@ -446,7 +446,7 @@ namespace TrafficStop
             float glare = CauseRoad.Glare(s);
             if (glare > 0.05f)
             {
-                UI.Fill(v, new Color(1f, 0.97f, 0.88f, 0.90f * glare));
+                UI.Fill(v, new Color(1f, 0.94f, 0.81f, 0.92f * glare));
                 UI.Text(new Rect(v.x, mid.y - 30f, v.width, 60f), "BLINDED BY HEADLIGHTS", 38, new Color(0.25f, 0.2f, 0.1f, glare), TextAnchor.MiddleCenter, true, 0);
                 return;
             }
@@ -511,7 +511,7 @@ namespace TrafficStop
         /// <summary>The radio wants a code back, arrow by arrow.</summary>
         static void Call(CauseState s, Rect v, Vector2 mid, bool mouse)
         {
-            UI.Vignette(v, new Color(0.02f, 0.05f, 0.12f, 0.75f));
+            UI.Vignette(v, new Color(0.043f, 0.047f, 0.102f, 0.75f));
             float each = Mathf.Min(92f, (v.width - 60f) / Rules.CallLength), from = mid.x - each * (s.CodeLong - 1) / 2f;
             UI.Text(new Rect(v.x, mid.y - 190f, v.width, 56f), "ANSWER YOUR RADIO", 40, Blue, TextAnchor.MiddleCenter, true, 3);
             UI.Text(new Rect(v.x, mid.y - 134f, v.width, 36f), "Repeat the code  ·  " + UI.Colored(Controls.Say(mouse ? "W A S D" : "ARROWS"), Gold), 25, Color.white, TextAnchor.MiddleCenter, true, 2);

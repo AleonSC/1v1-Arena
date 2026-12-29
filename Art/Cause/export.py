@@ -1,6 +1,6 @@
 """Makes the models the game loads from Resources/Cause: python export.py [wagon] [people] [props] [cars] [bridge] [road].
 Driver, officer or dog instead of people makes only that one.
-The menu's pictures are menu.py's. If the car's plan changes (Car.cs), write car.json anew first: see README.md."""
+The menu's pictures are menu.py's, from the game itself. If the car's plan changes (Car.cs), write car.json anew first: see README.md."""
 from layby import *
 
 what = [w for w in sys.argv[1:] if not w.startswith('-') and w not in ('driver', 'officer', 'dog')] or (['people'] if len(sys.argv) > 1 else []) or ['wagon', 'people', 'props', 'cars', 'bridge', 'road']

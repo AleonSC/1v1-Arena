@@ -54,7 +54,7 @@ def notebook():
     for k in range(8): p.bx((0, 0.0045, 0.062 - k * 0.013), (0.066, 0.0006, 0.0012), 'Plain', '#8fa3bf')
     for k in range(3): p.pipe([(-0.028 + 0.008 * i, 0.0050, 0.064 - k * 0.013 + 0.003 * math.sin(i * 2.3 + k)) for i in range(6 - k)], 0.0008, 'Plain', '#22242a', seg=3)
     for k in range(9): p.ring(G(-0.034 + 0.0085 * k, 0.002, 0.086), 0.0055, 0.0009, 'Chrome', '#c9ced6', rot=(0, 90, 0), seg=10, sides=4)
-    p.part = 'Pen'; p.lathe([(0.0, -0.045), (0.0035, -0.035), (0.0042, 0.055), (0.0032, 0.085), (0.0, 0.088)], 'Plain', '#22406a', m=kit.turn(90, 0, 0), seg=9, caps=False)
+    p.part = 'Pen'; p.lathe([(0.0, -0.055), (0.0050, -0.036), (0.0060, 0.110), (0.0045, 0.140), (0.0, 0.143)], 'Plain', '#ffd98a', m=kit.turn(90, 0, 0), seg=9, caps=False)
     return p
 
 
