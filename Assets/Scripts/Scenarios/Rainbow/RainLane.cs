@@ -23,11 +23,11 @@ namespace Rainbow
 
         readonly List<Mover> movers = new List<Mover>();
         readonly Transform wheel, heap, sack, fill;
-        readonly Transform[] cloths, socks = new Transform[2], coins = new Transform[Rules.Coins];
-        readonly Quaternion[] tumble = new Quaternion[Rules.Coins];
-        readonly Vector3[] axes = new Vector3[Rules.Coins], coinWas = new Vector3[Rules.Coins];
-        readonly bool[] shown = new bool[Rules.Coins];
-        readonly float[] heights = new float[Rules.Coins], raised;
+        readonly Transform[] cloths, socks = new Transform[2], coins = new Transform[Rules.Most];
+        readonly Quaternion[] tumble = new Quaternion[Rules.Most];
+        readonly Vector3[] axes = new Vector3[Rules.Most], coinWas = new Vector3[Rules.Most];
+        readonly bool[] shown = new bool[Rules.Most];
+        readonly float[] heights = new float[Rules.Most], raised;
         readonly Material[] bag = new Material[3];
         readonly Material[] stalk = new Material[4];
         readonly Solid hub;

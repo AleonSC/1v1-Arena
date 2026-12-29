@@ -911,7 +911,7 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 - **The gold is loose.** The sack swings as you move, and coins fly out when you start, stop, turn or land too hard. Walk over fallen coins to pick them up.
 - **Holding tight** closes the sack: for landings, hammers and gusts of wind. You go slower and can't jump.
 - **Climb** by walking into ivy or the beanstalk. Jump lunges over bare rock. Mind the acorns.
-- **Falling** costs 6 coins and takes you back to your last flag.
+- **Flags** give 10 coins each, the first time you pass. **Falling** costs 6 and takes you back to the last one.
 - **At the pot:** the first one there gets 10 extra coins, and the other has 20 seconds left. Most gold in the pot wins.
 
 **Thin Ice (behind your skater):** a race down a frozen canal, 940 metres from the fields into the old town. You skate by clicking.
@@ -1554,7 +1554,8 @@ In `Mingler.cs`, `Wander` sets where guests go and how long they stay, `Steer` h
 In `Scenarios/Rainbow/Sim/Rules.cs`:
 - `Upright`, `Damping` — how firmly the sack is held; less = it swings more and spills more
 - `Accel`, `Brake`, `TurnBack` — how hard you start, stop and turn; more = more spilled
-- `Coins`, `FallToll`, `FirstBonus`, `LastCall` — how much gold there is, what a fall costs, and what being first is worth
+- `Coins`, `FlagCoins`, `FallToll`, `FirstBonus`, `LastCall` — how much gold there is, what a flag gives, what a fall costs, and what being first is worth
+- `LogSide`, `LogGrip` — how well you keep your feet on the rolling log
 - `Run`, `Hugging` — speed, and speed while holding tight
 - `Apart` — how far the two courses are apart
 

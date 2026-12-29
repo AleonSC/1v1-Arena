@@ -132,7 +132,7 @@ namespace Rainbow.Sim
             if (wish.sqrMagnitude > 1f) wish.Normalize();
             if (Stunned > 0f) wish = Vector3.zero;
             bool on = Doing == Doing.Ground;
-            float light = 1f - Sack.Full, speed = Mathf.Lerp(Rules.Run + Rules.Lighter * light, on ? Rules.Hugging : Rules.HuggingInAir, Hug);
+            float light = Mathf.Max(0f, 1f - Sack.Full), speed = Mathf.Lerp(Rules.Run + Rules.Lighter * light, on ? Rules.Hugging : Rules.HuggingInAir, Hug);
 
             float gust = on && At.z > Course.WindFrom && At.z < Course.WindTo ? Course.Wind(time) : 0f;
             if (on)
@@ -147,8 +147,20 @@ namespace Rainbow.Sim
                     float most = wish.sqrMagnitude < 0.01f ? Rules.Brake : Vector3.Dot(wish, flat) < -0.5f ? Rules.TurnBack : Rules.Accel;
                     if (Stunned > 0f) most *= 0.45f;
                     most *= 1f - 0.45f * Hug; // no sudden moves with the sack held tight
-                    float n = need.magnitude;
-                    if (n > most * dt) need *= most * dt / n;
+                    if (ground != null && ground.Way == Way.Roll)
+                    {
+                        // Small steps sideways, which cost nothing of what running takes, and feet that hold on the round side:
+                        // or the log wins, whatever you press.
+                        float grip = Rules.LogGrip * most / Rules.Accel * dt, lean = Mathf.Clamp((At.x - ground.At.x) / (ground.Half.x + Rules.Body), -0.8f, 0.8f);
+                        need.x = Mathf.Clamp(Mathf.Clamp(wish.x * speed, -Rules.LogSide, Rules.LogSide) - flat.x, -grip, grip);
+                        need.x -= Rules.Gravity * lean * Mathf.Sqrt(1f - lean * lean) * dt;
+                        need.z = Mathf.Clamp(need.z, -most * dt, most * dt);
+                    }
+                    else
+                    {
+                        float n = need.magnitude;
+                        if (n > most * dt) need *= most * dt / n;
+                    }
                     Vel += need;
                     Stride += (new Vector3(Vel.x, 0f, Vel.z) - floor).magnitude * dt / 1.7f;
                 }
@@ -296,7 +308,12 @@ namespace Rainbow.Sim
         /// <summary>Flags, coins on the ground, the pot.</summary>
         void Notice()
         {
-            if (Flag + 1 < Course.Flags.Count && At.z > Course.Flags[Flag + 1].z - 0.8f && At.y > Course.Flags[Flag + 1].y - 1f) { Flag++; Tell(Happening.Flag, Course.On(Flag), Flag); }
+            if (Flag + 1 < Course.Flags.Count && At.z > Course.Flags[Flag + 1].z - 0.8f && At.y > Course.Flags[Flag + 1].y - 1f)
+            {
+                Flag++;
+                Sack.Give(Course.On(Flag) + new Vector3(0f, 0.3f, 0.4f), Rules.FlagCoins);
+                Tell(Happening.Flag, Course.On(Flag), Flag);
+            }
             if (Hug < 0.5f && Stunned <= 0f) { int n = Sack.Pick(At); if (n > 0) Tell(Happening.Pick, At, n); }
             Vector3 d = Course.Pot - At; d.y = 0f;
             if (d.magnitude > 2.9f || Banked >= 0) return;
