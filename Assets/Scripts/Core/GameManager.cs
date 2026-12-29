@@ -215,6 +215,7 @@ public partial class GameManager : MonoBehaviour
         Sfx.Music = PlayerPrefs.GetFloat("musicVolume", Sfx.Music);
         Sfx.Muted = PlayerPrefs.GetInt("muted", 0) != 0;
         PostFx.On = PlayerPrefs.GetInt("postFx", 1) != 0;
+        NightFilm.Flicker = PlayerPrefs.GetInt("filmFlicker", 1) != 0;
         difficulty = Mathf.Clamp(PlayerPrefs.GetInt("difficulty", difficulty), 0, Difficulties.Length - 1);
         winScore = Mathf.Clamp(PlayerPrefs.GetInt("winScore", winScore), MinWinScore, MaxWinScore);
         wildcards = PlayerPrefs.GetInt("wildcards", 1) != 0;
@@ -230,6 +231,7 @@ public partial class GameManager : MonoBehaviour
         PlayerPrefs.SetFloat("musicVolume", Sfx.Music);
         PlayerPrefs.SetInt("muted", Sfx.Muted ? 1 : 0);
         PlayerPrefs.SetInt("postFx", PostFx.On ? 1 : 0);
+        PlayerPrefs.SetInt("filmFlicker", NightFilm.Flicker ? 1 : 0);
         PlayerPrefs.SetInt("difficulty", difficulty);
         if (NetSession.Mode != NetSession.Role.Client) PlayerPrefs.SetInt("winScore", winScore);
         PlayerPrefs.SetInt("wildcards", wildcards ? 1 : 0);
@@ -639,7 +641,7 @@ public partial class GameManager : MonoBehaviour
 
     void DrawGo(float w, float h)
     {
-        if (hudScenario == null || Wild) return; // nobody goes anywhere yet
+        if (hudScenario == null || Wild || hudScenario.OwnCountdown) return; // nobody goes anywhere yet
         float t = hudScenario.TimeLimit - hudTimeLeft;
         if (t > 0.8f) return;
         if (t > 0.5f && Pixel.Tick(0.1f)) return; // it flickers out

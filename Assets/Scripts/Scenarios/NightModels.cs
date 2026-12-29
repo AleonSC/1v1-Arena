@@ -17,9 +17,9 @@ public static class NightModels
     const string Prefix = "Night:";
     static readonly Mesh[] meshes = new Mesh[System.Enum.GetValues(typeof(Id)).Length];
 
-    static readonly Color Hide = new Color(0.115f, 0.095f, 0.09f), Mane = new Color(0.06f, 0.052f, 0.052f), Bone = new Color(0.74f, 0.68f, 0.55f), OldBone = new Color(0.46f, 0.39f, 0.3f);
-    static readonly Color Flesh = new Color(0.27f, 0.09f, 0.075f), Horn = new Color(0.3f, 0.24f, 0.18f), Void = new Color(0.012f, 0.01f, 0.012f);
-    static readonly Color Skin = new Color(0.85f, 0.65f, 0.52f), Denim = new Color(0.17f, 0.21f, 0.32f), Leather = new Color(0.16f, 0.1f, 0.065f), Canvas = new Color(0.3f, 0.29f, 0.2f), Dark = new Color(0.1f, 0.1f, 0.115f);
+    static readonly Color Hide = new Color(0.085f, 0.085f, 0.085f), Mane = new Color(0.045f, 0.045f, 0.045f), Bone = new Color(0.74f, 0.74f, 0.71f), OldBone = new Color(0.6f, 0.6f, 0.57f);
+    static readonly Color Flesh = new Color(0.07f, 0.07f, 0.07f), Horn = new Color(0.62f, 0.62f, 0.58f), Void = new Color(0.012f, 0.01f, 0.012f);
+    static readonly Color Skin = new Color(0.85f, 0.65f, 0.52f), Denim = new Color(0.4f, 0.4f, 0.42f), Leather = new Color(0.14f, 0.14f, 0.14f), Canvas = new Color(0.68f, 0.68f, 0.64f), Dark = new Color(0.1f, 0.1f, 0.115f);
     static readonly Color Steel = new Color(0.52f, 0.5f, 0.49f), Rust = new Color(0.36f, 0.2f, 0.12f);
 
     public static Mesh Get(Id id)
@@ -292,7 +292,7 @@ public static class NightModels
             s.Blob(V(k * 0.115f, 0.8f, 0.01f), V(0.02f, 0.032f, 0.022f), Skin);
             s.Tube(new[] { V(k * 0.12f, 0.55f, -0.12f), V(k * 0.135f, 0.56f, 0.02f), V(k * 0.14f, 0.42f, 0.17f), V(k * 0.15f, 0.16f, 0.13f), V(k * 0.16f, 0.1f, -0.1f) }, new[] { 0.024f, 0.024f, 0.024f, 0.022f, 0.02f }, Leather, 5, 0.4f, Vector3.right); // straps
         }
-        var wool = new Color(0.24f, 0.25f, 0.27f); // a knitted hat
+        var wool = new Color(0.55f, 0.55f, 0.55f); // a knitted hat
         s.Tube(new[] { V(0, 0.86f, -0.005f), V(0, 0.905f, -0.005f) }, new[] { 0.135f, 0.137f }, Make.Shade(wool, 0.75f), 14);
         s.Tube(new[] { V(0, 0.9f, -0.005f), V(0, 0.95f, -0.01f), V(0, 0.99f, -0.018f), V(0, 1.005f, -0.02f) }, new[] { 0.128f, 0.112f, 0.066f, 0.02f }, wool, 14);
         s.Tube(new[] { V(0, 0.84f, -0.06f), V(0, 0.7f, -0.06f) }, new[] { 0.112f, 0.085f }, hair, 10);

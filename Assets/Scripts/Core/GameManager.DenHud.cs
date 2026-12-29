@@ -535,7 +535,7 @@ public partial class GameManager
 
     void DrawRoomSettings(float w, float h)
     {
-        var r = Card(w, h, 640f, 700f, "SETTINGS");
+        var r = Card(w, h, 640f, 754f, "SETTINGS");
         DrawSettings(r);
         if (Pixel.Button(new Rect(r.x, r.yMax - 60, r.width, 60), "BACK")) Show(settingsFrom == Over.Menu ? Over.Menu : Over.None);
     }

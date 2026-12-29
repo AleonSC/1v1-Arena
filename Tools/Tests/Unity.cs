@@ -190,6 +190,7 @@ namespace UnityEngine
             float lengths = Mathf.Sqrt(a.sqrMagnitude * b.sqrMagnitude);
             return lengths < 1e-15f ? 0f : Mathf.Acos(Mathf.Clamp(Dot(a, b) / lengths, -1f, 1f)) * Mathf.Rad2Deg;
         }
+        public static float SignedAngle(Vector3 a, Vector3 b, Vector3 round) => Angle(a, b) * Mathf.Sign(Dot(round, Cross(a, b)));
         public static Vector3 Reflect(Vector3 a, Vector3 off) => a - 2f * Dot(a, off) * off;
         public static Vector3 Project(Vector3 a, Vector3 on) { float l = Dot(on, on); return l < float.Epsilon ? zero : on * (Dot(a, on) / l); }
         public static Vector3 ProjectOnPlane(Vector3 a, Vector3 off) => a - Project(a, off);
@@ -260,6 +261,11 @@ namespace UnityEngine
         public float xMax => x + width;
         public float yMax => y + height;
         public Vector2 center => new Vector2(x + width / 2f, y + height / 2f);
+        public static Rect MinMaxRect(float x0, float y0, float x1, float y1) => new Rect(x0, y0, x1 - x0, y1 - y0);
+        public static bool operator ==(Rect a, Rect b) => a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height;
+        public static bool operator !=(Rect a, Rect b) => !(a == b);
+        public override bool Equals(object o) => o is Rect r && this == r;
+        public override int GetHashCode() => HashCode.Combine(x, y, width, height);
         public bool Contains(Vector2 at) => at.x >= xMin && at.x < xMax && at.y >= yMin && at.y < yMax;
     }
 
@@ -361,6 +367,9 @@ namespace UnityEngine
 
         public static Matrix4x4 identity => new Matrix4x4 { X = Vector3.right, Y = Vector3.up, Z = Vector3.forward, m33 = 1f };
         public static Matrix4x4 TRS(Vector3 at, Quaternion turn, Vector3 size) => new Matrix4x4 { X = turn * Vector3.right * size.x, Y = turn * Vector3.up * size.y, Z = turn * Vector3.forward * size.z, At = at };
+
+        public static Matrix4x4 Scale(Vector3 by) => TRS(Vector3.zero, Quaternion.identity, by);
+        public static Matrix4x4 Translate(Vector3 by) => TRS(by, Quaternion.identity, Vector3.one);
 
         public Vector3 MultiplyVector(Vector3 v) => X * v.x + Y * v.y + Z * v.z;
         public Vector3 MultiplyPoint3x4(Vector3 p) => MultiplyVector(p) + At;

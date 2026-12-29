@@ -122,43 +122,40 @@ namespace MenuArt
             for (int i = 0; i < 3; i++) s.Limb(V(0.2f + i * 0.06f, 1.93f - i * 0.03f, -0.44f + i * 0.03f), V(0.22f + i * 0.06f, 1.85f - i * 0.03f, -0.5f + i * 0.03f), 0.012f, 0.012f, dead);
         }
 
-        /// <summary>A horned thing out of the woods stoops over someone with a flashlight, as dawn is about to break.</summary>
+        /// <summary>A horned thing out of the woods stoops over someone with a flashlight, in front of the full moon. A still from an old horror film.</summary>
         public static Scene Night()
         {
-            Color mist = Rgb(0.2f, 0.13f, 0.2f);
+            Color mist = Hex(0x767676);
             var s = new Scene
             {
+                BlackAndWhite = true,
                 Eye = V(0, 1.5f, -9f), Target = V(0, 2f, 0), Fov = 30f,
-                KeyFrom = V(-0.75f, -0.1f, -0.6f), Key = Rgb(1f, 0.93f, 0.75f), KeyPower = 1.5f, // the flashlight
-                Above = Rgb(0.16f, 0.18f, 0.34f), Below = Rgb(0.2f, 0.1f, 0.1f),
-                RimFrom = V(0.6f, 0.1f, 0.8f), Rim = new Color(1f, 0.42f, 0.15f, 4f), Rim2From = V(-0.6f, 0.5f, 0.7f), Rim2 = new Color(0.45f, 0.5f, 1f, 2.6f),
-                Fog = mist, FogFrom = 9f, FogTo = 26f,
+                KeyFrom = V(-0.75f, -0.1f, -0.6f), Key = Color.white, KeyPower = 1.55f, // the flashlight
+                Above = Hex(0x4a4a4a), Below = Hex(0x262626),
+                RimFrom = V(0.6f, 0.3f, 0.8f), Rim = new Color(1f, 1f, 1f, 3.2f), Rim2From = V(-0.6f, 0.5f, 0.7f), Rim2 = new Color(1f, 1f, 1f, 2.6f),
+                Fog = mist, FogFrom = 9f, FogTo = 24f,
                 Backdrop = (x, y) =>
                 {
                     const float land = -48f;
-                    var c = Color.Lerp(Hex(0xff9a42), Hex(0xb4344a), Smooth(land, land + 38f, y));
-                    c = Color.Lerp(c, Hex(0x2b1a45), Smooth(land + 18f, land + 85f, y));
-                    c = Color.Lerp(c, Hex(0x080b1f), Smooth(land + 70f, land + 210f, y));
-                    c = Stars(c, x, y, 0.9f * Smooth(0f, 90f, y));
-                    c = Halo(c, Far(x - 60f, (y - land) * 1.5f), 130f, Rgb(1f, 0.6f, 0.2f), 0.6f);
-                    // Bare trees and hills.
-                    float hill = land + 6f + 10f * Noise(x * 0.02f, 4f);
-                    for (int i = 0; i < 9; i++)
+                    float moon = Far(x - 48f, y - 62f), cloud = Smooth(0.36f, 0.68f, Cloudy(x * 0.011f + 3f, y * 0.034f)), near = Mathf.Exp(-moon / 120f);
+                    var c = Rgb(0.09f, 0.09f, 0.09f);
+                    c = Halo(c, moon, 150f, Color.white, 0.5f);
+                    c = Color.Lerp(c, Color.Lerp(Rgb(0.2f, 0.2f, 0.2f), Rgb(0.78f, 0.78f, 0.78f), near), cloud);
+                    c = Disc(c, moon, 60f, Color.Lerp(Color.white, Rgb(0.8f, 0.8f, 0.8f), Smooth(0.42f, 0.7f, Cloudy(x * 0.04f, y * 0.04f))));
+                    c = Color.Lerp(c, mist, Smooth(land + 60f, land, y));
+                    // Pines, black against it.
+                    float hill = land + 4f + 8f * Noise(x * 0.02f, 4f);
+                    for (int i = 0; i < 15; i++)
                     {
-                        float tx = (i - 4) * 41f + 16f * Hash(i, 8), high = 45f + 50f * Hash(i, 6), up = (y - hill) / high, dx = x - tx - 5f * Mathf.Sin(up * 4f + i);
-                        if (up > 1f || up < 0f) continue;
-                        bool wood = Mathf.Abs(dx) < 3.4f * (1f - up) + 0.4f;
-                        for (int b = 0; b < 5 && !wood; b++)
-                        {
-                            float from = 0.35f + b * 0.13f, side = b % 2 == 0 ? 1f : -1f, along = dx * side;
-                            wood = along > 0f && along < 17f * (1.1f - from) && Mathf.Abs((up - from) * high - along * 0.9f) < 1f;
-                        }
-                        if (wood) c = Hex(0x150d1c);
+                        float tx = (i - 7) * 24f + 14f * Hash(i, 8), high = 40f + 62f * Hash(i, 6), down = 1f - (y - hill) / high;
+                        if (down < 0f || down > 1f) continue;
+                        float bough = Mathf.Repeat(down * 8f, 1f), wide = high * 0.26f * down * (0.55f + 0.45f * bough) + 0.6f;
+                        if (Mathf.Abs(x - tx) < wide) c = Color.Lerp(Rgb(0.05f, 0.05f, 0.05f), mist, 0.75f * Smooth(0.55f, 1f, down) + 0.2f * Hash(i, 3));
                     }
-                    return y < hill ? Hex(0x150d1c) : c;
+                    return y < hill ? mist : c;
                 },
             };
-            Stuff soil = new Stuff(p => Color.Lerp(Hex(0x1d1a22), Hex(0x35302f), Cloudy(p.x * 1.5f, p.z * 1.5f)), 0.1f), stone = new Stuff(p => Shade(Hex(0x7f7d88), 0.6f + 0.7f * Cloudy(p.x * 5f, p.y * 5f)), 0.15f);
+            Stuff soil = new Stuff(p => Color.Lerp(Hex(0x1c1c1c), Hex(0x3a3a3a), Cloudy(p.x * 1.5f, p.z * 1.5f)), 0.1f), stone = new Stuff(p => Shade(Hex(0x8c8c8c), 0.6f + 0.7f * Cloudy(p.x * 5f, p.y * 5f)), 0.15f);
             s.Ground(0f, soil);
             void Grave(float x, float z, float lean, float size, bool cross)
             {
@@ -182,8 +179,8 @@ namespace MenuArt
 
         static void Monster(Scene s)
         {
-            Stuff fur = new Stuff(p => Shade(Hex(0x3a2c30), 0.55f + 0.9f * Noise(p.x * 22f, p.y * 5f + p.z * 14f)), 0.15f), bone = new Stuff(p => Color.Lerp(Hex(0xb8a688), Hex(0xefe4c8), Cloudy(p.x * 5f, p.y * 5f + p.z * 3f)), 0.4f);
-            Stuff hollow = new Stuff(Hex(0x120608), 0.1f), horn = new Stuff(p => Color.Lerp(Hex(0x6b5139), Hex(0xa98a62), Noise(p.x * 9f, p.y * 9f)), 0.35f), ember = new Stuff(Rgb(1f, 0.3f, 0.04f), 0.4f, 0f, 3f);
+            Stuff fur = new Stuff(p => Shade(Hex(0x242424), 0.55f + 0.9f * Noise(p.x * 22f, p.y * 5f + p.z * 14f)), 0.15f), bone = new Stuff(p => Color.Lerp(Hex(0xc4c4c4), Hex(0xffffff), Cloudy(p.x * 5f, p.y * 5f + p.z * 3f)), 0.4f);
+            Stuff hollow = new Stuff(Hex(0x050505), 0.1f), horn = new Stuff(p => Color.Lerp(Hex(0xa8a8a8), Hex(0xe4e4e4), Noise(p.x * 9f, p.y * 9f)), 0.35f), ember = new Stuff(Color.white, 0.4f, 0f, 3f);
             // A great stooping back, with a ragged mane.
             s.Egg(V(0.1f, 1.5f, 0.55f), 1.05f, 1.35f, 0.8f, fur);
             s.Egg(V(0, 2.45f, 0.3f), 1.35f, 0.72f, 0.75f, fur).Join(0.45f);
@@ -223,7 +220,7 @@ namespace MenuArt
                 s.Egg(V(-0.12f + i * 0.07f, 2.32f, -1.79f), 0.045f, 0.11f, 0.08f, hollow).Cut(0.02f);
             }
             s.Limb(V(-0.07f, 3.25f, -1.28f), V(-0.1f, 2.75f, -1.52f), 0.012f, 0.012f, hollow).Cut(0.02f);
-            for (int i = -1; i <= 1; i += 2) { s.Ball(V(-0.07f + i * 0.255f, 3.01f, -1.2f), 0.075f, ember); s.Ball(V(-0.075f + i * 0.25f, 3.01f, -1.245f), 0.04f, new Stuff(Rgb(1f, 0.85f, 0.4f), 0.4f, 0f, 3f)); }
+            for (int i = -1; i <= 1; i += 2) { s.Ball(V(-0.07f + i * 0.255f, 3.01f, -1.2f), 0.075f, ember); s.Ball(V(-0.075f + i * 0.25f, 3.01f, -1.245f), 0.04f, new Stuff(Color.white, 0.4f, 0f, 3f)); }
             s.Limb(V(-0.03f, 2.72f, -0.95f), V(-0.12f, 2f, -1.4f), 0.2f, 0.1f, bone); // the jaw hangs open
             for (int i = 0; i < 5; i++)
                 for (int k = -1; k <= 1; k += 2)
@@ -242,10 +239,10 @@ namespace MenuArt
             }
         }
 
-        /// <summary>Someone small in a blue coat and a woolly hat, holding a light up.</summary>
+        /// <summary>Someone small in a pale coat and a woolly hat, holding a light up.</summary>
         static void Survivor(Scene s)
         {
-            Stuff coat = new Stuff(Hex(0x2f6fd8), 0.25f), trousers = new Stuff(Hex(0x2a2f3f), 0.2f), hat = new Stuff(p => Mathf.Repeat(p.y * 16f, 1f) < 0.25f ? Hex(0x8a3a1e) : Hex(0xd9622e), 0.1f), skin = new Stuff(Hex(0xe8b48c), 0.35f), pack = new Stuff(Hex(0x7a5532), 0.3f);
+            Stuff coat = new Stuff(Hex(0xdcdcdc), 0.25f), trousers = new Stuff(Hex(0x3c3c3c), 0.2f), hat = new Stuff(p => Mathf.Repeat(p.y * 16f, 1f) < 0.25f ? Hex(0x3a3a3a) : Hex(0x909090), 0.1f), skin = new Stuff(Hex(0xc8c8c8), 0.35f), pack = new Stuff(Hex(0x4c4c4c), 0.3f);
             for (int i = -1; i <= 1; i += 2)
             {
                 s.Limb(V(i * 0.15f, 0.7f, 0), V(i * 0.2f, 0.12f, i * 0.14f), 0.14f, 0.11f, trousers);
@@ -253,7 +250,7 @@ namespace MenuArt
             }
             s.Limb(V(0, 0.75f, 0), V(0, 1.2f, 0), 0.29f, 0.27f, coat);
             s.Box(V(0, 1.08f, 0.32f), V(0.46f, 0.56f, 0.26f), 0.09f, pack);
-            s.Limb(V(-0.26f, 1.42f, 0.32f), V(0.26f, 1.42f, 0.32f), 0.1f, 0.1f, new Stuff(Hex(0x3f7d52), 0.2f));
+            s.Limb(V(-0.26f, 1.42f, 0.32f), V(0.26f, 1.42f, 0.32f), 0.1f, 0.1f, new Stuff(Hex(0x7a7a7a), 0.2f));
             s.Ball(V(0, 1.66f, -0.03f), 0.27f, skin);
             s.Egg(V(0, 1.74f, 0.01f), 0.29f, 0.25f, 0.29f, hat);
             s.Ring(V(0, 1.68f, 0), 0.265f, 0.05f, hat);

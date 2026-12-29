@@ -19,7 +19,6 @@ public abstract class NightActor : MonoBehaviour
 
     protected UntilSunrise owner;
     protected Camera cam;
-    protected PostFx fx;
     protected CharacterController cc;
     protected Transform rig, hands;
     protected float pitch, vy, stride;
@@ -42,7 +41,11 @@ public abstract class NightActor : MonoBehaviour
         cam.nearClipPlane = 0.1f;
         cam.cullingMask = ~(1 << RivalLayer);
         cam.depthTextureMode = DepthTextureMode.Depth; // for the mist, smoke and light shafts
-        fx = cam.GetComponent<PostFx>();
+        // It's all seen as an old film, which leaves no room for the usual lens. Everything that glows is lit for that: white.
+        var glass = cam.GetComponent<PostFx>();
+        glass.enabled = false;
+        Destroy(glass);
+        cam.gameObject.AddComponent<NightFilm>().Player = index;
         rig = Pivot(transform, Vector3.down, "Rig");
         hands = Pivot(cam.transform, Vector3.zero, "Hands");
     }
@@ -63,13 +66,7 @@ public abstract class NightActor : MonoBehaviour
     }
 
     /// <summary>How the sky looks from here, `dawn` from 0 (night) to 1 (sunrise). Call every frame.</summary>
-    public void SetSky(float dawn)
-    {
-        cam.backgroundColor = Graveyard.Horizon(dawn);
-        bool night = dawn < 0.5f;
-        fx.ShaftsFrom = night ? Graveyard.MoonAt(dawn) : Graveyard.SunAt(dawn);
-        fx.Shafts = night ? 0.55f * (1f - dawn * 2f) : 2.4f * (dawn - 0.5f);
-    }
+    public void SetSky(float dawn) => cam.backgroundColor = Graveyard.Horizon(dawn);
 
     public void Shake(float amount) => Fx.Shake(cam, amount);
 
@@ -134,15 +131,13 @@ public class Survivor : NightActor
     public void Init(UntilSunrise o, int index)
     {
         Setup(o, index, 1.9f, StandEye, 74f);
-        fx.Set(0.9f, 0.8f, 0.55f, 0.95f, 0.3f);
-        fx.Dark = new Color(0.8f, 1.02f, 1.24f); // cold
-        fx.Light = new Color(1.06f, 1.02f, 0.92f);
-        torch = Make.Spot(cam.transform, new Vector3(0.25f, -0.18f, 0.35f), new Color(1f, 0.95f, 0.82f), 40f, 60f, 1.25f);
+        torch = Make.Spot(cam.transform, new Vector3(0.25f, -0.18f, 0.35f), Color.white, 40f, 60f, 1.3f);
         torch.cullingMask &= ~(1 << OwnLayer); // not our own hands
         beam = Beam(15f, 0.075f, OwnLayer);
         beamSeen = Beam(5f, 0.1f, RivalLayer); // the monster only sees it close to the torch
-        BuildBody(Make.PlayerColors[index]);
-        BuildHands(Make.PlayerColors[index]);
+        var coat = Make.Shade(Color.Lerp(Make.PlayerColors[index], Color.white, 0.8f), 0.85f); // pale: old film sees red as black
+        BuildBody(coat);
+        BuildHands(coat);
         SortLayers();
         ShowHeld();
     }
@@ -170,7 +165,7 @@ public class Survivor : NightActor
         NightModels.Add(NightModels.Id.Hand, armL, Vector3.zero, Color.white);
         armR.localRotation = Quaternion.Euler(-75f, 0, 0); // holds up the flashlight
         NightModels.Add(NightModels.Id.HeldTorch, armR, new Vector3(0, -0.56f, 0), Color.white, 0.4f).transform.localRotation = Quaternion.Euler(90f, 0, 0);
-        torchGlow = Looks.Glow(armR, new Vector3(0, -0.82f, 0), 1.1f, new Color(1f, 0.96f, 0.85f, 1f), "TorchGlow");
+        torchGlow = Looks.Glow(armR, new Vector3(0, -0.82f, 0), 1.1f, Color.white, "TorchGlow");
     }
 
     void BuildHands(Color c)
@@ -212,7 +207,6 @@ public class Survivor : NightActor
         HurtFlash = Mathf.Max(0f, HurtFlash - dt * 1.1f);
         Rush = Mathf.Max(0f, Rush - dt / RushTime);
         safe -= dt;
-        Dread();
         if (!Alive) { Fall(dt); return; }
 
         var input = owner.IsPlaying ? Controls.Fps(Index) : default(FpsInput);
@@ -243,18 +237,6 @@ public class Survivor : NightActor
         Pose(input, dt);
     }
 
-    /// <summary>The nearer the monster, the more the colour drains away and the picture frays, in time with the heart.</summary>
-    void Dread()
-    {
-        float fear = Alive ? owner.Closeness : 1f, beat = owner.HeartBeat * fear;
-        fx.Saturation = Mathf.Lerp(0.98f, 0.62f, fear) + HurtFlash * 0.5f;
-        fx.Vignette = 0.5f + 0.2f * fear + 0.25f * beat;
-        fx.Grain = 0.25f + 0.5f * fear;
-        fx.Fringe = 0.12f + 0.45f * beat + 1.2f * HurtFlash;
-        fx.Rush = Mathf.Max(HurtFlash * 0.5f, Rush * 0.22f);
-        fx.Light = Color.Lerp(new Color(1.06f, 1.02f, 0.92f), new Color(1.35f, 0.7f, 0.62f), HurtFlash);
-    }
-
     /// <summary>It's a cold night. Only we see it: it shouldn't give us away.</summary>
     void Breathe(float dt)
     {
@@ -262,7 +244,7 @@ public class Survivor : NightActor
         if (breath > 0f) return;
         breath = 3f;
         for (int i = 0; i < 3; i++)
-            Fx.Smoke(owner.transform, cam.transform.TransformPoint(new Vector3(Random.Range(-0.03f, 0.03f), -0.2f, 0.5f)), new Color(0.75f, 0.82f, 0.95f, 0.11f), 0.12f, 0.75f, 1.3f,
+            Fx.Smoke(owner.transform, cam.transform.TransformPoint(new Vector3(Random.Range(-0.03f, 0.03f), -0.2f, 0.5f)), new Color(0.85f, 0.85f, 0.85f, 0.11f), 0.12f, 0.75f, 1.3f,
                      Planar * 0.9f + cam.transform.forward * Random.Range(0.4f, 0.8f) + Vector3.up * 0.12f, 1.6f, OwnLayer);
     }
 
@@ -320,12 +302,12 @@ public class Survivor : NightActor
         HurtAngle = AngleTo(from);
         Shake(0.7f);
         var away = transform.position - from; away.y = 0f;
-        var blood = new Color(0.42f, 0.02f, 0.02f);
+        var blood = new Color(0.02f, 0.02f, 0.02f); // chocolate sauce, as they did it
         Fx.Burst(owner.transform, transform.position + Vector3.up * 0.3f, blood, Alive ? 22 : 40, 6f, 0.07f, 0.7f, 14f, bias: away.normalized);
         for (int i = 0; i < (Alive ? 5 : 9); i++)
             Fx.Smoke(owner.transform, transform.position + Vector3.up * 0.4f, UI.Alpha(blood, 0.5f), 0.25f, 0.9f, 0.45f, (away.normalized + Random.insideUnitSphere * 0.7f) * 3.4f, 4f, RivalLayer);
-        Fx.Stain(owner.transform, Feet + Vector3.up * 0.02f, new Color(0.25f, 0.02f, 0.02f), Alive ? 0.5f : 1.1f, 30f);
-        for (int i = 0; i < 4; i++) Fx.Stain(owner.transform, Feet + Vector3.up * 0.021f + Vector3.Scale(away.normalized * Random.Range(0.4f, 1.6f) + Random.insideUnitSphere * 0.6f, new Vector3(1, 0, 1)), new Color(0.25f, 0.02f, 0.02f), Random.Range(0.08f, 0.22f), 30f);
+        Fx.Stain(owner.transform, Feet + Vector3.up * 0.02f, blood, Alive ? 0.5f : 1.1f, 30f);
+        for (int i = 0; i < 4; i++) Fx.Stain(owner.transform, Feet + Vector3.up * 0.021f + Vector3.Scale(away.normalized * Random.Range(0.4f, 1.6f) + Random.insideUnitSphere * 0.6f, new Vector3(1, 0, 1)), blood, Random.Range(0.08f, 0.22f), 30f);
         Sfx.Play(Sound.Hit, 0.9f);
         Sfx.Play(Alive ? Sound.Hurt : Sound.PlayerDie, 0.9f);
         return true;
@@ -376,7 +358,6 @@ public class NightMonster : NightActor
     Transform torso, head, jaw, legL, legR, armL, armR, clawL, clawR, heart;
     readonly List<Material> hide = new List<Material>(); // everything the embers can show through
     readonly List<Transform> eyes = new List<Transform>();
-    Color eyeColor;
     Light aura;
     NightTrap trap;
     float held, limp, tar, immune, pounceWait = 2f, clawWait, clawT = 9f, recover, recoverFactor = 1f, burn, growlWait = 4f, shudder, smoke, snarl;
@@ -386,16 +367,11 @@ public class NightMonster : NightActor
     public void Init(UntilSunrise o, int index)
     {
         Setup(o, index, 2.3f, EyeHeight, Fov);
-        fx.Set(1.1f, 0.7f, 0.6f, 1.15f, 0.35f);
-        fx.Dark = new Color(1.3f, 0.82f, 0.86f); // everything it sees is tinged with blood
-        fx.Light = new Color(1.12f, 0.98f, 0.84f);
-        fx.Grain = 0.3f;
-        eyeColor = Color.Lerp(Make.PlayerColors[index], Color.white, 0.25f);
         BuildBody();
         BuildHands();
         SortLayers();
         // It sees by its own faint glow, which also gives it away.
-        aura = Make.Lamp(transform, new Vector3(0, 1.1f, 0.5f), Color.Lerp(new Color(1f, 0.18f, 0.1f), eyeColor, 0.35f), 13f, 1.25f);
+        aura = Make.Lamp(transform, new Vector3(0, 1.1f, 0.5f), Color.white, 13f, 0.7f);
         SetEmbers(0f);
     }
 
@@ -415,7 +391,7 @@ public class NightMonster : NightActor
 
         torso = Pivot(rig, new Vector3(0, 1.15f, 0));
         Limb(NightModels.Id.MonsterTorso, torso, Vector3.zero);
-        heart = Looks.Glow(torso, new Vector3(0, 0.55f, 0.2f), 0.9f, new Color(1f, 0.3f, 0.08f, 0.6f), "Heart").transform;
+        heart = Looks.Glow(torso, new Vector3(0, 0.55f, 0.2f), 0.9f, new Color(1f, 1f, 1f, 0.35f), "Heart").transform;
 
         head = Pivot(torso, new Vector3(0, 1.08f, 0.22f));
         Limb(NightModels.Id.MonsterSkull, head, Vector3.zero, 0.4f);
@@ -424,8 +400,8 @@ public class NightMonster : NightActor
         Limb(NightModels.Id.AntlerRight, head, new Vector3(0.07f, 0.2f, -0.04f), 0.35f);
         for (int s = -1; s <= 1; s += 2)
         {
-            Make.Glow(PrimitiveType.Sphere, head, new Vector3(s * 0.108f, 0.097f, 0.105f), Vector3.one * 0.038f, Color.Lerp(eyeColor, Color.white, 0.6f), "Eye");
-            eyes.Add(Looks.Glow(head, new Vector3(s * 0.112f, 0.097f, 0.11f), 0.5f, UI.Alpha(eyeColor, 1f), "EyeGlow").transform);
+            Make.Glow(PrimitiveType.Sphere, head, new Vector3(s * 0.108f, 0.097f, 0.105f), Vector3.one * 0.038f, Color.white, "Eye");
+            eyes.Add(Looks.Glow(head, new Vector3(s * 0.112f, 0.097f, 0.11f), 0.5f, Color.white, "EyeGlow").transform);
         }
 
         armL = Pivot(torso, new Vector3(-0.36f, 0.86f, 0));
@@ -523,7 +499,7 @@ public class NightMonster : NightActor
             Pouncing = false;
             Planar = Vector3.ClampMagnitude(Planar, BaseSpeed);
             Shake(0.25f);
-            Fx.Burst(owner.transform, Feet, new Color(0.2f, 0.17f, 0.13f), 16, 5f, 0.1f, 0.6f, 12f);
+            Fx.Burst(owner.transform, Feet, new Color(0.17f, 0.17f, 0.17f), 16, 5f, 0.1f, 0.6f, 12f);
             Dust(12, 5f);
             owner.Thud(Feet);
         }
@@ -554,26 +530,23 @@ public class NightMonster : NightActor
         heart.localScale = Vector3.one * (0.75f + 0.12f * Mathf.Sin(Time.time * 3.1f) + 0.5f * beat);
         foreach (var e in eyes) e.localScale = Vector3.one * (0.3f + 0.03f * Mathf.Sin(Time.time * 11f) + 0.2f * Mathf.Clamp01(snarl) + (Pouncing ? 0.25f : 0f));
 
-        fx.Rush = Mathf.MoveTowards(fx.Rush, Pouncing ? 0.75f : 0f, dt * (Pouncing ? 6f : 2.5f));
         cam.fieldOfView = Mathf.MoveTowards(cam.fieldOfView, Pouncing ? Fov + 13f : Fov, dt * 90f);
-        fx.Fringe = 0.18f + 0.35f * beat + 0.8f * shudder;
-        fx.Vignette = 0.6f + 0.15f * beat;
 
         smoke -= dt * (Pouncing ? 5f : 1f + dawn * 1.5f);
         if (smoke > 0f) return;
         smoke = 0.16f;
         // Behind it, so it never hides from itself or from the light in its eyes.
         var back = transform.position + Vector3.up * Random.Range(-0.5f, 0.75f) - transform.forward * 0.25f + Random.insideUnitSphere * 0.2f;
-        Fx.Smoke(owner.transform, back, Color.Lerp(new Color(0.03f, 0.028f, 0.035f, 0.5f), new Color(0.16f, 0.12f, 0.1f, 0.5f), dawn), 0.45f, 1.25f, 1.1f, Planar * 0.25f + Vector3.up * 0.45f, 1f, RivalLayer);
-        if (Random.value < 0.35f + dawn) Fx.Ember(owner.transform, back, new Color(1f, 0.45f, 0.12f, 0.9f), 0.1f, 1.2f, Random.insideUnitSphere * 0.6f + Vector3.up * 0.6f, -0.6f, RivalLayer);
-        if (Pouncing) foreach (var e in eyes) Fx.Ember(owner.transform, e.position, eyeColor, 0.3f, 0.35f, Vector3.zero, 0f, RivalLayer); // its eyes leave streaks
+        Fx.Smoke(owner.transform, back, Color.Lerp(new Color(0.03f, 0.028f, 0.035f, 0.5f), new Color(0.13f, 0.13f, 0.13f, 0.5f), dawn), 0.45f, 1.25f, 1.1f, Planar * 0.25f + Vector3.up * 0.45f, 1f, RivalLayer);
+        if (Random.value < 0.35f + dawn) Fx.Ember(owner.transform, back, new Color(1f, 1f, 1f, 0.8f), 0.08f, 1.2f, Random.insideUnitSphere * 0.6f + Vector3.up * 0.6f, -0.6f, RivalLayer);
+        if (Pouncing) foreach (var e in eyes) Fx.Ember(owner.transform, e.position, Color.white, 0.3f, 0.35f, Vector3.zero, 0f, RivalLayer); // its eyes leave streaks
     }
 
     /// <summary>A ring of dust thrown up around its feet.</summary>
     void Dust(int puffs, float speed)
     {
         for (int i = 0; i < puffs; i++)
-            Fx.Smoke(owner.transform, Feet + Vector3.up * 0.15f, new Color(0.34f, 0.31f, 0.28f, 0.32f), 0.4f, 1.6f, 0.9f, Quaternion.Euler(0, (i + Random.value) * 360f / puffs, 0) * new Vector3(speed, 0.5f, 0), 3.2f);
+            Fx.Smoke(owner.transform, Feet + Vector3.up * 0.15f, new Color(0.32f, 0.32f, 0.32f, 0.32f), 0.4f, 1.6f, 0.9f, Quaternion.Euler(0, (i + Random.value) * 360f / puffs, 0) * new Vector3(speed, 0.5f, 0), 3.2f);
     }
 
     void BreakFree()
@@ -631,12 +604,10 @@ public class NightMonster : NightActor
         Sfx.Play(Sound.Sizzle);
         Sfx.Play(Sound.Growl, 1f, 1.6f);
         var at = transform.position + Vector3.up * 0.4f;
-        Fx.Flash(owner.transform, at, new Color(1f, 0.6f, 0.25f), 18f, 6f, 1.6f);
-        Fx.Ember(owner.transform, at, new Color(1f, 0.7f, 0.35f, 1f), 7f, 0.7f, Vector3.zero);
-        Fx.Sparks(owner.transform, at, new Color(1f, 0.6f, 0.2f, 1f), 50, 9f, 0.25f, 1.1f, 5f);
+        Fx.Flash(owner.transform, at, Color.white, 18f, 3f, 1.6f);
+        Fx.Ember(owner.transform, at, new Color(1f, 1f, 1f, 0.6f), 7f, 0.7f, Vector3.zero);
+        Fx.Sparks(owner.transform, at, Color.white, 50, 9f, 0.25f, 1.1f, 5f);
         aura.enabled = false;
-        fx.Dark = new Color(1.5f, 0.95f, 0.7f);
-        fx.Light = new Color(1.4f, 1.1f, 0.8f);
     }
 
     void Smoulder(float dt)
@@ -655,16 +626,14 @@ public class NightMonster : NightActor
         rig.localScale = burn >= time ? Vector3.zero : new Vector3(Mathf.Lerp(0.5f, 1f, left), 1f, Mathf.Lerp(0.5f, 1f, left));
         cam.transform.localPosition = new Vector3(0, Mathf.Lerp(-0.7f, EyeHeight - 1f, left), 0);
         hands.localPosition = new Vector3(Mathf.Sin(burn * 31f) * 0.02f, 0.16f - t * 0.6f, 0.06f); // it sees its own claws burn
-        fx.Fringe = 1.2f * left;
-        fx.Rush = 0.5f * left;
         if (burn >= time) return;
 
         float top = Mathf.Lerp(2.2f, 0.4f, t);
         Vector3 At() => Feet + Vector3.up * Random.Range(0.1f, top) + Vector3.Scale(Random.insideUnitSphere, new Vector3(0.4f, 0f, 0.4f));
         for (smoke -= dt; smoke <= 0f; smoke += 0.03f)
         {
-            Fx.Ember(owner.transform, At(), new Color(1f, Random.Range(0.35f, 0.7f), 0.15f, 0.8f), Random.Range(0.3f, 0.9f), 0.5f, Vector3.up * Random.Range(1f, 3f), -2f, RivalLayer); // flames
-            Fx.Ember(owner.transform, At(), new Color(1f, 0.55f, 0.2f, 1f), 0.14f, 1.4f, Random.insideUnitSphere * 2f + Vector3.up * 2f, -1f); // sparks on the wind
+            Fx.Ember(owner.transform, At(), new Color(1f, 1f, 1f, Random.Range(0.1f, 0.24f)), Random.Range(0.3f, 0.9f), 0.5f, Vector3.up * Random.Range(1f, 3f), -2f, RivalLayer); // flames
+            Fx.Ember(owner.transform, At(), Color.white, 0.14f, 1.4f, Random.insideUnitSphere * 2f + Vector3.up * 2f, -1f); // sparks on the wind
             if (Random.value < 0.6f) Fx.Smoke(owner.transform, At() + Vector3.up * 0.4f, new Color(0.05f, 0.045f, 0.045f, 0.45f), 0.6f, 2.2f, 1.7f, Vector3.up * Random.Range(1f, 2f) + Random.insideUnitSphere * 0.5f, 0.6f, RivalLayer);
             if (Random.value < 0.4f) Fx.Burst(owner.transform, At(), new Color(0.05f, 0.045f, 0.045f), 1, 2f, 0.12f, 1.6f, 3f); // ash
         }

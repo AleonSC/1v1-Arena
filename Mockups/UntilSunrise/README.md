@@ -1,6 +1,6 @@
 # Until Sunrise, as an old horror film
 
-A mockup of the game as a black and white film from around 1930, seen through a projector. **Nothing here is in the game yet.** The graveyard, the monster and the survivor are the game's own (`Tools/NightShapes` writes them down); only light, lens and film are new.
+A mockup of the game as a black and white film from around 1930, seen through a projector. It has since been built into the game (`Assets/Scripts/Scenarios/NightFilm.cs`; `Tools/NightFrames` draws that). The graveyard, the monster and the survivor are the game's own (`Tools/NightShapes` writes them down); only light, lens and film are new.
 
 - **`pictures/reel.mp4`**: how it moves: countdown, title card, survivor, monster, sunrise.
 - **`1-survivor`**, **`2-monster`**, **`3-sunrise`**, **`4-title`**: stills.
@@ -12,7 +12,7 @@ What makes the look:
 - **No colour to go by**: what used to glow in a colour (trap rings, footprints, eyes) glows white. The monster sees the survivor pale as a ghost.
 - **Words**: a countdown leader before the round, a title card with your role, letters that jitter as if drawn on every frame, and "The End" when the sun comes up.
 
-Flicker, jitter and the white flash between shots should have a setting to turn them down.
+The game's settings have a "Film flicker" switch that turns flicker, jitter and the white flash between shots down.
 
 ```
 pip install bpy==5.3.1 numpy scipy pillow OpenEXR fonttools brotli   # and dotnet 8, npm, ffmpeg

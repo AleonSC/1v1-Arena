@@ -26,7 +26,7 @@ public partial class GameManager
     static void DrawSettings(Rect r)
     {
         const float row = 60f;
-        UI.Fill(new Rect(r.x, r.y, r.width, 440), UI.Alpha(Pixel.Ink, 0.45f));
+        UI.Fill(new Rect(r.x, r.y, r.width, 494), UI.Alpha(Pixel.Ink, 0.45f));
         var line = new Rect(r.x + 26, r.y + 12, r.width - 52, row);
         bool changed = false;
 
@@ -46,6 +46,7 @@ public partial class GameManager
             changed = true;
         }
         if (Toggle(ref line, "Glow effects", PostFx.On)) { PostFx.On = !PostFx.On; changed = true; }
+        if (Toggle(ref line, "Film flicker", NightFilm.Flicker)) { NightFilm.Flicker = !NightFilm.Flicker; changed = true; } // Until Sunrise
         if (changed) SaveSettings();
     }
 

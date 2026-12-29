@@ -96,7 +96,7 @@ public partial class GameManager
         DrawScoreboard(w); // again, on top of the shade
         if (menuSettings)
         {
-            var r = Card(w, h, 640f, 700f, "SETTINGS");
+            var r = Card(w, h, 640f, 754f, "SETTINGS");
             DrawSettings(r);
             if (Pixel.Button(new Rect(r.x, r.yMax - 60, r.width, 60), "BACK")) ShowPauseSettings(false);
             return;
