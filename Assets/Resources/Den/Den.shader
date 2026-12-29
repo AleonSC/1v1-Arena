@@ -1,6 +1,6 @@
 // Everything solid in the living room, and everyone in it. No Unity lights: its light comes from pictures baked in Blender (see Den.cginc).
 //   colour.rgb = paint. colour.a, on what moves: 1 takes _Tint, 0.5 takes _Trim (hair has everything between them), 0 neither.
-//   On lamps that belong to the room it says what feeds them: 0 = always on, 0.25 = the light switch, 0.5 = the porch
+//   On lamps that belong to the room it says what feeds them: 0 = always on, 0.2 = the floor lamp's switch, 0.25 = that of the room they're in, 0.35 = the switch of the lamp on the long table, 0.5 = the porch
 Shader "Arena/Den"
 {
     Properties
@@ -75,6 +75,15 @@ Shader "Arena/Den"
                 return normalize(t * k * b.x + s * k * b.y + n * b.z);
             }
 
+            // Which lamp something at p goes with.
+            int Own(float3 p, half a)
+            {
+                if (a > 0.15 && a < 0.225) return 0;
+                if (a > 0.3 && a < 0.4) return 1;
+                if (p.z < NOOK.w) return p.x < BESIDE.x ? 5 : p.x < BESIDE.y ? 4 : 2;
+                return p.x < BETWEEN ? 3 : 0;
+            }
+
             half4 frag (v2f i) : SV_Target
             {
                 half4 tex = tex2D(_Main, i.uv.xy);
@@ -84,14 +93,15 @@ Shader "Arena/Den"
                 {
                     if (_Look.w < 1.5) // it shines by itself
                     {
-                        half feed = _Still < 0.5 && abs(_Still - 0.15) > 0.02 ? 1 : a > 0.4 ? _DenPower.w : a > 0.15 ? _DenMood.z * 1.6 : 1;
+                        half feed = _Still < 0.5 && abs(_Still - 0.15) > 0.02 ? 1 : a > 0.4 ? _DenPorch : a > 0.15 ? _DenLamp[Own(i.world, a)].w * 1.6 : 1;
                         return Out(i.color.rgb * (_Still < 0.5 ? tint : 1) * (feed * _Glow.a) + i.color.rgb * 0.05 + Lin(_Glow.rgb), 1);
                     }
                     if (_Look.w < 2.5) // the bulb shows through
                     {
-                        half on = saturate(_DenMood.z * 4) * (0.55 + 0.35 * _DenMood.z); // however far it's turned down, bright enough for PostFx to make it glow (see DenRoom.Eye)
+                        half on = _DenLamp[Own(i.world, a)].w;
+                        on = saturate(on * 4) * (0.55 + 0.35 * on); // however far it's turned down, bright enough for PostFx to make it glow (see DenRoom.Eye)
                         half3 weave = lerp(1, Lin(tex.rgb) * 4.6, 0.3), bulb = i.color.rgb / max(max(i.color.r, max(i.color.g, i.color.b)), 0.01); // a dark shade glows too, in its own colour
-                        return Out(weave * (bulb * half3(1.4, 0.88, 0.80) * on + i.color.rgb * ((_Still > 0.5 ? Baked(i.uv.zw, i.world, i.normal, 0) : AirLight(i.world, i.normal)) * 0.1 + 0.03)), 1);
+                        return Out(weave * (bulb * half3(1.4, 0.88, 0.80) * on + i.color.rgb * ((_Still > 0.5 ? Baked(i.uv.zw, i.world, i.normal, 0, Here(i.world)) : AirLight(i.world, i.normal)) * 0.1 + 0.03)), 1);
                     }
                     if (_Look.w > 3.5) return Out(Outside(_Main, i.world, normalize(i.normal), i.color) * _Glow.a, 1);
                     clip(tex.a - 0.5);
@@ -125,8 +135,9 @@ Shader "Arena/Den"
                         if (shell > 0.5) BedOpen = Behind(i.world + plain * 0.01, BED_LAMP_AT);
                     }
                 }
-                half3 light = _Still > 0.5 ? Baked(i.uv.zw, i.world, plain, hid) : AirLight(i.world, n);
-                if (_Still < 0.5) light += half3(0.085, 0.07, 0.06) * _DenMood.x; // nobody gets lost in the dark
+                Mood here = Here(i.world);
+                half3 light = _Still > 0.5 ? Baked(i.uv.zw, i.world, plain, hid, here) : AirLight(i.world, n, here);
+                if (_Still < 0.5) light += half3(0.085, 0.07, 0.06) * here.fall; // nobody gets lost in the dark
                 light *= shut;
                 // Every room behind a wall has a lamp of its own.
                 half low = i.world.z < NOOK.w, cook = i.world.x < BETWEEN && low < 0.5, deep = max(cook, low), back = low > 0.5 && (i.world.x < BESIDE.y || i.world.z < BATH_WALL);
@@ -137,12 +148,13 @@ Shader "Arena/Den"
                 half3 bend = fwidth(plain);
                 smooth *= saturate(1.1 - dot(bend, bend) * 2);
                 half rough = 1 - smooth, facing = saturate(dot(n, view));
-                half3 mirror = Around(i.world, reflect(-view, n), back > 0.5 ? 7 : 1 + rough * 5.5); // down the hallway it would show the wrong room, so there it's all steamed up
+                half3 mirror = Around(i.world, reflect(-view, n), back > 0.5 ? 7 : 1 + rough * 5.5, here.glass); // down the hallway it would show the wrong room, so there it's all steamed up
                 half3 shine = lerp(spec, saturate(smooth + metal), pow(1 - facing, 5)) / (1 + rough * rough * 3);
                 half3 c = diff * light + mirror * shine;
                 // The lamps and the TV, small and bright in whatever is smooth. In the nook you see its own lamp, and none of the others, and so it is in the other rooms.
                 float3 bulb[4] = { FLOOR_LAMP_AT, TABLE_LAMP_AT, SCREEN_AT, own };
-                half3 burn[4] = { half3(1, 0.7, 0.4) * _DenMood.z * 1.6 * (1 - deep), half3(1, 0.7, 0.4) * _DenMood.z * (1 - deep), _DenTv.rgb * _DenPower.z * 0.5 * (1 - deep), half3(1, 0.7, 0.4) * _DenMood.z * 1.2 * deep };
+                half mine = low > 0.5 && i.world.x > BESIDE.y && i.world.z < BATH_WALL ? 0.5 : _DenLamp[Own(i.world, 0)].w; // nobody switches the bathroom's off
+                half3 burn[4] = { half3(1, 0.7, 0.4) * _DenLamp[0].w * 1.6 * (1 - deep), half3(1, 0.7, 0.4) * _DenLamp[1].w * (1 - deep), _DenTv.rgb * here.tv * 0.5 * (1 - deep), half3(1, 0.7, 0.4) * mine * 1.2 * deep };
                 for (int k = 0; k < 4; k++)
                 {
                     float3 to = bulb[k] - i.world;

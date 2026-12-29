@@ -4,15 +4,19 @@
     python3 light.py lamps      \\
     python3 light.py night       } one light set each (they can run side by side) -> work/
     python3 light.py extra      /
+    python3 light.py lamps1    how much of the lamps' light is whose: the floor lamp, the long table's, the nook's
+    python3 light.py lamps2    and the kitchen's, the hallway's, the bedroom's
     python3 light.py around     what it looks like all round
-    python3 light.py pack       -> Lamps.png, Night.png, Extra.png, Around.png
+    python3 light.py pack       -> Lamps.png, Lamps1.png, Lamps2.png, Night.png, Extra.png, Around.png
     python3 light.py air        how strong it is for whoever walks through it -> DenAir.cginc
 
     python3 light.py sky        after a change to Sky() in room.py and nothing else: puts only that into Room.fbx, so the light can stay as it is
 
-Four pictures come out, all as sqrt(8 * light / 6):
-  Lamps.png   the two lamps, in colour, on everything that never moves
-  Night.png   what's always there: fairy lights, the fire, the lava lamp, the yard outside
+Six pictures come out, all but Lamps1 and Lamps2 as sqrt(8 * light / 6):
+  Lamps.png   all the lamps together, in colour, on everything that never moves
+  Lamps1.png  whose share of that is how large, as sqrt(share): the floor lamp's in red, the long table's in green, the nook's in blue. Each of them has its own switch
+  Lamps2.png  the same for the kitchen's, the hallway's and the bedroom's
+  Night.png   what's always there: the lights on the games' shelf, the fire, the lava lamp, the yard outside
   Extra.png   the TV's glow in red, what the porch lets in through the open door in green, the small TV's glow in blue
   Around.png  what the room looks like all round, for reflections
 """
@@ -28,6 +32,8 @@ GAIN = 8.0  # the lamps are as weak as real ones: brightened until the walls com
 BLEND = os.path.join(WORK, 'den.blend')
 from room import FIRE, LAVA, ahead_
 DARK = ('Glow', 'Screen', 'Shade')  # they shine by themselves, or look as if
+LAMPS = {'lamps1': ('floor', 'table', 'nook'), 'lamps2': ('kitchen', 'hall', 'bed')}  # which of room.lamps() is told apart by which colour: Lamp in Dimmer.cs has the same order
+GREY = ('extra', *LAMPS)  # sets that are told apart like that, on grey surfaces
 
 
 def pieces_(v, f):
@@ -145,7 +151,7 @@ def small_tv():
 
 
 def shine(sets):
-    """What gives light in these sets, and only that. In 'extra' the three are told apart by colour, on grey surfaces."""
+    """What gives light in these sets, and only that. In those of GREY the three are told apart by colour, on grey surfaces."""
     for o in bpy.data.objects:
         if o.name.endswith('_Glow'): o.visible_shadow = False  # the lamps are inside
     if 'pano' not in sets:
@@ -159,22 +165,23 @@ def shine(sets):
         if m.name == 'Glow':
             col = [n for n in nt.nodes if n.type == 'VERTEX_COLOR'][0]; k = nt.nodes.new('ShaderNodeMath'); k.operation = 'MULTIPLY'; k.inputs[1].default_value = 9.0
             nt.links.new(among(nt, col.outputs['Alpha'], -0.1 if 'pano' in sets else 5, 0.1), k.inputs[0]); nt.links.new(k.outputs[0], strength)
-        elif sets == ('extra',):
+        elif sets[0] in GREY:
             strength.default_value = 0
             if b.inputs['Base Color'].links:
                 g = nt.nodes.new('ShaderNodeRGBToBW'); nt.links.new(b.inputs['Base Color'].links[0].from_socket, g.inputs[0]); nt.links.new(g.outputs[0], b.inputs['Base Color'])
     T = PLAN['things']
-    if 'lamps' in sets:
-        for _, kind, p, e, s, c in room.lamps(): lamp(kind, p, e, s, c)
+    if 'lamps' in sets or sets[0] in LAMPS:
+        mine = LAMPS.get(sets[0]); tone = lambda which, c: c if mine is None else tuple(float(which == m) for m in mine)
+        for which, kind, p, e, s, c in room.lamps():
+            if mine is None or which in mine: lamp(kind, p, e, s, tone(which, c))
         # What comes through the shades. As light that bounced around inside them first, it would be all specks.
         reach = bpy.data.collections.new('AllButShades')
         for o in bpy.data.objects:
             if o.type == 'MESH' and not o.name.endswith('_Shade'): reach.objects.link(o)
-        for at_, power, size in ((spot(*T['FloorLamp'][:2], 1.44), 10, 0.13), (spot(*room.table_lamp()) - Vector((0, 0, 0.04)), 5, 0.10), (spot(nook.TX, nook.TZ, nook.BULB[1] + 0.03), 2, 0.10)):
-            lamp('POINT', at_, power, size, (1.0, 0.60, 0.28)).light_linking.blocker_collection = reach
+        for which, at_, power, size in (('floor', spot(*T['FloorLamp'][:2], 1.44), 10, 0.13), ('table', spot(*room.table_lamp()) - Vector((0, 0, 0.04)), 5, 0.10), ('nook', spot(nook.TX, nook.TZ, nook.BULB[1] + 0.03), 2, 0.10)):
+            if mine is None or which in mine: lamp('POINT', at_, power, size, tone(which, (1.0, 0.60, 0.28))).light_linking.blocker_collection = reach
     if 'night' in sets:
-        for p, tone in room.fairies()[1]: lamp('POINT', p + Vector((0.03, 0.03, -0.036)), 0.035, 0.012, rgb(tone))  # they glow more than they light: near the wall, and any stronger, all you'd see is specks
-        for p, tone in nook.lights()[1]: lamp('POINT', p, 0.035, 0.012, rgb(tone))
+        for p, tone in nook.lights()[1]: lamp('POINT', p, 0.035, 0.012, rgb(tone))  # they glow more than they light: near the wall, and any stronger, all you'd see is specks
         # The fridge's, behind a door that's shut, and the one over the stove.
         _, inside, hood = kitchen.lights(); lamp('POINT', inside, 1.3, 0.04, (1.0, 0.93, 0.78)); lamp('AREA', hood, 1.1, 0.14, (1.0, 0.74, 0.44))
         lamp('POINT', hall.lights()[1], 9, 0.06, (1.0, 0.86, 0.62))  # and in the bathroom somebody has left it on
@@ -201,7 +208,7 @@ def one(which, samples, only=None):
     for m in bpy.data.materials:  # every surface as dull paint: what counts is how much light arrives
         if m.use_nodes:
             for b in [n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED']: b.inputs['Metallic'].default_value = 0; b.inputs['Specular IOR Level'].default_value = 0
-    size = HALF if which == 'extra' else SIZE
+    size = HALF if which in GREY else SIZE
     im = bpy.data.images.new('bake', size, size, float_buffer=True, alpha=True); im.colorspace_settings.name = 'Non-Color'
     for m in bpy.data.materials:
         if m.use_nodes: n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = im; m.node_tree.nodes.active = n
@@ -268,9 +275,14 @@ def pack():
         lit = np.stack([bake.denoise(quiet(near[..., i], all_), cover) for i in range(3)], -1)
         if which != 'extra': lit = calm(lit, cover)
         print(which, 'cover', cover.mean().round(2), 'mean light', raw[cover].mean(0) / GAIN, '99%', np.percentile(raw[cover], 99, 0) / GAIN); save(which.title(), bake.spread(code(lit / GAIN), cover))
+    # Whose light it is. Where hardly any gets to, that says nothing, so there it's as it is round it.
+    parts = [np.load(os.path.join(WORK, which + '.npz'))['light'].astype(np.float32) for which in LAMPS]; cover = parts[0][..., 3] > 0.5; raw = np.concatenate([d[..., :3] for d in parts], -1) * GAIN
+    all_light = raw.sum(-1); most = np.max(list(around_it(all_light, 1)), 0); cover &= (all_light > 1e-4) & (all_light > 0.4 * most * (np.min(list(around_it(all_light, 1)), 0) < 1e-4))
+    near = bake.spread(raw, cover, 3); lit = np.stack([bake.denoise(quiet(near[..., i], np.ones_like(cover)), cover) for i in range(6)], -1); share = np.sqrt(np.clip(lit / np.maximum(lit.sum(-1, keepdims=True), 1e-6), 0, 1))
+    for i, which in enumerate(LAMPS): print(which, 'share', (share[cover] ** 2).mean(0)[3 * i:3 * i + 3].round(3)); save(which.title(), bake.spread(share[..., 3 * i:3 * i + 3], cover))
     im = bpy.data.images.load(os.path.join(WORK, 'around.exr')); im.colorspace_settings.name = 'Non-Color'; a = bake.pixels(im)[:, :, :3].copy()
     save('Around', code(np.roll(a, PANO[0] // 2, 1)))  # turned so that its middle looks along +z, and u runs clockwise from above
-    print({n: os.path.getsize(os.path.join(OUT, n + '.png')) >> 10 for n in ('Lamps', 'Night', 'Extra', 'Around')}, 'KB')
+    print({n: os.path.getsize(os.path.join(OUT, n + '.png')) >> 10 for n in ('Lamps', 'Lamps1', 'Lamps2', 'Night', 'Extra', 'Around')}, 'KB')
 
 
 def air():

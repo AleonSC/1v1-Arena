@@ -1,6 +1,6 @@
 """The living room: walls, what hangs on them, the porch, and where everything from props.py stands.
 
-What feeds something that glows is in its alpha: 0 always on, 0.25 the lamps, 0.5 the porch.
+What feeds something that glows is in its alpha: 0 always on, 0.2 the floor lamp, 0.25 the lamp of the room it's in, 0.35 the lamp on the long table, 0.5 the porch.
 """
 from base import *
 import four, hall, kitchen, lounge, nook, props, random
@@ -76,8 +76,6 @@ def near(m):
     wall(m, move(-RIGHT, DEEP, 0), WIDE + RIGHT, [(RIGHT - b, RIGHT - a, 0, t) for a, b, t in ((x0, x1, top), (nook.LEFT, nook.RIGHT, nook.TOP))])
     for x in (x0 - 0.045, x1 + 0.045): block(m, x - 0.048, x + 0.048, 0, top + 0.09, -DEEP - 0.045, -DEEP + 0.036, 'Paint', '#efe7d2', bevel=0.008)
     block(m, x0 - 0.1, x1 + 0.1, top, top + 0.1, -DEEP - 0.03, -DEEP + 0.040, 'Paint', '#efe7d2', bevel=0.008)
-    # A switch, and what else hangs here.
-    m.box(tuple(spot(-0.70, -DEEP + 0.006, 1.18)), (0.075, 0.012, 0.118), 'Gloss', '#efe7d2', bevel=0.003); m.box(tuple(spot(-0.70, -DEEP + 0.014, 1.186)), (0.012, 0.014, 0.026), 'Gloss', '#ffffff', bevel=0.002, rot=(-22, 0, 0))
     picture(m, 'PosterAces', spot(-2.52, -DEEP + 0.008, 1.74), 0.5, 0.75, rot=(0, 1.6, 0))
     nook.Walls(m, wall, block); hall.Rooms(m, wall, block)
     m.part = keep
@@ -154,18 +152,6 @@ def Clock():
     return m
 
 
-def Hanging():
-    """The switch, the fairy lights and their wire. What else hangs there is in movable()."""
-    m = Model('Hanging')
-    m.box((1.68, -DEEP + 0.004, 1.18), (0.075, 0.008, 0.118), 'Gloss', '#efe7d2', bevel=0.003); m.box((1.68, -DEEP + 0.011, 1.186), (0.012, 0.014, 0.026), 'Gloss', '#ffffff', bevel=0.002, rot=(-22, 0, 0))
-    pts, bulbs = fairies(); m.tube(pts, 0.0028, 'Plastic', '#24482e', seg=5)
-    for p, tone in bulbs:
-        m.cyl(p + Vector((0, 0, -0.012)), 0.006, 0.016, 'Plastic', '#24482e', seg=8); m.lathe([(0.0055, 0), (0.0095, -0.012), (0.007, -0.028), (0, -0.036)][::-1], 'Glow', tone, c=p + Vector((0, 0, -0.018)), seg=10, alpha=0.0)
-    # The wire down to the socket behind the shelf.
-    m.tube([spot(-1.68, DEEP - 0.075, 2.5), spot(-1.64, DEEP - 0.02, 2.2), spot(-1.63, DEEP - 0.02, 0.4)], 0.0028, 'Plastic', '#24482e', seg=5)
-    return m
-
-
 def Rug():
     """An oval one, braided."""
     return lounge.Oval(*(2 * q for q in PLAN['rug'][1:]), ['#d9a441', '#a8432f', '#e8dfc8', '#1f4d4a', '#c98f2c', '#7a2f2a', '#e8dfc8', '#1f4d4a'])
@@ -225,7 +211,7 @@ def movable():
     thing('Couch', 'Couch', props.Couch()); thing('Beanbag', 'Bean bag', props.Beanbag()); thing('Loveseat', 'Loveseat', lounge.Loveseat()); thing('CoffeeTable', 'Coffee table', lounge.CoffeeTable()); thing('Shelf', 'Bookshelf', props.Shelf())
     x, z, a = T['SofaTable']; more = Model('more'); more.merge(lounge.OnTable(), standing(x, z, 0, a)); more.merge(props.Phone(), standing(*PLAN['phone'][:2], 0.76, a + 8))
     lx, lz, _ = table_lamp(); thing('SofaTable', 'Long table', lounge.SofaTable(), more, wires([spot(lx + 0.10, lz, 0.77), spot(lx + 0.155, lz + 0.01, 0.74), spot(lx + 0.165, lz + 0.03, 0.30), spot(lx + 0.16, lz + 0.05, 0.006), spot(lx + 0.16, lz + 0.40, 0.006)]))
-    x, z, _ = T['FloorLamp']; thing('FloorLamp', 'Floor lamp', stored('FloorLamp', alpha=0.25), wires([spot(x + 0.10, z + 0.05, 0.006), spot(x + 0.20, z + 0.10, 0.006), spot(RIGHT - 0.03, z + 0.12, 0.12)]))
+    x, z, _ = T['FloorLamp']; thing('FloorLamp', 'Floor lamp', stored('FloorLamp', alpha=0.2), wires([spot(x + 0.10, z + 0.05, 0.006), spot(x + 0.20, z + 0.10, 0.006), spot(RIGHT - 0.03, z + 0.12, 0.12)]))
     thing('Rug', 'Rug', Rug()); thing('Plant', 'Potted plant', leaning(plant())); thing('Fern', 'Fern', plant()); thing('Guitar', 'Guitar', stored('Guitar')); thing('Records', 'Records', props.Records()); thing('Radiator', 'Radiator', props.Radiator())
     seen = set(); called = {'Pizza': 'Pizza box', 'Cup': 'Popcorn cup', 'Cola': 'Cola can', 'Lime': 'Lime soda', 'Empty': 'Empty can', 'Chips': 'Chips', 'Tapes': 'Tapes', 'Mags': 'Magazines', 'Mag': 'Magazine', 'CartGrey': 'Grey cartridge', 'CartBlack': 'Black cartridge'}
     for name, x, z, a in PLAN['litter']: put(name + '2' if name in seen else name, called.get(name, name), props.litter(name), standing(x, z, ground(x, z), a)); seen.add(name)
@@ -258,33 +244,18 @@ def table_lamp():
     p = standing(*PLAN['things']['SofaTable'][:2], 0, PLAN['things']['SofaTable'][2]) @ Vector((-0.60, 0, 0.76 + 0.37)); return -p.x, -p.y, p.z
 
 
-# Lamps: (set, kind, where, power, size, colour)
-def fairies():
-    """The string of lights along the top of the far wall and round the corner: its wire, and [(where a bulb hangs from it, colour)]."""
-    tones = ['#ff4a3a', '#ffc23a', '#46d66a', '#4a9aff', '#ff6ad0']
-    z, fx = DEEP - 0.075, PLAN['things']['Fireplace'][0]  # and round the chimney
-    way = [(-1.68, z), (fx - 0.66, z), (fx - 0.66, z - 0.24), (fx + 0.66, z - 0.24), (fx + 0.66, z), (RIGHT - 0.08, z), (RIGHT - 0.08, 1.42)]; pts, bulbs = [], []
-    for (x0, z0), (x1, z1) in zip(way, way[1:]):
-        far = math.hypot(x1 - x0, z1 - z0); n = max(1, round(far / 0.56)); sag = 0.085 * min(1, far / n / 0.5) ** 2
-        for i in range(n):
-            for s in range(8):
-                t = (i + s / 8) / n; pts.append(spot(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, 2.50 - sag * 4 * (s / 8) * (1 - s / 8)))
-                if s % 4 == 2 and far > 0.4: bulbs.append(pts[-1])
-    pts.append(spot(*way[-1], 2.5))
-    return pts, [(p, tones[i % 5]) for i, p in enumerate(bulbs)]
-
-
+# Lamps: (which one, kind, where, power, size, colour). Each is switched by itself, so light.py also keeps apart what comes from which: LAMPS there.
 def lamps():
     T = PLAN['things']; out = []
     warm = (1.0, 0.66, 0.36)
-    out += [('lamps', 'POINT', spot(T['FloorLamp'][0], T['FloorLamp'][1], 1.52), 46, 0.06, warm), ('lamps', 'POINT', spot(*table_lamp()), 24, 0.05, warm)]
-    out += [('lamps', 'AREA', Vector((-(RIGHT - WIDE) / 2, 0, TALL - 0.03)), 19, 3.4, (1.0, 0.74, 0.48))]  # what comes back from the wall behind the camera
+    out += [('floor', 'POINT', spot(T['FloorLamp'][0], T['FloorLamp'][1], 1.52), 46, 0.06, warm), ('table', 'POINT', spot(*table_lamp()), 24, 0.05, warm)]
+    out += [(which, 'AREA', Vector((-(RIGHT - WIDE) / 2, 0, TALL - 0.03)), power, 3.4, (1.0, 0.74, 0.48)) for which, power in (('floor', 12.5), ('table', 6.5))]  # what comes back from the wall behind the camera
     return out + nook.lights()[0] + kitchen.lights()[0] + hall.lights()[0]
 
 
 def Everything():
     m = Model('Room')
-    for x in (Shell(), Hanging(), Furniture(), Sky()): m.merge(x, Matrix.Identity(4))
+    for x in (Shell(), Furniture(), Sky()): m.merge(x, Matrix.Identity(4))
     return m
 
 

@@ -74,6 +74,8 @@ namespace Den.Sim
         public Use What;
         public Vector2 At, From;
         public float Reach;
+        /// <summary>Which lamp it is, or which lamp's switch.</summary>
+        public Lamp Lamp;
         /// <summary>For something long, such as a shelf: how far it goes to the left and to the right of there.</summary>
         public float Along;
 
@@ -263,8 +265,16 @@ namespace Den.Sim
             default, default, new Vector2(1.66f, -0.60f), new Vector2(3.02f, -0.62f),
         };
 
-        /// <summary>A little ledge on the wall between the light switch and the fireplace: the instant camera's place on it, and the album's.</summary>
+        /// <summary>A little ledge on the wall between the front door and the fireplace: the instant camera's place on it, and the album's.</summary>
         public static readonly Vector3 Ledge = new Vector3(-0.10f, 1.20f, Deep), LedgeCam = new Vector3(-0.27f, 1.20f, Deep - 0.085f), LedgeBook = new Vector3(0.06f, 1.20f, Deep - 0.075f);
+
+        /// <summary>Where you switch each of the lamps: the living room's two are switched where they stand, by their bulbs, and every other room has a switch on the wall, next to the way in.</summary>
+        public static readonly Vector3[] Switches =
+        {
+            new Vector3(4.32f, 1.52f, -1.12f), new Vector3(-0.12f, 1.13f, 0.62f),
+            new Vector3(NookLeft, 1.10f, -2.66f), new Vector3(KitchenRight, 1.18f, 1.60f), new Vector3(HallLeft, 1.18f, -2.80f), new Vector3(BedRight, 1.14f, -2.93f),
+        };
+        static Spot Light(Lamp lamp, float fromX, float fromZ, float reach) => new Spot { What = Use.Lights, Lamp = lamp, At = On(Switches[(int)lamp]), From = new Vector2(fromX, fromZ), Reach = reach };
 
         static Spot Closet => new Spot { What = Use.Wardrobe, At = new Vector2(BedLeft, ClosetStand.y), From = ClosetStand, Reach = 0.75f };
         public static readonly Spot[] Spots =
@@ -272,7 +282,9 @@ namespace Den.Sim
             Closet, Cabinet, // these two are the first ones: see Furnish
             new Spot { What = Use.Phone, At = new Vector2(-0.12f, 0.10f), From = new Vector2(-0.62f, 0.12f), Reach = 0.7f },
             new Spot { What = Use.Boombox, At = new Vector2(4.30f, -1.85f), From = new Vector2(3.92f, -1.85f), Reach = 0.6f },
-            new Spot { What = Use.Lights, At = new Vector2(-1.68f, 2.45f), From = new Vector2(-1.72f, 1.95f), Reach = 0.45f },
+            // The two lamps in the living room, and the switches of the other rooms.
+            Light(Lamp.Floor, 3.93f, -1.10f, 0.45f), Light(Lamp.Table, -0.62f, 0.62f, 0.45f),
+            Light(Lamp.Nook, -0.24f, -2.70f, 0.32f), Light(Lamp.Kitchen, -3.72f, 1.40f, 0.36f), Light(Lamp.Hall, -1.64f, -2.80f, 0.40f), Light(Lamp.Bed, -2.42f, -3.10f, 0.36f),
             new Spot { What = Use.Door, At = new Vector2(DoorX, 2.4f), From = Mat, Reach = 0.8f },
             new Spot { What = Use.Shelf, At = new Vector2(NookX, -Deep - NookDeep + 0.13f), From = new Vector2(NookX, ShelfWalk), Reach = 0.34f, Along = 0.95f },
             new Spot { What = Use.Fridge, At = On(ByCounter(new Vector3(FridgeX, 0f, FridgeFront))), From = FridgeStand, Reach = 0.6f },
@@ -819,7 +831,9 @@ namespace Den.Sim
             for (var k = PieceKind.Pawn; k <= PieceKind.King; k++) s.Append(", ").Append(Fine(High(k)));
             s.Append("],\n \"arcade\": [").Append(string.Join(", ", Fine(ArcadeSize), Fine(ArcadeMid)));
             s.Append("],\n \"boxes\": [").Append(string.Join(", ", Fine(BoxStep), Fine(BoxUp), Fine(BoxOut))).Append("],\n \"tower\": [").Append(string.Join(", ", Fine(Tower.Long), Fine(Tower.Wide), Fine(Tower.High), Fine(TowerOut), Fine(TowerWide), Fine(TowerDeep), Fine(TowerTall)));
-            s.Append("],\n \"body\": {");
+            s.Append("],\n \"switches\": {");
+            for (var lamp = Lamp.Nook; lamp <= Lamp.Bed; lamp++) { var at = Switches[(int)lamp]; s.Append(lamp > Lamp.Nook ? ", \"" : "\"").Append(lamp).Append("\": [").Append(string.Join(", ", N(at.x), N(at.z), N(at.y))).Append(']'); }
+            s.Append("},\n \"body\": {");
             var sizes = new List<string>();
             foreach (var (name, size) in Frame.Sizes()) sizes.Add("\"" + name + "\": " + N(size));
             s.Append(string.Join(", ", sizes)).Append("},\n \"bones\": [");

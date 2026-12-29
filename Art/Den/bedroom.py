@@ -23,7 +23,7 @@ def Door(m):
     lining(m, block, BX1, X0, WAY0, WAY1, WAYTOP); frame_round(m, block, BX1, WAY0, WAY1, WAYTOP, -1)
     m.merge(Leaf(WAY1 - WAY0 - 0.02, WAYTOP - 0.02), Matrix.Translation(spot(BX1 - 0.045, WAY0 + 0.010)) @ turn(z=85), part='Door')  # open, right back to the wall
     far, right = looks_out(BZ1, BX0, BX1), looks_left(BX1, BZ0, BZ1)
-    for frame, x, z, kind in ((far[0], far[1] - 0.70, 0.30, 'socket'), (right[0], BZ1 - WAY1 - 0.20, 1.14, 'switch')): plate(m, frame @ move(0, -0.013 if z < 0.8 else 0, 0), x, z, kind)
+    for frame, x, z, kind in ((far[0], far[1] - 0.70, 0.30, 'socket'), (right[0], BZ1 - PLAN['switches']['Bed'][1], PLAN['switches']['Bed'][2], 'switch')): plate(m, frame @ move(0, -0.013 if z < 0.8 else 0, 0), x, z, kind)
     vent(m, far[0] @ move(0, -0.013, 0), far[1] - 1.45, 0.24)
 
 

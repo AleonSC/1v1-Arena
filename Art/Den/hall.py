@@ -88,9 +88,10 @@ def Hallway(m, wall, block):
     lining(m, block, X1, TX0, GAP0, GAP1, WAYTOP); frame_round(m, block, X0, WAY0, WAY1, WAYTOP, 1); frame_round(m, block, X1, GAP0, GAP1, WAYTOP, -1)
     # The parents' door.
     block(m, MID - 0.43, MID + 0.43, 0, 2.04, END - 0.01, END + 0.030, 'Paint', WOOD, bevel=0.008); m.merge(Leaf(0.72, 1.96), move(-MID - 0.36, -END - 0.040, 0), part='Near')
-    # A round lamp under the ceiling. The switch by the front door is for this one too.
+    # A round lamp under the ceiling.
     x, y, z = DOME; c = spot(x, z, 0); m.lathe([(0.150, 0), (0.150, 0.016), (0.135, 0.022), (0, 0.022)], 'Steel', BRASS, c=c + Vector((0, 0, HIGH - 0.022)), seg=36)
     m.lathe([(0, -0.075), (0.045, -0.071), (0.088, -0.056), (0.118, -0.030), (0.128, 0)], 'Glow', '#ffe0ae', c=c + Vector((0, 0, HIGH - 0.021)), seg=36, caps=False, alpha=0.25); m.cyl(c + Vector((0, 0, HIGH - 0.102)), 0.008, 0.016, 'Steel', BRASS, seg=12)
+    x, z, y = PLAN['switches']['Hall']; plate(m, looks_right(X0, END, -DEEP)[0], z - END, y, 'switch')
     m.part = 'Hall'
     m.quad([spot(X0, -DEEP, 0), spot(X0, END, 0), spot(X1, END, 0), spot(X1, -DEEP, 0)], 'Carpet', NEUTRAL, cuts=2); m.quad([spot(BX1, WAY1, 0), spot(BX1, WAY0, 0), spot(X0, WAY0, 0), spot(X0, WAY1, 0)], 'Carpet', NEUTRAL)
     Runner(m)
@@ -325,4 +326,4 @@ def Rooms(m, wall, block):
 def lights():
     """For light.py: [(set, kind, where, power, size, colour)], and the bathroom's, which is always on."""
     p = lambda q, down=0.0: spot(q[0], q[2], q[1] - down); warm = (1.0, 0.74, 0.46)
-    return [('lamps', 'POINT', p(BULB), 60, 0.040, warm), ('lamps', 'POINT', p(DOME, 0.03), 26, 0.090, warm)], p((GLOBE[0] - 0.05, GLOBE[1], GLOBE[2]))
+    return [('bed', 'POINT', p(BULB), 60, 0.040, warm), ('hall', 'POINT', p(DOME, 0.03), 26, 0.090, warm)], p((GLOBE[0] - 0.05, GLOBE[1], GLOBE[2]))

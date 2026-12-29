@@ -42,6 +42,8 @@ def Room(m, wall, block):
     wall(m, move(-RIGHT, -DEEP, 0) @ turn(z=90), 2 * DEEP, [(DEEP - b, DEEP - a, y, OPEN) for a, b, y in ((WAY0, WAY1, 0), (HATCH0, HATCH1, BAR - 0.015))], **paper)
     m.quad([spot(RIGHT, FAR, TALL), spot(LEFT, FAR, TALL), spot(LEFT, -DEEP, TALL), spot(RIGHT, -DEEP, TALL)][::-1], 'Plaster', '#ece5d4', cuts=3)
     Openings(m, block); Lino(m); Lamp(m)
+    import hall
+    x, z, y = PLAN['switches']['Kitchen']; hall.plate(m, move(-RIGHT, -DEEP, 0) @ turn(z=90), DEEP - z, y, 'switch')
     k = Model('Counter'); Above(k, block); Counter(k, block); Fridge(k, block); Micro(k, block); m.merge(k, PLACE)
     k = Model('Boards'); Boards(k, block); m.merge(k, move(7.23, -2.82, 0) @ turn(z=90))  # onto the end wall
     x, z, a = PLAN['things']['KitchenTable']; m.merge(Table(), standing(x, z, 0, a))
@@ -115,7 +117,7 @@ def Lino(m):
 
 
 def Lamp(m):
-    """A globe under the ceiling. The switch by the door is for this one too."""
+    """A globe under the ceiling."""
     x, y, z = BULB; c = spot(x, z, 0); low = y + 0.10
     m.lathe([(0.075, 0), (0.075, 0.010), (0.030, 0.026), (0, 0.026)], 'Steel', BRASS, c=c + Vector((0, 0, TALL)), rot=(180, 0, 0), seg=28); m.cyl(c + Vector((0, 0, (low + TALL - 0.01) / 2)), 0.012, TALL - 0.01 - low, 'Steel', BRASS, seg=12)
     m.lathe([(0.056, 0), (0.060, 0.030), (0.040, 0.044), (0, 0.044)], 'Steel', BRASS, c=c + Vector((0, 0, y + 0.078)), seg=28)
@@ -279,7 +281,7 @@ def Chart(m):
 
 def lights():
     """For light.py: [(set, kind, where, power, size, colour)], and two that are always on: the one in the fridge, which nobody knows because its door is shut, and the one under the hood."""
-    return [('lamps', 'POINT', spot(BULB[0], BULB[2], BULB[1] - 0.02), 42, 0.09, (1.0, 0.74, 0.46))], spot(INSIDE[0], INSIDE[2], INSIDE[1]), spot(HOOD[0], HOOD[2], HOOD[1])
+    return [('kitchen', 'POINT', spot(BULB[0], BULB[2], BULB[1] - 0.02), 42, 0.09, (1.0, 0.74, 0.46))], spot(INSIDE[0], INSIDE[2], INSIDE[1]), spot(HOOD[0], HOOD[2], HOOD[1])
 
 
 # ---------------------------------------------------------------- what moves

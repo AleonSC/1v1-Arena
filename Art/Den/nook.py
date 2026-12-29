@@ -10,6 +10,7 @@ LEFT, RIGHT, BACK, HIGH = PLAN['nook']  # Floor.cs: from where to where, how far
 MID, TOP = (LEFT + RIGHT) / 2, 2.06     # of the opening
 TX, TZ, _ = PLAN['things']['GameTable']
 BULB = (TX, 1.76, TZ)
+SWITCH = PLAN['switches']['Nook']  # Floor.Switches: x, z and how high
 TEAL, FRAME = '#6fa79a', '#efe7d2'
 BOX_STEP, BOX_Y, BOX_Z = PLAN['boxes']  # Floor.cs: how far apart the games stand on the shelf, how high up, and where
 LEVELS = [0.07, 0.45, BOX_Y - 0.0145, 1.25, 1.66]  # the shelf's boards
@@ -18,6 +19,7 @@ DEPTH = 0.26
 
 def Walls(m, wall, block):
     """wall, block: room.py's."""
+    import hall
     z = DEEP + BACK
     paper = dict(paper=('Plaster', TEAL), tall=HIGH)
     m.part = 'Near'
@@ -44,6 +46,7 @@ def Walls(m, wall, block):
         m.box((0, 0, 0), (w + 0.07, 0.024, h + 0.07), 'Panel', col, bevel=0.006); m.box((0, -0.010, 0), (w + 0.02, 0.008, h + 0.02), 'Paint', '#f2ecdc', bevel=0.002)
         picture(m, 'Mag%d' % i, (0, -0.0155, 0), w - 0.02, h - 0.02); m.place = keep
     Lamp(m)
+    hall.plate(m, hall.looks_right(LEFT, -z, -DEEP)[0], z + SWITCH[1], SWITCH[2], 'switch')
     m.part = 'Nook'
     m.quad([spot(LEFT, -DEEP, 0), spot(LEFT, -z, 0), spot(RIGHT, -z, 0), spot(RIGHT, -DEEP, 0)], 'Carpet', NEUTRAL, cuts=2)
     r = 0.72; p = spot(TX, TZ, 0)
@@ -53,7 +56,7 @@ def Walls(m, wall, block):
 
 
 def Lamp(m):
-    """Low over the table. The switch by the door is for this one too."""
+    """Low over the table."""
     x, y, z = BULB; c = spot(x, z, 0); m.tube([c + Vector((0, 0, HIGH)), c + Vector((0, 0, y + 0.13))], 0.0045, 'Plastic', INK, seg=8)
     m.lathe([(0.05, 0), (0.05, 0.012), (0.012, 0.022), (0, 0.022)], 'Steel', BRASS, c=c + Vector((0, 0, HIGH - 0.022)), seg=24)
     out = [(0.205, -0.040), (0.190, 0.010), (0.140, 0.068), (0.070, 0.108), (0.034, 0.120)]
@@ -154,4 +157,4 @@ def fairies():
 def lights():
     """For light.py: [(set, kind, where, power, size, colour)]."""
     frame = standing(*PLAN['things']['GameShelf'][:2], 0, PLAN['things']['GameShelf'][2])
-    return [('lamps', 'POINT', spot(BULB[0], BULB[2], BULB[1]), 22, 0.045, (1.0, 0.66, 0.36))], [(frame @ (p + Vector((0, -0.03, -0.034))), tone) for p, tone in fairies()[1]]
+    return [('nook', 'POINT', spot(BULB[0], BULB[2], BULB[1]), 22, 0.045, (1.0, 0.66, 0.36))], [(frame @ (p + Vector((0, -0.03, -0.034))), tone) for p, tone in fairies()[1]]

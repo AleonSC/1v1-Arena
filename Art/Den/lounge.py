@@ -60,7 +60,7 @@ def SofaTable(w=1.6):
 def TableLamp(col='#1f7a80'):
     """It's switched with the lamps: that's what the alpha is for."""
     m = Model('Lamp'); m.lathe([(0.075, 0), (0.078, 0.012), (0.03, 0.03), (0.05, 0.07), (0.072, 0.13), (0.055, 0.20), (0.022, 0.245), (0.018, 0.27), (0, 0.27)], 'Gloss', col, seg=36); m.cyl((0, 0, 0.30), 0.008, 0.08, 'Steel', BRASS)
-    shape = [(0.165, 0.29), (0.115, 0.50)]; m.lathe(shape, 'Shade', '#efdcb8', seg=40, caps=False, alpha=0.25); m.lathe([(r - 0.002, z) for r, z in shape][::-1], 'Shade', '#efdcb8', seg=40, caps=False, alpha=0.25); m.ball((0, 0, 0.37), 0.03, 'Glow', '#ffd9a0', seg=14, alpha=0.25); return m
+    shape = [(0.165, 0.29), (0.115, 0.50)]; m.lathe(shape, 'Shade', '#efdcb8', seg=40, caps=False, alpha=0.35); m.lathe([(r - 0.002, z) for r, z in shape][::-1], 'Shade', '#efdcb8', seg=40, caps=False, alpha=0.35); m.ball((0, 0, 0.37), 0.03, 'Glow', '#ffd9a0', seg=14, alpha=0.35); return m
 
 
 def Framed(name, w, h, col='#3a2417', mount='#f2ecdc'):
