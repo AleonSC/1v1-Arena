@@ -20,6 +20,8 @@ namespace Foresight.Tests
         public Action<int> Step;
         /// <summary>What the joiner presses in this frame of theirs.</summary>
         public Func<int> Press = () => 0;
+        /// <summary>How fast the host's clock is running, once the game has begun.</summary>
+        public Func<float> Pace = () => 1f;
         /// <summary>After every frame of the joiner's, and after every step of the host's.</summary>
         public Action Seen, Stepped;
         double clock, hostNext, joinerNext = 0.003, wordNext;
@@ -63,16 +65,17 @@ namespace Foresight.Tests
         {
             foreach (var d in Arrived(up, clock)) { hands.Hear(d, host.Tick); held = (int)d[Hands.Head]; }
             bool running = clock >= begins;
+            float pace = running ? Pace() : 0f;
             if (clock >= wordNext) // taken before the game moves on, as in GameManager
             {
                 wordNext = clock + 1 / 30.0;
-                var word = hands.Write(host, running && host.Tick > 0 ? 1 : 0, leftover, stride);
+                var word = hands.Write(host, host.Tick > 0 ? pace : 0f, leftover, stride);
                 Longest = Math.Max(Longest, word.Length);
                 Send(down, word);
             }
             if (!running) return;
-            stride = Mathf.CeilToInt((float)hostFrame / dt);
-            for (leftover += (float)hostFrame; leftover >= dt; leftover -= dt)
+            stride = Mathf.CeilToInt((float)hostFrame * pace / dt);
+            for (leftover += (float)hostFrame * pace; leftover >= dt; leftover -= dt)
             {
                 Step(hands.For(host.Tick + 1, held));
                 Stepped?.Invoke();

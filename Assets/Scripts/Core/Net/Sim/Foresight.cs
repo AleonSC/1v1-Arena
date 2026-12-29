@@ -172,6 +172,8 @@ namespace Foresight
         protected abstract T Happened(int n);
         /// <summary>Are these one and the same, once foreseen and once from the host?</summary>
         protected abstract bool Same(in T a, in T b);
+        /// <summary>What is pressed in the next step, given what Run was told. For hands that take their clicks one by one.</summary>
+        protected virtual int Press(int input) => input;
         /// <summary>Can this be shown before the host has said so?</summary>
         protected virtual bool Foreseen(in T what) => true;
 
@@ -180,6 +182,7 @@ namespace Foresight
         public void Receive(float[] d)
         {
             if (d == null || d.Length < 40) return;
+            foreach (float f in d) if (float.IsNaN(f) || float.IsInfinity(f)) return;
             if (news == null || news.Length != d.Length) news = new float[d.Length];
             System.Array.Copy(d, news, d.Length);
             fresh = true;
@@ -218,7 +221,7 @@ namespace Foresight
             for (; leftover >= dt; leftover -= dt)
             {
                 if (Lead >= mostAhead) { leftover = 0f; break; } // the host has gone quiet
-                mine[(Game.Tick + 1) % Size] = input;
+                mine[(Game.Tick + 1) % Size] = Press(input);
                 tapped = 0;
                 OneStep();
             }

@@ -1,4 +1,5 @@
 using Den.Sim;
+using Foresight;
 using UnityEngine;
 
 namespace Foam.Sim
@@ -15,6 +16,25 @@ namespace Foam.Sim
 
         public int Buttons => (Fire ? 1 : 0) | (Dodge ? 2 : 0) | (Duck ? 4 : 0) | (Lean ? 8 : 0);
         public static Stick From(Vector2 move, float yaw, float pitch, int buttons) => new Stick { Move = move, Yaw = yaw, Pitch = pitch, Fire = (buttons & 1) != 0, Dodge = (buttons & 2) != 0, Duck = (buttons & 4) != 0, Lean = (buttons & 8) != 0 };
+
+        /// <summary>The buttons in there that count even if they were only pressed for a moment.</summary>
+        public const int Taps = 7;
+
+        /// <summary>All of it in one number for the line, or as much as matters. aims: whoever has the blaster points it, and doesn't walk.</summary>
+        public int Pack(bool aims) => Buttons | (aims
+            ? 1 << 4 | Mathf.RoundToInt(Mathf.Clamp(Yaw / Rules.WidestYaw, -1f, 1f) * 511f) + 511 << 5 | Mathf.RoundToInt(Mathf.Clamp(Pitch / Rules.Lowest, -1f, 1f) * 255f) + 255 << 15
+            : Mathf.RoundToInt(Mathf.Clamp(Move.x, -1f, 1f) * 127f) + 127 << 5 | Mathf.RoundToInt(Mathf.Clamp(Move.y, -1f, 1f) * 127f) + 127 << 13);
+
+        public static Stick Unpack(int bits) => (bits >> 4 & 1) != 0
+            ? From(Vector2.zero, ((bits >> 5 & 1023) - 511) / 511f * Rules.WidestYaw, ((bits >> 15 & 511) - 255) / 255f * Rules.Lowest, bits)
+            : From(new Vector2(((bits >> 5 & 255) - 127) / 127f, ((bits >> 13 & 255) - 127) / 127f), 0f, 0f, bits);
+
+        public void Sync(Tape t)
+        {
+            int buttons = Buttons;
+            t.Do(ref buttons); t.Do(ref Move); t.Do(ref Yaw); t.Do(ref Pitch);
+            this = From(Move, Yaw, Pitch, buttons);
+        }
     }
 
     /// <summary>One of the two.</summary>
@@ -91,32 +111,17 @@ namespace Foam.Sim
         /// <summary>How far that takes a foot to the front and to the back, if it is to stay where it is on the ground.</summary>
         public static float Reach(float flow) => flow * Rules.Run / (4f * Strides(flow));
 
-        // ---------------------------------------------------------------- over the network
-
-        public const int Size = 37;
-
-        public void Save(float[] d, int at)
+        public void Sync(Tape t)
         {
-            d[at++] = Pos.x; d[at++] = Pos.y; d[at++] = Vel.x; d[at++] = Vel.y; d[at++] = (int)Now; d[at++] = T; d[at++] = Way.x; d[at++] = Way.y;
-            d[at++] = Lean.x; d[at++] = Lean.y; d[at++] = LeanVel.x; d[at++] = LeanVel.y; d[at++] = Low;
-            d[at++] = Yaw; d[at++] = Pitch; d[at++] = Shake.x; d[at++] = Shake.y; d[at++] = Trigger; d[at++] = (Queued ? 1 : 0) | (Sprung ? 2 : 0) | (Skidded ? 4 : 0);
-            d[at++] = SinceShot; d[at++] = SinceDodge; d[at++] = SinceHit; d[at++] = Side; d[at++] = Bead;
-            d[at++] = Stride; d[at++] = Flow.x; d[at++] = Flow.y;
-            d[at++] = Held.Move.x; d[at++] = Held.Move.y; d[at++] = Held.Yaw; d[at++] = Held.Pitch; d[at++] = Held.Buttons;
-            d[at++] = Asked; d[at++] = AskedWay.x; d[at++] = AskedWay.y; d[at++] = Wet; d[at] = Lids;
-        }
-
-        public void Load(float[] d, int at)
-        {
-            Pos = new Vector2(d[at++], d[at++]); Vel = new Vector2(d[at++], d[at++]); Now = (Dodge)Mathf.Clamp((int)d[at++], 0, (int)Dodge.Skid); T = d[at++]; Way = new Vector2(d[at++], d[at++]);
-            Lean = new Vector2(d[at++], d[at++]); LeanVel = new Vector2(d[at++], d[at++]); Low = Mathf.Clamp01(d[at++]);
-            Yaw = d[at++]; Pitch = d[at++]; Shake = new Vector2(d[at++], d[at++]); Trigger = d[at++]; int bits = (int)d[at++]; Queued = (bits & 1) != 0; Sprung = (bits & 2) != 0; Skidded = (bits & 4) != 0;
-            SinceShot = d[at++]; SinceDodge = d[at++]; SinceHit = d[at++]; Side = d[at++]; Bead = d[at++];
-            Stride = d[at++]; Flow = new Vector2(d[at++], d[at++]);
-            var move = new Vector2(d[at++], d[at++]); float yaw = d[at++], pitch = d[at++];
-            Held = Stick.From(move, yaw, pitch, (int)d[at++]);
-            Asked = d[at++]; AskedWay = new Vector2(d[at++], d[at++]);
-            Wet = d[at++]; Lids = Mathf.Clamp((int)d[at], 0, Rules.MostLids);
+            int now = (int)Now;
+            t.Do(ref Pos); t.Do(ref now); t.Do(ref T); t.Do(ref Yaw); t.Do(ref Pitch); t.Do(ref SinceShot); t.Do(ref SinceDodge); t.Do(ref SinceHit); t.Do(ref Stride); t.Do(ref Lids);
+            Now = (Dodge)Mathf.Clamp(now, 0, (int)Dodge.Skid);
+            t.Open();
+            t.Rare(ref Vel); t.Rare(ref Way); t.Rare(ref Lean); t.Rare(ref LeanVel); t.Rare(ref Low); t.Rare(ref Shake); t.Rare(ref Trigger); t.Rare(ref Side); t.Rare(ref Bead); t.Rare(ref Flow); t.Rare(ref Wet);
+            t.Rare(ref Queued); t.Rare(ref Sprung); t.Rare(ref Skidded);
+            t.Close();
+            t.Open(); t.Rare(ref Asked); t.Rare(ref AskedWay); t.Close();
+            Held.Sync(t);
         }
     }
 
@@ -131,8 +136,16 @@ namespace Foam.Sim
         public float Near;
         public bool Told;
 
-        public const int Size = 9;
-        public void Save(float[] d, int at) { d[at] = (On ? 1 : 0) | (Told ? 2 : 0); d[at + 1] = Pos.x; d[at + 2] = Pos.y; d[at + 3] = Pos.z; d[at + 4] = Vel.x; d[at + 5] = Vel.y; d[at + 6] = Vel.z; d[at + 7] = Age; d[at + 8] = Near; }
-        public void Load(float[] d, int at) { int bits = (int)d[at]; On = (bits & 1) != 0; Told = (bits & 2) != 0; Pos = new Vector3(d[at + 1], d[at + 2], d[at + 3]); Vel = new Vector3(d[at + 4], d[at + 5], d[at + 6]); Age = d[at + 7]; Near = d[at + 8]; }
+        /// <summary>On a machine that isn't the host's: it has got where only the host can say what comes of it, and stays there until then.</summary>
+        public bool Waits;
+
+        public void Sync(Tape t)
+        {
+            if (!On) this = default;
+            t.Open();
+            t.Rare(ref On); t.Rare(ref Told); t.Rare(ref Pos.x); t.Rare(ref Pos.y); t.Rare(ref Pos.z); t.Rare(ref Vel.x); t.Rare(ref Vel.y); t.Rare(ref Vel.z); t.Rare(ref Age); t.Rare(ref Near);
+            t.Close();
+            Waits = false;
+        }
     }
 }
