@@ -1142,7 +1142,7 @@ Vs bot / online the arrows turn the cube too.
 - **Score:** 1 point a metre, 5 a second. Marked roofs give 150, 200 or 250, double inside the ring; any other roof 25. Loops 40, rolls 25, close shaves 20, and 2 for each metre climbed on rising air.
 - **Wind:** it squeezes between towers, climbs up fronts and tumbles behind them. Birds circle over dark roofs, where warm air rises. The forecast and the flags show which way it blows.
 
-**Taken (third person in the air, then first person):** one of you flies a UFO over a farm at night; the other is the farmer. When the battery is empty the alien has to land and search on foot. Roles swap every time.
+**Taken (third person in the air, then first person):** one of you flies a UFO over a farm at night; the other is the farmer. When the battery is empty the alien has to land and search on foot. Roles swap every time. It's drawn like an old sci-fi comic.
 
 | | Alien, flying | Alien, on foot | Farmer | P2 | Gamepad |
 |---|---|---|---|---|---|
@@ -1404,8 +1404,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Quiz/` + `Resources/Quiz/` — its studio with baked light, trapdoors, host and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Quiz/README.md)
 - `Tools/DropPoses/` — writes the players' poses down for both games' menu pictures
 - `Scenarios/Taken/` — Taken. `Sim/` is the game itself (no scene objects, 60 steps a second): `Farm.cs` (houses, roofs, hideouts, fields, finding the way), `TakenSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
-  `TakenState.cs` is one moment of it, from the simulation or the network; `TakenView.cs` (cameras, what happens), `TakenNight.cs` (moon, lamps, beam, torch), `TakenFields.cs` (corn, grass), `TakenLook.cs` (models), `TakenBody.cs`, `TakenPose.cs` and `TakenEye.cs` (alien, farmer, their eyes), `TakenHud.cs`, `TakenAudio.cs` and `TakenSounds.cs` turn that into picture and sound. Tested in `Tests/`.
+  `TakenState.cs` is one moment of it, from the simulation or the network; `TakenView.cs` (cameras, what happens), `TakenNight.cs` (moon, lamps, beam, torch), `TakenFields.cs` (corn, grass), `TakenLook.cs` (models), `TakenFx.cs` (smoke, sparks, bangs), `TakenPage.cs` (prints the picture as a comic: ink lines and dots), `TakenBody.cs`, `TakenPose.cs` and `TakenEye.cs` (alien, farmer, their eyes), `TakenHud.cs`, `TakenAudio.cs` and `TakenSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Taken/` + `Resources/Taken/` — its farm, ship, alien, farmer, cows and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Taken/README.md)
+- `Tools/TakenPress/` — plays Taken without Unity, for `Art/Taken/press.py`, which draws any moment of it with the game's own shaders.
+- `Mockups/Taken/` — four looks for Taken as an 80s sci-fi comic, as pictures. The first, `1-newsstand`, is the one in the game.
 - `Scenarios/SmallTown/` — Small Town. `Sim/` is the game itself (no scene objects, 60 steps a second): `Town.cs` (houses, cracks, cars, where gems can lie, what hides you), `Layout.cs` (writes that out for Blender), `Paths.cs` (finding the way), `TownSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `SmallTown.cs` ties it to the match and swaps the roles. `TownState.cs` is one moment of it, from the simulation or the network; `TownView.cs` (town, cameras, what happens), `TownPeople.cs` (the tiny one and the giant), `TownGear.cs` (the laser, its beam, and what's to be seen in the magnifying glass), `TownLook.cs` (models, materials), `TownHud.cs`, `TownSounds.cs` and `TownAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/SmallTown/` + `Resources/SmallTown/` — its town, things, laser and magnifying glass, room and menu picture, made in Blender by script, and their shaders. [How to change them](Art/SmallTown/README.md)

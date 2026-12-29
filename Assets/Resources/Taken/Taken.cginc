@@ -1,6 +1,9 @@
-// Shared by the shaders of Taken: a farm by moonlight, a few warm lamps, and something overhead. The moon, the ship's beam and the
-// torch are Unity lights, for their shadows; everything else comes from the _Taken... globals that TakenNight.cs sets. All sums here
-// are in linear light. What the models carry in their vertices: see Art/Taken/yard.py.
+// Shared by the shaders of Taken: a farm by night, as an old science fiction comic would print it. Every colour is so many quarters of cyan,
+// magenta and yellow, light and shade are flat patches with an edge, and what no light reaches is black, by way of pen strokes. The
+// lines and the dots come last, in TakenPage.shader; it finds the lines by the depth and by what's here called the key: the picture's alpha.
+//
+// The moon, the ship's beam and the torch are Unity lights, for their shadows; everything else comes from the _Taken... globals that
+// TakenNight.cs sets. Colours here are as picked by eye, until TakenOut. What the models carry in their vertices: see Art/Taken/yard.py.
 #ifndef TAKEN_INCLUDED
 #define TAKEN_INCLUDED
 #include "UnityCG.cginc"
@@ -8,7 +11,7 @@
 #define LAMPS 12
 
 float4 _TakenMoon;               // xyz: where the light from the sky comes from, w: the time
-float4 _TakenMoonLook;           // its colour
+float4 _TakenMoonLook;           // how strong it is; w: 1 once it's the sun
 float4 _TakenSky;                // x: how near morning is, 0 to 1; y: whether the television is on
 float4 _TakenEyes;               // for each camera anew. x: sees in the dark, y: sees heat
 float4 _TakenLamp[LAMPS];        // xyz: where, w: how far it reaches
@@ -25,19 +28,31 @@ sampler2D _TakenRoofs;           // the farm from above. r: there's a roof, g: i
 static const float2 FARM = float2(36.0, 30.0);
 static const float3 MOON_AT = float3(-0.5174, 0.5736, -0.6350); // the disc itself; the same as in TakenNight.cs
 
-// A colour picked by eye, which Unity never converts: vertex colours, vectors.
-float3 Pick(float3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
+// ---------------------------------------------------------------- paper and ink
 
-float4 TakenOut(float3 c, float a)
+// So many quarters of cyan, magenta and yellow.
+float3 Ink(float c, float m, float y) { return 1.0 - 0.25 * float3(c, m, y); }
+
+// The same thing in the shade: more of every ink, blue most of all, in whole quarters again.
+float3 Shade(float3 c) { return 1.0 - saturate(floor((1.0 - c) * float3(4.0, 4.0, 3.4) + float3(2.0, 1.6, 0.65)) * 0.25); }
+
+// A light's colour, as strong as ink gets. Lights are given as they are, not as picked by eye.
+float3 Hue(float3 light) { light = pow(max(light, 0.0) / max(max(light.r, max(light.g, light.b)), 1e-3), 0.4545); return saturate(1.0 - (1.0 - light) * 1.45); }
+
+// What something is printed in under a coloured light.
+float3 Lit(float3 c, float3 hue) { return c * lerp(1.0, hue, 0.72) * 0.5 + hue * 0.5; }
+
+float4 TakenOut(float3 c, float key)
 {
-    // Filmic: bright parts bend off softly instead of being cut.
-    c = max(c, 0.0) * 1.05;
-    c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
-    #ifdef UNITY_COLORSPACE_GAMMA
-    c = pow(max(c, 0.0), 0.4545);
+    c = saturate(c);
+    #ifndef UNITY_COLORSPACE_GAMMA
+    c = GammaToLinearSpace(c);
     #endif
-    return float4(c, a);
+    return float4(c, key);
 }
+
+// 1 above the edge, 0 below, and nothing in between but one pixel.
+float Crisp(float x, float edge) { return saturate((x - edge) / max(fwidth(x), 1e-4) + 0.5); }
 
 float Hash(float3 p) { p = frac(p * 0.1031 + 0.071); p += dot(p, p.zyx + 31.32); return frac((p.x + p.y) * p.z * 5.17); }
 float Noise(float3 p)
@@ -48,86 +63,38 @@ float Noise(float3 p)
     float b = lerp(lerp(Hash(i + float3(0, 0, 1)), Hash(i + float3(1, 0, 1)), f.x), lerp(Hash(i + float3(0, 1, 1)), Hash(i + float3(1, 1, 1)), f.x), f.y);
     return lerp(a, b, f.z);
 }
-float Fbm(float3 p) { return Noise(p) * 0.55 + Noise(p * 2.13 + 7.1) * 0.29 + Noise(p * 4.31 + 3.7) * 0.16; }
 
-// The sky without stars or clouds: also what things mirror, and what the haze takes its colour from. Morning comes in the east.
-float3 TakenHeaven(float3 way)
+float Fbm2(float2 q) { return Noise(float3(q * 1.7, 2.0)) * 0.6 + Noise(float3(q * 4.1, 7.0)) * 0.4; }
+
+// Pen strokes across `run`, which grows by a metre for every metre. They're on the thing itself, not on the screen, so that they stay
+// where they are when somebody looks round; every other one goes away as they'd get too close together. much: 0 none, 1 solid.
+float Strokes(float run, float much, float pixels)
 {
-    float up = saturate(way.y), east = dot(normalize(float3(way.x, 0.02, way.z)), float3(0.97, 0.0, 0.24)) * 0.5 + 0.5, dawn = _TakenSky.x;
-    float3 c = lerp(float3(0.040, 0.066, 0.112), float3(0.0065, 0.0125, 0.034), 1.0 - pow(1.0 - up, 3.0));
-    float moon = saturate(dot(way, MOON_AT));
-    c += float3(0.10, 0.14, 0.21) * (pow(moon, 5.0) * 0.18 + pow(moon, 48.0) * 0.55) * (1.0 - dawn);
-    float low = exp(-up * lerp(9.0, 3.2, dawn));
-    float3 red = lerp(float3(0.10, 0.11, 0.17), float3(1.35, 0.52, 0.20), east * east);
-    c += red * (low * pow(east, lerp(6.0, 1.6, dawn)) * dawn * 1.15);
-    c += float3(0.16, 0.25, 0.42) * (dawn * dawn * (0.5 + 0.5 * up));
-    return c;
+    float w = max(fwidth(run), 1e-6), size = log2(w * pixels * _ScreenParams.y / 1080.0), whole = floor(size), part = size - whole, gap = exp2(whole + 1.0);
+    float a = abs(frac(run / gap) - 0.5) * 2.0, b = abs(frac(run / gap + 0.5) - 0.5) * 2.0; // 0 in the middle of a stroke
+    float soft = max(w / gap * 2.0, 1e-4), thick = saturate(much) * 0.5;
+    float one = saturate((thick * (1.0 + part) - a) / soft + 0.5), two = saturate((thick * (1.0 - part) - b) / soft + 0.5);
+    return max(one, two) * step(0.02, much);
 }
 
-// The light that a lamp leaves in misty air between the eye and what is behind it.
-float Halo(float3 lamp, float3 way, float far)
+// ---------------------------------------------------------------- light
+
+struct Stuff { float3 color; float3 normal; float smooth; float metal; float open; float3 glow; float glows; float thin; float heat; float cover; float key; };
+
+// How much of each light gets there, 0 to about 1.
+struct Light { float sky; float moon; float lamp; float3 hue; float ship; float flash; };
+
+Light TakenLight(Stuff s, float3 p, float shadow)
 {
-    float3 to = lamp - _WorldSpaceCameraPos;
-    float along = dot(to, way), off = sqrt(max(dot(to, to) - along * along, 0.0025));
-    return (atan((far - along) / off) + atan(along / off)) / off;
-}
-
-// rgb: what the air adds on the way to p, a: how much of what's there gets through.
-float4 TakenAir(float3 p)
-{
-    float3 way = p - _WorldSpaceCameraPos;
-    float far = length(way);
-    way /= max(far, 1e-3);
-    float low = exp(-max(p.y, 0.0) * 0.45) * 0.6 + 0.4 * exp(-max(_WorldSpaceCameraPos.y, 0.0) * 0.35);
-    float thick = 1.0 - exp(-max(far - 2.0, 0.0) * (0.0055 + 0.0115 * low));
-    float3 air = TakenHeaven(normalize(float3(way.x, abs(way.y) * 0.3 + 0.02, way.z))) * 1.15;
-    float3 lamps = _TakenShipLook.rgb * (_TakenShip.w * 0.016 * Halo(_TakenShip.xyz, way, far));
-    [unroll] for (int i = 0; i < 2; i++) lamps += _TakenLampLook[i].rgb * (0.0065 * Halo(_TakenLamp[i].xyz, way, far));
-    return float4(air * thick + lamps, 1.0 - thick);
-}
-
-struct Stuff { float3 color; float3 normal; float smooth; float metal; float open; float3 glow; float thin; float heat; };
-
-float TakenGloss(float3 n, float3 v, float3 l, float rough)
-{
-    float3 h = normalize(v + l);
-    float a = max(rough * rough, 0.004), a2 = a * a, nh = saturate(dot(n, h)), d = nh * nh * (a2 - 1.0) + 1.0, lh = saturate(dot(l, h));
-    return min(a2 / (d * d * max(lh * lh, 0.1) * (rough * 4.0 + 2.0)) * 0.3183, 30.0);
-}
-
-// What one light sends on to the eye.
-float3 Shone(Stuff s, float3 v, float3 l)
-{
-    float nl = dot(s.normal, l), rough = clamp(1.0 - s.smooth, 0.08, 1.0);
-    float3 f0 = lerp(float3(0.04, 0.04, 0.04), s.color, s.metal);
-    return s.color * ((1.0 - s.metal) * (saturate(nl) + s.thin * saturate(0.3 - nl * 0.7))) + f0 * (TakenGloss(s.normal, v, l, rough) * saturate(nl) * 2.4);
-}
-
-// Everything but the beam and the torch. shadow: 1 in the light of the moon.
-float3 TakenLight(Stuff s, float3 p, float shadow)
-{
-    float3 v = normalize(_WorldSpaceCameraPos - p), n = s.normal;
-    float nv = saturate(dot(n, v)), up = n.y * 0.5 + 0.5, dawn = _TakenSky.x, rough = 1.0 - s.smooth;
-    float3 body = s.color * (1.0 - s.metal), f0 = lerp(float3(0.04, 0.04, 0.04), s.color, s.metal);
-
+    Light l; float3 n = s.normal;
     // Under a roof there's next to no sky. Walls belong to the side they face.
     float2 plan = tex2Dlod(_TakenRoofs, float4((p.xz + n.xz * 0.55 + FARM) / (2.0 * FARM), 0, 0)).rg;
     float cover = plan.r * (1.0 - saturate(n.y * 3.0) * saturate((p.y - 2.75) * 4.0));
-    float3 night = lerp(float3(0.034, 0.046, 0.064), float3(0.108, 0.158, 0.262), up * up);
-    float3 day = lerp(float3(0.30, 0.22, 0.18), float3(0.42, 0.44, 0.62), up);
-    float3 around = night + day * (dawn * dawn);
-    around = lerp(around, float3(0.040, 0.044, 0.055) + day * (dawn * 0.10), cover * 0.94) * lerp(s.open, 1.0, 0.12);
-    // Eyes made for the dark.
-    around += float3(0.040, 0.105, 0.092) * (_TakenEyes.x * (0.45 + 0.55 * nv) * lerp(s.open, 1.0, 0.3));
-    float3 c = body * around;
+    l.sky = lerp(1.0, 0.34, cover) * (0.80 + 0.20 * n.y);
+    float nl = dot(n, _TakenMoon.xyz);
+    l.moon = min(max(nl, 0.0) * 1.25 + s.thin * saturate(0.35 - nl * 0.5), shadow * 1.4) * smoothstep(0.0, 0.35, s.open) * _TakenMoonLook.x;
 
-    c += Shone(s, v, _TakenMoon.xyz) * _TakenMoonLook.rgb * (shadow * smoothstep(0.0, 0.4, s.open));
-
-    // Something to mirror.
-    float3 r = reflect(-v, n), f = f0 + (max(1.0 - rough, f0) - f0) * pow(1.0 - nv, 5.0);
-    float3 mirror = lerp(TakenHeaven(normalize(float3(r.x, max(r.y, 0.02), r.z))) * 2.2, float3(0.012, 0.014, 0.016), saturate(0.3 - r.y * 2.0));
-    c += mirror * f * (lerp(0.25, 1.0, s.smooth) * s.open * s.open * (1.0 - 0.85 * cover));
-
+    float3 sum = 0.0; l.lamp = 0.0;
     [loop] for (int i = 0; i < LAMPS; i++)
     {
         float4 lamp = _TakenLamp[i], room = _TakenLampRoom[i];
@@ -137,34 +104,43 @@ float3 TakenLight(Stuff s, float3 p, float shadow)
         float2 in0 = smoothstep(room.xy - 0.08, room.xy + 0.10, p.xz), in1 = smoothstep(room.zw + 0.08, room.zw - 0.10, p.xz);
         float gets = in0.x * in0.y * in1.x * in1.y * (1.0 - _TakenLampLook[i].w * plan.g) * near * near / (1.0 + far * 0.55);
         if (gets <= 0.0) continue;
-        c += Shone(s, v, to / sqrt(max(far, 1e-3))) * _TakenLampLook[i].rgb * (gets * lerp(0.35, 1.0, s.open)) + body * _TakenLampLook[i].rgb * (gets * 0.10 * s.open);
+        float d = dot(n, to / sqrt(max(far, 1e-3)));
+        sum += _TakenLampLook[i].rgb * (gets * (saturate(d) * 0.85 + 0.15 + s.thin * saturate(-d) * 0.5) * lerp(0.4, 1.0, s.open));
     }
+    float most = max(sum.r, max(sum.g, sum.b));
+    l.lamp = sqrt(most) * 1.1; l.hue = Hue(sum + 1e-4);
 
     // The lamps all round the ship. Its own hull is lit by the paint, not by this.
-    if (_TakenShip.w > 0.01)
-    {
-        float3 to = _TakenShip.xyz - p;
-        float far = dot(to, to), wide = saturate(1.0 - far / 324.0);
-        to /= sqrt(max(far, 1e-3));
-        c += (body * (saturate(dot(n, to)) * 0.8 + 0.2) + f0 * (TakenGloss(n, v, to, max(rough, 0.25)) * saturate(dot(n, to)))) * _TakenShipLook.rgb * (_TakenShip.w * wide * wide * 2.4 / (1.0 + far * 0.10) * (1.0 - 0.96 * cover) * s.open);
-    }
-    if (_TakenFlash.w > 0.01)
-    {
-        float3 to = _TakenFlash.xyz - p;
-        float far = dot(to, to);
-        c += body * _TakenFlashLook.rgb * (_TakenFlash.w * saturate(dot(n, to / sqrt(max(far, 1e-3))) * 0.8 + 0.2) / (1.0 + far * 0.22));
-    }
-    return c + s.glow;
+    float3 up = _TakenShip.xyz - p; float off = dot(up, up), wide = saturate(1.0 - off / 324.0); up /= sqrt(max(off, 1e-3));
+    l.ship = _TakenShip.w * wide * wide * (saturate(dot(n, up)) * 0.85 + 0.15) * 2.1 / (1.0 + off * 0.05) * (1.0 - 0.96 * cover) * s.open;
+    up = _TakenFlash.xyz - p; off = dot(up, up);
+    l.flash = _TakenFlash.w * saturate(dot(n, up / sqrt(max(off, 1e-3))) * 0.8 + 0.2) / (1.0 + off * 0.22);
+    return l;
 }
 
-// How warm something is, 0 to 1, as seen from the ship: cold blue, violet, red, yellow, white.
+// How far down in the dark a spot is: 1 is black. Eyes made for it see further down.
+float TakenDark(Stuff s, Light l, float3 p)
+{
+    float lit = l.sky * 0.62 + l.moon * 0.8 + l.lamp * 1.1 + l.ship + l.flash + _TakenSky.x * 0.5 + _TakenEyes.x * 0.20;
+    return saturate(1.0 - lit) * s.cover + (1.0 - s.open) * (0.62 - 0.22 * saturate(l.lamp + l.moon)) + 0.05 * (Noise(p * 3.1) - 0.5);
+}
+
+// How warm something is, 0 to 1, as seen from the ship: cold blue, violet, red, orange, yellow, white. In flat steps, too.
 float3 Thermal(float v)
 {
-    float3 c = lerp(float3(0.008, 0.010, 0.045), float3(0.055, 0.035, 0.24), saturate(v * 5.0));
-    c = lerp(c, float3(0.42, 0.03, 0.34), saturate(v * 5.0 - 1.0));
-    c = lerp(c, float3(1.5, 0.17, 0.05), saturate(v * 4.0 - 1.4));
-    c = lerp(c, float3(2.6, 1.3, 0.12), saturate(v * 4.0 - 2.2));
-    return lerp(c, float3(3.2, 3.0, 2.3), saturate(v * 5.0 - 4.0));
+    float3 c = lerp(Ink(4, 4, 1), Ink(4, 3, 0), Crisp(v, 0.10));
+    c = lerp(c, Ink(3, 4, 0), Crisp(v, 0.19));
+    c = lerp(c, Ink(0, 4, 2), Crisp(v, 0.36));
+    c = lerp(c, Ink(0, 2, 4), Crisp(v, 0.52));
+    c = lerp(c, Ink(0, 0, 3), Crisp(v, 0.70));
+    return lerp(c, Ink(0, 0, 0), Crisp(v, 0.88));
+}
+
+// Far off everything goes the blue of the sky.
+float3 TakenFar(float3 c, float3 p)
+{
+    float far = length(p - _WorldSpaceCameraPos), k = saturate((far - 26.0) / 90.0);
+    return lerp(c, lerp(Ink(3, 2, 0), Ink(1, 2, 2), _TakenSky.x * 0.7), k * 0.62);
 }
 
 // Turns what a surface would look like into what this camera makes of it.
@@ -173,13 +149,16 @@ float3 TakenSeen(float3 c, Stuff s, float3 p)
     // The ring of a heat pulse runs over everything.
     if (_TakenPulse.w > 0.001)
     {
-        float gap = length(p.xz - _TakenPulse.xy) - _TakenPulse.z, ring = exp(-gap * gap * 5.0) + 0.30 * exp(min(gap, 0.0) * 0.9) * step(gap, 0.0);
-        c += float3(1.0, 0.26, 0.62) * (ring * _TakenPulse.w * (0.25 + 0.75 * saturate(s.normal.y * 0.5 + 0.6)));
+        float gap = length(p.xz - _TakenPulse.xy) - _TakenPulse.z + 0.25 * (Noise(p * 1.9) - 0.5);
+        float ring = Crisp(-abs(gap), -0.42), edge = Crisp(-abs(gap), -0.58), wake = Strokes(gap, saturate(1.0 + gap / 3.0) * 0.8, 9.0) * step(gap, 0.0) * step(-3.0, gap);
+        c = lerp(c, Ink(0, 4, 1), wake * step(0.05, _TakenPulse.w) * 0.8);
+        c = lerp(c, 0.0, edge * step(0.05, _TakenPulse.w));
+        c = lerp(c, lerp(Ink(0, 3, 0), Ink(0, 0, 1), Crisp(-abs(gap), -0.16)), ring * step(0.05, _TakenPulse.w));
     }
     if (_TakenEyes.y < 0.001) return c;
     float facing = saturate(dot(s.normal, normalize(_WorldSpaceCameraPos - p))), lum = dot(c, float3(0.3, 0.5, 0.2));
-    float cold = 0.02 + 0.17 * saturate(lum * 1.6 / (0.25 + lum)) + 0.05 * facing + 0.10 * dot(s.color, float3(0.3, 0.4, 0.3)), hot = s.heat * (0.62 + 0.40 * facing);
-    return lerp(c, Thermal(max(cold, hot)), _TakenEyes.y);
+    float cold = 0.02 + 0.20 * lum + 0.05 * facing, hot = s.heat * (0.60 + 0.42 * facing);
+    return lerp(c, Thermal(max(cold, hot)), step(0.5, _TakenEyes.y));
 }
 
 // Leaves move with the wind, and out of the way of whoever comes through. All in the world's metres.
