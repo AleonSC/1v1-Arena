@@ -119,6 +119,7 @@ public class TheCurse : Scenario
     }
 
     public override float[] HudData() => sent = now.Write(sent);
+    public override Vector2 Unturned => pads[1].Look;
     public override void Mirrored(float[] data) => stream?.Add(data);
 
     public override void DrawHud(float[] data) => view?.DrawHud(now);

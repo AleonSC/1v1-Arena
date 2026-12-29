@@ -1,3 +1,4 @@
+using Foresight;
 using UnityEngine;
 
 namespace Racing.Sim
@@ -10,6 +11,59 @@ namespace Racing.Sim
         public bool use, phase;
         /// <summary>Held to get to the next item slot (1) or the one before (-1). Only the press counts.</summary>
         public int scroll;
+
+        public void Sync(Tape t)
+        {
+            t.Do(ref steer); t.Do(ref throttle); t.Do(ref brake);
+            t.Do(ref drift); t.Do(ref boost); t.Do(ref use); t.Do(ref phase); t.Do(ref scroll);
+        }
+    }
+
+    /// <summary>
+    /// Running counts of what has happened to a player, for the effects. Counts survive a missed update, where a flag that was
+    /// only up for a moment would be lost.
+    /// </summary>
+    public struct Tally
+    {
+        /// <summary>Number of wall hits, bumps and heavy landings so far, and how hard the latest was.</summary>
+        public int walls, bumps, landings;
+        public float wall, bump, landing;
+        /// <summary>Boosts and slingshots so far, and the size of the latest slingshot.</summary>
+        public int boosts, slings, sling;
+        // The time since each kind of knock, and whether they were boosting.
+        float sinceWall, sinceBump, sinceLanding;
+        bool boosting;
+
+        /// <summary>Counts what the latest step did.</summary>
+        public void Count(Car car, float dt)
+        {
+            Count(car.wallHit, 5f, dt, ref walls, ref wall, ref sinceWall);
+            Count(car.bump, 1.5f, dt, ref bumps, ref bump, ref sinceBump);
+            Count(car.landing, 4f, dt, ref landings, ref landing, ref sinceLanding);
+            if (car.slingshot > 0)
+            {
+                slings++;
+                sling = car.slingshot;
+            }
+            if (car.IsBoosting && !boosting || car.padHit) boosts++;
+            boosting = car.IsBoosting;
+        }
+
+        static void Count(float hit, float least, float dt, ref int count, ref float size, ref float since)
+        {
+            since += dt;
+            if (hit < least || since < 0.12f && hit < size * 1.5f) return; // one knock can touch for several steps
+            since = 0;
+            count++;
+            size = hit;
+        }
+
+        public void Sync(Tape t)
+        {
+            t.Do(ref walls); t.Do(ref bumps); t.Do(ref landings); t.Do(ref wall); t.Do(ref bump); t.Do(ref landing);
+            t.Do(ref boosts); t.Do(ref slings); t.Do(ref sling);
+            t.Do(ref sinceWall); t.Do(ref sinceBump); t.Do(ref sinceLanding); t.Do(ref boosting);
+        }
     }
 
     /// <summary>The part of a car that is interpolated between simulation steps for drawing.</summary>
@@ -36,6 +90,11 @@ namespace Racing.Sim
             roll = Mathf.LerpUnclamped(a.roll, b.roll, t),
             pitch = Mathf.LerpUnclamped(a.pitch, b.pitch, t),
         };
+
+        public void Sync(Tape t)
+        {
+            t.Do(ref progress); t.Do(ref lane); t.Do(ref x); t.Do(ref y); t.Do(ref yaw); t.Do(ref wheel); t.Do(ref roll); t.Do(ref pitch);
+        }
     }
 
     /// <summary>
@@ -133,6 +192,8 @@ namespace Racing.Sim
         /// <summary>Glitched out of existence: it still drives, but touches nothing on the road and nothing touches it.</summary>
         public bool Phased => phase > 0;
         public int boxes, uses, hits;
+        /// <summary>Only kept for the players.</summary>
+        public Tally tally;
 
         /// <summary>Rate of rotation in radians per second, positive to the right.</summary>
         public float yawRate;
@@ -461,6 +522,29 @@ namespace Racing.Sim
             pitchRate += ((pitch - pose.pitch) * SpringStiffness - pitchRate * SpringDamping) * dt;
             pose.roll = Mathf.Clamp(pose.roll + rollRate * dt, -0.22f, 0.22f);
             pose.pitch = Mathf.Clamp(pose.pitch + pitchRate * dt, -0.12f, 0.12f);
+        }
+
+        /// <summary>
+        /// Everything the next step goes by, and everything there is to see: what is missing here goes wrong online. Not the
+        /// events of the latest step, and not where it was before that.
+        /// </summary>
+        public void Sync(Tape t, bool player)
+        {
+            pose.Sync(t);
+            if (!t.Writing) previous = pose;
+            t.Do(ref along); t.Do(ref side); t.Do(ref verticalSpeed); t.Do(ref yawRate); t.Do(ref steer); t.Do(ref rollRate); t.Do(ref pitchRate);
+            t.Do(ref frontSlide); t.Do(ref rearSlide); t.Do(ref frontUpset); t.Do(ref rearUpset);
+            t.Do(ref throttle); t.Do(ref meter); t.Do(ref draft); t.Do(ref threat);
+            t.Do(ref padTimer); t.Do(ref turbo); t.Do(ref shield); t.Do(ref stall); t.Do(ref tumble); t.Do(ref phase); t.Do(ref recharge); t.Do(ref wormhole);
+            t.Do(ref charge); t.Do(ref straighten); t.Do(ref against); t.Do(ref driftSide);
+            int flags = (boosting ? 1 : 0) + (drifting ? 2 : 0) + (airborne ? 4 : 0) + (scraping ? 8 : 0) + (padArmed ? 16 : 0);
+            t.Do(ref flags);
+            boosting = (flags & 1) != 0; drifting = (flags & 2) != 0; airborne = (flags & 4) != 0; scraping = (flags & 8) != 0; padArmed = (flags & 16) != 0;
+            t.Do(ref finishTime); t.Do(ref lapStart); t.Do(ref lastLap); t.Do(ref bestLap); t.Do(ref lapsDone); t.Do(ref place); t.Do(ref hits);
+            if (!player) return;
+            for (int i = 0; i < slots.Length; i++) { t.Do(ref slots[i].item); t.Do(ref slots[i].roulette); }
+            t.Do(ref chosen); t.Do(ref lastUsed); t.Do(ref boxes); t.Do(ref uses);
+            tally.Sync(t);
         }
     }
 }

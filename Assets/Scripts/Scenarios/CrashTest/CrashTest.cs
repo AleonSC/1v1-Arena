@@ -55,6 +55,11 @@ public class CrashTest : Scenario
     float[] sent;
     bool ended;
 
+    // Online, the joiner sends how often they clicked, and the time of the moment that was on their screen at the last click.
+    readonly float[] mine = new float[2];
+    int theirClicks = -1;
+    bool wasDown;
+
     public override void BuildWorld()
     {
         view = new CrashView(transform);
@@ -83,7 +88,11 @@ public class CrashTest : Scenario
             after.Take(sim, going ? Time.timeScale : 0f);
             Between();
         }
-        else if (!stream.Sample(now, dt)) return;
+        else
+        {
+            Press();
+            if (!stream.Sample(now, dt)) return;
+        }
         view.Update(now, dt, stream?.Newest);
         base.Update();
     }
@@ -94,8 +103,10 @@ public class CrashTest : Scenario
         {
             if (sim.Outcome != 0) { pads[i] = held[i] = default; continue; }
             var f = Controls.Fps(i);
-            held[i] = new Pad { Move = f.Move, Fire = f.Fire, Aim = f.Aim, Crouch = f.Crouch, Sprint = f.Sprint };
+            bool far = i == 1 && NetSession.Mode == NetSession.Role.Host; // their clicks come through JoinerSent
+            held[i] = new Pad { Move = f.Move, Fire = f.Fire && !far, Aim = f.Aim, Crouch = f.Crouch, Sprint = f.Sprint };
             var p = held[i];
+            p.Saw = pads[i].Saw;
             // Whatever was tapped or turned since the last step still counts.
             p.Look = pads[i].Look + f.Look;
             p.Fire |= pads[i].Fire;
@@ -134,7 +145,30 @@ public class CrashTest : Scenario
         DeclareWinner(sim.Outcome == 3 ? -1 : sim.Outcome - 1);
     }
 
+    /// <summary>Joiner: takes down a click, along with what was on the screen.</summary>
+    void Press()
+    {
+        if (GameManager.Paused) { wasDown = true; return; } // that's the menu they click on
+        bool down = Controls.LocalFps(-1).Fire;
+        if (down && !wasDown) { mine[0]++; mine[1] = now.Time; }
+        wasDown = down;
+    }
+
+    public override float[] JoinerData() => stream != null && !NetSession.Watching ? mine : null;
+
+    public override void JoinerSent(float[] data)
+    {
+        if (sim == null || data == null || data.Length != mine.Length) return;
+        int clicks = Mathf.RoundToInt(data[0]), more = clicks - theirClicks;
+        bool counts = theirClicks >= 0 && more > 0 && more < 20 && IsPlaying; // otherwise it's from the round before, or before the start
+        theirClicks = clicks;
+        if (!counts) return;
+        pads[1].Fire = true;
+        pads[1].Saw = data[1];
+    }
+
     public override float[] HudData() => sent = after.Write(sent);
+    public override Vector2 Unturned => pads[1].Look;
     public override void Mirrored(float[] data) => stream?.Add(data);
 
     public override void DrawHud(float[] data) => view?.DrawHud(now);

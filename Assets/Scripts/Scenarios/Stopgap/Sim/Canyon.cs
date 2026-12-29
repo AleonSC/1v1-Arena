@@ -11,8 +11,11 @@ namespace Gap.Sim
     public sealed class Canyon
     {
         public const int Pillars = 3;
-        /// <summary>How wide the four gaps are, in some order. The longest junk that is not a pole is 4.2 to 4.5 m.</summary>
-        public static readonly float[] Gaps = { 3.2f, 3.4f, 3.65f, 3.95f };
+        /// <summary>
+        /// How wide the four gaps are, in some order, but never the widest first. Planks and ladders are 4.2 to 4.5 m, a boat is
+        /// 3.3: the last one takes a telephone pole or something taped together.
+        /// </summary>
+        public static readonly float[] Gaps = { 2.95f, 3.3f, 3.7f, 4.7f };
         /// <summary>The middle of a lane, and how far the ground goes.</summary>
         public const float Lane = 4.6f, Wide = 11f, Behind = 14f, Beyond = 11f, Bottom = 34f;
         public const float StartZ = -4.5f;
@@ -42,6 +45,7 @@ namespace Gap.Sim
             var dice = new Dice(seed);
             var gaps = (float[])Gaps.Clone();
             for (int i = gaps.Length - 1; i > 0; i--) { int k = dice.Below(i + 1); (gaps[i], gaps[k]) = (gaps[k], gaps[i]); }
+            if (gaps[0] == Gaps[Gaps.Length - 1]) { int k = 1 + dice.Below(Pillars); (gaps[0], gaps[k]) = (gaps[k], gaps[0]); }
             float z = 0f;
             for (int i = 0; i < Pillars; i++)
             {
@@ -102,32 +106,44 @@ namespace Gap.Sim
             return -2;
         }
 
+        // The same numbers for a rock as for a rim: 0 to 2, -1 for the near rim, 3 for the far one.
+        public static bool Rock(int i) => i >= 0 && i < Pillars;
+        public float Top(int i) => Rock(i) ? Right[i].Top.y : 0f;
+        /// <summary>Where one ends: on the far side of it (way 1), or the near one (-1).</summary>
+        public float Edge(int i, int way) => i < 0 ? 0f : i >= Pillars ? Width : way > 0 ? Right[i].Far : Right[i].Near;
+        /// <summary>The nearest place to x, on that edge, where a bridge can lie.</summary>
+        public float Beside(int i, int side, int way, float x)
+        {
+            if (!Rock(i)) return Mathf.Clamp(x, 1f - Wide, Wide - 1f);
+            var rim = Of(side, i).Rim;
+            float z = Edge(i, way), low = float.MaxValue, high = float.MinValue;
+            foreach (var c in rim) if (Mathf.Abs(c.y - z) < 0.01f) { low = Mathf.Min(low, c.x); high = Mathf.Max(high, c.x); }
+            return Mathf.Clamp(x, low + 0.25f, high - 0.25f);
+        }
+
         public struct Lying { public Kind Kind; public Vector3 At; public float Yaw; }
 
         /// <summary>
-        /// What lies about at the start, for the right-hand side and the middle. Each side has a plank and another long thing,
-        /// and something in between to fight over.
+        /// What lies about at the start, for the right-hand side and the middle. Each side has one long thing and a lot to tape
+        /// together, and there is something in between to fight over.
         /// </summary>
         public List<Lying> Strewn()
         {
             var dice = new Dice(Seed * 31 + 7);
             var all = new List<Lying>();
-            var pool = new List<Kind> { Kind.Ladder, Kind.Log, Kind.Lamp, Kind.Pole };
-            Kind Pull(ref Dice d) { int i = d.Below(pool.Count); var k = pool[i]; pool.RemoveAt(i); return k; }
+            var pool = new[] { Kind.Log, Kind.Lamp, Kind.Pole };
 
             // The middle: one long and light, one that is no use to anybody, or so it seems.
-            var fought = Pull(ref dice);
-            all.Add(new Lying { Kind = fought, At = new Vector3(0f, 0f, -5.4f), Yaw = 90f });
+            all.Add(new Lying { Kind = pool[dice.Below(pool.Length)], At = new Vector3(0f, 0f, -5.4f), Yaw = 90f });
             all.Add(new Lying { Kind = dice.Below(2) == 0 ? Kind.Mattress : Kind.Surfboard, At = new Vector3(0f, 0f, -8.2f), Yaw = 90f });
 
-            // Long things lie along the cliff behind, with room for their ends.
-            Lay(all, ref dice, Kind.Plank, new Vector3(dice.Range(5f, 7.5f), 0f, dice.Range(-9.3f, -8.6f)), 90f + dice.Range(-12f, 12f));
-            Lay(all, ref dice, Pull(ref dice), new Vector3(7f, 0f, dice.Range(-12.3f, -11.8f)), 90f + dice.Range(-3f, 3f));
+            // The long thing lies along the cliff behind, with room for its ends.
+            all.Add(new Lying { Kind = dice.Below(2) == 0 ? Kind.Plank : Kind.Ladder, At = new Vector3(dice.Range(5.5f, 7.5f), 0f, dice.Range(-12.3f, -11.6f)), Yaw = 90f + dice.Range(-4f, 4f) });
 
-            for (int n = 0, tries = 0; n < 8 && tries < 400; tries++)
+            for (int n = 0, tries = 0; n < 9 && tries < 600; tries++)
             {
                 var k = Any(ref dice);
-                if (all.Exists(o => o.Kind == k)) continue;
+                if (all.Exists(o => o.Kind == k) || n < 6 && !Junk.Of(k).Decent) continue; // enough to make bridges of
                 var at = new Vector3(dice.Range(2.6f, Wide - 1.2f), 0f, dice.Range(-Behind + 1.2f, -1.9f));
                 float room = Room(k);
                 if (Geo.FlatGap(at, new Vector3(Lane, 0f, StartZ)) < 1.5f + room || Mathf.Abs(at.x - Lane) < 0.7f + room && at.z > StartZ) continue;
@@ -137,7 +153,6 @@ namespace Gap.Sim
             }
             return all;
         }
-        static void Lay(List<Lying> all, ref Dice dice, Kind k, Vector3 at, float yaw) => all.Add(new Lying { Kind = k, At = at, Yaw = yaw });
         /// <summary>How far round its middle it needs for itself.</summary>
         static float Room(Kind k)
         {

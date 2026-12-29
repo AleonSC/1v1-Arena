@@ -9,6 +9,8 @@ namespace Rainbow.Sim
 
         // ---- the gold
         public const int Coins = 60;
+        /// <summary>What every flag on the way puts into the sack, and the most there can ever be in it: the start's flag gives nothing.</summary>
+        public const int FlagCoins = 10, Flags = 8, Most = Coins + Flags * FlagCoins;
         /// <summary>For whoever is first at the pot, and how long the other one has left after that.</summary>
         public const int FirstBonus = 10;
         public const float LastCall = 20f;
@@ -23,6 +25,8 @@ namespace Rainbow.Sim
         public const float Gravity = 20f;
         public const float Run = 5.2f, Lighter = 0.5f, Hugging = 2.3f, HuggingInAir = 3.7f;
         public const float Accel = 11f, Brake = 13f, TurnBack = 19f, AirAccel = 7f;
+        /// <summary>On the rolling log: how fast you step sideways at the most, and how hard the feet push to do so, on top of what running takes.</summary>
+        public const float LogSide = 1.4f, LogGrip = 20f;
         public const float Jump = 7.6f, Coyote = 0.1f, JumpBuffer = 0.13f;
         public const float ClimbUp = 2.0f, ClimbDown = 2.5f, ClimbSide = 1.7f, Lunge = 5.4f, LungeTime = 0.27f, LungeRest = 0.45f;
         /// <summary>Radius of the body, and the middles of the three balls it is made of, above the soles.</summary>

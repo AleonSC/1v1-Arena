@@ -16,8 +16,8 @@ namespace Rainbow
         public Vector3 SackAt, SackUp = Vector3.up;
         public float Open = 1f, Tall = 1f;
         public readonly float[] Lean = new float[RainState.Seesaws];
-        public readonly Vector3[] Coin = new Vector3[Rules.Coins];
-        public readonly Sack.Is[] Is = new Sack.Is[Rules.Coins];
+        public readonly Vector3[] Coin = new Vector3[Rules.Most];
+        public readonly Sack.Is[] Is = new Sack.Is[Rules.Most];
 
         /// <summary>Coins in the sack. Not sent: counted.</summary>
         public int Count;
@@ -163,20 +163,21 @@ namespace Rainbow
                 Pass(ref states);
                 for (int k = 0; k < 8 && i + k < c.Is.Length; k++) c.Is[i + k] = (Sack.Is)(states >> k * 3 & 7);
             }
+            Vector3 middle = c.SackAt + c.SackUp * (0.265f * c.Tall);
             for (int i = 0; i < c.Is.Length; i++)
                 switch (c.Is[i])
                 {
-                    case Sack.Is.In: Near(ref c.Coin[i], c.SackAt); break;
+                    case Sack.Is.In: Near(ref c.Coin[i], middle, 0.8f * Mathf.Max(1f, c.Tall)); break;
                     case Sack.Is.Gone: break;
                     default: Far(ref c.Coin[i], c.At); break;
                 }
             if (!writing) c.Count_();
         }
 
-        /// <summary>A coin in the sack, to within three millimetres, in one number: a float holds 24 bits exactly.</summary>
-        void Near(ref Vector3 v, Vector3 from)
+        /// <summary>A coin in the sack, to within three millimetres (a taller sack: a little more), in one number: a float holds 24 bits exactly.</summary>
+        void Near(ref Vector3 v, Vector3 from, float reach)
         {
-            const float reach = 0.8f, steps = 255f;
+            const float steps = 255f;
             int Pack(float d) => Mathf.RoundToInt(Mathf.Clamp01((d + reach) / (2f * reach)) * steps);
             float Unpack(int n) => (n & 255) / steps * 2f * reach - reach;
             int all = Pack(v.x - from.x) | Pack(v.y - from.y) << 8 | Pack(v.z - from.z) << 16;

@@ -16,7 +16,7 @@ namespace Rainbow.Sim
     }
 
     /// <summary>
-    /// The race: two people, two courses, sixty coins each. Most gold in the pot wins. No scene objects, so it runs just as well in a test.
+    /// The race: two people, two courses, sixty coins each and ten more at every flag. Most gold in the pot wins. No scene objects, so it runs just as well in a test.
     /// </summary>
     public sealed class RainbowSim
     {
@@ -78,7 +78,8 @@ namespace Rainbow.Sim
                 {
                     LastCall = Mathf.Max(0f, LastCall - dt);
                     // Nothing left to run for, or no time to do it in.
-                    if (LastCall <= 0f || poured && other.Sack.Count + other.Sack.Loose <= Total(First)) End(First + 1);
+                    int most = other.Sack.Count + other.Sack.Loose + (Rules.Flags - other.Flag) * Rules.FlagCoins;
+                    if (LastCall <= 0f || poured && most <= Total(First)) End(First + 1);
                 }
                 else if (poured && other.DoingFor > PourTime) End(Total(0) == Total(1) ? 3 : Total(0) > Total(1) ? 1 : 2);
                 return;

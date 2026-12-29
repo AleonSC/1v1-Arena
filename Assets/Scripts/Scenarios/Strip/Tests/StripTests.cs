@@ -302,6 +302,25 @@ namespace Strip.Tests
             Assert.Less(worst, 5f + jitter * 60f);
         }
 
+        [TestCase(0.01f, 0f)] [TestCase(0.06f, 0.03f)] [TestCase(0.15f, 0.08f)]
+        public void TheJoinerIsJudgedByTheMusicTheyHear(float delay, float jitter)
+        {
+            // The song and the notes on screen go by the joiner's clock. So must their car, in every run and not only the first.
+            var net = new Net(21, delay, jitter);
+            Driver a = new Driver { Tap = 0.07f, Shift = 0.09f }, b = new Driver();
+            float worst = 0f;
+            int runs = 0;
+            for (int i = 0; i < 60 * 150 && net.Host.Meet.Champion < 0; i++)
+            {
+                net.Frame(1f / 60f, a.Drive(net.Host.Meet.Cars[0], net.Host.Meet.Chart), b.Drive(net.Guest.Meet.Cars[1], net.Guest.Meet.Chart));
+                if (!net.Guest.Running) continue;
+                runs = Mathf.Max(runs, net.Guest.Meet.Run + 1);
+                worst = Mathf.Max(worst, Mathf.Abs(net.Guest.Clock - net.Guest.Meet.Cars[1].Clock));
+            }
+            Assert.GreaterOrEqual(runs, 2);
+            Assert.Less(worst, 1.5f * Rules.Dt);
+        }
+
         [Test]
         public void ASlowConnectionDoesNotChangeWhoWins()
         {

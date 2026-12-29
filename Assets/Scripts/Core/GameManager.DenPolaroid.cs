@@ -256,7 +256,7 @@ public partial class GameManager
     string HowToFilm(int p, bool selfie)
     {
         int who = Devices(p);
-        bool padded = Controls.WalksOnPad(who);
+        bool padded = Controls.OnPadAs(who);
         string look = padded ? "Right stick: look" : who == 1 ? "I J K L: look" : "Mouse: look", take = padded ? "A" : who == 1 ? "Enter" : "Space or click";
         return $"{look}  ·  {UI.Colored(take + ": take it", Pixel.Gold)}  ·  {TurnKey(padded, who)}: {(selfie ? "turn it round again" : "selfie")}  ·  {(padded ? "B" : "Esc")}: put it back";
     }
@@ -414,7 +414,7 @@ public partial class GameManager
         UI.Note(new Rect(right.x, right.yMax - 46f, page - 90f, 34f), album.Photos.Count == 0 ? "" : $"{album.Photos.Count} of {Album.Most}", 20, Pixel.Hue(0x8d836e), TextAnchor.MiddleRight);
         if (opened != null) DrawCloseUp(w, h);
 
-        bool padded = Controls.WalksOnPad(Devices(leafer)), saying = Time.unscaledTime - albumSaid < 3.4f;
+        bool padded = Controls.OnPadAs(Devices(leafer)), saying = Time.unscaledTime - albumSaid < 3.4f;
         string keys = opened != null ? padded ? "B: back to the album" : "Esc: back to the album" : padded ? "A: take a closer look  ·  B: close it" : KeyName(leafer) + " or click: take a closer look  ·  Esc: close it";
         Pixel.Say(new Rect(0f, Mathf.Min(right.yMax + 18f, h - 50f), w, 44f), saying ? UI.Colored(albumSays, Pixel.Gold) : keys, 37, Color.white);
         UI.Fit(1f);
@@ -572,7 +572,7 @@ public partial class GameManager
         if (Pixel.Button(MenuButton, "BACK")) { LeaveDoor(); return; }
         Pixel.Edge(MenuButton);
         int who = Devices(hanger);
-        bool padded = Controls.WalksOnPad(who), second = who == 1;
+        bool padded = Controls.OnPadAs(who), second = who == 1;
         string swap = padded ? "Y" : second ? "Right Shift" : "Q", go = padded ? "Stick" : second ? "Arrows" : "Mouse or WASD", take = padded ? "A" : second ? "Enter" : "Click or Space", back = padded ? "B" : "Esc";
         string how = hanging != null ? $"{go}: where to  ·  {UI.Colored(take + ": stick it on", Pixel.Gold)}  ·  {swap}: another magnet  ·  {back}: never mind"
             : picked != null ? $"{go}: choose  ·  {UI.Colored(take + ": move it", Pixel.Gold)}  ·  {swap}: take it off  ·  {back}: go back" : $"Nothing on it. Your pictures are in the album, on the ledge by the TV  ·  {back}: go back";

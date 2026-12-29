@@ -1,0 +1,13 @@
+{
+    "name": "Foresight.Tests",
+    "rootNamespace": "Foresight.Tests",
+    "references": ["Foresight"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "FORESIGHT_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "FORESIGHT_TESTS" }
+    ]
+}

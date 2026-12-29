@@ -1,3 +1,4 @@
+using Foresight;
 using Pursuit;
 using Pursuit.Sim;
 using UnityEngine;
@@ -8,8 +9,8 @@ using UnityEngine;
 /// Each has three gadgets of their own. The players swap cars every time it's played.
 ///
 /// The chase itself is in Sim/ (no scene objects, 60 steps a second); everything on screen is in GetawayView. Between them goes
-/// a GetawayState, which is also what online play sends, so the joiner draws the city itself. The models are made in Blender:
-/// see Art/Getaway.
+/// a GetawayState. Online the whole chase is sent, and the joiner's machine runs its own a little ahead of it: see Sim/Online.cs.
+/// The models are made in Blender: see Art/Getaway.
 /// </summary>
 public class Getaway : Scenario
 {
@@ -40,12 +41,14 @@ public class Getaway : Scenario
     ChaseSim sim; // null for the joiner
     CopBrain copBot;
     RobberBrain robberBot;
-    GetawayStream stream;
+    Hands hands; // the host's, for the joiner's car
+    ChaseFollower follower; // the joiner's
+    GetawayStream stream; // for someone who only watches
     GetawayView view;
     readonly GetawayState now = new GetawayState();
     readonly Pedals[] pedals = new Pedals[2]; // the cop's, the robber's
     float leftover;
-    float[] sent;
+    int stride;
     bool ended;
 
     /// <summary>Who is who, and what they're after.</summary>
@@ -84,12 +87,13 @@ public class Getaway : Scenario
 
     public override void BuildWorld()
     {
-        if (NetSession.Mode == NetSession.Role.Client) { stream = new GetawayStream(); return; } // built once it's known who is who
+        if (NetSession.Mode == NetSession.Role.Client) return; // built once it's known who is who
 
         cop = lastCop < 0 ? Random.Range(0, 2) : 1 - lastCop;
         lastCop = cop;
         int seed = Random.Range(1, 1000000);
         sim = new ChaseSim(seed);
+        if (NetSession.Mode == NetSession.Role.Host) hands = new Hands(seed, Pedals.Taps, cop);
         if (Bot.Active) { if (cop == 1) copBot = new CopBrain(sim, Bot.Skill, seed + 1); else robberBot = new RobberBrain(sim, Bot.Skill, seed + 1); }
         view = new GetawayView(transform, cop);
         now.Take(sim, cop, 0f);
@@ -109,7 +113,13 @@ public class Getaway : Scenario
         }
         else
         {
-            if (stream == null || !stream.Sample(now, dt)) return;
+            if (follower != null)
+            {
+                follower.Run(dt, Feet(Controls.Drive(1)).Pack());
+                if (!follower.Ready) return;
+                now.Take(follower);
+            }
+            else if (stream == null || !stream.Sample(now, dt)) return;
             cop = now.Cop;
             if (view == null) view = new GetawayView(transform, cop);
         }
@@ -128,8 +138,11 @@ public class Getaway : Scenario
             pedals[i].Use |= before & held[i];
             held[i] = pedals[i].Use;
         }
+        stride = Mathf.CeilToInt(dt / Dt);
+        int theirs = cop == 1 ? Rules.Cop : Rules.Robber;
         for (leftover += dt; leftover >= Dt; leftover -= Dt)
         {
+            if (hands != null) pedals[theirs] = Pedals.Unpack(hands.For(sim.Tick + 1, pedals[theirs].Pack()));
             if (copBot != null) pedals[Rules.Cop] = copBot.Think(Dt);
             if (robberBot != null) pedals[Rules.Robber] = robberBot.Think(Dt);
             sim.Step(pedals[Rules.Cop], pedals[Rules.Robber], Dt);
@@ -147,8 +160,17 @@ public class Getaway : Scenario
         DeclareWinner(sim.Outcome == Ending.Escaped ? 1 - cop : cop);
     }
 
-    public override float[] HudData() => sent = now.Write(sent);
-    public override void Mirrored(float[] data) => stream?.Add(data);
+    public override float[] HudData() => hands?.Write(sim, now.Pace, leftover, stride);
+
+    public override void Mirrored(float[] data)
+    {
+        if (data == null) return;
+        if (NetSession.Watching) (stream = stream ?? new GetawayStream()).Add(data);
+        else (follower = follower ?? new ChaseFollower()).Receive(data);
+    }
+
+    public override float[] JoinerData() => NetSession.Watching ? null : follower?.Send();
+    public override void JoinerSent(float[] data) => hands?.Hear(data, sim.Tick);
 
     public override void DrawHud(float[] data) => view?.DrawHud(now);
 }

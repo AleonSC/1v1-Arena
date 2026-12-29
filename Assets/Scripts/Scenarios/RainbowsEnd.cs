@@ -23,7 +23,7 @@ public class RainbowsEnd : Scenario
             ("Spilling", "Turn, start and stop gently, or coins fly out."),
             ("Hold tight", "Saves coins in landings, knocks and wind. You're slow and can't jump."),
             ("Climb", "Walk into ivy or the beanstalk. Jump lunges over bare rock."),
-            ("Falling", $"Costs {Rules.FallToll} coins and takes you back to your last flag."),
+            ("Flags", $"+{Rules.FlagCoins} coins each. A fall costs {Rules.FallToll} and takes you back to the last one."),
             ("First at the pot", $"+{Rules.FirstBonus} coins. The other has {Rules.LastCall:0} seconds left."),
         },
         Controls = new[]
@@ -128,6 +128,7 @@ public class RainbowsEnd : Scenario
     }
 
     public override float[] HudData() => sent = after.Write(sent);
+    public override Vector2 Unturned => pads[1].Look;
     public override void Mirrored(float[] data) => stream?.Add(data);
 
     public override void DrawHud(float[] data) => view?.DrawHud(now);

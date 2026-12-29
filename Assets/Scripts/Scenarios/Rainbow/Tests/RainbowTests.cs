@@ -94,6 +94,57 @@ namespace Rainbow.Tests
         }
 
         [Test]
+        public void Every_flag_gives_ten_coins_once()
+        {
+            var course = new Course();
+            Assert.AreEqual(Rules.Flags, course.Flags.Count - 1); // Rules.Most, and with it every sack, counts on it
+            var r = Alone();
+            for (int flag = 1; flag <= Rules.Flags; flag++)
+            {
+                r.Put(course.Flags[flag] + new Vector3(0f, 0f, 0.3f), Rules.Most);
+                Assert.AreEqual(0, Play(r, 2f, default)); // and there is room for them
+                Assert.AreEqual(flag, r.Flag);
+                Assert.AreEqual(Rules.Coins + flag * Rules.FlagCoins, r.Sack.Count);
+            }
+            Assert.AreEqual(Rules.Most, r.Sack.Count);
+        }
+
+        [Test]
+        public void A_fall_right_after_a_flag_keeps_what_it_gave()
+        {
+            var r = Alone();
+            r.Put(new Vector3(0f, 1f, 45f), Rules.Coins);
+            Play(r, 0.1f, default);
+            r.At = new Vector3(9f, -9f, 45f);
+            Play(r, 3f, default);
+            Assert.AreEqual(Rules.Coins + Rules.FlagCoins - Rules.FallToll, r.Sack.Count);
+        }
+
+        /// <summary>Somebody with keys who sees everything a fifth of a second late, over the rolling log.</summary>
+        [Test]
+        public void The_log_can_be_crossed_with_keys()
+        {
+            for (int round = 0; round < 12; round++)
+            {
+                var r = Alone(10);
+                r.Put(new Vector3(0f, 1f, 25f), 10);
+                bool fell = false;
+                r.Tell = (kind, at, much) => fell |= kind == Happening.Fall;
+                var seen = new System.Collections.Generic.Queue<float>();
+                float time = 5.6f * round / 12f, key = 0f;
+                for (int i = 0; i < 480 && r.At.z < 44f && !fell; i++, time += Dt)
+                {
+                    seen.Enqueue(r.At.x);
+                    float x = seen.Count > 12 ? seen.Dequeue() : 0f;
+                    if (i % 6 == 0) key = x > 0.2f ? -1f : x < -0.2f ? 1f : 0f;
+                    r.Step(Go(key, 1f), time, Dt);
+                }
+                Assert.IsFalse(fell, "round " + round);
+                Assert.GreaterOrEqual(r.At.z, 44f);
+            }
+        }
+
+        [Test]
         public void Bare_rock_gives_no_hold()
         {
             var ivy = new Course().Climbs.Find(c => c.Name == "Ivy");
@@ -142,6 +193,7 @@ namespace Rainbow.Tests
             Vector3 pot = sim.Runners[0].Course.Pot;
             sim.Runners[0].Put(pot + new Vector3(0f, 0f, -4.5f), a);
             sim.Runners[1].Put(pot + new Vector3(0f, 0f, -4.5f), b);
+            foreach (var r in sim.Runners) r.Flag = Rules.Flags; // they have been past them all
             return sim;
         }
 

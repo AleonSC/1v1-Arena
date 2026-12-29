@@ -24,7 +24,7 @@ public class SmallGods : Scenario
             ("Green is good", "Dry land needs rain, wet land needs sun. People spread over green land and get on by themselves."),
             ("Faith", "The more people you have, the more faith you get. It pays for miracles."),
             ("Look up", "On their planet your hands do harm: meteors, ice ages, bad ideas."),
-            ("Catch", "Look at a meteor on its way to you and click. Throwing it back is free, and faster."),
+            ("Catch", "Look at a meteor on its way to you and throw it back. That's free, and faster."),
             ("Lift-off", "A finished rocket takes 7 seconds to leave. One hit stops it."),
         },
         Controls = new[]

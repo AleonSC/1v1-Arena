@@ -660,9 +660,10 @@ public partial class GameManager
 
     void TvHint(Rect r)
     {
-        string Key(int p) => Controls.WalksOnPad(Devices(p)) ? "Y" : Devices(p) == 1 ? "Right Shift" : "Q";
+        string Key(int p) => Controls.OnPadAs(Devices(p)) ? "Y" : Devices(p) == 1 ? "Right Shift" : "Q";
         string keys = rival == Rival.Friend ? $"{UI.Colored(Key(0), Tint(0))} / {UI.Colored(Key(1), Tint(1))}" : UI.Colored(Key(Me), Pixel.Gold);
-        Pixel.Say(r, $"Click {UI.Colored("!", Pixel.Gold)} or press {keys} to see how a game works", 28, Color.white);
+        bool click = !Controls.OnPadAs(Devices(rival == Rival.Friend ? 0 : Me));
+        Pixel.Say(r, $"{(click ? $"Click {UI.Colored("!", Pixel.Gold)} or press" : "Press")} {keys} to see how a game works", 28, Color.white);
     }
 
     void Explain(int game)

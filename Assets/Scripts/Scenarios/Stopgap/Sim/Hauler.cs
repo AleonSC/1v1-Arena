@@ -1,9 +1,23 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Gap.Sim
 {
     /// <summary>How something is carried: straight ahead, across, or standing up.</summary>
     public enum Hold : byte { Ahead, Across, Up }
+
+    /// <summary>What letting go would come to: nothing special, a bridge, or something that is too short for one.</summary>
+    public enum Laid : byte { No, Safe, Short }
+
+    /// <summary>A bridge that isn't there yet. Near and Far: where its ends would lie on the ground.</summary>
+    public struct Plan
+    {
+        public Laid How;
+        public Vector3 Near, Far;
+        /// <summary>How the thing in their hands would lie.</summary>
+        internal Vector3 At;
+        internal Quaternion Face;
+    }
 
     /// <summary>One of the two in a hurry.</summary>
     public sealed class Hauler
@@ -20,8 +34,16 @@ namespace Gap.Sim
         /// <summary>Which end is out ahead: 1 the far end of its z, -1 the near one.</summary>
         public int End = 1;
         public Body Held => Hands?.B;
+        /// <summary>Everything in their hands: what they hold, and what is taped to it.</summary>
+        public readonly List<Body> Crew = new List<Body>();
         /// <summary>What was let go of a moment ago and may still be in the way.</summary>
-        public Body Ghost;
+        public readonly List<Body> Ghosts = new List<Body>();
+        /// <summary>What all of it weighs, and how far it goes from the end in their hands to the other.</summary>
+        public float Heft, Long;
+        /// <summary>How thick the thickest part of it is, if it is taped together.</summary>
+        internal float Thick;
+        /// <summary>Where it would lie if they let go now.</summary>
+        public Plan Plan;
 
         public int Tape = Rules.Tape;
         /// <summary>0 to 1 while they wind up for a throw.</summary>
@@ -39,6 +61,10 @@ namespace Gap.Sim
         /// <summary>How fast they walk over the ground: the picture's legs go by it.</summary>
         public float Pace;
 
+        /// <summary>Which way what they hold is meant to point, with its top up.</summary>
+        internal Quaternion Frame = Quaternion.identity;
+        /// <summary>Which of its sides is up. Once something is taped to it, that stays so.</summary>
+        internal int Way;
         internal float NoLegs, Air, Lost, AimYaw, AimPitch, Winded, LagWas;
         internal bool GrabWas, ThrowWas, TurnWas, TapeWas, JumpWas, Winding;
 
@@ -55,11 +81,11 @@ namespace Gap.Sim
             float tail = Mathf.Clamp(j.Length * Rules.Tail, Rules.TailLeast, Rules.TailMost);
             return hold == Hold.Ahead ? new Vector3(0f, 0f, end * (tail - j.Half.z)) : hold == Hold.Across ? Vector3.zero : new Vector3(0f, 0f, end * Mathf.Min(0f, 0.8f - j.Half.z));
         }
-        /// <summary>How fast a thing leaves the hands, and which way.</summary>
-        public static float Throws(Junk j, float wind)
+        /// <summary>How fast something of so many kilos leaves the hands, and which way.</summary>
+        public static float Throws(float mass, float wind)
         {
             float hard = Mathf.Lerp(Rules.ThrowTap, 1f, wind);
-            return Mathf.Min(Rules.ThrowMost * hard, Rules.ThrowPush * hard / j.Mass);
+            return Mathf.Min(Rules.ThrowMost * hard, Rules.ThrowPush * hard / mass);
         }
         public static Vector3 ThrowWay(float yaw, float pitch) => Geo.Way(yaw, Mathf.Min(80f, pitch + 7f));
         public bool Free => !Fallen && !Relieved;

@@ -1,7 +1,7 @@
 {
     "name": "Pursuit.Tests",
     "rootNamespace": "Pursuit.Tests",
-    "references": ["Pursuit.Sim"],
+    "references": ["Pursuit.Sim", "Foresight", "Foresight.Tests"],
     "includePlatforms": ["Editor"],
     "overrideReferences": true,
     "precompiledReferences": ["nunit.framework.dll"],

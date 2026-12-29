@@ -122,8 +122,7 @@ namespace Dump
 
         void Hands(DumpState s, Rect v, int p, Diver me, Diver foe, Own o)
         {
-            bool first = p == 0 || Controls.SoloMachine;
-            string grab = Controls.Say(first ? "[Right click]" : "[O]"), hit = Controls.Say(first ? "[Click]" : "[Enter]");
+            string grab = Controls.Say(p, "[Right click]", "[O]", "[LT]"), hit = Controls.Say(p, "[Click]", "[Enter]", "[RT]");
             var mid = new Vector2(v.center.x, UI.H / 2f);
             int near = s.Near[p];
             bool thing = near >= 0 && near < s.Kinds.Length, fruit = thing && s.Kinds[near] == Kind.Banana, close = s.On[p] != Limb.None;

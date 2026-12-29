@@ -128,7 +128,7 @@ public class NetSession : MonoBehaviour
     /// Add one whenever two machines would take the same message differently: a new field, another order, a game that packs its
     /// HudData in a new way, or other rules in a fight that both play out (Square Up). What can be counted needs no help: the list of games and the sizes of the messages are in Fingerprint.
     /// </summary>
-    const int Format = 31;
+    const int Format = 37;
 
     /// <summary>Tells versions of the game apart. Two that differ in this don't connect.</summary>
     public static ulong Version => version != 0 ? version : version = Fingerprint();
@@ -344,23 +344,29 @@ public class NetSession : MonoBehaviour
 
     // Remote (Player 2) input, as seen by the host.
     byte remoteMask;
+    // What was held at any time since the last frame: buttons, first-person flags, driving. The newest packet alone doesn't know
+    // of a quick click if it came in together with the one before.
+    int heldMask, heldFlags, heldDrive;
     readonly byte[] lastCounters = new byte[Controls.ButtonCount];
     readonly bool[] remotePressed = new bool[Controls.ButtonCount];
     bool haveCounters;
 
-    public static bool RemoteHeld(int button) => Instance != null && (Instance.remoteMask & (1 << button)) != 0;
+    public static bool RemoteHeld(int button) => Instance != null && (Instance.heldMask & (1 << button)) != 0;
     public static bool RemotePressed(int button) => Instance != null && Instance.remotePressed[button];
 
     // Remote first-person input. Look arrives as running yaw/pitch totals so a dropped packet loses nothing.
     Vector2 remoteMove, remoteLook;
     float remoteYaw, remotePitch;
-    bool remoteFire, remoteJump, remoteJumpHeld, remoteReload, remoteAim, remoteCrouch, remoteSprint, remoteExtra, haveLook;
-    byte remoteJumpCount;
+    float toldYaw, toldPitch; // as much of those as is in the numbers that the scenario sends
+    bool remoteJump, haveLook;
+    byte remoteJumpCount, remoteFlags;
+
+    static bool Flag(int bit) => (Instance.heldFlags & bit) != 0;
 
     public static FpsInput RemoteFps() => Instance == null ? default(FpsInput) : new FpsInput
     {
-        Move = Instance.remoteMove, Look = Instance.remoteLook, Fire = Instance.remoteFire, Jump = Instance.remoteJump,
-        JumpHeld = Instance.remoteJumpHeld, Reload = Instance.remoteReload, Aim = Instance.remoteAim, Crouch = Instance.remoteCrouch, Sprint = Instance.remoteSprint, Extra = Instance.remoteExtra,
+        Move = Instance.remoteMove, Look = Instance.remoteLook, Fire = Flag(1), Jump = Instance.remoteJump,
+        JumpHeld = Flag(2), Reload = Flag(4), Aim = Flag(8), Crouch = Flag(16), Sprint = Flag(64), Extra = Flag(128), // 32 is PausedFlag
         Spells = Instance.remoteSpells, Cast = Instance.remoteCast,
     };
 
@@ -387,7 +393,16 @@ public class NetSession : MonoBehaviour
 
     // Remote driving: steering and pedals as a byte each, then the buttons.
     DriveInput remoteDrive;
-    public static DriveInput RemoteDrive() => Instance != null ? Instance.remoteDrive : default;
+    byte remotePedals;
+    public static DriveInput RemoteDrive()
+    {
+        if (Instance == null) return default;
+        var drive = Instance.remoteDrive;
+        int held = Instance.heldDrive;
+        drive.Drift = (held & 1) != 0; drive.Boost = (held & 2) != 0; drive.Item = (held & 4) != 0; drive.Phase = (held & 8) != 0;
+        drive.Scroll = (held & 16) != 0 ? 1 : (held & 32) != 0 ? -1 : 0;
+        return drive;
+    }
 
     static void WriteDrive(byte[] d, DriveInput drive)
     {
@@ -399,9 +414,7 @@ public class NetSession : MonoBehaviour
 
     static DriveInput ReadDrive(byte[] d) => new DriveInput
     {
-        Steer = Mathf.Max(-1f, (sbyte)d[DriveAt] / 127f), Gas = d[DriveAt + 1] / 255f, Brake = d[DriveAt + 2] / 255f,
-        Drift = (d[DriveAt + 3] & 1) != 0, Boost = (d[DriveAt + 3] & 2) != 0, Item = (d[DriveAt + 3] & 4) != 0, Phase = (d[DriveAt + 3] & 8) != 0,
-        Scroll = (d[DriveAt + 3] & 16) != 0 ? 1 : (d[DriveAt + 3] & 32) != 0 ? -1 : 0,
+        Steer = Mathf.Max(-1f, (sbyte)d[DriveAt] / 127f), Gas = d[DriveAt + 1] / 255f, Brake = d[DriveAt + 2] / 255f, // its buttons: see RemoteDrive
     };
 
     // Remote fighting buttons. The last few changes are repeated in every packet, like the clicks: their order matters.
@@ -495,16 +508,33 @@ public class NetSession : MonoBehaviour
     void ResetRemote()
     {
         haveCounters = false; haveLook = false; havePointer = false; haveFight = false; haveCasts = false;
-        remoteMask = 0; remoteFightMask = 0; remoteSpells = 0; remoteMove = Vector2.zero; remoteFire = remoteJumpHeld = remoteReload = remoteAim = remoteCrouch = remoteSprint = remoteExtra = false;
+        remoteMask = remoteFlags = remotePedals = 0; heldMask = heldFlags = heldDrive = 0;
+        remoteFightMask = 0; remoteSpells = 0; remoteMove = Vector2.zero;
         remoteDrive = default;
         remotePaused = false;
         remoteOrderCount = 0;
     }
 
-    void ReadInput(byte[] d)
+    readonly List<Letter> inputs = new List<Letter>();
+
+    /// <summary>Everything Player 2 has done since the last frame.</summary>
+    void ReadInputs(Link l)
+    {
+        l.TakeAll(inputs);
+        for (int i = inputs.Count - 1; i >= 0; i--) if (inputs[i].From != other || inputs[i].Match != match) inputs.RemoveAt(i);
+        // Once there's nothing new, whatever was held last still is. The first we hear is only to count from.
+        heldMask = heldFlags = heldDrive = 0;
+        for (int i = haveCounters ? 0 : Mathf.Max(0, inputs.Count - 1); i < inputs.Count; i++) ReadInput(inputs[i].Body, i == inputs.Count - 1);
+        if (inputs.Count > 0) return;
+        heldMask = remoteMask; heldFlags = remoteFlags; heldDrive = remotePedals;
+    }
+
+    /// <summary>newest: the last one there is for now.</summary>
+    void ReadInput(byte[] d, bool newest)
     {
         if (d.Length < 1 + Controls.ButtonCount) return;
         remoteMask = d[0];
+        heldMask |= remoteMask;
         for (int b = 0; b < Controls.ButtonCount; b++)
         {
             byte c = d[1 + b];
@@ -517,29 +547,27 @@ public class NetSession : MonoBehaviour
         if (d.Length < f + 18) return;
         remoteMove = Vector2.ClampMagnitude(new Vector2(BitConverter.ToSingle(d, f), BitConverter.ToSingle(d, f + 4)), 1f);
         float yaw = BitConverter.ToSingle(d, f + 8), pitch = BitConverter.ToSingle(d, f + 12);
-        remoteFire = (d[f + 16] & 1) != 0;
-        remoteJumpHeld = (d[f + 16] & 2) != 0;
-        remoteReload = (d[f + 16] & 4) != 0;
-        remoteAim = (d[f + 16] & 8) != 0;
-        remoteCrouch = (d[f + 16] & 16) != 0; // 32 is PausedFlag
-        remoteSprint = (d[f + 16] & 64) != 0;
-        remoteExtra = (d[f + 16] & 128) != 0;
-        remotePaused = (d[FlagsAt] & PausedFlag) != 0;
+        remoteFlags = d[FlagsAt];
+        heldFlags |= remoteFlags;
+        remotePaused = (remoteFlags & PausedFlag) != 0;
         byte jumps = d[f + 17];
         if (haveLook)
         {
             remoteLook += new Vector2(Mathf.DeltaAngle(remoteYaw, yaw), Mathf.DeltaAngle(remotePitch, pitch));
             if (jumps != remoteJumpCount) remoteJump = true;
         }
+        else { toldYaw = yaw; toldPitch = pitch; }
         remoteYaw = yaw; remotePitch = pitch; remoteJumpCount = jumps;
         haveLook = true;
         if (d.Length < InputSize) return;
         ReadPointer(d);
         ReadFight(d);
         remoteDrive = ReadDrive(d);
+        remotePedals = d[DriveAt + 3];
+        heldDrive |= remotePedals;
         ReadSpells(d);
         ReadOrders(d);
-        if (d.Length < InputSize + 4) return;
+        if (!newest || d.Length < InputSize + 4) return;
         var more = new float[(d.Length - InputSize) / 4]; // what the scenario itself sends: see Scenario.JoinerData
         Buffer.BlockCopy(d, InputSize, more, 0, more.Length * 4);
         GameManager.Instance.JoinerSent(more);
@@ -565,8 +593,11 @@ public class NetSession : MonoBehaviour
         GameManager.Instance.WriteState(w);
         Mirror.Write(w, GameManager.Instance.ScenarioRoot, Watched);
         Sfx.WriteEvents(w);
-        w.Write(remoteYaw);   // tells the joiner how much of its mouse movement has been applied
-        w.Write(remotePitch);
+        // Tells the joiner how much of its mouse movement is in here. The Mirror has just looked, but a scenario's own numbers are from
+        // before this frame's: counted too soon, the view would jump back and forth with every snapshot.
+        bool numbers = GameManager.Instance.SendsNumbers;
+        w.Write(numbers ? toldYaw : remoteYaw);
+        w.Write(numbers ? toldPitch : remotePitch);
         w.Flush();
 
         // Most of a snapshot is repetitive (static props, unit scales), so it packs down several times over.
@@ -687,7 +718,7 @@ public class NetSession : MonoBehaviour
         if (mask != lastSentMask) inputDirty = true;
 
         var fps = Controls.LocalFps(-1);
-        if (fps.Look != Vector2.zero)
+        if (fps.Look != Vector2.zero && GameManager.Instance.Live) // before that the host doesn't turn us, and the view would spring back
         {
             localYaw = Mathf.Repeat(localYaw + fps.Look.x, 360f);
             localPitch = Mathf.Repeat(localPitch + fps.Look.y, 360f);
@@ -789,6 +820,10 @@ public class NetSession : MonoBehaviour
 
         if (mode == Role.Host)
         {
+            // What the scenario has done with their mouse up to now. Its numbers for this frame's snapshot are taken before it does any more.
+            var left = GameManager.Instance != null ? GameManager.Instance.Unturned : Vector2.zero;
+            toldYaw = remoteYaw - left.x;
+            toldPitch = remotePitch - left.y;
             Array.Clear(remotePressed, 0, remotePressed.Length);
             remoteLook = Vector2.zero;
             remoteJump = false;
@@ -798,7 +833,7 @@ public class NetSession : MonoBehaviour
             remoteOrders.Clear();
             if (l == null) return;
             if (!PeerConnected) ResetRemote();
-            else if (l.TryTake(Mail.Input, out var input) && input.From == other && input.Match == match) ReadInput(input.Body);
+            else ReadInputs(l);
         }
         else if (mode == Role.Client && l != null)
         {

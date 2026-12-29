@@ -71,7 +71,7 @@ Shader "Arena/Rain Solid"
                     float3 r = d - up * y;
                     float shut = 1 - _Sack.x, neck = lerp(1, 0.86, smoothstep(0.35, 0.66, h));
                     neck = lerp(neck, 0.50, smoothstep(0.66, 0.85, h)); neck = lerp(neck, 0.62, smoothstep(0.88, 1.05, h));
-                    float wide = lerp(1, neck, saturate(shut)) * (1 + 0.20 * (1 - _Sack.y) * saturate(h * 4) * saturate(1.7 - h * 1.4));
+                    float wide = lerp(1, neck, saturate(shut)) * (1 + 0.20 * max(0, 1 - _Sack.y) * saturate(h * 4) * saturate(1.7 - h * 1.4));
                     p = _SackAt.xyz + up * (y * lerp(1, _Sack.y, saturate(h * 3))) + r * wide;
                 }
                 else if (_Kind > LEAF - 0.5 && _Kind < LEAF + 0.5 || _Kind > COAT - 0.5 && _Kind < COAT + 0.5 && _Sack.z > 0.5)
