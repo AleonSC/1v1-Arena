@@ -1,14 +1,15 @@
 using System.Collections.Generic;
+using Foresight;
 using UnityEngine;
 
 namespace Aces.Sim
 {
     /// <summary>
-    /// The dogfight itself: two planes, what they shoot and what floats about. No scene objects, no clock and no dice of its own,
-    /// so the same sticks always lead to the same fight. That is what lets the joiner of an online game fly on by itself between
-    /// two messages from the host.
+    /// The dogfight itself: two planes, what they shoot and what floats about. No scene objects, no clock, and dice that are sent
+    /// along with the rest, so the same sticks always lead to the same fight. That is what lets the joiner of an online game fly
+    /// ahead of the host.
     /// </summary>
-    public sealed class Battle
+    public sealed class Battle : ITold<Event>
     {
         public const int MaxBullets = 72, MaxRockets = 6, Balloons = 3;
         const float Dt = Rules.Frame, Rad = Mathf.PI / 180f;
@@ -17,15 +18,31 @@ namespace Aces.Sim
         public readonly Bullet[] Bullets = new Bullet[MaxBullets];
         public readonly Rocket[] Shots = new Rocket[MaxRockets];
         public readonly Balloon[] Floats = new Balloon[Balloons];
+        /// <summary>What has happened since somebody last cleared this.</summary>
         public readonly List<Event> Events = new List<Event>();
-        public int Tick, Winner = -1;
-        int dice;
+        /// <summary>The same, for the line.</summary>
+        public const int Kept = 20;
+        public Moments<Event> Moments { get; } = new Moments<Event>(Kept);
+        public int Tick { get; private set; }
+        public int Winner = -1;
+        /// <summary>The round is over, one way or another: hands off.</summary>
+        public bool Done;
+        /// <summary>
+        /// On a machine that isn't the host's: who plays there, or 2 if nobody does. What their own plane does and what comes to it
+        /// can be foreseen. What becomes of the other one can't: who is shot down, who bumps into whom, who has won. That waits for
+        /// the host's word. -1: this is the host's.
+        /// </summary>
+        public int Led = -1;
+        /// <summary>One for what each of them shoots, so that neither's depends on the other's, and one for the balloons.</summary>
+        readonly int[] dice = new int[3];
 
         public bool Over => Winner >= 0;
+        /// <summary>Whether it can be said here what happens to this one.</summary>
+        bool Known(int player) => Led < 0 || Led == player;
 
         public Battle(int seed = 1)
         {
-            dice = seed & 0xFFFFF;
+            for (int k = 0; k < dice.Length; k++) dice[k] = (seed + k * 7717) & 0xFFFFF;
             for (int i = 0; i < 2; i++)
             {
                 float side = i == 0 ? -1f : 1f;
@@ -37,9 +54,15 @@ namespace Aces.Sim
         // ---------------------------------------------------------------- little helpers
 
         /// <summary>0 to 1.</summary>
-        float Roll() { dice = (dice * 29 + 7919) % 1000003; return dice / 1000003f; }
+        float Roll(int which) { dice[which] = (dice[which] * 29 + 7919) % 1000003; return dice[which] / 1000003f; }
 
-        void Say(Ev kind, int who, Vector3 at) => Events.Add(new Event { Kind = kind, Who = who, At = at });
+        void Say(Ev kind, int who, Vector3 at)
+        {
+            var e = new Event { Kind = kind, Who = who, At = at };
+            if (e.OnThem) e.At -= P[who].Pos;
+            Events.Add(e);
+            Moments.Add(e);
+        }
 
         public static Vector3 Unit(Vector3 v, Vector3 otherwise) { float m = v.magnitude; return m > 1e-5f ? v / m : otherwise; }
 
@@ -95,7 +118,7 @@ namespace Aces.Sim
         {
             for (int n = 0; n < 40; n++)
             {
-                int spot = Mathf.Min(World.Moorings.Length - 1, (int)(Roll() * World.Moorings.Length));
+                int spot = Mathf.Min(World.Moorings.Length - 1, (int)(Roll(2) * World.Moorings.Length));
                 bool taken = false;
                 for (int k = 0; k < Balloons; k++) if (Floats[k].Spot == spot) taken = true;
                 if (!taken) return spot;
@@ -108,6 +131,7 @@ namespace Aces.Sim
         public void Step(Stick a, Stick b)
         {
             Tick++;
+            if (Done) a = b = default;
             P[0].Held = a; P[1].Held = b;
             for (int i = 0; i < 2; i++)
             {
@@ -210,7 +234,7 @@ namespace Aces.Sim
             if (room < 0f)
             {
                 float into = -Vector3.Dot(p.Fwd, away);
-                if (into > Rules.HeadOn && p.Safe <= 0f) { Kill(i); return; }
+                if (into > Rules.HeadOn && p.Safe <= 0f) { if (!Known(i)) p.Pos -= away * room; Kill(i); return; }
                 p.Pos -= away * room;
                 p.Fwd = Unit(p.Fwd + away * (Mathf.Max(0f, into) + 0.22f), away);
                 p.Up = Unit(p.Up - p.Fwd * Vector3.Dot(p.Up, p.Fwd), Vector3.up);
@@ -226,7 +250,7 @@ namespace Aces.Sim
             }
             if (p.Pos.y < 2.4f)
             {
-                if (-p.Vel.y > 24f && p.Safe <= 0f) { Kill(i); return; }
+                if (-p.Vel.y > 24f && p.Safe <= 0f) { if (!Known(i)) p.Pos.y = 2.4f; Kill(i); return; }
                 p.Pos.y = 2.4f;
                 if (p.Fwd.y < 0.03f)
                 {
@@ -239,7 +263,7 @@ namespace Aces.Sim
         /// <summary>The two flying into each other.</summary>
         void Meet()
         {
-            if (!P[0].Flying || !P[1].Flying) return;
+            if (Led >= 0 || !P[0].Flying || !P[1].Flying) return;
             var off = P[1].Pos - P[0].Pos;
             if (off.sqrMagnitude > 7f * 7f || P[0].ScrapeIn > 0f || P[1].ScrapeIn > 0f || P[0].Safe > 0f || P[1].Safe > 0f) return;
             var away = Unit(off, Vector3.up);
@@ -277,9 +301,9 @@ namespace Aces.Sim
                 var from = p.Pos + p.Fwd * 4f + p.Right * (p.Barrel == 0 ? -2.1f : 2.1f);
                 Vector3 way = p.Fwd, lead = Unit(Lead(from, o.Pos, o.Vel, Rules.GunSpeed) - from, p.Fwd);
                 if (Angle(way, lead) < Rules.Magnet && Sees(i)) way = Unit(Vector3.Lerp(way, lead, Rules.MagnetPull), way);
-                float wide = Rules.GunSpread * Rad, a = Roll() * Mathf.PI * 2f, r = Mathf.Sqrt(Roll()) * wide;
+                float wide = Rules.GunSpread * Rad, a = Roll(i) * Mathf.PI * 2f, r = Mathf.Sqrt(Roll(i)) * wide;
                 way = Unit(way + p.Right * (Mathf.Cos(a) * r) + p.Up * (Mathf.Sin(a) * r), way);
-                Put(new Bullet { Pos = from, Way = way, Left = Rules.GunFor, Who = i, Hot = p.Hot > 0f });
+                Put(new Bullet { Pos = from, Way = way, Left = Rules.GunFor, Who = i, Hot = p.Hot > 0f, Guess = !Known(i) });
                 Say(Ev.Shot, i, from);
                 if (p.Hot <= 0f && (p.Heat += Rules.HeatUp * Rules.GunEvery) >= 100f) { p.Heat = 100f; p.Jammed = true; Say(Ev.Jam, i, p.Pos); }
             }
@@ -306,8 +330,8 @@ namespace Aces.Sim
                     p.RocketIn = Rules.RocketGap;
                     p.Safe = 0f;
                     var shot = new Rocket { Pos = p.Pos - p.Up * 1.6f + p.Fwd * 2f, Way = p.Fwd, Speed = Mathf.Max(Rules.RocketFrom, p.Speed + 15f), Left = Rules.RocketFor, Who = i, Homing = p.Lock >= 1f };
-                    int slot = 0;
-                    for (int k = 0; k < MaxRockets; k++) { if (Shots[k].Left <= 0f) { slot = k; break; } if (Shots[k].Left < Shots[slot].Left) slot = k; }
+                    int slot = Place(i, 0, MaxRockets);
+                    for (int n = 0; n < MaxRockets; n++) { int k = Place(i, n, MaxRockets); if (Shots[k].Left <= 0f) { slot = k; break; } if (Shots[k].Left < Shots[slot].Left) slot = k; }
                     Shots[slot] = shot;
                     p.Lock = Mathf.Min(p.Lock, 0.45f);
                     Say(Ev.Rocket, i, shot.Pos);
@@ -315,10 +339,13 @@ namespace Aces.Sim
             }
         }
 
+        /// <summary>One of them fills its row from the front and the other from the back, so that it doesn't matter to either what the other has shot.</summary>
+        static int Place(int who, int n, int of) => who == 0 ? n : of - 1 - n;
+
         void Put(Bullet b)
         {
-            int slot = 0;
-            for (int k = 0; k < MaxBullets; k++) { if (Bullets[k].Left <= 0f) { slot = k; break; } if (Bullets[k].Left < Bullets[slot].Left) slot = k; }
+            int slot = Place(b.Who, 0, MaxBullets);
+            for (int n = 0; n < MaxBullets; n++) { int k = Place(b.Who, n, MaxBullets); if (Bullets[k].Left <= 0f) { slot = k; break; } if (Bullets[k].Left < Bullets[slot].Left) slot = k; }
             Bullets[slot] = b;
         }
 
@@ -340,6 +367,7 @@ namespace Aces.Sim
                 if (o.Flying && Miss(b.Pos, b.Way, step, o.Pos, out var at) < Rules.GunSize)
                 {
                     b.Left = 0f;
+                    if (!Known(target) || b.Guess) continue;
                     if (o.Rolling || o.Safe > 0f) { Say(Ev.Deflect, target, at); continue; }
                     Say(Ev.Hit, target, at);
                     Hurt(target, b.Hot ? Rules.HotDamage : Rules.GunDamage);
@@ -351,8 +379,8 @@ namespace Aces.Sim
                 b.Pos += b.Way * step;
                 b.Left -= Dt;
                 if (gone) { b.Left = 0f; continue; }
-                if (b.Pos.y < 0f) { b.Left = 0f; Say(Ev.Spray, b.Who, new Vector3(b.Pos.x, 0f, b.Pos.z)); }
-                else if (World.Solid(Tick, b.Pos, out var away) is var room && room < 0f) { b.Left = 0f; Say(Ev.Chip, b.Who, b.Pos - away * room); }
+                if (b.Pos.y < 0f) { b.Left = 0f; if (!b.Guess) Say(Ev.Spray, b.Who, new Vector3(b.Pos.x, 0f, b.Pos.z)); }
+                else if (World.About(b.Pos) && World.Solid(Tick, b.Pos, out var away) is var room && room < 0f) { b.Left = 0f; if (!b.Guess) Say(Ev.Chip, b.Who, b.Pos - away * room); }
             }
         }
 
@@ -381,6 +409,7 @@ namespace Aces.Sim
                 if (r.Left <= 0f) continue;
                 int target = 1 - r.Who;
                 var o = P[target];
+                if (r.Waits) { r.Way = Unit(o.Vel, r.Way); r.Speed = o.Vel.magnitude; r.Pos += o.Vel * Dt; continue; }
                 var to = o.Pos - r.Pos;
                 float far = to.magnitude;
                 if (r.Homing)
@@ -394,6 +423,7 @@ namespace Aces.Sim
                 float step = r.Speed * Dt;
                 if (o.Flying && o.Safe <= 0f && !o.Rolling && Miss(r.Pos, r.Way, step, o.Pos, out var at) < Rules.RocketNear)
                 {
+                    if (!Known(target)) { r.Waits = true; r.Pos = at; continue; }
                     r.Left = 0f;
                     Say(Ev.RocketHit, target, at);
                     o.Knock += r.Way * 16f;
@@ -417,7 +447,7 @@ namespace Aces.Sim
                 if (Floats[k].Back > 0f)
                 {
                     Floats[k].Back -= Dt;
-                    if (Floats[k].Back <= 0f) { Floats[k].Back = 0f; Floats[k].Spot = Free(); Floats[k].Gift = (Gift)Mathf.Min(2, (int)(Roll() * 3f)); }
+                    if (Floats[k].Back <= 0f) { Floats[k].Back = 0f; Floats[k].Spot = Free(); Floats[k].Gift = (Gift)Mathf.Min(2, (int)(Roll(2) * 3f)); }
                     continue;
                 }
                 for (int i = 0; i < 2; i++)
@@ -427,6 +457,7 @@ namespace Aces.Sim
 
         void Pop(int k, int who)
         {
+            if (!Known(who)) return;
             Say(Ev.Pop, who, Float(k));
             Floats[k].Back = Rules.SupplyEvery;
             var p = P[who];
@@ -444,15 +475,16 @@ namespace Aces.Sim
         void Hurt(int i, float much)
         {
             var p = P[i];
-            if (!p.Flying || Over) return;
+            if (!p.Flying || Over || !Known(i)) return;
             p.Hp -= much;
-            if (p.Hp <= 0f) Kill(i);
+            if (p.Hp > 0f) return;
+            if (Led < 0) Kill(i); else p.Hp = 0.01f; // as good as down, but the host has to say so
         }
 
         void Kill(int i)
         {
             var p = P[i];
-            if (!p.Flying || Over) return;
+            if (!p.Flying || Over || !Known(i)) return;
             p.Knock = p.Fwd * p.Speed * 0.9f + Vector3.up * 4f;
             p.Hp = 0f;
             p.Down = Rules.DownFor;
@@ -460,7 +492,7 @@ namespace Aces.Sim
             p.Lock = p.RollLeft = 0f;
             p.Boosting = p.Braking = false;
             Say(Ev.Down, i, p.Pos);
-            if (++P[1 - i].Kills >= Rules.Goal) Winner = 1 - i;
+            if (++P[1 - i].Kills >= Rules.Goal && Led < 0) Winner = 1 - i;
         }
 
         /// <summary>Shot down: it tumbles, burns and goes off, and then there is a new one.</summary>
@@ -484,91 +516,70 @@ namespace Aces.Sim
                     Say(Ev.Boom, i, p.Pos);
                 }
             }
+            if (p.Down <= Rules.ChooseAt && p.Next < 0 && Led < 0 && !Over) Choose(i);
             if (p.Down <= 0f)
             {
-                if (Over) p.Down = Dt; // nobody comes back once it is decided
+                if (Over || p.Next < 0) p.Down = Dt; // nobody comes back once it is decided
                 else Again(i);
             }
         }
 
-        void Again(int i)
+        const int Places = 12;
+        static Vector3 Spot(int n) { float a = n * Mathf.PI / 6f; return new Vector3(Mathf.Sin(a) * 500f, 200f, Mathf.Cos(a) * 500f); }
+
+        /// <summary>Where it comes back: a little before it does, so that the joiner's machine hears of it in time and doesn't have to guess.</summary>
+        void Choose(int i)
         {
             Plane p = P[i], o = P[1 - i];
             // Far from the other one, with nothing in the way, and facing them
             float best = -1e9f;
-            var at = new Vector3(0f, 230f, 0f);
-            for (int n = 0; n < 12; n++)
+            for (int n = 0; n < Places; n++)
             {
-                float a = n * Mathf.PI / 6f;
-                var spot = new Vector3(Mathf.Sin(a) * 500f, 200f, Mathf.Cos(a) * 500f);
+                var spot = Spot(n);
                 float room = World.Solid(Tick, spot, out _), good = -Mathf.Abs((spot - o.Pos).magnitude - 640f) - (room < 60f ? 1000f : 0f) - 60f * Mathf.Max(0f, Vector3.Dot(Unit(spot - o.Pos, o.Fwd), o.Fwd));
-                if (good > best) { best = good; at = spot; }
+                if (good > best) { best = good; p.Next = n; }
             }
-            int kills = p.Kills, way = p.RollWay;
-            var fresh = new Plane { Kills = kills, RollWay = way, Held = p.Held, Before = p.Before, Safe = Rules.SafeFor };
-            var to = o.Pos - at;
-            Face(fresh, at, Unit(new Vector3(to.x, 0f, to.z), new Vector3(-at.x, 0f, -at.z)));
+            Vector3 at = Spot(p.Next), to = o.Pos - at;
+            p.Facing = Unit(new Vector3(to.x, 0f, to.z), new Vector3(-at.x, 0f, -at.z));
+        }
+
+        void Again(int i)
+        {
+            var p = P[i];
+            var at = Spot(p.Next);
+            var fresh = new Plane { Kills = p.Kills, RollWay = p.RollWay, Held = p.Held, Before = p.Before, Safe = Rules.SafeFor };
+            Face(fresh, at, p.Facing);
             P[i] = fresh;
             Say(Ev.Back, i, at);
         }
 
         // ---------------------------------------------------------------- sending it
 
-        const int Header = 4, RocketSize = 9, BulletSize = 8;
-        /// <summary>Bullets are sent in handfuls of so many, so that the length doesn't change all the time.</summary>
-        public const int Handful = 12;
-        public const int Fixed = Header + 2 * Plane.Size + MaxRockets * RocketSize + Balloons * 3;
-
-        public int Handfuls()
+        public void Sync(Tape t)
         {
-            int n = 0;
-            for (int k = 0; k < MaxBullets; k++) if (Bullets[k].Left > 0f) n++;
-            return (n + Handful - 1) / Handful;
-        }
+            int tick = Tick, what = Winner + 1 | (Done ? 4 : 0);
+            t.Do(ref tick); t.Do(ref what);
+            Tick = tick; Winner = Mathf.Min((what & 3) - 1, 1); Done = (what & 4) != 0;
+            for (int k = 0; k < dice.Length; k++) t.Do(ref dice[k]);
+            foreach (var p in P) p.Sync(t);
+            for (int k = 0; k < MaxRockets; k++) Shots[k].Sync(t);
+            for (int k = 0; k < Balloons; k++) Floats[k].Sync(t);
 
-        public static int Size(int handfuls) => Fixed + handfuls * Handful * BulletSize;
-
-        /// <summary>Everything, into an array at least Size(handfuls) longer than `at`.</summary>
-        public void Save(float[] d, int at, int handfuls)
-        {
-            d[at++] = Tick; d[at++] = Winner; d[at++] = dice; d[at++] = handfuls;
-            for (int i = 0; i < 2; i++) at = P[i].Save(d, at);
-            for (int k = 0; k < MaxRockets; k++)
+            // Only the bullets that fly, each with its place in the row
+            int flying = 0;
+            for (int k = 0; k < MaxBullets; k++) if (t.Writing && Bullets[k].Left > 0f) flying++; else Bullets[k] = default;
+            t.Do(ref flying);
+            for (int n = 0, k = 0; n < flying && n < MaxBullets; n++, k++)
             {
-                var r = Shots[k];
-                d[at++] = r.Pos.x; d[at++] = r.Pos.y; d[at++] = r.Pos.z; d[at++] = r.Way.x; d[at++] = r.Way.y; d[at++] = r.Way.z;
-                d[at++] = r.Speed; d[at++] = r.Left; d[at++] = r.Who + (r.Homing ? 2 : 0);
+                int which = 0;
+                if (t.Writing) { while (Bullets[k].Left <= 0f) k++; which = k | Bullets[k].Who << 7 | (Bullets[k].Hot ? 256 : 0); }
+                t.Do(ref which);
+                k = Mathf.Min(which & 127, MaxBullets - 1);
+                ref var b = ref Bullets[k];
+                b.Who = which >> 7 & 1; b.Hot = (which & 256) != 0;
+                t.Do(ref b.Pos); t.Do(ref b.Way); t.Do(ref b.Left);
             }
-            for (int k = 0; k < Balloons; k++) { d[at++] = (int)Floats[k].Gift; d[at++] = Floats[k].Spot; d[at++] = Floats[k].Back; }
-            int end = at + handfuls * Handful * BulletSize;
-            for (int k = 0; k < MaxBullets && at < end; k++)
-            {
-                var b = Bullets[k];
-                if (b.Left <= 0f) continue;
-                d[at++] = b.Pos.x; d[at++] = b.Pos.y; d[at++] = b.Pos.z; d[at++] = b.Way.x; d[at++] = b.Way.y; d[at++] = b.Way.z; d[at++] = b.Left; d[at++] = b.Who + (b.Hot ? 2 : 0);
-            }
-            while (at < end) d[at++] = 0f;
-        }
-
-        /// <summary>The same back again. False if it can't be: too short for what it says it holds.</summary>
-        public bool Load(float[] d, int at)
-        {
-            if (d.Length < at + Fixed) return false;
-            int handfuls = (int)d[at + 3];
-            if (handfuls < 0 || handfuls * Handful > MaxBullets || d.Length < at + Size(handfuls)) return false;
-            Tick = (int)d[at++]; Winner = (int)d[at++]; dice = (int)d[at++]; at++;
-            for (int i = 0; i < 2; i++) at = P[i].Load(d, at);
-            for (int k = 0; k < MaxRockets; k++, at += RocketSize)
-                Shots[k] = new Rocket { Pos = new Vector3(d[at], d[at + 1], d[at + 2]), Way = new Vector3(d[at + 3], d[at + 4], d[at + 5]), Speed = d[at + 6], Left = d[at + 7], Who = (int)d[at + 8] & 1, Homing = d[at + 8] >= 2f };
-            for (int k = 0; k < Balloons; k++, at += 3)
-                Floats[k] = new Balloon { Gift = (Gift)(int)d[at], Spot = Mathf.Clamp((int)d[at + 1], 0, World.Moorings.Length - 1), Back = d[at + 2] };
-            for (int k = 0; k < MaxBullets; k++)
-            {
-                if (k >= handfuls * Handful) { Bullets[k].Left = 0f; continue; }
-                Bullets[k] = new Bullet { Pos = new Vector3(d[at], d[at + 1], d[at + 2]), Way = new Vector3(d[at + 3], d[at + 4], d[at + 5]), Left = d[at + 6], Who = (int)d[at + 7] & 1, Hot = d[at + 7] >= 2f };
-                at += BulletSize;
-            }
-            return true;
+            Moments.Sync(t);
         }
     }
 }

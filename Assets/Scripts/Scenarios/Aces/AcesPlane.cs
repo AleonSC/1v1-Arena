@@ -59,7 +59,10 @@ namespace Aces
         readonly Renderer[] all;
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         Pose was, now;
-        Vector3 drift;
+        Foresight.Slip slide;
+        Foresight.Spin twist;
+        Vector3 seen;
+        float leant, tilt; // the same for how far it leans and rolls: what was shown, and what is left of that
         Vector2 stick;
         float spin, flash, soot, sunny = 1f, wobble;
         bool fresh = true, shown = true;
@@ -100,13 +103,13 @@ namespace Aces
 
         static Vector3 Left(Vector3 v) => new Vector3(-v.x, v.y, v.z);
 
-        public void Jump() { fresh = true; flash = soot = 0f; drift = Vector3.zero; }
+        public void Jump() { fresh = true; flash = soot = 0f; Fade(0f); }
 
         /// <summary>It is lit up for a moment: hit.</summary>
         public void Flash(float much) => flash = Mathf.Max(flash, much);
 
-        /// <summary>The host says it is somewhere else than this machine thought: get there gently.</summary>
-        public void Nudge(Vector3 by) { if (by.sqrMagnitude < 400f) drift += by; else drift = Vector3.zero; }
+        /// <summary>So much further than it is in the game is something shown that is `ahead` of it there: see Foresight.IPicture.</summary>
+        public Vector3 Off(Vector3 ahead) => slide.By + twist.By * ahead - ahead;
 
         /// <summary>Where a point of the model is now: x to the right, y up, z ahead.</summary>
         public Vector3 Point(Vector3 own) => At + Turn * own;
@@ -122,24 +125,41 @@ namespace Aces
         }
 
         /// <summary>After every step of the game.</summary>
-        public void Tick(Aces.Sim.Plane p)
+        public void Tick(Aces.Sim.Plane p) { Between(now, Of(p), fresh, out was, out now); fresh = false; }
+
+        /// <summary>Instead of that, for whoever isn't the host: their game goes back and forth between two pictures.</summary>
+        public void Follow(Aces.Sim.Plane a, Aces.Sim.Plane b) { Between(Of(a), Of(b), false, out was, out now); fresh = false; }
+
+        /// <summary>From one step to the next. fresh: there is none before.</summary>
+        static void Between(Pose a, Pose b, bool fresh, out Pose was, out Pose now)
         {
-            var next = Of(p);
-            if (!fresh && (next.Pos - now.Pos).sqrMagnitude > 900f) fresh = true; // a new one, somewhere else
-            was = fresh ? next : now;
-            now = next;
-            fresh = false;
-            if (p.Rolling && Mathf.Abs(now.Roll - was.Roll) > 180f) was.Roll = now.Roll;
-            if (!p.Rolling && Mathf.Abs(was.Roll) > 180f) was.Roll = now.Roll = 0f;
+            was = fresh || (b.Pos - a.Pos).sqrMagnitude > 900f ? b : a; // a new one, somewhere else
+            now = b;
+            if (Mathf.Abs(now.Roll - was.Roll) > 180f) was.Roll = now.Roll; // once round is where it began
         }
+
+        // See Foresight.IPicture
+        static Pose Mixed(Aces.Sim.Plane a, Aces.Sim.Plane b, float t)
+        {
+            Between(Of(a), Of(b), false, out var was, out var now);
+            return new Pose { Pos = Vector3.LerpUnclamped(was.Pos, now.Pos, t), Turn = Quaternion.Slerp(was.Turn, now.Turn, t), Roll = Mathf.Lerp(was.Lean + was.Roll, now.Lean + now.Roll, t) };
+        }
+        public void Mark(Aces.Sim.Plane a, Aces.Sim.Plane b, float t) { var p = Mixed(a, b, t); slide.Mark(p.Pos); twist.Mark(p.Turn); seen = p.Pos + slide.By; leant = p.Roll + tilt; }
+        public void Settle(Aces.Sim.Plane a, Aces.Sim.Plane b, float t)
+        {
+            var p = Mixed(a, b, t);
+            const float far = 30f;
+            if ((seen - p.Pos).sqrMagnitude > far * far) { Fade(0f); return; } // another one altogether
+            slide.Settle(p.Pos, far); twist.Settle(p.Turn); tilt = Mathf.DeltaAngle(p.Roll, leant);
+        }
+        public void Fade(float left) { slide.Fade(left); twist.Fade(left); tilt *= left; }
 
         /// <summary>t: how far from the last step to the next this picture is.</summary>
         public void Draw(Aces.Sim.Plane p, int tick, float t, float dt)
         {
-            drift *= Mathf.Exp(-dt * 9f);
-            At = Vector3.LerpUnclamped(was.Pos, now.Pos, t) + drift;
-            Heading = Quaternion.Slerp(was.Turn, now.Turn, t);
-            float roll = Mathf.Lerp(was.Roll, now.Roll, t), lean = Mathf.Lerp(was.Lean, now.Lean, t);
+            At = Vector3.LerpUnclamped(was.Pos, now.Pos, t) + slide.By;
+            Heading = twist.By * Quaternion.Slerp(was.Turn, now.Turn, t);
+            float roll = Mathf.Lerp(was.Roll, now.Roll, t) + tilt, lean = Mathf.Lerp(was.Lean, now.Lean, t);
             wobble += dt;
             // It is never quite still: the air is alive
             float live = p.Flying ? 1f : 0f;
