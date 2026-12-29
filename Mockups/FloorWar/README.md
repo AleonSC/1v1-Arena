@@ -1,6 +1,6 @@
 # Floor War: four new maps
 
-Pictures to pick from. **Nothing in the game has changed yet.**
+Pictures to pick from. **The bedroom and the sandbox were picked and are in the game now**, next to the living room; see [Art/FloorWar](../../Art/FloorWar/README.md). The kitchen and the bathroom aren't.
 
 ![](pictures/0-plans.jpg)
 
@@ -14,11 +14,11 @@ Yellow: the three spots to hold.
 | `4-sandbox` | A sand castle with two gates and weak walls a bazooka breaks | **The sprinkler** sweeps over and washes soldiers away |
 
 - They are as large as the living room, with the same rules: hold two of three spots, first to 75.
-- 400 battles or more between the game's own bots on each, without what's new: no side wins more than about 55 of 100, much as in the living room (53). In the bathroom and the sandbox it's the left box that wins a little more, about 54. Why isn't found yet; that needs a look before one of them is built.
+- 400 battles or more between the game's own bots on each, without what's new: no side wins more than about 55 of 100, much as in the living room (53). The two that were built are at 50 or 51 of 100 in the game, with everything in it.
 
 ```
 pip install bpy==5.3.1 numpy scipy pillow     # and the .NET 8 SDK
 ./run.sh          # all of them, about a quarter of an hour; ./run.sh .5 for a quick look
 ```
 
-`maps.py` has the four designs, `play.py` the battles (in the game's own `Sim`), `rooms.py` the rooms, `shots.py` the camera, `sheet.py` the finished pictures.
+`maps.py` has the four designs, `play.py` the battles (in the game's own `Sim`, as it was before), `rooms.py` the rooms, `shots.py` the camera, `sheet.py` the finished pictures.

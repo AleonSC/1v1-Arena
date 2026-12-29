@@ -1,11 +1,11 @@
 """Has the game's own bots fight on each floor, with the game's own rules: python3 play.py [battles]    Needs the .NET 8 SDK.
 
-It copies Sim/, puts maps.py in the place of the living room's numbers, and writes work/<map>.json: how the battles went, and who stood where in one of them,
+It copies Sim/ as it was before the game had more than the living room (BEFORE), puts maps.py in the place of the living room's numbers, and writes work/<map>.json: how the battles went, and who stood where in one of them,
 for the pictures. Mom, the dog, the vacuum cleaner and the lamp stay away, and what's new in each room isn't in here either: this is about the floors."""
 import json, os, re, subprocess, sys
 import maps
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..'); WORK = os.environ.get('FLOOR_WORK', os.path.join(HERE, 'work'))
-SIM = os.path.join(ROOT, 'Assets', 'Scripts', 'Scenarios', 'FloorWar', 'Sim'); BUILD = os.path.join(WORK, 'play')
+SIM = 'Assets/Scripts/Scenarios/FloorWar/Sim/'; BEFORE = 'd0badfc'; BUILD = os.path.join(WORK, 'play')
 
 
 def swap(text, old, new):
@@ -14,9 +14,9 @@ def swap(text, old, new):
 
 def build():
     os.makedirs(BUILD, exist_ok=True)
-    for f in os.listdir(SIM):
-        if not f.endswith('.cs'): continue
-        t = open(os.path.join(SIM, f), encoding='utf-8-sig').read()
+    git = lambda *a: subprocess.run(['git', *a], cwd=ROOT, capture_output=True, check=True).stdout.decode('utf-8-sig')
+    for f in [os.path.basename(p) for p in git('ls-tree', '--name-only', BEFORE, SIM).split() if p.endswith('.cs')]:
+        t = git('show', f'{BEFORE}:{SIM}{f}')
         if f == 'Field.cs':
             t = swap(t, r'Spots = \{.*?\};', 'Spots = Floor.Spots;'); t = swap(t, r'Gate\(int side\) => .*?;', 'Gate(int side) => Floor.Gates[side];'); t = swap(t, r'Box\(int side\) => .*?;', 'Box(int side) => Floor.Boxes[side];')
             t = swap(t, r'Things = Build\(\);', 'Things = Floor.Things;'); t = swap(t, r'(?<=return false;\n)(?=\s+for \(int k = 0; k < Field\.Things\.Length; k\+\+\)\n\s+if \(\(broken)', '            if (Floor.Wet(p)) return false;\n')
