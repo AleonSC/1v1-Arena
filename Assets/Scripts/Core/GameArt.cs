@@ -21,7 +21,7 @@ using UnityEngine;
 /// Small Gods' (see Art/Gods/README.md), Again's (see Art/Loops/README.md),
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
-/// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md) and the Handoff's (Art/Handoff/menu.py).
+/// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -107,6 +107,7 @@ public static class GameArt
         { typeof(BigAir), new Entry { Tagline = "Land it, or lose it all", Draw = Flyers, Start = 0.3f } }, // its own models
         { typeof(DrawTheLine), new Entry { Tagline = "One sheet of paper. One of you has the pencil", Draw = Pencilled, Start = 0.4f } }, // drawn by the game itself
         { typeof(SpareParts), new Entry { Tagline = "Build a robot. Wreck theirs", Draw = Scrapped, Start = 0.4f } }, // a moment of a real fight
+        { typeof(RabbitHole), new Entry { Tagline = "Down, down, down. Mind the furniture", Draw = Tumblers, Start = 0.5f } }, // drawn by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1285,6 +1286,26 @@ public static class GameArt
         if (pop > 0f) c.Image(strip[3], new Shift(0f, 0f, pop * (1f + 0.12f * Sin(Mathf.Clamp01(go / 0.3f) * Mathf.PI)), 0f, -52f), Mathf.Clamp01(pop * 2f));
     }
     static readonly float[] RedLamps = { -101f, -147f }, BlueLamps = { 79f, 138f };
+
+    static readonly Texture2D[] tumbling = new Texture2D[3];
+
+    /// <summary>Rabbit Hole: the two of them on their way to a keyhole. Art/Rabbit/menu.py drew them.</summary>
+    static void Tumblers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.03f, 0.10f, 0.08f));
+        for (int i = 0; i < tumbling.Length; i++) if (tumbling[i] == null) tumbling[i] = Resources.Load<Texture2D>("Rabbit/Menu" + i);
+        if (tumbling[0] == null || tumbling[1] == null || tumbling[2] == null) return;
+        const float turn = Mathf.PI * 2f / 3.6f;
+        // The hole comes a little nearer and goes back; they swim about in front of it
+        c.Image(tumbling[0], new Shift(-2f * Sin(t * turn), 1.5f * Sin(t * turn + 1f), 1.07f + 0.035f * Sin(t * turn)));
+        c.Image(tumbling[2], new Shift(5f * Sin(t * turn + 0.6f), 6f * Sin(t * turn + 2f), 1f + 0.03f * Sin(t * turn + 1f), 70f, -40f));
+        c.Image(tumbling[1], new Shift(5f * Sin(t * turn + 2.6f), 6f * Sin(t * turn + 4.4f), 1f + 0.03f * Sin(t * turn + 3f), -66f, 42f));
+        for (int i = 0; i < 22; i++) // what flies past them
+        {
+            float age = Mathf.Repeat(t / 1.8f + Odd(i, 1f), 1f), way = Odd(i, 2f) * Mathf.PI * 2f, far = 24f + 210f * age * age;
+            c.Glow(far * Mathf.Cos(way), far * Mathf.Sin(way), 0.8f + 2.2f * age, new Color(1f, 0.95f, 0.82f, 0.8f * Sin(age * Mathf.PI)));
+        }
+    }
 
     static readonly Texture2D[] buzzing = new Texture2D[3];
 
