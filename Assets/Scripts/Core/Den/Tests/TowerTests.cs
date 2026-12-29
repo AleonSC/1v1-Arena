@@ -393,7 +393,7 @@ namespace Den.Tests
                     now += p.y;
                     if (p.y < Floor.TableTop) low++;
                     Assert.IsFalse(float.IsNaN(p.x + p.y + p.z));
-                    Assert.Greater(p.y, 0.004f, "through the floor");
+                    Assert.Greater(p.y, Floor.NookUp + 0.004f, "through the floor");
                     Assert.IsTrue(p.y > Floor.TableTop + 0.004f || p.y < Floor.TableTop - 0.03f, $"inside the table: {p}");
                     Assert.Less((new Vector2(p.x, p.z) - new Vector2(Floor.NookX, Floor.NookZ)).magnitude, 1.6f, "out of the nook");
                     Assert.Less((p - before[i]).magnitude, 0.0015f, "still on the move");
@@ -407,7 +407,7 @@ namespace Den.Tests
         {
             Vector3 at = Floor.Box(ToyBox.Blocks), size = Floor.BoxSize(ToyBox.Blocks), last = Floor.Box(ToyBox.Deck);
             Assert.Less(at.x + size.x / 2f, last.x - Floor.BoxSize(ToyBox.Deck).x / 2f - 0.01f, "next to the cards");
-            Assert.Less(Mathf.Abs(at.x - Floor.NookX) + size.x / 2f, 1.119f, "between the shelf's sides");
+            Assert.Less(Mathf.Abs(at.x - Floor.ShelfX) + size.x / 2f, 1.119f, "between the shelf's sides");
             Assert.AreEqual(last.y, at.y); Assert.Less(size.y, 0.40f, "under the next board");
             Assert.AreEqual(1, ToyBox.Games(ToyBox.Blocks)); Assert.AreEqual(Toy.Tower, ToyBox.First(ToyBox.Blocks)); Assert.AreEqual(ToyBox.Blocks, ToyBox.Of(Toy.Tower));
         }

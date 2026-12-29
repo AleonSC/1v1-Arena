@@ -91,6 +91,8 @@ namespace Den.Sim
         public int Tv => Down && Seat >= 0 ? Floor.Seats[Seat].Tv : -1;
         /// <summary>Their side of the table with the rack: 0, 1, or -1 if they aren't there.</summary>
         public int Side => Down && Seat >= 0 && Floor.Seats[Seat].Kind == Rest.Stool ? Floor.Seats[Seat].Style : -1;
+        /// <summary>On the bench in the nook, to watch whoever plays at the table.</summary>
+        public bool Benched => Down && Seat >= 0 && Floor.Seats[Seat].Tv < 0 && Floor.Seats[Seat].Kind != Rest.Stool;
         /// <summary>Holds the controller where it can be seen.</summary>
         public bool Holding => Now == Doing.Linked || Now == Doing.Unpacking && Clock > Draws || Now == Doing.Packing && Clock < Stows;
         /// <summary>How far the plug has flown on its way to the console, 0 to 1.</summary>

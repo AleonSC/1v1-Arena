@@ -216,7 +216,7 @@ namespace Den.Sim
                 if (part[0] == "move")
                 {
                     if (own == null) continue;
-                    if (own.Of.Low) now = new Posed(new Vector3(now.At.x, own.Of.Home.At.y, now.At.z), now.Turn);
+                    if (own.Of.Low) now = new Posed(new Vector3(now.At.x, own.Of.Home.At.y + Floor.Step(now.At.x, now.At.z), now.At.z), now.Turn);
                     own.Now = now;
                     if (part.Length > 3) own.Solid = part[3] == "solid";
                 }
@@ -320,7 +320,7 @@ namespace Den.Sim
                 }
             if (best >= 0f) return true;
             if (!Try(0f, ref to)) return false;
-            to.At.y = p.Of.Low ? p.Of.Home.At.y : Floor.Ground(to.At.x, to.At.z) + lift;
+            to.At.y = p.Of.Low ? p.Of.Home.At.y + Floor.Step(to.At.x, to.At.z) : Floor.Ground(to.At.x, to.At.z) + lift;
             return true;
         }
 

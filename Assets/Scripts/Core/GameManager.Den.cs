@@ -663,11 +663,11 @@ public partial class GameManager
         {
             case Use.Seat:
                 var s = Floor.Seats[seat];
-                return new Vector3(s.At.x, s.Kind == Rest.Couch ? 0.68f : s.Kind == Rest.Beanbag ? 0.5f : s.Kind == Rest.Stool ? 0.42f : s.Kind == Rest.Bar ? Floor.BarHeight + 0.06f : 0.12f, s.At.y);
+                return new Vector3(s.At.x, Floor.Step(s.At.x, s.At.y) + (s.Kind == Rest.Couch ? 0.68f : s.Kind == Rest.Beanbag ? 0.5f : s.Kind == Rest.Stool ? 0.42f : s.Kind == Rest.Bar ? Floor.BarHeight + 0.06f : 0.12f), s.At.y);
             case Use.Wardrobe: return Floor.ClosetKnob;
             case Use.Phone: { var table = Floor.Thing("SofaTable"); return On("SofaTable", new Vector3(table.At.x, 0.90f, table.At.y)); }
             case Use.Boombox: return On("Shelf", new Vector3(4.32f, 1.00f, -1.92f));
-            case Use.Shelf: return new Vector3(Floor.NookX, 1.22f, Floor.BoxOut);
+            case Use.Shelf: return new Vector3(Floor.ShelfX, Floor.NookUp + 1.22f, Floor.BoxOut);
             case Use.Fridge: return Floor.ByCounter(new Vector3(Floor.FridgeX, 1.20f, Floor.FridgeFront));
             case Use.Lights: return new Vector3(-1.68f, 1.2f, 2.5f);
             case Use.Camera: return Floor.LedgeCam + new Vector3(0f, 0.10f, 0f);

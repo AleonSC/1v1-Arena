@@ -245,7 +245,7 @@ namespace Den
             p.Box(out var mid, out _);
             if (Floor.InBedroom(p.Now.Spot)) return bed;
             if (mid.z > -Floor.Deep + 0.05f || within || beyond) return true;
-            return !p.Of.Hangs && mid.y < 0.9f && (mid.x > Floor.BathWall || bed); // the nook, or the hallway
+            return !p.Of.Hangs && mid.y < 0.9f + Floor.Step(mid.x, mid.z) && (mid.x > Floor.BathWall || bed); // the nook, or the hallway
         }
 
         /// <summary>One frame: the chosen one glows.</summary>

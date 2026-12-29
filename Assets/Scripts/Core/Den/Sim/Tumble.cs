@@ -43,7 +43,7 @@ namespace Den.Sim
             var table = Floor.Thing("GameTable");
             Still(0, new Vector3(table.At.x, Floor.TableTop - 0.06f, table.At.y), new Vector3(table.Half.x, 0.06f, table.Half.y));
             int k = 1;
-            foreach (var s in Floor.Seats) if (s.Kind == Rest.Stool && k < Fixed) Still(k++, new Vector3(s.At.x, 0.95f, s.At.y), new Vector3(0.10f, 0.65f, 0.12f)); // whoever sits there
+            foreach (var s in Floor.Seats) if (s.Kind == Rest.Stool && k < Fixed) Still(k++, new Vector3(s.At.x, Floor.NookUp + 0.95f, s.At.y), new Vector3(0.10f, 0.65f, 0.12f)); // whoever sits there
         }
 
         void Still(int i, Vector3 where, Vector3 size)
@@ -153,8 +153,8 @@ namespace Den.Sim
         /// <summary>The floor, or the rug under the table.</summary>
         void Ground(int i)
         {
-            if (at[i].y > 0.08f) return;
-            float x = at[i].x - Floor.NookX, z = at[i].z - Floor.NookZ, floor = x * x + z * z < 0.72f * 0.72f ? 0.0105f : 0f;
+            if (at[i].y > Floor.NookUp + 0.08f) return;
+            float x = at[i].x - Floor.NookX, z = at[i].z - Floor.NookZ, floor = Floor.NookUp + (x * x + z * z < 0.80f * 0.80f ? 0.0105f : 0f);
             for (int c = 0; c < 8; c++)
             {
                 Vector3 p = at[i] + ax[i] * ((c & 1) == 0 ? half[i].x : -half[i].x) + ay[i] * ((c & 2) == 0 ? half[i].y : -half[i].y) + az[i] * ((c & 4) == 0 ? half[i].z : -half[i].z);

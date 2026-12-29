@@ -79,7 +79,7 @@ namespace Den
                 pulled[i] = Mathf.MoveTowards(pulled[i], i == Chosen && away[i] == 0f ? 1f : 0f, dt * 6f);
                 float k = Q.Ease(away[i]), out_ = Q.Ease(pulled[i]);
                 bool flat = i != ToyBox.Deck; // the cards stay in their tray
-                Vector3 size = Floor.BoxSize(i), shelf = Floor.Box(i) + new Vector3(0f, 0.016f, 0.085f) * out_, under = flat ? new Vector3(Floor.NookX, 0.0125f + size.z * 0.5f, Floor.NookZ + size.y * 0.5f) : new Vector3(Floor.NookX, 0.012f, Floor.NookZ);
+                Vector3 size = Floor.BoxSize(i), shelf = Floor.Box(i) + new Vector3(0f, 0.016f, 0.085f) * out_, under = flat ? new Vector3(Floor.NookX, Floor.NookUp + 0.0125f + size.z * 0.5f, Floor.NookZ + size.y * 0.5f) : new Vector3(Floor.NookX, Floor.NookUp + 0.012f, Floor.NookZ);
                 Vector3 at = Vector3.Lerp(shelf, under, k);
                 at.y += Mathf.Sin(k * Mathf.PI) * 0.06f;
                 bool seen = Shelved || away[i] > 0f;

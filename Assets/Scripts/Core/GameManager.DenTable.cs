@@ -310,7 +310,7 @@ public partial class GameManager
             Pixel.Arrow(new Vector2(button.center.x, button.yMax + (Pixel.Tick(0.9f) ? 13f : 17f)), 18f, 2, Pixel.Gold);
             return go;
         }
-        if (Way(ref nookButton, new Vector3(Floor.NookX, 0.4f, -Floor.Deep + 0.6f), "GAME NOOK", 0f)) ToShelf(g);
+        if (Way(ref nookButton, new Vector3((Floor.NookLeft + Floor.NookWay) / 2f, 0.4f, -Floor.Deep + 0.6f), "GAME NOOK", 0f)) ToShelf(g);
         if (Way(ref closetButton, new Vector3((Floor.HallLeft + Floor.HallRight) / 2f, 0.4f, -Floor.Deep + 0.6f), "MY ROOM", 0f)) ToCloset(g);
         if (Way(ref kitchenButton, new Vector3(-Floor.Wide, Floor.HatchTall, (Floor.WayNear + Floor.WayFar) / 2f), "KITCHEN", 84f)) ToFridge(g);
     }

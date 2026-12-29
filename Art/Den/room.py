@@ -37,8 +37,8 @@ def wall(m, frame, length, holes, paper=('Wallpaper', NEUTRAL), tall=TALL, plank
         if (not gaps or gaps[0][0] > 0.05) and b - a > 0.2:  # what's narrower is all frame
             n = max(1, round((b - a) / 0.118)); w = (b - a) / n
             for i in range(n): m.box((a + (i + 0.5) * w, 0.004, RAIL / 2), (w - 0.003, 0.024, RAIL), planks[0], shade(planks[1], 0.9 + 0.2 * ((i * 7 + int(a * 10)) % 5) / 4), bevel=0.004, seg=1)
-            m.box(((a + b) / 2, -0.010, 0.05), (b - a, 0.022, 0.10), planks[0], rail, bevel=0.004, seg=1); m.box(((a + b) / 2, -0.014, RAIL), (b - a, 0.036, 0.045), planks[0], rail, bevel=0.008)
-    m.box((length / 2, -0.03, tall - 0.035), (length, 0.06, 0.07), 'Paint', '#e9e0c9', bevel=0.02, seg=3)
+            m.box(((a + b) / 2, -0.010, 0.05), (b - a, 0.022, 0.10), 'Panel', rail, bevel=0.004, seg=1); m.box(((a + b) / 2, -0.014, RAIL), (b - a, 0.036, 0.045), 'Panel', rail, bevel=0.008)
+    m.box((length / 2, -0.03, tall - 0.035), (length, 0.06, 0.07), 'Panel', TIMBER, bevel=0.02, seg=3)
     m.place = keep
 
 
@@ -74,8 +74,8 @@ def near(m):
     """The wall behind the camera, with the hallway and the nook with the games. The game only shows it once you've turned round: see DenRoom.cs."""
     keep, m.part = m.part, 'Near'; x0, x1, top = hall.X0, hall.X1, hall.TOP
     wall(m, move(-RIGHT, DEEP, 0), WIDE + RIGHT, [(RIGHT - b, RIGHT - a, 0, t) for a, b, t in ((x0, x1, top), (nook.LEFT, nook.RIGHT, nook.TOP))])
-    for x in (x0 - 0.045, x1 + 0.045): block(m, x - 0.048, x + 0.048, 0, top + 0.09, -DEEP - 0.045, -DEEP + 0.036, 'Paint', '#efe7d2', bevel=0.008)
-    block(m, x0 - 0.1, x1 + 0.1, top, top + 0.1, -DEEP - 0.03, -DEEP + 0.040, 'Paint', '#efe7d2', bevel=0.008)
+    for x in (x0 - 0.045, x1 + 0.045): block(m, x - 0.048, x + 0.048, 0, top + 0.09, -DEEP - 0.045, -DEEP + 0.036, 'Panel', TIMBER, bevel=0.008)
+    block(m, x0 - 0.1, x1 + 0.1, top, top + 0.1, -DEEP - 0.03, -DEEP + 0.040, 'Panel', TIMBER, bevel=0.008)
     # A switch, and what else hangs here.
     m.box(tuple(spot(-0.70, -DEEP + 0.006, 1.18)), (0.075, 0.012, 0.118), 'Gloss', '#efe7d2', bevel=0.003); m.box(tuple(spot(-0.70, -DEEP + 0.014, 1.186)), (0.012, 0.014, 0.026), 'Gloss', '#ffffff', bevel=0.002, rot=(-22, 0, 0))
     picture(m, 'PosterAces', spot(-2.52, -DEEP + 0.008, 1.74), 0.5, 0.75, rot=(0, 1.6, 0))
@@ -98,10 +98,10 @@ def Shell():
     kitchen.Room(m, wall, block); near(m)
 
     # The front door's frame, the step, and the porch behind it.
-    for x in (DOOR_X - DOOR_W / 2 - 0.045, DOOR_X + DOOR_W / 2 + 0.045): block(m, x - 0.045, x + 0.045, 0, DOOR_H + 0.09, DEEP - 0.03, DEEP + 0.02, 'Paint', '#efe7d2', bevel=0.008)
-    block(m, DOOR_X - DOOR_W / 2 - 0.1, DOOR_X + DOOR_W / 2 + 0.1, DOOR_H, DOOR_H + 0.1, DEEP - 0.034, DEEP + 0.02, 'Paint', '#efe7d2', bevel=0.008)
-    for x in (DOOR_X - DOOR_W / 2, DOOR_X + DOOR_W / 2): block(m, x - 0.012, x + 0.012, 0, DOOR_H, DEEP, DEEP + 0.16, 'Paint', '#e4dbc4')
-    block(m, DOOR_X - DOOR_W / 2, DOOR_X + DOOR_W / 2, DOOR_H - 0.012, DOOR_H + 0.012, DEEP, DEEP + 0.16, 'Paint', '#e4dbc4'); block(m, DOOR_X - DOOR_W / 2, DOOR_X + DOOR_W / 2, 0, 0.018, DEEP - 0.02, DEEP + 0.17, 'Steel', BRASS, bevel=0.005)
+    for x in (DOOR_X - DOOR_W / 2 - 0.045, DOOR_X + DOOR_W / 2 + 0.045): block(m, x - 0.045, x + 0.045, 0, DOOR_H + 0.09, DEEP - 0.03, DEEP + 0.02, 'Panel', TIMBER, bevel=0.008)
+    block(m, DOOR_X - DOOR_W / 2 - 0.1, DOOR_X + DOOR_W / 2 + 0.1, DOOR_H, DOOR_H + 0.1, DEEP - 0.034, DEEP + 0.02, 'Panel', TIMBER, bevel=0.008)
+    for x in (DOOR_X - DOOR_W / 2, DOOR_X + DOOR_W / 2): block(m, x - 0.012, x + 0.012, 0, DOOR_H, DEEP, DEEP + 0.16, 'Panel', TIMBER)
+    block(m, DOOR_X - DOOR_W / 2, DOOR_X + DOOR_W / 2, DOOR_H - 0.012, DOOR_H + 0.012, DEEP, DEEP + 0.16, 'Panel', TIMBER); block(m, DOOR_X - DOOR_W / 2, DOOR_X + DOOR_W / 2, 0, 0.018, DEEP - 0.02, DEEP + 0.17, 'Steel', BRASS, bevel=0.005)
     keep, m.part = m.part, 'Porch'
     for i in range(11): block(m, DOOR_X - 1.5, DOOR_X + 1.9, -0.06, -0.02, DEEP + 0.17 + i * 0.145, DEEP + 0.17 + i * 0.145 + 0.138, 'Wood', shade('#7a6a58', 0.85 + 0.06 * (i * 3 % 5)), bevel=0.004, seg=1)
     for x in (DOOR_X - 1.3, DOOR_X + 0.85): block(m, x - 0.05, x + 0.05, -0.05, 2.5, DEEP + 1.55, DEEP + 1.65, 'Paint', '#e4dbc4', bevel=0.01)
@@ -113,12 +113,12 @@ def Shell():
     m.part = keep
 
     # The sliding door: its frame and track, the leaf that stays and the one that slides, curtains and rod.
-    for z in (wz - ww / 2, wz + ww / 2): block(m, RIGHT - 0.022, RIGHT + 0.10, w0, w1 + 0.03, z - 0.035, z + 0.035, 'Paint', '#f0e9d6', bevel=0.006, seg=1)
-    block(m, RIGHT - 0.026, RIGHT + 0.10, w1, w1 + 0.07, wz - ww / 2 - 0.035, wz + ww / 2 + 0.035, 'Paint', '#f0e9d6', bevel=0.006, seg=1)
+    for z in (wz - ww / 2, wz + ww / 2): block(m, RIGHT - 0.022, RIGHT + 0.10, w0, w1 + 0.03, z - 0.035, z + 0.035, 'Panel', TIMBER, bevel=0.006, seg=1)
+    block(m, RIGHT - 0.026, RIGHT + 0.10, w1, w1 + 0.07, wz - ww / 2 - 0.035, wz + ww / 2 + 0.035, 'Panel', TIMBER, bevel=0.006, seg=1)
     block(m, RIGHT - 0.02, RIGHT + 0.10, 0, 0.022, wz - ww / 2, wz + ww / 2, 'Steel', '#a9adb1', bevel=0.004)
     for x, a, b in ((RIGHT + 0.052, wz - 0.03, wz + ww / 2 - 0.03), (RIGHT + 0.010, wz - ww / 2 + 0.03, wz + 0.03)):
-        for z in (a + 0.032, b - 0.032): block(m, x - 0.018, x + 0.018, 0.022, w1, z - 0.032, z + 0.032, 'Paint', '#e9e2d0', bevel=0.005, seg=1)
-        for y, h in ((0.022, 0.09), (w1 - 0.065, 0.065)): block(m, x - 0.016, x + 0.016, y, y + h, a, b, 'Paint', '#e9e2d0', bevel=0.005, seg=1)
+        for z in (a + 0.032, b - 0.032): block(m, x - 0.018, x + 0.018, 0.022, w1, z - 0.032, z + 0.032, 'Panel', TIMBER, bevel=0.005, seg=1)
+        for y, h in ((0.022, 0.09), (w1 - 0.065, 0.065)): block(m, x - 0.016, x + 0.016, y, y + h, a, b, 'Panel', TIMBER, bevel=0.005, seg=1)
     m.tube([spot(RIGHT - 0.008, wz - ww / 2 + 0.062, y) for y in (0.90,)] + [spot(RIGHT - 0.045, wz - ww / 2 + 0.062, y) for y in (0.92, 1.14)] + [spot(RIGHT - 0.008, wz - ww / 2 + 0.062, 1.16)], 0.008, 'Steel', BRASS, seg=10, smooth_path=4)
     m.tube([spot(RIGHT - CURTAIN, wz - ww / 2 - 0.26, w1 + 0.12), spot(RIGHT - CURTAIN, wz + ww / 2 + 0.26, w1 + 0.12)], 0.011, 'Steel', BRASS, seg=10)
     for z in (wz - ww / 2 - 0.27, wz + ww / 2 + 0.27): m.ball(spot(RIGHT - CURTAIN, z, w1 + 0.12), 0.024, 'Steel', BRASS, seg=14)
@@ -198,7 +198,7 @@ def Furniture():
     cable(m, [on(cx - 0.095, cz - 0.06, 0.02), on(cx - 0.12, cz - 0.10), on(cx - 0.06, cz - 0.145), on(-3.155, end + 0.036, 0.02), on(-3.155, end + 0.030, 0.10)], 0.0035)
     m.box(on(-3.17, end + 0.026, 0.115), (0.115, 0.012, 0.075), 'Plastic', '#e4dcc8', bevel=0.004, seg=1)
     # For two who wait: the table in the nook. What stands on it moves, so it's the game that puts it there: see four.py and games.py.
-    put(four.Table(), 'GameTable'); put(nook.GameShelf(), 'GameShelf'); put(four.Stool(four.CHERRY), 'StoolRed'); put(four.Stool(four.SUN), 'StoolYellow')
+    for model, name in ((four.Table(), 'GameTable'), (nook.GameShelf(), 'GameShelf'), (four.Stool(four.CHERRY), 'StoolRed'), (four.Stool(four.SUN), 'StoolYellow')): put(model, name, nook.UP)
     # Cables: the console to the TV, everything to a power strip. By the numbers of when the TV stood at (0.75, 2.17) and looked straight along the room.
     c = (0.75, 1.42); room_, m = m, Model('cables')
     cable(m, [spot(c[0] + 0.06, c[1] + 0.1, 0.02), spot(c[0] + 0.13, c[1] + 0.24, 0.006), spot(c[0] + 0.02, c[1] + 0.40, 0.006), spot(c[0] + 0.10, c[1] + 0.52, 0.006), spot(c[0] + 0.12, c[1] + 0.8, 0.05)], 0.0042)
@@ -249,7 +249,7 @@ def movable():
     for name, z, y, w, h, who in hall.PHOTOS: put(name, 'Photo', hall.Photo(w, h, who), Matrix.Translation(spot(hall.X1 - 0.026, z, y)) @ turn(z=90), 'Near')
     # On the shelf in the nook.
     x, z, a = T['GameShelf']
-    for name, label, model, place, size in nook.ornaments(): m = Model(name); m.merge(model, scale(size)); put(name, label, m, standing(x, z, 0, a) @ place, 'Near')
+    for name, label, model, place, size in nook.ornaments(): m = Model(name); m.merge(model, scale(size)); put(name, label, m, standing(x, z, nook.UP, a) @ place, 'Near')
     return out
 
 
