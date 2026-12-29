@@ -5,7 +5,7 @@ perspective or theme. The round winner gets a point, then the game switches to a
 First to 10 wins, or 15, 20 or 25 if you want more of it. Now and then a wildcard turns up in between: *The Handoff*.
 
 ## Run it
-1. Unity Hub → **Add project from disk** → select this folder (Unity 6 LTS).
+1. Unity Hub → **Add project from disk** → select this folder (Unity 6.7 LTS, 6000.7.1f1).
 2. Open any scene (the empty default is fine) and press **Play**. The game boots itself — no setup. Scripts that change while you play, after a git pull for instance, wait until you press Stop.
 
 ## The living room
@@ -578,10 +578,10 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 
 | | Move and lean | Aim | Shoot (one dart a click) | Dodge | Lean (hold) | Duck |
 |---|---|---|---|---|---|---|
-| Keyboard, mouse | W A S D | Mouse | Click or F | Space | Right click or E | C or Left Ctrl |
+| Keyboard, mouse | W A S D | Mouse | Click or F | Space | Right click or E | C |
 | Gamepad | Left stick | Right stick | Right trigger | A | Left trigger | B |
 
-- **Shooting:** click over and over to rapid-fire. Every dart kicks, so a long burst goes wide. A turn lasts 18 seconds at most, and what's left in the drum by then is lost.
+- **Shooting:** click over and over to rapid-fire. Every dart kicks, so a long burst goes wide. A turn lasts 30 seconds at most, and what's left in the drum by then is lost.
 - **Watch the blaster:** its barrel, a glint and the mark on or beside you show where it points. The mark goes red just before a dart leaves.
 - **Lean** (hold): your feet lock and your body leans whichever way you push, for as long as you like. Forwards is a jump.
 - **Dodge:** sideways is a dive, forwards a slide, backwards a flip, and without a direction a jump. It works out of a lean, too, and a tap just before the last one is over counts for the next. You can't dive towards an edge of the mat that is too close.

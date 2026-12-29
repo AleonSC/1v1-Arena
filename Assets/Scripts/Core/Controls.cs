@@ -24,6 +24,8 @@ public struct FpsInput
     public bool Aim;
     /// <summary>Held: duck.</summary>
     public bool Crouch;
+    /// <summary>Held: duck, like Crouch, but on one key only (C): Left Ctrl does nothing unless a player moves it there.</summary>
+    public bool Duck;
     /// <summary>Held: run. On a gamepad it shares its button with the jump, so a game can use only one of the two.</summary>
     public bool Sprint;
     /// <summary>Held: one more button, for whatever a game needs it for.</summary>
@@ -471,6 +473,7 @@ public static class Controls
             Reload = FpsKeyHeld(FpsReload) || PadReload(),
             Aim = AimMouseHeld() || FpsKeyHeld(FpsAim) || PadAim(),
             Crouch = FpsKeyHeld(FpsCrouch) || PadCrouch(),
+            Duck = FpsKeyHeld(FpsDuck) || PadCrouch(),
             Sprint = FpsKeyHeld(FpsSprint) || PadHeld(Action) || PadSprint(),
             Extra = FpsKeyHeld(FpsExtra) || PadExtra(),
         };
@@ -953,7 +956,7 @@ public static class Controls
     static readonly Key[] FpsFire = { Key.F }, FpsJump = { Key.Space };
     static readonly Key[] FpsReload = { Key.R };
     static readonly Key[] FpsAim = { Key.E };
-    static readonly Key[] FpsCrouch = { Key.C, Key.LeftCtrl };
+    static readonly Key[] FpsCrouch = { Key.C, Key.LeftCtrl }, FpsDuck = { Key.C };
     static readonly Key[] FpsSprint = { Key.LeftShift }, FpsExtra = { Key.Q };
     static readonly Key[] DriveBoost = { Key.LeftShift }, Music = { Key.M }, DenView = { Key.V }, DenEmote = { Key.T };
     static readonly Key[] DevOpen = { Key.F2 }, DevShift = { Key.LeftShift, Key.RightShift }, DevCtrl = { Key.LeftCtrl, Key.RightCtrl, Key.LeftMeta, Key.RightMeta }, DevAlt = { Key.LeftAlt, Key.RightAlt }, DevDelete = { Key.Delete, Key.Backspace }, DevCopy = { Key.C },
@@ -1449,7 +1452,7 @@ public static class Controls
     static readonly KeyCode[] FpsFire = { KeyCode.F }, FpsJump = { KeyCode.Space };
     static readonly KeyCode[] FpsReload = { KeyCode.R };
     static readonly KeyCode[] FpsAim = { KeyCode.E };
-    static readonly KeyCode[] FpsCrouch = { KeyCode.C, KeyCode.LeftControl };
+    static readonly KeyCode[] FpsCrouch = { KeyCode.C, KeyCode.LeftControl }, FpsDuck = { KeyCode.C };
     static readonly KeyCode[] FpsSprint = { KeyCode.LeftShift }, FpsExtra = { KeyCode.Q };
     static readonly KeyCode[] DriveBoost = { KeyCode.LeftShift }, Music = { KeyCode.M }, DenView = { KeyCode.V }, DenEmote = { KeyCode.T };
     static readonly KeyCode[] DevOpen = { KeyCode.F2 }, DevShift = { KeyCode.LeftShift, KeyCode.RightShift }, DevCtrl = { KeyCode.LeftControl, KeyCode.RightControl, KeyCode.LeftCommand, KeyCode.RightCommand }, DevAlt = { KeyCode.LeftAlt, KeyCode.RightAlt }, DevDelete = { KeyCode.Delete, KeyCode.Backspace }, DevCopy = { KeyCode.C },

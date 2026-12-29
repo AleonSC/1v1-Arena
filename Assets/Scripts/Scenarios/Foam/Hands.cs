@@ -53,7 +53,7 @@ namespace Foam
             Yaw = Mathf.Clamp(Yaw, -Rules.WidestYaw, Rules.WidestYaw); Pitch = Mathf.Clamp(Pitch, Rules.Lowest, Rules.Highest);
             move = f.Move;
             int was = held;
-            held = new Stick { Fire = f.Fire, Dodge = f.JumpHeld, Duck = f.Crouch, Lean = f.Aim }.Buttons;
+            held = new Stick { Fire = f.Fire, Dodge = f.JumpHeld, Duck = f.Duck, Lean = f.Aim }.Buttons;
             pressed |= held;
             if ((held & ~was & 1) != 0) clicks = Mathf.Min(clicks + 1, Most);
         }
