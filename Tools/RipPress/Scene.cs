@@ -365,6 +365,7 @@ namespace UnityEngine
     /// <summary>Models are what press.py took out of the .fbx files, shaders are read for what they're set to, and of pictures there's only the size.</summary>
     public static class Resources
     {
+        public static void UnloadAsset(object what) { }
         public static string Folder = ".", Models = ".";
         static readonly Dictionary<string, Object> had = new Dictionary<string, Object>();
         public static T Load<T>(string path) where T : Object

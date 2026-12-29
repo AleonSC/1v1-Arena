@@ -15,6 +15,9 @@ namespace Rip
         Color tone = Color.white, struckColor = Color.white;
         bool placed, shooting;
 
+        /// <summary>See Shots.Keys.</summary>
+        public Vector2 Keys { set => shots.Keys = value; }
+
         /// <summary>Whoever is cut into the picture just now, or -1; what they shout; and for how long they have been there.</summary>
         public int Cutting => cutAge < cutFor ? cutWho : -1;
         public Yell CutYell => cutYell;

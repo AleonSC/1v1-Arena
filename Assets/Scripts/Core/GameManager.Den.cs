@@ -373,6 +373,7 @@ public partial class GameManager
         den.Trophies(profile.Record);
         den.Shop.Savings(profile.Savings.Cents);
         TuneTvs(dt);
+        Outline();
         den.Step(party, shot, tvAt, shot == DenRoom.Shot.Table ? TableEyes : shot == DenRoom.Shot.Shelf ? chooser : shot == DenRoom.Shot.Fridge ? cook : shot == DenRoom.Shot.Arcade ? party.Player : dresser, seer, dimmer.Light, dt);
         StepCamera(dt);
         StepRehearsal(dt);
@@ -561,6 +562,17 @@ public partial class GameManager
         dimWas = now;
     }
 
+    /// <summary>What has a golden line round it: what Action does from where our guest stands, and what the mouse is on. Only we see ours.</summary>
+    void Outline()
+    {
+        var g = party.Guests[Me];
+        bool may = shot == DenRoom.Shot.Room && over == Over.None && phase != Phase.Connecting && !Films(Me), stands = may && g.Here && !homeward[Me] && !InGame(g) && !g.Linked && !LooksOn(g);
+        int seat = -1;
+        var near = stands ? Really(g.Near(party, out seat), Me) : Use.None;
+        den.Outline(0, near, seat, stands && near == Use.None ? ToyNear(Me) : -1);
+        den.Outline(1, may ? pointed : Use.None, pointedSeat, may && pointed == Use.None ? pointedToy : -1);
+    }
+
     /// <summary>The mouse: click on something to go and use it, on the floor to go there, on the TV to play. Through their own eyes it's what they look at that counts, and the floor doesn't.</summary>
     void Pointing()
     {
@@ -654,7 +666,7 @@ public partial class GameManager
                 return new Vector3(s.At.x, s.Kind == Rest.Couch ? 0.68f : s.Kind == Rest.Beanbag ? 0.5f : s.Kind == Rest.Stool ? 0.42f : s.Kind == Rest.Bar ? Floor.BarHeight + 0.06f : 0.12f, s.At.y);
             case Use.Wardrobe: return Floor.ClosetKnob;
             case Use.Phone: { var table = Floor.Thing("SofaTable"); return On("SofaTable", new Vector3(table.At.x, 0.90f, table.At.y)); }
-            case Use.Boombox: return On("Shelf", new Vector3(4.32f, 1.25f, -1.92f));
+            case Use.Boombox: return On("Shelf", new Vector3(4.32f, 1.00f, -1.92f));
             case Use.Shelf: return new Vector3(Floor.NookX, 1.22f, Floor.BoxOut);
             case Use.Fridge: return Floor.ByCounter(new Vector3(Floor.FridgeX, 1.20f, Floor.FridgeFront));
             case Use.Lights: return new Vector3(-1.68f, 1.2f, 2.5f);

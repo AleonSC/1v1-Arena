@@ -20,6 +20,8 @@ namespace Den
         Texture2D light;
         bool changing;
 
+        /// <summary>The yard itself, while it's loaded, or null.</summary>
+        public DenModel Model => yard;
         /// <summary>The yard is what there is to see, not the house.</summary>
         public bool Shown { get; private set; }
         /// <summary>How dark the screen has to be, 0 to 1.</summary>

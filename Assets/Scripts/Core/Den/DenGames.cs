@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Den.Sim;
 using UnityEngine;
 
@@ -48,6 +49,9 @@ namespace Den
             boards = new DenBoard[] { new DenFour(room), new DenFlip(room, games), new DenPieces(room, games, checkers), checkers, pairs, Cards, Blocks };
             marks = new[] { new DenMark(room), new DenMark(room) };
         }
+
+        /// <summary>The boxes that stand on the shelf.</summary>
+        public IEnumerable<Transform> OnShelf { get { for (int i = 0; i < boxes.Length; i++) if (away[i] == 0f) yield return boxes[i]; } }
 
         /// <summary>Which of the boards that's played on.</summary>
         static int On(Toy kind) => kind <= Toy.Flip ? (int)kind : kind <= Toy.FastChess ? 2 : kind <= Toy.FastDraughts ? 3 : kind == Toy.Pairs ? 4 : ToyBox.Carded(kind) ? 5 : 6;

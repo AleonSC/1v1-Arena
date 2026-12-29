@@ -52,6 +52,7 @@ namespace Den
         /// <summary>The track that they race on, for that shot.</summary>
         public Put Track;
         readonly List<Vector3> shown = new List<Vector3>(); // what mustn't be behind the furniture
+        readonly DenOutline outline;
         readonly Camera shutter; // it only looks when somebody takes a picture
         /// <summary>The guest who is played at this machine.</summary>
         public int Me;
@@ -194,6 +195,8 @@ namespace Den
             }
             for (int p = 0; p < gazes.Length; p++) gazes[p] = new Gaze();
             cam = Eye(0);
+            outline = cam.gameObject.AddComponent<DenOutline>(); // after PostFx, or that would grade it
+            outline.enabled = false;
             shutter = Eye(1);
             shutter.name = "Instant camera";
             shutter.enabled = false;
@@ -237,6 +240,7 @@ namespace Den
         {
             float t = Time.unscaledTime;
             if (!Shown) return;
+            outline.Step(dt);
             Watch(party);
             var me = party.Guests[Me];
             Yard.Step(AtYard, me.Here && me.Now == Doing.Walking && me.Goal == Use.Yard && (me.At - (AtYard ? Floor.YardOut : Floor.YardIn)).magnitude < 0.5f, dt);
@@ -302,6 +306,69 @@ namespace Den
             float burns = 0.80f + 0.26f * Mathf.PerlinNoise(t * 5.3f, 2f) + 0.14f * Mathf.PerlinNoise(t * 13f, 7f);
             DenLook.Fire(burns);
             room.Glow("Fire", 3.1f * burns);
+        }
+
+        /// <summary>
+        /// The golden line round what our own player can use. line: 0 for what they stand at, 1 for what they point at. toy: a piece in the bedroom, if it's one of those, or -1.
+        /// What isn't a model of its own is cut out of the room by a box, in the numbers of Art/Den.
+        /// </summary>
+        public void Outline(int line, Use what, int seat, int toy)
+        {
+            var all = outline.Show(line, toy >= 0 ? 1000 + toy : what == Use.None ? -1 : what == Use.Seat ? 100 + seat : (int)what + (what == Use.Yard && Yard.Shown ? 50 : 0));
+            if (all == null) return;
+
+            void Whole(Renderer r) => all.Add(new DenOutline.Piece { Of = r, Half = new Vector4(1e6f, 1e6f, 1e6f), Into = Matrix4x4.identity });
+            void Under(Transform t) { if (t != null) foreach (var r in t.GetComponentsInChildren<Renderer>(true)) if (r is MeshRenderer) Whole(r); }
+            void Prop(string name) { foreach (var (part, _, r) in room.All) if (part == name || part == name + "Rest") Whole(r); }
+            // What's in a box of one of the room's parts, or of the yard's. made: only what's of these materials.
+            void Cut(DenModel from, string name, string made, Vector3 least, Vector3 most, bool round = false)
+            {
+                var home = Props.Find(name);
+                foreach (var (part, of, r) in from.All)
+                {
+                    if (part != name && part != name + "Rest" || (" " + made + " ").IndexOf(" " + of + " ", System.StringComparison.Ordinal) < 0) continue;
+                    // A prop may have been moved: then the box goes along.
+                    var into = from == room && home != null && home.Own && !round ? Matrix4x4.TRS(home.Home.At, Quaternion.Euler(0f, home.Home.Turn, 0f) * Quaternion.Euler(0f, 0f, home.Home.Lean), Vector3.one * home.Home.Size) * r.transform.parent.worldToLocalMatrix : Matrix4x4.identity;
+                    Vector3 half = (most - least) * 0.5f;
+                    all.Add(new DenOutline.Piece { Of = r, Mid = (least + most) * 0.5f, Half = new Vector4(half.x, half.y, half.z, round ? 1f : 0f), Into = into });
+                }
+            }
+
+            if (toy >= 0) { Under(Nest.Piece(toy)); return; }
+            switch (what)
+            {
+                case Use.Seat:
+                    var s = Floor.Seats[seat];
+                    if (s.Kind == Rest.Couch) Prop(seat < 7 ? "Couch" : "Loveseat");
+                    else if (s.Kind == Rest.Beanbag) Prop("Beanbag");
+                    else if (s.Kind == Rest.Bar) Cut(room, "Body", "Paint Panel Steel", new Vector3(s.At.x - 0.155f, 0.004f, s.At.y - 0.155f), new Vector3(s.At.x + 0.155f, 0.80f, s.At.y + 0.155f));
+                    else if (s.Kind == Rest.Stool) Cut(room, "Nook", "Paint Panel", new Vector3(s.At.x - 0.145f, 0.004f, s.At.y - 0.145f), new Vector3(s.At.x + 0.145f, 0.56f, s.At.y + 0.145f));
+                    else
+                    {
+                        // There's nothing there but the floor: a ring on it.
+                        Vector3 least = new Vector3(s.At.x - 0.24f, -0.02f, s.At.y - 0.24f), most = new Vector3(s.At.x + 0.24f, 0.06f, s.At.y + 0.24f);
+                        Cut(room, "Rug", "Cloth", least, most, true);
+                        Cut(room, "Body", "Carpet", least, most, true);
+                    }
+                    break;
+                case Use.Wardrobe: Under(closet); break;
+                case Use.Phone: Cut(room, "SofaTable", "Gloss", new Vector3(-0.21f, 0.812f, -0.02f), new Vector3(-0.05f, 0.915f, 0.22f)); break;
+                case Use.Boombox: Cut(room, "Shelf", "Plastic Cloth Gloss", new Vector3(4.27f, 0.832f, -2.215f), new Vector3(4.47f, 1.222f, -1.625f)); break;
+                case Use.Lights: Cut(room, "Body", "Gloss", new Vector3(-1.73f, 1.11f, 2.46f), new Vector3(-1.63f, 1.25f, 2.52f)); break;
+                case Use.Shelf: foreach (var box in Games.OnShelf) Under(box); break;
+                case Use.Arcade: Under(Nest.Place(Furniture.Cabinet)); break;
+                case Use.Fridge: Under(Kitchen.Fridge); break;
+                case Use.Catalogue: foreach (var r in Shop.Book) Whole(r); break;
+                case Use.Camera: Under(Polaroid.Held); break;
+                case Use.Album: Under(Polaroid.Book); break;
+                case Use.Yard:
+                    // The frame, and from inside the glass as well.
+                    Vector3 low = new Vector3(4.53f, 0.004f, -0.49f), high = new Vector3(4.72f, 2.10f, 1.09f);
+                    if (Yard.Shown) Cut(Yard.Model, "Body", "Paint Steel", new Vector3(4.70f, 0.004f, -0.56f), new Vector3(4.83f, 2.17f, 1.16f));
+                    else { Cut(room, "Body", "Paint Steel", low, high); Cut(room, "Sky", "Garden", low, high); }
+                    break;
+                case Use.Door: case Use.Mail: case Use.Parcel: Under(door); break;
+            }
         }
 
         /// <summary>What a TV shows whenever its menu isn't on: one of the pictures on this sheet.</summary>
