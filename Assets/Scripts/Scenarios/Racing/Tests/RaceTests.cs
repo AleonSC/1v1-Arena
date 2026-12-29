@@ -13,9 +13,14 @@ namespace Racing.Tests
         const float Degrees = 57.29578f;
 
         [Test]
-        public void TrackIsSmoothAndClosed()
+        public void EveryCircuitIsTested() => Assert.AreEqual(5, Layout.All.Length, "the numbers below are all the circuits there are");
+
+        [Test]
+        public void TrackIsSmoothAndClosed([Values(0, 1, 2, 3, 4)] int circuit)
         {
-            var track = new Track();
+            Track track = Track.Of(circuit);
+            Assert.AreEqual(circuit, track.Which);
+            Assert.AreSame(track, Track.Of(circuit));
             Assert.That(track.Length, Is.InRange(3000f, 7000f));
             foreach (var f in track.Frames)
                 Assert.Less(Math.Abs(f.curve), 1f / (Track.HalfWidth * 6), "a bend is too tight to drive at speed");
@@ -23,9 +28,9 @@ namespace Racing.Tests
         }
 
         [Test]
-        public void ComputerDriversFinishFastAndStayOnTheRoad()
+        public void ComputerDriversFinishFastAndStayOnTheRoad([Values(0, 1, 2, 3, 4)] int circuit)
         {
-            var race = new Race(new Track());
+            var race = new Race(Track.Of(circuit));
             race.Computer[0] = race.Computer[1] = true;
             var idle = new CarInput[Race.Players];
             while (race.Time < 240 && race.Cars.Any(c => c.finishTime < 0))
@@ -44,9 +49,9 @@ namespace Racing.Tests
         }
 
         [Test]
-        public void SideLanesAreSmoothAndSplitFromTheMainRoad()
+        public void SideLanesAreSmoothAndSplitFromTheMainRoad([Values(0, 1, 2, 3, 4)] int circuit)
         {
-            var track = new Track();
+            Track track = Track.Of(circuit);
             Assert.AreEqual(3, track.Forks.Count);
             foreach (var fork in track.Forks)
             {
@@ -68,9 +73,9 @@ namespace Racing.Tests
         }
 
         [Test]
-        public void ChangingRoadsLeavesACarWhereItWas()
+        public void ChangingRoadsLeavesACarWhereItWas([Values(0, 1, 2, 3, 4)] int circuit)
         {
-            var track = new Track();
+            Track track = Track.Of(circuit);
             foreach (var fork in track.Forks)
                 foreach (float s in new[] { fork.Nose + 2, fork.Rejoin - 2 })
                 {
@@ -88,9 +93,9 @@ namespace Racing.Tests
         }
 
         [Test]
-        public void TheComputerTakesEverySideLane()
+        public void TheComputerTakesEverySideLane([Values(0, 1, 2, 3, 4)] int circuit)
         {
-            var race = new Race(new Track(), 1f, 3);
+            var race = new Race(Track.Of(circuit), 1f, 3);
             race.Computer[0] = race.Computer[1] = true;
             var idle = new CarInput[Race.Players];
             var used = new HashSet<int>();
@@ -100,6 +105,34 @@ namespace Racing.Tests
                 foreach (var c in race.Cars) used.Add(c.pose.lane);
             }
             CollectionAssert.AreEquivalent(new[] { 0, 1, 2, 3 }, used);
+        }
+
+        [Test]
+        public void TheWallsDoNotJumpWhereTheRoadSplits([Values(0, 1, 2, 3, 4)] int circuit)
+        {
+            Track track = Track.Of(circuit);
+            // On the very spot as well: a car there used to be thrown to the other side of the road.
+            foreach (var fork in track.Forks)
+                foreach (float s in new[] { fork.Nose - 0.01f, fork.Nose, fork.Rejoin, fork.Rejoin + 0.01f })
+                    foreach (float x in new[] { 0, fork.Offset(s) * fork.Side })
+                    {
+                        track.Walls(0, s, x, out float left, out float right, out float leftSlope, out float rightSlope);
+                        Assert.That(x, Is.InRange(left, right), $"{fork.Name}, {s - fork.Nose:F2} m from the split");
+                        Assert.Less(Math.Max(Math.Abs(leftSlope), Math.Abs(rightSlope)), 3f, $"{fork.Name}, {s - fork.Nose:F2} m from the split");
+                    }
+        }
+
+        [Test]
+        public void EveryCircuitHasBoxesForEverybodyAndRoomToSendThem([Values(0, 1, 2, 3, 4)] int circuit)
+        {
+            Track track = Track.Of(circuit);
+            Box[] boxes = Items.Layout(track);
+            Assert.That(boxes.Length, Is.InRange(Race.CarCount * 2, 48), "RaceState.MaxBoxes");
+            foreach (var box in boxes)
+            {
+                track.Walls(box.lane, box.s, box.x, out float left, out float right, out _, out _);
+                Assert.That(box.x, Is.InRange(left + 1, right - 1), "a box in the wall");
+            }
         }
 
         [Test]

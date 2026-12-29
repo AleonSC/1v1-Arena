@@ -5,16 +5,16 @@ using UnityEngine;
 namespace Racing
 {
     /// <summary>
-    /// The whole picture: circuit, city, cars, cameras, effects, sound and HUD. It only ever looks at a RaceState,
+    /// The whole picture: circuit, surroundings, cars, cameras, effects, sound and HUD. It only ever looks at a RaceState,
     /// so it works the same whether that came from the simulation here or from an online host.
     /// </summary>
     public sealed class RaceView
     {
-        const string RecordKey = "apexBestLap2"; // the circuit has changed since the first
-        /// <summary>Where the sun is. The same as in ApexArt.cginc.</summary>
-        static readonly Vector3 SunFrom = new Vector3(-0.6780f, 0.2060f, 0.7055f);
+        /// <summary>Where the best lap of each circuit is kept, in the order of Layout.All.</summary>
+        static readonly string[] RecordKeys = { "apexBestLap2", "apexBestLapHarbour", "apexBestLapPass", "apexBestLapMesa", "apexBestLapOrbit" };
 
         readonly Track track;
+        readonly Surroundings surroundings;
         readonly CarView[] cars = new CarView[Race.CarCount];
         readonly ChaseCamera[] chase = new ChaseCamera[Race.Players];
         readonly bool[] shown = new bool[Race.Players];
@@ -35,15 +35,12 @@ namespace Racing
         public RaceView(Transform root, Track track)
         {
             this.track = track;
-            record = PlayerPrefs.GetFloat(RecordKey, 0);
-            RenderSettings.skybox = new Material(Resources.Load<Shader>("ApexSky"));
-            // Every shader here does its own lighting; this is for the shadows.
-            Make.Sun(root, Color.white, 1f, Vector3.zero).transform.rotation = Quaternion.LookRotation(-SunFrom);
-
-            var look = new Look(CityMesh.Corner(track));
+            record = PlayerPrefs.GetFloat(RecordKeys[track.Which], 0);
+            World world = World.Of(track);
+            Theme theme = world.Theme;
+            var look = new Look(track, world);
             var meshes = new Meshes();
-            foreach (var piece in TrackMesh.Build(track)) look.Spawn(piece, root);
-            foreach (var piece in CityMesh.Build(track)) look.Spawn(piece, root);
+            surroundings = new Surroundings(track, world, look, root);
 
             var rubber = Make.Unlit(Color.white);
             for (int i = 0; i < cars.Length; i++) cars[i] = new CarView(look, meshes, rubber, i, root);
@@ -58,14 +55,17 @@ namespace Racing
                 cam.depthTextureMode |= DepthTextureMode.Depth; // smoke fades out where it meets things
                 cam.cullingMask = ~(1 << Make.PrivateLayer(1 - i)); // the other player's rush of air
                 var post = cam.GetComponent<PostFx>();
-                post.Set(0.55f, 0.92f, 0.28f, 1.08f, 0.14f);
+                post.Set(theme.bloom, theme.threshold, theme.vignette, theme.saturation, theme.contrast);
+                post.Dark = theme.shade;
+                post.Light = theme.tint;
                 post.Occlusion = 0.55f;
-                post.Shafts = 0.35f;
-                post.ShaftsFrom = SunFrom;
+                post.Shafts = theme.shafts;
+                post.ShaftsFrom = theme.sun;
                 post.Grain = 0.18f;
                 post.Fringe = 0.18f;
                 cam.gameObject.AddComponent<PlayerView>().Player = i;
                 chase[i] = new ChaseCamera(cam, i);
+                cam.gameObject.AddComponent<RaceLens>().Before = () => surroundings.Seen(cam);
             }
             wormholes = new WormholeView(look, track, root);
             effects = new Effects(look, meshes, track, root);
@@ -115,6 +115,7 @@ namespace Racing
                 unsure[i] = most.Counts == state.players[i].Counts ? 0 : unsure[i] + dt;
                 seen[i] = unsure[i] > 0.4f ? state.players[i] : most;
             }
+            surroundings.Update(state, chase, clock, dt);
             effects.Finish(dt);
         }
 
@@ -231,7 +232,7 @@ namespace Racing
             if (best)
             {
                 record = now.lastLap;
-                PlayerPrefs.SetFloat(RecordKey, record);
+                PlayerPrefs.SetFloat(RecordKeys[track.Which], record);
             }
             sound.Lap(player, now.finish >= 0, now.laps == Race.LapCount - 1, now.place == 1);
             if (now.finish >= 0) hud.Message(player, "FINISH", 2f, Color.white);

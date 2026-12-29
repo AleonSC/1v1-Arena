@@ -1,0 +1,168 @@
+// Draws in a browser what Press.cs wrote down, with the game's own shaders: shadows, depth, solid things, sky, see-through things, and
+// then whatever PostFx.cs asked for.
+'use strict';
+const V = { sub: (a, b) => a.map((v, i) => v - b[i]), dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit: a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }, add: (a, b, k = 1) => a.map((v, i) => v + b[i] * k) };
+// Matrices by column. Unity's world is left-handed.
+const M = {
+  mul(a, b) { const o = new Float64Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; },
+  look: (p, r, u, f) => new Float64Array([r[0], u[0], f[0], 0, r[1], u[1], f[1], 0, r[2], u[2], f[2], 0, -V.dot(r, p), -V.dot(u, p), -V.dot(f, p), 1]),
+  lens(fov, aspect, n, f) { const t = Math.tan(fov * Math.PI / 360); return new Float64Array([1 / (t * aspect), 0, 0, 0, 0, 1 / t, 0, 0, 0, 0, (f + n) / (f - n), 1, 0, 0, -2 * f * n / (f - n), 0]); },
+  flat: (s, n, f) => new Float64Array([1 / s, 0, 0, 0, 0, 1 / s, 0, 0, 0, 0, 2 / (f - n), 0, 0, 0, -(f + n) / (f - n), 1]),
+  invert(m) {
+    const a = []; for (let r = 0; r < 4; r++) a.push([m[r], m[4 + r], m[8 + r], m[12 + r], +(r === 0), +(r === 1), +(r === 2), +(r === 3)]);
+    for (let c = 0; c < 4; c++) {
+      let p = c; for (let r = c + 1; r < 4; r++) if (Math.abs(a[r][c]) > Math.abs(a[p][c])) p = r;
+      [a[c], a[p]] = [a[p], a[c]]; const d = a[c][c]; for (let k = 0; k < 8; k++) a[c][k] /= d;
+      for (let r = 0; r < 4; r++) if (r !== c) { const f = a[r][c]; for (let k = 0; k < 8; k++) a[r][k] -= f * a[c][k]; }
+    }
+    const o = new Float64Array(16); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) o[c * 4 + r] = a[r][4 + c]; return o;
+  },
+};
+const SHADE = 4096, REACH = 180;
+
+class Press {
+  constructor(canvas) {
+    const g = this.g = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true });
+    g.getExtension('EXT_color_buffer_float'); g.getExtension('EXT_color_buffer_half_float'); g.getExtension('OES_texture_float_linear');
+    this.canvas = canvas; g.frontFace(g.CW); this.ready = {}; this.uploaded = {}; this.blocks = {};
+    this.shade = this.depthOnly(SHADE, SHADE);
+    this.pictures = { white: this.plain(255), black: this.plain(0) };
+    this.quad = this.corners([[-1, -1, 0], [-1, 1, 0], [1, -1, 0], [1, 1, 0]], [[0, 0], [0, 1], [1, 0], [1, 1]], [0, 1, 2, 2, 1, 3]);
+    const cube = []; for (let i = 0; i < 8; i++) cube.push([i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1]);
+    this.cube = this.corners(cube, cube.map(() => [0, 0]), [0, 1, 3, 0, 3, 2, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 3, 7, 1, 7, 5]);
+  }
+  plain(v) { const g = this.g, t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, 1, 1, 0, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4).fill(v)); return t; }
+  texture(w, h, format, type, base, smooth) {
+    const g = this.g, t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, format, w, h, 0, base, type, null);
+    for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, smooth ? g.LINEAR : g.NEAREST);
+    for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, k, g.CLAMP_TO_EDGE);
+    return t;
+  }
+  depthOnly(w, h) { const g = this.g, o = { w, h, tex: this.texture(w, h, g.DEPTH_COMPONENT32F, g.FLOAT, g.DEPTH_COMPONENT, false), fb: g.createFramebuffer() }; g.bindFramebuffer(g.FRAMEBUFFER, o.fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, o.tex, 0); g.drawBuffers([g.NONE]); g.readBuffer(g.NONE); return o; }
+  target(w, h, hdr) { const g = this.g, o = { w, h, tex: hdr ? this.texture(w, h, g.RGBA16F, g.HALF_FLOAT, g.RGBA, true) : this.texture(w, h, g.RGBA8, g.UNSIGNED_BYTE, g.RGBA, true), fb: g.createFramebuffer() }; g.bindFramebuffer(g.FRAMEBUFFER, o.fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, o.tex, 0); return o; }
+  image(name, bytes, size) {
+    const g = this.g, t = this.pictures[name] = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, size, bytes.length / 4 / size, 0, g.RGBA, g.UNSIGNED_BYTE, bytes); g.generateMipmap(g.TEXTURE_2D);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); const any = g.getExtension('EXT_texture_filter_anisotropic'); if (any) g.texParameterf(g.TEXTURE_2D, any.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  }
+
+  corners(at, uv, triangles) {
+    const n = at.length, b = new ArrayBuffer(n * 76 + triangles.length * 4), f = new Float32Array(b, 0, n * 19);
+    at.forEach((p, i) => f.set(p, i * 3)); uv.forEach((p, i) => f.set(p, n * 7 + i * 4));
+    new Uint32Array(b, n * 76).set(triangles);
+    return this.mesh(new Uint8Array(b), { at: 0, vertices: n, indices: triangles.length });
+  }
+  mesh(bytes, m) {
+    const g = this.g, buffer = g.createBuffer(), ib = g.createBuffer(), n = m.vertices; g.bindVertexArray(null);
+    g.bindBuffer(g.ARRAY_BUFFER, buffer); g.bufferData(g.ARRAY_BUFFER, bytes.subarray(m.at, m.at + n * 76), g.STATIC_DRAW);
+    g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, ib); g.bufferData(g.ELEMENT_ARRAY_BUFFER, bytes.subarray(m.at + n * 76, m.at + n * 76 + m.indices * 4), g.STATIC_DRAW);
+    return { buffer, ib, indices: m.indices, vaos: {}, at: { POSITION: [3, g.FLOAT, false, 0], NORMAL: [3, g.FLOAT, false, n * 12], COLOR: [4, g.UNSIGNED_BYTE, true, n * 24], TEXCOORD0: [4, g.FLOAT, false, n * 28], TEXCOORD1: [4, g.FLOAT, false, n * 44], TEXCOORD2: [4, g.FLOAT, false, n * 60] } };
+  }
+  draw(mesh, p) {
+    const g = this.g, key = p.attributes.join();
+    if (!mesh.vaos[key]) {
+      g.bindVertexArray(mesh.vaos[key] = g.createVertexArray()); g.bindBuffer(g.ARRAY_BUFFER, mesh.buffer); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, mesh.ib);
+      p.attributes.forEach((a, i) => { const [n, t, norm, off] = mesh.at[a]; g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, t, norm, 0, off); });
+    }
+    g.bindVertexArray(mesh.vaos[key]); g.drawElements(g.TRIANGLES, mesh.indices, g.UNSIGNED_INT, 0);
+  }
+
+  compile(p) {
+    if (p.program) return p;
+    const g = this.g, q = p.program = g.createProgram();
+    for (const [kind, text] of [[g.VERTEX_SHADER, p.vert], [g.FRAGMENT_SHADER, p.frag]]) { const s = g.createShader(kind); g.shaderSource(s, text); g.compileShader(s); g.attachShader(q, s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(p.name + ': ' + g.getShaderInfoLog(s)); }
+    p.attributes.forEach((_, i) => g.bindAttribLocation(q, i, 'corner' + i));
+    g.linkProgram(q); if (!g.getProgramParameter(q, g.LINK_STATUS)) throw new Error(p.name + ': ' + g.getProgramInfoLog(q));
+    // Where every number goes in the blocks SPIRV-Cross has put them in.
+    p.blocks = []; const blocks = g.getProgramParameter(q, g.ACTIVE_UNIFORM_BLOCKS);
+    for (let b = 0; b < blocks; b++) {
+      const list = [...g.getActiveUniformBlockParameter(q, b, g.UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES)], get = k => g.getActiveUniforms(q, list, k), size = g.getActiveUniformBlockParameter(q, b, g.UNIFORM_BLOCK_DATA_SIZE), off = get(g.UNIFORM_OFFSET), step = get(g.UNIFORM_ARRAY_STRIDE), cols = get(g.UNIFORM_MATRIX_STRIDE), rows = get(g.UNIFORM_IS_ROW_MAJOR);
+      p.blocks.push({ size, buffer: g.createBuffer(), data: new Float32Array(size / 4), fields: list.map((u, i) => { const a = g.getActiveUniform(q, u); return { name: a.name.replace(/^.*\./, '').replace('[0]', ''), type: a.type, count: a.size, off: off[i] / 4, step: step[i] / 4, col: cols[i] / 4, row: rows[i] }; }) });
+      g.uniformBlockBinding(q, b, b);
+    }
+    p.samplers = []; for (let i = 0, n = g.getProgramParameter(q, g.ACTIVE_UNIFORMS); i < n; i++) { const a = g.getActiveUniform(q, i); if (a.type === g.SAMPLER_2D) p.samplers.push([g.getUniformLocation(q, a.name), a.name.replace(/^SPIRV_Cross_Combined/, '').replace(/smp.*$/, '')]); }
+    return p;
+  }
+  /** Sets a pass up, the first of `from` that knows a number having the last word on it. */
+  use(p, from, images) {
+    const g = this.g; this.compile(p); g.useProgram(p.program);
+    p.blocks.forEach((b, i) => {
+      b.data.fill(0);
+      for (const f of b.fields) {
+        let v; for (const s of from) if (s && s[f.name] !== undefined) { v = s[f.name]; break; }
+        if (v === undefined) { this.missing = this.missing || new Set(); if (!this.missing.has(f.name)) { this.missing.add(f.name); if (p.name !== 'ArenaPost') console.log('nothing says what ' + f.name + ' is, for ' + p.name); } continue; }
+        if (typeof v === 'number') v = [v];
+        if (f.type === g.FLOAT_MAT4) { for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) b.data[f.off + (f.row ? r * f.col + c : c * f.col + r)] = v[r * 4 + c]; continue; } // HLSL's rows are GLSL's columns
+        const n = { [g.FLOAT]: 1, [g.FLOAT_VEC2]: 2, [g.FLOAT_VEC3]: 3, [g.FLOAT_VEC4]: 4 }[f.type], wide = f.count > 1 ? v.length / f.count : n;
+        for (let k = 0; k < f.count; k++) for (let c = 0; c < n; c++) b.data[f.off + k * f.step + c] = v[k * wide + c] || 0;
+      }
+      g.bindBufferBase(g.UNIFORM_BUFFER, i, b.buffer); g.bufferData(g.UNIFORM_BUFFER, b.data, g.STREAM_DRAW);
+    });
+    p.samplers.forEach(([where, name], i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, images[name] || this.pictures.white); g.uniform1i(where, i); });
+    if (p.cull === 'Off') g.disable(g.CULL_FACE); else { g.enable(g.CULL_FACE); g.cullFace(p.cull === 'Front' ? g.FRONT : g.BACK); }
+    g.depthMask(p.write); g.depthFunc(p.test ? g.LEQUAL : g.ALWAYS);
+    const how = { One: g.ONE, OneMinusSrcAlpha: g.ONE_MINUS_SRC_ALPHA, SrcAlpha: g.SRC_ALPHA, Zero: g.ZERO };
+    if (p.blend) { g.enable(g.BLEND); g.blendFunc(how[p.blend[0]], how[p.blend[1]]); } else g.disable(g.BLEND);
+  }
+
+  size(w, h) {
+    if (this.w === w && this.h === h) return; const g = this.g; this.w = this.canvas.width = w; this.h = this.canvas.height = h;
+    this.fine = { fb: g.createFramebuffer() }; g.bindFramebuffer(g.FRAMEBUFFER, this.fine.fb);
+    for (const [format, at] of [[g.RGBA16F, g.COLOR_ATTACHMENT0], [g.DEPTH_COMPONENT32F, g.DEPTH_ATTACHMENT]]) { const r = g.createRenderbuffer(); g.bindRenderbuffer(g.RENDERBUFFER, r); g.renderbufferStorageMultisample(g.RENDERBUFFER, 4, format, w, h); g.framebufferRenderbuffer(g.FRAMEBUFFER, at, g.RENDERBUFFER, r); }
+    this.picture = this.target(w, h, true); this.depth = this.depthOnly(w, h); this.targets = {};
+  }
+
+  shoot(scene, shot, bytes, shaders, how) {
+    const g = this.g, w = shot.width, h = shot.height; this.size(w, h); g.enable(g.DEPTH_TEST);
+    let { eye, right, up, ahead, fov } = shot;
+    if (how.eye) { eye = how.eye; ahead = V.unit(V.sub(how.to, eye)); right = V.unit(V.cross([0, 1, 0], ahead)); up = V.cross(ahead, right); fov = how.fov || fov; }
+    const n = shot.near, f = shot.far, view = M.look(eye, right, up, ahead), all = M.mul(M.lens(fov, w / h, n, f), view), I = new Float64Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    // One picture of the shadows, round where the camera looks.
+    const s = REACH * 0.62, mid = V.add(eye, ahead, REACH * 0.45), sf = shot.sun, sr = V.unit(V.cross(Math.abs(sf[1]) > 0.99 ? [1, 0, 0] : [0, 1, 0], sf)), su = V.cross(sf, sr), pixel = 2 * s / SHADE;
+    const snap = V.add(V.add(V.add([0, 0, 0], sr, Math.round(V.dot(mid, sr) / pixel) * pixel), su, Math.round(V.dot(mid, su) / pixel) * pixel), sf, V.dot(mid, sf)), shadeAll = M.mul(M.flat(s, -1200, 400), M.look(snap, sr, su, sf));
+    const unity = { unity_MatrixVP: all, unity_MatrixV: view, _WorldSpaceCameraPos: eye, _ZBufferParams: [1 - f / n, f / n, (1 - f / n) / f, 1 / n], _ScreenParams: [w, h, 1 + 1 / w, 1 + 1 / h], _ProjectionParams: [1, n, f, 1 / f], _Time: [0, 0.37, 0, 0], press_ToShade: shadeAll, press_ShadeSize: [1 / SHADE, pixel, REACH, 1 / 1600] };
+    const globals = { ...shot.globals, ...how.globals }, images = { press_Shade: this.shade.tex, _CameraDepthTexture: this.depth.tex }; for (const k in shot.images) images[k] = this.pictures[shot.images[k]];
+    const place = m => ({ unity_ObjectToWorld: m, unity_WorldToObject: M.invert(m) }), queue = t => { const m = shot.materials[t.material]; return m.queue >= 0 ? m.queue : shaders[m.shader].passes[0].queue; };
+    const things = shot.things.filter(t => !how.without || !how.without.test(t.name)).map(t => ({ ...t, m: shot.materials[t.material], queue: queue(t), away: Math.hypot(...V.sub(t.middle, eye)) }));
+    const planes = [0, 1, 2, 3].map(k => { const a = k >> 1, sg = k & 1 ? -1 : 1, q = [0, 1, 2, 3].map(c => all[c * 4 + 3] + sg * all[c * 4 + a]), l = Math.hypot(q[0], q[1], q[2]); return q.map(v => v / l); });
+    const seen = t => t.size > 9000 || planes.every(p => V.dot(p, t.middle) + p[3] > -t.size), mesh = t => this.uploaded[t.mesh] || (this.uploaded[t.mesh] = this.mesh(bytes, scene.meshes[t.mesh]));
+    const put = (t, mode, extra) => { const sh = shaders[t.m.shader], block = t.block >= 0 ? scene.blocks[t.block] : null; for (const p of sh.passes) if (p.mode === mode || mode === 'Lit' && p.mode !== 'ShadowCaster') { this.use(p, [extra, place(t.at), block, t.m.values, globals, unity, sh.defaults], images); this.draw(mesh(t), p); } };
+    const solid = things.filter(t => t.queue <= 2500);
+
+    // Shadows only make it dark: what is in the shade is read as a picture, so nothing may be written to it later.
+    const nothing = { ...images, press_Shade: null, _CameraDepthTexture: null }; void nothing;
+    g.bindFramebuffer(g.FRAMEBUFFER, this.shade.fb); g.viewport(0, 0, SHADE, SHADE); g.depthMask(true); g.clearDepth(1); g.clear(g.DEPTH_BUFFER_BIT);
+    images.press_Shade = images._CameraDepthTexture = this.pictures.white;
+    for (const t of solid) if (t.casts && Math.hypot(...V.sub(t.middle, mid)) < t.size + s * 1.5 + 900) put(t, 'ShadowCaster', { unity_MatrixVP: shadeAll });
+    g.bindFramebuffer(g.FRAMEBUFFER, this.depth.fb); g.viewport(0, 0, w, h); g.depthMask(true); g.clear(g.DEPTH_BUFFER_BIT);
+    for (const t of solid) if (seen(t)) put(t, 'ShadowCaster');
+    images.press_Shade = this.shade.tex; images._CameraDepthTexture = this.depth.tex;
+
+    g.bindFramebuffer(g.FRAMEBUFFER, this.fine.fb); g.depthMask(true); g.clearColor(0, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
+    for (const t of solid) if (seen(t)) put(t, 'Lit', t.takes ? null : { press_ShadeSize: [0, 0, 1, 1] });
+    const sky = shaders[shot.materials[shot.sky].shader]; g.depthRange(1, 1);
+    this.use(sky.passes[0], [place(new Float64Array([10, 0, 0, 0, 0, 10, 0, 0, 0, 0, 10, 0, ...eye, 1])), shot.materials[shot.sky].values, globals, unity, sky.defaults], images); this.draw(this.cube, sky.passes[0]); g.depthRange(0, 1);
+    for (const t of things.filter(t => t.queue > 2500).sort((a, b) => a.queue - b.queue || b.away - a.away)) if (seen(t)) put(t, 'Lit');
+    g.depthMask(true); g.bindFramebuffer(g.READ_FRAMEBUFFER, this.fine.fb); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, this.picture.fb); g.blitFramebuffer(0, 0, w, h, 0, 0, w, h, g.COLOR_BUFFER_BIT, g.NEAREST);
+
+    const drawn = { picture: this.picture }, post = shaders.ArenaPost; g.disable(g.DEPTH_TEST);
+    for (const b of shot.post) {
+      const to = b.to && (drawn[b.to] = this.targets[b.to + b.width] = this.targets[b.to + b.width] || this.target(b.width, b.height, b.hdr)), from = drawn[b.from] ? drawn[b.from].tex : this.pictures[b.from];
+      const own = { ...images, _MainTex: from }; for (const k in b.textures) own[k] = (drawn[b.textures[k]] || { tex: this.pictures[b.textures[k]] }).tex;
+      g.bindFramebuffer(g.FRAMEBUFFER, to ? to.fb : null); g.viewport(0, 0, b.width, b.height);
+      this.use(post.passes[b.pass], [b.values, { _MainTex_TexelSize: [1 / b.fromWidth, 1 / b.fromHeight, b.fromWidth, b.fromHeight] }, globals, unity, post.defaults], own); this.draw(this.quad, post.passes[b.pass]);
+    }
+    const e = g.getError(); if (e) console.log('GL error ' + e);
+  }
+}
+
+/** Roughly what the HUD puts over it. */
+function hud(c, shot, scale) {
+  for (const [what, x, y, w, h, r, g, b, a, size, align, line, text] of shot.hud) {
+    const color = o => `rgba(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0},${o})`; c.save(); c.scale(scale, scale); c.fillStyle = color(a);
+    if (what === 'fill') c.fillRect(x, y, w, h);
+    else if (what === 'circle') { c.beginPath(); c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 7); c.fill(); }
+    else if (what === 'glow') { const q = c.createRadialGradient(x + w / 2, y + h / 2, 0, x + w / 2, y + h / 2, w / 2); q.addColorStop(0, color(a)); q.addColorStop(1, color(0)); c.fillStyle = q; c.translate(0, y + h / 2); c.scale(1, h / w); c.translate(0, -(y + h / 2)); c.fillRect(x, y + h / 2 - w / 2, w, w); }
+    else { c.font = `bold ${size * 0.8}px sans-serif`; c.textAlign = ['left', 'center', 'right'][align % 3]; c.textBaseline = ['top', 'middle', 'bottom'][align / 3 | 0]; const px = x + w * (align % 3) / 2, py = y + h * (align / 3 | 0) / 2, plain = text.replace(/<.*?>/g, ''); c.lineWidth = line * 2; c.strokeStyle = `rgba(0,0,0,${a})`; if (line) c.strokeText(plain, px, py); c.fillText(plain, px, py); }
+    c.restore();
+  }
+}
