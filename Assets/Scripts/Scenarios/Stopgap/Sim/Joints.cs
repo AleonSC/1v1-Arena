@@ -5,16 +5,20 @@ namespace Gap.Sim
     /// <summary>A strip of tape: keeps two things the way they were to each other, until it is asked for too much.</summary>
     public sealed class Weld : Joint
     {
-        const float Hertz = 14f, Calm = 1.2f;
-        /// <summary>What it stands, in newtons and newton metres.</summary>
-        public float Tug = 6000f, Wrench = 1500f;
+        const float Hertz = 30f, Calm = 1.2f;
+        /// <summary>For how long two things swing into line when they are taped end to end.</summary>
+        const float Joining = 0.3f;
+        /// <summary>What it stands, in newtons and newton metres. Nobody rips it by walking, whatever they carry.</summary>
+        public float Tug = 30000f, Wrench = 11000f;
         /// <summary>How near it is to giving up: 1 is where it rips.</summary>
         public float Strain;
         /// <summary>Where it sits, as each of the two sees it.</summary>
         public Vector3 OwnA, OwnB;
         /// <summary>Which way the seam faces, as A sees it.</summary>
         public Vector3 Out;
-        Quaternion between;
+        Quaternion between, from;
+        Vector3 off;
+        float joined = 1f;
         Vector3 ra, rb, apart, push, twist;
         Quaternion askew;
         Give give, turn;
@@ -28,14 +32,30 @@ namespace Gap.Sim
             OwnB = b.Own(at);
             between = Geo.Back(a.Face) * b.Face;
         }
+        /// <summary>Pulls b to a: `ownB` of the one ends up at `ownA` of the other, and b turned like `between`, as a sees it.</summary>
+        public Weld(Body a, Body b, Vector3 ownA, Vector3 ownB, Quaternion between, Vector3 outA)
+        {
+            A = a; B = b;
+            OwnA = ownA; OwnB = ownB;
+            Out = outA;
+            this.between = between;
+            from = Geo.Back(a.Face) * b.Face;
+            off = a.Own(b.Out(ownB)) - ownA;
+            joined = 0f;
+        }
         public Vector3 At => A.Out(OwnA);
+        /// <summary>The two are in line. Until then nothing gets in their way, and nothing rips.</summary>
+        public bool Tight => joined >= 1f;
 
         internal override void Ready(float h)
         {
+            joined = Mathf.Min(1f, joined + h * World.Steps / Joining);
+            float k = joined * joined * (3f - 2f * joined);
             ra = A.Face * OwnA;
             rb = B.Face * OwnB;
             apart = B.At + rb - A.At - ra;
-            askew = B.Face * Geo.Back(A.Face * between);
+            if (k < 1f) apart -= A.Face * (off * (1f - k));
+            askew = B.Face * Geo.Back(A.Face * (k < 1f ? Geo.Mix(from, between, k) : between));
             give = Give.At(A.Light, A.Ease, ra) + Give.At(B.Light, B.Ease, rb);
             turn = A.Ease + B.Ease;
             spring = new Spring(Hertz, Calm, h);
@@ -61,6 +81,7 @@ namespace Gap.Sim
         }
         internal override bool Done(float h)
         {
+            if (!Tight) return true;
             float now = Mathf.Max(push.magnitude / h / Tug, twist.magnitude / h / Wrench);
             Strain += (now - Strain) * 0.35f; // a jerk stretches it, a lasting pull rips it
             return Strain < 1f;
@@ -77,6 +98,45 @@ namespace Gap.Sim
     }
 
     /// <summary>
+    /// Where the end of a bridge has settled: it doesn't slide about under people's feet, however they run and jump on it. A hard
+    /// knock still shifts it.
+    /// </summary>
+    public sealed class Peg : Joint
+    {
+        const float Hertz = 20f, Calm = 1f, Slips = 0.05f;
+        public float Strength = 2400f;
+        readonly Vector3 own;
+        Vector3 spot, r, apart, push;
+        float heftX, heftZ;
+        Spring spring;
+
+        public Peg(Body a, Vector3 at) { A = a; own = a.Own(at); spot = at; }
+
+        internal override void Ready(float h)
+        {
+            r = A.Face * own;
+            apart = A.At + r - spot;
+            float off = Geo.Flat(apart).magnitude;
+            if (off > Slips) { spot += Geo.Flat(apart) * (1f - Slips / off); apart = A.At + r - spot; }
+            Vector3 x = Vector3.Cross(r, Vector3.right), z = Vector3.Cross(r, Vector3.forward);
+            heftX = 1f / (A.Light + Vector3.Dot(x, A.Ease * x));
+            heftZ = 1f / (A.Light + Vector3.Dot(z, A.Ease * z));
+            spring = new Spring(Hertz, Calm, h);
+        }
+        internal override void Warm() => A.Push(push, r);
+        internal override void Solve(bool lean, float h)
+        {
+            Vector3 gap = apart + A.Drift(r), speed = A.Going + Vector3.Cross(A.Spin, r), was = push;
+            push.x += -heftX * spring.Hold * (speed.x + gap.x * spring.Rate) - spring.Leak * push.x;
+            push.z += -heftZ * spring.Hold * (speed.z + gap.z * spring.Rate) - spring.Leak * push.z;
+            push = Geo.Limit(push, Strength * h);
+            A.Push(push - was, r);
+        }
+        /// <summary>Once it hangs over the canyon it is no longer lying anywhere.</summary>
+        internal override bool Done(float h) => A.At.y + r.y > spot.y - 0.6f;
+    }
+
+    /// <summary>
     /// Two hands on something. They pull it to where the holder wants it and turn it the way they want it, but only as hard as
     /// arms can: the far end of a log stays on the ground. What the thing pulls back with, the holder feels.
     /// </summary>
@@ -84,6 +144,8 @@ namespace Gap.Sim
     {
         const float Hertz = 5f, Calm = 1f, TurnHertz = 3.5f;
         public float Strength = 850f, Twist = 750f;
+        /// <summary>How much of a sideways pull reaches the holder. Whoever has their feet on the ground stands firm.</summary>
+        public float Tugs = 1f;
         /// <summary>Where it is held, as the thing sees it; where that should be, from the holder's middle; and which way it should face.</summary>
         public Vector3 Own, Want;
         public Quaternion Facing = Quaternion.identity;
@@ -106,9 +168,10 @@ namespace Gap.Sim
             spring = new Spring(Hertz, Calm, h);
             turning = new Spring(TurnHertz, Calm, h);
         }
+        void Pull(Vector3 p) => A.Going -= new Vector3(p.x * Tugs, p.y, p.z * Tugs) * A.Light;
         internal override void Warm()
         {
-            A.Going -= push * A.Light;
+            Pull(push);
             B.Push(push, rb);
             B.Spin += B.Ease * twist;
         }
@@ -124,7 +187,7 @@ namespace Gap.Sim
             was = push;
             push = Geo.Limit(push + give.Solve(speed + gap * spring.Rate) * -spring.Hold - push * spring.Leak, Strength * h);
             var p = push - was;
-            A.Going -= p * A.Light;
+            Pull(p);
             B.Push(p, rb);
         }
     }
