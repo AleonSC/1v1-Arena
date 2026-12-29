@@ -17,7 +17,7 @@ public class ProbableCause : Scenario
     public override string Title => "Probable Cause";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Bluffing Game",
         Goal = Roles(),
         RolesToCome = cop < 0,
         TimeUp = "The driver wins",

@@ -16,7 +16,7 @@ public class TheFloorIsLava : Scenario
     public override string Title => "The Floor Is Lava";
     public override Briefing Briefing => new Briefing
     {
-        View = "Third person",
+        View = "Platformer",
         Goal = "Get from bed to couch without touching the floor. First one there wins.",
         TimeUp = "Furthest along wins",
         Rules = new[]

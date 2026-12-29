@@ -14,7 +14,7 @@ public class SquareUp : Scenario
     public override string Title => "Square Up";
     public override Briefing Briefing => new Briefing
     {
-        View = "2D fighting game",
+        View = "Fighting Game",
         Goal = "Pick a fighter, then knock your rival out.",
         TimeUp = "Most health wins",
         Rules = new[]

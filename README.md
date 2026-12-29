@@ -156,7 +156,7 @@ Esc (or Start on a gamepad) pauses and shows the game's goal, rules and controls
 **KEYS** (when paused in a game): click a key, then press the one you want instead, on the keyboard or the mouse. It counts for that game and that profile only: every game remembers its own set for each profile. A key that already did something else in that game swaps places. The controls picture and the hints on the screen follow. **RESET** puts them back. Gamepads, Esc and looking around with the mouse can't be moved.
 **Settings** (under **MENU** in the living room, on the TV and when paused): master, effects and music volume, mute everything, mouse speed, glow on/off.
 **Every match opens with a face-off:** both players come on the way they picked in the wardrobe, stride up to each other in what they wear in the living room, and end up nose to nose under a big VS. Action skips it (online, both have to).
-**Between rounds** a window explains the next game and shows its controls on a picture of the keyboard, mouse and gamepad, with lines from the keys to labels that say what they do. It waits until both players press Action or click their button; vs the bot, just you.
+**Between rounds** a window explains the next game and shows its controls on a picture, with lines from the keys to labels that say what they do. There is a tab for the keyboard and mouse and one for the controller: it turns to whichever you press something on, and you can pick one with a click, Tab, or LB and RB. It waits until both players press Action or click their button; vs the bot, just you.
 Menus also work with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
 **Hints on the screen** name the keys or the gamepad buttons, whichever you used last. They switch as soon as you touch the other one.
 
@@ -640,10 +640,10 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 
 | | Left / right punch | Hook, then a punch | Kick, then a punch | Block | Dodge (hold) and hop | Fake out (hold) | Test jab (hold), then a punch |
 |---|---|---|---|---|---|---|---|
-| Keyboard | F / H | T | G | W A S D | Space + W A S D | Left Shift | Space + Left Shift |
+| Keyboard | Left / right arrow | Up arrow | Down arrow | W A S D | Space + W A S D | Left Shift | Space + Left Shift |
 | Gamepad | X / B | Y | A | Right stick | Left stick | Right trigger | Left trigger |
 
-On a gamepad you can block and dodge at the same time. On keys the same four do both, so let go of Space to block. Pressing the right stick is the same as both punches at once.
+On a gamepad you can block and dodge at the same time. On keys the same four do both, so let go of Space to block.
 
 - **The flash:** the arm or leg that is about to hit lights up, with a ting. Gold is a jab, a kick or a knee. Green means a duck gets under it: a hook has a swirl round the fist, a superman punch and a clinch have a star. Purple is an uppercut, so lean.
 - **Dodge:** you stay out of the way as long as you push, and can sway from side to side. A quick flick works too. Don't stay there: hooks and kicks catch a lean, and a kick hurts more when you duck. You can punch out of it.
@@ -653,7 +653,7 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 - **Uppercut:** punch while you duck. It comes up through a high block, and hurts more if they are ducking too. Lean to a side, or block down.
 - **Superman punch:** punch on the way up in a hop. You sail over a kick and hit back hard. Leaning doesn't help, but if they duck you're wide open.
 - **Clinch:** both punches at once. No block stops it: you have them by the neck, and your knee comes up. Jab first or duck, and you get nothing. Held? Both punches at once break you free, if you're quick about it.
-- **Leg catch:** block a kick downwards and punch right away. You have their leg, and for nearly a second they can't do a thing.
+- **Leg catch:** block a kick downwards and punch right away with the hand on the side it came from: right punch if it came in on your right. You have their leg, and for nearly a second they can't do a thing. The other hand only jabs.
 - **Shin kicks** come in low: hop over them (dodge up), or lift the foot they go for. Whoever is ducking gets it in the face. A kick that hits nothing spins you half around, wide open: long enough for a jab or a hook.
 - **Lift a foot:** dodge up and to a side (Space + W + A, or W + D). Your body goes that way and the other foot stays up as long as you push: up and left lifts the right one. Go away from the side the kick comes from; the other way is no help. Roll from side to side to change feet. You can punch out of it, but punches still get you.
 - **Block:** just push, there's nothing to hold. Towards where it comes from (left, right, or down for kicks and uppercuts) almost nothing gets through, the wrong way half of it does. Up covers you against all the others, but a fifth gets through. You can't punch while you block.
@@ -783,6 +783,7 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 - **Favorite:** saves the robot on your table, for good. Load it in any later match. There is one slot.
 - **Damage:** a hit bends, tears or goes through the plate right where it lands. What is behind that spot takes the rest: battery, brain, motors. Wheels, weapons and whole plates come off.
 - **You lose** when the frame, the battery or the brain is gone, when you can't move for 10 seconds, or in the pit.
+- **Arrow:** the green one on the floor in front of your robot shows which way it faces.
 - **The box:** floor saws come up every 13 seconds, and the pit in the middle opens for the last 50.
 
 **The Handoff (wildcard):** not one of the games on the TV, but there's a switch for it at the bottom left. It turns up by itself between two rounds. You meet on a foggy bridge to swap briefcases, and yours is full of gold or empty.
@@ -1267,7 +1268,7 @@ The arrows turn the cube too.
    for the mouse (offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand()` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff()` is Tightrope's, `Controls.LocalNinja()` Moonshadow's, `Controls.LocalSword()` Flesh Wound's, `Controls.Gears(playerIndex)` Redline's pedal and lever, `Controls.LocalBike()` Big Air's.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs. For best of three, override `WinsNeeded` with 2: the game then makes a new scenario for each round and keeps count. If players choose something at the start, take it over from the last round in `Follow(last)`, as `SquareUp.cs` does.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`. (A wildcard, which turns up between two rounds, goes in `wildcard` there. It can override `Points` and `Verdict`.)
-6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu. For a hard mode, fill in `HardMode` and `HardRules` there (the skull then appears by itself) and check `Hard` once the round starts. The keys in `Controls` there are also the ones players can move, so list all of them.
+6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu. For a hard mode, fill in `HardMode` and `HardRules` there (the skull then appears by itself) and check `Hard` once the round starts. The keys in `Controls` there are also the ones players can move, so list all of them. If it takes several presses in a row to do something, list those in `Moves`: they go under the picture.
 7. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too). A hint that names a key goes through `Controls.Say("[Space]", "[A]")` (the key, the gamepad's button), so that it's right for whoever has moved theirs or has a gamepad in their hands.
 8. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
@@ -1429,9 +1430,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `HushState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `HushView.cs` (what happens), `HushEye.cs` (cameras), `HushStage.cs` (station, trains, light), `HushPeople.cs`, `HushRiders.cs` (who does what on the train) and `HushPose.cs` (everybody), `HushLook.cs` (models, materials), `HushFx.cs` (smoke, sparks, blood), `HushHud.cs`, `HushAudio.cs` and `HushSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Hush/` + `Resources/Hush/` — its station, train, people and baked light, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Hush/README.md)
 - `Scenarios/Moonshadow/` — Moonshadow. `Sim/` is the game itself (no scene objects, 60 steps a second): `MoonSim.cs` (rounds, being seen and heard), `Ninja.cs`, `Moves.cs` (parkour), `Fight.cs`, `Tools.cs` (abilities and what is thrown), `Village.cs` (what villages are built from) and `VillageStream.cs`, `VillageLake.cs`, `VillageGorge.cs`, `VillageTemple.cs`, `VillageTown.cs` (every house, lantern and prop), `World.cs` (what can be stood on, seen and cut through), `Nav.cs` and `Brain.cs` (bot; it only goes by what it can see and hear), `Rules.cs` (every number to tune).
-  `MoonState.cs` is one moment of it, from the simulation or the network. `MoonView.cs` (cameras, effects), `MoonVillage.cs`, `MoonPlace.cs` (each village's models, water and snow), `MoonLight.cs` (lanterns, and the shadows they throw), `MoonNinja.cs`, `MoonPose.cs` and `MoonBody.cs` (how a ninja moves, down to the bones), `MoonLook.cs` (models, materials), `MoonScreen.cs` (216 lines and few colours), `MoonHud.cs`, `Armoury.cs` (the cards before a round), `MoonInk.cs` (what both are drawn with), `MoonSounds.cs` and `MoonAudio.cs` turn that into picture and sound. Tested in `Tests/`.
+  `MoonState.cs` is one moment of it, from the simulation or the network. `MoonView.cs` (cameras, effects), `MoonVillage.cs`, `MoonPlace.cs` (each village's models, water and snow), `MoonLight.cs` (lanterns, and the shadows they throw), `MoonNinja.cs`, `MoonPose.cs` and `MoonBody.cs` (how a ninja moves, down to the bones), `MoonLook.cs` (models, materials), `MoonScreen.cs` (216 lines and few colours), `MoonHud.cs`, `Armoury.cs` (the cards before a round), `MoonInk.cs` (what both are drawn with: brush strokes, moons, the blade, plates and keys), `MoonSounds.cs` and `MoonAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Moonshadow/` + `Resources/Moonshadow/` — its villages, ninja, weapons, icons and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Moonshadow/README.md)
 - `Tools/MoonPoses/` — writes its ninja's moves down, to look at them without Unity
+- `Tools/MoonFrames/` — draws its HUD and the cards before a round at a few moments, with the game's own code and without Unity: `python3 Tools/MoonFrames/frames.py`
 - `Scenarios/FleshWound/` — Flesh Wound. `Sim/` is the game itself (no scene objects, 600 steps a second): `Match.cs` (bouts, clock), `Duel.cs` (steel against steel, shields and bodies), `Fighter.cs` (limbs, joints, wounds), `Brain.cs` (bot; it plays through the same inputs as a person), `Geo.cs`, `Rules.cs` (every number to tune, and where everything in a body is).
   `FleshState.cs` is one moment of it, from the simulation or the network. `FleshView.cs` (camera, labels), `FleshArt.cs` (the picture, drawn exactly where the rules test), `Pen.cs` (smooth flat shapes in one mesh), `FleshHud.cs` and `FleshSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Mockups/SwordDuel/` — the same rules in a browser page, to try ideas quickly. `Art/FleshWound/menu.js` has it draw the menu picture.
@@ -1525,6 +1527,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `Handoff.cs` ties it to the match; `BridgeView.cs` (what happens), `BridgeLook.cs` (models, materials, fog), `BridgeHud.cs`, `BridgeSounds.cs` and `BridgeAudio.cs` turn it into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Bridge.cs` has their poses. Tested in `Tests/`.
 - `Art/Handoff/` + `Resources/Handoff/` — its bridge, briefcase, moth and pictures, made in Blender by script, and their shaders. [How to change them](Art/Handoff/README.md)
 - `Tools/HandoffPoses/` — writes the players' poses down for those pictures
+- `Tools/CardPress/` — makes a web page of every game's window between rounds, with the game's own code and without Unity, to look at and comment on
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs

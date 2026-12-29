@@ -16,7 +16,7 @@ public class ExpressLane : Scenario
     public override string Title => "Express Lane";
     public override Briefing Briefing => new Briefing
     {
-        View = "Third person",
+        View = "Racing Game",
         Goal = "Get everything on your list, then pay at a register. First one through wins.",
         TimeUp = "Fullest cart wins",
         Rules = new[]

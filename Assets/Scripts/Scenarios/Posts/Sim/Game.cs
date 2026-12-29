@@ -259,8 +259,9 @@ namespace Posts.Sim
             var kind = test ? Blow.Jab : Kind(f.Queued);
             if (kind == Blow.Jab && !test)
             {
-                // What a plain punch is depends on where they are. A leg can be caught while the arms are still down there
-                if (f.Catch > 0f) { Throw(f, Blow.Catch, hand, 0); return; }
+                // What a plain punch is depends on where they are. A leg can be caught while the arms are still down there,
+                // with the hand on the side it came from: their left leg with this one's right. The other hand only jabs
+                if (f.Catch > 0f && hand == 1 - F[1 - f.Who].Hand) { Throw(f, Blow.Catch, hand, 0); return; }
                 if (f.Act == Act.Hop && f.T <= Rules.Aloft && !s.Block) { Throw(f, Blow.Superman, hand, 0); return; }
                 if (f.Act == Act.Dodge && f.Way.y < -Rules.Deep) kind = Blow.Uppercut;
             }
@@ -292,7 +293,7 @@ namespace Posts.Sim
         {
             f.Limbs[2 + hand] = f.Limbs[hand];
             if (f.Limbs[hand].Broken > 1f) f.Limbs[2 + hand].Broken = 0f;
-            f.Limbs[hand] = new Limb { Kind = kind, Spot = kind == Blow.Kick ? Stance.Shin(hand) : kind == Blow.Catch ? Stance.Shin(1 - hand) : kind == Blow.Grab ? Stance.Nape : Stance.Face, Broken = 9f, Test = how == 1 };
+            f.Limbs[hand] = new Limb { Kind = kind, Spot = kind == Blow.Kick ? Stance.Shin(hand) : kind == Blow.Catch ? Stance.Shin(hand) : kind == Blow.Grab ? Stance.Nape : Stance.Face, Broken = 9f, Test = how == 1 };
             f.Leap = kind == Blow.Superman ? Mathf.Clamp01(f.T / Rules.HopFor) : 0f;
             f.Change(Act.Blow);
             f.Hand = hand; f.Late = 0f; f.Queued = -1; f.Rushed = how == 2;

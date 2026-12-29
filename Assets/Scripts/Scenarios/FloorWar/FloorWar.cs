@@ -17,7 +17,7 @@ public class FloorWar : Scenario
     public override string Title => "Floor War";
     public override Briefing Briefing => new Briefing
     {
-        View = "From above",
+        View = "Strategy Game",
         Goal = $"Hold two of the three spots to reach {Rules.ToWin:0} points, or wipe them out.",
         TimeUp = "Most points wins",
         Rules = new[]

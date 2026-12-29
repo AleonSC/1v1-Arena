@@ -17,7 +17,7 @@ public class Getaway : Scenario
     public override string Title => "Getaway";
     public override Briefing Briefing => new Briefing
     {
-        View = "Behind your car",
+        View = "Car Chase",
         Goal = Roles(),
         TimeUp = "The cop wins",
         Rules = new[]

@@ -15,27 +15,44 @@ public class PostHaste : Scenario
     public override string Title => "Post Haste";
     public override Briefing Briefing => new Briefing
     {
-        View = "Fist fight on posts",
+        View = "Fighting Game",
         Goal = "Knock them into the lake.",
-        TimeUp = "Whoever has more left wins",
+        TimeUp = "Whoever has more HP left wins",
         Rules = new[]
         {
-            ("The flash", "What's about to hit lights up. Green: duck. Purple: lean. Gold leg: hop, or dodge up and away from it. Gold fist: lean or duck."),
-            ("Block", "Push towards the fist, or down for kicks and uppercuts. Up stops most of the rest, but not a clinch."),
-            ("Dodge", "Push and hold. Up is a hop, up and to a side lifts the other foot. Punch out of a duck: an uppercut. Punch out of a hop: a superman punch."),
-            ("Counter", "Hit right after a dodge or an aimed block to hurt more. Punch right after you block a kick: leg catch."),
-            ("Fake out", "Hits, dodges and blocks fill the gold bar. Full: swap a blow that's on its way for another."),
+            ("Reading moves", "Pay attention to the flashing move indicators and dodge or block accordingly."),
+            ("Block", "Push towards the direction of the attack to block it. Blocking takes minor damage."),
+            ("Dodge", "Push away from the direction of an attack to dodge it. Some attacks can only be dodged with specific movements."),
+            ("Counter", "Hit right after a dodge or an aimed block to hurt more. Block a kick, then punch on the side it came from: leg catch."),
+            ("Fake out", "The gold bar is your fake out meter. Hold the fake out button and enter two attack inputs. Your character will fake out your opponent with the first attack and immediately pivot to the second."),
+            ("Test jabs", "Test your opponent's reflexes with jabs that don't do damage."),
         },
+        SticksLeft = true,
+        SignSheet = "Posts/Signs", // Art/Posts/signs.py
+        Signs = new[] { "Jab", "Kick", "Hook", "Uppercut", "Superman", "Clinch" },
         Controls = new[]
         {
-            new Briefing.Binding("Left punch, Right punch", "[F] [H]", "[X] [B]"),
-            new Briefing.Binding("Clinch, or break free", "[F] + [H]", "Press [Right stick]"),
-            new Briefing.Binding("Hook, then punch", "[T]", "[Y]"),
-            new Briefing.Binding("Kick, then punch", "[G]", "[A]"),
-            new Briefing.Binding("Block", "[W] [A] [S] [D]", "[Right stick]"),
-            new Briefing.Binding("Dodge", "[Space] + [W] [A] [S] [D]", "[Left stick]"),
-            new Briefing.Binding("Fake out: add another attack", "Hold [Left Shift]", "Hold [RT]"),
-            new Briefing.Binding("Test jab: add a punch", "[Space] + [Left Shift]", "Hold [LT]"),
+            new Briefing.Binding("Left punch, Right punch", "[Left] [Right]", "[X] [B]"),
+            new Briefing.Binding("Hook toggle", "[Up]", "[Y]"),
+            new Briefing.Binding("Kick toggle", "[Down]", "[A]"),
+            new Briefing.Binding("Block (multi-input)", "[W] [A] [S] [D]", ""),
+            new Briefing.Binding("Block", "", "[Right stick]"),
+            new Briefing.Binding("Dodge", "", "[Left stick]"),
+            new Briefing.Binding("Hold to turn blocks into dodges", "[Space]", ""),
+            new Briefing.Binding("Fakeout (Hold)", "[Left Shift]", "[RT]"),
+            new Briefing.Binding("Test jab (Hold)", "", "[LT]"),
+        },
+        Moves = new[]
+        {
+            new Briefing.Binding("Hook", "[Up] then [Left] or [Right]", "[Y] then [X] or [B]"),
+            new Briefing.Binding("Kick", "[Down] then [Left] or [Right]", "[A] then [X] or [B]"),
+            new Briefing.Binding("Jab combo", "[Left] [Right] [Left]", "[X] [B] [X]"),
+            new Briefing.Binding("Uppercut", "[Space] + [S] then [Left] or [Right]", "[Left stick] down then [X] or [B]"),
+            new Briefing.Binding("Superman punch", "[Space] + [W] then [Left] or [Right]", "[Left stick] up then [X] or [B]"),
+            new Briefing.Binding("Clinch", "[Left] + [Right]", "[X] + [B]"),
+            new Briefing.Binding("Leg catch", "Block a kick, then [Left] or [Right]", "Block a kick, then [X] or [B]"),
+            new Briefing.Binding("Fake out", "Hold [Shift] + two attacks", "Hold [RT] + two attacks"),
+            new Briefing.Binding("Test jab", "[Space] + [Shift] then [Left] or [Right]", "Hold [LT] then [X] or [B]"),
         },
     };
     public override int WinsNeeded => 2;

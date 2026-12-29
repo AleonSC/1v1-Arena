@@ -15,7 +15,7 @@ public class Heist : Scenario
     public override string Title => "Heist";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Stealth Game",
         Goal = Roles(),
         RolesToCome = thief < 0,
         TimeUp = "The guard wins",

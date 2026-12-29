@@ -859,19 +859,28 @@ namespace Posts.Tests
         public void APunchAfterABlockedKickCatchesTheLeg([Values(0, 1)] int hand, [Values(false, true)] bool stillDown)
         {
             // Then a hook gets there before they are steady again, and no arms are in the way
-            var all = Kicked(hand, n => { var s = Press(n, Blow.Jab, 0, 6); if (n > 16) s = Press(n, Blow.Hook, 1, 20); else if (stillDown) s.Arms = Vector2.down; return s; }, out var g);
+            var all = Kicked(hand, n => { var s = Press(n, Blow.Jab, 1 - hand, 6); if (n > 16) s = Press(n, Blow.Hook, hand, 20); else if (stillDown) s.Arms = Vector2.down; return s; }, out var g);
             Assert.AreEqual(1, Count(all, Ev.Catch, 0));
             Assert.AreEqual(Blow.Hook, Only(all, Ev.Hit, 0));
             Assert.AreEqual(Rules.Health - Rules.Hurts[1], g.F[0].Health, 1e-3f);
         }
 
         [Test]
+        public void OnlyTheHandOnTheSideOfTheKickCatchesTheLeg([Values(0, 1)] int kick, [Values(0, 1)] int punch)
+        {
+            var all = Kicked(kick, n => Press(n, Blow.Jab, punch, 6), out _);
+            bool same = punch != kick; // they face each other
+            Assert.AreEqual(same ? 1 : 0, Count(all, Ev.Catch, 0));
+            Assert.AreEqual(same ? 0 : 1, all.Count(e => e.Kind == Ev.Throw && e.Who == 1 && Game.Kind(e.N) == Blow.Jab)); // the other one is a jab
+        }
+
+        [Test]
         public void OnlyAnAimedBlockOfAKickCatchesALeg()
         {
-            Stick Jab(int n) => Press(n, Blow.Jab, 0, 6);
+            Stick Jab(int n) => Press(n, Blow.Jab, 1, 6);
             Assert.AreEqual(0, Count(Kicked(0, Jab, out _, 2f, Cover), Ev.Catch)); // up
-            Assert.AreEqual(0, Count(Kicked(0, n => Press(n, Blow.Jab, 0, Steps(Rules.CatchFor) + 8), out _), Ev.Catch)); // too late
-            Assert.AreEqual(0, Count(Kicked(0, n => Press(n, Blow.Hook, 0, 4), out _), Ev.Catch)); // a hook is a counter, as always
+            Assert.AreEqual(0, Count(Kicked(0, n => Press(n, Blow.Jab, 1, Steps(Rules.CatchFor) + 8), out _), Ev.Catch)); // too late
+            Assert.AreEqual(0, Count(Kicked(0, n => Press(n, Blow.Hook, 1, 4), out _), Ev.Catch)); // a hook is a counter, as always
             var g = new Game();
             Assert.AreEqual(0, Count(Run(g, 2f, n => Press(n, Blow.Jab, 0), n => n < 25 ? Block(1f, 0f) : Press(n, Blow.Jab, 0, 28)), Ev.Catch)); // no leg
         }
@@ -883,7 +892,7 @@ namespace Posts.Tests
             var game = new Game();
             for (int n = 0; n < 110; n++)
             {
-                game.Step(Press(n, Blow.Kick, 0), n < 36 ? Block(0f, -1f) : Press(n, Blow.Jab, 0, 40));
+                game.Step(Press(n, Blow.Kick, 0), n < 36 ? Block(0f, -1f) : Press(n, Blow.Jab, 1, 40));
                 if (game.F[0].Act == Act.Reel && game.F[0].T > 0.08f && game.F[0].T < 0.2f) for (int k = 0; k < 2; k++) leg = Mathf.Min(leg, (game.Poses[1].At[k == 0 ? Stance.HandL : Stance.HandR] - game.Poses[0].At[Stance.FootL]).magnitude);
             }
             Assert.Less(leg, 0.20f);

@@ -15,7 +15,7 @@ public class CrashTest : Scenario
     public override string Title => "Crash Test";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Fighting Game",
         Goal = "Win the knife fight, or take out both their arms.",
         TimeUp = "Least damage taken wins",
         Rules = new[]

@@ -14,7 +14,7 @@ public class Masquerade : Scenario
     public override string Title => "Masquerade";
     public override Briefing Briefing => new Briefing
     {
-        View = "Top-down",
+        View = "Stealth Game",
         Goal = "Run three errands unnoticed, or find your rival and shoot them.",
         TimeUp = "Most errands wins",
         Rules = new[]

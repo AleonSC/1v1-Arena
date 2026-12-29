@@ -11,7 +11,7 @@ public class ZombieSurvival : Scenario
     public override string Title => "Zombie Survival";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Shooter",
         Goal = "Outlive your rival.",
         Rules = new[]
         {

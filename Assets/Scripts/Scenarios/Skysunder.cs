@@ -17,7 +17,7 @@ public class Skysunder : Scenario
     public override string Title => "Skysunder";
     public override Briefing Briefing => new Briefing
     {
-        View = "3D arena fighter",
+        View = "Fighting Game",
         Goal = "Beat your rival out of the sky.",
         TimeUp = "Most health wins",
         Rules = new[]

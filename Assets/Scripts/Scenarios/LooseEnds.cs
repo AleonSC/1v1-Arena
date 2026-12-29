@@ -15,7 +15,7 @@ public class LooseEnds : Scenario
     public override string Title => "Loose Ends";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person, no gravity",
+        View = "Repair Game",
         Goal = "Do more jobs right than your rival before Mission Control inspects.",
         TimeUp = "Each right job is +1, each wrong one -1",
         Rules = new[]

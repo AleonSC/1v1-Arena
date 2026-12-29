@@ -16,7 +16,7 @@ public class Pushover : Scenario
     public override string Title => "Pushover";
     public override Briefing Briefing => new Briefing
     {
-        View = "3D coin pusher",
+        View = "Arcade Game",
         Goal = "Shove the statue off their edge.",
         TimeUp = "Whoever's half it stands on loses",
         Rules = new[]

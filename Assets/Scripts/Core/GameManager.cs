@@ -234,6 +234,7 @@ public partial class GameManager : MonoBehaviour
     void Update()
     {
         Controls.Notice();
+        FollowTabs();
         if (InRound) PauseKeys();
         else if (phase == Phase.MatchOver && Controls.PausePressed()) { Tally(); LeaveMatch(); return; } // and not out of the seat as well
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);

@@ -15,7 +15,7 @@ public class Redline : Scenario
     public override string Title => "Redline";
     public override Briefing Briefing => new Briefing
     {
-        View = "Behind your car",
+        View = "Racing Game",
         Goal = $"Drive to the beat and cross the line first. First to {Rules.ToWin} runs.",
         TimeUp = "",
         Rules = new[]

@@ -16,7 +16,7 @@ public class CastleSiege : Scenario
     public override string Title => "Castle Siege";
     public override Briefing Briefing => new Briefing
     {
-        View = "From the side",
+        View = "Strategy Game",
         Goal = "Build a castle that stands, and bring down the other king.",
         TimeUp = "The healthier king wins",
         Rules = new[]

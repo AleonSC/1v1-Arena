@@ -16,7 +16,7 @@ public class Again : Scenario
     public override string Title => "Again";
     public override Briefing Briefing => new Briefing
     {
-        View = "Third person",
+        View = "Puzzle Game",
         Goal = "Be first into the escape pod.",
         TimeUp = "Whoever got further wins",
         Rules = new[]
