@@ -76,7 +76,7 @@ namespace Hushed
             if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
         }
 
-        static string Key(int p, string first, string second) => p == 0 || Controls.SoloMachine ? first : second;
+        static string Key(int p, string first, string second) => Controls.Say(p == 0 || Controls.SoloMachine ? first : second);
 
         void Draw(HushState s, Rect v, int p)
         {

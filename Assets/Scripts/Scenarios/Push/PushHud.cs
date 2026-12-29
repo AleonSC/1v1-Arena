@@ -47,7 +47,7 @@ namespace Push
             GUI.color = was;
         }
 
-        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.SoloMachine || player == 0 ? first : second;
+        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second);
 
         static string KeyOf(int p, Act a)
         {

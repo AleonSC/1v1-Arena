@@ -80,7 +80,7 @@ namespace Claim
             return p.z > 0.5f;
         }
 
-        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.SoloMachine || player == 0 ? first : second;
+        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second);
 
         static void Shout(Rect r, float y, string s, Color c, int size, float speed = 20f) => UI.Text(new Rect(r.x, y, r.width, size * 1.4f), s, Mathf.RoundToInt(size * (1f + 0.05f * UI.Pulse(speed))), Color.Lerp(c, Color.white, 0.45f * UI.Pulse(speed)), TextAnchor.MiddleCenter, true, 3);
 

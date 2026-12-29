@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Den
 {
-    /// <summary>What this machine remembers of a player: how they look, what they've won, their life savings, their bedroom, and which games they like. Player 1 and player 2 each have one; online you're always the first.</summary>
+    /// <summary>What this machine remembers of a player: how they look, what they've won, their life savings, their bedroom, which games they like, and the keys they've moved in each. Player 1 and player 2 each have one; online you're always the first.</summary>
     public sealed class Profile
     {
         public Outfit Outfit;
@@ -19,6 +19,8 @@ namespace Den
         public ulong LampsOff;
         /// <summary>The Pocket Pet and the Space Egg, or null for whichever they don't have.</summary>
         public readonly Pet[] Pets = new Pet[2];
+        /// <summary>The keys they've moved, for each game apart. See GameManager.Keys.cs.</summary>
+        public Keymaps Keys;
         readonly int slot;
 
         Profile(int slot) => this.slot = slot;
@@ -36,6 +38,7 @@ namespace Den
             p.Nest = Nest.Load(PlayerPrefs.GetString(p.Key("Bedroom"), ""), name => p.Record.Has(Catalogue.Of(name)));
             foreach (string name in PlayerPrefs.GetString(p.Key("LampsOff"), "").Split(';')) { int i = Furniture.Find(name); if (i >= 0) p.LampsOff |= 1ul << i; }
             for (int i = 0; i < p.Pets.Length; i++) p.Pets[i] = Pet.Load(PlayerPrefs.GetString(p.Key("Pet" + i), ""), i == 1);
+            p.Keys = Keymaps.Load(PlayerPrefs.GetString(p.Key("Keys"), ""));
             return p;
         }
 
@@ -44,6 +47,8 @@ namespace Den
         public void SaveSavings() { PlayerPrefs.SetString(Key("Savings"), Savings.Save()); PlayerPrefs.Save(); }
         public void SaveRecord() { PlayerPrefs.SetString(Key("Record"), Record.Save()); PlayerPrefs.Save(); }
         public void SavePets() { for (int i = 0; i < Pets.Length; i++) if (Pets[i] != null) PlayerPrefs.SetString(Key("Pet" + i), Pets[i].Save()); PlayerPrefs.Save(); }
+
+        public void SaveKeys() { PlayerPrefs.SetString(Key("Keys"), Keys.Save()); PlayerPrefs.Save(); }
 
         public void SaveNest()
         {

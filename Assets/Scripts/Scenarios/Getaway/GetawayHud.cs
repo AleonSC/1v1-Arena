@@ -234,7 +234,7 @@ namespace Pursuit
             var bar = new Rect(mid - 118f, y + 96f, 236f, 22f);
             UI.Panel(bar, Ink);
             if (me.Nitro > 0.01f) UI.Fill(new Rect(bar.x + 3f, bar.y + 3f, (bar.width - 6f) * me.Nitro, bar.height - 6f), me.Boosting ? Color.Lerp(Blue, Color.white, 0.5f * UI.Pulse(20f)) : UI.Alpha(Blue, 0.92f));
-            UI.Text(new Rect(mid - 160f, y + 119f, 320f, 26f), "NITRO  " + UI.Colored(first ? "SHIFT" : "R SHIFT", Gold), 17, Color.white, TextAnchor.MiddleCenter, true, 1);
+            UI.Text(new Rect(mid - 160f, y + 119f, 320f, 26f), "NITRO  " + UI.Colored(Controls.Say(first ? "SHIFT" : "R SHIFT"), Gold), 17, Color.white, TextAnchor.MiddleCenter, true, 1);
         }
 
         void Gadgets(GetawayState s, Rect v, bool right, int car, bool first)
@@ -262,8 +262,8 @@ namespace Pursuit
                     UI.Text(inner, Mathf.CeilToInt(rest).ToString(), 46, no ? Red : Color.white, TextAnchor.MiddleCenter, true, 3);
                 }
                 if (on) UI.Text(inner, Mathf.CeilToInt(left).ToString(), 46, Green, TextAnchor.MiddleCenter, true, 3);
-                string key = first ? (g == 0 ? "Q" : g == 1 ? "E" : "F") : g == 0 ? "," : g == 1 ? "R CTRL" : ".";
-                float wide = key.Length > 1 ? 74f : 32f;
+                string key = Controls.Say(first ? g == 0 ? "Q" : g == 1 ? "E" : "F" : g == 0 ? "," : g == 1 ? "R CTRL" : ".");
+                float wide = key.Length > 1 ? Mathf.Max(32f, UI.Measure(key, 17, true) + 14f) : 32f;
                 var tag = new Rect(r.x - 8f, r.y - 12f, wide, 30f);
                 UI.Panel(tag, ready ? Gold : new Color(0.30f, 0.31f, 0.36f, 1f), true);
                 UI.Text(tag, key, key.Length > 1 ? 17 : 21, ready ? UI.Ink : Color.white, TextAnchor.MiddleCenter, true, 0);

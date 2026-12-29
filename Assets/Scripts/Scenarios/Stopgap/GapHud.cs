@@ -131,7 +131,7 @@ namespace Gap
         {
             GapState.Man me = s.Men[p], foe = s.Men[1 - p];
             bool first = p == 0 || Controls.SoloMachine;
-            string grab = first ? "[Click]" : "[Enter]", hurl = first ? "[Right click]" : "[O]", turn = first ? "[R]" : "[U]", tape = first ? "[Q]" : "[P]";
+            string grab = Controls.Say(first ? "[Click]" : "[Enter]"), hurl = Controls.Say(first ? "[Right click]" : "[O]"), turn = Controls.Say(first ? "[R]" : "[U]"), tape = Controls.Say(first ? "[Q]" : "[P]");
             var mid = new Vector2(v.center.x, UI.H / 2f);
             var load = s.Load(p);
             bool near = s.Is(me.Near);
