@@ -1,8 +1,6 @@
-"""Pictures from Blender:
+"""Quick pictures from Blender, while modelling. What the game itself looks like is up to its shaders: see press.py.
 
-    python3 look.py out.png <view> [samples] [width]     quick ones while modelling: red, blue, back, face, faceblue, colt, the name of any model, or fight
-    python3 look.py menu [0 1 2]                         Menu0-2.png, the picture on the menu: the train in the desert, blue, red
-    python3 look.py cards [Shoot ...]                    CardShoot, CardDuck, CardKick and CardSwitch.png: the moves you pick
+    python3 look.py out.png <view> [samples] [width]     red, blue, back, face, faceblue, Colt, the name of any model, a move (Shoot ...) or fight
 """
 import json, sys
 from base import *
@@ -181,17 +179,13 @@ def card(name, path, size, samples):
 
 if __name__ == '__main__':
     kit.clear()
-    if sys.argv[1] == 'menu': fight(os.path.join(OUT, 'Menu{}.png'), (1024, 1024), 40, [int(v) for v in sys.argv[2:]] or (0, 1, 2))
-    elif sys.argv[1] == 'cards':
-        for n in sys.argv[2:] or VIEWS: kit.clear(); card(n, os.path.join(OUT, f'Card{n}.png'), 320, 48)
-    else:
-        out, view = sys.argv[1], sys.argv[2]
-        samples, wide = int(sys.argv[3]) if len(sys.argv) > 3 else 10, int(sys.argv[4]) if len(sys.argv) > 4 else 700
-        if view == 'fight': fight(out, (wide, wide), samples); sys.exit()
-        if view in VIEWS: card(view, out, wide, samples); sys.exit()
-        how = {'red': dict(view=(0.35, -1, 0.12), lens=70, far=4.6), 'blue': dict(view=(-0.35, -1, 0.12), lens=70, far=4.6), 'back': dict(view=(-0.6, 1, 0.25), lens=70, far=4.6),
-               'face': dict(view=(0.45, -1, 0.0), target=(0, 0, 1.68), lens=90, far=1.6), 'faceblue': dict(view=(0.45, -1, 0.0), target=(0, 0, 1.68), lens=90, far=1.6),
-               'Colt': dict(view=(1, -0.35, 0.2), lens=50, far=0.55),
-               'Ridge': dict(view=(0.35, -1, 0.10), target=(0, -11, 4), lens=40, far=17)}.get(view, dict(view=(0.8, -1, 0.45)))
-        shown = person(1 if view in ('blue', 'faceblue') else 0) if view in ('red', 'blue', 'back', 'face', 'faceblue') else export.make(view)[1]
-        kit.picture(out, shown, (wide, wide), samples=samples, **how)
+    out, view = sys.argv[1], sys.argv[2]
+    samples, wide = int(sys.argv[3]) if len(sys.argv) > 3 else 10, int(sys.argv[4]) if len(sys.argv) > 4 else 700
+    if view == 'fight': fight(out, (wide, wide), samples); sys.exit()
+    if view in VIEWS: card(view, out, wide, samples); sys.exit()
+    how = {'red': dict(view=(0.35, -1, 0.12), lens=70, far=4.6), 'blue': dict(view=(-0.35, -1, 0.12), lens=70, far=4.6), 'back': dict(view=(-0.6, 1, 0.25), lens=70, far=4.6),
+           'face': dict(view=(0.45, -1, 0.0), target=(0, 0, 1.68), lens=90, far=1.6), 'faceblue': dict(view=(0.45, -1, 0.0), target=(0, 0, 1.68), lens=90, far=1.6),
+           'Colt': dict(view=(1, -0.35, 0.2), lens=50, far=0.55),
+           'Ridge': dict(view=(0.35, -1, 0.10), target=(0, -11, 4), lens=40, far=17)}.get(view, dict(view=(0.8, -1, 0.45)))
+    shown = person(1 if view in ('blue', 'faceblue') else 0) if view in ('red', 'blue', 'back', 'face', 'faceblue') else export.make(view)[1]
+    kit.picture(out, shown, (wide, wide), samples=samples, **how)

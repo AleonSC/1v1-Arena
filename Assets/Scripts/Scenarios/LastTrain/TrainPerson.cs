@@ -39,8 +39,7 @@ namespace Train
             foreach (var r in skins) if (r is SkinnedMeshRenderer s) { s.updateWhenOffscreen = true; s.quality = SkinQuality.Bone4; }
             cloth = new Mesh { name = "Coat", vertices = coat.Spots, normals = coat.Flat, colors = TrainCoat.Colors(), triangles = TrainCoat.Triangles() };
             cloth.MarkDynamic();
-            skirts = TrainLook.Shape("Coat", parent, cloth, TrainLook.Solid("Dyed", TrainLook.Goes.Self, true));
-            TrainLook.Dyed(skirts, TrainLook.Dye(who));
+            skirts = TrainLook.Shape("Coat", parent, cloth, TrainLook.Solid(TrainLook.Coat(who), TrainLook.Goes.Self, true));
         }
 
         /// <summary>Which way each bone runs on the model as it was made, and which way it bends there.</summary>
@@ -57,7 +56,7 @@ namespace Train
             }
         }
 
-        public void Hit() => flash = 1f;
+        public void Hit() => flash = 0.07f;
 
         /// <summary>wind: which way the air goes, and how fast. hatted: whether nobody has shot the hat off yet.</summary>
         public void Update(TrainPose p, bool hatted, Vector3 wind, float dt)
@@ -79,10 +78,11 @@ namespace Train
             coat.Update(p, wind, dt);
             cloth.vertices = coat.Spots; cloth.normals = coat.Flat; cloth.RecalculateBounds();
 
-            flash = Mathf.MoveTowards(flash, 0f, dt * 5f);
-            if (flash <= 0f && !lit) return;
+            flash = Mathf.MoveTowards(flash, 0f, dt);
+            if (flash > 0f == lit) return;
             lit = flash > 0f;
-            foreach (var r in skins) TrainLook.Flashed(r, flash * 0.5f);
+            foreach (var r in skins) TrainLook.Flashed(r, lit);
+            TrainLook.Flashed(skirts, lit);
         }
 
         /// <summary>On the head, or on its way to wherever hats go.</summary>

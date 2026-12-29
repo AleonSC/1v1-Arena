@@ -37,6 +37,7 @@ public class LastTrain : Scenario
     };
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
+    public override bool ShowsClock => false; // it hangs on a bill of its own: see TrainHud
 
     const float Dt = 1f / 60f;
     static readonly (int Button, Move Move)[] buttons = { (Controls.Action, Move.Shoot), (Controls.Down, Move.Duck), (Controls.Up, Move.Kick), (Controls.Left, Move.Switch), (Controls.Right, Move.Switch) };
@@ -77,6 +78,7 @@ public class LastTrain : Scenario
 
     void OnDestroy()
     {
+        view?.Free();
         if (current != this) return; // the next one has already been set up
         current = null;
         Resources.UnloadUnusedAssets();
