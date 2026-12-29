@@ -319,6 +319,34 @@ namespace Racing.Sim
             car.hits++;
         }
 
+        /// <summary>Everything the next step goes by, except the dice. Where the boxes are is the same every race.</summary>
+        public void Sync(Tape t)
+        {
+            for (int i = 0; i < Boxes.Length; i++) t.Do(ref Boxes[i].away);
+            for (int i = 0; i < Mines.Length; i++)
+            {
+                ref Mine m = ref Mines[i];
+                t.Do(ref m.live); t.Do(ref m.lane); t.Do(ref m.owner); t.Do(ref m.s); t.Do(ref m.x); t.Do(ref m.age);
+            }
+            for (int i = 0; i < Seekers.Length; i++)
+            {
+                ref Seeker r = ref Seekers[i];
+                t.Do(ref r.live); t.Do(ref r.lane); t.Do(ref r.owner); t.Do(ref r.target); t.Do(ref r.s); t.Do(ref r.x); t.Do(ref r.speed); t.Do(ref r.age);
+            }
+            for (int i = 0; i < Events.Length; i++)
+            {
+                ref Moment e = ref Events[i];
+                int what = (int)e.what;
+                t.Do(ref what); t.Do(ref e.lane); t.Do(ref e.s); t.Do(ref e.x); t.Do(ref e.y);
+                e.what = (Happening)what;
+            }
+            int count = EventCount;
+            t.Do(ref count);
+            EventCount = count;
+            for (int i = 0; i < Race.Players; i++) { t.Do(ref pressed[i]); t.Do(ref phasing[i]); t.Do(ref scrolled[i]); }
+            Wormholes.Sync(t);
+        }
+
         void StepMines(float dt)
         {
             for (int i = 0; i < Mines.Length; i++)
