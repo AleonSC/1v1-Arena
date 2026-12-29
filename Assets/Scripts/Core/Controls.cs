@@ -348,6 +348,12 @@ public static class Controls
         else if (PadBusy()) OnPad = true;
     }
 
+    /// <summary>A key or a button of a gamepad went down this frame. OnPad says which of the two.</summary>
+    public static bool AnyWentDown() => RawAnyPressed() || PadAnyPressed();
+
+    /// <summary>From one tab to the next: Tab, or LB (-1) and RB (1) on a gamepad. 0: neither. 2: whichever isn't open.</summary>
+    public static int TabPressed() => RawPressed(CodeOf("Tab")) ? 2 : PadTab();
+
     // ================================================================ pause
 
     /// <summary>What a player was holding when the pause began.</summary>
@@ -1203,6 +1209,17 @@ public static class Controls
             || On(p.leftTrigger) || On(p.rightTrigger) || On(p.leftStickButton) || On(p.rightStickButton) || On(p.startButton) || On(p.selectButton);
     }
 
+    static bool PadAnyPressed()
+    {
+        var p = Pad();
+        return p != null && (p.buttonSouth.wasPressedThisFrame || p.buttonEast.wasPressedThisFrame || p.buttonWest.wasPressedThisFrame || p.buttonNorth.wasPressedThisFrame
+            || p.dpad.up.wasPressedThisFrame || p.dpad.down.wasPressedThisFrame || p.dpad.left.wasPressedThisFrame || p.dpad.right.wasPressedThisFrame
+            || p.leftShoulder.wasPressedThisFrame || p.rightShoulder.wasPressedThisFrame || p.leftTrigger.wasPressedThisFrame || p.rightTrigger.wasPressedThisFrame
+            || p.leftStickButton.wasPressedThisFrame || p.rightStickButton.wasPressedThisFrame || p.startButton.wasPressedThisFrame || p.selectButton.wasPressedThisFrame);
+    }
+
+    static int PadTab() { var p = Pad(); return p == null ? 0 : p.leftShoulder.wasPressedThisFrame ? -1 : p.rightShoulder.wasPressedThisFrame ? 1 : 0; }
+
     static bool PadHeld(int button)
     {
         var pad = Pad();
@@ -1551,6 +1568,8 @@ public static class Controls
     }
 
     static bool PadBusy() => false;
+    static bool PadAnyPressed() => false;
+    static int PadTab() => 0;
     static bool PadHeld(int button) => false;
     static bool PadPressed(int button) => false;
     static Vector2 PadMove() => Vector2.zero;

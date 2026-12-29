@@ -22,9 +22,7 @@ public static class WindowPress
                 if (role != null) type.GetField(role, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(game, side);
                 string name = "";
                 if (role != null) { name = Regex.Match(game.Briefing.Goal, ">(.*?)<").Groups[1].Value; }
-                bool moves = info.Moves.Length > 0; // those games only show what was used last
-                windows.Add(One(game, type.Name == "Handoff", false, moves ? "Keyboard" : name));
-                if (moves) { Controls.OnPad = true; windows.Add(One(game, false, false, "Controller")); Controls.OnPad = false; }
+                windows.Add(One(game, type.Name == "Handoff", false, name));
                 if (info.HardMode != "") windows.Add(One(game, false, true, "Hard mode"));
             }
             var g = (Scenario)Activator.CreateInstance(type);
@@ -33,15 +31,23 @@ public static class WindowPress
         File.WriteAllText(Path.Combine(args[0], "windows.json"), JsonSerializer.Serialize(all));
     }
 
+    /// <summary>With the tab of the keyboard open, and with that of the controller.</summary>
     static object One(Scenario game, bool wild, bool hard, string name)
     {
-        UI.Shapes.Clear(); UI.Texts.Clear();
+        var tabs = new object[2];
+        for (int i = 0; i < 2; i++) { Controls.OnPad = i == 1; tabs[i] = Tab(game, wild, hard); }
+        return new { name, tabs };
+    }
+
+    static object Tab(Scenario game, bool wild, bool hard)
+    {
+        UI.Shapes.Clear(); UI.Texts.Clear(); UI.Clicks.Clear();
         new GameManager().Press(game, wild, hard);
         // A headline is drawn many times over, for its edge: only the last of them is there to be read
         var t = UI.Texts;
         for (int i = 0; i + 1 < t.Count; i++) t[i].Ghost = t[i].Block && t[i + 1].Block && t[i].Said == t[i + 1].Said && t[i].Size == t[i + 1].Size;
         var p = GameManager.Picture;
         var texts = t.ConvertAll(x => new { html = x.Html, x = x.X, y = x.Y, w = x.W, h = x.H, size = x.Size, line = x.Line, color = UI.Hex(x.Color), align = x.Align.ToString(), block = x.Block, ghost = x.Ghost });
-        return new { name, shapes = UI.Shapes.ToString(), texts, picture = new[] { p.x, p.y, p.width, p.height } };
+        return new { clicks = UI.Clicks.ConvertAll(r => new[] { r.x, r.y, r.width, r.height }), shapes = UI.Shapes.ToString(), texts, picture = new[] { p.x, p.y, p.width, p.height } };
     }
 }

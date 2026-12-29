@@ -64,6 +64,9 @@ public static class UI
 
     public static Vector2 Fit(float wide) => new Vector2(1920f, H);
     public static bool Hit(Rect r, out bool hot) { hot = false; return false; }
+    /// <summary>Those are the tabs: press.py makes them work.</summary>
+    public static readonly List<Rect> Clicks = new List<Rect>();
+    public static bool Click(Rect r, out bool hot) { Clicks.Add(r); return hot = false; }
 
     public static void Fill(Rect r, Color c) => Shapes.Append($"<path {Ink(c)} d=\"M{N(r.x)} {N(r.y)}h{N(r.width)}v{N(r.height)}h{N(-r.width)}z\"/>");
     public static void Image(Rect r, Texture2D t, float alpha = 1f) => Dots(r, t, new Color(1f, 1f, 1f, alpha), 0, t.width);
@@ -145,6 +148,9 @@ public static class Controls
     public const int Up = 1, Down = 2, Action = 3;
     public static int Pads => 1;
     public static bool OnPad;
+    public static string Say(string keys) => keys;
+    public static bool AnyWentDown() => false;
+    public static int TabPressed() => 0;
     public static bool UpPressed(int p) => false;
     public static bool ActionPressed(int p) => false;
     public static bool Pressed(int p, int button) => false;
@@ -189,6 +195,7 @@ public partial class GameManager
         hudScenario = current = game; Wild = wild;
         ready[0] = ready[1] = false;
         dares[0] = hard; dares[1] = true;
+        FollowTabs();
         DrawBriefing();
     }
 }

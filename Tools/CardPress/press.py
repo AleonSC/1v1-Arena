@@ -115,9 +115,15 @@ def num(v):
 
 
 def window(w):
+    """Both of its tabs, one over the other. The page's script turns them."""
+    name = w["name"] or "The window"
+    return '<div class="scroll"><div class="hold">' + "\n".join(tab(t, f"{name}, {what}", what) for t, what in zip(w["tabs"], ("keyboard", "controller"))) + "</div></div>"
+
+
+def tab(w, name, what):
     u = lambda v: f"calc({num(v)}*var(--u))"
     x, y, pw, ph = w["picture"]
-    out = [f'<div class="scroll"><div class="hold"><section class="win" aria-label="{html.escape(w["name"] or "The window")}">',
+    out = [f'<section class="win {what}" aria-label="{html.escape(name)}">',
            f'<svg viewBox="{LEFT} {TOP} {WIDE} {HIGH}" shape-rendering="crispEdges" aria-hidden="true">{w["shapes"]}</svg>',
            f'<div class="film" role="img" aria-label="The game\'s picture" style="left:{u(x - LEFT)};top:{u(y - TOP)};width:{u(pw)};height:{u(ph)}"></div>']
     for t in w["texts"]:
@@ -131,7 +137,9 @@ def window(w):
         move = "" if side == "left" else ";translate:-50%" if side == "center" else ";translate:-100%"
         kind = ("b" if t["block"] else "p") + (" ghost" if t["ghost"] else "")
         out.append(f'<span class="{kind}"{" aria-hidden=true" if t["ghost"] else ""} style="left:{u(left - LEFT)};top:{u(top - TOP)};font-size:{u(t["size"])};line-height:{u(t["line"])};color:#{t["color"]}{move}">{t["html"]}</span>')
-    out.append("</section></div></div>")
+    for (x, y, tw, th), to in zip(w["clicks"], ("keyboard", "controller")):
+        out.append(f'<button data-tab="{to}" aria-label="Show the {to}" aria-pressed="{"true" if to == what else "false"}" style="left:{u(x - LEFT)};top:{u(y - TOP)};width:{u(tw)};height:{u(th)}"></button>')
+    out.append("</section>")
     return "\n".join(out)
 
 
@@ -158,6 +166,9 @@ svg{display:block;width:100%}
 .win span{position:absolute;white-space:nowrap;font-kerning:none;font-family:Jersey,monospace}
 .win span.b{font-family:Blocks,monospace}
 .win span b{font-weight:400}
+.win button{position:absolute;padding:0;border:0;background:none;cursor:pointer}
+.win button:hover,.win button:focus-visible{outline:3px solid #fff}
+main:not(.pad) .controller,.pad .keyboard{display:none}
 .ghost{pointer-events:none;user-select:none}
 .film{position:absolute;background:url(@FILM@) 0 0/1200% 100%;image-rendering:pixelated;animation:film @LOOP@s steps(12) infinite}
 @keyframes film{to{background-position:109.0909% 0}}
@@ -166,7 +177,21 @@ svg{display:block;width:100%}
 </head>
 <body><main>
 @BODY@
-</main></body></html>
+</main>
+<script>
+// As in the game: the tabs turn to whatever is pressed, and with a click. Not with Tab: a page needs that itself.
+const main = document.querySelector("main"), turn = pad => main.classList.toggle("pad", pad);
+main.addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) turn(b.dataset.tab === "controller"); });
+addEventListener("keydown", e => { if (!e.target.closest("button")) turn(false); });
+let down = "";
+addEventListener("gamepadconnected", function look() {
+  const pads = [...navigator.getGamepads()].filter(Boolean), now = pads.flatMap(p => p.buttons.flatMap((b, i) => b.pressed ? [i] : [])).join();
+  if (now && now !== down) turn(now !== "4");
+  down = now;
+  if (pads.length) requestAnimationFrame(look);
+});
+</script>
+</body></html>
 """
 
 
@@ -194,7 +219,7 @@ def main():
             for w in g["windows"]:
                 if many:
                     n = w["name"]
-                    body.append(f"<h2>{html.escape('Normal' if n == '' else n if n in ('Hard mode', 'Keyboard', 'Controller') else 'You are ' + n)}</h2>")
+                    body.append(f"<h2>{html.escape('Normal' if n == '' else n if n == 'Hard mode' else 'You are ' + n)}</h2>")
                 body.append(window(w))
             about = f"Mockup of the window that explains {g['title']}, a mini-game of 1v1 Arena, before a round: its goal, rules and controls in blue 16-bit pixel style. For comments on its wording, mechanics and layout."
             page = PAGE

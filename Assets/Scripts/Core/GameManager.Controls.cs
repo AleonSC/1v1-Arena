@@ -4,7 +4,8 @@ using Den.Sim;
 using UnityEngine;
 
 /// <summary>
-/// The controls in the window between rounds and in the pause menu: a picture of the keyboard, the mouse and a gamepad, with
+/// The controls in the window between rounds and in the pause menu: a picture of the keyboard and the mouse, or of a gamepad, each
+/// on a tab of its own. It turns to whatever the player presses, and they can pick one themselves. There are
 /// lines from the keys to labels around it that say what they do. It is all worked out from Briefing.Controls, so a game only
 /// has to name its keys there. Keys that were moved show where they are now (see GameManager.Keys.cs). An action has the same
 /// colour everywhere.
@@ -169,16 +170,48 @@ public partial class GameManager
     static Keymap layout = new Keymap();
     static float keySize, boardTop;
     static bool showMouse, showNumbers;
-    static Rect padArea;
 
-    static void DrawControls(Rect r, Briefing info, Keymap keys)
+    // ------------------------------------------------------------------ the two tabs
+
+    static bool padTab, padWas; // which one is open, and what was in their hands before
+
+    /// <summary>
+    /// Called every frame: the tab goes along with what they press. It stays where they put it themselves until they press
+    /// something again, and moving the mouse isn't that, or they'd never get to read the other one.
+    /// </summary>
+    static void FollowTabs()
     {
-        if (Event.current.type != EventType.Repaint) return; // there's nothing to click
-        int me = LocalPlayer, pads = Controls.Pads;
+        int turn = Controls.TabPressed();
+        if (turn != 0) padTab = turn == 2 ? !padTab : turn > 0;
+        else if (Controls.OnPad != padWas || Controls.AnyWentDown()) padTab = Controls.OnPad;
+        padWas = Controls.OnPad;
+    }
+
+    /// <summary>KEYBOARD and CONTROLLER, at the right end of the heading, and before them what turns them.</summary>
+    static void DrawTabs(Rect r, bool live)
+    {
+        const float wide = 142f, high = 36f;
+        for (int i = 0; i < 2; i++)
+        {
+            var tab = new Rect(r.xMax - wide * (2 - i) + 4f * i, r.y - 4f, wide - 4f, high);
+            bool hot = false, open = padTab == (i == 1);
+            if (live && UI.Click(tab, out hot)) padTab = i == 1;
+            UI.Fill(tab, open ? Pixel.Gold : hot ? Pixel.Plum : Pixel.Night);
+            UI.Pixels(tab, i == 0 ? "Keyboard" : "Controller", 28, open ? Pixel.Ink : hot ? Color.white : Pixel.Mist);
+        }
+        string turn = Controls.OnPad ? "[LB] [RB]" : "[Tab]";
+        DrawKeys(new Rect(r.xMax - wide * 2f - (Controls.OnPad ? 94f : 58f), r.y - 4f, 100f, high), turn, 22);
+    }
+
+    /// <summary>live: the tabs can be clicked.</summary>
+    static void DrawControls(Rect r, Briefing info, Keymap keys, bool live)
+    {
+        DrawTabs(r, live);
+        if (Event.current.type != EventType.Repaint) return; // there's nothing else to click
+        int me = LocalPlayer;
 
         // Finding places for the labels takes a moment, so only when something has changed.
-        // With a list of moves there's only room for one of the two.
-        bool list = info.Moves.Length > 0, onlyPad = list && Controls.OnPad;
+        bool list = info.Moves.Length > 0;
         var moves = r;
         if (list)
         {
@@ -186,30 +219,27 @@ public partial class GameManager
             moves = new Rect(r.x, r.yMax - high, r.width, high);
             r.height -= high + 12f;
         }
-        string now = $"{r} {me} {pads} {keys} {onlyPad}";
+        string now = $"{r} {me} {keys} {padTab}";
         foreach (var b in info.Controls) now += $"|{b.Action}|{b.Keys}|{b.Pad}|{b.Only}";
         if (now != laidOut)
         {
             laidOut = now;
             layout = keys;
             ReadControls(info, me);
-            if (onlyPad) onBoard.Clear();
-            else if (list) onPad.Clear();
-            if (onlyPad) { labelText = 22; labelLine = 18f; foreach (var label in onPad) Measure(label); padArea = new Rect(r.x, r.y + 40f, r.width, r.height - 40f); PlacePadLabels(); }
+            if (padTab) PlacePadLabels(new Rect(r.x, r.y + 46f, r.width, r.height - 46f));
             else PlaceLabels(r);
         }
 
         Heading(r, "CONTROLS", Pixel.Gold);
         bool busy = System.Array.Exists(info.Controls, b => b.Keys.Contains("[Up]")); // the arrows have work of their own here
-        if (!NetSession.Watching && !busy && !onlyPad) UI.Pixels(new Rect(r.x, r.y, r.width, 30f), "The arrow keys and Enter work too", 24, Pixel.Mist, TextAnchor.MiddleRight);
-
-        if (!onlyPad) DrawKeyboard(r);
-        if (!list || onlyPad) DrawPad();
+        if (padTab) DrawPad();
+        else DrawKeyboard(r);
+        string note = padTab ? Controls.Pads == 0 ? "No controller plugged in" : "" : NetSession.Watching || busy ? "" : "The arrow keys and Enter work too";
+        if (note != "") UI.Pixels(new Rect(r.x, r.yMax - NoteHigh, r.width, NoteHigh), note, 24, Pixel.Mist, TextAnchor.LowerLeft);
         if (list) DrawMoves(moves, info, keys);
-        else if (pads == 0) UI.Pixels(new Rect(padArea.x, padArea.yMax - 24f, 300f, 24f), "No gamepad plugged in", 24, Pixel.Mist, TextAnchor.LowerLeft);
     }
 
-    const float MoveLine = 35f;
+    const float NoteHigh = 24f, MoveLine = 35f;
     static float MovesHigh(Briefing info) => 40f + (info.Moves.Length + 1) / 2 * MoveLine;
 
     /// <summary>What to press one after the other, in two columns, down the first and then down the second.</summary>
@@ -225,7 +255,7 @@ public partial class GameManager
             var move = info.Moves[i];
             var row = Split(new Rect(r.x, r.y + 40f + i % half * MoveLine, r.width, MoveLine), i / half, 2);
             UI.Pixels(row, move.Action, 26, Color.white, TextAnchor.MiddleLeft);
-            DrawKeys(new Rect(row.x + name[i / half], row.y, row.width - name[i / half], row.height), Controls.OnPad ? move.Pad : keys.Say(move.Keys), 24);
+            DrawKeys(new Rect(row.x + name[i / half], row.y, row.width - name[i / half], row.height), padTab ? move.Pad : keys.Say(move.Keys), 24);
         }
     }
 
@@ -290,13 +320,12 @@ public partial class GameManager
         UI.Fill(new Rect(Mathf.Min(a.x, b.x) - thick / 2f, Mathf.Min(a.y, b.y) - thick / 2f, Mathf.Abs(a.x - b.x) + thick, Mathf.Abs(a.y - b.y) + thick), c);
     }
 
-    /// <summary>The keyboard gets as big as it can while its labels, and the gamepad under it, still fit.</summary>
+    /// <summary>The keyboard gets as big as it can while its labels still fit.</summary>
     static void PlaceLabels(Rect r)
     {
         showNumbers = System.Array.Exists(Board[0], key => lit.ContainsKey(key.Name));
         showMouse = System.Array.Exists(OnMouse, lit.ContainsKey);
         if (!PlaceLabels(r, 22)) PlaceLabels(r, 19);
-        PlacePadLabels();
     }
 
     /// <summary>The same with this size of text. Returns whether it all fits.</summary>
@@ -305,10 +334,7 @@ public partial class GameManager
         labelText = text;
         labelLine = text * 0.82f;
         foreach (var label in onBoard) Measure(label);
-        foreach (var label in onPad) Measure(label);
-        float left = 0f, right = 0f; // how tall the labels next to the gamepad are, together
-        foreach (var label in onPad) if (OnLeft(label.Keys[0])) left += label.Size.y + 5f; else right += label.Size.y + 5f;
-        float padHigh = onPad.Count == 0 ? 0f : Mathf.Max(176f, Mathf.Max(left, right)), top = r.y + 34f, bottom = r.yMax - padHigh - 14f;
+        float top = r.y + 42f, bottom = r.yMax - NoteHigh - 10f;
         float across = showMouse ? MouseLeft + MouseWidth : ArrowsRight, rows = showNumbers ? 5f : 4f;
         for (keySize = Mathf.Min(40f, (r.width - CaseEdge * 2f) / across); ; )
         {
@@ -319,17 +345,15 @@ public partial class GameManager
             float above = Settle(true), below = Settle(false);
             float over = above + board + below - (bottom - top);
             if (over > 0f && keySize > SmallestKey) { keySize = Mathf.Max(SmallestKey, keySize - Mathf.Clamp(over / rows, 1f, 4f)); continue; }
-            // What's left over goes in between.
+            // What's left over goes round it.
             float spare = Mathf.Max(0f, bottom - top - above - board - below);
-            boardTop = top + above + Mathf.Min(spare * 0.3f, 16f);
+            boardTop = top + above + spare * 0.45f;
             foreach (var label in onBoard)
             {
                 float y = label.Way.Up ? boardTop - label.Away - label.Size.y : boardTop + board + label.Away;
                 label.Box = new Rect(label.Left, y, label.Size.x, label.Size.y);
                 foreach (var line in label.Way.Lines) for (int i = 0; i < line.Length; i++) line[i].y += boardTop;
             }
-            float end = boardTop + board + below + 14f + Mathf.Min(spare * 0.3f, 16f);
-            padArea = new Rect(r.x, end, r.width, r.yMax - end);
             return over <= 0f && !onBoard.Exists(label => onBoard.Exists(other => other != label && Behind(label, other)));
         }
     }
@@ -629,10 +653,15 @@ public partial class GameManager
         }
     }
 
-    static void PlacePadLabels()
+    /// <summary>The gamepad in the middle of this, as big as the labels on both sides of it let it be.</summary>
+    static void PlacePadLabels(Rect padArea)
     {
-        const float tall = Pixel.PadHeight + PadTriggers;
-        float wide = Mathf.Min(250f, padArea.height / tall);
+        const float tall = Pixel.PadHeight + PadTriggers, away = 40f;
+        labelText = 22;
+        labelLine = labelText * 0.82f;
+        float widest = 0f;
+        foreach (var label in onPad) { Measure(label); widest = Mathf.Max(widest, label.Size.x); }
+        float wide = Mathf.Min(Mathf.Clamp(padArea.width - (widest + away) * 2f, 226f, 340f), padArea.height / tall);
         padBody = new Rect(padArea.center.x - wide / 2f, padArea.y + (padArea.height - wide * tall) / 2f + wide * PadTriggers, wide, wide * Pixel.PadHeight);
         onPad.Sort((a, b) => PadAnchor(a.Keys[0]).y.CompareTo(PadAnchor(b.Keys[0]).y));
         for (int side = 0; side < 2; side++)
@@ -644,7 +673,6 @@ public partial class GameManager
             for (int i = 0; i < labels.Count; i++)
             {
                 var size = labels[i].Size;
-                const float away = 40f;
                 labels[i].Box = new Rect(side == 0 ? padBody.x - away - size.x : padBody.xMax + away, middles[i] - size.y / 2f, size.x, size.y);
                 // The line bends on its way, each at its own distance so that none cross.
                 bool rises = middles[i] < wanted[i];
