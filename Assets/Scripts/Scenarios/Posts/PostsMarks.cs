@@ -15,8 +15,8 @@ namespace Posts
         /// <summary>The arena's red and blue, as they come out of the ink stone.</summary>
         public static readonly Color[] Players = { new Color(0.80f, 0.11f, 0.07f), new Color(0.08f, 0.24f, 0.56f) };
 
-        /// <summary>Gold leaf: a jab or a kick that is about to hit, and a fake out. Jade: a hook.</summary>
-        public static readonly Color Gold = new Color(0.96f, 0.64f, 0.05f), Jade = new Color(0.02f, 0.70f, 0.46f);
+        /// <summary>Gold leaf: a jab, a kick or a knee that is about to hit, and a fake out. Jade: a duck gets under it. Plum: an uppercut, that doesn't care about a duck.</summary>
+        public static readonly Color Gold = new Color(0.96f, 0.64f, 0.05f), Jade = new Color(0.02f, 0.70f, 0.46f), Plum = new Color(0.66f, 0.16f, 0.72f);
 
         struct Mark { public float Kind, Size, Grows, Life, T, Seed, Soft, Falls, Turn, Much, Behind; public Vector3 At, Speed; public Color C; }
         struct Dab { public Vector3 At; public float T, On, Along; }
@@ -26,7 +26,8 @@ namespace Posts
         readonly Vector3[] last = new Vector3[8];
         /// <summary>How brightly each of those lights up now.</summary>
         readonly float[] glints = new float[8];
-        /// <summary>For a hook, the side it comes from. Nothing for the others.</summary>
+        /// <summary>What each of those is, and for a hook and an uppercut the side it comes from. Nothing for the others.</summary>
+        readonly Blow[] kinds = new Blow[8];
         readonly Vector3[] swings = new Vector3[8];
         /// <summary>On the water: x and z, how far they have got, how strong.</summary>
         public readonly Vector4[] Rings = new Vector4[4];
@@ -59,6 +60,9 @@ namespace Posts
 
         void Ripple(Vector3 at, float strong) { ring = (ring + 1) % 4; Rings[ring] = new Vector4(at.x, at.z, 0f, strong); }
 
+        /// <summary>How big a blot each kind of blow leaves.</summary>
+        static readonly float[] blots = { 0.30f, 0.50f, 0.34f, 0.44f, 0.52f, 0.30f, 0.46f, 0.30f };
+
         public void Happen(Sim.Event e)
         {
             int kind = (int)Game.Kind(e.N);
@@ -66,7 +70,7 @@ namespace Posts
             switch (e.Kind)
             {
                 case Ev.Hit:
-                    float big = kind == 1 ? 0.50f : kind == 2 ? 0.34f : 0.30f;
+                    float big = blots[kind];
                     if (e.M == 1) big *= 1.3f;
                     // Behind them, so that the face can still be seen
                     Put(new Mark { Kind = Blot, At = e.At + e.Way * 0.12f, C = other, Size = big, Grows = 0.12f, Life = 0.75f, Soft = 0.05f, Behind = 0.26f, Turn = Any(0f, 6f) });
@@ -97,20 +101,40 @@ namespace Posts
                     Put(new Mark { Kind = Blot, At = e.At + Vector3.up * 0.25f, C = Mist, Size = 0.9f, Grows = 0.3f, Life = 0.9f, Much = 0.8f, Turn = Any(0f, 6f) });
                     Ripple(e.At, 1f);
                     break;
+                case Ev.Grab: Splash(e.At, -e.Way * 0.3f, Black, 5, 1.2f, 0.012f); break;
+                case Ev.Free:
+                    Put(new Mark { Kind = Circle, At = e.At, C = Black, Size = 0.34f, Grows = 0.30f, Life = 0.55f, Turn = Any(0f, 6f) });
+                    Splash(e.At, Vector3.up * 0.5f, Black, 9, 2f, 0.013f);
+                    break;
+                case Ev.Catch:
+                    Put(new Mark { Kind = Circle, At = e.At, C = other, Size = 0.30f, Grows = 0.12f, Life = 0.7f, Turn = Any(0f, 6f) });
+                    Splash(e.At, Vector3.up * 0.6f, other, 9, 2f, 0.014f);
+                    break;
                 case Ev.Hop: Ripple(new Vector3(0f, 0f, e.Who == 0 ? -0.5f : 0.5f) * Rules.Gap, 0.35f); break;
             }
         }
 
         /// <summary>The limbs of one of them that light up, for the shader: left and right arm, left and right leg.</summary>
-        public static Vector4 Lit(Fighter f)
+        public static Vector4 Lit(Fighter f) => new Vector4(Glow(f, 0, false, out _), Glow(f, 1, false, out _), Glow(f, 0, true, out _), Glow(f, 1, true, out _));
+
+        /// <summary>The same, but only what isn't gold: once for jade, and twice for plum.</summary>
+        public static Vector4 Hooks(Fighter f)
         {
-            Limb l = f.Limbs[0], r = f.Limbs[1];
-            bool one = l.Kind == Blow.Kick, two = r.Kind == Blow.Kick;
-            return new Vector4(one ? 0f : l.Glint, two ? 0f : r.Glint, one ? l.Glint : 0f, two ? r.Glint : 0f);
+            float Of(int side) { float much = Glow(f, side, false, out var kind); return kind == Blow.Uppercut ? 2f * much : Green(kind) ? much : 0f; }
+            return new Vector4(Of(0), Of(1), 0f, 0f);
         }
 
-        /// <summary>The same, but only what is a hook.</summary>
-        public static Vector4 Hooks(Fighter f) => new Vector4(f.Limbs[0].Kind == Blow.Hook ? f.Limbs[0].Glint : 0f, f.Limbs[1].Kind == Blow.Hook ? f.Limbs[1].Glint : 0f, 0f, 0f);
+        /// <summary>How brightly an arm or a leg lights up, and what for. For a clinch both arms do.</summary>
+        static float Glow(Fighter f, int side, bool leg, out Blow kind)
+        {
+            Limb l = f.Limbs[side], o = f.Limbs[1 - side];
+            if (!leg && o.Kind == Blow.Grab && o.T < l.T) l = o;
+            kind = l.Kind;
+            return Stance.Leg(kind) == leg ? l.Glint : 0f;
+        }
+
+        /// <summary>A duck gets under it.</summary>
+        static bool Green(Blow kind) => kind == Blow.Hook || kind == Blow.Superman || kind == Blow.Grab;
 
         /// <summary>shown: where the two are in this picture.</summary>
         public void Tick(Game g, Pose[] shown, float dt)
@@ -132,17 +156,18 @@ namespace Posts
                 bool foot = i % 4 > 1;
                 var f = g.F[who];
                 var l = f.Limbs[side];
-                var at = shown[who].At[Stance.Fist(foot ? Blow.Kick : Blow.Jab, side)];
+                bool swing = l.Kind == Blow.Hook || l.Kind == Blow.Uppercut;
+                var at = shown[who].At[Stance.Fist(!foot ? Blow.Jab : l.Kind == Blow.Knee ? Blow.Knee : Blow.Kick, side)];
                 float fast = (at - last[i]).magnitude / dt, land = Rules.Lands[(int)l.Kind];
                 last[i] = at;
-                glints[i] = (l.Kind == Blow.Kick) == foot ? l.Glint * (l.Kind == Blow.Jab ? 1f : 1.35f) : 0f;
-                swings[i] = l.Kind == Blow.Hook ? f.Turn * new Vector3(side == 0 ? -1f : 1f, 0f, 0f) : Vector3.zero;
-                float on = (l.Kind == Blow.Kick) == foot && l.Broken > 1f && l.T > land * (l.Kind == Blow.Hook ? 0.45f : 0.5f) && l.T < land + (l.Kind == Blow.Hook ? 0.2f : 0.05f) ? Mathf.InverseLerp(1.2f, 4f, fast) : 0f;
+                glints[i] = Glow(f, side, foot, out kinds[i]) * (kinds[i] == Blow.Jab ? 1f : 1.35f);
+                swings[i] = swing && kinds[i] == l.Kind ? f.Turn * new Vector3(side == 0 ? -1f : 1f, 0f, 0f) : Vector3.zero;
+                float on = Stance.Leg(l.Kind) == foot && l.Kind < Blow.Catch && l.Broken > 1f && l.T > land * (swing ? 0.45f : 0.5f) && l.T < land + (swing ? 0.2f : 0.05f) ? Mathf.InverseLerp(1.2f, 4f, fast) : 0f;
                 var s = strokes[i];
-                float fade = l.Kind == Blow.Hook ? 0.42f : 0.26f;
+                float fade = swing || l.Kind == Blow.Superman ? 0.42f : 0.26f;
                 for (int k = s.Count - 1; k >= 0; k--) { var d = s[k]; d.T += dt / fade; if (d.T >= 1f) s.RemoveAt(k); else s[k] = d; }
                 if (on > 0f && fast < 40f && (s.Count == 0 || (s[0].At - at).magnitude > 0.012f))
-                    s.Insert(0, new Dab { At = at, On = on * (l.Kind == Blow.Hook ? 1f : 0.62f), Along = s.Count > 0 ? s[0].Along + (s[0].At - at).magnitude : Any(0f, 40f) });
+                    s.Insert(0, new Dab { At = at, On = on * (swing || l.Kind == Blow.Superman ? 1f : 0.62f), Along = s.Count > 0 ? s[0].Along + (s[0].At - at).magnitude : Any(0f, 40f) });
             }
         }
 
@@ -179,9 +204,9 @@ namespace Posts
             for (int i = 0; i < 8; i++)
             {
                 if (glints[i] <= 0f) continue;
-                var m = new Mark { Kind = Star, At = last[i], C = Gold, Size = 0.13f + 0.11f * glints[i], T = 1f - Mathf.Min(1f, glints[i]), Life = 1f, Turn = 0.35f, Much = 1f };
-                // A hook bends round the fist, on the side it comes from
-                if (swings[i] != Vector3.zero) { m.Kind = Swing; m.C = Jade; m.Turn = 0f; m.Seed = Vector3.Dot(swings[i], eye.Right) < 0f ? 1f : -1f; }
+                var m = new Mark { Kind = Star, At = last[i], C = Green(kinds[i]) ? Jade : Gold, Size = 0.13f + 0.11f * glints[i], T = 1f - Mathf.Min(1f, glints[i]), Life = 1f, Turn = 0.35f, Much = 1f };
+                // A hook bends round the fist, on the side it comes from, and an uppercut comes from below
+                if (swings[i] != Vector3.zero) { m.Kind = Swing; m.Turn = 0f; m.Seed = Vector3.Dot(swings[i], eye.Right) < 0f ? 1f : -1f; if (kinds[i] == Blow.Uppercut) { m.C = Plum; m.Turn = 1.5f * m.Seed; } }
                 Card(eye, m);
             }
         }
