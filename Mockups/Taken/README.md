@@ -1,6 +1,6 @@
 # Taken, as an 80s sci-fi comic
 
-Four looks to choose from. Nothing here is in the game yet. Each picture shows the same two moments: the alien flying (above) and the farmer on foot (below).
+Four looks to choose from. The game now has the first one, `1-newsstand`; the pictures are from before that, with the old models. Each picture shows the same two moments: the alien flying (above) and the farmer on foot (below).
 
 - **`1-newsstand`**: four inks on cheap paper, printed dots, heavy black.
 - **`2-album`**: a European album. One thin line, flat dusk colours, no solid black.
