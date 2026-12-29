@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What Moonshadow writes over its picture, without Unity: the game's own MoonHud, Armoury and lettering at a few moments. Run by frames.py. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Root>$(MSBuildThisFileDirectory)../../</Root>
+    <Core>$(Root)Assets/Scripts/Core/</Core>
+    <Moon>$(Root)Assets/Scripts/Scenarios/Moonshadow/</Moon>
+    <!-- Another folder with those three, to compare. -->
+    <Look Condition="'$(Look)' == ''">$(Moon)</Look>
+    <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="*.cs;$(Root)Tools/NightFrames/Stand.cs;$(Root)Tools/Tests/Unity.cs" />
+    <Compile Include="$(Core)UI.cs;$(Core)Pixel.cs" />
+    <Compile Include="$(Moon)Sim/*.cs;$(Moon)MoonState.cs;$(Look)MoonHud.cs;$(Look)MoonInk.cs;$(Look)Armoury.cs" />
+    <!-- Unity.cs uses it. -->
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+
+</Project>
