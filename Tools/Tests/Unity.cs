@@ -239,6 +239,7 @@ namespace UnityEngine
         public static Vector4 operator *(Vector4 a, float by) => new Vector4(a.x * by, a.y * by, a.z * by, a.w * by);
         public float x, y, z, w;
         public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
+        public Vector4(float x, float y) : this(x, y, 0f, 0f) { }
         public float this[int i]
         {
             get => i == 0 ? x : i == 1 ? y : i == 2 ? z : i == 3 ? w : throw new IndexOutOfRangeException();
@@ -263,6 +264,11 @@ namespace UnityEngine
         public float xMax => x + width;
         public float yMax => y + height;
         public Vector2 center => new Vector2(x + width / 2f, y + height / 2f);
+        public static Rect MinMaxRect(float left, float top, float right, float bottom) => new Rect(left, top, right - left, bottom - top);
+        public static bool operator ==(Rect a, Rect b) => a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height;
+        public static bool operator !=(Rect a, Rect b) => !(a == b);
+        public override bool Equals(object o) => o is Rect r && r == this;
+        public override int GetHashCode() => HashCode.Combine(x, y, width, height);
         public bool Contains(Vector2 at) => at.x >= xMin && at.x < xMax && at.y >= yMin && at.y < yMax;
     }
 
@@ -363,6 +369,7 @@ namespace UnityEngine
         public static Matrix4x4 zero => default;
 
         public static Matrix4x4 identity => new Matrix4x4 { X = Vector3.right, Y = Vector3.up, Z = Vector3.forward, m33 = 1f };
+        public static Matrix4x4 Scale(Vector3 size) => TRS(Vector3.zero, Quaternion.identity, size);
         public static Matrix4x4 TRS(Vector3 at, Quaternion turn, Vector3 size) => new Matrix4x4 { X = turn * Vector3.right * size.x, Y = turn * Vector3.up * size.y, Z = turn * Vector3.forward * size.z, At = at };
 
         public Vector3 MultiplyVector(Vector3 v) => X * v.x + Y * v.y + Z * v.z;

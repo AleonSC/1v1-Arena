@@ -211,6 +211,17 @@ public static class UI
         Fill(new Rect(r.x + cut, r.y, r.width - cut * 2f, r.height), c);
         Slant(new Rect(r.xMax - cut, r.y, cut, r.height), c);
     }
+    /// <summary>The same with a slant of its own: how far its upper edge is to the right of its lower one, or to the left if that's below 0. `r` goes round all of it.</summary>
+    public static void Slab(Rect r, Color c, float lean)
+    {
+        float cut = Mathf.Min(Mathf.Abs(lean), r.width * 0.5f);
+        bool right = lean >= 0f;
+        var old = GUI.color; GUI.color = c;
+        GUI.DrawTextureWithTexCoords(new Rect(r.x, r.y, cut, r.height), slant, right ? new Rect(1f, 1f, -1f, -1f) : new Rect(1f, 0f, -1f, 1f));
+        GUI.DrawTextureWithTexCoords(new Rect(r.xMax - cut, r.y, cut, r.height), slant, right ? new Rect(0f, 0f, 1f, 1f) : new Rect(0f, 1f, 1f, -1f));
+        GUI.color = old;
+        Fill(new Rect(r.x + cut, r.y, r.width - cut * 2f, r.height), c);
+    }
     /// <summary>Upward-pointing triangle filling a rect.</summary>
     public static void Triangle(Rect r, Color c) => Tex(r, triangle, c);
 

@@ -37,11 +37,17 @@ namespace Rip.Sim
         public readonly Lump[] Lumps;
         /// <summary>Where the edge is open: the middle of each opening, in degrees round from +x, and half of how wide it is.</summary>
         public readonly Vector2[] Open;
+        /// <summary>Where the second player stands to shout: a ledge on top of the cliff, so far from the middle. The first has the same on the other side.</summary>
+        public readonly Vector3 Ledge;
+        /// <summary>How high whatever is outside the open edges lies: a sea of lava, or nothing for a long way down.</summary>
+        public readonly float Below;
 
-        Ground(Vector2[] open, Lump[] lumps) { Open = open; Lumps = lumps; }
+        Ground(Vector2[] open, Vector3 ledge, float below, Lump[] lumps) { Open = open; Ledge = ledge; Below = below; Lumps = lumps; }
+
+        public Vector3 Stand(int p) => new Vector3(p == 0 ? -Ledge.x : Ledge.x, Ledge.y, Ledge.z);
 
         static readonly Ground canyon = new Ground(
-            new[] { new Vector2(94f, 33f), new Vector2(269f, 47f) },
+            new[] { new Vector2(94f, 33f), new Vector2(269f, 47f) }, new Vector3(8.41f, 3.45f, 5.05f), -30f,
             new[]
             {
                 // A spine of rock at the back, and boulders.
@@ -50,7 +56,7 @@ namespace Rip.Sim
             });
 
         static readonly Ground volcano = new Ground(
-            new[] { new Vector2(90f, 25f), new Vector2(-32f, 21f), new Vector2(212f, 21f), new Vector2(270f, 17f) },
+            new[] { new Vector2(90f, 25f), new Vector2(-32f, 21f), new Vector2(212f, 21f), new Vector2(270f, 17f) }, new Vector3(8.23f, 3.70f, 4.75f), -1.3f,
             new[]
             {
                 new Lump(-1.0f, 5.2f, 1.05f, -1f), new Lump(5.0f, -3.4f, 1.05f, -1f), new Lump(-5.4f, -2.7f, 0.95f, -1f),

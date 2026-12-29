@@ -1,103 +1,112 @@
-// Shared by Ripcord's shaders: the hall, its lamps and its colours. No Unity lights: two big lamps over the dish, the ring of
-// small ones over the seats, and four that the fight carries round with it (RipLook.cs sets them all). All sums here are in
-// linear light.
+// Shared by Ripcord's shaders: how it is drawn. Everything is painted flat and in two tones, as in a cartoon: in the light, or not.
+// RipLook.cs says what the tones of a place are. All sums here are done with colours as they look (gamma), not in linear light.
+//
+// The picture's alpha says what a spot is, for whoever inks it afterwards (RipPage.shader):
+//   0 nothing: the sky. 0.06 far off, 0.10 the floor, 0.12 rock, 0.14 dust, 0.18 a blade, 0.22 to 0.46 somebody's clothes: a line where two of those meet
+//   0.50 to 0.75 it shines. 0.80 and 0.90 a beast, whose. 1 light drawn over the picture: no lines there
 #ifndef RIP_INCLUDED
 #define RIP_INCLUDED
 #include "UnityCG.cginc"
 
 #define LAMPS 4
+#define KFAR 0.06
+#define KFLOOR 0.10
+#define KROCK 0.12
+#define KDUST 0.14
+#define KBLADE 0.18
+#define KSHINE 0.62
 
-float4 _RipTime;            // the time, the music's beat (0..1), how bright the house is, how far it steps back for a beast
-float4 _RipTone;            // rgb: what it is tinted while it does. w: how worked up the crowd is
-float4 _RipLampAt[LAMPS];   // where, and one over its reach
-float4 _RipLamp[LAMPS];     // its light
+float4 _RipTime;            // the time, the music's beat (0..1), -, which place: 0 the canyon, 1 the volcano
+float4 _RipShade;           // rgb: what a colour is multiplied by where no sun gets to. w: how squarely the sun has to fall on something to light it
+float4 _RipBright;          // rgb: and where it does
+float4 _RipRim, _RipBack;   // light from behind, on whoever plays: its colour, and where it comes from
+float4 _RipDark, _RipPale;  // the same two tones for the beasts, who shine a little by themselves
+float4 _RipLampAt[LAMPS];   // what else gives light: where, and one over its reach
+float4 _RipLamp[LAMPS];     // its colour, and how strong
 
-half3 Lin(half3 c)
+// A colour or picture as Unity hands it over, back to how it looks.
+half3 Eye(half3 c)
 {
     #ifdef UNITY_COLORSPACE_GAMMA
-    return GammaToLinearSpace(c);
-    #else
     return c;
+    #else
+    return LinearToGammaSpace(max(c, 0));
     #endif
 }
 
-// A colour picked by eye, which Unity never converts: vertex colours, vectors.
-half3 Pick(half3 c) { return GammaToLinearSpace(c); }
-
-half4 Out(half3 c, half a)
+half4 Out(half3 c, half key)
 {
-    c = min(c, 8);
-    #ifdef UNITY_COLORSPACE_GAMMA
-    c = LinearToGammaSpace(c);
+    c = saturate(c);
+    #ifndef UNITY_COLORSPACE_GAMMA
+    c = GammaToLinearSpace(c);
     #endif
-    return half4(c, a);
+    return half4(c, key);
 }
 
-float Hash(float2 p) { p = frac(p * float2(0.1031, 0.1030) + float2(0.071, 0.113)); p += dot(p, p.yx + 33.33); return frac((p.x + p.y) * p.x * 7.31); }
+float Hash(float2 p) { float3 q = frac(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return frac((q.x + q.y) * q.z); }
+float2 Hash2(float2 p) { float3 q = frac(p.xyx * float3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return frac((q.xx + q.yz) * q.zy); }
+float Hash(float3 p) { p = frac(p * 0.1031); p += dot(p, p.zyx + 31.32); return frac((p.x + p.y) * p.z); }
+
+// Smooth noise, -1 to 1.
 float Noise(float2 p)
 {
     float2 i = floor(p), f = p - i;
     f = f * f * (3 - 2 * f);
-    return lerp(lerp(Hash(i), Hash(i + float2(1, 0)), f.x), lerp(Hash(i + float2(0, 1)), Hash(i + float2(1, 1)), f.x), f.y);
+    return lerp(lerp(Hash(i), Hash(i + float2(1, 0)), f.x), lerp(Hash(i + float2(0, 1)), Hash(i + float2(1, 1)), f.x), f.y) * 2 - 1;
 }
-float Clouds(float2 p) { return Noise(p) * 0.5 + Noise(p * 2.13 + 7.1) * 0.27 + Noise(p * 4.31 + 3.7) * 0.15 + Noise(p * 8.9) * 0.08; }
-
-static const float3 KEY = float3(-0.36, 0.84, -0.41), BACK = float3(0.46, 0.62, 0.63);
-static const half3 KEYLIGHT = half3(1.12, 1.02, 0.88), BACKLIGHT = half3(0.36, 0.52, 0.85);
-
-// The lamps shine on the dish and what is near it.
-half Pool(float3 p) { half d = length(p.xz); return smoothstep(12.5, 4.5, d) * 0.93 + 0.07; }
-
-half3 Lamps(float3 p, half3 n)
+float Noise(float3 p)
 {
-    half3 c = 0;
-    for (int i = 0; i < LAMPS; i++)
+    float3 i = floor(p), f = p - i;
+    f = f * f * (3 - 2 * f);
+    float2 o = float2(0, 1);
+    float4 x = lerp(float4(Hash(i), Hash(i + o.xyx), Hash(i + o.xxy), Hash(i + o.xyy)), float4(Hash(i + o.yxx), Hash(i + o.yyx), Hash(i + o.yxy), Hash(i + o.yyy)), f.x);
+    float2 y = lerp(x.xz, x.yw, f.y);
+    return lerp(y.x, y.y, f.z) * 2 - 1;
+}
+
+// How far it is to the nearest crack in a floor that is broken into pieces about 1 across.
+float Cracks(float2 p)
+{
+    float2 i = floor(p), f = p - i;
+    float a = 9, b = 9;
+    [unroll] for (int x = -1; x <= 1; x++)
+        [unroll] for (int y = -1; y <= 1; y++)
+        {
+            float2 c = float2(x, y);
+            float d = length(c + Hash2(i + c) - f);
+            b = d < a ? a : min(b, d); a = min(a, d);
+        }
+    return b - a;
+}
+
+// 0 below a limit and 1 above it, the edge between them one pixel wide. slope: by how much x changes from one pixel to the next.
+float Over(float x, float limit, float slope) { return saturate((x - limit) / max(slope, 1e-5) + 0.5); }
+float Over(float x, float limit) { return Over(x, limit, fwidth(x)); }
+
+half3 Screen(half3 a, half3 b) { return 1 - (1 - a) * (1 - saturate(b)); }
+
+// sun: how squarely the sun falls on it, 0 where something is in the way.
+half Lit(half sun) { return smoothstep(_RipShade.w, _RipShade.w + 0.05, sun); }
+
+// open: how much of the sky it sees; what is tucked away is darker still.
+half3 Toned(half3 base, half lit, half open) { return lerp(base * _RipShade.rgb * (0.80 + 0.20 * smoothstep(0.30, 0.42, open)), base * _RipBright.rgb, lit); }
+
+// The lamps, in bands.
+half3 Lamps(half3 c, half3 base, float3 p, half3 n)
+{
+    [unroll] for (int i = 0; i < LAMPS; i++)
     {
         float3 to = _RipLampAt[i].xyz - p;
-        float far = length(to), k = saturate(1 - far * _RipLampAt[i].w);
-        c += _RipLamp[i].rgb * (k * k * (0.3 + 0.7 * saturate(dot(n, to / max(far, 1e-3)))));
+        float far = length(to), k = saturate(1 - far * _RipLampAt[i].w), q = k * k * (0.35 + 0.65 * saturate(dot(n, to / max(far, 1e-3)))) * _RipLamp[i].w;
+        c = Screen(c, _RipLamp[i].rgb * (0.35 + base * 0.9) * (0.20 * smoothstep(0.10, 0.115, q) + 0.22 * smoothstep(0.34, 0.36, q) + 0.25 * smoothstep(0.9, 0.93, q)));
     }
     return c;
 }
 
-half3 Around(half3 n) { return lerp(half3(0.055, 0.06, 0.09), half3(0.20, 0.25, 0.36), n.y * 0.5 + 0.5); }
-
-// What shiny things reflect: the dark hall, the ring of lamps, and the two big ones. rough: 0 a mirror, 1 a blur.
-half3 Room(float3 d, half rough)
+// Light from behind, on whoever plays.
+half3 Rim(half3 c, half3 n, half3 view)
 {
-    half3 c = lerp(half3(0.02, 0.026, 0.045), half3(0.055, 0.075, 0.13), d.y * 0.5 + 0.5);
-    float turn = atan2(d.x, d.z) * (13 / 6.2831853), lamp = abs(frac(turn) - 0.5) * 2, soft = 0.12 + rough * 0.75;
-    c += half3(0.75, 0.95, 1.3) * (smoothstep(0.45 + soft, 0.45 - soft, lamp) * smoothstep(0.07 + soft * 0.4, 0.0, abs(d.y - 0.56)) * lerp(3.0, 0.6, saturate(rough * 1.3)));
-    half wide = 0.02 + rough * 0.28;
-    c += KEYLIGHT * (smoothstep(0.90 - wide, 0.90 + wide, dot(d, KEY)) * lerp(3.4, 0.8, rough));
-    c += BACKLIGHT * (smoothstep(0.92 - wide, 0.92 + wide, dot(d, BACK)) * lerp(3.0, 0.7, rough));
-    c += half3(0.10, 0.22, 0.42) * smoothstep(0.16, 0.0, abs(d.y - 0.10)) * 0.8;
-    return c * _RipTime.z;
+    half k = smoothstep(0.62, 0.70, 1 - saturate(dot(n, view))) * smoothstep(0.10, 0.25, dot(n, _RipBack.xyz));
+    return lerp(c, Screen(c, _RipRim.rgb), k * 0.75);
 }
-
-// A lit surface: base in linear light, smooth and metal 0..1, how open it is to the hall 0..1.
-half3 Lit(half3 base, half smooth_, half metal, float3 p, half3 n, half3 view, half open)
-{
-    half3 light = (KEYLIGHT * saturate(dot(n, KEY)) + BACKLIGHT * saturate(dot(n, BACK) * 0.85 + 0.15)) * _RipTime.z + Around(n) * (0.35 + 0.65 * _RipTime.z);
-    half pool = Pool(p);
-    light = light * pool + Lamps(p, n);
-    half away = 1 - saturate(dot(n, view)), f = away * away; f *= f * away;
-    half3 shine = lerp(half3(0.045, 0.045, 0.045), base, metal);
-    half3 c = base * (1 - metal * 0.92) * light * open;
-    shine += (saturate(smooth_ + 0.1) - shine) * f * 0.6;
-    float3 r = reflect(-view, n);
-    c += Room(r, 1 - smooth_) * shine * (pool * (0.35 + 0.65 * open));
-    // The lamps the fight carries shine back too.
-    for (int i = 0; i < LAMPS; i++)
-    {
-        float3 to = _RipLampAt[i].xyz - p;
-        float far = length(to), k = saturate(1 - far * _RipLampAt[i].w);
-        half3 h = normalize(to / max(far, 1e-3) + view);
-        c += _RipLamp[i].rgb * shine * (k * pow(saturate(dot(n, h)), exp2(2 + smooth_ * 6)) * smooth_ * 3);
-    }
-    return c;
-}
-
-// While a beast wakes, the world steps back.
-half3 Stage(half3 c) { return lerp(c, dot(c, half3(0.3, 0.5, 0.2)) * _RipTone.rgb, _RipTime.w); }
 #endif

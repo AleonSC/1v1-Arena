@@ -7,14 +7,16 @@ using UnityEngine;
 
 namespace Rip
 {
-    /// <summary>What the stadium can sound like. The three of the music run side by side and are faded into each other.</summary>
+    /// <summary>What the two places and the fight can sound like. The three of the music run side by side and are faded into each other.</summary>
     public enum RipNoise
     {
         Calm, Drums, Fury, // the music
-        Crowd, Hum, Grind, Gale, Whirl, // loops
+        Desert, Embers, Hum, Grind, Gale, Whirl, // loops; the first two are the places, in the order of Place
         Move, Lock, Ready, Swing, Pull, Gold, Launch, Land, Hit1, Hit2, Hit3, Smash, Wall, Wake,
         CryPhoenix, CryWyvern, CryTortoise, CryStag, CryMammoth, CryOctopus, // in the order of Beast
-        Gust, Dive, Shell, Wind, Quake, Drain, Reached, Saved, Out, Topple, Won, Lost, Cheer,
+        Gust, Dive, Shell, Wind, Quake, Drain, Reached, Saved, Out, Lava, Topple, Won, Lost,
+        YellAttack, YellCounter, YellDefend, YellFlee, YellBeast, // in the order of Shout
+        Slam, Clash, Slip, Brace,
         Count
     }
 
@@ -113,6 +115,37 @@ namespace Rip
             return Drive(low.Band * 1.6f + high.Band * 1.1f + low.Low * 0.3f);
         }
 
+        /// <summary>
+        /// Somebody young shouts: for each syllable when it starts, how long it is, and its vowel, a large letter for the loud one.
+        /// Every one of them starts with a hard breath, and the last goes up before it breaks off.
+        /// </summary>
+        static Samples Yell(Hiss hiss, float seconds, params (float at, float length, char vowel)[] parts)
+        {
+            var f = new[] { new Filter(800, 5f), new Filter(1300, 6f), new Filter(2900, 6f), new Filter(4600, 1f) };
+            float phase = 0, was = -1;
+            return One(seconds, 0.95f, t =>
+            {
+                float v = 0, w = hiss.Next();
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    var (at, length, vowel) = parts[i];
+                    float k = t - at;
+                    if (k < -0.03f || k > length + 0.12f) continue;
+                    if (was != i) { was = i; var (x, y, z) = char.ToLowerInvariant(vowel) switch { 'a' => (930f, 1500f, 3000f), 'e' => (680f, 2150f, 3100f), 'i' => (390f, 2650f, 3500f), _ => (560f, 1050f, 2900f) }; f[0].Tune(x, 5f); f[1].Tune(y, 7f); f[2].Tune(z, 7f); }
+                    f[3].Run(w);
+                    v += f[3].Band * Exp(-Math.Abs(k) * 70) * 1.1f;
+                    if (k < 0) continue;
+                    bool loud = char.IsUpper(vowel);
+                    float hz = (loud ? 415 : 330) * (1f + 0.16f * Clamp01(k / length) - 0.30f * Clamp01((k - length * 0.8f) * 6)) * (1f + 0.012f * Sin(6.5f * t) + 0.02f * w);
+                    phase += hz / Rate;
+                    float throat = Saw(phase) + 0.25f * Saw(phase * 2) + w * 0.22f, on = Clamp01(k * 60) * Clamp01((length + 0.10f - k) * 12) * (loud ? 1f : 0.7f);
+                    f[0].Run(throat); f[1].Run(throat); f[2].Run(throat);
+                    v += Drive(f[0].Band * 1.5f + f[1].Band * 1.0f + f[2].Band * 0.6f + throat * 0.08f) * on;
+                }
+                return v;
+            });
+        }
+
         public static Samples Make(RipNoise noise)
         {
             var hiss = new Hiss(701 + (int)noise * 19);
@@ -123,14 +156,23 @@ namespace Rip
                 case RipNoise.Calm: case RipNoise.Drums: case RipNoise.Fury: return new RipMusic(noise).Made;
 
                 // ---- Loops
-                case RipNoise.Crowd: // some thousand people, a long way up
-                    a = new Filter(520, 0.8f); b = new Filter(1250, 1.2f); c = new Filter(2500, 0.8f);
-                    return Round(6f, 0.55f, t =>
+                case RipNoise.Desert: // wind between the walls, now and then a whistle in it
+                    a = new Filter(420, 1.6f); b = new Filter(1300, 5f); c = new Filter(3200, 0.8f);
+                    return Round(8f, 0.55f, t =>
                     {
-                        float w = hiss.Next();
+                        float w = hiss.Next(), gust = 0.55f + 0.28f * Sin(t / 8f) + 0.17f * Sin(t * 0.375f + 0.2f);
+                        a.Tune(300 + 340 * gust, 1.6f); b.Tune(900 + 700 * gust, 7f);
                         a.Run(w); b.Run(w); c.Run(w);
-                        float swell = 0.75f + 0.14f * Sin(t / 3f) + 0.11f * Sin(t * 0.5f + 0.3f);
-                        return (a.Band * 1.5f + b.Band * (0.8f + 0.3f * Sin(t * 1.5f)) + c.Band * 0.22f) * swell;
+                        return (a.Band * 1.6f + b.Band * 0.30f * gust + c.Band * 0.12f) * gust;
+                    });
+                case RipNoise.Embers: // the lava rolls and bursts, a long way down
+                    a = new Filter(95, 1.2f); b = new Filter(330, 1.2f); c = new Filter(2600, 1f);
+                    return Round(8f, 0.6f, t =>
+                    {
+                        float w = hiss.Next(), roll = 0.7f + 0.2f * Sin(t * 0.25f) + 0.1f * Sin(t * 0.875f + 0.3f);
+                        a.Run(w); b.Run(w); c.Run(hiss.Next() > 0.9985f ? 26f : 0f); // it crackles
+                        float k = t * 1.375f % 1f, blub = Sin(62 * t + 26 * k * k) * Exp(-k * 9) * Clamp01(k * 40) * (0.5f + 0.5f * Sin(t * 0.625f));
+                        return a.Low * 2.6f * roll + b.Band * 0.5f * roll + c.Band * 0.35f + blub * 0.45f;
                     });
                 case RipNoise.Hum: // a blade on its tip; the pitch is turned with its speed
                     a = new Filter(1900, 2f); b = new Filter(420, 1.2f);
@@ -283,15 +325,33 @@ namespace Rip
                 case RipNoise.Won:
                     return One(3.4f, 0.95f, t => Drive(Brass(t, 0.14f, 0.12f, 62, 66, 69) * 0.9f + (t > 0.42f ? Brass(t - 0.42f, 0f, 1.5f, 50, 62, 66, 69, 74) * 0.55f : 0)) + (t > 0.42f ? Sin((74 - 12 * (t - 0.42f)) * (t - 0.42f)) * Exp(-(t - 0.42f) * 3.4f) : 0));
                 case RipNoise.Lost: return One(2.2f, 0.8f, t => Drive(Brass(t, 0.26f, 0.2f, 62, 61, 60) * 0.7f + (t > 0.78f ? Brass(t - 0.78f, 0f, 0.6f, 47, 59, 62, 65) * 0.5f : 0)));
-                case RipNoise.Cheer:
-                    a = new Filter(1050, 0.9f); b = new Filter(2300, 1f); c = new Filter(600, 1f);
-                    return One(3.8f, 0.9f, t =>
+
+                // ---- What the players do. The voice is that of nobody in particular: what is shouted stands there to be read.
+                case RipNoise.YellAttack: return Yell(hiss, 0.62f, (0f, 0.10f, 'a'), (0.14f, 0.34f, 'A'));
+                case RipNoise.YellCounter: return Yell(hiss, 0.95f, (0f, 0.13f, 'o'), (0.15f, 0.10f, 'e'), (0.29f, 0.12f, 'a'), (0.44f, 0.32f, 'A'));
+                case RipNoise.YellDefend: return Yell(hiss, 0.68f, (0f, 0.11f, 'i'), (0.14f, 0.36f, 'E'));
+                case RipNoise.YellFlee: return Yell(hiss, 0.62f, (0.04f, 0.44f, 'I'));
+                case RipNoise.YellBeast: return Yell(hiss, 1.15f, (0f, 0.14f, 'o'), (0.17f, 0.75f, 'A'));
+                case RipNoise.Slam: // the word comes down
+                    a = new Filter(1700, 0.9f);
+                    return One(1.1f, 1f, t =>
                     {
-                        float w = hiss.Next(), up = Clamp01(t * 5) * Exp(-Math.Max(0, t - 0.9f) * 1.15f);
-                        a.Tune(800 + 500 * Clamp01(t * 3), 0.9f); a.Run(w); b.Run(w); c.Run(w);
-                        float whistle = t > 0.7f && t < 1.35f ? Sin(2300 * t + 160 * (t - 0.7f) * (t - 0.7f) * 3 + Sin(19 * t) * 0.6f) * 0.10f * Clamp01((t - 0.7f) * 20) * Clamp01((1.35f - t) * 14) : 0;
-                        return (a.Band * 1.6f + b.Band * 0.6f + c.Band * 0.8f) * up * (0.85f + 0.15f * Sin(7 * t)) + whistle;
+                        a.Run(hiss.Next());
+                        float whoosh = t < 0.10f ? a.Band * t * 14 : 0, k = t - 0.10f;
+                        return k < 0 ? whoosh : Drive(Sin((104 - 46 * k) * k) * Exp(-k * 7) * 2f + a.Band * Exp(-k * 26) * 1.8f) + Brass(k, 0f, 0.10f, 50, 62, 69) * 0.30f;
                     });
+                case RipNoise.Clash: // neither gives way
+                    a = new Filter(5200, 1f);
+                    return One(1.5f, 1f, t => { a.Run(hiss.Next()); return Drive(a.Band * Exp(-t * 30) * 2f + Sin(120 * t) * Exp(-t * 18) * 1.4f) + (Steel(t, 1180, 4) + Steel(t, 1251, 3.6f)) * 0.42f; });
+                case RipNoise.Slip: // missed
+                    a = new Filter(1800, 2.4f);
+                    return One(0.55f, 0.85f, t => { a.Tune(900 + 5200 * t, 2.4f); a.Run(hiss.Next()); return a.Band * 1.6f * Clamp01(t * 16) * Clamp01((0.5f - t) * 5); });
+                case RipNoise.Brace: // it runs up against something that doesn't move
+                    a = new Filter(420, 1.4f);
+                    return One(0.8f, 0.95f, t => { a.Run(hiss.Next()); return Drive(Sin((132 - 40 * t) * t) * Exp(-t * 9) * 1.8f + a.Band * Exp(-t * 20) * 2f) + Steel(t, 330, 8) * 0.5f; });
+                case RipNoise.Lava: // in it goes, and what's left hisses
+                    a = new Filter(210, 1f); b = new Filter(4200, 0.8f);
+                    return One(2.4f, 1f, t => { float w = hiss.Next(); a.Run(w); b.Run(w); return Drive(Sin((84 - 26 * t) * t) * Exp(-t * 5) * 1.6f + a.Low * Exp(-t * 3) * 2.6f) + b.Band * 0.8f * Clamp01(t * 5 - 0.6f) * Exp(-t * 1.9f) + (t < 0.4f ? Steel(t, 610, 9) * 0.4f : 0); });
             }
             return One(0.05f, 0.01f, t => 0);
         }

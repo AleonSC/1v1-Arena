@@ -13,11 +13,17 @@ namespace Rip
         Renderer body;
         float phase;
 
-        /// <summary>The middle of it, for its light.</summary>
+        /// <summary>The middle of it, for its light, and for what burns round it.</summary>
         public Vector3 Heart { get; private set; }
+        /// <summary>How high its head is above its feet, as large as it is now.</summary>
+        public float High { get; private set; }
+        public bool Shown => body != null && body.gameObject.activeSelf;
 
-        public RipBeast(Transform parent)
+        readonly int whose;
+
+        public RipBeast(Transform parent, int whose)
         {
+            this.whose = whose;
             root = new GameObject("Beast").transform;
             root.SetParent(parent, false);
         }
@@ -27,20 +33,16 @@ namespace Rip
         /// <summary>How fast each moves, in radians a second.</summary>
         static float Pace(Beast b) => b switch { Beast.Phoenix => 5f, Beast.Wyvern => 5.6f, Beast.Tortoise => 2.2f, Beast.Stag => 4.4f, Beast.Mammoth => 2.6f, _ => 2.8f };
 
-        /// <summary>What burns round each: how wide, how high it licks (both in metres), how fast, how strong.</summary>
-        static Vector4 Aura(Beast b) => b switch
-        {
-            Beast.Phoenix => new Vector4(0.055f, 0.20f, 2.4f, 1.15f), Beast.Wyvern => new Vector4(0.045f, 0.09f, 1.7f, 0.9f), Beast.Tortoise => new Vector4(0.050f, 0.07f, 0.6f, 0.8f),
-            Beast.Stag => new Vector4(0.045f, 0.10f, 1.2f, 1f), Beast.Mammoth => new Vector4(0.055f, 0.10f, 0.7f, 0.9f), _ => new Vector4(0.050f, 0.10f, 1.0f, 1f),
-        };
+        /// <summary>How wildly each burns.</summary>
+        static float Wild(Beast b) => b switch { Beast.Phoenix => 2.4f, Beast.Wyvern => 1.7f, Beast.Tortoise => 0.6f, Beast.Stag => 1.2f, Beast.Mammoth => 0.7f, _ => 1.0f };
 
         public void Hide() { if (body != null && body.gameObject.activeSelf) body.gameObject.SetActive(false); }
 
         /// <summary>
-        /// there: how much of it has come, 0..1. solid: against looking through it. pace and reach: how fast and how far it moves,
-        /// 1 as ever.
+        /// there: how much of it has come, 0..1. bright: more than 1 while it uses its power. pace and reach: how fast and how far it
+        /// moves, 1 as ever.
         /// </summary>
-        public void Pose(Beast which, Vector3 at, Quaternion facing, float size, float there, float solid, float bright, float pace, float reach, float dt)
+        public void Pose(Beast which, Vector3 at, Quaternion facing, float size, float there, float bright, float pace, float reach, float dt)
         {
             if (there <= 0f) { Hide(); return; }
             if (!bodies.TryGetValue(which, out var next))
@@ -54,11 +56,13 @@ namespace Rip
             phase = Mathf.Repeat(phase + dt * Pace(which) * pace, 200f * Mathf.PI);
             root.localPosition = at; root.localRotation = facing; root.localScale = Vector3.one * size;
             Heart = at + facing * Vector3.up * (Tall(which) * 0.5f * size);
+            High = Tall(which) * size;
             var c = RipLook.Of(which);
             block.SetColor(RipLook.Shine, c);
             block.SetVector(RipLook.Move, new Vector4(phase, reach, size, 0f));
-            block.SetVector(RipLook.Show, new Vector4(there, solid, bright, 0f));
-            block.SetVector(RipLook.Aura, Aura(which));
+            block.SetVector(RipLook.Show, new Vector4(there, 1f, bright, 0f));
+            block.SetVector(RipLook.Aura, new Vector4(0f, 0f, Wild(which), 0f));
+            block.SetFloat(RipLook.Whose, whose);
             body.SetPropertyBlock(block);
         }
     }

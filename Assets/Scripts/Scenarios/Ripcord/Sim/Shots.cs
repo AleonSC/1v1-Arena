@@ -23,9 +23,9 @@ namespace Rip.Sim
 
         static readonly Angle[] Angles =
         {
-            new Angle { Round = 3f, Up = 17f, Fov = 34f, Roll = 0f, Drift = 0.8f, Near = 14.2f, Far = 19f, Room = 1.1f, For = 9f },
+            new Angle { Round = 3f, Up = 17f, Fov = 34f, Roll = 0f, Drift = 0.8f, Near = 14.2f, Far = 21f, Room = 1.1f, For = 9f },
             new Angle { Round = 21f, Up = 9f, Fov = 44f, Roll = 4f, Drift = 5f, Near = 5.4f, Far = 17f, Room = 1.3f, For = 2.3f },
-            new Angle { Round = 14f, Up = 33f, Fov = 38f, Roll = 3f, Drift = 3f, Near = 9.5f, Far = 19f, Room = 1.2f, For = 3.6f },
+            new Angle { Round = 14f, Up = 33f, Fov = 38f, Roll = 3f, Drift = 3f, Near = 11f, Far = 19f, Room = 1.2f, For = 3.6f },
         };
 
         /// <summary>How far round it may go: further on there is a cliff in the way.</summary>
@@ -66,10 +66,11 @@ namespace Rip.Sim
             if (age > Angles[(int)Now].For) To(Now == Shot.Field ? Shot.High : Shot.Field);
             var s = Angles[(int)Now];
             var mid = (a + b) * 0.5f;
-            var look = Now == Shot.Field ? new Vector3(mid.x * 0.4f, 1.75f + 0.2f * more, 0.9f + mid.z * 0.3f) : mid + Vector3.up * (0.45f + more * 0.75f);
+            var look = Now == Shot.Field ? new Vector3(mid.x * 0.25f, 2.5f + 0.2f * more, 0.9f + mid.z * 0.3f) : mid + Vector3.up * (0.45f + more * 0.75f);
             float round = side * Mathf.Min(MostRound, s.Round + s.Drift * age);
 
             float to = Fit(look, round, s, a, b, more, wide);
+            if (Now == Shot.Field) to = Mathf.Min(s.Far, Mathf.Max(to, Mathf.Max(Whole(ground.Stand(0), look, round, s, wide), Whole(ground.Stand(1), look, round, s, wide))));
             // Back at once when they fly apart, but in again slowly, or every bounce would pump the picture.
             far = cut ? to : Mathf.Lerp(far, to, 1f - Mathf.Exp((to > far ? -8f : -1f) * dt));
             var eye = Over(ground, look, far, round, s.Up, a, b);
@@ -104,6 +105,14 @@ namespace Rip.Sim
             return Mathf.Min(to, s.Far);
         }
 
+        /// <summary>And how far for somebody up on a ledge, head to toe, below what is written along the top.</summary>
+        static float Whole(Vector3 feet, Vector3 look, float round, in Angle s, float wide)
+        {
+            Vector3 back = Way(round, s.Up), right = Vector3.Cross(Vector3.up, -back).normalized, up = Vector3.Cross(-back, right), d = feet + Vector3.up * 1.95f - look;
+            float high = Mathf.Tan(s.Fov * 0.5f * Mathf.Deg2Rad);
+            return Mathf.Max((Mathf.Abs(Vector3.Dot(d, right)) + 0.75f) / (high * wide), Vector3.Dot(d, up) / (high * 0.70f)) + Vector3.Dot(d, back);
+        }
+
         /// <summary>A place to look from: as low as asked, or as much higher as it takes to see both over the rocks.</summary>
         public static Vector3 Over(Ground ground, Vector3 look, float far, float round, float up, Vector3 a, Vector3 b)
         {
@@ -125,7 +134,7 @@ namespace Rip.Sim
             {
                 if (l.Pool) continue;
                 float k = Mathf.Clamp01(Vector2.Dot(l.At - from, way) / all);
-                if ((from + way * k - l.At).magnitude < l.Wide * 0.9f && Mathf.Lerp(blade.y + 0.35f, eye.y, k) < Ground.Height(l.At.magnitude) + l.High) return false;
+                if ((from + way * k - l.At).magnitude < l.Wide && Mathf.Lerp(blade.y + 0.25f, eye.y, k) < Ground.Height(l.At.magnitude) + l.High) return false;
             }
             return true;
         }

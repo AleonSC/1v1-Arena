@@ -35,8 +35,8 @@ namespace Rip
         {
             this.tint = tint;
             Root = New("Blade", parent); turning = New("Turning", Root); still = New("Still", Root);
-            launcher = RipLook.Put("Launcher", Root, (r, part, surface) => Keep(r, part, surface, default), true);
-            cord = RipLook.Put("Cord", launcher, (r, part, surface) => Keep(r, part, surface, default), true);
+            launcher = RipLook.Put("Launcher", Root, (r, part, surface) => Keep(r, part, surface, default));
+            cord = RipLook.Put("Cord", launcher, (r, part, surface) => Keep(r, part, surface, default));
             charm = New("Charm", launcher);
         }
 
@@ -75,7 +75,7 @@ namespace Rip
             {
                 Keep(r, part, surface, beast);
                 if (surface == "Blur") shell = r.transform;
-            }, true);
+            });
             have.Add(holder.gameObject);
             if (shell == null) return;
             var own = New(name + " shell", still);
@@ -94,7 +94,7 @@ namespace Rip
             // Its first tooth lies along -x as the file comes in. One that turns the other way is a mirror image, so that its teeth lead.
             turning.localRotation = Quaternion.Euler(0f, -turn * Mathf.Rad2Deg + (way > 0 ? 180f : 0f), 0f);
             turning.localScale = still.localScale = new Vector3(way, 1f, 1f);
-            float fast = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.10f, 0.42f, spin));
+            float fast = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.06f, 0.36f, spin));
             streak = Mathf.Repeat(streak + dt * (5f + 9f * spin), 100f * Mathf.PI);
             int teeth = Arena.Teeth[(int)shown.Beast];
             foreach (var p in pieces)
@@ -106,7 +106,7 @@ namespace Rip
                 if (p.Surface == "Blur")
                 {
                     p.Renderer.enabled = fast > 0.01f;
-                    block.SetVector(RipLook.Spin, new Vector4(fast * 0.94f, streak, teeth, 0f));
+                    block.SetVector(RipLook.Spin, new Vector4(fast, streak, teeth, 0f));
                     block.SetColor(RipLook.Tint, tint);
                 }
                 else block.SetColor(RipLook.Tint, new Color(tint.r, tint.g, tint.b, p.Part == "Gem" ? gem : 1f));

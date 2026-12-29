@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Rip
 {
-    /// <summary>The sound of the stadium. Each machine makes its own from what happens in its Arena.</summary>
+    /// <summary>The sound of the canyon, the volcano and the fight. Each machine makes its own from what happens in its Arena.</summary>
     public sealed class RipAudio
     {
         sealed class Loop
@@ -25,13 +25,14 @@ namespace Rip
 
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
-        readonly Loop calm, drums, fury, crowd;
+        readonly Loop calm, drums, fury;
+        readonly Loop[] places = new Loop[2];
         readonly Loop[] hum = new Loop[2], grind = new Loop[2], gale = new Loop[2], whirl = new Loop[2];
         readonly AudioSource[] shots = new AudioSource[18];
         readonly int viewer;
         int nextShot, vary;
         bool musicOn;
-        float fight, rage, duck, wild;
+        float fight, rage, duck;
 
         /// <summary>0..1: 1 as a beat falls, and gone before the next. For the lights.</summary>
         public float Beat { get; private set; }
@@ -47,13 +48,15 @@ namespace Rip
         {
             this.viewer = viewer;
             RipSounds.Prepare();
-            calm = new Loop(host, RipNoise.Calm); drums = new Loop(host, RipNoise.Drums); fury = new Loop(host, RipNoise.Fury); crowd = new Loop(host, RipNoise.Crowd);
+            calm = new Loop(host, RipNoise.Calm); drums = new Loop(host, RipNoise.Drums); fury = new Loop(host, RipNoise.Fury); places[0] = new Loop(host, RipNoise.Desert); places[1] = new Loop(host, RipNoise.Embers);
             for (int p = 0; p < 2; p++) { hum[p] = new Loop(host, RipNoise.Hum); grind[p] = new Loop(host, RipNoise.Grind); gale[p] = new Loop(host, RipNoise.Gale); whirl[p] = new Loop(host, RipNoise.Whirl); }
             for (int i = 0; i < shots.Length; i++) shots[i] = Add(host, false);
         }
 
-        static float Pan(Vector2 at) => Mathf.Clamp(at.x / Dish.Wall, -1f, 1f) * 0.5f;
+        static float Pan(Vector2 at) => Mathf.Clamp(at.x / Ground.Edge, -1f, 1f) * 0.5f;
         static float Side(int p) => p == 0 ? -0.35f : 0.35f;
+        /// <summary>So that you hear which of them it was.</summary>
+        static float Voice(int p) => p == 0 ? 1.04f : 0.90f;
 
         void Shot(RipNoise n, float volume, float pan = 0f, float pitch = 1f, float spread = 0.03f)
         {
@@ -82,17 +85,30 @@ namespace Rip
                     Shot(RipNoise.Pull, 0.55f + 0.4f * m.What, Side(m.Who), 0.8f + 0.32f * m.What, 0.02f);
                     if (arena.Seats[m.Who].Clean) Shot(RipNoise.Gold, 0.55f, Side(m.Who), m.What > 0.995f ? 1f : 0.89f, 0f);
                     break;
-                case Happening.Launched: Shot(RipNoise.Launch, 0.8f); wild = Mathf.Max(wild, 0.5f); break;
+                case Happening.Launched: Shot(RipNoise.Launch, 0.8f); break;
                 case Happening.Landed: Shot(RipNoise.Land, 0.75f, pan); break;
                 case Happening.Hit:
                     float hard = Mathf.Clamp01(m.What / 11f);
                     Shot(RipNoise.Hit1 + vary++ % 3, 0.22f + 0.65f * hard, pan, 1.12f - 0.2f * hard, 0.05f);
-                    if (hard > 0.5f) { Shot(RipNoise.Smash, 0.45f + 0.5f * hard, pan); wild = Mathf.Max(wild, hard); duck = Mathf.Max(duck, 0.3f * hard); }
+                    if (hard > 0.5f) { Shot(RipNoise.Smash, 0.45f + 0.5f * hard, pan); duck = Mathf.Max(duck, 0.3f * hard); }
                     break;
                 case Happening.Wall: Shot(RipNoise.Wall, 0.15f + 0.08f * m.What, pan); break;
                 case Happening.Woke:
                     Shot(RipNoise.Wake, 0.95f, pan, 1f, 0f); Shot(RipNoise.CryPhoenix + (int)arena.Of(m.Who), 0.85f, pan, 1f, 0.02f);
-                    duck = 1f; wild = 1f;
+                    duck = 1f;
+                    break;
+                case Happening.Shouted: Shot(RipNoise.YellAttack + (int)m.What - 1, viewer == m.Who ? 0.75f : 0.6f, Side(m.Who), Voice(m.Who), 0.015f); break;
+                case Happening.Read:
+                    var what = (Outcome)(int)m.What;
+                    if (what == Outcome.Slipped) { Shot(RipNoise.Slip, 0.8f, pan); break; }
+                    if (what == Outcome.Braced) { Shot(RipNoise.Brace, 0.9f, pan); break; }
+                    Shot(RipNoise.Slam, 0.95f, 0f, 1f, 0f);
+                    if (what == Outcome.Clash) Shot(RipNoise.Clash, 0.9f, pan, 1f, 0.01f); else Shot(RipNoise.Smash, 0.8f, pan);
+                    duck = Mathf.Max(duck, 0.7f);
+                    break;
+                case Happening.Called:
+                    Shot(RipNoise.YellBeast, 0.85f, Side(m.Who), Voice(m.Who), 0.01f); Shot(RipNoise.Slam, 0.7f, 0f, 0.94f, 0f); Shot(RipNoise.CryPhoenix + (int)arena.Of(m.Who), 0.6f, pan, 1f, 0.02f);
+                    duck = 1f;
                     break;
                 case Happening.Power:
                     var beast = arena.Of(m.Who);
@@ -101,13 +117,12 @@ namespace Rip
                     if (vary++ % 2 == 0) Shot(RipNoise.CryPhoenix + (int)beast, 0.4f, pan, 1.1f);
                     break;
                 case Happening.Reached: if (arena.Of(m.Who) != Beast.Octopus) Shot(RipNoise.Reached, 0.6f, pan); break;
-                case Happening.Saved: Shot(RipNoise.Saved, 0.95f, pan, 1f, 0f); wild = 1f; break;
-                case Happening.Out: Shot(RipNoise.Out, 1f, pan, 1f, 0f); break;
+                case Happening.Saved: Shot(RipNoise.Saved, 0.95f, pan, 1f, 0f); break;
+                case Happening.Out: Shot(m.What > 0.5f ? RipNoise.Lava : RipNoise.Out, 1f, pan, 1f, 0f); break;
                 case Happening.Toppled: Shot(RipNoise.Topple, 0.9f, pan, 1f, 0f); break;
                 case Happening.Won:
-                    Shot(RipNoise.Cheer, 0.85f, 0f, 1f, 0f);
-                    Shot(m.Who != viewer ? RipNoise.Lost : RipNoise.Won, 0.8f, 0f, 1f, 0f);
-                    duck = 1f; wild = 1f;
+                    Shot(viewer < 2 && m.Who != viewer ? RipNoise.Lost : RipNoise.Won, 0.8f, 0f, 1f, 0f);
+                    duck = 1f;
                     break;
             }
         }
@@ -119,8 +134,7 @@ namespace Rip
             if (Controls.MusicPressed()) Sfx.MusicOff = !Sfx.MusicOff;
 
             float master = Time.timeScale > 0f ? Sfx.Volume : 0f;
-            wild = Mathf.MoveTowards(wild, arena.Phase >= Phase.Fly ? 0.3f : 0.1f, dt * 0.35f);
-            crowd.Set((0.10f + 0.30f * wild) * master, 0.95f + 0.12f * wild);
+            for (int i = 0; i < 2; i++) places[i].Set(i == (int)arena.Place ? 0.26f * master : 0f);
             bool still = arena.Hold > 0f, turning = arena.Phase >= Phase.Fly;
             for (int p = 0; p < 2; p++)
             {
