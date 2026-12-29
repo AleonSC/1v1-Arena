@@ -78,12 +78,12 @@ namespace Rainbow
             }
             int n = home ? s.Total(p) : c.Count;
             bool few = !home && n <= 10;
-            UI.Text(new Rect(r.x + 100f + jog, r.y + 4f, 92f, high - 8f), n.ToString(), 60, few ? Color.Lerp(UI.Danger, Color.white, UI.Pulse(8f) * 0.5f) : Color.white, TextAnchor.MiddleLeft);
+            UI.Text(new Rect(r.x + 100f + jog, r.y + 4f, 92f, high - 8f), n.ToString(), n > 99 ? 46 : 60, few ? Color.Lerp(UI.Danger, Color.white, UI.Pulse(8f) * 0.5f) : Color.white, TextAnchor.MiddleLeft);
             var note = new Rect(r.x + 184f, r.y, wide - 194f, high);
             if (home) UI.Text(note, s.First == p ? $"IN THE POT\n<color=#{UI.Hex(Gold)}>+{Rules.FirstBonus} first</color>" : "IN THE POT", 20, Color.white, TextAnchor.MiddleLeft, true, 1);
             else if (lostFor[p] > 0f) UI.Text(note, "-" + lost[p], 42, UI.Alpha(UI.Danger, Mathf.Clamp01(lostFor[p] * 2f)), TextAnchor.MiddleLeft);
             else if (gotFor[p] > 0f) UI.Text(note, "+" + got[p], 42, UI.Alpha(Gold, Mathf.Clamp01(gotFor[p] * 2f)), TextAnchor.MiddleLeft);
-            else UI.Text(note, $"of {Rules.Coins}", 24, UI.Muted, TextAnchor.MiddleLeft, true, 1);
+            else UI.Text(note, "coins", 24, UI.Muted, TextAnchor.MiddleLeft, true, 1);
         }
 
         /// <summary>The way from the start to the pot, with its flags and both of them on it.</summary>

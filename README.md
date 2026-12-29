@@ -610,7 +610,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - When there is an answer to what they're doing, its button lights up.
 - **60 seconds left:** the table is waxed. Everything slides further and recharges faster. **After 2.5 minutes** whoever's half the statue stands on loses.
 
-**Again (third person, split screen locally):** your ship is stuck in the same 40 seconds. Every time they start over, your echoes do everything you did, and you do something else. First into the escape pod wins.
+**Again (third person, split screen locally):** your ship is stuck in the same 25 seconds. Every time they start over, your echoes do everything you did, and you do something else. First into the escape pod wins.
 
 | | Player 1 | P2 | Gamepad |
 |---|---|---|---|
@@ -911,7 +911,7 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 - **The gold is loose.** The sack swings as you move, and coins fly out when you start, stop, turn or land too hard. Walk over fallen coins to pick them up.
 - **Holding tight** closes the sack: for landings, hammers and gusts of wind. You go slower and can't jump.
 - **Climb** by walking into ivy or the beanstalk. Jump lunges over bare rock. Mind the acorns.
-- **Falling** costs 6 coins and takes you back to your last flag.
+- **Flags** give 10 coins each, the first time you pass. **Falling** costs 6 and takes you back to the last one.
 - **At the pot:** the first one there gets 10 extra coins, and the other has 20 seconds left. Most gold in the pot wins.
 
 **Thin Ice (behind your skater):** a race down a frozen canal, 940 metres from the fields into the old town. You skate by clicking.
@@ -1233,7 +1233,7 @@ Vs bot / online the arrows turn the cube too.
 | Eye Spy | A tiny island each player turns round (split screen locally) | First to spot 5 of the 9 things on the shared list, or most after 3 minutes |
 | Sold Separately | Over the shoulder (split screen locally) | Most hits after five turns each, ten darts a turn (about 2 minutes; level: up to three short turns more) |
 | Pushover | From your end of the machine (split screen locally) | Shove the statue off their edge (2.5 minutes; time-out: whoever's half it stands on loses) |
-| Again | Third person (split screen locally) | First into the escape pod (9 loops of 40 seconds; time-out: whoever got further) |
+| Again | Third person (split screen locally) | First into the escape pod (9 loops of 25 seconds; time-out: whoever got further) |
 | Post Haste | Over the shoulder (split screen locally) | Knock your rival off their posts, best of three (90 seconds a round; time-out: most health, level: next blow) |
 | Pop 'Em | One shared booth (hard mode: over the shoulder, split screen locally) | Most points after a minute (hard mode: after six stops; level: next points) |
 | Kick the Can | One shared camera, and a small picture from your own | Most kicks after 90 seconds (level: next kick) |
@@ -1554,7 +1554,8 @@ In `Mingler.cs`, `Wander` sets where guests go and how long they stay, `Steer` h
 In `Scenarios/Rainbow/Sim/Rules.cs`:
 - `Upright`, `Damping` — how firmly the sack is held; less = it swings more and spills more
 - `Accel`, `Brake`, `TurnBack` — how hard you start, stop and turn; more = more spilled
-- `Coins`, `FallToll`, `FirstBonus`, `LastCall` — how much gold there is, what a fall costs, and what being first is worth
+- `Coins`, `FlagCoins`, `FallToll`, `FirstBonus`, `LastCall` — how much gold there is, what a flag gives, what a fall costs, and what being first is worth
+- `LogSide`, `LogGrip` — how well you keep your feet on the rolling log
 - `Run`, `Hugging` — speed, and speed while holding tight
 - `Apart` — how far the two courses are apart
 

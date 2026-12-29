@@ -23,25 +23,27 @@ namespace Rainbow.Sim
         public Vector3 At, Vel, Up = Vector3.up, Spin;
         /// <summary>0 held shut, 1 open.</summary>
         public float Open = 1f;
-        /// <summary>How tall it stands: it slumps as it empties, so the last coins are as easily lost as the first.</summary>
+        /// <summary>How tall it stands: it slumps as it empties, so the last coins are as easily lost as the first, and grows with what the flags add.</summary>
         public float Tall = 1f;
         /// <summary>How high its rim is.</summary>
         public float High => Brim * Tall;
 
-        public readonly Vector3[] X = new Vector3[Rules.Coins], V = new Vector3[Rules.Coins];
-        public readonly Is[] State = new Is[Rules.Coins];
+        public readonly Vector3[] X = new Vector3[Rules.Most], V = new Vector3[Rules.Most];
+        public readonly Is[] State = new Is[Rules.Most];
         /// <summary>Seconds since it got into that state.</summary>
-        public readonly float[] Age = new float[Rules.Coins];
-        readonly Vector3[] was = new Vector3[Rules.Coins], from = new Vector3[Rules.Coins];
+        public readonly float[] Age = new float[Rules.Most];
+        readonly Vector3[] was = new Vector3[Rules.Most], from = new Vector3[Rules.Most];
         readonly Vector2[] wall = new Vector2[cloth.Length];
-        readonly int[] inside = new int[Rules.Coins];
+        readonly int[] inside = new int[Rules.Most];
         int many;
         float lid; // how high above its bottom the mouth is held shut
 
         public int Count { get; private set; }
         /// <summary>Coins that could still be picked up.</summary>
         public int Loose { get; private set; }
+        /// <summary>1 with as much in it as at the start; the flags can make it more.</summary>
         public float Full => Count / (float)Rules.Coins;
+        float Height => Full > 1f ? Full : Mathf.Lerp(Rules.Slumped, 1f, Full);
 
         // ---------------------------------------------------------------- filling it
 
@@ -51,6 +53,7 @@ namespace Rainbow.Sim
             for (int i = 0; i < X.Length; i++)
             {
                 // Layers of twelve: three in the middle and nine round them. The rest falls into place.
+                if (i >= Rules.Coins) { Set(i, Is.Gone); continue; } // for the flags to give
                 int layer = i / 12, k = i % 12;
                 float a = (k < 3 ? k / 3f : k / 9f) * Mathf.PI * 2f + layer * 0.5f, r = k < 3 ? 0.06f : 0.165f;
                 X[i] = at + new Vector3(Mathf.Cos(a) * r, 0.06f + layer * 0.1f, Mathf.Sin(a) * r);
@@ -60,12 +63,26 @@ namespace Rainbow.Sim
             Tally();
         }
 
-        /// <summary>Puts back what flew out in the last few seconds and hasn't landed anywhere.</summary>
+        /// <summary>New coins, which hop into the sack from there one after the other.</summary>
+        public void Give(Vector3 at, int coins)
+        {
+            for (int i = 0, n = 0; i < X.Length && n < coins; i++)
+            {
+                if (State[i] != Is.Gone) continue;
+                Set(i, Is.Back);
+                Age[i] = -0.07f * n++;
+                X[i] = from[i] = at;
+                V[i] = Vector3.zero;
+            }
+            Tally();
+        }
+
+        /// <summary>Puts back what flew out in the last few seconds and hasn't landed anywhere, and what was on its way in.</summary>
         public void Gather(float seconds)
         {
             for (int i = 0; i < X.Length; i++)
             {
-                if (State[i] != Is.Loose || Age[i] > seconds) continue;
+                if (State[i] != Is.Back && (State[i] != Is.Loose || Age[i] > seconds)) continue;
                 Set(i, Is.In);
                 float a = i * 2.4f, q = 0.15f * Mathf.Sqrt((i + 0.5f) / X.Length);
                 X[i] = At + new Vector3(Mathf.Cos(a) * q, High * (0.5f + 0.4f * i / X.Length), Mathf.Sin(a) * q);
@@ -94,7 +111,7 @@ namespace Rainbow.Sim
                 Set(top, Is.Gone);
                 Tally();
             }
-            Tall = Mathf.Lerp(Rules.Slumped, 1f, Full);
+            Tall = Height;
         }
 
         static Vector3 Side(Vector3 up) => Vector3.Normalize(Vector3.Cross(up, Mathf.Abs(up.z) < 0.8f ? Vector3.forward : Vector3.right));
@@ -124,7 +141,7 @@ namespace Rainbow.Sim
             float damping = Mathf.Lerp(Mathf.Lerp(flying ? Rules.DampingInAir : Rules.Damping, Rules.BackDamping, back), Rules.HugDamping, hug);
             // In the air the arms give and stay so: springing back up there would throw the gold out.
             float give = 2f * Rules.Arms * (flying ? 1f : Mathf.Lerp(Rules.ArmsDamping, 1f, hug)), spring = flying ? 14f : Rules.Arms * Rules.Arms;
-            Tall = Mathf.MoveTowards(Tall, Mathf.Lerp(Rules.Slumped, 1f, Full), 0.35f * dt);
+            Tall = Mathf.MoveTowards(Tall, Height, 0.35f * dt);
             int before = Count;
             for (int part = 1; part <= Parts; part++)
             {
@@ -193,8 +210,8 @@ namespace Rainbow.Sim
         }
 
         // Plain numbers, side by side: this is the one loop that costs anything.
-        readonly float[] px = new float[Rules.Coins], py = new float[Rules.Coins], pz = new float[Rules.Coins];
-        readonly float[] wx = new float[Rules.Coins], wy = new float[Rules.Coins], wz = new float[Rules.Coins];
+        readonly float[] px = new float[Rules.Most], py = new float[Rules.Most], pz = new float[Rules.Most];
+        readonly float[] wx = new float[Rules.Most], wy = new float[Rules.Most], wz = new float[Rules.Most];
 
         /// <summary>Pushes coins that are in each other apart.</summary>
         void Apart()
