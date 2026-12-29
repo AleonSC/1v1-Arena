@@ -1,4 +1,5 @@
 // Apex Rush's road: damp tarmac with painted lines and kerbs, mirroring the lamps, the neon, the sky and the cars.
+// In other places than the city it lies under rain, snow or sand, or is made of plates.
 // TrackMesh.cs gives every point its place on the road:
 //   uv0: metres right of the middle, metres along, distance to the left edge, distance to the right edge
 //   uv1: side lane (1) or not, metres past the line where a side lane parts, half the width of the hatching there, 1 in the tunnel
@@ -17,6 +18,7 @@ Shader "Arena/Apex Road"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
+            #pragma multi_compile _ APEX_HARBOUR APEX_PASS APEX_MESA APEX_ORBIT
             #include "ApexArt.cginc"
             #include "AutoLight.cginc"
 
@@ -65,8 +67,29 @@ Shader "Arena/Apex Road"
                 tar *= 1.0 - 0.30 * exp(-line1 * line1) - 0.30 * smoothstep(0.55, 0.8, streak);
                 float seam = ApexBand(frac(s / 38.0) * 38.0, 0.0, 0.10, softS) * (0.5 + 0.5 * step(0.5, frac(s / 76.0)));
                 tar *= 1.0 - 0.5 * seam;
+                float edge = min(left, right), lie = 0.0, gap = 1.0; // snow or sand, and the lines between plates
+                #if defined(APEX_HARBOUR) // rain
+                float wet = smoothstep(0.34, 0.56, patches + (coarse.r - 0.5) * 0.14) * (1.0 - cover);
+                #elif defined(APEX_PASS) // snow blown over it, and most of it driven off again
+                float wet = smoothstep(0.52, 0.64, patches + (coarse.r - 0.5) * 0.10) * (1.0 - cover) * 0.85;
+                lie = smoothstep(0.42, 0.62, tex2D(_ApexNoise, float2(x * 0.10, s * 0.030)).g * 0.5 + grit.g * 0.25 + 0.55 * exp(-edge * 0.75) + 0.10 * exp(-x * x * 0.8)) * (1.0 - cover);
+                #elif defined(APEX_MESA) // sun-bleached, with sand
+                float wet = 0.0;
+                lie = smoothstep(0.46, 0.70, tex2D(_ApexNoise, float2(x * 0.07, s * 0.022)).g * 0.5 + grit.g * 0.22 + 0.50 * exp(-edge * 0.8)) * (1.0 - cover);
+                tar = tar * 1.9 + 0.02;
+                #elif defined(APEX_ORBIT) // dark plates
+                float wet = 0.45;
+                float2 plate = float2(x / 4.75, s / 7.0);
+                gap = min(ApexBand(frac(plate.x), 0.012, 0.988, max(px / 4.75, 0.004)), ApexBand(frac(plate.y), 0.010, 0.990, max(ps / 7.0, 0.004)));
+                tar = (0.052 + 0.030 * ApexHash(floor(plate)) + (grit.r - 0.5) * 0.02) * lerp(0.25, 1.0, gap) * (1.0 - 0.25 * exp(-line1 * line1));
+                #else
                 float wet = smoothstep(0.50, 0.68, patches + (coarse.r - 0.5) * 0.10) * (1.0 - cover);
+                #endif
+                #ifdef APEX_MESA
+                float3 albedo = float3(tar * 1.08, tar * 0.98, tar * 0.90);
+                #else
                 float3 albedo = float3(tar, tar * 0.98, tar * 1.06) * (1.0 - 0.45 * wet);
+                #endif
                 float rough = lerp(0.40 + grit.r * 0.16, 0.05, wet);
 
                 // Paint, worn thin where it has been driven over.
@@ -81,30 +104,56 @@ Shader "Arena/Apex Road"
                     white = max(white * (1.0 - within), hatch);
                 }
                 else if (gore < 0.0) white = max(white, ApexBand(abs(past), -1.0, 0.09, soft) * ApexBand(frac(s / 4.0) * 4.0, 0.0, 2.0, softS));
+                float painted = white;
                 white *= worn;
-                float edge = min(left, right), kerb = saturate((0.62 - edge) / soft + 0.5);
+                float kerb = saturate((0.62 - edge) / soft + 0.5);
                 float block = ApexBand(frac(s / 3.2) * 3.2, 0.0, 1.6, softS);
-                float3 kerbColor = lerp(float3(0.62, 0.62, 0.64), float3(0.55, 0.020, 0.030), block) * (0.55 + 0.45 * worn);
+                float3 kerbColor = lerp(float3(0.62, 0.62, 0.64), ApexKerb, block) * (0.55 + 0.45 * worn);
                 albedo = lerp(albedo, float3(0.60, 0.60, 0.58), white * 0.85);
                 albedo = lerp(albedo, kerbColor, kerb);
                 rough = lerp(rough, 0.34, max(white, kerb));
+                #if defined(APEX_PASS)
+                albedo = lerp(albedo, float3(0.62, 0.68, 0.78), lie * 0.88);
+                rough = lerp(rough, 0.75, lie);
+                wet *= 1.0 - lie;
+                #elif defined(APEX_MESA)
+                albedo = lerp(albedo, float3(0.46, 0.225, 0.115) * (0.8 + 0.4 * grit.r), lie * 0.8);
+                rough = lerp(rough, 0.9, lie);
+                #endif
 
                 // Light.
                 float3 bumpy = normalize(n + (r * (grit.r - 0.5) + f * (grit.g - 0.5)) * (0.16 * (1.0 - wet * 0.92)) / (1.0 + far * 0.03));
+                #ifdef APEX_HARBOUR
+                // Drops falling into the puddles.
+                float2 pool = float2(x, s) * 2.2, spot = floor(pool);
+                float beat = _ApexTime * 2.0 + ApexHash(spot) * 7.0, age = frac(beat);
+                float2 drop = frac(pool) - 0.25 - ApexHash2(spot + floor(beat) * 13.0) * 0.5;
+                float ripple = length(drop) - age * 0.45;
+                ripple = sin(ripple * 60.0) * exp(-abs(ripple) * 22.0) * (1.0 - age);
+                bumpy = normalize(bumpy + (r * drop.x + f * drop.y) * ripple * 0.45 * wet * saturate(1.4 - far / 26.0));
+                #endif
                 float under;
                 float3 at = float3(x, 0.0, s), up = float3(0.0, 1.0, 0.0);
-                float3 extra = ApexCarLight(i.world, n, under) + ApexFlashes(i.world, n) + ApexLamps(at, up, reach, cover) + ApexNeon(left, right, 0.0);
+                float3 extra = ApexCarLight(i.world, n, under) + ApexFlashes(i.world, n) + ApexLamps(at, up, reach, cover) + ApexNeon(left, right, 0.0) + ApexFloods(i.world, n) * (1.0 - cover);
                 ApexMatter m;
                 m.albedo = albedo;
                 m.normal = bumpy;
                 m.rough = max(rough, 0.3);
                 m.metal = 0.0;
                 m.open = (1.0 - cover) * (0.55 + 0.45 * saturate(edge * 0.4)) * under;
+                #ifdef APEX_ORBIT
+                // Lines of light instead of paint, and light between the plates.
+                m.glow = (lerp(ApexLeft, ApexRight, step(0.0, x)) * 0.5 + 0.5) * painted * 0.55 * (1.0 - side * 0.3) + lerp(ApexLeft, ApexRight, smoothstep(-4.0, 4.0, x)) * (1.0 - gap) * 0.55;
+                #else
                 m.glow = 0.0;
+                #endif
                 float3 light = ApexLight(m, v, shadow * (1.0 - cover), extra * under);
 
                 // Mirror images: the sky, lamps, neon, and the cars' tail lights.
-                float nv = saturate(dot(bumpy, v)), shine = (0.035 + 0.965 * pow(1.0 - nv, 5.0)) * lerp(0.42, 1.0, wet) * (1.0 - 0.6 * max(white, kerb));
+                float nv = saturate(dot(bumpy, v)), shine = (0.035 + 0.965 * pow(1.0 - nv, 5.0)) * lerp(0.42, 1.0, wet) * (1.0 - 0.6 * max(white, kerb)) * (1.0 - 0.9 * lie);
+                #ifdef APEX_MESA
+                shine *= 0.35;
+                #endif
                 float3 look = reflect(-v, bumpy), rl = float3(dot(look, r), max(dot(look, n), 0.004), dot(look, f));
                 float blur = lerp(0.30, 0.035, wet);
                 float3 seen = lerp(ApexAround(look, max(blur, 0.25)), float3(0.02, 0.03, 0.05), cover) * (0.35 + 0.65 * wet);

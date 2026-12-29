@@ -1,10 +1,13 @@
-using System.Collections.Generic;
+using Sumo;
+using Sumo.Sim;
 using UnityEngine;
 
 /// <summary>
-/// Top-down 3D. Two sumo blobs on a shrinking ring above dark water, lit by lanterns.
+/// Top-down 3D. Two sumo wrestlers on a shrinking ring in a lake at night, printed like a woodblock.
 /// Knock your rival off. On time-out, whoever is closer to the center wins.
 /// Charging into a planted rival locks the two in a grapple (rules in SumoGrapple).
+/// Here are the rules, and two balls that Unity's physics push about. What there is to see is put into a SumoState every frame, and
+/// SumoView draws it from that: on this machine, and on those of the joiner and of everybody who watches.
 /// </summary>
 public class SumoRing : Scenario
 {
@@ -35,211 +38,105 @@ public class SumoRing : Scenario
     public override float TimeLimit => 40f;
 
     const float StartRadius = 8f, EndRadius = 3f;
-    const int RimSegments = 44;
-    static readonly Color Clay = new Color(0.86f, 0.71f, 0.52f);
-    static readonly Color Straw = new Color(0.95f, 0.88f, 0.64f), StrawDark = new Color(0.74f, 0.62f, 0.4f);
-    static readonly Color Danger = new Color(1f, 0.22f, 0.18f);
-    static readonly Color Warm = new Color(1f, 0.72f, 0.38f);
 
     readonly SumoBall[] players = new SumoBall[2];
-    readonly List<Renderer> rim = new List<Renderer>();
-    readonly List<Transform> floaters = new List<Transform>();
-    Transform ring, inner, pedestal, orb;
-    Camera cam;
-    Vector3 focus;
-    float orbTimer = 7f, crumbTimer, zoom;
+    Transform ring;
+    float radius, orbTimer = 7f;
+    bool orb; // the rice ball is there
+    Vector3 orbAt;
 
+    SumoView view;
+    SumoStream stream; // joiner only
+    readonly SumoState state = new SumoState();
+    float[] sent;
+    bool met; // there is something to draw
+
+    public override bool BuiltByJoiner => true;
     public float CurrentRadius => Mathf.Lerp(StartRadius, EndRadius, Progress);
     public SumoBall Rival(SumoBall ball) => players[1 - ball.Index];
 
     public override void BuildWorld()
     {
-        var fog = new Color(0.06f, 0.05f, 0.12f);
-        Make.Atmosphere(new Color(0.34f, 0.32f, 0.52f), new Color(0.2f, 0.16f, 0.26f), new Color(0.06f, 0.05f, 0.08f), fog, 0.012f);
-        Make.Sun(transform, new Color(0.75f, 0.82f, 1f), 0.8f, new Vector3(62, -35, 0));
+        view = new SumoView(transform);
+        if (NetSession.Mode == NetSession.Role.Client) { stream = new SumoStream(); return; }
 
-        cam = Make.Cam(transform, "Camera", fog);
-        cam.fieldOfView = 50;
-        cam.GetComponent<PostFx>().Set(0.8f, 0.86f, 0.4f, 1.12f, 0.3f);
-        PlaceCamera();
-
-        // Dark glossy water far below.
-        Make.Look(Make.Prim(PrimitiveType.Cube, transform, new Vector3(0, -6, 0), new Vector3(140, 0.2f, 140), new Color(0.04f, 0.1f, 0.2f), "Water", collider: false), 0.95f);
-
-        // Lantern pillars standing in the water.
-        for (int i = 0; i < 8; i++)
-        {
-            float a = (i * 45f + 22.5f) * Mathf.Deg2Rad;
-            var p = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 12.5f;
-            Make.Prim(PrimitiveType.Cylinder, transform, p + Vector3.up * -2f, new Vector3(0.7f, 4f, 0.7f), new Color(0.26f, 0.15f, 0.1f), "Pillar", collider: false);
-            Make.Prim(PrimitiveType.Cube, transform, p + Vector3.up * 2.05f, new Vector3(1.2f, 0.18f, 1.2f), new Color(0.62f, 0.12f, 0.1f), "Cap", collider: false);
-            Make.Glow(PrimitiveType.Sphere, transform, p + Vector3.up * 2.6f, Vector3.one * 0.75f, Warm, "Lantern");
-            Make.Glow(PrimitiveType.Sphere, transform, p + Vector3.up * 2.6f, Vector3.one * 1.4f, UI.Alpha(Warm, 0.18f), "Halo");
-            if (i % 2 == 0) Make.Lamp(transform, p + Vector3.up * 2.6f, Warm, 14f, 1.8f);
-        }
-
-        BuildScenery();
-
-        pedestal = Make.Prim(PrimitiveType.Cylinder, transform, Vector3.zero, Vector3.one, new Color(0.34f, 0.28f, 0.26f), "Pedestal", collider: false).transform;
-
-        // The ring: cylinder primitives come with a capsule collider; swap for an accurate mesh collider.
-        var ringGo = Make.Look(Make.Prim(PrimitiveType.Cylinder, transform, Vector3.zero, Vector3.one, Clay, "Ring"), 0.12f);
+        // Only to stand on: cylinder primitives come with a capsule collider; swap for an accurate mesh collider.
+        var ringGo = Make.Prim(PrimitiveType.Cylinder, transform, Vector3.zero, Vector3.one, Color.white, "Ring");
         Make.StripCollider(ringGo);
         ringGo.AddComponent<MeshCollider>();
+        ringGo.GetComponent<Renderer>().enabled = false;
         ring = ringGo.transform;
-        inner = Make.Look(Make.Prim(PrimitiveType.Cylinder, transform, Vector3.zero, Vector3.one, Color.Lerp(Clay, Color.white, 0.18f), "InnerRing", collider: false), 0.12f).transform;
-
-        for (int s = -1; s <= 1; s += 2)
-            Make.NoShadow(Make.Prim(PrimitiveType.Cube, transform, new Vector3(s * 1.6f, 0.01f, 0), new Vector3(0.14f, 0.02f, 1.4f), new Color(0.97f, 0.95f, 0.9f), "StartLine", collider: false));
-
-        for (int i = 0; i < RimSegments; i++)
-            rim.Add(Make.Prim(PrimitiveType.Cube, transform, Vector3.zero, Vector3.one, i % 2 == 0 ? Straw : StrawDark, "Rim", collider: false).GetComponent<Renderer>());
-
         SetRadius(StartRadius);
 
         for (int p = 0; p < 2; p++)
         {
-            var go = Make.Prim(PrimitiveType.Sphere, transform, new Vector3(p == 0 ? -2.6f : 2.6f, 0.6f, 0), Vector3.one * 1.2f, Make.PlayerColors[p], Make.PlayerName(p));
-            go.GetComponent<Renderer>().enabled = false; // physics only; the visible fighter follows it
+            var go = Make.Prim(PrimitiveType.Sphere, transform, new Vector3(p == 0 ? -2.6f : 2.6f, 0.6f, 0), Vector3.one * 1.2f, Color.white, Make.PlayerName(p));
+            go.GetComponent<Renderer>().enabled = false;
             var rb = go.AddComponent<Rigidbody>();
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.sleepThreshold = 0f; // never sleep, or a resting ball would float when the ring shrinks
             players[p] = go.AddComponent<SumoBall>();
-            players[p].Init(this, p, cam, BuildFighter(p));
+            players[p].Init(this, p);
         }
-    }
-
-    void BuildScenery()
-    {
-        // The camera looks down, so the sky lives in the water: a moon reflection, stars and floating lanterns.
-        var moon = new Color(0.8f, 0.88f, 1f);
-        Make.Glow(PrimitiveType.Cylinder, transform, new Vector3(-13f, -5.88f, 15f), new Vector3(6f, 0.002f, 4.6f), UI.Alpha(moon, 0.34f), "MoonReflection");
-        Make.Glow(PrimitiveType.Cylinder, transform, new Vector3(-13f, -5.89f, 15f), new Vector3(10f, 0.002f, 8f), UI.Alpha(moon, 0.05f), "MoonGlow");
-        for (int i = 0; i < 6; i++)
-            Make.Glow(PrimitiveType.Cube, transform, new Vector3(-13f + Random.Range(-1.2f, 1.2f), -5.88f, 11.5f - i * 1.1f), new Vector3(Random.Range(1f, 3f), 0.002f, 0.16f), UI.Alpha(moon, 0.35f - i * 0.05f), "Glint");
-        for (int i = 0; i < 40; i++)
-        {
-            var at = Random.insideUnitCircle * 30f;
-            Make.Glow(PrimitiveType.Cube, transform, new Vector3(at.x, -5.88f, at.y + 6f), new Vector3(0.09f, 0.002f, 0.09f), new Color(0.7f, 0.8f, 1f, Random.Range(0.3f, 0.9f)), "StarReflection");
-        }
-
-        // Paper lanterns drifting on the water.
-        for (int i = 0; i < 12; i++)
-        {
-            float a = i * 30f * Mathf.Deg2Rad + Random.Range(-0.2f, 0.2f), d = Random.Range(10.5f, 19f);
-            var boat = new GameObject("PaperLantern").transform;
-            boat.SetParent(transform, false);
-            boat.localPosition = new Vector3(Mathf.Cos(a) * d, -5.8f, Mathf.Sin(a) * d);
-            Make.Prim(PrimitiveType.Cube, boat, Vector3.zero, new Vector3(0.9f, 0.08f, 0.9f), new Color(0.3f, 0.18f, 0.1f), "Raft", collider: false);
-            Make.Glow(PrimitiveType.Cube, boat, new Vector3(0, 0.35f, 0), new Vector3(0.5f, 0.6f, 0.5f), Color.Lerp(Warm, new Color(1f, 0.4f, 0.3f), Random.value * 0.6f), "Paper");
-            Make.Glow(PrimitiveType.Cylinder, boat, new Vector3(0, -0.06f, 0), new Vector3(2.6f, 0.002f, 2.6f), UI.Alpha(Warm, 0.13f), "Reflection");
-            floaters.Add(boat);
-        }
-
-        // Torii gate at the far side.
-        var red = new Color(0.72f, 0.16f, 0.12f);
-        for (int s = -1; s <= 1; s += 2)
-            Make.Prim(PrimitiveType.Cylinder, transform, new Vector3(s * 3.4f, -4.5f, 14f), new Vector3(0.8f, 5f, 0.8f), red, "ToriiPost", collider: false);
-        Make.Prim(PrimitiveType.Cube, transform, new Vector3(0, -1.2f, 14f), new Vector3(8.6f, 0.5f, 0.6f), red, "ToriiBeam", collider: false);
-        Make.Prim(PrimitiveType.Cube, transform, new Vector3(0, 0.4f, 14f), new Vector3(11f, 0.6f, 1f), Make.Shade(red, 0.55f), "ToriiTop", collider: false);
-
-        // Blossom petals on the wind.
-        var petals = new GameObject("Petals").AddComponent<MoteEmitter>();
-        petals.transform.SetParent(transform, false);
-        petals.transform.localPosition = new Vector3(-3f, 5f, 2f);
-        petals.Area = new Vector3(28f, 5f, 22f);
-        petals.Size = new Vector3(0.16f, 0.02f, 0.11f);
-        petals.Color = new Color(1f, 0.68f, 0.78f);
-        petals.Wind = new Vector3(1.1f, -1f, -0.3f);
-        petals.PerSecond = 7f; petals.Life = 7f; petals.Wander = 0.5f;
-    }
-
-    protected override void Update()
-    {
-        base.Update();
-        for (int i = 0; i < floaters.Count; i++)
-        {
-            var t = floaters[i];
-            t.RotateAround(transform.position, Vector3.up, 1.1f * Time.deltaTime);
-            var at = t.localPosition;
-            t.localPosition = new Vector3(at.x, -5.8f + Mathf.Sin(Time.time * 1.2f + i * 1.7f) * 0.07f, at.z);
-        }
-    }
-
-    Transform BuildFighter(int p)
-    {
-        var root = new GameObject(Make.PlayerName(p) + " Visual").transform;
-        root.SetParent(transform, false);
-        var c = Make.PlayerColors[p];
-        var dark = Make.Shade(c, 0.4f);
-
-        Make.Look(Make.Prim(PrimitiveType.Sphere, root, Vector3.zero, Vector3.one * 1.2f, c, "Body", collider: false), 0.65f);
-        Make.Prim(PrimitiveType.Cylinder, root, new Vector3(0, -0.14f, 0), new Vector3(1.22f, 0.07f, 1.22f), dark, "Belt", collider: false);
-        Make.Prim(PrimitiveType.Cube, root, new Vector3(0, -0.14f, -0.6f), Vector3.one * 0.24f, dark, "Knot", collider: false);
-        for (int s = -1; s <= 1; s += 2)
-        {
-            Make.Look(Make.Prim(PrimitiveType.Sphere, root, new Vector3(s * 0.21f, 0.3f, 0.43f), Vector3.one * 0.32f, Color.white, "Eye", collider: false), 0.8f);
-            Make.Prim(PrimitiveType.Sphere, root, new Vector3(s * 0.21f, 0.35f, 0.55f), Vector3.one * 0.16f, new Color(0.05f, 0.05f, 0.08f), "Pupil", collider: false);
-            var brow = Make.Prim(PrimitiveType.Cube, root, new Vector3(s * 0.22f, 0.5f, 0.42f), new Vector3(0.28f, 0.06f, 0.08f), dark, "Brow", collider: false);
-            brow.transform.localRotation = Quaternion.Euler(0, 0, s * 18f); // angry
-            Make.Look(Make.Prim(PrimitiveType.Sphere, root, new Vector3(s * 0.6f, -0.08f, 0.3f), Vector3.one * 0.32f, Color.Lerp(c, Color.white, 0.15f), "Hand", collider: false), 0.5f);
-            Make.Glow(PrimitiveType.Sphere, root, new Vector3(s * 0.38f, 0.12f, 0.46f), new Vector3(0.16f, 0.1f, 0.05f), new Color(1f, 0.6f, 0.6f, 0.55f), "Cheek");
-        }
-        var hair = new Color(0.08f, 0.07f, 0.1f);
-        Make.Look(Make.Prim(PrimitiveType.Sphere, root, new Vector3(0, 0.36f, -0.2f), new Vector3(0.84f, 0.5f, 0.7f), hair, "Hair", collider: false), 0.7f);
-        Make.Prim(PrimitiveType.Sphere, root, new Vector3(0, 0.64f, -0.22f), new Vector3(0.24f, 0.2f, 0.34f), hair, "TopKnot", collider: false);
-        return root;
+        Look(0f);
+        view.Update(state, 0f);
     }
 
     void SetRadius(float r)
     {
+        radius = r;
         ring.localScale = new Vector3(r * 2, 0.25f, r * 2);
         ring.localPosition = new Vector3(0, -0.25f, 0);
-        inner.localScale = new Vector3(r * 1.2f, 0.25f, r * 1.2f);
-        inner.localPosition = new Vector3(0, -0.243f, 0);
-        pedestal.localScale = new Vector3(r * 1.75f, 2.9f, r * 1.75f);
-        pedestal.localPosition = new Vector3(0, -3.4f, 0);
-
-        float rr = r - 0.16f, length = 2f * Mathf.PI * rr / RimSegments * 0.9f;
-        for (int i = 0; i < RimSegments; i++)
-        {
-            float a = i * Mathf.PI * 2f / RimSegments;
-            var t = rim[i].transform;
-            t.localPosition = new Vector3(Mathf.Cos(a) * rr, 0.07f, Mathf.Sin(a) * rr);
-            t.localRotation = Quaternion.LookRotation(new Vector3(-Mathf.Sin(a), 0, Mathf.Cos(a)));
-            t.localScale = new Vector3(0.28f, 0.16f, length);
-        }
     }
 
-    void PlaceCamera()
+    // ---------------------------------------------------------------- what there is to see
+
+    /// <summary>Something for everybody's eyes. hard: for a hit how fast it was, otherwise 0 to 1.</summary>
+    public void Happen(Happening what, int who, float hard, Vector3 at, Vector3 way) => state.Happen(what, who, hard, at, way);
+
+    void LateUpdate() // once everybody has moved
     {
-        // Drift gently toward the action.
-        var mid = players[0] != null && players[1] != null ? Flat(players[0].transform.position + players[1].transform.position) * 0.5f : Vector3.zero;
-        zoom = Mathf.Lerp(zoom, Grappling ? 1f : 0f, 1f - Mathf.Exp(-5f * Time.deltaTime)); // lean in for a grapple
-        focus = Vector3.Lerp(focus, Vector3.Lerp(Vector3.ClampMagnitude(mid, 5f) * 0.25f, mid, zoom), 1f - Mathf.Exp(-3f * Time.deltaTime)); // right on it, clear of the choices at the top
-        cam.transform.localPosition = focus + Vector3.Lerp(new Vector3(0, 16, -12.5f), new Vector3(0, 10.5f, -8f), Progress) * (1f - 0.18f * zoom);
-        cam.transform.localRotation = Quaternion.LookRotation(focus + new Vector3(0, -0.5f, 0.6f + 0.9f * zoom) - cam.transform.localPosition);
+        if (view == null) return;
+        float dt = Mathf.Min(Time.deltaTime, 0.1f);
+        if (stream == null) Look(dt);
+        else if (!stream.Sample(state, dt)) return;
+        else dt *= state.Pace; // the host's slow motion
+        met = true;
+        view.Update(state, dt);
     }
+
+    /// <summary>Takes down how things are.</summary>
+    void Look(float dt)
+    {
+        state.Time += dt;
+        state.Pace = Time.timeScale;
+        var stage = HasResult ? Stage.Over : IsPlaying ? Stage.Playing : CountingDown ? Stage.Counting : Stage.Waiting;
+        state.Since = stage == state.Stage ? state.Since + dt : 0f;
+        state.Stage = stage;
+        state.Winner = HasResult ? Result : -1;
+        state.Radius = radius;
+        state.Progress = stage == Stage.Playing || stage == Stage.Over ? Progress : 0f;
+        for (int i = 0; i < 2; i++) players[i].Look(state.Balls[i]);
+        state.Rice = orb;
+        if (orb) state.RiceAt = orbAt;
+
+        var h = state.Hold;
+        h.On = Grappling;
+        if (!Grappling) return;
+        h.Lead = grapple.Lead; h.Left = grapple.BeatLeft; h.Played = grapple.Played; h.Won = grapple.LastWinner; h.Showing = grapple.Revealing;
+        for (int i = 0; i < 2; i++) { h.Did[i] = (int)grapple.Last[i]; h.Will[i] = (int)grapple.Choice(i, Pushing(i)); }
+        h.Axis = new Vector2(grappleAxis.x, grappleAxis.z);
+    }
+
+    public override float[] HudData() => sent = state.Write(sent);
+    public override void Mirrored(float[] data) => stream?.Add(data);
+    public override void DrawHud(float[] data) { if (met) SumoHud.Draw(state); }
+
+    // ---------------------------------------------------------------- the round
 
     protected override void Tick()
     {
         SetRadius(CurrentRadius);
-        PlaceCamera();
-
-        // The rope glows red as the ring gets dangerously small.
-        float danger = Mathf.InverseLerp(0.55f, 1f, Progress) * (0.5f + 0.5f * Mathf.Sin(Time.time * 8f));
-        for (int i = 0; i < rim.Count; i++)
-            rim[i].material.color = Color.Lerp(i % 2 == 0 ? Straw : StrawDark, Danger, danger);
-
-        // Bits of clay break off the shrinking edge.
-        crumbTimer -= Time.deltaTime;
-        if (crumbTimer <= 0f)
-        {
-            crumbTimer = Mathf.Lerp(0.22f, 0.07f, Progress);
-            float a = Random.value * Mathf.PI * 2f;
-            Fx.Burst(transform, new Vector3(Mathf.Cos(a), -0.02f, Mathf.Sin(a)) * CurrentRadius, Make.Shade(Clay, 0.8f), 2, 1.4f, 0.16f, 1.1f, 12f, bias: new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)));
-        }
-
         TickOrb();
         TickGrapple();
 
@@ -262,8 +159,6 @@ public class SumoRing : Scenario
     float slide; // speed along the axis
 
     public bool Grappling => grapple != null;
-    /// <summary>How far ahead this player is in the grapple, -1..1.</summary>
-    public float GrappleLead(int p) => grapple == null ? 0f : Mathf.Clamp(p == 0 ? grapple.Lead : -grapple.Lead, -1f, 1f);
 
     /// <summary>Someone was run into. If they were planted and facing the charge, the two lock together.</summary>
     public bool TryGrapple(SumoBall planter, SumoBall charger)
@@ -278,10 +173,7 @@ public class SumoRing : Scenario
         grapple = new SumoGrapple(planter.Index, players[0].Giant > 0f, players[1].Giant > 0f, grapples++ == 0);
         foreach (var p in players) p.Lock();
 
-        var at = grappleMid + Vector3.up * 0.6f;
-        Fx.Burst(transform, at, new Color(1f, 0.92f, 0.6f), 24, 9f, 0.12f, 0.45f, 10f, glow: true);
-        Fx.Shockwave(transform, grappleMid + Vector3.up * 0.04f, new Color(1f, 1f, 1f, 0.5f), 0.3f, 2.8f, 0.35f);
-        Fx.Shake(cam, 0.4f);
+        Happen(Happening.Lock, charger.Index, 1f, grappleMid + Vector3.up * 0.6f, planter.Index == 0 ? -grappleAxis : grappleAxis);
         SlowMo.Play(0.08f, 0.1f);
         Sfx.Play(Sound.Clash);
         return true;
@@ -305,15 +197,13 @@ public class SumoRing : Scenario
         var ground = grappleMid + Vector3.up * 0.04f;
         if (won < 0)
         {
-            Fx.Burst(transform, ground, Make.Shade(Clay, 0.9f), 8, 4f, 0.16f, 0.4f, 8f);
+            Happen(Happening.Even, 0, 1f, ground, Vector3.up);
             Sfx.Play(Sound.Brace, 0.7f);
             return;
         }
         slide += (won == 0 ? 1f : -1f) * BeatGround * SlideFade;
         players[1 - won].Stagger();
-        Fx.Burst(transform, ground, Make.Shade(Clay, 0.9f), 16, 6f, 0.18f, 0.5f, 8f, bias: (won == 0 ? grappleAxis : -grappleAxis) * 1.2f);
-        Fx.Shockwave(transform, ground, UI.Alpha(Make.PlayerColors[won], 0.55f), 0.4f, 2.4f, 0.35f);
-        Fx.Shake(cam, 0.25f);
+        Happen(Happening.Beat, won, 1f, ground, won == 0 ? grappleAxis : -grappleAxis);
         Sfx.Play(Sound.Bump, 0.8f);
     }
 
@@ -328,11 +218,7 @@ public class SumoRing : Scenario
         by.Unlock(Vector3.zero);
         loser.Unlock(dir * power);
 
-        var at = loser.transform.position;
-        Fx.Burst(transform, at, new Color(1f, 0.92f, 0.6f), 36, 15f, 0.13f, 0.5f, 10f, glow: true, bias: dir);
-        Fx.Shockwave(transform, Flat(at) + Vector3.up * 0.04f, UI.Alpha(Make.PlayerColors[winner], 0.7f), 0.4f, 3.6f, 0.4f);
-        Fx.Flash(transform, at + Vector3.up, new Color(1f, 0.9f, 0.7f), 10f, 5f, 0.2f);
-        Fx.Shake(cam, 0.6f);
+        Happen(Happening.Shove, winner, 1f, loser.transform.position, dir);
         SlowMo.Play(0.08f, 0.1f);
         Sfx.Play(Sound.Shove);
         Sfx.Play(Sound.Clash, 0.7f, 0.8f);
@@ -360,7 +246,7 @@ public class SumoRing : Scenario
 
     void TickOrb()
     {
-        if (orb == null)
+        if (!orb)
         {
             if (Grappling) return;
             orbTimer -= Time.deltaTime;
@@ -369,24 +255,20 @@ public class SumoRing : Scenario
         }
 
         // Hover, and slide inward so the shrinking ring never strands it.
-        var flat = Vector3.ClampMagnitude(Flat(orb.position), Mathf.Max(0f, CurrentRadius - 1.4f));
-        orb.position = flat + Vector3.up * (0.75f + Mathf.Sin(Time.time * 4f) * 0.12f);
-        orb.Rotate(0, 120f * Time.deltaTime, 0);
+        var flat = Vector3.ClampMagnitude(Flat(orbAt), Mathf.Max(0f, CurrentRadius - 1.4f));
+        orbAt = flat + Vector3.up * (0.75f + Mathf.Sin(Time.time * 4f) * 0.12f);
         if (Grappling) return; // their hands are full
 
         SumoBall taker = null;
         foreach (var p in players)
         {
-            float d = Flat(p.transform.position - orb.position).magnitude;
-            if (p.transform.position.y > -0.5f && d < 1.15f && (taker == null || d < Flat(taker.transform.position - orb.position).magnitude)) taker = p;
+            float d = Flat(p.transform.position - orbAt).magnitude;
+            if (p.transform.position.y > -0.5f && d < 1.15f && (taker == null || d < Flat(taker.transform.position - orbAt).magnitude)) taker = p;
         }
         if (taker == null) return;
         taker.Grow();
-        Fx.Burst(transform, orb.position, new Color(1f, 0.9f, 0.5f), 22, 8f, 0.14f, 0.6f, 6f, glow: true);
-        Fx.Shockwave(transform, Flat(orb.position) + Vector3.up * 0.05f, new Color(1f, 0.85f, 0.4f, 0.6f), 0.4f, 3f, 0.45f);
-        Fx.Flash(transform, orb.position, new Color(1f, 0.85f, 0.5f), 9f, 4f, 0.4f);
-        Destroy(orb.gameObject);
-        orb = null;
+        Happen(Happening.Grow, taker.Index, 1f, orbAt, Vector3.up);
+        orb = false;
         orbTimer = 9f;
     }
 
@@ -400,15 +282,9 @@ public class SumoRing : Scenario
         if (Vector3.Dot(mid, side) > 0f) side = -side; // toward the roomier half
         var at = Vector3.ClampMagnitude(mid + side * CurrentRadius * Random.Range(0.35f, 0.7f), CurrentRadius - 1.4f);
 
-        orb = new GameObject("RiceBall").transform;
-        orb.SetParent(transform, false);
-        orb.position = at + Vector3.up * 0.75f;
-        Make.Look(Make.Prim(PrimitiveType.Sphere, orb, Vector3.zero, new Vector3(0.75f, 0.68f, 0.5f), new Color(0.98f, 0.97f, 0.93f), "Rice", collider: false), 0.3f);
-        Make.Prim(PrimitiveType.Cube, orb, new Vector3(0, -0.2f, 0), new Vector3(0.34f, 0.3f, 0.54f), new Color(0.07f, 0.13f, 0.1f), "Nori", collider: false);
-        Make.Glow(PrimitiveType.Sphere, orb, Vector3.zero, Vector3.one * 1.25f, new Color(1f, 0.85f, 0.4f, 0.22f), "Halo");
-        Make.Glow(PrimitiveType.Cylinder, orb, new Vector3(0, -0.7f, 0), new Vector3(1.8f, 0.004f, 1.8f), new Color(1f, 0.8f, 0.35f, 0.3f), "Marker");
-        Make.Lamp(orb, Vector3.up * 0.4f, new Color(1f, 0.85f, 0.5f), 6f, 1.6f);
-        Fx.Shockwave(transform, at + Vector3.up * 0.05f, new Color(1f, 0.85f, 0.4f, 0.6f), 0.3f, 2.4f, 0.5f);
+        orb = true;
+        orbAt = at + Vector3.up * 0.75f;
+        Happen(Happening.Rice, 0, 1f, orbAt, Vector3.up);
         Sfx.Play(Sound.Pickup, 0.7f, 0.8f);
     }
 
@@ -420,147 +296,6 @@ public class SumoRing : Scenario
     }
 
     static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0, v.z);
-
-    // ---------------------------------------------------------------- HUD
-
-    const int PerPlayer = 4;
-
-    // Per player: dash ready 0..1, planted (0/1), plant ready (or how much of it is left) 0..1, giant time left 0..1.
-    // Then the grapple, if there is one: lead, beat left 0..1, beats played, both last moves, who won that beat, whether that's
-    // being shown right now (0/1), what both are about to do, and the way from player 0 to player 1 (x, z).
-    const int GrappleData = 11;
-
-    public override float[] HudData()
-    {
-        var d = new float[PerPlayer * 2 + (Grappling ? GrappleData : 0)];
-        for (int i = 0; i < 2; i++)
-        {
-            d[i * PerPlayer] = players[i].DashReady;
-            d[i * PerPlayer + 1] = players[i].Planted ? 1f : 0f;
-            d[i * PerPlayer + 2] = players[i].PlantReady;
-            d[i * PerPlayer + 3] = players[i].Giant;
-        }
-        if (!Grappling) return d;
-        int g = PerPlayer * 2;
-        d[g] = grapple.Lead;
-        d[g + 1] = grapple.BeatLeft;
-        d[g + 2] = grapple.Played;
-        d[g + 3] = (int)grapple.Last[0];
-        d[g + 4] = (int)grapple.Last[1];
-        d[g + 5] = grapple.LastWinner;
-        d[g + 6] = grapple.Revealing ? 1f : 0f;
-        d[g + 7] = (int)grapple.Choice(0, Pushing(0));
-        d[g + 8] = (int)grapple.Choice(1, Pushing(1));
-        d[g + 9] = grappleAxis.x;
-        d[g + 10] = grappleAxis.z;
-        return d;
-    }
-
-    public override void DrawHud(float[] d)
-    {
-        if (d == null || d.Length < PerPlayer * 2) return;
-        for (int i = 0; i < 2; i++)
-        {
-            var c = Make.PlayerColors[i];
-            float dash = d[i * PerPlayer], plant = d[i * PerPlayer + 2], giant = d[i * PerPlayer + 3];
-            bool planted = d[i * PerPlayer + 1] > 0.5f;
-            var r = new Rect(i == 0 ? 40 : UI.W - 360, UI.H - 142, 320, 102);
-            UI.Panel(r, UI.Dark);
-            Meter(new Rect(r.x, r.y + 8, r.width, 43), "DASH", dash, c, dash >= 1f);
-            Meter(new Rect(r.x, r.y + 51, r.width, 43), "PLANT", plant, planted ? UI.Accent : c, planted || plant >= 1f);
-            if (giant <= 0f) continue;
-            var g = new Rect(r.x, r.y - 66, r.width, 56);
-            UI.Panel(g, UI.Dark);
-            UI.Text(new Rect(g.x + 18, g.y, 100, g.height), "GIANT", 22, Color.Lerp(UI.Accent, Color.white, UI.Pulse(8)), TextAnchor.MiddleLeft);
-            UI.Bar(new Rect(g.x + 110, g.y + 17, 190, 22), giant, UI.Accent);
-        }
-        if (d.Length >= PerPlayer * 2 + GrappleData) DrawGrapple(d, PerPlayer * 2);
-    }
-
-    static void Meter(Rect r, string name, float t, Color c, bool lit)
-    {
-        UI.Text(new Rect(r.x + 18, r.y, 100, r.height), name, 22, lit ? c : UI.Muted, TextAnchor.MiddleLeft);
-        UI.Bar(new Rect(r.x + 110, r.center.y - 12, 190, 24), t, lit ? c : Make.Shade(c, 0.5f));
-    }
-
-    static readonly string[] MoveNames = { "BRACE", "PUSH", "YANK" }; // in the order of SumoGrapple.Move
-
-    static SumoGrapple.Move MoveIn(float data) => (SumoGrapple.Move)Mathf.Clamp(Mathf.RoundToInt(data), 0, 2);
-
-    /// <summary>First what to press, then what both did. Whoever is ahead fills more of the bar.</summary>
-    static void DrawGrapple(float[] d, int g)
-    {
-        float lead = Mathf.Clamp(d[g], -1f, 1f), beat = Mathf.Clamp01(d[g + 1]);
-        int played = Mathf.RoundToInt(d[g + 2]), won = Mathf.RoundToInt(d[g + 5]);
-        bool reveal = d[g + 6] > 0.5f;
-        SumoGrapple.Move did0 = MoveIn(d[g + 3]), did1 = MoveIn(d[g + 4]);
-        var r = new Rect(UI.W / 2f - 430f, 148f, 860f, 300f); // below the round's clock
-        UI.Panel(r, UI.Dark);
-
-        // The names, or what they just did.
-        for (int p = 0; p < 2; p++)
-        {
-            string text = reveal ? MoveNames[(int)(p == 0 ? did0 : did1)] : Make.PlayerName(p).ToUpper();
-            var c = !reveal || won == p ? Make.PlayerColors[p] : won < 0 ? Color.white : UI.Muted;
-            UI.Text(new Rect(r.x + 28f, r.y + 14f, r.width - 56f, 46f), text, reveal ? 36 : 24, c, p == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
-        }
-        string title = "PICK A MOVE";
-        if (reveal) title = won < 0 ? "EVEN" : MoveNames[(int)(won == 0 ? did0 : did1)] + " BEATS " + MoveNames[(int)(won == 0 ? did1 : did0)];
-        UI.Text(new Rect(r.x, r.y + 12f, r.width, 34f), title, 30, reveal && won >= 0 ? Make.PlayerColors[won] : UI.Accent);
-        UI.Text(new Rect(r.x, r.y + 44f, r.width, 22f), "Grapple  ·  " + Mathf.Min(reveal ? played : played + 1, SumoGrapple.Beats) + " of " + SumoGrapple.Beats, 17, UI.Muted, TextAnchor.MiddleCenter, false, 0);
-
-        // Whoever is ahead fills the bar with their colour.
-        var bar = new Rect(r.x + 28f, r.y + 76f, r.width - 56f, 28f);
-        float split = bar.x + bar.width * (0.5f + 0.5f * lead);
-        UI.Fill(new Rect(bar.x, bar.y, split - bar.x, bar.height), Make.PlayerColors[0]);
-        UI.Fill(new Rect(split, bar.y, bar.xMax - split, bar.height), Make.PlayerColors[1]);
-        UI.Fill(new Rect(bar.center.x - 1.5f, bar.y, 3f, bar.height), UI.Alpha(Color.black, 0.45f));
-        UI.Fill(new Rect(split - 4f, bar.y - 6f, 8f, bar.height + 12f), Color.white);
-
-        // Time left to choose, and the choices.
-        UI.Fill(new Rect(bar.x, bar.yMax + 12f, bar.width, 10f), UI.Alpha(Color.black, 0.45f));
-        UI.Fill(new Rect(bar.x, bar.yMax + 12f, bar.width * beat, 10f), beat < 0.35f ? UI.Danger : UI.Accent);
-        int me = GameManager.LocalPlayer;
-        var axis = new Vector2(d[g + 9], d[g + 10]);
-        const float wide = 258f, gap = 15f;
-        var order = new[] { SumoGrapple.Move.Push, SumoGrapple.Move.Brace, SumoGrapple.Move.Yank };
-        for (int i = 0; i < order.Length; i++)
-        {
-            var move = order[i];
-            // Your own choice lights up, but only on a screen that's yours alone. Afterwards, the one that won the beat.
-            Color? lit = null;
-            if (reveal) { if (won >= 0 && move == (won == 0 ? did0 : did1)) lit = Make.PlayerColors[won]; }
-            else if (me >= 0 && move == MoveIn(d[g + 7 + me])) lit = Make.PlayerColors[me];
-            Choice(new Rect(bar.x + i * (wide + gap), r.y + 142f, wide, 136f), move, axis, me, lit, reveal);
-        }
-    }
-
-    static void Choice(Rect r, SumoGrapple.Move move, Vector2 axis, int me, Color? lit, bool reveal)
-    {
-        if (lit is Color rim) UI.Panel(new Rect(r.x - 5f, r.y - 5f, r.width + 10f, r.height + 10f), rim);
-        UI.Panel(r, UI.Mid);
-        float a = reveal && lit == null ? 0.4f : 1f;
-        UI.Text(new Rect(r.x, r.y + 8f, r.width, 34f), MoveNames[(int)move], 28, UI.Alpha(Color.white, a), TextAnchor.MiddleCenter, true, 0);
-        if (move == SumoGrapple.Move.Brace) UI.Text(new Rect(r.x, r.y + 48f, r.width, 36f), "press nothing", 24, UI.Alpha(Color.white, a));
-        else if (me >= 0) UI.Text(new Rect(r.x, r.y + 48f, r.width, 36f), How(me, move, axis), 24, UI.Alpha(Color.white, a));
-        else // both on one screen: a line for each
-            for (int p = 0; p < 2; p++) UI.Text(new Rect(r.x, r.y + 41f + 26f * p, r.width, 26f), How(p, move, axis), 21, UI.Alpha(Color.Lerp(Make.PlayerColors[p], Color.white, 0.25f), a));
-        UI.Text(new Rect(r.x, r.y + 98f, r.width, 28f), "beats " + MoveNames[(int)Loser(move)].ToLower(), 20, UI.Alpha(UI.Accent, a), TextAnchor.MiddleCenter, true, 0);
-    }
-
-    /// <summary>The move that this one beats.</summary>
-    static SumoGrapple.Move Loser(SumoGrapple.Move m) => SumoGrapple.Beater(SumoGrapple.Beater(m));
-
-    /// <summary>"hold D": the very key that points at their rival.</summary>
-    static string How(int p, SumoGrapple.Move move, Vector2 axis)
-    {
-        bool pad = Controls.OnPad(p), first = Controls.SoloMachine || p == 0;
-        if (move == SumoGrapple.Move.Yank) return "tap " + (pad ? "A" : Controls.Say(first ? "SPACE" : "ENTER"));
-        var way = p == 0 ? axis : -axis;
-        int i = Mathf.Abs(way.x) >= Mathf.Abs(way.y) ? way.x < 0f ? 0 : 1 : way.y > 0f ? 2 : 3;
-        string key = (pad || !first ? new[] { "LEFT", "RIGHT", "UP", "DOWN" } : new[] { "A", "D", "W", "S" })[i];
-        return "hold " + (pad ? key : Controls.Say(key));
-    }
 
     // ---------------------------------------------------------------- Bot
 
@@ -599,9 +334,9 @@ public class SumoRing : Scenario
         {
             move = -me; // too close to the edge: get back to the middle
         }
-        else if (orb != null && botWantsOrb && (Flat(orb.position) - me).magnitude < (Flat(orb.position) - foe).magnitude + 1.5f)
+        else if (orb && botWantsOrb && (Flat(orbAt) - me).magnitude < (Flat(orbAt) - foe).magnitude + 1.5f)
         {
-            move = Flat(orb.position) - me;
+            move = Flat(orbAt) - me;
         }
         else if (rival.Planted && botCareful && toFoe.magnitude < 5f)
         {
@@ -670,32 +405,25 @@ public class SumoBall : MonoBehaviour
 
     SumoRing scenario;
     Rigidbody rb;
-    Camera cam;
-    Transform visual, aura, plantRing, guard;
-    float dashTimer, charge, trailTime, trailTick, yaw, squash, held, plantDelay, plantLeft, plantTimer, giant, grow = 1f, lean;
+    float dashTimer, charge, push, yaw, squash, held, plantDelay, plantLeft, plantTimer, giant, grow = 1f;
     bool armed; // the button went down and hasn't been used up by a plant yet
     Vector3 lastVel; // before the physics step, so collisions know who was charging
     bool splashed;
 
-    public void Init(SumoRing s, int index, Camera camera, Transform fighter)
+    public void Init(SumoRing s, int index)
     {
-        scenario = s; Index = index; cam = camera; visual = fighter;
+        scenario = s; Index = index;
         rb = GetComponent<Rigidbody>();
         yaw = index == 0 ? 90f : -90f; // face each other
-        aura = Make.Glow(PrimitiveType.Sphere, visual, Vector3.zero, Vector3.zero, new Color(1f, 0.85f, 0.4f, 0.16f), "Aura").transform;
-        plantRing = Make.Glow(PrimitiveType.Cylinder, s.transform, Vector3.zero, Vector3.zero, UI.Alpha(Make.PlayerColors[index], 0.4f), "PlantRing").transform;
+    }
 
-        // A bright arc on the clay shows which side is guarded.
-        guard = new GameObject("Guard").transform;
-        guard.SetParent(s.transform, false);
-        guard.localScale = Vector3.zero;
-        const int pieces = 9;
-        for (int i = 0; i < pieces; i++)
-        {
-            var turn = Quaternion.Euler(0, Mathf.Lerp(-GuardAngle, GuardAngle, i / (pieces - 1f)), 0);
-            var piece = Make.Glow(PrimitiveType.Cube, guard, turn * Vector3.forward * 1.3f, new Vector3(0.3f, 0.02f, 0.12f), Color.Lerp(Make.PlayerColors[index], Color.white, 0.55f), "GuardPiece");
-            piece.transform.localRotation = turn;
-        }
+    /// <summary>Takes down how this one is, for whoever looks on (see SumoView).</summary>
+    public void Look(Ball b)
+    {
+        b.At = transform.position; b.Speed = rb.Vel();
+        b.Yaw = yaw; b.Squash = squash; b.Grow = grow;
+        b.Dash = Mathf.Max(0f, push);
+        b.Planted = Planted; b.DashReady = DashReady; b.PlantReady = PlantReady; b.Giant = Giant;
     }
 
     public void Grow()
@@ -719,7 +447,7 @@ public class SumoBall : MonoBehaviour
             if (giant > 0f && !scenario.Grappling)
             {
                 giant -= dt;
-                if (giant <= 0f) { squash = 0.3f; Sfx.Play(Sound.Power, 0.6f, 0.6f); }
+                if (giant <= 0f) { squash = 0.3f; Sfx.Play(Sound.Power, 0.6f, 0.6f); scenario.Happen(Happening.Shrink, Index, 1f, transform.position, Vector3.up); }
             }
         }
         else Planted = false;
@@ -735,47 +463,19 @@ public class SumoBall : MonoBehaviour
             rb.mass = Mathf.Lerp(1f, GiantMass, (grow - 1f) / (GiantScale - 1f));
         }
 
-        // Dash trail.
-        trailTime -= dt;
-        trailTick -= dt;
-        if (trailTime > 0f && trailTick <= 0f)
-        {
-            trailTick = 0.02f;
-            Fx.Fireball(scenario.transform, transform.position, UI.Alpha(Make.PlayerColors[Index], 0.3f), 0.5f * grow, 0.15f, 0.3f);
-        }
+        push -= dt;
 
-        // The visible fighter follows the physics ball, faces where it's going, wobbles, leans and squashes.
+        // They face where they're going, and give a little when something hits them.
         var v = rb.Vel();
         var flat = new Vector3(v.x, 0, v.z);
-        bool grappling = scenario.Grappling;
-        if (flat.sqrMagnitude > 0.3f && !Planted && !grappling) yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg, 1f - Mathf.Exp(-10f * dt));
+        if (flat.sqrMagnitude > 0.3f && !Planted && !scenario.Grappling) yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg, 1f - Mathf.Exp(-10f * dt));
         squash = Mathf.Lerp(squash, Planted ? 0.14f : 0f, 1f - Mathf.Exp(-8f * dt));
-        // In a grapple they strain into each other, and whoever is losing gets bent back.
-        lean = Mathf.Lerp(lean, grappling ? 16f + 16f * scenario.GrappleLead(Index) + Mathf.Sin(Time.time * 37f + Index) * 4f : Planted ? -14f : trailTime > 0f ? 24f : Mathf.Clamp01(flat.magnitude / MaxSpeed) * 8f, 1f - Mathf.Exp(-14f * dt));
-        float run = Planted || grappling ? 0f : Mathf.Clamp01(flat.magnitude / 5f);
-        float bob = Mathf.Abs(Mathf.Sin(Time.time * 14f)) * 0.08f * run;
-        visual.position = transform.position + Vector3.up * (bob - Mathf.Max(0f, squash) * 0.5f * grow);
-        visual.rotation = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(lean, 0, Mathf.Sin(Time.time * 14f) * 6f * run);
-        visual.localScale = new Vector3(1f + squash, 1f - squash, 1f + squash) * grow;
-        aura.localScale = giant > 0f ? Vector3.one * (1.55f + 0.1f * Mathf.Sin(Time.time * 12f)) : Vector3.zero;
-        plantRing.localScale = Planted ? new Vector3(2.3f, 0.004f, 2.3f) * grow : Vector3.zero;
-        guard.localScale = Planted ? Vector3.one * grow : Vector3.zero;
-        if (Planted) // hidden ones stay put, so they aren't streamed to the joiner
-        {
-            plantRing.position = new Vector3(transform.position.x, 0.03f, transform.position.z);
-            guard.position = new Vector3(transform.position.x, 0.05f, transform.position.z);
-            guard.rotation = Quaternion.Euler(0, yaw, 0);
-        }
 
         if (!splashed && transform.position.y < -5.6f)
         {
             splashed = true;
-            var at = new Vector3(transform.position.x, -5.8f, transform.position.z);
-            Fx.Burst(scenario.transform, at, new Color(0.65f, 0.85f, 1f), 40, 12f, 0.28f, 1.1f, 20f, bias: Vector3.up * 2f);
-            Fx.Shockwave(scenario.transform, at + Vector3.up * 0.15f, new Color(0.7f, 0.9f, 1f, 0.6f), 0.5f, 4f, 0.7f);
-            Fx.Shockwave(scenario.transform, at + Vector3.up * 0.17f, new Color(0.7f, 0.9f, 1f, 0.35f), 0.5f, 7f, 1.2f);
+            scenario.Happen(Happening.Splash, Index, 1f, new Vector3(transform.position.x, -5.8f, transform.position.z), Vector3.up);
             Sfx.Play(Sound.Splash);
-            Fx.Shake(cam, 0.45f);
         }
     }
 
@@ -806,12 +506,11 @@ public class SumoBall : MonoBehaviour
             charge = 0f;
             squash = 0.25f;
             Sfx.Play(Sound.Brace, 0.8f);
+            scenario.Happen(Happening.Plant, Index, 1f, transform.position + Vector3.down * (Radius - 0.05f), Vector3.up);
         }
         if (!Planted) return;
 
         if (dir != Vector3.zero) yaw = Mathf.MoveTowardsAngle(yaw, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, PlantTurn * dt);
-        if (Speed > 3f && Random.value < dt * 40f) // skid marks
-            Fx.Burst(scenario.transform, transform.position + Vector3.down * 0.5f, new Color(0.8f, 0.68f, 0.5f), 1, 3f, 0.18f, 0.4f, 8f);
         plantLeft -= dt;
         if (plantLeft <= 0f) Unplant();
     }
@@ -822,11 +521,9 @@ public class SumoBall : MonoBehaviour
         rb.SetVel(dir * DashSpeed + Vector3.up * rb.Vel().y);
         dashTimer = DashCooldown;
         charge = ChargeTime;
-        trailTime = 0.3f;
+        push = 0.3f;
         Sfx.Play(Sound.Dash);
-        Fx.Shockwave(scenario.transform, transform.position + Vector3.down * 0.55f, UI.Alpha(Make.PlayerColors[Index], 0.5f), 0.3f, 1.4f, 0.3f);
-        Fx.Burst(scenario.transform, transform.position + Vector3.down * 0.5f, new Color(0.8f, 0.68f, 0.5f), 6, 4f, 0.16f, 0.4f, 6f, bias: -dir * 1.5f);
-        Fx.Shake(cam, 0.12f);
+        scenario.Happen(Happening.Dash, Index, 1f, transform.position + Vector3.down * 0.55f, dir);
     }
 
     void Unplant()
@@ -852,7 +549,7 @@ public class SumoBall : MonoBehaviour
     public void Lock()
     {
         Unplant();
-        charge = trailTime = 0f;
+        charge = push = 0f;
         squash = 0.3f;
     }
 
@@ -933,12 +630,9 @@ public class SumoBall : MonoBehaviour
 
         if (!show || speed < 1.5f) return; // effects once per hit
         bool clash = mine > 9f && theirs > 9f, heavy = speed > 11f;
-        Fx.Burst(scenario.transform, point, new Color(1f, 0.92f, 0.6f), (int)Mathf.Clamp(speed * (clash ? 3f : 2f), 4, 44), speed * 1.3f, 0.12f, 0.45f, 10f, glow: true);
-        Fx.Shockwave(scenario.transform, new Vector3(point.x, 0.04f, point.z), new Color(1, 1, 1, 0.5f), 0.3f, 1.2f + speed * 0.15f, 0.3f);
-        Fx.Shake(cam, Mathf.Clamp01(speed / 12f) * 0.6f);
+        bool ours = mine >= theirs;
+        scenario.Happen(Happening.Hit, ours ? Index : other.Index, speed, point, ours ? dir : -dir);
         Sfx.Play(clash ? Sound.Clash : Sound.Bump, 0.35f + Mathf.Clamp01(speed / 10f));
-        if (!heavy) return;
-        SlowMo.Play(0.08f, clash ? 0.12f : 0.06f); // hit-stop sells the impact
-        Fx.Flash(scenario.transform, point + Vector3.up, new Color(1f, 0.9f, 0.7f), 10f, clash ? 6f : 3.5f, 0.2f);
+        if (heavy) SlowMo.Play(0.08f, clash ? 0.12f : 0.06f); // hit-stop sells the impact
     }
 }

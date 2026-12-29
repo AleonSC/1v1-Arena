@@ -13,24 +13,28 @@ namespace Racing.Tests
     /// <summary>The host's race and the joiner's, with a line in between. How to run these: README, "Tests".</summary>
     public class OnlineRaceTests
     {
-        static readonly Track Track = new Track();
+        static readonly Track Track = Track.Of(Layout.City);
 
         /// <summary>Two machines. Both cars are driven by bots, unless Press says something else for the joiner's.</summary>
         sealed class Two
         {
-            public readonly Race Host = new Race(Track, 1f, 7);
-            public readonly Hands Hands = new Hands(7, Presses.Taps);
-            public readonly RaceFollower Joiner = new RaceFollower(Track);
+            public readonly Race Host;
+            public readonly Hands Hands;
+            public readonly RaceFollower Joiner;
             public readonly Line<Moment> Line;
             /// <summary>What the joiner presses, given their own race. Null: what a good driver would.</summary>
             public Func<Race, CarInput> Press;
             readonly Driver red = new Driver(0, 1f, 3), blue = new Driver(1, 1f, 4);
 
-            public Two(double latency, double jitter, double hostFps, double joinerFps)
+            public Two(double latency, double jitter, double hostFps, double joinerFps, int circuit = Layout.City)
             {
+                Track track = Track.Of(circuit);
+                Host = new Race(track, 1f, 7);
+                Hands = new Hands(7, Presses.Taps, circuit);
+                Joiner = new RaceFollower(track);
                 Line = new Line<Moment>(Host, Hands, Joiner, Race.Dt, latency, jitter, hostFps, joinerFps)
                 {
-                    Step = bits => Host.Step(new[] { red.Drive(Host, Host.Cars[0], Race.Dt), Presses.Unpack(bits) }),
+                    Step = bits => Host.Step(new[] { red.Drive(Host, Host.Cars[0], Race.Dt), Presses.Unpack((int)bits) }),
                     Press = () => Presses.Pack(Press != null ? Press(Joiner.Race) : blue.Drive(Joiner.Race, Joiner.Race.Cars[1], (float)(1 / joinerFps))),
                 };
             }
@@ -84,9 +88,14 @@ namespace Racing.Tests
         [TestCase(0.030, 0.010, 60, 144)]
         [TestCase(0.060, 0.015, 144, 60)]
         [TestCase(0.120, 0.030, 60, 60)]
-        public void TheJoinersCarGoesWhereTheySeeItGo(double latency, double jitter, double hostFps, double joinerFps)
+        [TestCase(0.060, 0.015, 60, 60, Layout.Harbour)]
+        [TestCase(0.060, 0.015, 60, 60, Layout.Pass)]
+        [TestCase(0.060, 0.015, 60, 60, Layout.Mesa)]
+        [TestCase(0.060, 0.015, 60, 60, Layout.Orbit)]
+        public void TheJoinersCarGoesWhereTheySeeItGo(double latency, double jitter, double hostFps, double joinerFps, int circuit = Layout.City)
         {
-            var line = new Two(latency, jitter, hostFps, joinerFps);
+            var line = new Two(latency, jitter, hostFps, joinerFps, circuit);
+            Track track = Track.Of(circuit);
             var mine = new Dictionary<int, CarPose>();
             var theirs = new Dictionary<int, CarPose>();
             var off = new List<float>();
@@ -102,15 +111,15 @@ namespace Racing.Tests
                 theirs[race.Tick] = race.Cars[0].pose;
                 Car car = race.Cars[1];
                 CarPose shown = line.Joiner.Shown(1, CarPose.Lerp(car.previous, car.pose, line.Joiner.Blend));
-                if (last.lane == shown.lane && !car.Inside && !inside) jump = Math.Max(jump, Math.Abs(shown.x - last.x));
+                if (last.lane == shown.lane && !car.Inside && !inside) jump = Math.Max(jump, Math.Abs(shown.x - last.x - car.side / (float)joinerFps)); // more than its own way there
                 last = shown;
                 inside = car.Inside;
             };
             line.Line.Stepped = () =>
             {
                 if (line.Host.Time < 3) return;
-                if (mine.TryGetValue(line.Host.Tick, out var a) && !line.Host.Cars[1].Inside) off.Add(Away(a, line.Host.Cars[1].pose));
-                if (theirs.TryGetValue(line.Host.Tick, out var b) && !line.Host.Cars[0].Inside) rival.Add(Away(b, line.Host.Cars[0].pose));
+                if (mine.TryGetValue(line.Host.Tick, out var a) && !line.Host.Cars[1].Inside) off.Add(Away(track, a, line.Host.Cars[1].pose));
+                if (theirs.TryGetValue(line.Host.Tick, out var b) && !line.Host.Cars[0].Inside) rival.Add(Away(track, b, line.Host.Cars[0].pose));
             };
             line.Run(1.5);
             int late = line.Hands.Late;
@@ -119,7 +128,7 @@ namespace Racing.Tests
             off.Sort();
             rival.Sort();
             float usual = off[off.Count / 2], most = off[off.Count * 97 / 100];
-            TestContext.WriteLine($"off by {usual:0.000} m, 97% within {most:0.000} m; rival {rival[rival.Count / 2]:0.000} m, 97% within {rival[rival.Count * 97 / 100]:0.000} m; {late} of {line.Host.Tick} steps without what was pressed; ahead by {line.Joiner.Lead} steps; largest step sideways {jump:0.00} m; {line.Joiner.EventCount} events, {line.Host.Items.EventCount} on the host's");
+            TestContext.WriteLine($"off by {usual:0.000} m, 97% within {most:0.000} m; rival {rival[rival.Count / 2]:0.000} m, 97% within {rival[rival.Count * 97 / 100]:0.000} m; {late} of {line.Host.Tick} steps without what was pressed; ahead by {line.Joiner.Lead} steps; largest jump sideways {jump:0.00} m; {line.Joiner.EventCount} events, {line.Host.Items.EventCount} on the host's");
             Assert.Less(usual, 0.05f);
             Assert.Less(most, 1f);
             Assert.Less(jump, 0.6f, "their car jumped");
@@ -127,10 +136,19 @@ namespace Racing.Tests
             Assert.Greater(line.Host.Cars[1].pose.progress, 3000, "they should have got somewhere");
         }
 
-        static float Away(CarPose a, CarPose b)
+        static float Away(Track track, CarPose a, CarPose b)
         {
-            Track.Shift(ref a, b.lane);
+            track.Shift(ref a, b.lane);
             return Mathf.Sqrt((a.progress - b.progress) * (a.progress - b.progress) + (a.x - b.x) * (a.x - b.x));
+        }
+
+        [Test]
+        public void TheJoinerIsToldWhichCircuitItIs([Values(0, 1, 2, 3, 4)] int circuit)
+        {
+            var race = new Race(Track.Of(circuit), 1f, 7);
+            float[] sent = new Hands(7, Presses.Taps, circuit).Write(race, 0, 0, 2);
+            Assert.AreEqual(circuit, Word.Of(sent).About);
+            Assert.Greater(sent.Length, 40, "ApexRush.Mirrored takes anything shorter for nothing");
         }
 
         [Test]
@@ -190,7 +208,7 @@ namespace Racing.Tests
             Assert.LessOrEqual(line.Joiner.Lead, 60);
             line.Run(8);
             Assert.That(line.Joiner.Lead, Is.InRange(5, 40));
-            Assert.Less(Away(line.Joiner.Race.Cars[1].pose, line.Host.Cars[1].pose), 60);
+            Assert.Less(Away(Track, line.Joiner.Race.Cars[1].pose, line.Host.Cars[1].pose), 60);
         }
     }
 }

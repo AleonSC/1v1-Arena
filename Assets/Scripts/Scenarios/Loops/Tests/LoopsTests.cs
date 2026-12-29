@@ -508,62 +508,68 @@ namespace Loops.Tests
 
         // ---------------------------------------------------------------- online
 
+        /// <summary>Numbers that make no sense don't make it fall over. Most of what can be wrong with a word, Foresight sees to.</summary>
         [Test]
-        public void TheWholeStateGoesOverTheWire()
+        public void NonsenseDoesNoHarm()
         {
             var v = new Voyage(31);
-            Brain a = new Brain(1f, 1), b = new Brain(0.5f, 2);
-            var d = new float[Voyage.Size + 3];
-            for (int i = 0; i < 60 * 70 && !v.Over; i++)
+            var tape = new Foresight.Tape();
+            v.Sync(tape.Start(true));
+            foreach (float bad in new[] { 1e9f, -1e9f, 16777215f, 1234567f })
             {
-                v.Step(a.Think(v, 0), b.Think(v, 1)); v.Events.Clear();
-                if (i % 97 != 0) continue;
-                v.Save(d, 3);
-                var o = new Voyage(31) { Judge = false };
-                Assert.IsTrue(o.Load(d, 3));
-                var again = new float[Voyage.Size + 3];
-                o.Save(again, 3);
-                for (int k = 3; k < d.Length; k++) Assert.AreEqual(d[k], again[k], 1e-4f, "number " + (k - 3));
+                for (int i = 0; i < tape.Data.Length; i++) tape.Data[i] = bad;
+                var o = new Voyage(31) { Led = 1 };
+                o.Sync(tape.Start(false));
+                for (int i = 0; i < 5; i++) o.Step(Nothing, Nothing);
             }
-        }
-
-        [Test]
-        public void NonsenseIsRefused()
-        {
-            var v = new Voyage(31);
-            Assert.IsFalse(v.Load(null, 0));
-            Assert.IsFalse(v.Load(new float[12], 0));
-            var d = new float[Voyage.Size];
-            v.Save(d, 0);
-            foreach (float bad in new[] { float.NaN, float.PositiveInfinity }) { var e = (float[])d.Clone(); e[40] = bad; Assert.IsFalse(v.Load(e, 0)); }
-            var f = (float[])d.Clone(); f[1] = 99f; Assert.IsFalse(v.Load(f, 0));
-            var g = d.Select(x => x + 1e9f).ToArray(); g[1] = 2f;
-            v.Load(g, 0);
-            for (int i = 0; i < 5; i++) v.Step(Nothing, Nothing); // must not fall over
             Assert.AreEqual(0, Stick.From(new Vector2(float.NaN, 0f), 0f, 3).Buttons);
         }
 
+        /// <summary>What a past self will do is known on both machines, as long as the words keep coming: it has been written down on both.</summary>
         [Test]
-        public void ForAFewStepsTheJoinerGuessesRight()
+        public void TheJoinerKnowsWhatEchoesWillDo()
         {
             var v = new Voyage(41);
             Brain a = new Brain(1f, 1), b = new Brain(1f, 2);
-            var d = new float[Voyage.Size];
-            var o = new Voyage(41) { Judge = false };
-            float worst = 0f, all = 0f; int n = 0;
-            for (int i = 0; i < 60 * 80 && !v.Over; i++)
+            var tape = new Foresight.Tape();
+            var o = new Voyage(41) { Led = 1 };
+            int n = 0;
+            while (v.Loop < 3 && !v.Over)
             {
-                v.Save(d, 0); o.Load(d, 0);
-                Stick x = a.Think(v, 0), y = b.Think(v, 1);
-                bool run = v.Phase == Phase.Run;
-                v.Step(x, y);
-                if (!run || v.Phase != Phase.Run) continue;
-                for (int k = 0; k < 1; k++) o.Step(x, y);
-                for (int p = 0; p < 2; p++) { float off = (o.Live[p].At - v.Live[p].At).magnitude; if (v.Live[p].Act != Act.Down) worst = Mathf.Max(worst, off); for (int s = 0; s < v.Loop - 1; s++) if (v.Past[p][s].On) { all += (o.Past[p][s].At - v.Past[p][s].At).magnitude; n++; } }
+                v.Step(a.Think(v, 0), b.Think(v, 1)); v.Events.Clear();
+                if (v.Tick % 2 != 0) continue;
+                v.Sync(tape.Start(true)); o.Sync(tape.Start(false));
             }
-            Assert.Less(worst, 0.02f);
-            Assert.Greater(n, 1000);
-            Assert.Less(all / n, 0.02f);
+            v.Sync(tape.Start(true)); o.Sync(tape.Start(false));
+            for (int i = 0; i < 60 * 20 && !v.Over; i++)
+            {
+                v.Step(Nothing, Nothing); o.Step(Nothing, Nothing);
+                for (int p = 0; p < 2; p++) for (int s = 0; s < v.Loop - 1; s++, n++) { Assert.AreEqual(v.Past[p][s].At, o.Past[p][s].At); Assert.AreEqual(v.Past[p][s].Act, o.Past[p][s].Act); }
+                for (int k = 0; k < Deck.Stations; k++) Assert.AreEqual(v.Open[k], o.Open[k], 1e-4f, "station " + k);
+            }
+            Assert.Greater(n, 3000);
+        }
+
+        /// <summary>The other one runs into a hole, a fire or a push: maybe they did, maybe they stopped just before it.</summary>
+        [Test]
+        public void WhatBecomesOfTheOtherOneOnlyTheHostSays()
+        {
+            for (int who = 0; who < 2; who++)
+            {
+                var v = Later(0);
+                v.Led = 1;
+                v.Live[who].At = new Vector2(-Deck.LaneX, 28f);
+                Run(v, v.Time + 1f, () => To(v, 0, -Deck.LaneX, who == 0 ? 40f : 5f), () => To(v, 1, -Deck.LaneX, who == 1 ? 40f : 5f));
+                Assert.AreEqual(who, Count(v, Ev.Fall));
+                Assert.Less(v.Live[who].At.y, Deck.GapFrom + 0.3f, "they wait at the edge");
+                v.Events.Clear();
+                Self a = v.Live[1 - who], b = v.Live[who];
+                a.At = new Vector2(0f, 8f); b.At = new Vector2(0f, 9f); a.Safe = b.Safe = 0f; b.Do(Act.Run);
+                var push = Stick.From(Vector2.zero, 0f, 1);
+                Run(v, v.Time + 0.4f, () => who == 1 ? push : Nothing, () => who == 0 ? push : Nothing);
+                Assert.AreEqual(1, Count(v, Ev.Shove));
+                Assert.AreEqual(who, Count(v, Ev.Hit));
+            }
         }
 
         // ---------------------------------------------------------------- the bot

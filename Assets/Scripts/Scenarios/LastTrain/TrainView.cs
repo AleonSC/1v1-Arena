@@ -4,14 +4,12 @@ using UnityEngine;
 namespace Train
 {
     /// <summary>
-    /// Everything on screen but the HUD, drawn from a TrainState: the train, the desert and both gunslingers are models from Blender
-    /// (see TrainLook), smoke, sparks and dust are added here. While they plan, each has a camera of their own; what happens then is
-    /// shown to both by one beside the train.
+    /// Everything on screen but the HUD, drawn from a TrainState and printed like a show bill (see TrainReel): the train, the desert
+    /// and both gunslingers are models from Blender (see TrainLook), smoke, splinters and dust are added here. While they plan, each
+    /// has a camera of their own; what happens then is shown to both by one beside the train.
     /// </summary>
     public sealed class TrainView
     {
-        static readonly Color Sand = new Color(0.86f, 0.66f, 0.46f, 0.42f), Grain = new Color(0.90f, 0.72f, 0.50f), Splinter = new Color(0.62f, 0.44f, 0.28f), Powder = new Color(0.93f, 0.88f, 0.82f, 0.55f),
-            Soot = new Color(0.20f, 0.16f, 0.17f, 0.42f), Fire = new Color(1f, 0.74f, 0.34f), Blood = new Color(0.50f, 0.06f, 0.05f);
         /// <summary>The air over the roof: slower than the train, or nobody could stand there.</summary>
         static readonly Vector3 Wind = new Vector3(0f, 0f, -6.5f), Slipstream = new Vector3(0f, 0.4f, -8f);
         const float Nowhere = 99999f;
@@ -35,10 +33,9 @@ namespace Train
         readonly float[] won = { -1f, -1f };
         readonly TrainEye[] eyes = { new TrainEye(0), new TrainEye(1) };
         readonly TrainFilm film = new TrainFilm();
-        readonly Camera[] cameras = new Camera[2];
-        readonly PlayerView[] views = new PlayerView[2];
-        readonly Camera both;
-        readonly PostFx lens;
+        readonly TrainReel[] own = new TrainReel[2];
+        readonly TrainReel both;
+        readonly TrainBits bits = new TrainBits();
         readonly TrainAudio audio;
         readonly TrainHud hud;
         int heard, ridge, ridgeTurn = -1;
@@ -49,11 +46,6 @@ namespace Train
         public TrainView(Transform root)
         {
             this.root = root;
-            // For what isn't drawn by Last Train's own shaders: smoke, sparks, dust.
-            Make.Atmosphere(new Color(0.62f, 0.52f, 0.62f), new Color(0.66f, 0.50f, 0.42f), new Color(0.42f, 0.28f, 0.20f), Color.black, 0f);
-            Make.Sun(root, new Color(1f, 0.80f, 0.56f), 1f, Quaternion.LookRotation(-TrainLook.Sun).eulerAngles).shadows = LightShadows.None;
-
-            TrainLook.Shape("Sky", root, TrainLook.Dome(1900f), TrainLook.Sky());
             TrainLook.Shape("Beyond", root, TrainLook.Sheet(2400f), TrainLook.Solid("Sand", TrainLook.Goes.Land)).transform.localPosition = new Vector3(0f, TrainLine.Rail - 1.6f, 0f);
             for (int i = 0; i < grounds.Length; i++) grounds[i] = TrainLook.Add("Desert", root, TrainLook.Goes.Land);
             for (int i = 0; i < tracks.Length; i++) tracks[i] = TrainLook.Add("Track", root, TrainLook.Goes.Land);
@@ -80,13 +72,9 @@ namespace Train
             for (int i = 0; i < 2; i++)
             {
                 people[i] = new TrainPerson(i, root);
-                cameras[i] = NewCamera(Make.PlayerName(i) + "'s camera");
-                (views[i] = cameras[i].gameObject.AddComponent<PlayerView>()).Player = i;
+                own[i] = new TrainReel(root, Make.PlayerName(i) + "'s camera", 0);
             }
-            both = NewCamera("Camera beside the train");
-            both.enabled = false;
-            both.depth = 1f;
-            lens = both.GetComponent<PostFx>();
+            both = new TrainReel(root, "Camera beside the train", 1);
             audio = new TrainAudio(root.gameObject);
             hud = new TrainHud();
         }
@@ -107,16 +95,7 @@ namespace Train
             return new Rolling(t, radius);
         }
 
-        static bool Linear => QualitySettings.activeColorSpace == ColorSpace.Linear;
-
-        Camera NewCamera(string name)
-        {
-            var cam = Make.Cam(root, name, new Color(0.80f, 0.55f, 0.48f));
-            cam.nearClipPlane = 0.12f;
-            cam.farClipPlane = 2300f;
-            cam.GetComponent<PostFx>().Set(Linear ? 0.35f : 0.20f, Linear ? 1f : 0.98f, 0.30f, 1.08f, 0.16f);
-            return cam;
-        }
+        public void Free() { both.Free(); foreach (var o in own) o.Free(); }
 
         // ---------------------------------------------------------------- every frame
 
@@ -151,6 +130,8 @@ namespace Train
             for (int i = 0; i < 2; i++) people[i].Update(poses[i], s.HeartsNow(i) >= Rules.Hearts, Wind, dt);
             Pass(s, behind, dt);
             Trail(s, dt);
+            bits.Update(dt);
+            bits.Draw(root);
             Shoot(s, dt);
             audio.Update(s, dark, dt);
         }
@@ -237,10 +218,10 @@ namespace Train
             var stack = new Vector3(0f, 0.15f, TrainLine.EngineAt + 12.03f);
             bool covered = false;
             foreach (var r in ridges) covered |= Mathf.Abs(r.At - ride - stack.z) < TrainLine.TunnelLong * 0.5f + 3f;
-            for (puffs += dt * 13f; puffs > 1f; puffs -= 1f)
-                if (!covered) Fx.Smoke(root, stack + Random.insideUnitSphere * 0.1f, Color.Lerp(Soot, Powder, Random.Range(0.1f, 0.5f)), 0.55f, Random.Range(3.4f, 5f), 2.6f, new Vector3(Random.Range(-0.7f, 0.2f), Random.Range(3.4f, 4.6f), -13f), 0.25f);
-            for (motes += dt * 16f; motes > 1f; motes -= 1f)
-                Fx.Mote(root, new Vector3(Random.Range(-7f, 4f), Random.Range(-1.5f, 3.2f), stands[0].At.z + Random.Range(6f, 16f)), Grain, new Vector3(0.012f, 0.012f, 0.10f) * Random.Range(0.7f, 1.6f), new Vector3(Random.Range(-0.6f, 0.3f), Random.Range(-0.3f, 0.3f), -TrainLine.Speed * 0.85f), 0.9f, 0f);
+            for (puffs += dt * 11f; puffs > 1f; puffs -= 1f)
+                if (!covered) bits.Puff(stack + Random.insideUnitSphere * 0.1f, "Smoke", 0.7f, Random.Range(3.6f, 5.2f), 2.6f, new Vector3(Random.Range(-0.7f, 0.2f), Random.Range(3.4f, 4.6f), -13f), 0.25f);
+            for (motes += dt * 7f; motes > 1f; motes -= 1f)
+                bits.Mote(new Vector3(Random.Range(-7f, 4f), Random.Range(-1.5f, 3.2f), stands[0].At.z + Random.Range(6f, 16f)), "Streak", Random.Range(0.012f, 0.026f), new Vector3(Random.Range(-0.6f, 0.3f), Random.Range(-0.3f, 0.3f), -TrainLine.Speed * 0.85f), 0.9f);
             // Boots that slide along the planks.
             for (int i = 0; i < 2; i++)
             {
@@ -248,47 +229,33 @@ namespace Train
                 var b = s.Beats[s.Beat(out float t)];
                 bool sliding = b.Move(i) == Move.Kick && b.Hurt(i) != Hurt.Shot && t > 0.34f && t < 0.85f || (b.Hurt(i) == Hurt.Kicked || b.Clash) && t > Rules.KickAt + 0.2f && t < 1.15f;
                 if (!sliding) continue;
-                for (slides += dt * 34f; slides > 1f; slides -= 1f) Fx.Smoke(root, stands[i].At + new Vector3(Random.Range(-0.2f, 0.2f), 0.05f, Random.Range(-0.3f, 0.3f)), Sand, 0.10f, 0.55f, 0.5f, Slipstream * 0.35f + Vector3.up * 0.4f, 2f);
+                for (slides += dt * 26f; slides > 1f; slides -= 1f) bits.Puff(stands[i].At + new Vector3(Random.Range(-0.2f, 0.2f), 0.05f, Random.Range(-0.3f, 0.3f)), "Dust", 0.10f, 0.42f, 0.5f, Slipstream * 0.35f + Vector3.up * 0.4f, 2f);
             }
         }
 
         void Shoot(TrainState s, float dt)
         {
             bool now = s.Stage != Stage.Plan || s.Outcome != 0;
-            if (now != filming)
-            {
-                filming = now;
-                film.Cut();
-                both.enabled = now;
-                for (int i = 0; i < 2; i++) { views[i].enabled = !now; cameras[i].enabled = !now && GameManager.ViewportFor(i).HasValue; }
-            }
+            if (now != filming) { filming = now; film.Cut(); }
+            both.Show(now ? new Rect(0f, 0f, 1f, 1f) : (Rect?)null);
             for (int i = 0; i < 2; i++)
             {
-                // Before the first picture a camera doesn't know its shape yet.
-                float aspect = GameManager.ViewportFor(i) is Rect r ? r.width * Screen.width / Mathf.Max(1f, r.height * Screen.height) : 1f;
+                own[i].Show(now ? null : GameManager.ViewportFor(i));
                 var e = eyes[i];
-                e.Update(stands[i], stands[1 - i], clock, aspect, dt);
-                Point(cameras[i], e.At, e.Look, e.Fov);
+                e.Update(stands[i], stands[1 - i], clock, own[i].Wide, dt);
+                own[i].Point(e.At, e.Look, e.Fov, e.Low, clock);
             }
-            film.Update(s, stands, bodies, clock, (float)Screen.width / Mathf.Max(1, Screen.height), dt);
-            Point(both, film.At, film.Look, film.Fov);
-            lens.Fringe = 0.05f + 0.6f * dark;
-        }
-
-        static void Point(Camera cam, Vector3 at, Vector3 look, float fov)
-        {
-            cam.transform.localPosition = at;
-            cam.transform.localRotation = Quaternion.LookRotation(look - at);
-            cam.fieldOfView = fov;
+            film.Update(s, stands, bodies, clock, both.Wide, dt);
+            both.Point(film.At, film.Look, film.Fov, film.Low, clock);
         }
 
         // ---------------------------------------------------------------- things that happen
 
-        void Shake(float amount) => Fx.Shake(both, amount);
+        void Shake(float amount) => Fx.Shake(both.World, amount);
 
-        void Puff(Vector3 at, int count, float wide, Color c)
+        void Puff(Vector3 at, int count, float wide, string kind)
         {
-            for (int k = 0; k < count; k++) Fx.Smoke(root, at + new Vector3(Random.Range(-0.2f, 0.2f), 0.05f, Random.Range(-0.2f, 0.2f)), c, 0.12f, wide, 0.6f, Slipstream * 0.35f + Random.insideUnitSphere * 0.6f, 2f);
+            for (int k = 0; k < count; k++) bits.Puff(at + new Vector3(Random.Range(-0.2f, 0.2f), 0.05f, Random.Range(-0.2f, 0.2f)), kind, 0.10f, wide, 0.6f, Slipstream * 0.35f + Random.insideUnitSphere * 0.6f, 2f);
         }
 
         void React(TrainState s, Moment m)
@@ -299,20 +266,20 @@ namespace Train
                 case Happening.Met:
                 {
                     var at = Vector3.Lerp(poses[0].Muzzle, poses[1].Muzzle, 0.5f);
-                    Fx.Sparks(root, at, Fire, 30, 6f, 0.07f, 0.5f);
-                    Fx.Shockwave(root, at, new Color(1f, 0.92f, 0.70f, 0.4f), 0.05f, 0.7f, 0.2f);
+                    bits.Star(at, film.At, 1.9f, 0.16f);
+                    bits.Chips(at, "Fire", 16, 5f, 0.035f, 0.5f, 9f);
                     flare = Four(at, 1.4f);
                     Shake(0.5f);
                     break;
                 }
-                case Happening.Load: Fx.Ember(root, poses[m.Who].GunAt + Vector3.up * 0.06f, Fire, 0.12f, 0.25f, Vector3.zero); break;
-                case Happening.Land: Puff(stands[m.Who].At, 4, 0.6f, Sand); if (s.Stage == Stage.Shift) Shake(0.25f); break;
-                case Happening.Step: case Happening.Hop: case Happening.Drop: Puff(stands[m.Who].At, 2, 0.45f, Sand); break;
+                case Happening.Load: bits.Star(poses[m.Who].GunAt + Vector3.up * 0.06f, film.At, 0.26f, 0.2f); break;
+                case Happening.Land: Puff(stands[m.Who].At, 4, 0.42f, "Dust"); if (s.Stage == Stage.Shift) Shake(0.25f); break;
+                case Happening.Step: case Happening.Hop: case Happening.Drop: Puff(stands[m.Who].At, 2, 0.32f, "Dust"); break;
                 case Happening.Clash:
                 {
                     var at = (stands[0].At + stands[1].At) * 0.5f + Vector3.up * 0.45f;
-                    Puff(at, 7, 0.8f, Powder);
-                    Fx.Burst(root, at, Splinter, 10, 3f, 0.02f, 0.5f, 9f);
+                    Puff(at, 7, 0.6f, "Smoke");
+                    bits.Chips(at, "Wood", 10, 3f, 0.045f, 0.5f, 9f);
                     Shake(0.7f);
                     break;
                 }
@@ -323,8 +290,9 @@ namespace Train
                     loose = 0f;
                     int old = Mathf.Max(0, s.Carriage - 1);
                     var at = new Vector3(0f, TrainLine.Rail + 0.95f, TrainLine.Middle[old] + TrainLine.Long[old] * 0.5f + 0.4f);
-                    Fx.Sparks(root, at, Fire, 34, 6f, 0.10f, 0.8f);
-                    for (int k = 0; k < 6; k++) Fx.Smoke(root, at, Powder, 0.3f, 1.6f, 0.9f, Slipstream * 0.4f + Random.insideUnitSphere, 1.5f);
+                    bits.Star(at, film.At, 1.5f, 0.3f);
+                    bits.Chips(at, "Fire", 24, 6f, 0.05f, 0.8f, 9f);
+                    for (int k = 0; k < 6; k++) bits.Puff(at, "Smoke", 0.3f, 1.4f, 0.9f, Slipstream * 0.4f + Random.insideUnitSphere, 1.5f);
                     Shake(0.55f);
                     break;
                 }
@@ -335,11 +303,10 @@ namespace Train
         {
             Vector3 from = poses[who].Muzzle, way = poses[who].GunAim;
             var b = s.Beats[s.Beat(out _)];
-            Vector3 to = b.Met ? Vector3.Lerp(from, poses[1 - who].Muzzle, 0.5f) : b.Hurt(1 - who) == Hurt.Shot ? bodies[1 - who] + Vector3.up * 0.1f : from + way * 60f;
-            Fx.Tracer(root, from, to, new Color(1f, 0.90f, 0.62f), 0.022f, 0.10f);
-            Fx.Ember(root, from + way * 0.06f, new Color(1f, 0.86f, 0.5f), 0.55f, 0.07f, Vector3.zero);
-            Fx.Sparks(root, from, Fire, 7, 3.4f, 0.04f, 0.25f);
-            for (int k = 0; k < 6; k++) Fx.Smoke(root, from + way * 0.08f * k, Powder, 0.08f, 0.55f, 0.8f, way * (2.6f - 0.3f * k) + Slipstream * 0.25f + Random.insideUnitSphere * 0.3f, 1.8f);
+            Vector3 to = b.Met ? Vector3.Lerp(from, poses[1 - who].Muzzle, 0.5f) : b.Hurt(1 - who) == Hurt.Shot ? bodies[1 - who] + Vector3.up * 0.1f : from + way * 9f;
+            bits.Dash(from + way * 0.3f, to, 0.055f, 0.14f);
+            bits.Star(from + way * 0.16f, film.At, 0.95f, 0.13f);
+            for (int k = 0; k < 3; k++) bits.Puff(from + way * (0.2f + 0.2f * k), "Smoke", 0.12f, 0.62f - 0.12f * k, 0.9f, way * (1.4f + 0.9f * k) + Slipstream * 0.25f + Random.insideUnitSphere * 0.4f, 1.8f);
             flare = Four(from + way * 0.15f, 1f);
             Shake(0.4f);
         }
@@ -349,9 +316,9 @@ namespace Train
             people[who].Hit();
             film.Punch(how == Hurt.Struck ? 0.4f : 1f);
             var at = bodies[who] + Vector3.up * 0.1f;
-            if (how == Hurt.Shot) Fx.Burst(root, at, Blood, 7, 2.2f, 0.022f, 0.45f, 9f);
-            else if (how == Hurt.Struck) { Fx.Burst(root, at + Vector3.up * 0.4f, Splinter, 14, 4f, 0.028f, 0.6f, 9f); Puff(at, 5, 0.8f, Sand); }
-            else Puff(at, 6, 0.7f, Powder);
+            if (how == Hurt.Shot) bits.Chips(at, "Blood", 7, 2.2f, 0.035f, 0.45f, 9f);
+            else if (how == Hurt.Struck) { bits.Chips(at + Vector3.up * 0.4f, "Wood", 14, 4f, 0.05f, 0.6f, 9f); Puff(at, 5, 0.6f, "Dust"); }
+            else Puff(at, 6, 0.5f, "Smoke");
             Shake(how == Hurt.Struck ? 0.9f : 0.65f);
         }
 

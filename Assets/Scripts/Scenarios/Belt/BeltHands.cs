@@ -11,14 +11,14 @@ namespace Belt
         const float PerDegree = 0.032f, ByKeys = 2.3f, Quickest = 5.2f;
 
         int held, pressed, let;
-        readonly int[] count = new int[4], heard = new int[4];
         float x, z, toX, toZ, pace;
 
         /// <summary>They belong to somebody at this machine.</summary>
         public bool Own;
+        /// <summary>What they are at right now, without any press that still waits.</summary>
         public Stick Now => new Stick { X = x, Z = z, Held = held };
 
-        public void Reset() { x = z = toX = toZ = pace = 0f; held = pressed = let = 0; for (int k = 0; k < heard.Length; k++) heard[k] = -1; }
+        public void Reset() { x = z = toX = toZ = pace = 0f; held = pressed = let = 0; }
 
         /// <summary>Once every picture. mouse: whether Look is one, or a stick or keys that want it slower.</summary>
         public void Read(FpsInput f, bool mouse, float dt)
@@ -42,7 +42,6 @@ namespace Belt
                 if ((f.Cast & On[k]) != 0) fresh |= 1 << k;
             }
             fresh |= now & ~held;
-            for (int k = 0; k < On.Length; k++) if ((fresh & (1 << k)) != 0) count[k]++;
             let |= held & ~now;
             held = now;
             pressed |= fresh;
@@ -56,27 +55,6 @@ namespace Belt
             s.Held &= ~again;
             pressed = again; let = 0;
             return s;
-        }
-
-        // What the joiner sends: which round it is for, where the hand is, what is held, and how often each went down
-        public const int Size = 4 + 4;
-
-        public void Write(float[] d, int round) { d[0] = round; d[1] = x; d[2] = z; d[3] = held; for (int k = 0; k < count.Length; k++) d[4 + k] = count[k]; }
-
-        /// <summary>The host's side of that. A press that fell between two updates still counts.</summary>
-        public void Hear(float[] d)
-        {
-            for (int i = 1; i < Size; i++) if (float.IsNaN(d[i]) || float.IsInfinity(d[i])) return;
-            x = toX = Mathf.Clamp(d[1], Place.Left, Place.RightEnd); z = toZ = Mathf.Clamp(d[2], Place.Near, Place.Far);
-            int now = (int)Mathf.Clamp(d[3], 0f, 15f);
-            let |= held & ~now;
-            held = now;
-            for (int k = 0; k < heard.Length; k++)
-            {
-                int n = (int)Mathf.Clamp(d[4 + k], 0f, 1e6f);
-                if (heard[k] >= 0 && n > heard[k]) pressed |= 1 << k;
-                heard[k] = n;
-            }
         }
     }
 }

@@ -4,7 +4,7 @@ using Racing.Sim;
 using UnityEngine;
 
 /// <summary>
-/// Three laps of a neon circuit through traffic, first of the two players over the line wins.
+/// Three laps of a neon circuit (a different one every time) through traffic, first of the two players over the line wins.
 ///
 /// The racing itself is in Sim/ (no scene objects, 120 steps a second); everything on screen is in RaceView.
 /// Between them goes a RaceState. Online, the joiner's machine runs the race as well: see Sim/Online.cs.
@@ -40,9 +40,18 @@ public class ApexRush : Scenario
     public override bool BuiltByJoiner => true;
     public override float ShadowDistance => 180f;
 
-    static Track track;      // the same every time, so only worked out once
+    static int last = -1;    // the circuit of the race before
     static ApexRush current; // whose sky it is
 
+    /// <summary>Any circuit but the one from last time.</summary>
+    static Track Anywhere()
+    {
+        int n = Random.Range(0, last < 0 ? Layout.All.Length : Layout.All.Length - 1);
+        if (last >= 0 && n >= last) n++;
+        return Track.Of(last = n);
+    }
+
+    Track track;
     Race race; // null for the joiner
     Hands hands; // the host's, for the joiner's car
     RaceFollower follower; // the joiner's
@@ -55,15 +64,15 @@ public class ApexRush : Scenario
 
     public override void BuildWorld()
     {
-        if (track == null) track = new Track();
         current = this;
         Controls.DriftLeft = true; // for the joiner too: their machine reads their own gamepad
+        if (NetSession.Mode == NetSession.Role.Client) return; // the host says which circuit it is: see Mirrored
 
+        track = Anywhere();
         view = new RaceView(transform, track);
-        if (NetSession.Mode == NetSession.Role.Client) return;
         int seed = Random.Range(1, 1000000);
         race = new Race(track, Bot.BySkill(0.95f, 1f), seed);
-        if (NetSession.Mode == NetSession.Role.Host) hands = new Hands(seed, Presses.Taps);
+        if (NetSession.Mode == NetSession.Role.Host) hands = new Hands(seed, Presses.Taps, track.Which);
         race.Computer[1] = Bot.Active;
         now.Take(race, 1, 0);
         view.Update(now, 0);
@@ -75,6 +84,7 @@ public class ApexRush : Scenario
         current = null;
         Controls.DriftLeft = false;
         RenderSettings.skybox = null;
+        Surroundings.Leave();
         Resources.UnloadUnusedAssets();
     }
 
@@ -107,7 +117,7 @@ public class ApexRush : Scenario
         stride = Mathf.CeilToInt(dt / Race.Dt);
         for (leftover += dt; leftover >= Race.Dt; leftover -= Race.Dt)
         {
-            inputs[1] = hands != null ? Presses.Unpack(hands.For(race.Tick + 1, Presses.Pack(second))) : second;
+            inputs[1] = hands != null ? Presses.Unpack((int)hands.For(race.Tick + 1, Presses.Pack(second))) : second;
             race.Step(inputs);
         }
         Car a = race.Cars[0], b = race.Cars[1];
@@ -127,7 +137,8 @@ public class ApexRush : Scenario
 
     public override void Mirrored(float[] data)
     {
-        if (view == null || data == null) return;
+        if (data == null || data.Length < 40) return;
+        if (view == null) view = new RaceView(transform, track = Track.Of(Word.Of(data).About));
         if (NetSession.Watching) (stream = stream ?? new RaceStream(track)).Add(data);
         else (follower = follower ?? new RaceFollower(track)).Receive(data);
     }

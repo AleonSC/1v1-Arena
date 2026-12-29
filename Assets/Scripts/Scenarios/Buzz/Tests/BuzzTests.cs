@@ -6,14 +6,14 @@ using System.Runtime.CompilerServices;
 using Buzz.Sim;
 using NUnit.Framework;
 using UnityEngine;
-using Tape = Hockey.Sim.Tape;
+using Tape = Foresight.Tape;
 
 namespace Buzz.Tests
 {
     public class BuzzTests
     {
         static Solid house;
-        static Solid House => house ??= new Solid(File.ReadAllBytes(Path.GetFullPath(Path.Combine(Here(), "../../../../Resources/Buzz/Solid.bytes"))));
+        public static Solid House => house ??= new Solid(File.ReadAllBytes(Path.GetFullPath(Path.Combine(Here(), "../../../../Resources/Buzz/Solid.bytes"))));
         static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file);
 
         /// <summary>Player 1 at s on the course, already flying along it; Player 2 far behind, unless told otherwise.</summary>
@@ -242,16 +242,17 @@ namespace Buzz.Tests
         [Test]
         public void ItFitsOnTheTapeAndComesBackTheSame()
         {
-            var tape = new Tape(new float[Race.Size]);
+            var tape = new Tape();
             Race copy = null;
             Bots(5, 2400, (race, n) =>
             {
                 if (n == 1200)
                 {
                     race.Sync(tape.Start(true));
-                    Assert.AreEqual(Race.Size, tape.At);
+                    int length = tape.At;
                     copy = new Race(House);
                     copy.Sync(tape.Start(false));
+                    Assert.AreEqual(length, tape.At);
                 }
                 else if (copy != null) copy.Step(race.D[0].Held, race.D[1].Held);
                 if (copy == null) return;
@@ -262,6 +263,38 @@ namespace Buzz.Tests
                     Assert.AreEqual(race.D[p].S, copy.D[p].S, 0f, "step " + n);
                 }
             });
+        }
+
+        /// <summary>On the joiner's machine: see Race.Led.</summary>
+        [Test]
+        public void WhatOnlyTheHostCanSayIsWaitedFor()
+        {
+            // Both head for the floor, and only one of them knows how that ends
+            var race = At(200f, 210f);
+            race.Led = 1;
+            for (int i = 0; i < 2; i++) { ref var d = ref race.D[i]; d.Pos.y = 1f; d.Pitch = -70f; d.Vel = d.Nose * 14f; d.Speed = 14f; }
+            var all = Run(race, 60);
+            Assert.AreEqual(1, all.Count(m => m.Kind == Happening.Crash));
+            Assert.AreEqual(State.Tumbling, race.D[1].State);
+            Assert.AreEqual(State.Flying, race.D[0].State);
+
+            // They are home, but whether as the first is another matter
+            race = At(Rules.Laps * Course.Length - 1f);
+            race.D[0].Lap = Rules.Laps - 1;
+            race.Led = 0;
+            Run(race, 60);
+            Assert.IsTrue(race.D[0].Done);
+            Assert.AreEqual(-1, race.Winner);
+        }
+
+        [Test]
+        public void WithTheirHandsOffTheyFlyOn()
+        {
+            var race = At(200f);
+            race.HandsOff = true;
+            Run(race, 30, Boost, Boost);
+            Assert.IsFalse(race.D[0].Boosting);
+            Assert.Greater(race.D[0].S, 201f);
         }
 
         [Test]

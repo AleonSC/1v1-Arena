@@ -108,7 +108,7 @@ Shader "Arena/Apex Tower"
                     m.normal = normalize(n + (along * wobble.x + float3(0.0, 1.0, 0.0) * wobble.y) * 0.05 * glass * (1.0 - blur));
                     if (style > 2.5) // lines of light up the corners
                     {
-                        float3 neon = frac(seed * 3.1) < 0.5 ? ApexCyan : ApexPink;
+                        float3 neon = frac(seed * 3.1) < 0.5 ? ApexLeft : ApexRight;
                         float strip = ApexBand(abs(frac(uv.x / 9.6) - 0.5) * 9.6, -1.0, 0.10, max(w.x * 3.2, 0.05));
                         m.glow += neon * strip * 2.6 * (0.55 + 0.45 * step(frac(uv.y / 60.0 - _ApexTime * 0.35 + seed), 0.5));
                     }

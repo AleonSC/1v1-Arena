@@ -3,14 +3,16 @@ using UnityEngine;
 
 namespace Cursed
 {
-    /// <summary>What each of the two sees over their own view. Drawn from the state alone, so it's the same on both machines.</summary>
+    /// <summary>
+    /// What each of the two sees over their own view: what a camcorder writes in the corners, and a film's subtitles. Drawn
+    /// from the state alone, so it's the same on both machines.
+    /// </summary>
     public sealed class CurseHud
     {
-        static readonly Color Green = new Color(0.42f, 1f, 0.52f), Red = new Color(1f, 0.22f, 0.16f), Bone = new Color(0.93f, 0.89f, 0.78f), Ink = new Color(0.03f, 0.03f, 0.035f, 0.78f);
+        static readonly Color Pale = new Color(0.945f, 0.925f, 0.95f), Blue = new Color(0.56f, 0.75f, 1f), Red = new Color(1f, 0.36f, 0.32f), Dark = new Color(0.05f, 0.03f, 0.07f, 0.8f);
 
         readonly CurseView view;
-        readonly string[] news = { "", "" }, more = { "", "" };
-        readonly Color[] hue = { Color.white, Color.white };
+        readonly string[] said = { "", "" }, then = { "", "" };
         readonly float[] left = new float[2], flash = new float[2];
         float lastTime, missed;
 
@@ -23,15 +25,15 @@ namespace Cursed
             {
                 case Happening.Passed:
                     flash[n] = 1f; flash[1 - n] = 0.3f;
-                    Tell(n, "YOU ARE CURSED", "It's coming for you now", Green, 2.6f);
-                    Tell(1 - n, "PASSED ON", "RUN!", Bone, 2.2f);
+                    Tell(n, "It walks towards you now.", "Only you can see it.", 2.6f);
+                    Tell(1 - n, "It walks towards them now.", "Run.", 2.2f);
                     break;
                 case Happening.Missed: missed = 0.7f; break;
-                case Happening.Chime when n > 5: for (int i = 0; i < 2; i++) if (left[i] <= 0f) Tell(i, n + " SECONDS TO MIDNIGHT", s.Holder == i ? "Get rid of the curse!" : "Keep away from them!", s.Holder == i ? Green : Bone, 2f); break;
+                case Happening.Chime when n > 5: for (int i = 0; i < 2; i++) if (left[i] <= 0f) Tell(i, n + " seconds to midnight.", s.Holder == i ? "Pass it on." : "Keep away from them.", 2.4f); break;
             }
         }
 
-        void Tell(int who, string what, string then, Color c, float seconds) { news[who] = what; more[who] = then; hue[who] = c; left[who] = seconds; }
+        void Tell(int who, string what, string more, float seconds) { said[who] = what; then[who] = more; left[who] = seconds; }
 
         public void Draw(CurseState s)
         {
@@ -42,123 +44,158 @@ namespace Cursed
                 missed -= dt;
                 for (int i = 0; i < 2; i++) { left[i] -= dt; flash[i] = Mathf.MoveTowards(flash[i], 0f, dt * 1.5f); }
             }
-            int shown = 0;
+            bool both = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
-                shown++;
-                Draw(s, new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H), p, part.Value.x > 0f);
+                var v = new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H);
+                if (s.Outcome != 0) Ending(s, v, p);
+                else Draw(s, v, p, both);
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0f, 0f, 0f, 1f));
+            Grain();
+            if (both) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), Color.black);
         }
 
-        void Draw(CurseState s, Rect v, int p, bool right)
+        /// <summary>half: it's one of two next to each other, with the scoreboard over the inner top corners.</summary>
+        void Draw(CurseState s, Rect v, int p, bool half)
         {
-            bool cursed = s.Holder == p;
-            var me = s.Bodies[p];
+            bool cursed = s.Holder == p, right = half && v.x > 0f;
+            CurseState.Body me = s.Bodies[p], rival = s.Bodies[1 - p];
             var mid = new Vector2(v.center.x, UI.H / 2f);
-            if (s.Outcome != 0) { Ending(s, v, cursed); return; }
+            var ink = cursed ? Blue : Pale;
 
             float dread = view.People[p].Dread;
-            if (cursed)
-            {
-                float beat = Mathf.Pow(UI.Pulse(5f + 6f * dread), 3f);
-                UI.Vignette(v, new Color(0.02f, 0.16f, 0.06f, 0.45f));
-                UI.Vignette(v, new Color(0.35f, 0f, 0.01f, dread * (0.35f + 0.5f * beat)));
-            }
-            if (flash[p] > 0f) UI.Fill(v, UI.Alpha(cursed ? new Color(0.35f, 1f, 0.5f) : Color.white, flash[p] * flash[p] * 0.55f));
-
+            if (dread > 0f) UI.Vignette(v, new Color(0.04f, 0.01f, 0.05f, dread * (0.3f + 0.5f * Mathf.Pow(UI.Pulse(5f + 6f * dread), 3f))));
+            if (flash[p] > 0f) UI.Fill(v, UI.Alpha(cursed ? Blue : Color.white, flash[p] * flash[p] * 0.55f));
             UI.Circle(mid, 4f, new Color(0f, 0f, 0f, 0.35f));
-            UI.Circle(mid, 2.6f, cursed ? UI.Alpha(Green, 0.9f) : new Color(1f, 1f, 1f, 0.7f));
+            UI.Circle(mid, 2.6f, UI.Alpha(ink, 0.7f));
+            // Where it is, when it's close and not in plain sight.
+            float way = Mathf.DeltaAngle(me.Yaw, CurseSim.Bearing(s.It - me.At));
+            if (cursed && s.Gap < 9f && s.Pause <= 0f && (Mathf.Abs(way) > 30f || !House.Sees(me.At, s.It, s.Shut))) UI.HurtArc(mid, way, Mathf.InverseLerp(9f, 3f, s.Gap));
 
-            // Who they are, in the outer top corner, clear of the scoreboard.
+            // The outer top corner: who they are, and the way to the other one.
+            const float edge = 50f, wide = 560f;
             var side = right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
-            float x = right ? v.xMax - 430f : v.x + 30f;
-            UI.Text(new Rect(x, 22f, 400f, 44f), cursed ? "CURSED" : "SAFE, FOR NOW", 30, cursed ? Green : Make.PlayerColors[p], side, true, 2);
-            UI.Text(new Rect(x, 62f, 400f, 34f), cursed ? "Touch your rival before midnight" : "Don't let them touch you", 22, UI.Muted, side, false, 1);
-
-            var rival = s.Bodies[1 - p];
+            float x = right ? v.xMax - edge - wide : v.x + edge;
+            Write(new Rect(x, 28f, wide, 76f), cursed ? "CURSED" : "SAFE", half ? 65 : 75, ink, side);
             if (cursed)
             {
-                // Where it is, when it's close; and which way the flame leans.
-                if (s.Gap < 9f && s.Pause <= 0f) UI.HurtArc(mid, Mathf.DeltaAngle(me.Yaw, CurseSim.Bearing(s.It - me.At)), Mathf.InverseLerp(9f, 3f, s.Gap));
-                Compass(mid, Mathf.DeltaAngle(me.Yaw, CurseSim.Bearing(rival.At - me.At)), (rival.At - me.At).magnitude);
-                if (missed > 0f) UI.Text(new Rect(v.x, mid.y - 92f, v.width, 40f), "MISSED", 28, UI.Alpha(Red, Mathf.Clamp01(missed * 3f)), TextAnchor.MiddleCenter, true, 2);
+                string far = "RIVAL " + Mathf.RoundToInt((rival.At - me.At).magnitude) + " M";
+                float text = right ? x + wide - UI.MeasurePixels(far, 47) : x + 48f;
+                Write(new Rect(right ? x : text, 102f, right ? wide : wide - 48f, 50f), far, 47, Blue, side);
+                Arrow(new Vector2(right ? text - 34f : x + 18f, 129f), Mathf.DeltaAngle(me.Yaw, CurseSim.Bearing(rival.At - me.At)));
             }
 
-            if (left[p] <= 0f && s.Time < 5f) { bool c = cursed; Tell(p, c ? "YOU ARE CURSED" : (Make.PlayerName(1 - p) + " IS CURSED").ToUpper(), c ? "Something is walking towards you. Only you can see it." : "Something is walking towards them.", c ? Green : Bone, 5f - s.Time); }
-            if (left[p] > 0f)
-            {
-                float a = Mathf.Clamp01(left[p] * 2f);
-                UI.Text(new Rect(v.x, 196f, v.width, 80f), news[p], v.width < 1000f ? 46 : 58, UI.Alpha(hue[p], a), TextAnchor.MiddleCenter, true, 3);
-                UI.Text(new Rect(v.x, 268f, v.width, 40f), more[p], 26, UI.Alpha(Color.white, a), TextAnchor.MiddleCenter, true, 2);
-            }
+            // What the clock says: at the top right, or below in the outer corner if there's no room for it there.
+            int c = Mathf.Max(0, Mathf.CeilToInt(s.Clock));
+            bool low = c <= 10;
+            var at = half ? side : TextAnchor.MiddleRight;
+            float cx = half ? x : v.xMax - edge - wide, cy = half ? UI.H - 134f : 28f;
+            Write(new Rect(cx, cy, wide, 66f), c == 0 ? "AM 12:00:00" : $"PM 11:{59 - (c - 1) / 60:00}:{(60 - c % 60) % 60:00}", half ? 56 : 65, low ? Red : Pale, at);
+            Write(new Rect(cx, cy + (half ? 58f : 74f), wide, 50f), c == 0 ? "NOV 1 1995" : "OCT 31 1995", half ? 37 : 47, Pale, at);
+            if (low) Write(new Rect(v.x, 320f, v.width, 170f), c.ToString(), 168, UI.Alpha(Red, 0.3f + 0.5f * (s.Clock % 1f)), TextAnchor.MiddleCenter);
 
-            // Doors.
-            if (me.Push > 0f && me.Door >= 0)
-            {
-                UI.Bar(new Rect(mid.x - 150f, mid.y + 150f, 300f, 22f), me.Push, Bone);
-                UI.Text(new Rect(mid.x - 400f, mid.y + 176f, 800f, 34f), "BREAKING THROUGH", 22, Color.white, TextAnchor.MiddleCenter, true, 2);
-            }
-            else if (me.Slam >= 0) UI.Text(new Rect(mid.x - 400f, mid.y + 92f, 800f, 40f), UI.Colored(Controls.Say(p, "SPACE", "RIGHT SHIFT", "A"), UI.Accent) + "  slam the door", 24, Color.white, TextAnchor.MiddleCenter, true, 2);
-
-            // What they can do.
-            var box = new Rect(mid.x - 170f, UI.H - 96f, 340f, 58f);
+            // The bottom corner: what they can do.
+            float y = UI.H - (half ? 200f : 94f);
             if (cursed)
             {
                 float ready = 1f - Mathf.Max(me.LungeWait / Rules.LungeWait, me.Miss / Rules.MissTime);
                 bool safe = rival.Safe > 0f, can = ready >= 0.999f && !safe;
-                UI.Panel(box, Ink);
-                if (safe) UI.Fill(new Rect(box.x + 4f, box.yMax - 9f, (box.width - 8f) * rival.Safe / Rules.SafeTime, 5f), UI.Alpha(Red, 0.8f));
-                else UI.Fill(new Rect(box.x + 4f, box.yMax - 9f, (box.width - 8f) * Mathf.Clamp01(ready), 5f), UI.Alpha(Green, can ? 0.9f : 0.4f));
-                UI.Text(new Rect(box.x, box.y + 4f, box.width, 42f), safe ? "They're safe for " + Mathf.CeilToInt(rival.Safe) : UI.Colored(Controls.Say(p, "CLICK", "ENTER", "RT"), can ? UI.Accent : UI.Muted) + "  lunge at them", 24, can || safe ? Color.white : UI.Muted, TextAnchor.MiddleCenter, true, 2);
+                Write(new Rect(x, y, wide, 50f), safe ? "THEY'RE SAFE FOR " + Mathf.CeilToInt(rival.Safe) : Key(p, "CLICK", "ENTER", "RT", can) + "LUNGE", 47, UI.Alpha(Pale, can || safe ? 1f : 0.45f), side);
+                if (!can) Gauge(new Rect(right ? x + wide - 240f : x, y + 50f, 240f, 8f), safe ? rival.Safe / Rules.SafeTime : ready, Pale);
             }
             else if (me.Safe > 0f)
             {
-                UI.Panel(box, Ink);
-                UI.Fill(new Rect(box.x + 4f, box.yMax - 9f, (box.width - 8f) * me.Safe / Rules.SafeTime, 5f), UI.Alpha(Bone, 0.9f));
-                UI.Text(new Rect(box.x, box.y + 4f, box.width, 42f), "Can't be cursed for " + Mathf.CeilToInt(me.Safe), 24, Color.white, TextAnchor.MiddleCenter, true, 2);
+                Write(new Rect(x, y, wide, 50f), "CAN'T BE CURSED FOR " + Mathf.CeilToInt(me.Safe), 47, Pale, side);
+                Gauge(new Rect(right ? x + wide - 240f : x, y + 50f, 240f, 8f), me.Safe / Rules.SafeTime, Pale);
             }
-            if (s.Clock < 10f) UI.Text(new Rect(v.x, 330f, v.width, 130f), Mathf.CeilToInt(s.Clock).ToString(), 110, UI.Alpha(cursed ? Red : Bone, 0.3f + 0.5f * (s.Clock % 1f)), TextAnchor.MiddleCenter, true, 3);
-        }
 
-        /// <summary>A small green arrow round the middle that points at the rival, and how far off they are.</summary>
-        static void Compass(Vector2 mid, float angle, float far)
-        {
-            float a = angle * Mathf.Deg2Rad;
-            var way = new Vector2(Mathf.Sin(a), -Mathf.Cos(a));
-            var side = new Vector2(-way.y, way.x);
-            var at = mid + way * 196f;
-            for (int k = 0; k < 7; k++)
+            // The middle: doors, and an arm that caught nothing.
+            if (cursed && missed > 0f) Write(new Rect(v.x, mid.y - 100f, v.width, 56f), "MISSED", 56, UI.Alpha(Red, Mathf.Clamp01(missed * 3f)), TextAnchor.MiddleCenter);
+            if (me.Push > 0f && me.Door >= 0)
             {
-                float t = k / 6f;
-                UI.Circle(at + way * 15f * (1f - t) + side * 13f * t, 3.4f, UI.Alpha(Green, 0.85f));
-                if (k > 0) UI.Circle(at + way * 15f * (1f - t) - side * 13f * t, 3.4f, UI.Alpha(Green, 0.85f));
+                Write(new Rect(v.x, mid.y + 130f, v.width, 50f), "BREAKING THROUGH", 47, Pale, TextAnchor.MiddleCenter);
+                Gauge(new Rect(mid.x - 150f, mid.y + 184f, 300f, 14f), me.Push, Pale);
             }
-            var text = mid + way * 158f;
-            UI.Text(new Rect(text.x - 60f, text.y - 16f, 120f, 32f), Mathf.RoundToInt(far) + " m", 20, UI.Alpha(Green, 0.9f), TextAnchor.MiddleCenter, true, 1);
+            else if (me.Slam >= 0) Write(new Rect(v.x, mid.y + 92f, v.width, 50f), Key(p, "SPACE", "RIGHT SHIFT", "A", true) + "SLAM THE DOOR", 47, Pale, TextAnchor.MiddleCenter);
+
+            if (left[p] <= 0f && s.Time < 5f) Tell(p, cursed ? "Something is walking towards you." : "It walks towards them.", cursed ? "Only you can see it." : "Don't let them touch you.", 5f - s.Time);
+            if (left[p] > 0f) Subtitles(v, said[p], then[p], Mathf.Clamp01(left[p] * 3f), half ? 200f : 0f);
         }
 
-        void Ending(CurseState s, Rect v, bool lost)
+        void Ending(CurseState s, Rect v, int p)
         {
+            bool lost = s.Holder == p, caught = s.Outcome == 1;
             float t = view.Over;
-            if (lost)
-            {
-                // Its face, and then nothing.
-                UI.Vignette(v, new Color(0.3f, 0f, 0f, 0.5f));
-                if (t < 0.09f) UI.Fill(v, new Color(1f, 1f, 1f, 0.35f));
-                UI.Fill(v, new Color(0f, 0f, 0f, Mathf.InverseLerp(1.15f, 1.5f, t)));
-            }
-            else
-            {
-                UI.Vignette(v, new Color(0f, 0f, 0f, 0.6f));
-                if (t < 0.25f) UI.Fill(v, new Color(0f, 0f, 0f, 1f - t * 4f));
-            }
-            float a = Mathf.InverseLerp(lost ? 1.35f : 0.5f, lost ? 1.7f : 0.8f, t);
+            if (lost && t < 0.09f) UI.Fill(v, new Color(1f, 1f, 1f, 0.35f));
+            if (!lost && t < 0.25f) UI.Fill(v, new Color(0f, 0f, 0f, 1f - t * 4f));
+            float a = Mathf.InverseLerp(lost ? 1.35f : 0.5f, lost ? 1.6f : 0.75f, t);
             if (a <= 0f) return;
-            UI.Text(new Rect(v.x, 180f, v.width, 100f), lost ? (s.Outcome == 1 ? "IT GOT YOU" : "MIDNIGHT") : "YOU SURVIVED", v.width < 1000f ? 60 : 80, UI.Alpha(lost ? Red : Bone, a), TextAnchor.MiddleCenter, true, 4);
-            UI.Text(new Rect(v.x, 272f, v.width, 44f), lost ? (s.Outcome == 1 ? "It never stops walking" : "The curse was still yours") : (s.Outcome == 1 ? "It caught up with them" : "They still had the curse at midnight"), 30, UI.Alpha(Color.white, a), TextAnchor.MiddleCenter, true, 2);
+            if (lost) Subtitles(v, caught ? "It got you." : "Midnight.", caught ? "It never stops walking." : "The curse was still yours.", a);
+            else Subtitles(v, caught ? "It caught up with them." : "They were still cursed at midnight.", "You survived.", a);
+        }
+
+        // ---------------------------------------------------------------- how it's written
+
+        static string Key(int p, string first, string second, string pad, bool can) => "<color=#" + ColorUtility.ToHtmlStringRGB(can ? UI.Accent : Pale) + ">[" + Controls.Say(p, first, second, pad) + "]</color>  ";
+
+        static void Write(Rect r, string text, int size, Color c, TextAnchor align)
+        {
+            string plain = text.Contains("<") ? System.Text.RegularExpressions.Regex.Replace(text, "<[^>]*>", "") : text;
+            UI.Pixels(new Rect(r.x + 3f, r.y + 3f, r.width, r.height), plain, size, UI.Alpha(Dark, Dark.a * c.a), align);
+            UI.Pixels(r, text, size, c, align);
+        }
+
+        static void Subtitles(Rect v, string first, string second, float alpha, float up = 0f)
+        {
+            var c = UI.Alpha(new Color(0.97f, 0.965f, 0.93f), alpha);
+            UI.Text(new Rect(v.x, UI.H - 146f - up, v.width, 54f), first, 40, c, TextAnchor.MiddleCenter, false, 2);
+            UI.Text(new Rect(v.x, UI.H - 92f - up, v.width, 54f), second, 40, c, TextAnchor.MiddleCenter, false, 2);
+        }
+
+        /// <summary>Ten bars, as when the sound is turned up.</summary>
+        static void Gauge(Rect r, float t, Color c)
+        {
+            float step = (r.width + 4f) / 10f;
+            for (int i = 0; i < 10; i++) UI.Fill(new Rect(r.x + i * step, r.y, step - 4f, r.height), UI.Alpha(c, i < t * 10f ? 0.95f : 0.25f));
+        }
+
+        /// <summary>Points at the rival. angle: 0 is straight ahead.</summary>
+        static void Arrow(Vector2 at, float angle)
+        {
+            var old = GUI.matrix;
+            for (int i = 1; i >= 0; i--)
+            {
+                GUI.matrix = old;
+                var mid = at + Vector2.one * (3f * i);
+                GUIUtility.RotateAroundPivot(angle, mid * UI.Scale); // it wants real pixels
+                UI.Triangle(new Rect(mid.x - 14f, mid.y - 18f, 28f, 34f), i > 0 ? Dark : Blue);
+            }
+            GUI.matrix = old;
+        }
+
+        static Texture2D grain;
+
+        /// <summary>The words are on the same tape as the picture.</summary>
+        static void Grain()
+        {
+            const int size = 128;
+            if (grain == null)
+            {
+                var dots = new Color32[size * size];
+                for (int i = 0; i < dots.Length; i++)
+                {
+                    float o = Carpenter.Odd(i % size + 0.37f, i / size * 0.713f) * 2f - 1f;
+                    byte v = o > 0f ? (byte)255 : (byte)0;
+                    dots[i] = new Color32(v, v, v, (byte)(o * o * 60f));
+                }
+                grain = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "Curse grain", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontUnloadUnusedAsset };
+                grain.SetPixels32(dots);
+                grain.Apply(false, true);
+            }
+            float tick = Mathf.Floor(Time.unscaledTime * 24f);
+            GUI.DrawTextureWithTexCoords(new Rect(0f, 0f, UI.W, UI.H), grain, new Rect(Carpenter.Odd(tick % 997f), Carpenter.Odd(tick % 991f, 3f), UI.W / (size * 2.2f), UI.H / (size * 3f)));
         }
     }
 }

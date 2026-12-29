@@ -37,7 +37,7 @@ namespace Rip
         static readonly int time = Shader.PropertyToID("_RipTime"), tone = Shader.PropertyToID("_RipTone"), lampAt = Shader.PropertyToID("_RipLampAt"), lamp = Shader.PropertyToID("_RipLamp"),
             look = Shader.PropertyToID("_Look");
         public static readonly int Tint = Shader.PropertyToID("_Tint"), Flash = Shader.PropertyToID("_Flash"), Edge = Shader.PropertyToID("_Edge"), Spin = Shader.PropertyToID("_Spin"),
-            Shine = Shader.PropertyToID("_Shine"), Move = Shader.PropertyToID("_Move"), Show = Shader.PropertyToID("_Show"),
+            Shine = Shader.PropertyToID("_Shine"), Move = Shader.PropertyToID("_Move"), Show = Shader.PropertyToID("_Show"), Aura = Shader.PropertyToID("_Aura"),
             Blade = Shader.PropertyToID("_RipBlade"), Under = Shader.PropertyToID("_RipColor"), Wave = Shader.PropertyToID("_RipWave"), Pool = Shader.PropertyToID("_RipPool"), Own = Shader.PropertyToID("_RipBeast");
 
         public const int Lamps = 4;

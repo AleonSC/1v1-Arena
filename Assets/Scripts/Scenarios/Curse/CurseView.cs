@@ -6,24 +6,23 @@ namespace Cursed
     /// <summary>Everything on screen but the HUD, drawn from a CurseState.</summary>
     public sealed class CurseView
     {
-        // Who can see what: their own hands (and it) only one of them, their body only the other.
+        // Who can see what: their own hand (and it) only one of them, their body only the other.
         const int Own = 20, Body = 22;
-        /// <summary>The hands are drawn at half size and half as far away: the same picture, and they don't poke into walls.</summary>
+        /// <summary>The hand is drawn at half size and half as far away: the same picture, and it doesn't poke into walls.</summary>
         const float Near = 0.5f;
         const float Stride = 1.75f;
 
-        /// <summary>One player: their camera, their hands, and themselves as the other one sees them.</summary>
+        /// <summary>One player: their camera, their hand, and themselves as the other one sees them.</summary>
         public sealed class Person
         {
             public Camera Cam;
             public PlayerView View;
-            public PostFx Post;
+            internal CurseTape Tape;
             internal CurseModels.Puppet Hands, Body;
-            internal Transform OwnFlame, Flame;
             internal float Step, Bob, Roll, Kick, LastYaw, LastPitch, Creep, Held, Lunge, Shock, Push, Arm = 1f, Spark;
             internal Vector2 Sway;
-            /// <summary>Where the flame of their candle is.</summary>
-            public Vector3 Candle;
+            /// <summary>Where the light of their camera falls from.</summary>
+            internal Vector3 Light;
             /// <summary>0 to 1: how close it is, for whoever is cursed.</summary>
             public float Dread;
         }
@@ -58,39 +57,31 @@ namespace Cursed
             for (int i = 0; i < leaves.Length; i++) leaves[i] = CurseModels.Add(CurseModels.Leaf, house, paint);
 
             it = CurseModels.Puppet.Figure(root);
-            var held = CurseModels.Paint(new Vector4(0f, 0f, 0f, 1f));
             for (int i = 0; i < 2; i++)
             {
                 var p = People[i];
                 NewEye(p, i);
                 p.Body = CurseModels.Puppet.Visitor(i, root);
                 p.Body.Layer = Body + i;
-                p.Flame = CurseModels.Add(CurseModels.Flames[i], root, paint, Body + i);
                 p.Hands = CurseModels.Puppet.Hands(i, p.Cam.transform);
                 p.Hands.Layer = Own + i;
                 p.Hands.Root.localScale = Vector3.one * Near;
-                p.OwnFlame = CurseModels.Add(CurseModels.Flames[i], p.Hands.Root, held, Own + i);
             }
             audio = new CurseAudio(root.gameObject);
             hud = new CurseHud(this);
         }
 
-        /// <summary>The same amount shows up far more in linear colour.</summary>
-        static float Grain(float amount) => Linear ? amount * 0.15f : amount;
-        static bool Linear => QualitySettings.activeColorSpace == ColorSpace.Linear;
-
         void NewEye(Person p, int who)
         {
-            var cam = p.Cam = Make.Cam(root, "Player " + (who + 1) + "'s eyes", Color.black);
+            var cam = p.Cam = Make.Cam(root, "Player " + (who + 1) + "'s eyes", Mood.Air);
             cam.nearClipPlane = 0.03f;
             cam.farClipPlane = 60f;
             cam.fieldOfView = 74f;
             cam.cullingMask = Mask(who);
-            cam.depthTextureMode |= DepthTextureMode.Depth;
-            p.Post = cam.GetComponent<PostFx>();
-            p.Post.Set(Linear ? 0.8f : 0.5f, Linear ? 0.8f : 0.95f, 0.45f, 1f, 0.2f); // without linear light, bright things glare more
-            p.Post.Occlusion = 0.4f;
-            p.Post.Grain = Grain(0.6f);
+            cam.allowMSAA = false; // it gets blurred anyway
+            cam.GetComponent<PostFx>().enabled = false;
+            p.Tape = cam.gameObject.AddComponent<CurseTape>();
+            p.Tape.Self = who;
             p.View = cam.gameObject.AddComponent<PlayerView>();
             p.View.Player = who;
         }
@@ -116,8 +107,8 @@ namespace Cursed
 
             Doors(s);
             for (int i = 0; i < 2; i++) Ease(s, i, dt);
-            mood.Set(s, People[0].Candle, People[1].Candle);
-            CurseModels.Light(mood, s.Outcome == 0 ? 1.25f : 1.7f);
+            mood.Set(s, People[0].Light, People[1].Light);
+            CurseModels.Light(mood);
             It(s, dt);
             for (int i = 0; i < 2; i++)
             {
@@ -143,13 +134,12 @@ namespace Cursed
             p.Dread = Mathf.Lerp(p.Dread, cursed ? Mathf.InverseLerp(9f, 1.4f, s.Gap) : 0f, 1f - Mathf.Exp(-5f * dt));
             p.Step += Mathf.Min(b.Going.magnitude, 8f) * dt;
 
-            // At arm's length, unless there's a wall there.
-            Vector2 ahead = CurseSim.Heading(b.Yaw), off = ahead * 0.42f - new Vector2(ahead.y, -ahead.x) * 0.22f;
-            float room = 1f;
-            while (room > 0.15f && !House.Sees(b.At, b.At + off * (room + 0.3f), s.Shut)) room -= 0.12f;
+            // Low and a little ahead, so that things throw long shadows, unless there's something there.
+            var off = CurseSim.Heading(b.Yaw) * 0.55f;
+            float room = 1f, high = Mathf.Lerp(0.9f, 0.62f, p.Creep);
+            while (room > 0.15f && !House.Sees(b.At, b.At + off * (room + 0.3f), s.Shut, high - 0.1f)) room -= 0.12f;
             p.Arm = room < p.Arm ? room : Mathf.MoveTowards(p.Arm, room, dt * 3f);
-            float bob = Mathf.Abs(Mathf.Sin(p.Step / Stride * Mathf.PI)) * 0.03f * p.Bob;
-            p.Candle = CurseSim.Up(b.At + off * Mathf.Max(0f, p.Arm), 1.38f + bob - 0.12f * p.Shock);
+            p.Light = CurseSim.Up(b.At + off * Mathf.Max(0f, p.Arm), high);
         }
 
         void Doors(CurseState s)
@@ -193,20 +183,11 @@ namespace Cursed
             it.Root.localRotation = Quaternion.Euler(0f, s.ItYaw, 0f);
             // Only its victim sees it, unless lightning strikes. A new one sees it take shape.
             shown = Mathf.MoveTowards(shown, 1f, dt * 0.9f);
-            it.Haunt = new Vector4(0f, ended ? 0f : 1f - shown, 1f, 0f);
+            it.Haunt = new Vector4(0f, ended ? 0f : 1f - shown, ended ? 2.6f : 3.2f, 0f);
             it.Layer = ended || Mood.Bolt(s.Flash) > 0.12f ? 0 : Own + s.Holder;
         }
 
         // ---------------------------------------------------------------- the two of them
-
-        /// <summary>A flame leans away from where it's carried. A cursed one leans towards the other player as well.</summary>
-        static Quaternion Lean(CurseState s, int i)
-        {
-            var b = s.Bodies[i];
-            var way = -b.Going * 0.07f + new Vector2(Mood.Waver(s.Time * 3f, i), Mood.Waver(s.Time * 3f, i + 4f)) * 0.07f;
-            if (s.Holder == i) way += (s.Bodies[1 - i].At - b.At).normalized * 0.75f;
-            return Quaternion.FromToRotation(Vector3.up, new Vector3(way.x, 1f, way.y));
-        }
 
         /// <summary>A player as the other one sees them.</summary>
         void Stand(CurseState s, int i)
@@ -214,30 +195,25 @@ namespace Cursed
             var p = People[i];
             var b = s.Bodies[i];
             Vector2 ahead = CurseSim.Heading(b.Yaw), right = new Vector2(ahead.y, -ahead.x);
-            var off = p.Candle - CurseSim.Up(b.At, 0f);
             bool lost = s.Outcome != 0 && s.Holder == i;
             float dead = lost ? Mathf.SmoothStep(0f, 1f, (over - 0.55f) / 0.9f) : 0f;
-            var candle = new Vector3(off.x * right.x + off.z * right.y, off.y - 0.75f * dead, off.x * ahead.x + off.z * ahead.y);
             CurseModels.Visitors[i].Set(new Visitor.Mood
             {
                 Time = s.Time, Steps = p.Step / Stride, Pitch = lost ? -14f : b.Pitch, Going = s.Outcome != 0 ? Vector2.zero : new Vector2(Vector2.Dot(b.Going, right), Vector2.Dot(b.Going, ahead)),
-                Cursed = p.Creep, Held = p.Held, Lunge = p.Lunge, Shock = p.Shock * (1f - dead), Push = p.Push, Dead = dead, Candle = candle,
+                Cursed = p.Creep, Held = p.Held, Lunge = p.Lunge, Shock = p.Shock * (1f - dead), Push = p.Push, Dead = dead,
             });
             p.Body.Follow();
             p.Body.Haunt = new Vector4(p.Creep * 0.8f, 0f, 0f, 0f);
             p.Body.Root.localPosition = CurseSim.Up(b.At, 0f);
             p.Body.Root.localRotation = Quaternion.Euler(0f, lost ? CurseSim.Bearing(s.It - b.At) : b.Yaw, 0f);
-            p.Flame.localPosition = p.Body.Root.TransformPoint(candle);
-            p.Flame.localRotation = Lean(s, i);
-            p.Flame.localScale = Vector3.one * (dead > 0.5f ? 0f : Mathf.Clamp(mood.CandleLights[i].w, 0.25f, 1.6f));
 
-            // Green sparks drift from a cursed candle, so that it's seen from across a room.
+            // Static crackles off a cursed camera, so that it's seen from across a room.
             if (s.Holder != i || s.Outcome != 0 || (p.Spark -= s.Pace * UnityEngine.Time.deltaTime) > 0f) return;
             p.Spark = 0.09f;
-            Fx.Ember(root, p.Flame.position + Vector3.up * 0.05f + Random.insideUnitSphere * 0.03f, Ghostly(0.9f), Random.Range(0.02f, 0.045f), 0.9f, Vector3.up * 0.5f + Random.insideUnitSphere * 0.35f, 0f, Body + i);
+            Fx.Ember(root, p.Body.Root.TransformPoint(CurseModels.Visitors[i].Lamp) + Random.insideUnitSphere * 0.08f, Static(0.9f), Random.Range(0.012f, 0.03f), 0.35f, Random.insideUnitSphere * 0.5f, 0f, Body + i);
         }
 
-        static Color Ghostly(float a) => new Color(0.3f, 1f, 0.42f, a);
+        static Color Static(float a) => new Color(0.35f, 0.6f, 1f, a);
 
         static Vector2 Mine(int i, CurseState newest) => newest != null && i == 1 && NetSession.Instance != null ? NetSession.Instance.LookOffset : Vector2.zero;
 
@@ -246,7 +222,6 @@ namespace Cursed
             var p = People[i];
             var b = s.Bodies[i];
             bool cursed = s.Holder == i;
-            p.Cam.backgroundColor = new Color(mood.Air.x, mood.Air.y, mood.Air.z);
             if (s.Outcome != 0) { if (cursed) Taken(s, p, b); else Watch(s, p, i); return; }
 
             var look = Mine(i, newest);
@@ -272,7 +247,7 @@ namespace Cursed
             p.Cam.transform.localRotation = turn;
             p.Cam.fieldOfView = Mathf.Lerp(p.Cam.fieldOfView, fov, 1f - Mathf.Exp(-10f * dt));
 
-            // The hands lag behind the eyes.
+            // The hand lags behind the eyes.
             var swing = new Vector2(Mathf.DeltaAngle(p.LastYaw, yaw), pitch - p.LastPitch) / Mathf.Max(dt, 0.004f);
             p.LastYaw = yaw; p.LastPitch = pitch;
             p.Sway = Vector2.Lerp(p.Sway, Vector2.ClampMagnitude(swing * 0.00035f, 0.06f), 1f - Mathf.Exp(-10f * dt));
@@ -281,47 +256,34 @@ namespace Cursed
             hands.Set(s.Time, bob, p.Creep, p.Held, Mathf.Max(p.Lunge, p.Push * 0.55f), p.Shock);
             p.Hands.Follow();
             p.Hands.Haunt = new Vector4(p.Creep * 0.8f, 0f, 0f, 1f);
-            p.OwnFlame.localPosition = hands.Wick.At;
-            p.OwnFlame.rotation = Lean(s, i);
-            p.OwnFlame.localScale = Vector3.one * Mathf.Clamp(mood.CandleLights[i].w, 0.25f, 1.6f);
-
-            // Its victim's sight goes: no colour, and shapes that come apart.
-            float beat = p.Dread * (0.75f + 0.25f * Mathf.Sin(s.Time * (7f + 5f * p.Dread)));
-            var post = p.Post;
-            post.Rush = b.Lunge > 0f ? 0.6f : b.Rush > 0f ? 0.3f * Mathf.Clamp01(b.Rush) : 0f;
-            post.Fringe = 0.12f + 0.12f * p.Creep + 0.9f * beat * beat + 1.2f * p.Shock;
-            post.Vignette = 0.45f + 0.12f * p.Creep + 0.25f * beat;
-            post.Saturation = 1f - 0.22f * p.Creep - 0.35f * p.Dread;
-            post.Dark = Color.Lerp(new Color(0.94f, 0.97f, 1.08f), new Color(0.80f, 1.08f, 0.92f), p.Creep);
-            post.Light = Color.Lerp(new Color(1.03f, 1f, 0.96f), new Color(0.95f, 1.03f, 0.95f), p.Creep);
-            post.Grain = Grain(0.6f + 0.5f * p.Creep + 1.2f * p.Dread);
+            p.Tape.Near = p.Dread;
+            p.Tape.Jolt = p.Shock;
         }
 
         /// <summary>The last thing they see: its face.</summary>
         void Taken(CurseState s, Person p, CurseState.Body b)
         {
-            Hide(p);
+            p.Hands.Shown = false;
             var from = b.At - s.It;
             var way = from.sqrMagnitude > 1e-4f ? from.normalized : CurseSim.Heading(s.ItYaw);
-            float turn = Mathf.SmoothStep(0f, 1f, over / 0.13f), closer = Mathf.Lerp(1.02f, 0.62f, Mathf.Clamp01(over / 1.1f)), shake = 1.6f * Mathf.Exp(-over * 1.5f);
-            var at = Vector3.Lerp(CurseSim.Up(b.At, Rules.Eye), CurseSim.Up(s.It + way * closer, 1.60f), turn);
-            var look = Quaternion.LookRotation(CurseSim.Up(-way, 0.02f));
+            float turn = Mathf.SmoothStep(0f, 1f, over / 0.13f), closer = Mathf.Lerp(0.86f, 0.66f, Mathf.Clamp01(over / 1.4f)), shake = 1.6f * Mathf.Exp(-over * 1.5f);
+            var at = Vector3.Lerp(CurseSim.Up(b.At, Rules.Eye), CurseSim.Up(s.It + way * closer, 1.63f), turn);
+            var look = Quaternion.LookRotation(CurseSim.Up(-way, 0.05f));
             var seen = Quaternion.Euler(-b.Pitch, b.Yaw, 0f);
             float t = over * 22f;
             var tremble = Quaternion.Euler((Mathf.PerlinNoise(t, 1f) - 0.5f) * 5f * shake, (Mathf.PerlinNoise(2f, t) - 0.5f) * 5f * shake, (Mathf.PerlinNoise(t, 7f) - 0.5f) * 16f * shake);
             p.Cam.transform.localPosition = at;
             p.Cam.transform.localRotation = Quaternion.Slerp(seen, look, turn) * tremble;
             p.Cam.fieldOfView = Mathf.Lerp(p.Cam.fieldOfView, 66f, turn);
-            p.Post.Fringe = 0.4f + 1.4f * shake;
-            p.Post.Vignette = 0.6f;
-            p.Post.Rush = 0.3f * shake;
-            p.Post.Grain = Grain(1.6f);
+            p.Tape.Near = 1f;
+            p.Tape.Jolt = Mathf.Clamp01(shake) * 0.5f;
+            p.Tape.Black = Mathf.InverseLerp(1.15f, 1.5f, over);
         }
 
         /// <summary>The other one gets to see it happen.</summary>
         void Watch(CurseState s, Person p, int i)
         {
-            Hide(p);
+            p.Hands.Shown = false;
             Vector2 victim = s.Cursed.At, way = (victim - s.It).sqrMagnitude > 1e-4f ? (victim - s.It).normalized : Vector2.up, mid = (victim + s.It) / 2f;
             if (!watching)
             {
@@ -346,7 +308,8 @@ namespace Cursed
             p.Cam.transform.localRotation = Quaternion.LookRotation(at - p.Cam.transform.localPosition) * Quaternion.Euler(0f, 0f, 3f * Mathf.Sin(over * 0.8f));
             p.Cam.fieldOfView = 58f;
             p.Cam.cullingMask = ~(1 << Own | 1 << Own + 1);
-            p.Post.Rush = 0f; p.Post.Fringe = 0.3f; p.Post.Saturation = 0.75f; p.Post.Vignette = 0.6f; p.Post.Grain = Grain(1f);
+            p.Tape.Near = p.Tape.Jolt = 0f;
+            p.Tape.Self = -1;
         }
 
         /// <summary>Whether an open door hangs between two points.</summary>
@@ -360,12 +323,6 @@ namespace Cursed
                     if (Side(a, b, hinge) * Side(a, b, edge) < 0f && Side(hinge, edge, a) * Side(hinge, edge, b) < 0f) return true;
                 }
             return false;
-        }
-
-        static void Hide(Person p)
-        {
-            p.Hands.Shown = false;
-            if (p.OwnFlame.gameObject.activeSelf) p.OwnFlame.gameObject.SetActive(false);
         }
 
         // ---------------------------------------------------------------- things that happen
@@ -387,7 +344,7 @@ namespace Cursed
                     for (int k = 0; k < 34; k++)
                     {
                         var start = Vector3.Lerp(from, at + Vector3.up * 1.25f, Random.value) + Random.insideUnitSphere * 0.22f;
-                        Fx.Ember(root, start, Ghostly(1f), Random.Range(0.02f, 0.06f), Random.Range(0.5f, 1.4f), (at + Vector3.up * 1.25f - start) * 1.6f + Random.insideUnitSphere * 1.1f, -0.6f);
+                        Fx.Ember(root, start, Static(1f), Random.Range(0.02f, 0.06f), Random.Range(0.5f, 1.4f), (at + Vector3.up * 1.25f - start) * 1.6f + Random.insideUnitSphere * 1.1f, -0.6f);
                     }
                     break;
                 case Happening.Slam: Knock(at, 0.45f); Dust(n); break;

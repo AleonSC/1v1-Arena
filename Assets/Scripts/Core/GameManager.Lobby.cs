@@ -22,8 +22,8 @@ public partial class GameManager
     readonly Vector2[] farAim = new Vector2[Party.Most]; // which way they point the instant camera
     readonly float[] farLow = new float[Party.Most], farShown = new float[Party.Most]; // how far they crouch, and how much there is to see of their emote
     readonly bool[] wasHere = new bool[Party.Most];
-    /// <summary>What everyone has set their matches to, and how often they've pressed START: the first player's machine counts.</summary>
-    readonly int[] firstTo = new int[Party.Most], startAsks = new int[Party.Most], startsSeen = new int[Party.Most];
+    /// <summary>What everyone has set their matches to: the first player's counts.</summary>
+    readonly int[] firstTo = new int[Party.Most];
     readonly bool[] wildcardsOf = new bool[Party.Most];
     readonly List<float> told = new List<float>();
     float tellTimer;
@@ -79,7 +79,7 @@ public partial class GameManager
         dimmer.Leave(p);
         tapes[0] += tapes[p];
         tapes[p] = 0;
-        startsSeen[p] = startAsks[p] = 0;
+        readyFor[p] = 0;
         racing[p] = -1;
     }
 
@@ -156,7 +156,7 @@ public partial class GameManager
         told.Add(g.Seat); told.Add((float)g.Goal); told.Add(g.Mood); told.Add(g.Spin); told.Add(g.Sold ? 1f : 0f);
         dimmer.Tell(p, out float touch, out float level);
         told.Add(touch); told.Add(level); told.Add(tapes[p]);
-        told.Add(FirstTo(p)); told.Add(Wildcards(p) ? 1f : 0f); told.Add(startAsks[p]);
+        told.Add(FirstTo(p)); told.Add(Wildcards(p) ? 1f : 0f); told.Add(readyFor[p]);
         for (int i = 0; i < Ballot.Parts; i++) told.Add(Ballot.Part(ballot.Picks[p], i));
         told.Add(g.Match); told.Add(g.Against); told.Add(g.View); told.Add(g.Red); told.Add(g.Blue); told.Add(g.Game);
         told.Add(g.Hover); told.Add(g.Put); told.Add(g.Pick);
@@ -188,7 +188,7 @@ public partial class GameManager
         g.Goal = (Use)Whole(0, (int)Use.Parcel); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;
         if (!here) { g.At = farAt[p]; g.Turn = farTurn[p]; g.Steps = farSteps[p]; }
         dimmer.Hear(p, Next(), Next()); tapes[p] = Whole(0, 1 << 20);
-        firstTo[p] = Whole(MinWinScore, MaxWinScore); wildcardsOf[p] = Next() != 0f; startAsks[p] = Whole(0, 1 << 20);
+        firstTo[p] = Whole(MinWinScore, MaxWinScore); wildcardsOf[p] = Next() != 0f; readyFor[p] = Whole(0, Ballot.MostTerms);
         ballot.Set(p, Ballot.Join(Next(), Next(), Next()));
         g.Match = Whole(0, 255); g.Against = Whole(-1, Party.Most - 1); g.View = Whole(-1, Party.Most - 1);
         g.Red = Whole(0, 99); g.Blue = Whole(0, 99); g.Game = Whole(-1, ScenarioTypes.Length - 1);
@@ -213,7 +213,6 @@ public partial class GameManager
         if (!here) shotsSeen[p] = shots;
         worn[p] = Outfit.Read(d, ref at);
         HearRace(p, d, ref at);
-        if (!here) startsSeen[p] = startAsks[p]; // whatever they pressed before they came
     }
 
     /// <summary>A guest from another machine: on its way to where it was last heard of.</summary>
@@ -296,7 +295,7 @@ public partial class GameManager
     /// <summary>The other player's line has gone, rather than that they aren't quite in yet.</summary>
     bool Stranded { get { int rival = party.Guests[Me].Against; return rival >= 0 && (!party.Guests[rival].Here || homeward[rival] || Silent(rival)); } }
 
-    /// <summary>START: this machine runs a match against someone who sits at another one.</summary>
+    /// <summary>Both are ready: this machine runs a match against someone who sits at another one.</summary>
     void RunMatch(int against)
     {
         var me = party.Guests[Me];

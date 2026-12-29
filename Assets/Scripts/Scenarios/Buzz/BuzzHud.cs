@@ -79,14 +79,14 @@ namespace Buzz
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H);
                 GUI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
-                Own(race, view.Eye(p), hands[p], p, new Rect(0f, 0f, r.width, r.height), r.x, racing);
+                Own(race, view, view.Eye(p), hands[p], p, new Rect(0f, 0f, r.width, r.height), r.x, racing);
                 GUI.EndGroup();
             }
             if (GameManager.LocalPlayer < 0) UI.Fill(new Rect(UI.W / 2f - 2f, 0f, 4f, UI.H), new Color(0.03f, 0.02f, 0.02f, 1f));
             Way(race);
         }
 
-        void Own(Race race, BuzzCamera eye, Hands hand, int p, Rect r, float left, bool racing)
+        void Own(Race race, BuzzView view, BuzzCamera eye, Hands hand, int p, Rect r, float left, bool racing)
         {
             ref var d = ref race.D[p];
             var mine = Make.PlayerColors[p];
@@ -96,7 +96,7 @@ namespace Buzz
             if (!d.Done) Charge(race, p, r);
             if (racing && !d.Done) Mouse(hand, r);
             if (racing) Place(race, p, r);
-            if (racing && race.Winner < 0) Rival(race, eye, p, r, left);
+            if (racing && race.Winner < 0) Rival(race, view, eye, p, r, left);
 
             if (card[p] < Shown && area[p] >= 0 && !d.Done)
             {
@@ -113,7 +113,7 @@ namespace Buzz
             if (racing && d.Towing) UI.Text(new Rect(cx - 220f, UI.H - 206f, 440f, 34f), "TAKING THEIR CHARGE", 23, UI.Alpha(Green, 0.6f + 0.4f * UI.Pulse(8f)), TextAnchor.MiddleCenter, true, 2);
             else if (racing && race.D[1 - p].Towing) UI.Text(new Rect(cx - 220f, UI.H - 206f, 440f, 34f), "THEY'RE TAKING YOURS", 23, UI.Alpha(Amber, 0.6f + 0.4f * UI.Pulse(8f)), TextAnchor.MiddleCenter, true, 2);
             else if (racing && race.Time < 7f) UI.Text(new Rect(cx - 380f, UI.H - 206f, 760f, 34f), "Let go and it follows the lights by itself. Hold boost on the straights.", 22, UI.Alpha(White, 0.9f * Mathf.Clamp01(7f - race.Time)), TextAnchor.MiddleCenter, false, 2);
-            if (d.Done) Finish(race, p, r);
+            if (d.Done && race.Winner >= 0) Finish(race, p, r); // the joiner is there a moment before the host says who was first
         }
 
         /// <summary>The charge: a battery along the bottom.</summary>
@@ -159,11 +159,11 @@ namespace Buzz
         }
 
         /// <summary>A mark over the rival, and how far they are.</summary>
-        static void Rival(Race race, BuzzCamera eye, int p, Rect r, float left)
+        static void Rival(Race race, BuzzView view, BuzzCamera eye, int p, Rect r, float left)
         {
             if (eye == null) return;
             ref var o = ref race.D[1 - p];
-            var s = eye.Camera.WorldToScreenPoint(o.Pos + Vector3.up * 0.34f);
+            var s = eye.Camera.WorldToScreenPoint(o.Pos + view.Drone(1 - p).Off + Vector3.up * 0.34f);
             float apart = (o.Pos - race.D[p].Pos).magnitude; // side by side nobody needs telling
             if (s.z < 0.6f || apart < 1.5f || o.State == State.Tumbling) return;
             var at = new Vector2(s.x / UI.Scale - left, (Screen.height - s.y) / UI.Scale);

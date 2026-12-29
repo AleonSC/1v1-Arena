@@ -7,7 +7,7 @@ namespace Belt
     /// Draws the hall, both belts, whoever works at them and everything on them, from what Sim/Stage.cs says. At the end the light goes
     /// down, and a lamp points at the slot that is being opened.
     /// </summary>
-    public sealed class BeltView
+    public sealed class BeltView : Foresight.IPicture<Sorting>
     {
         readonly BeltEye[] eyes = new BeltEye[2];
         readonly Stage stage = new Stage { HighOf = BeltLook.High };
@@ -40,6 +40,10 @@ namespace Belt
             for (int p = 0; p < 2; p++) { eyes[p].Jump(arrived); SinceNotYet[p] = SinceArrive[p] = SinceHit[p] = SinceTool[p] = 99f; Used[p] = 0; }
             SinceSoon = SinceChange = 99f; day = 1f; lamp = 0f;
         }
+
+        void Foresight.IPicture<Sorting>.Mark(Sorting before, Sorting g, float blend) => stage.Mark(g, at, blend * Rules.Frame);
+        void Foresight.IPicture<Sorting>.Settle(Sorting before, Sorting g, float blend) => stage.Settle(g, at, blend * Rules.Frame);
+        void Foresight.IPicture<Sorting>.Fade(float left) => stage.Fade(left);
 
         public Camera Eye(int p) => eyes[p].Camera;
 

@@ -13,7 +13,7 @@ namespace TrafficStop
         public float Fov = DriverFov;
         /// <summary>Degrees the view has been knocked by: up, and to the side. They wear off.</summary>
         public float Kick, Roll;
-        /// <summary>Whether they look out of a head, so that its body can't be seen but its arms can.</summary>
+        /// <summary>Whether they look out of a head, so that its body can't be seen but its hands can.</summary>
         public bool Inside = true;
         float tilt, close, lean;
         bool begun;

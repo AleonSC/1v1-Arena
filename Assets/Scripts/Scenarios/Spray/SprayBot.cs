@@ -3,7 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// The computer's Player 2 in Spray Rush. Legs and eyes work separately: it runs a route to somewhere with
-/// plenty left to paint, and sprays whatever it can see on the way.
+/// plenty left to paint, and sprays whatever it can see on the way. That can be a wall below the roofs: it jumps off, and lets
+/// the net throw it back up.
 /// </summary>
 public class SprayBot
 {
@@ -22,23 +23,24 @@ public class SprayBot
     int bounced = -1;    // the pad that last threw us up, until we land
     bool airborne;
     float rise;
+    readonly List<(int Spot, Vector3 Way)> ledges = new List<(int, Vector3)>(); // where there's nothing but the net past the edge
+    Vector3 dive;        // which way to jump off once we've arrived, zero = not
+    Vector3 home;        // where to come down after the net has thrown us
+    bool homing;
 
     public SprayBot(SprayMap map, SprayRunner runner, int player, int seed)
     {
         this.map = map; grid = map.Grid; nav = map.Nav; me = runner; this.player = player;
         rng = new System.Random(seed);
+        for (int i = 0; i < nav.Spots.Count; i++)
+            foreach (var way in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+            {
+                var s = nav.Spots[i] + way;
+                if (nav.Free(Mathf.FloorToInt(s.x), Mathf.FloorToInt(s.z), 1, Mathf.RoundToInt(s.y) + 1)) ledges.Add((i, way));
+            }
     }
 
-    /// <summary>Fell off: forget the route, and don't trust the move that did it again.</summary>
-    public void Lost()
-    {
-        if (leg > 0 && leg < route.Count) { int to = route[leg]; nav.Edges[route[leg - 1]].RemoveAll(e => e.To == to); }
-        NewRoute();
-        stay = 0f;
-        target = bounced = -1;
-    }
-
-    void NewRoute() { route.Clear(); leg = 0; }
+    void NewRoute() { route.Clear(); leg = 0; dive = Vector3.zero; }
 
     float Rand(float min, float max) => min + (float)rng.NextDouble() * (max - min);
 
@@ -57,6 +59,9 @@ public class SprayBot
     /// <summary>Follow the route. Returns the way to push, in world directions.</summary>
     Vector3 Legs(ref FpsInput input, float dt)
     {
+        if (me.Thrown) return Home();
+        homing = false;
+
         // A pad never lets us stand on it, so being thrown up counts as being there.
         bool thrown = !me.Grounded && me.Velocity.y > SprayRunner.JumpSpeed + 2f && rise < me.Velocity.y;
         rise = me.Velocity.y;
@@ -86,6 +91,9 @@ public class SprayBot
 
         if (route.Count == 0 || leg >= route.Count)
         {
+            if (dive != Vector3.zero) // off we go, and then down the middle of the street
+                return me.Grounded ? dive : Vector3.ClampMagnitude(Flat(nav.Spots[route[route.Count - 1]] + dive * 2f - me.Feet), 1f);
+
             // Arrived: empty the can here for a while, then find somewhere better.
             stay -= dt;
             if (here >= 0 && (thrown || stay <= 0f || target < 0 || route.Count == 0)) Plan(here);
@@ -138,8 +146,76 @@ public class SprayBot
             float score = WorthAt(nav.Spots[spot]) / (time[spot] + 2f);
             if (score > bestScore) { bestScore = score; best = spot; }
         }
+        // Or a wall below, if that's worth the trip down and back up.
+        var off = Vector3.zero;
+        for (int i = Mathf.RoundToInt(Bot.BySkill(2f, 16f)); i > 0 && ledges.Count > 0; i--)
+        {
+            var (spot, way) = ledges[rng.Next(ledges.Count)];
+            if (float.IsInfinity(time[spot])) continue;
+            float score = WorthBelow(nav.Spots[spot] + way * 2f) / (time[spot] + DiveTime);
+            if (score > bestScore) { bestScore = score; best = spot; off = way; }
+        }
         for (int at = best; at >= 0; at = cameFrom[at]) route.Insert(0, at);
         leg = 1;
+        dive = off;
+    }
+
+    const float DiveTime = 6f; // more than it takes, as it paints less on the way than it would up on the roofs
+
+    /// <summary>On the way up from the net: over to a good place to land.</summary>
+    Vector3 Home()
+    {
+        bool again = me.Velocity.y > rise + 5f;
+        rise = me.Velocity.y;
+        if (!homing || again)
+        {
+            // If we didn't mean to come down here, don't trust the move that did it again.
+            if (dive == Vector3.zero && leg > 0 && leg < route.Count) { int to = route[leg]; nav.Edges[route[leg - 1]].RemoveAll(e => e.To == to); }
+            NewRoute();
+            stay = 0f;
+            bounced = -1;
+            airborne = false;
+            homing = true;
+            home = WayUp();
+        }
+        return Vector3.ClampMagnitude(Flat(home - me.Feet) * (3.5f / SprayRunner.RunSpeed), 1f);
+    }
+
+    /// <summary>Somewhere to land that the net throws us to from here, with plenty to paint. If there's something overhead: out from under it.</summary>
+    Vector3 WayUp()
+    {
+        const int high = 12;
+        int x = Mathf.FloorToInt(me.Feet.x), z = Mathf.FloorToInt(me.Feet.z), n = nav.Spots.Count;
+        Vector3 best = new Vector3(SprayMap.Size * 0.5f, 0f, SprayMap.Size * 0.5f);
+        float bestScore = float.MinValue;
+        if (!nav.Free(x, z, 1, high + 1))
+        {
+            for (int dz = -4; dz <= 4; dz++)
+                for (int dx = -4; dx <= 4; dx++)
+                    if (nav.Free(x + dx, z + dz, 1, high + 1) && -(dx * dx + dz * dz) > bestScore) { bestScore = -(dx * dx + dz * dz); best = new Vector3(x + dx + 0.5f, 0f, z + dz + 0.5f); }
+            return best;
+        }
+        int looked = 0, enough = Mathf.RoundToInt(Bot.BySkill(3f, 16f)), from = rng.Next(n);
+        for (int i = 0; i < n && looked < enough; i++)
+        {
+            var spot = nav.Spots[(int)((from + i * 7919L) % n)]; // all over the place, but every one of them once
+            int y = Mathf.RoundToInt(spot.y), sx = Mathf.FloorToInt(spot.x), sz = Mathf.FloorToInt(spot.z);
+            float far = Flat(spot - me.Feet).magnitude;
+            if (y > high - 2 || far > 11f - y * 0.5f || !nav.Free(sx, sz, y, high + 1) || !nav.ClearArc(x, z, sx, sz, y + 1, high + 1)) continue;
+            looked++;
+            float score = WorthAt(spot) - far * 2f;
+            if (score > bestScore) { bestScore = score; best = spot; }
+        }
+        return best;
+    }
+
+    /// <summary>What there is to paint on the walls on the way down here.</summary>
+    float WorthBelow(Vector3 spot)
+    {
+        float worth = 0f;
+        int x = Mathf.FloorToInt(spot.x), z = Mathf.FloorToInt(spot.z);
+        for (int y = Mathf.RoundToInt(spot.y); y >= 0; y--) worth += WorthOf(x, y, z);
+        return worth;
     }
 
     /// <summary>Blocks near a spot that aren't ours yet. A good bot counts the rival's as double, which they are.</summary>
@@ -147,14 +223,21 @@ public class SprayBot
     {
         float worth = 0f;
         int x = Mathf.FloorToInt(spot.x), y = Mathf.FloorToInt(spot.y), z = Mathf.FloorToInt(spot.z);
-        for (int dy = -2; dy <= 4; dy++)
-            for (int dz = -4; dz <= 4; dz++)
-                for (int dx = -4; dx <= 4; dx++)
-                {
-                    if (!grid.Solid(x + dx, y + dy, z + dz) || !Bare(x + dx, y + dy, z + dz)) continue;
-                    int index = grid.Index(x + dx, y + dy, z + dz), owner = grid.Owner(index);
-                    if (owner != player && grid.Paintable(index)) worth += owner < 0 ? 1f : Bot.BySkill(1f, 2f);
-                }
+        for (int dy = -2; dy <= 4; dy++) worth += WorthOf(x, y + dy, z);
+        return worth;
+    }
+
+    /// <summary>One layer of that.</summary>
+    float WorthOf(int x, int y, int z)
+    {
+        float worth = 0f;
+        for (int dz = -4; dz <= 4; dz++)
+            for (int dx = -4; dx <= 4; dx++)
+            {
+                if (!grid.Solid(x + dx, y, z + dz) || !Bare(x + dx, y, z + dz)) continue;
+                int index = grid.Index(x + dx, y, z + dz), owner = grid.Owner(index);
+                if (owner != player && grid.Paintable(index)) worth += owner < 0 ? 1f : Bot.BySkill(1f, 2f);
+            }
         return worth;
     }
 

@@ -17,6 +17,7 @@ namespace Racing
 
         readonly Track track;
         readonly Box[] boxes;
+        readonly Look look;
         readonly Transform[] crates;
         readonly float[] grown;
         readonly Thing[] mines = new Thing[Items.MaxMines], rockets = new Thing[Items.MaxSeekers];
@@ -24,6 +25,7 @@ namespace Racing
         public ItemView(Look look, Meshes meshes, Track track, Transform parent)
         {
             this.track = track;
+            this.look = look;
             boxes = Items.Layout(track);
             crates = new Transform[boxes.Length];
             grown = new float[boxes.Length];
@@ -89,6 +91,7 @@ namespace Racing
                 Frame f = track.At(m.lane, m.s);
                 mines[i].root.SetPositionAndRotation(f.Point(m.x, 0.02f), Quaternion.LookRotation(f.forward, f.up) * Quaternion.Euler(0, time * 70f, 0));
                 CarView.Place(mines[i].paint, track, m.lane, m.s, m.x, 0, f, 0);
+                look.Lamps(mines[i].paint, new Bounds(mines[i].root.position, Vector3.zero));
             }
             for (int i = 0; i < rockets.Length; i++)
             {
@@ -102,6 +105,7 @@ namespace Racing
                 Vector3 way = steady ? moved.normalized : f.forward;
                 rocket.root.SetPositionAndRotation(at, Quaternion.LookRotation(way, f.up) * Quaternion.Euler(0, 0, time * 540f));
                 CarView.Place(rocket.paint, track, r.lane, r.s, r.x, 0.75f, f, 0);
+                look.Lamps(rocket.paint, new Bounds(at, Vector3.zero));
                 if (dt > 0)
                 {
                     // Leave the smoke evenly along the way it came, however fast that was.

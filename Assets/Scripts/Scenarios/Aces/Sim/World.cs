@@ -8,14 +8,18 @@ namespace Aces.Sim
     {
         public readonly Vector3 A, B;
         public readonly float Ra, Rb;
-        readonly Vector3 way;
-        readonly float length;
+        readonly Vector3 way, middle;
+        readonly float length, reach;
 
         public Rock(float ax, float ay, float az, float ra, float bx, float by, float bz, float rb)
         {
             A = new Vector3(ax, ay, az); B = new Vector3(bx, by, bz); Ra = ra; Rb = rb;
             way = B - A; length = way.sqrMagnitude;
+            middle = (A + B) * 0.5f; reach = way.magnitude * 0.5f + Mathf.Max(ra, rb);
         }
+
+        /// <summary>A quick look: false means that a point is certainly outside.</summary>
+        public bool About(Vector3 p) => (p - middle).sqrMagnitude < reach * reach;
 
         /// <summary>How far outside it a point is (inside is less than nothing), and the way out.</summary>
         public float Far(Vector3 p, out Vector3 outward)
@@ -130,6 +134,14 @@ namespace Aces.Sim
             if (ship >= rock) return rock;
             outward = away;
             return ship;
+        }
+
+        /// <summary>The same for all that is solid, for the many bullets.</summary>
+        public static bool About(Vector3 p)
+        {
+            if (Mathf.Abs(p.y - ShipHeight) < ShipThick + 5f) return true;
+            for (int i = 0; i < Rocks.Length; i++) if (Rocks[i].About(p)) return true;
+            return false;
         }
 
         /// <summary>Whether rock is in the way between two points.</summary>

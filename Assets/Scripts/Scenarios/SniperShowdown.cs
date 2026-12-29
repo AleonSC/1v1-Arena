@@ -18,7 +18,7 @@ public class SniperShowdown : Scenario
         {
             ($"{Sniper.Rounds} bullets", "Run out and you lose."),
             ("Damage", "A head shot kills. Body takes two, legs three."),
-            ("Window shades", "Pull one down to hide. A bullet goes through and sends it up."),
+            ("Window shades", $"Pull one down to hide. It goes back up after {SniperShade.StayTime} seconds, or when a bullet goes through."),
             ("Decoys", "Ignore the robots. A glint means their scope is on you."),
             ("Elevator", "Jump rides up, crouch rides down."),
         },

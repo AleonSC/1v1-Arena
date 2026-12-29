@@ -1,3 +1,4 @@
+using Foresight;
 using UnityEngine;
 
 namespace Neon.Sim
@@ -16,6 +17,21 @@ namespace Neon.Sim
         public bool Throw, Dodge;
 
         public int Buttons => (Throw ? 1 : 0) | (Dodge ? 2 : 0);
+        /// <summary>Hands off, eyes where they were.</summary>
+        public static Stick Idle(Runner r) => new Stick { Yaw = r.Yaw, Pitch = r.Pitch };
+        /// <summary>What counts even if it was only pressed for a moment.</summary>
+        public const long Taps = 3;
+
+        void Through(ref Press p)
+        {
+            p.Do(ref Throw); p.Do(ref Dodge); p.Do(ref Move, 8);
+            p.Do(ref Yaw, -Rules.WidestYaw, Rules.WidestYaw, 13); p.Do(ref Pitch, Rules.Lowest, Rules.Highest, 13);
+        }
+        /// <summary>All of it in one number, for the line: see Foresight.</summary>
+        public long Pack() { var p = Press.Packing(); Through(ref p); return p.All; }
+        public static Stick Unpack(long all) { var p = Press.Unpacking(all); var s = new Stick(); s.Through(ref p); return s; }
+
+        public void Sync(Tape t) { t.Do(ref Move); t.Do(ref Yaw); t.Do(ref Pitch); t.Open(); t.Rare(ref Throw); t.Rare(ref Dodge); t.Close(); }
         public static Stick From(Vector2 move, float yaw, float pitch, int buttons) => new Stick { Move = move, Yaw = yaw, Pitch = pitch, Throw = (buttons & 1) != 0, Dodge = (buttons & 2) != 0 };
     }
 
@@ -97,27 +113,17 @@ namespace Neon.Sim
 
         // ---------------------------------------------------------------- over the network
 
-        public const int Size = 41;
-
-        public void Save(float[] d, int at)
+        public void Sync(Tape t)
         {
-            d[at++] = Pos.x; d[at++] = Pos.y; d[at++] = Vel.x; d[at++] = Vel.y; d[at++] = (int)Act; d[at++] = T; d[at++] = Way.x; d[at++] = Way.y;
-            d[at++] = Lean.x; d[at++] = Lean.y; d[at++] = LeanVel.x; d[at++] = LeanVel.y; d[at++] = Strain; d[at++] = Yaw; d[at++] = Pitch; d[at++] = Ball;
-            d[at++] = Charge; d[at++] = Arm; d[at++] = (Winding ? 1 : 0) | (Ready ? 2 : 0) | (Wobbly ? 4 : 0) | (Sprung ? 8 : 0); d[at++] = Swing; d[at++] = Hot;
-            d[at++] = SincePress; d[at++] = SinceThrow; d[at++] = SinceCatch; d[at++] = SinceDodge; d[at++] = SinceHit; d[at++] = Rest;
-            d[at++] = Grab.x; d[at++] = Grab.y; d[at++] = Grab.z; d[at++] = Lights; d[at++] = Safe; d[at++] = Stride; d[at++] = Flow.x; d[at++] = Flow.y;
-            d[at++] = Held.Move.x; d[at++] = Held.Move.y; d[at++] = Held.Yaw; d[at++] = Held.Pitch; d[at++] = Held.Buttons; d[at] = 0f;
-        }
-
-        public void Load(float[] d, int at)
-        {
-            Pos = new Vector2(d[at++], d[at++]); Vel = new Vector2(d[at++], d[at++]); Act = (Act)Mathf.Clamp((int)d[at++], 0, (int)Act.Out); T = d[at++]; Way = new Vector2(d[at++], d[at++]);
-            Lean = new Vector2(d[at++], d[at++]); LeanVel = new Vector2(d[at++], d[at++]); Strain = d[at++]; Yaw = d[at++]; Pitch = d[at++]; Ball = Mathf.Clamp((int)d[at++], -1, Rules.MostBalls - 1);
-            Charge = d[at++]; Arm = d[at++]; int bits = (int)d[at++]; Winding = (bits & 1) != 0; Ready = (bits & 2) != 0; Wobbly = (bits & 4) != 0; Sprung = (bits & 8) != 0; Swing = d[at++]; Hot = d[at++];
-            SincePress = d[at++]; SinceThrow = d[at++]; SinceCatch = d[at++]; SinceDodge = d[at++]; SinceHit = d[at++]; Rest = d[at++];
-            Grab = new Vector3(d[at++], d[at++], d[at++]); Lights = Mathf.Clamp((int)d[at++], 0, Rules.Lights); Safe = d[at++]; Stride = d[at++]; Flow = new Vector2(d[at++], d[at++]);
-            var move = new Vector2(d[at++], d[at++]); float yaw = d[at++], pitch = d[at++];
-            Held = Stick.From(move, yaw, pitch, (int)d[at]);
+            int act = (int)Act;
+            t.Do(ref Pos); t.Do(ref act); t.Do(ref T); t.Do(ref Yaw); t.Do(ref Pitch); t.Do(ref Ball); t.Do(ref Lights); t.Do(ref Stride);
+            t.Do(ref SincePress); t.Do(ref SinceThrow); t.Do(ref SinceCatch); t.Do(ref SinceDodge); t.Do(ref SinceHit); t.Do(ref closeBall); t.Do(ref closeTick);
+            Act = (Act)Mathf.Clamp(act, 0, (int)Act.Out); Ball = Mathf.Clamp(Ball, -1, Rules.MostBalls - 1); Lights = Mathf.Clamp(Lights, 0, Rules.Lights);
+            t.Open();
+            t.Rare(ref Vel); t.Rare(ref Way); t.Rare(ref Lean); t.Rare(ref LeanVel); t.Rare(ref Flow); t.Rare(ref Strain); t.Rare(ref Charge); t.Rare(ref Arm); t.Rare(ref Swing); t.Rare(ref Hot);
+            t.Close();
+            t.Open(); t.Rare(ref Rest); t.Rare(ref Safe); t.Rare(ref Grab); t.Rare(ref Winding); t.Rare(ref Ready); t.Rare(ref Wobbly); t.Rare(ref Sprung); t.Close();
+            Held.Sync(t);
         }
     }
 
@@ -136,21 +142,21 @@ namespace Neon.Sim
         public float Stay;
         /// <summary>Whose half it is in.</summary>
         public int Side;
+        /// <summary>On a machine that isn't the host's: it has got where only the host can say what comes of it.</summary>
+        public bool Waits;
         /// <summary>Since it was thrown.</summary>
         public float Age;
         /// <summary>How hard it was thrown, 0 to 1.</summary>
         public float Power;
 
-        public const int Size = 14;
-        public void Save(float[] d, int at)
+        public void Sync(Tape t)
         {
-            d[at] = (int)State; d[at + 1] = Pos.x; d[at + 2] = Pos.y; d[at + 3] = Pos.z; d[at + 4] = Vel.x; d[at + 5] = Vel.y; d[at + 6] = Vel.z;
-            d[at + 7] = Who; d[at + 8] = Left; d[at + 9] = Hits; d[at + 10] = Stay; d[at + 11] = Side; d[at + 12] = Age; d[at + 13] = Power;
-        }
-        public void Load(float[] d, int at)
-        {
-            State = (Is)Mathf.Clamp((int)d[at], 0, 3); Pos = new Vector3(d[at + 1], d[at + 2], d[at + 3]); Vel = new Vector3(d[at + 4], d[at + 5], d[at + 6]);
-            Who = Mathf.Clamp((int)d[at + 7], -1, 1); Left = (int)d[at + 8]; Hits = (int)d[at + 9]; Stay = d[at + 10]; Side = Mathf.Clamp((int)d[at + 11], 0, 1); Age = d[at + 12]; Power = d[at + 13];
+            int what = (int)State | Who + 1 << 2 | Side << 4;
+            t.Do(ref what);
+            State = (Is)(what & 3); Who = Mathf.Clamp((what >> 2 & 3) - 1, -1, 1); Side = what >> 4 & 1;
+            float left = Left, hits = Hits;
+            t.Open(); t.Rare(ref Pos); t.Rare(ref Vel); t.Rare(ref left); t.Rare(ref hits); t.Rare(ref Stay); t.Rare(ref Age); t.Rare(ref Power); t.Close();
+            Left = (int)left; Hits = (int)hits; Waits = false;
         }
     }
 }

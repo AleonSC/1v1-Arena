@@ -32,6 +32,7 @@ namespace Foam
         readonly Transform[] darts = new Transform[Darts];
         readonly Vector3[] dartWas = new Vector3[Darts], dartNow = new Vector3[Darts], dartFrom = new Vector3[Darts];
         readonly bool[] dartOn = new bool[Darts];
+        readonly float[] dartAge = new float[Darts];
 
         readonly Transform[] swings = new Transform[2];
         readonly Transform duck;
@@ -146,8 +147,29 @@ namespace Foam
             g.Blaster(out gunNow, out gunTurnNow);
         }
 
-        /// <summary>Joiner: the host's word on where the two are differed by this much from what was shown.</summary>
-        public void Corrected(Vector3 a, Vector3 b) { Kids[0].Nudge(a); Kids[1].Nudge(b); }
+        /// <summary>Instead of that, for the joiner: their game goes back and forth between two pictures.</summary>
+        public void Follow(FoamFollower f)
+        {
+            var g = f.Sim;
+            for (int i = 0; i < 2; i++) Kids[i].Follow(f.Before.Looks[i], f.Before.Roots[i], g.Look(i), g.R[i].Root, f.Slips[i]);
+            for (int k = 0; k < Darts; k++)
+            {
+                ref var d = ref g.Darts[k];
+                dartWas[k] = dartNow[k] = d.On ? f.Dart(k) : d.Pos;
+                if (d.On && (!dartOn[k] || d.Age < dartAge[k] - 0.1f)) dartFrom[k] = d.Pos - d.Vel * d.Age;
+                dartOn[k] = d.On; dartAge[k] = d.Age;
+            }
+            f.Blaster(out gunNow, out gunTurnNow);
+            gunWas = gunNow; gunTurnWas = gunTurnNow;
+        }
+
+        /// <summary>For whoever watches: the host's word on where the two are differed by this much from what was shown.</summary>
+        public void Corrected(Game g, Vector3 a, Vector3 b)
+        {
+            Kids[0].Nudge(a); Kids[1].Nudge(b);
+            var held = g.Shooter == 0 ? a : b;
+            gunWas -= held; gunNow -= held;
+        }
 
         // ---------------------------------------------------------------- one picture
 

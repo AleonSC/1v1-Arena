@@ -20,6 +20,7 @@ Shader "Arena/Apex Glow"
             #pragma target 3.0
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile _ APEX_HARBOUR APEX_PASS APEX_MESA APEX_ORBIT
             #include "ApexArt.cginc"
 
             static const float Trail = 0.0, Flame = 1.0, Beam = 2.0, Shield = 3.0, ItemBox = 4.0, Dome = 5.0, Flare = 6.0, Pad = 7.0, Halo = 8.0;
@@ -93,7 +94,7 @@ Shader "Arena/Apex Glow"
                     light = lerp(light * 0.8, light * 0.9 + 0.55, saturate(burn * 1.4 - 0.75) * facing);
                     mask *= burn * smoothstep(0.0, 0.55, facing) * rings;
                 }
-                else if (_Kind == Beam) mask *= pow(1.0 - uv.y, 1.6) * facing * facing * smoothstep(0.0, 0.06, uv.y);
+                else if (_Kind == Beam) mask *= pow(1.0 - uv.y, 1.6) * facing * facing * smoothstep(0.0, 0.06, uv.y) * min(ApexBeamPower, 1.4);
                 else if (_Kind == Shield)
                 {
                     float rim = pow(1.0 - facing, 2.2);
@@ -129,7 +130,11 @@ Shader "Arena/Apex Glow"
                     light *= 0.5 + rim;
                 }
                 else if (_Kind == Halo) mask *= pow(saturate(1.0 - length(uv)), 2.0);
+                #ifdef APEX_COUNTRY
+                float air = exp(-far * far * 0.00000056 - far * 0.0004); // clearer than in the city
+                #else
                 float air = exp(-far * far * 0.0000016 - far * 0.0004);
+                #endif
                 mask = saturate(mask) * air;
                 return float4(ApexOut(light) * mask, solid * mask);
             }

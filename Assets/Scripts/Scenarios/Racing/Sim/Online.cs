@@ -50,10 +50,10 @@ namespace Racing.Sim
         protected override Moment Happened(int n) => Race.Items.Events[n % Items.Kept];
         protected override bool Same(in Moment a, in Moment b) => a.what == b.what && Mathf.Abs(Race.Track.Gap(a.s, b.s)) <= 40f;
 
-        protected override void Step(int mine)
+        protected override void Step(long mine)
         {
             inputs[0] = Race.Pressed(0); // as far as anyone knows
-            inputs[1] = Presses.Unpack(mine);
+            inputs[1] = Presses.Unpack((int)mine);
             Race.Step(inputs);
         }
 
