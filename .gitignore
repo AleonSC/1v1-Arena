@@ -8,7 +8,9 @@
 [Mm]emoryCaptures/
 *.csproj
 !Tools/**/*.csproj
+!Mockups/**/*.csproj
 Tools/**/[Bb]in/
+Mockups/**/[Bb]in/
 *.sln
 *.suo
 *.user
