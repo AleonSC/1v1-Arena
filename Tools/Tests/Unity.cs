@@ -279,6 +279,7 @@ namespace UnityEngine
         public static Quaternion Euler(float x, float y, float z) => AngleAxis(y, Vector3.up) * AngleAxis(x, Vector3.right) * AngleAxis(z, Vector3.forward);
         public static Quaternion Euler(Vector3 v) => Euler(v.x, v.y, v.z);
         public static Quaternion Inverse(Quaternion q) => new Quaternion(-q.x, -q.y, -q.z, q.w);
+        public static Quaternion LookRotation(Vector3 ahead) => LookRotation(ahead, Vector3.up);
         /// <summary>Up may not point the same way as ahead.</summary>
         public static Quaternion LookRotation(Vector3 ahead, Vector3 up)
         {
