@@ -535,6 +535,7 @@ public partial class GameManager
     void EscapeInDen()
     {
         if (UI.Typing) { UI.StopTyping(); return; }
+        if (tvSpeller >= 0) { tvSpeller = -1; return; }
         if (over == Over.Shelf && dealing >= 0) { CloseList(); return; }
         if (over == Over.Catalogue) { if (sealedFor < 0f) CloseCatalogue(); return; }
         if (over == Over.Album) { if (opened != null) CloseUp(); else CloseAlbum(); return; }
