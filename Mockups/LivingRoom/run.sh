@@ -1,5 +1,5 @@
 #!/bin/sh
-# All the pictures, about 15 minutes on 4 cores. Needs Blender's Python (see Art/Den/README.md) and MODEL_STORAGE, a checkout of AleonSC/Model-Storage.
+# All the pictures, about 30 minutes on 4 cores. Needs Blender's Python (see Art/Den/README.md) and MODEL_STORAGE, a checkout of AleonSC/Model-Storage.
 cd "$(dirname "$0")" && export DEN_WORK="${DEN_WORK:-$PWD/work}" && mkdir -p "$DEN_WORK" pictures
 python3 reach.py 2>&1 | grep "{"
 python3 shots.py now game eye back plan 24

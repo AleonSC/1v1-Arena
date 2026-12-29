@@ -36,7 +36,7 @@ def shoot(name, views, samples, size):
             c = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(c); c.location = spot(0, 0, 9); c.rotation_euler = (0, 0, math.pi); c.data.type = 'ORTHO'; c.data.ortho_scale = 6.7
             view, wh = c, (size[1] * 6 // 5, size[1])
         else: view, wh = look.camera(*(look.VIEWS['room'] if v == 'game' else BACK.get(name, ((-2.0, 1.75, 2.05), (0.75, 0.55, -1.0), 62)) if v == 'back' else EYE), size), size
-        kit.render(os.path.join(WORK, f'{name}-{v}.png'), view, wh, samples, (0.012, 0.013, 0.02), exposure={'game': 0.6, 'plan': 0.2}.get(v, 1.0))
+        kit.render(os.path.join(WORK, f'{name}-{v}.png'), view, wh, samples, (0.012, 0.013, 0.02), exposure={'game': 1.0, 'plan': 0.2}.get(v, 1.4))
 
 
 if __name__ == '__main__':
