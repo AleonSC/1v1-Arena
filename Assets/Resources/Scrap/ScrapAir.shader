@@ -18,7 +18,9 @@ Shader "Arena/Scrap Air"
             #pragma fragment frag
             #include "Scrap.cginc"
 
-            static const float Spark = 0.0, Smoke = 1.0, Fire = 2.0, Flash = 3.0, Ring = 4.0, Chip = 5.0, Pane = 10.0, Beam = 11.0, Blur = 12.0, Halo = 13.0;
+            static const float Spark = 0.0, Smoke = 1.0, Fire = 2.0, Flash = 3.0, Ring = 4.0, Chip = 5.0, Pane = 10.0, Beam = 11.0, Blur = 12.0, Halo = 13.0, Mark = 14.0, Ghost = 15.0;
+
+            float _ScrapMark;
 
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float4 color : COLOR; float4 uv : TEXCOORD0; float4 move : TEXCOORD1; float4 more : TEXCOORD2; };
             struct v2f
@@ -43,6 +45,14 @@ Shader "Arena/Scrap Air"
                     o.world = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1.0)).xyz;
                     o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1.0));
                     o.uv = v.uv;
+                    if (kind == Ghost) // in front of everything
+                    {
+                    #if defined(UNITY_REVERSED_Z)
+                        o.pos.z = o.pos.w * 0.999;
+                    #else
+                        o.pos.z = o.pos.w * -0.999;
+                    #endif
+                    }
                     return o;
                 }
                 float age = _ScrapNow.x - v.move.w, life = max(v.uv.w, 0.001), k = age / life, size = v.uv.z, drag = max(v.more.z, 0.001), gone = exp(-drag * age);
@@ -143,6 +153,11 @@ Shader "Arena/Scrap Air"
                     float r = i.uv.x, a = i.color.a * (0.25 + 0.75 * Band(r, 0.72, 1.0, 0.10)) * Band(r, 0.12, 1.0, 0.03);
                     float3 light = Lit(i.world, dot(n, v) < 0.0 ? -n : n, v, c, 0.8, 0.35, 1.0, 1.0);
                     return float4(ScrapOut(light) * a, a);
+                }
+                if (kind == Mark || kind == Ghost) // the arrow on the floor: as bright in the dark, and fainter through whatever is in the way
+                {
+                    float a = i.color.a * _ScrapMark * (kind == Ghost ? 0.7 : 1.0);
+                    return float4(ScrapOut(c * 0.8) * a, a);
                 }
                 return Out(c * pow(saturate(1.0 - far), 2.0) * i.color.a, 0.0); // a halo round a lamp
             }
