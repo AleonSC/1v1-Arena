@@ -245,6 +245,7 @@ public struct PointerEvent
 ///   Alone on this machine: one set of keys can block while the other one dodges
 ///   Gamepad:  right stick blocks, left stick dodges and hops, X and B punch, Y and A before it, RT (or RB) fake out, LT (or LB) and a punch: a test jab
 ///   Keys: the dodge and the fake out key together, and a punch: a test jab
+///   Both punches at once: a clinch. The right stick pressed is both, as one thumb can't do X and B
 ///
 /// Big Air uses Controls.LocalBike(who):
 ///   Player 1: W A S D, Left Shift pedal harder, E bunny hop, Space crouch and jump, F barspin, G tailwhip, H superman
@@ -1497,7 +1498,7 @@ public static class Controls
         var p = Pad(who);
         if (p == null) return false;
         bool On(ButtonControl b) => b.isPressed || b.wasPressedThisFrame;
-        bool left = On(p.buttonWest), right = On(p.buttonEast), high = On(p.buttonNorth), low = On(p.buttonSouth);
+        bool both = On(p.rightStickButton), left = On(p.buttonWest) || both, right = On(p.buttonEast) || both, high = On(p.buttonNorth), low = On(p.buttonSouth);
         bool fake = p.rightTrigger.isPressed || p.rightShoulder.isPressed, test = p.leftTrigger.isPressed || p.leftShoulder.isPressed;
         input.Left |= left; input.Right |= right; input.High |= high; input.Low |= low; input.Fake |= fake; input.Test |= test;
         return left || right || high || low || fake || test;

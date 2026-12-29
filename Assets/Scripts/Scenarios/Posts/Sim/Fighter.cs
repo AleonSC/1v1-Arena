@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace Posts.Sim
 {
-    /// <summary>What somebody is up to. Blocking isn't one of them: that is Stand or Dodge, with the arms up.</summary>
-    public enum Act { Stand, Dodge, Hop, Blow, Hurt, Out }
+    /// <summary>What somebody is up to. Blocking isn't one of them: that is Stand or Dodge, with the arms up. Held: in a clinch. Reel: off balance.</summary>
+    public enum Act { Stand, Dodge, Hop, Blow, Hurt, Held, Reel, Out }
 
     /// <summary>What two hands ask for in one step. The sticks: x to their right, y up.</summary>
     public struct Stick
@@ -56,12 +56,12 @@ namespace Posts.Sim
         public static readonly Limb None = new Limb { T = 9f, Broken = 9f };
 
         /// <summary>How brightly it lights up, 0 to 1: here comes something.</summary>
-        public float Glint { get { float u = T / Rules.Flash; return u >= 1f || Broken < 1f ? 0f : 1f - u * u; } }
+        public float Glint { get { float u = T / Rules.Flash; return u >= 1f || Broken < 1f || Kind == Blow.Catch ? 0f : 1f - u * u; } }
 
         internal void Pass(ref Tape t)
         {
             int kind = (int)Kind, went = (int)Went;
-            t.Pass(ref kind, 0, 2); t.Pass(ref this.T); t.Pass(ref went, 0, (int)Went.Stopped); t.Pass(ref Spot); t.Pass(ref Broken); t.Pass(ref Test);
+            t.Pass(ref kind, 0, (int)Blow.Catch); t.Pass(ref this.T); t.Pass(ref went, 0, (int)Went.Stopped); t.Pass(ref Spot); t.Pass(ref Broken); t.Pass(ref Test);
             Kind = (Blow)kind; Went = (Went)went;
         }
     }
@@ -87,6 +87,14 @@ namespace Posts.Sim
         public int Jabs;
         /// <summary>A jab has landed: for this much longer the next one is a quick one.</summary>
         public float Chain;
+        /// <summary>How long ago the left and the right punch were pressed.</summary>
+        public Vector2 Pressed = new Vector2(9f, 9f);
+        /// <summary>A superman punch: how far through the hop it began, 0 to 1.</summary>
+        public float Leap;
+        /// <summary>They have blocked a kick where it came from: for this much longer they can catch the leg.</summary>
+        public float Catch;
+        /// <summary>How long they are off balance, since when, and how much of that can be seen; and how far they are pulled down in a clinch.</summary>
+        public float Reels, SinceReel = 9f, Wobble, Grip;
         /// <summary>How much of a fake out they have saved up. 1: they can.</summary>
         public float Trick;
 
@@ -108,8 +116,9 @@ namespace Posts.Sim
         public float LoadLeft;
         /// <summary>How far that can be seen: x high, y low.</summary>
         public Vector2 Cocked;
-        /// <summary>A blow that waits for its turn: its kind, and 3 more for the right hand. 6 and 7: a test jab, left and right. -1: none.</summary>
+        /// <summary>A blow that waits for its turn: its kind, and 3 more for the right hand. 6 and 7: a test jab, left and right. Two: both hands. -1: none.</summary>
         public int Queued = -1;
+        public const int Two = 8;
         public float QueuedFor;
 
         /// <summary>What last hit them: which blow, and from which of the other one's hands.</summary>
@@ -119,7 +128,7 @@ namespace Posts.Sim
         public Blow Before;
         public int BeforeHand;
         public float SinceBefore = 9f, Cut = 9f;
-        /// <summary>Hit in the middle of a hop: how far through it they were, 0 to 1.</summary>
+        /// <summary>Hit in the middle of a hop: how far through it they were, 0 to 1. In the middle of a superman punch: 1, and how high they were.</summary>
         public float Knocked;
         public float SinceHurt = 9f, SinceBlock = 9f, SinceDodge = 9f;
         /// <summary>While this lasts, what they land is a counter.</summary>
@@ -137,19 +146,35 @@ namespace Posts.Sim
         /// <summary>1: all the way down.</summary>
         public float Low => Mathf.Clamp01(-Lean.y);
         /// <summary>How high the feet are off the posts.</summary>
-        public float Air => Act == Act.Hop ? High(T / Rules.HopFor) : 0f;
+        public float Air => Act == Act.Hop ? High(T / Rules.HopFor) : Flying ? Glide(T / (Rules.Lands[(int)Blow.Superman] + 0.05f)) : 0f;
+        /// <summary>They have made a punch out of a hop.</summary>
+        public bool Flying => Act == Act.Blow && Limbs[Hand].Kind == Blow.Superman;
+        /// <summary>From wherever the hop was, a little further up, and down on to the posts as it lands.</summary>
+        float Glide(float u) { u = Mathf.Clamp01(u); float a = High(Leap); return a * (1f - u * u) + Mathf.Max(0f, 0.30f - 0.6f * a) * 4f * u * (1f - u); }
         internal static float High(float u) => 4f * Mathf.Clamp01(u) * (1f - Mathf.Clamp01(u)) * Rules.HopHigh;
         public bool Blocking => Ready && Guard >= Rules.Up;
         /// <summary>On the posts, and in command of themselves.</summary>
         public bool Ready => Act == Act.Stand || Act == Act.Dodge;
         public bool Hitting => Act == Act.Blow && Limbs[Hand].Went == Went.Coming;
+        /// <summary>They have the other one by the neck.</summary>
+        public bool Holding => Hitting && Limbs[Hand].Kind == Blow.Knee;
         /// <summary>How fast the blow that is coming goes. 1: as usual.</summary>
         public float Pace => !Hitting ? 1f : Rushed ? Rules.Rush : Jabs > 1 ? Rules.Quick : 1f;
         /// <summary>Can they still make another blow out of the one that is coming?</summary>
-        public bool CanFake => Trick >= 1f && Hitting && !Limbs[Hand].Test && T < Rules.Lands[(int)Limbs[Hand].Kind] - Rules.Commit;
+        public bool CanFake => Trick >= 1f && Hitting && !Limbs[Hand].Test && Limbs[Hand].Kind < Blow.Superman && T < Rules.Lands[(int)Limbs[Hand].Kind] - Rules.Commit;
 
         /// <summary>Would this one miss them, the way they are now?</summary>
-        public bool Clear(Blow kind) => kind == Blow.Kick ? Air > Rules.Over : Low > Rules.Under || kind == Blow.Jab && Mathf.Abs(Lean.x) > Rules.Slip;
+        public bool Clear(Blow kind)
+        {
+            switch (kind)
+            {
+                case Blow.Kick: return Air > Rules.Over;
+                case Blow.Uppercut: return Mathf.Abs(Lean.x) > Rules.Slip; // it comes from below: down there is the worst place to be
+                case Blow.Jab: return Low > Rules.Under || Mathf.Abs(Lean.x) > Rules.Slip;
+                case Blow.Knee: case Blow.Catch: return false; // they have them already
+                default: return Low > Rules.Under;
+            }
+        }
 
         /// <summary>How far they have fallen.</summary>
         public float Fallen { get { float t = Act == Act.Out ? Mathf.Max(0f, T - Rules.HangOn) : 0f; return 0.5f * Rules.Gravity * t * t; } }
@@ -162,15 +187,16 @@ namespace Posts.Sim
 
         // ---------------------------------------------------------------- over the network
 
-        public const int Size = 76;
+        public const int Size = 84;
 
         void Pass(ref Tape t)
         {
             int act = (int)Act, by = (int)By, before = (int)Before, buttons = Held.Buttons;
             t.Pass(ref act, 0, (int)Act.Out); t.Pass(ref T); t.Pass(ref Hand, 0, 1); for (int k = 0; k < 4; k++) Limbs[k].Pass(ref t); t.Pass(ref Late); t.Pass(ref Rushed); t.Pass(ref Jabs, 0, Rules.Jabs); t.Pass(ref Chain); t.Pass(ref Trick);
+            t.Pass(ref Pressed); t.Pass(ref Leap); t.Pass(ref Catch); t.Pass(ref Reels); t.Pass(ref SinceReel); t.Pass(ref Wobble); t.Pass(ref Grip);
             t.Pass(ref Lean); t.Pass(ref LeanVel); t.Pass(ref Way); t.Pass(ref Spent); t.Pass(ref Away); t.Pass(ref Guard); t.Pass(ref Aim);
-            t.Pass(ref Loaded, 0, 2); t.Pass(ref LoadLeft); t.Pass(ref Cocked); t.Pass(ref Queued, -1, 7); t.Pass(ref QueuedFor);
-            t.Pass(ref by, 0, 2); t.Pass(ref ByHand, 0, 1); t.Pass(ref before, 0, 2); t.Pass(ref BeforeHand, 0, 1); t.Pass(ref SinceBefore); t.Pass(ref Cut); t.Pass(ref Knocked); t.Pass(ref SinceHurt); t.Pass(ref SinceBlock); t.Pass(ref SinceDodge); t.Pass(ref Edge);
+            t.Pass(ref Loaded, 0, 2); t.Pass(ref LoadLeft); t.Pass(ref Cocked); t.Pass(ref Queued, -1, Two); t.Pass(ref QueuedFor);
+            t.Pass(ref by, 0, (int)Blow.Catch); t.Pass(ref ByHand, 0, 1); t.Pass(ref before, 0, (int)Blow.Catch); t.Pass(ref BeforeHand, 0, 1); t.Pass(ref SinceBefore); t.Pass(ref Cut); t.Pass(ref Knocked); t.Pass(ref SinceHurt); t.Pass(ref SinceBlock); t.Pass(ref SinceDodge); t.Pass(ref Edge);
             t.Pass(ref Health); t.Pass(ref Breath); t.Pass(ref Won); t.Pass(ref Held.Move); t.Pass(ref Held.Arms); t.Pass(ref buttons, 0, Stick.All);
             Act = (Act)act; By = (Blow)by; Before = (Blow)before; Held = Stick.From(Held.Move, Held.Arms, buttons);
         }

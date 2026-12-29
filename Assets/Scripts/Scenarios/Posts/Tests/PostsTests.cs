@@ -10,6 +10,8 @@ namespace Posts.Tests
     {
         const float Dt = Rules.Frame;
         static readonly Stick Still = default;
+        /// <summary>The blows that have a button of their own.</summary>
+        static readonly Blow[] Plain = { Blow.Jab, Blow.Hook, Blow.Kick };
         /// <summary>One thumb bends, the other one blocks.</summary>
         static Stick Bend(float x, float y) => new Stick { Move = new Vector2(x, y), Dodge = true };
         static Stick Block(float x, float y) => new Stick { Arms = new Vector2(x, y) };
@@ -51,7 +53,7 @@ namespace Posts.Tests
         // ---------------------------------------------------------------- blows
 
         [Test]
-        public void TheRightButtonsMakeTheRightBlow([Values] Blow kind, [Values(0, 1)] int hand)
+        public void TheRightButtonsMakeTheRightBlow([Values(Blow.Jab, Blow.Hook, Blow.Kick)] Blow kind, [Values(0, 1)] int hand)
         {
             var all = One(kind, hand, Still, out var g);
             var thrown = all.Single(e => e.Kind == Ev.Throw);
@@ -63,7 +65,7 @@ namespace Posts.Tests
         }
 
         [Test]
-        public void ItLandsWhenItShould([Values] Blow kind)
+        public void ItLandsWhenItShould([Values(Blow.Jab, Blow.Hook, Blow.Kick)] Blow kind)
         {
             var g = new Game();
             int first = -1, landed = -1;
@@ -111,7 +113,7 @@ namespace Posts.Tests
         }
 
         [Test]
-        public void ThereIsNoWayOutOfAPunchButThereIsAlwaysOneAfterIt([Values] Blow first, [Values] Blow then)
+        public void ThereIsNoWayOutOfAPunchButThereIsAlwaysOneAfterIt([Values(Blow.Jab, Blow.Hook, Blow.Kick)] Blow first, [Values(Blow.Jab, Blow.Hook, Blow.Kick)] Blow then)
         {
             // Whatever hits, and however fast the next one comes: there is time to get the arms up before it lands
             var g = new Game();
@@ -181,7 +183,7 @@ namespace Posts.Tests
         }
 
         [Test]
-        public void AHopGetsOverAKickButNotOverAPunch([Values] Blow kind)
+        public void AHopGetsOverAKickButNotOverAPunch([Values(Blow.Jab, Blow.Hook, Blow.Kick)] Blow kind)
         {
             var g = new Game();
             int lands = Steps(Rules.Lands[(int)kind]) + (kind == Blow.Jab ? 0 : 3);
@@ -269,7 +271,7 @@ namespace Posts.Tests
         // ---------------------------------------------------------------- arms up
 
         [Test]
-        public void ABlockLetsALittleThroughAndAnAimedOneAlmostNothing([Values] Blow kind, [Values(0, 1)] int hand)
+        public void ABlockLetsALittleThroughAndAnAimedOneAlmostNothing([Values(Blow.Jab, Blow.Hook, Blow.Kick)] Blow kind, [Values(0, 1)] int hand)
         {
             float Lost(Stick s) { One(kind, hand, s, out var g); return (Rules.Health - g.F[1].Health) / Rules.Hurts[(int)kind]; }
             // Their left comes from my right
@@ -366,7 +368,7 @@ namespace Posts.Tests
         public void OneThatLandsADodgeAndABlockFillTheBar()
         {
             float Trick(int who, Blow kind, Stick other) { One(kind, 0, other, out var g); return g.F[who].Trick; }
-            foreach (Blow kind in System.Enum.GetValues(typeof(Blow))) { Assert.AreEqual(Rules.Landed[(int)kind], Trick(0, kind, Still), 1e-4f); Assert.AreEqual(0f, Trick(1, kind, Still)); }
+            foreach (Blow kind in Plain) { Assert.AreEqual(Rules.Landed[(int)kind], Trick(0, kind, Still), 1e-4f); Assert.AreEqual(0f, Trick(1, kind, Still)); }
             Assert.AreEqual(Rules.Dodged, Trick(1, Blow.Jab, Weave), 1e-4f);
             Assert.AreEqual(Rules.Parry, Trick(1, Blow.Jab, Block(1f, 0f)), 1e-4f);
             Assert.AreEqual(Rules.Covered, Trick(1, Blow.Jab, Cover), 1e-4f);
@@ -527,7 +529,7 @@ namespace Posts.Tests
         {
             // Both jab as soon as they can: whoever has just been hit three times is quicker now
             var g = new Game();
-            var all = Run(g, 2.2f, n => new Stick { Left = n % 4 < 2, Right = n % 4 >= 2 }, _ => g.F[1].Health <= Rules.Health - 3f * Rules.Hurts[0] ? new Stick { Left = g.Tick % 4 < 2 } : Still);
+            var all = Run(g, 2.2f, n => new Stick { Left = n % 12 < 3, Right = n % 12 >= 6 && n % 12 < 9 }, _ => g.F[1].Health <= Rules.Health - 3f * Rules.Hurts[0] ? new Stick { Left = g.Tick % 4 < 2 } : Still);
             var hits = all.Where(e => e.Kind == Ev.Hit).Take(4).Select(e => e.Who).ToArray();
             Assert.AreEqual(new[] { 1, 1, 1, 0 }, hits);
         }
@@ -555,12 +557,277 @@ namespace Posts.Tests
             Assert.AreEqual(Rules.Quick, test.F[0].Pace);
         }
 
+        // ---------------------------------------------------------------- out of a duck, and out of a hop
+
+        /// <summary>Down for a moment, and a right punch while they are.</summary>
+        static Stick Upper(int n) => new Stick { Dodge = n < 12, Move = n < 12 ? Vector2.down : Vector2.zero, Right = n >= 8 && n < 11 };
+        /// <summary>Up, and a right punch on the way.</summary>
+        static Stick Leap(int n) => new Stick { Dodge = n < 10, Move = n < 10 ? Vector2.up : Vector2.zero, Right = n >= 6 && n < 9 };
+
+        static Blow Only(List<Sim.Event> all, Ev what, int who = 0) => Game.Kind(all.Single(e => e.Kind == what && e.Who == who).N);
+
+        [Test]
+        public void APunchOutOfADuckIsAnUppercut()
+        {
+            var all = Run(new Game(), 1.4f, Upper);
+            Assert.AreEqual(Blow.Uppercut, Only(all, Ev.Throw));
+            Assert.AreEqual(Blow.Uppercut, Only(all, Ev.Hit, 1));
+            // Only right down there: a lean, and one that hangs down a little, are jabs. And the hook button still makes a hook of it
+            foreach (var bend in new[] { Bend(1f, 0f), Bend(0.7f, -0.7f), Bend(-0.8f, -0.6f) })
+                Assert.AreEqual(Blow.Jab, Only(Run(new Game(), 1f, n => { var s = n < 14 ? bend : Still; s.Right = n >= 8 && n < 11; return s; }), Ev.Throw));
+            Assert.AreEqual(Blow.Hook, Only(Run(new Game(), 1f, n => { var s = n < 14 ? Duck : Still; s.High = n == 7; s.Right = n >= 8 && n < 11; return s; }), Ev.Throw));
+        }
+
+        [Test]
+        public void AnUppercutGetsADuckAndAHighBlockButNotALean()
+        {
+            float Lost(Stick s, out List<Sim.Event> all) { var g = new Game(); all = Run(g, 1.4f, Upper, _ => s); return Rules.Health - g.F[1].Health; }
+            float much = Rules.Hurts[(int)Blow.Uppercut];
+            Assert.AreEqual(much, Lost(Still, out _), 1e-3f);
+            Assert.AreEqual(much * Rules.Crouched, Lost(Duck, out _), 1e-3f);
+            Assert.AreEqual(much, Lost(Cover, out var up), 1e-3f); // right between the arms
+            Assert.AreEqual(0, Count(up, Ev.Block));
+            Assert.AreEqual(much * Rules.Aimed, Lost(Block(0f, -1f), out _), 1e-3f);
+            Assert.AreEqual(much * Rules.Wrong, Lost(Block(1f, 0f), out _), 1e-3f);
+            foreach (var lean in new[] { Weave, WeaveL }) { Assert.AreEqual(0f, Lost(lean, out var all)); Assert.AreEqual(1, Count(all, Ev.Miss, 1)); }
+        }
+
+        [Test]
+        public void APunchOutOfAHopFlies()
+        {
+            var g = new Game();
+            var all = Run(g, 1.6f, Leap);
+            Assert.AreEqual(Blow.Superman, Only(all, Ev.Throw));
+            Assert.AreEqual(Blow.Superman, Only(all, Ev.Hit, 1));
+            Assert.AreEqual(Rules.Hurts[(int)Blow.Superman], Rules.Health - g.F[1].Health, 1e-3f);
+            // Leaning is no help, but a duck is, and then they are open for long
+            Assert.AreEqual(1, Count(Run(new Game(), 1.6f, Leap, _ => Weave), Ev.Hit, 1));
+            g = new Game();
+            Assert.AreEqual(1, Count(Run(g, 1.6f, Leap, _ => Duck), Ev.Miss, 1));
+            // Too late in the hop: a jab, once they are down again
+            Assert.AreEqual(Blow.Jab, Only(Run(new Game(), 1.4f, n => new Stick { Dodge = n < 6, Move = Vector2.up, Right = n >= 24 && n < 27 }), Ev.Throw));
+        }
+
+        [Test]
+        public void WhoeverDucksASupermanPunchGetsAHookIn()
+        {
+            var g = new Game();
+            bool missed = false; int at = 0;
+            var all = Run(g, 2.4f, n => n < 60 ? Leap(n) : Cover, n =>
+            {
+                if (!missed && g.F[0].Limbs[1].Went == Went.Air) { missed = true; at = n + 2; }
+                return missed ? Press(n, Blow.Hook, 1, at) : Duck;
+            });
+            Assert.AreEqual(1, all.Single(e => e.Kind == Ev.Hit && e.Who == 0).M);
+        }
+
+        [Test]
+        public void OverAKickAndIntoAPunch([Range(4, 12)] int press)
+        {
+            // Hopped just in time, and a punch at any moment on the way up: the kick goes under it, and the punch gets there while they are open
+            var g = new Game();
+            int hop = Steps(Rules.Lands[2]) + 3 - 14;
+            var all = Run(g, 1.6f, n => new Stick { Dodge = n >= hop && n < hop + 6, Move = n >= hop && n < hop + 6 ? Vector2.up : Vector2.zero, Left = n >= hop + press && n < hop + press + 3 }, n => Press(n, Blow.Kick, 0));
+            Assert.AreEqual(1, Count(all, Ev.Miss, 0));
+            var hit = all.Single(e => e.Kind == Ev.Hit);
+            Assert.AreEqual(1, hit.Who);
+            Assert.AreEqual(Blow.Superman, Game.Kind(hit.N));
+        }
+
+        [Test]
+        public void TheFeetAreBackOnThePostsWhenAFlyingPunchHasLanded()
+        {
+            var g = new Game();
+            float most = 0f;
+            for (int n = 0; n < 90; n++) { g.Step(Leap(n), Still); most = Mathf.Max(most, g.F[0].Air); if (g.F[0].Act == Act.Blow && g.F[0].T > Rules.Lands[(int)Blow.Superman] + 0.06f) Assert.AreEqual(0f, g.F[0].Air, 1e-4f); }
+            Assert.Greater(most, 0.25f);
+            Assert.Less((g.Poses[0].At[Stance.FootR] - new Game().Poses[0].At[Stance.FootR]).magnitude, 0.03f);
+        }
+
+        // ---------------------------------------------------------------- close up
+
+        /// <summary>Both punches, so many steps apart.</summary>
+        static Stick Both(int n, int start = 0, int apart = 0, int first = 0)
+        {
+            n -= start;
+            bool a = n >= 0 && n < 4, b = n >= apart && n < apart + 4;
+            return new Stick { Left = first == 0 ? a : b, Right = first == 0 ? b : a };
+        }
+
+        [Test]
+        public void BothPunchesAreAClinchAndAKnee([Values(0, 1, 2, 3)] int apart, [Values(0, 1)] int first)
+        {
+            var g = new Game();
+            var all = Run(g, 2.4f, n => Both(n, 0, apart, first));
+            Assert.AreEqual(1, Count(all, Ev.Grab, 1));
+            Assert.AreEqual(Blow.Knee, Only(all, Ev.Hit, 1));
+            Assert.AreEqual(Rules.Health - Rules.Hurts[(int)Blow.Knee], g.F[1].Health, 1e-3f);
+            Assert.AreEqual(Act.Stand, g.F[0].Act); Assert.AreEqual(Act.Stand, g.F[1].Act);
+        }
+
+        [Test]
+        public void TwoJabsOneAfterTheOtherAreNoClinch([Values(4, 6, 10)] int apart)
+        {
+            var all = Run(new Game(), 1.4f, n => Both(n, 0, apart));
+            Assert.IsTrue(all.Where(e => e.Kind == Ev.Throw).All(e => Game.Kind(e.N) == Blow.Jab));
+            Assert.AreEqual(1, Count(all, Ev.Hit, 1) - (apart >= 10 ? 1 : 0)); // the second one waits its turn, but not forever
+        }
+
+        [Test]
+        public void NoBlockHelpsAgainstAClinchButADuckAndAJabDo()
+        {
+            foreach (var s in new[] { Cover, Block(1f, 0f), Block(-1f, 0f), Block(0f, -1f) })
+            {
+                var g = new Game();
+                Assert.AreEqual(1, Count(Run(g, 2f, n => Both(n), _ => s), Ev.Hit, 1));
+                Assert.AreEqual(Rules.Health - Rules.Hurts[(int)Blow.Knee], g.F[1].Health, 1e-3f);
+            }
+            var all = Run(new Game(), 2f, n => Both(n), _ => Duck);
+            Assert.AreEqual(1, Count(all, Ev.Miss, 1)); Assert.AreEqual(0, Count(all, Ev.Grab));
+            all = Run(new Game(), 2f, n => Both(n), n => Press(n, Blow.Jab, 0, 2));
+            Assert.AreEqual(1, Count(all, Ev.Hit, 0)); Assert.AreEqual(0, Count(all, Ev.Grab));
+        }
+
+        [Test]
+        public void AFistAtTheSameMomentIsWorthMoreThanAGrab([Values(0, 1)] int grabs)
+        {
+            var g = new Game();
+            int later = Steps(Rules.Lands[(int)Blow.Grab]) - Steps(Rules.Lands[0]);
+            var all = Run(g, 2f, n => grabs == 0 ? Both(n) : Press(n, Blow.Jab, 0, later), n => grabs == 1 ? Both(n) : Press(n, Blow.Jab, 0, later));
+            Assert.AreEqual(1, Count(all, Ev.Hit, grabs));
+            Assert.AreEqual(0, Count(all, Ev.Grab)); Assert.AreEqual(0, Count(all, Ev.Hit, 1 - grabs));
+        }
+
+        [Test]
+        public void BothPunchesGetOutOfAClinchInTime([Values(0, 6)] int apart)
+        {
+            int Since(Game g) => Steps(g.F[1].T);
+            List<Sim.Event> Try(float after, out Game game)
+            {
+                var g = game = new Game();
+                int from = -1;
+                return Run(g, 2.4f, n => Both(n), n => { if (from < 0 && g.F[1].Act == Act.Held && Since(g) >= Steps(after)) from = n; return from >= 0 ? Both(n, from, apart) : Cover; });
+            }
+            var all = Try(0.15f, out var free);
+            Assert.AreEqual(1, Count(all, Ev.Free, 1)); Assert.AreEqual(0, Count(all, Ev.Hit));
+            Assert.AreEqual(Rules.Health, free.F[1].Health);
+            Assert.AreEqual(Act.Stand, free.F[0].Act); Assert.AreEqual(Act.Stand, free.F[1].Act);
+            all = Try(Rules.Break + 0.04f, out _);
+            Assert.AreEqual(0, Count(all, Ev.Free)); Assert.AreEqual(1, Count(all, Ev.Hit, 1));
+        }
+
+        [Test]
+        public void OnePunchDoesntGetOutOfAClinch()
+        {
+            var g = new Game();
+            var all = Run(g, 1.3f, n => Both(n), n => new Stick { Left = g.F[1].Act == Act.Held && n % 6 < 3 });
+            Assert.AreEqual(0, Count(all, Ev.Free)); Assert.AreEqual(1, Count(all, Ev.Hit, 1));
+        }
+
+        [Test]
+        public void TwoWhoGrabEachOtherPushEachOtherAway()
+        {
+            var g = new Game();
+            var all = Run(g, 2f, n => Both(n), n => Both(n));
+            Assert.AreEqual(1, Count(all, Ev.Free)); Assert.AreEqual(0, Count(all, Ev.Hit)); Assert.AreEqual(0, Count(all, Ev.Grab));
+            for (int i = 0; i < 2; i++) Assert.AreEqual(Act.Stand, g.F[i].Act);
+        }
+
+        [Test]
+        public void NobodyIsHeldByNobody()
+        {
+            // The time is up in the middle of a clinch, and whoever holds has less left
+            var g = new Game();
+            g.F[0].Health = 40f;
+            Run(g, Rules.Seconds - 0.8f);
+            var all = Run(g, 4f, n => Both(n));
+            Assert.AreEqual(1, Count(all, Ev.Grab, 1));
+            Assert.AreEqual(1, g.Winner);
+            Assert.AreEqual(Act.Stand, g.F[1].Act);
+        }
+
+        [Test]
+        public void AKneeCanBeTheLastBlow([Values(false, true)] bool sudden)
+        {
+            var g = new Game();
+            if (sudden) Run(g, Rules.Seconds + 0.1f); else g.F[1].Health = 1f;
+            var all = Run(g, 4f, n => Both(n));
+            Assert.AreEqual(1, Count(all, Ev.Grab, 1)); Assert.AreEqual(1, Count(all, Ev.Splash, 1));
+            Assert.AreEqual(0, g.Winner);
+        }
+
+        /// <summary>A kick from red, blocked by blue where it comes from; then blue does something else, so many steps after that.</summary>
+        static List<Sim.Event> Kicked(int hand, System.Func<int, Stick> then, out Game g, float seconds = 2.6f, Stick? block = null)
+        {
+            var game = g = new Game();
+            int at = -1;
+            return Run(game, seconds, n => n < 40 ? Press(n, Blow.Kick, hand) : Cover, n => { if (at < 0 && game.F[1].SinceBlock < 1f) at = n; return at < 0 ? block ?? Block(0f, -1f) : then(n - at); });
+        }
+
+        [Test]
+        public void APunchAfterABlockedKickCatchesTheLeg([Values(0, 1)] int hand, [Values(false, true)] bool stillDown)
+        {
+            // Then a hook gets there before they are steady again, and no arms are in the way
+            var all = Kicked(hand, n => { var s = Press(n, Blow.Jab, 0, 6); if (n > 16) s = Press(n, Blow.Hook, 1, 20); else if (stillDown) s.Arms = Vector2.down; return s; }, out var g);
+            Assert.AreEqual(1, Count(all, Ev.Catch, 0));
+            Assert.AreEqual(Blow.Hook, Only(all, Ev.Hit, 0));
+            Assert.AreEqual(Rules.Health - Rules.Hurts[1], g.F[0].Health, 1e-3f);
+        }
+
+        [Test]
+        public void OnlyAnAimedBlockOfAKickCatchesALeg()
+        {
+            Stick Jab(int n) => Press(n, Blow.Jab, 0, 6);
+            Assert.AreEqual(0, Count(Kicked(0, Jab, out _, 2f, Cover), Ev.Catch)); // up
+            Assert.AreEqual(0, Count(Kicked(0, n => Press(n, Blow.Jab, 0, Steps(Rules.CatchFor) + 8), out _), Ev.Catch)); // too late
+            Assert.AreEqual(0, Count(Kicked(0, n => Press(n, Blow.Hook, 0, 4), out _), Ev.Catch)); // a hook is a counter, as always
+            var g = new Game();
+            Assert.AreEqual(0, Count(Run(g, 2f, n => Press(n, Blow.Jab, 0), n => n < 25 ? Block(1f, 0f) : Press(n, Blow.Jab, 0, 28)), Ev.Catch)); // no leg
+        }
+
+        [Test]
+        public void TheHandsReallyHaveTheFootAndTheNeck()
+        {
+            float leg = 9f, neck = 0f, knee = 9f; int seen = 0;
+            var game = new Game();
+            for (int n = 0; n < 110; n++)
+            {
+                game.Step(Press(n, Blow.Kick, 0), n < 36 ? Block(0f, -1f) : Press(n, Blow.Jab, 0, 40));
+                if (game.F[0].Act == Act.Reel && game.F[0].T > 0.08f && game.F[0].T < 0.2f) for (int k = 0; k < 2; k++) leg = Mathf.Min(leg, (game.Poses[1].At[k == 0 ? Stance.HandL : Stance.HandR] - game.Poses[0].At[Stance.FootL]).magnitude);
+            }
+            Assert.Less(leg, 0.20f);
+            game = new Game();
+            for (int n = 0; n < 110; n++)
+            {
+                game.Step(Both(n), Still);
+                knee = Mathf.Min(knee, (game.Poses[0].At[Stance.CalfR] - game.Poses[1].Face).magnitude);
+                if (!game.F[0].Holding || game.F[0].T < 0.1f) continue;
+                seen++;
+                for (int k = 0; k < 2; k++) neck = Mathf.Max(neck, (game.Poses[0].At[k == 0 ? Stance.HandL : Stance.HandR] - game.Poses[1].At[Stance.Neck]).magnitude);
+            }
+            Assert.Greater(seen, 20);
+            Assert.Less(neck, 0.23f);
+            Assert.Less(knee, 0.25f);
+        }
+
+        [Test]
+        public void OneNumberIsOneBlowAndOneSide()
+        {
+            var all = new HashSet<int>();
+            foreach (Blow kind in System.Enum.GetValues(typeof(Blow))) for (int hand = 0; hand < 2; hand++)
+            {
+                int n = Game.Num(kind, hand);
+                Assert.IsTrue(all.Add(n)); Assert.AreEqual(kind, Game.Kind(n)); Assert.AreEqual(hand, Game.Hand(n));
+            }
+            foreach (var row in new System.Array[] { Rules.Lands, Rules.Next, Rules.Free, Rules.Whiff, Rules.Hurts, Rules.Stuns, Rules.Stops, Rules.Landed }) Assert.AreEqual(all.Count / 2, row.Length);
+        }
+
         // ---------------------------------------------------------------- the end
 
         static Game Nearly(int who, float left = 1f) { var g = new Game(); g.F[who].Health = left; return g; }
 
         [Test]
-        public void WhoeverHasNothingLeftFallsIntoTheLake([Values] Blow kind, [Values(0, 1)] int hand)
+        public void WhoeverHasNothingLeftFallsIntoTheLake([Values(Blow.Jab, Blow.Hook, Blow.Kick)] Blow kind, [Values(0, 1)] int hand)
         {
             var g = Nearly(1);
             var all = Run(g, 3f, n => Press(n, kind, hand));
@@ -620,7 +887,7 @@ namespace Posts.Tests
         // ---------------------------------------------------------------- how it looks
 
         [Test]
-        public void AFistOrAFootReallyGetsThere([Values] Blow kind, [Values(0, 1)] int hand)
+        public void AFistOrAFootReallyGetsThere([Values(Blow.Jab, Blow.Hook, Blow.Kick)] Blow kind, [Values(0, 1)] int hand)
         {
             var g = new Game();
             Vector3 at = default, aim = default;
@@ -732,9 +999,11 @@ namespace Posts.Tests
             for (int n = 0; n < 30; n++) { Match(0.7f, 0.7f, 40 + n, out var g, out float took, all); Assert.IsTrue(g.Over); sum += took; }
             TestContext.WriteLine("took {0:0.0} s on average", sum / 30f);
             foreach (var group in all.GroupBy(e => e.Kind + " " + (e.Kind == Ev.Hit || e.Kind == Ev.Miss || e.Kind == Ev.Throw ? Game.Kind(e.N).ToString() : e.Kind == Ev.Block ? ((Went)e.M).ToString() : "")).OrderBy(x => x.Key)) TestContext.WriteLine("{0}: {1:0.0} a match", group.Key, group.Count() / 30f);
-            foreach (Blow kind in System.Enum.GetValues(typeof(Blow))) for (int hand = 0; hand < 2; hand++) Assert.Greater(all.Count(e => e.Kind == Ev.Hit && Game.Kind(e.N) == kind && Game.Hand(e.N) == hand), 4, kind + " " + hand);
+            foreach (Blow kind in Plain) for (int hand = 0; hand < 2; hand++) Assert.Greater(all.Count(e => e.Kind == Ev.Hit && Game.Kind(e.N) == kind && Game.Hand(e.N) == hand), 4, kind + " " + hand);
             foreach (var went in new[] { Went.Blocked, Went.Aimed }) Assert.Greater(all.Count(e => e.Kind == Ev.Block && e.M == (int)went), 10, went.ToString());
-            foreach (Blow kind in System.Enum.GetValues(typeof(Blow))) Assert.Greater(all.Count(e => e.Kind == Ev.Miss && Game.Kind(e.N) == kind), 5, "missed " + kind);
+            foreach (Blow kind in Plain) Assert.Greater(all.Count(e => e.Kind == Ev.Miss && Game.Kind(e.N) == kind), 5, "missed " + kind);
+            foreach (var kind in new[] { Blow.Uppercut, Blow.Superman, Blow.Knee }) Assert.Greater(all.Count(e => e.Kind == Ev.Hit && Game.Kind(e.N) == kind), 5, kind.ToString());
+            foreach (var kind in new[] { Ev.Grab, Ev.Free, Ev.Catch }) Assert.Greater(all.Count(e => e.Kind == kind), 3, kind.ToString());
             int combos = all.Count(e => e.Kind == Ev.Hit && e.M == 2);
             TestContext.WriteLine("three jabs in a row: {0:0.0} a match", combos / 30f);
             Assert.Greater(combos, 10);

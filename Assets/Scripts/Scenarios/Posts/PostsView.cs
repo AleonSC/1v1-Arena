@@ -76,9 +76,10 @@ namespace Posts
         {
             if (e.Kind == Ev.Hit)
             {
-                float hard = e.M == 1 || Game.Kind(e.N) == Blow.Hook ? 1f : 0.55f;
+                float hard = e.M == 1 || Game.Kind(e.N) != Blow.Jab && Game.Kind(e.N) != Blow.Kick ? 1f : 0.55f;
                 for (int p = 0; p < 2; p++) lenses[p].Struck(e.Way * (p == e.Who ? 0.95f : 0.5f) * (0.5f + 0.5f * hard), hard);
             }
+            else if (e.Kind == Ev.Grab || e.Kind == Ev.Catch) for (int p = 0; p < 2; p++) lenses[p].Struck(e.Way * 0.25f, 0.2f);
             else if (e.Kind == Ev.Block) lenses[e.Who].Struck(e.Way * 0.3f, 0.12f);
             else if (e.Kind == Ev.Out) for (int p = 0; p < 2; p++) lenses[p].Struck(e.Way * 0.8f, 1f);
             marks.Happen(e);
