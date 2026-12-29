@@ -534,7 +534,8 @@ public partial class GameManager
                     Go(next + step, gap, more, cost + Mathf.Abs(gap - at) * (start ? 0.4f : 1.2f) + 0.7f);
                 }
             }
-            Go(row + step, middle, new List<Vector2>(), 0f);
+            // A number has the whole board under it: its line only goes there if there is no other way.
+            Go(row + step, middle, new List<Vector2>(), row == 0 ? 12f : 0f);
         }
         return ways;
     }

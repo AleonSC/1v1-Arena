@@ -1,5 +1,5 @@
 // What Until Sunrise needs of Unity, for as long as it only has to be written down: things that hang on each other, meshes, materials,
-// lights, cameras and IMGUI. Vectors and turns are in Tools/Tests/Unity.cs. Bodies slide through walls and stand on the ground.
+// lights, cameras and IMGUI (Tools/MoonFrames uses it too). Vectors and turns are in Tools/Tests/Unity.cs. Bodies slide through walls and stand on the ground.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -116,6 +116,8 @@ namespace UnityEngine
     public enum Space { World, Self }
     public sealed class Transform : Component, System.Collections.IEnumerable
     {
+        /// <summary>Only which way it looks: nothing here leans over.</summary>
+        public Vector3 eulerAngles => new Vector3(-Mathf.Asin(Mathf.Clamp(forward.y, -1f, 1f)) * Mathf.Rad2Deg, Mathf.Repeat(Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg, 360f), 0f);
         public readonly List<Transform> Children = new List<Transform>();
         public Transform parent { get; private set; }
         public Vector3 localPosition, localScale = Vector3.one;
@@ -323,7 +325,7 @@ namespace UnityEngine
         static readonly Dictionary<string, Object> loaded = new Dictionary<string, Object>();
         public static T Load<T>(string path) where T : Object
         {
-            if (!loaded.TryGetValue(path, out var o)) loaded[path] = o = typeof(T) == typeof(Font) ? new Font(Path.Combine(Application.dataPath, "Resources", path + ".ttf")) : typeof(T) == typeof(Shader) ? new Shader { name = path } : (Object)new Material(new Shader { name = path });
+            if (!loaded.TryGetValue(path, out var o)) loaded[path] = o = typeof(T) == typeof(Font) ? new Font(Path.Combine(Application.dataPath, "Resources", path + ".ttf")) : typeof(T) == typeof(Shader) ? new Shader { name = path } : typeof(T) == typeof(Texture2D) ? new Texture2D(1, 1) { name = path } : (Object)new Material(new Shader { name = path });
             return (T)o;
         }
     }
@@ -389,7 +391,7 @@ namespace UnityEngine
         static void Say(string more, Rect r) { if (color.a > 0.002f) (RenderTexture.active != null ? Inked : Shown).Add($"{{\"m\":[{N(matrix.m00, matrix.m10, matrix.m01, matrix.m11, matrix.m03, matrix.m13)}],\"r\":[{N(r.x, r.y, r.width, r.height)}],\"c\":[{N(color.r, color.g, color.b, Mathf.Clamp01(color.a))}],{more}}}"); }
         public static void DrawTexture(Rect r, Texture t) => DrawTextureWithTexCoords(r, t, new Rect(0f, 0f, 1f, 1f));
         public static void DrawTextureWithTexCoords(Rect r, Texture t, Rect part) { var p = (Texture2D)t; if (!Pictures.Contains(p)) Pictures.Add(p); Say($"\"t\":{Pictures.IndexOf(p)},\"p\":[{N(part.x, part.y, part.width, part.height)}]", r); }
-        public static void Label(Rect r, string text, GUIStyle s) => Say($"\"text\":{System.Text.Json.JsonSerializer.Serialize(text)},\"size\":{s.fontSize},\"align\":{(int)s.alignment},\"font\":\"{(s.font != null ? s.font.name : "")}\",\"up\":{N(s.font != null ? s.font.Up : 0.9f)},\"down\":{N(s.font != null ? s.font.Down : 0.2f)}", r);
+        public static void Label(Rect r, string text, GUIStyle s) => Say($"\"text\":{System.Text.Json.JsonSerializer.Serialize(text)},\"wrap\":{(s.wordWrap ? 1 : 0)},\"size\":{s.fontSize},\"align\":{(int)s.alignment},\"font\":\"{(s.font != null ? s.font.name : "")}\",\"up\":{N(s.font != null ? s.font.Up : 0.9f)},\"down\":{N(s.font != null ? s.font.Down : 0.2f)}", r);
         public static bool Button(Rect r, GUIContent c, GUIStyle s) => false;
         public static string TextField(Rect r, string text, int most, GUIStyle s) => text;
         public static void SetNextControlName(string name) { }
@@ -405,25 +407,4 @@ namespace UnityEngine.Rendering
     public enum ShadowCastingMode { Off, On, TwoSided, ShadowsOnly }
     public enum IndexFormat { UInt16, UInt32 }
     public enum AmbientMode { Trilight }
-}
-
-// ---------------------------------------------------------------- of the rest of the game
-
-public class PostFx : UnityEngine.MonoBehaviour { }
-public static class Mirror { public static void Renew(UnityEngine.GameObject go) { } }
-public static class Pixel { public static UnityEngine.Color Ink, Gold, Mist; public const float Line = 3f; public static void Ring(UnityEngine.Rect r, params object[] more) { } public static void Track(UnityEngine.Rect r, params object[] more) { } }
-public static class Bot
-{
-    public static bool Active = false;
-    public static float BySkill(float a, float b) => b;
-}
-public static class Sfx { public static void Play(Sound s, float loud = 1f, float pitch = 1f) { } public static void PlayLocal(Sound s, float loud = 1f, float pitch = 1f) { } }
-public struct FpsInput { public UnityEngine.Vector2 Move, Look; public bool Fire, Jump, Reload, Crouch; }
-public static class Controls { public static readonly FpsInput[] Held = new FpsInput[2]; public static FpsInput Fps(int p) => Held[p]; }
-public static class GameManager
-{
-    /// <summary>Who is looking: 0, 1, or -1 for both on one screen.</summary>
-    public static int Who = 0;
-    public static int LocalPlayer => Who;
-    public static UnityEngine.Rect? ViewportFor(int p) => p == Who ? new UnityEngine.Rect(0f, 0f, 1f, 1f) : (UnityEngine.Rect?)null;
 }

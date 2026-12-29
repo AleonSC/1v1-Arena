@@ -26,11 +26,11 @@ public class Moonshadow : Scenario
         },
         Controls = new[]
         {
+            new Briefing.Binding("Select equipment", "[1] [2] or [Wheel]", ""),
             new Briefing.Binding("Light / heavy", "[Click] [Right click]", "[RB] [RT]"),
             new Briefing.Binding("Block, parry", "[Q]", "[LT]"),
             new Briefing.Binding("Ability", "[E]", "[LB]"),
             new Briefing.Binding("Use equipment", "[F]", ""),
-            new Briefing.Binding("Select equipment", "[1] [2] or [Wheel]", ""),
             new Briefing.Binding("Equipment", "", "[X] [Y]"),
             new Briefing.Binding("Double jump, climb", "[Space]", "[A]"),
             new Briefing.Binding("Dash, dodge", "Hold [Shift]", "[Left stick]"),
