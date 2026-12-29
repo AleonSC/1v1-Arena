@@ -286,6 +286,7 @@ public partial class GameManager
 
     void DrawCountdown(float w, float h)
     {
+        if (hudScenario != null && hudScenario.OwnCountdown) { hudScenario.DrawCountdown(phaseTimer); return; }
         Pixel.Dim(w, h, 0.3f);
         Pixel.Title(new Rect(0f, h / 2f - 200f, w, 400f), Mathf.Max(1, Mathf.CeilToInt(phaseTimer)).ToString(), Popping(phaseTimer, 190));
         if (hudScenario == null) return;

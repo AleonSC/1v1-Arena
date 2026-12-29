@@ -194,7 +194,7 @@ public class Mirror
             w.Write(pv != null ? pv.LookScale : 1f);
             var fx = cam.GetComponent<PostFx>();
             w.Write((byte)cam.depthTextureMode);
-            w.Write(fx != null);
+            w.Write((byte)(fx != null ? 1 : cam.GetComponent<NightFilm>() != null ? 2 : 0));
             if (fx != null)
             {
                 w.Write(fx.Bloom); w.Write(fx.Threshold); w.Write(fx.Vignette); w.Write(fx.Saturation); w.Write(fx.Contrast);
@@ -244,6 +244,7 @@ public class Mirror
         public SpriteRenderer sprite;
         public Camera cam;
         public PostFx fx;
+        public NightFilm film;
         public Light light;
         public VoxelView voxels;
         public Model sculpted;
@@ -381,9 +382,15 @@ public class Mirror
                     if (vr.HasValue) e.cam.rect = vr.Value;
                 }
                 e.cam.depthTextureMode = (DepthTextureMode)r.ReadByte();
-                bool hasFx = r.ReadBoolean();
-                e.fx.enabled = hasFx;
-                if (hasFx)
+                byte lens = r.ReadByte();
+                e.fx.enabled = lens == 1;
+                if (lens == 2)
+                {
+                    if (e.film == null) e.film = e.go.AddComponent<NightFilm>();
+                    e.film.Player = e.viewer;
+                }
+                if (e.film != null) e.film.enabled = lens == 2;
+                if (lens == 1)
                 {
                     e.fx.Set(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
                     e.fx.Rush = r.ReadSingle(); e.fx.Grain = r.ReadSingle(); e.fx.Fringe = r.ReadSingle(); e.fx.Shafts = r.ReadSingle(); e.fx.Occlusion = r.ReadSingle();

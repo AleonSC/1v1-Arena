@@ -73,7 +73,7 @@ namespace MenuArt
         }
 
         /// <summary>A painted layer.</summary>
-        static Picture Brush(Func<float, float, Color> paint, int size)
+        Picture Brush(Func<float, float, Color> paint, int size)
         {
             var colors = new Vector3[size * size];
             var cover = new float[size * size];
@@ -165,7 +165,7 @@ namespace MenuArt
         }
 
         /// <summary>Trim a layer to what is on it, and turn it into pixels.</summary>
-        static Picture Develop(int layer, int size, Vector3[] colors, float[] cover)
+        Picture Develop(int layer, int size, Vector3[] colors, float[] cover)
         {
             int x0 = 0, y0 = 0, x1 = size, y1 = size;
             if (layer > 0)
@@ -206,6 +206,12 @@ namespace MenuArt
                 {
                     int i = (y + y0) * size + x + x0;
                     var c = colors[i];
+                    if (BlackAndWhite)
+                    {
+                        float g = Mathf.Clamp01(c.x * 0.1f + c.y * 0.5f + c.z * 0.4f);
+                        g = Mathf.Lerp(g, g * g * (3f - 2f * g), 0.7f);
+                        c = new Vector3(g, g * 0.992f, g * 0.968f);
+                    }
                     // Textures start at the bottom.
                     made.pixels[(h - 1 - y) * w + x] = new Color32(Level(c.x, x, y), Level(c.y, x, y), Level(c.z, x, y), (byte)(Mathf.Clamp01(cover[i]) * 255f + 0.5f));
                 }

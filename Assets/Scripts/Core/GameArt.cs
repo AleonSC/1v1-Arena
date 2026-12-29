@@ -533,28 +533,41 @@ public static class GameArt
         }
     }
 
-    /// <summary>The monster leans in; the flashlight shakes.</summary>
+    /// <summary>The monster leans in; the flashlight shakes. An old film of it, through a projector.</summary>
     static void Night(Canvas c, float t)
     {
-        c.Layer(0, new Shift(3f * Sin(t * 0.4f), 0f, 1.03f));
-        c.Glow(60f, 30f, 150f, new Color(1f, 0.5f, 0.2f, 0.12f + 0.04f * Sin(t * 0.8f)));
-        float loom = 0.5f + 0.5f * Sin(t * 1.1f);
-        var beast = new Shift(-5f * loom + 0.6f * Sin(t * 19f), 4f * loom, 1f + 0.045f * loom, 60f, 150f);
+        // 18 pictures a second, and none of them quite where the last one was.
+        int tick = Mathf.FloorToInt(t * 18f);
+        float f = tick / 18f, wx = 0.7f * Sin(tick * 0.9f), wy = Odd(tick, 1f) * 1.6f - 0.8f;
+        c.Layer(0, new Shift(3f * Sin(f * 0.4f) + wx, wy, 1.03f));
+        float loom = 0.5f + 0.5f * Sin(f * 1.1f);
+        var beast = new Shift(-5f * loom + 0.6f * Sin(f * 19f) + wx, 4f * loom + wy, 1f + 0.045f * loom, 60f, 150f);
         c.Layer(1, beast);
-                float burn = 0.75f + 0.2f * Sin(t * 13f) * Sin(t * 5f);
-        for (int i = 0; i < 2; i++) c.Glow(c.Mark(i, beast), 25f, new Color(1f, 0.35f, 0.08f, burn));
-        var small = new Shift(1.2f * Sin(t * 17f), 0f);
+        float burn = 0.75f + 0.2f * Sin(f * 13f) * Sin(f * 5f);
+        for (int i = 0; i < 2; i++) c.Glow(c.Mark(i, beast), 20f, new Color(1f, 1f, 1f, burn));
+        var small = new Shift(1.2f * Sin(f * 17f) + wx, wy);
         c.Layer(2, small);
         // The beam, as a row of ever wider glows.
         Vector2 from = c.Mark(2, small), to = c.Mark(0, beast) + new Vector2(20f, 40f);
         for (int i = 0; i < 9; i++)
         {
             float k = (i + 0.5f) / 9f;
-            c.Glow(Vector2.Lerp(from, to, k), 10f + 44f * k, new Color(1f, 0.93f, 0.7f, 0.34f * (1f - 0.6f * k) * (0.9f + 0.1f * Sin(t * 23f))));
+            c.Glow(Vector2.Lerp(from, to, k), 10f + 44f * k, new Color(1f, 1f, 0.97f, 0.3f * (1f - 0.6f * k) * (0.9f + 0.1f * Sin(f * 23f))));
         }
-        c.Glow(from, 15f, new Color(1f, 0.97f, 0.85f, 0.9f));
+        c.Glow(from, 15f, new Color(1f, 1f, 0.97f, 0.9f));
         for (int i = 0; i < 4; i++) // ground mist
-            c.Glow(Mathf.Repeat(i * 110f + t * (7f + 3f * i), 440f) - 220f, 128f, 95f, new Color(0.55f, 0.45f, 0.65f, 0.2f));
+            c.Glow(Mathf.Repeat(i * 110f + f * (7f + 3f * i), 440f) - 220f, 128f, 95f, new Color(0.8f, 0.8f, 0.78f, 0.2f));
+
+        // Scratches run on for half a second, dirt lasts one picture.
+        var r = c.Reach;
+        for (int i = 0; i < 3; i++) c.Box((Odd(i + tick / 9 * 5, 2f) * 2f - 1f) * r.x + Odd(tick, 3f), 0f, 0.7f, r.y * 2f, i == 1 ? new Color(0f, 0f, 0f, 0.35f) : new Color(1f, 1f, 0.97f, 0.3f));
+        for (int i = 0; i < 9; i++)
+        {
+            int seed = i + tick * 9 % 4001;
+            c.Dot((Odd(seed, 4f) * 2f - 1f) * r.x, (Odd(seed, 5f) * 2f - 1f) * r.y, 0.4f + 1.5f * Mathf.Pow(Odd(seed, 6f), 4f), i % 3 == 0 ? new Color(0f, 0f, 0f, 0.7f) : new Color(1f, 1f, 0.97f, 0.75f));
+        }
+        c.Box(0f, 0f, r.x * 2f, r.y * 2f, new Color(0f, 0f, 0f, 0.13f * Odd(tick, 7f)));
+        for (int i = 0; i < 4; i++) c.Shade((i % 2 * 2 - 1) * r.x, (i / 2 * 2 - 1) * r.y, r.x * 1.3f, r.y * 1.3f, 0.75f); // the lamp hardly reaches the corners
     }
 
     /// <summary>The thief tiptoes; the guard's torch finds them; the lasers flicker and the alarm goes round.</summary>

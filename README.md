@@ -197,6 +197,7 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 - **Monster:** Click claws, Space pounces over traps. Three hits kill. You see fresh footprints, but not from a sneaking survivor.
 - Bear traps hold the monster, then leave it limping. Tar slows it for as long as it stands in it. The monster can smash bear traps it spots, and can't pounce while slowed.
 - The survivor sees set traps glowing; the monster has to look for them.
+- It's shown as an old black and white horror film through a projector. **Film flicker** in the settings turns the flicker, jitter and dirt down.
 
 **Heist (first-person):** one of you robs a museum at night, the other guards it. Roles swap every time.
 
@@ -1339,6 +1340,8 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Wizard/` — its models, made in Blender: `ember.blend`, `frost.blend` (the wizards), `props.blend` (barrier, ice, spell pictures), `hall.blend`. To change one by hand, edit it, then run
   `blender -b Art/Wizard/ember.blend -P Art/Wizard/export.py`, which writes the FBX in `Assets/Resources/Wizard/`. `build.py` makes them from scratch, and says at the top how to bake the hall's light again.
 - `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
+  `NightFilm.cs` + `Resources/NightFilm.*` turn the picture into an old film and print the words on it, and `NightHud.cs` says what they are: leader, title card, hearts, traps, "The End". Old film hardly sees red, so everything there is in greys and every light is white
+- `Tools/NightFrames/` — plays Until Sunrise up to a few moments and draws them, with its own code and shaders, for a look at it without Unity. `Mockups/UntilSunrise/` is where the look comes from
 - `Scenarios/Heist/` — Heist. `Sim/` is the game itself (no scene objects, 60 steps a second): `Museum.cs` (floor plan, walls, finding the way), `HeistSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `HeistState.cs` is one moment of it, from the simulation or the network; `HeistView.cs`, `HeistPeople.cs`, `HeistHud.cs`, `HeistSounds.cs` and `HeistAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Scenarios/Siege/` — Castle Siege. `Sim/` is the game itself (no scene objects, 60 steps a second): `Truss.cs` (what holds and what breaks), `Castle.cs`, `Battle*.cs` (rules, shots, troops), `Plot.cs` (what may be built, and whether it will hold), `Field.cs` (the four battlefields), `Rules.cs` (every number to tune), `Commander.cs` (bot).

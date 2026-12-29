@@ -11,8 +11,9 @@ public class Graveyard : MonoBehaviour
 {
     public const float Half = 19f;
 
-    static readonly Color Flame = new Color(1f, 0.68f, 0.32f), Sickly = new Color(0.55f, 1f, 0.72f);
-    static readonly Color NightFog = new Color(0.055f, 0.07f, 0.11f), DawnFog = new Color(0.93f, 0.6f, 0.42f);
+    // Black and white film (see NightFilm): every light is white, and the mist is lit from behind so that things stand out black against it.
+    static readonly Color NightFog = Grey(0.37f), DawnFog = Grey(0.78f);
+    static Color Grey(float v, float a = 1f) => new Color(v, v, v, a);
     public static Color NightSky => NightFog;
 
     // ---------------------------------------------------------------- the lie of the land
@@ -85,13 +86,14 @@ public class Graveyard : MonoBehaviour
 
     // ---------------------------------------------------------------- building
 
+    const float MoonPower = 1.1f;
     Light moonlight, sunlight;
     Material sky, mist;
 
     public void Build()
     {
-        moonlight = Make.Sun(transform, new Color(0.6f, 0.7f, 1f), 0.75f, new Vector3(30f, 70f, 0f));
-        sunlight = Make.Sun(transform, new Color(1f, 0.7f, 0.42f), 0f, new Vector3(14f, -90f, 0f)); // from the east (+X)
+        moonlight = Make.Sun(transform, Color.white, MoonPower, new Vector3(30f, 70f, 0f));
+        sunlight = Make.Sun(transform, Color.white, 0f, new Vector3(14f, -90f, 0f)); // from the east (+X)
         sky = Looks.Effect(Looks.Kind.Sky, transform, Vector3.zero, Vector3.one * 900f, Color.black, "Sky").GetComponent<Renderer>().material;
         mist = Looks.Effect(Looks.Kind.Mist, transform, new Vector3(0, 1.05f, 0), new Vector3(52f, 2.2f, 52f), Color.white, "Mist").GetComponent<Renderer>().material;
 
@@ -148,14 +150,13 @@ public class Graveyard : MonoBehaviour
 
     static void BuildLights(Transform yard)
     {
-        Make.Lamp(yard, new Vector3(Altar.X, 1.9f, Altar.Z - 0.9f), Flame, 9f, 0.95f).gameObject.AddComponent<Gutter>();
+        Make.Lamp(yard, new Vector3(Altar.X, 1.9f, Altar.Z - 0.9f), Color.white, 9f, 0.75f).gameObject.AddComponent<Gutter>();
         for (int i = 0; i < Lanterns.Length; i++)
         {
-            var glow = i % 2 == 0 ? Flame : Sickly;
             var p = new Vector3(Lanterns[i].x, 2.66f, Lanterns[i].y);
-            var bulb = Make.Glow(PrimitiveType.Sphere, yard, p, new Vector3(0.13f, 0.24f, 0.13f), Color.Lerp(glow, Color.white, 0.5f), "Flame");
-            var halo = Looks.Glow(yard, p, 3.4f, UI.Alpha(glow, 0.5f), "Halo");
-            var lamp = Make.Lamp(yard, p, glow, 9.5f, 1.35f);
+            var bulb = Make.Glow(PrimitiveType.Sphere, yard, p, new Vector3(0.13f, 0.24f, 0.13f), Color.white, "Flame");
+            var halo = Looks.Glow(yard, p, 3.4f, new Color(1f, 1f, 1f, 0.5f), "Halo");
+            var lamp = Make.Lamp(yard, p, Color.white, 9.5f, 1.05f);
             if (i != 3) { lamp.gameObject.AddComponent<Gutter>(); continue; }
             var flicker = lamp.gameObject.AddComponent<Flicker>();
             flicker.Lamp = lamp;
@@ -174,11 +175,9 @@ public class Graveyard : MonoBehaviour
     {
         float late = t * t; // the light comes slowly, then all at once
         Gutter.Dim = 1f - 0.7f * late;
-        Make.Atmosphere(Color.Lerp(new Color(0.21f, 0.25f, 0.38f), new Color(0.78f, 0.66f, 0.68f), late),
-                        Color.Lerp(new Color(0.13f, 0.15f, 0.21f), new Color(0.8f, 0.54f, 0.42f), late),
-                        Color.Lerp(new Color(0.05f, 0.05f, 0.06f), new Color(0.32f, 0.25f, 0.21f), late),
+        Make.Atmosphere(Grey(Mathf.Lerp(0.54f, 0.68f, late)), Grey(Mathf.Lerp(0.46f, 0.6f, late)), Grey(Mathf.Lerp(0.2f, 0.3f, late)),
                         Horizon(t), Mathf.Lerp(0.045f, 0.014f, t));
-        moonlight.intensity = 0.75f * Mathf.Clamp01(1f - t / 0.62f);
+        moonlight.intensity = MoonPower * Mathf.Clamp01(1f - t / 0.62f);
         moonlight.enabled = t < 0.62f;
         moonlight.transform.localRotation = Quaternion.LookRotation(-MoonAt(t));
         sunlight.intensity = 1.25f * late;
@@ -186,7 +185,7 @@ public class Graveyard : MonoBehaviour
         sunlight.transform.localRotation = Quaternion.LookRotation(-new Vector3(1f, Mathf.Lerp(0.07f, 0.27f, t), 0f)); // its glow comes before it does
         float whole = Mathf.Floor(t * 255f) / 255f; // the rest goes in green, or the sky would turn in steps online
         sky.color = new Color(whole, (t - whole) * 255f, 0f);
-        mist.color = Color.Lerp(new Color(0.3f, 0.37f, 0.5f, 0.42f), new Color(1f, 0.72f, 0.5f, 0.3f), late);
+        mist.color = Color.Lerp(Grey(0.56f, 0.5f), Grey(0.85f, 0.3f), late);
     }
 
     public static Color Horizon(float t) => Color.Lerp(NightFog, DawnFog, t * t);
