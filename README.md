@@ -572,6 +572,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **Lean** (hold): your feet lock and your body leans whichever way you push, for as long as you like. Forwards is a jump.
 - **Dodge:** sideways is a dive, forwards a slide, backwards a flip, and without a direction a jump. It works out of a lean, too, and a tap just before the last one is over counts for the next. You can't dive towards an edge of the mat that is too close.
 - **Duck** (hold) under what's coming. It works while you lean or walk, too.
+- **Slide:** press Duck while you run left or right. You go along the grass that way, much lower than a duck, so whoever aims at your chest shoots over you. Keep holding it and you come out of it crouching. Right at the edge of the mat it's only a duck.
 - **Toys:** one at a time stands on a pole near your rival, and stays all turn until you shoot it. That costs a dart and gives you a power-up. Then the next one comes up. Both of you get the same ones each round:
   - **Triple Shot:** three darts a click, for three clicks.
   - **Extra Ammo:** four more darts and four more seconds.
@@ -1969,7 +1970,8 @@ All in `Scenarios/Foam/Sim/Rules.cs`:
 - `Run`, `Waddle`, `DownFor`, `UpFor` — how fast they walk, walk ducking, get down and get up again
 - `LeanSpring` — how quickly you lean, and come up again
 - `DiveFar`, `SlideFar`, `FlipFar` (and the `…For`) — how far the moving dodges go, and how long they take
-- `DiveRoom` — how much room to the edge of the mat a dive needs
+- `SkidFor`, `SkidFar` — the slide to one side: how long it takes, and how far it goes
+- `DiveRoom`, `SkidRoom` — how much room to the edge of the mat a dive and that slide need
 - `Again`, `Early` — the pause between two of them, and how early a tap for the next one counts
 - `SlowEvery`, `Close` — how often time slows down for a near miss, and how near that is
 - `Sting`, `FlungFor`, `CaughtFor` — how long a hit shows, and how long the arms go on after a throw and a catch
