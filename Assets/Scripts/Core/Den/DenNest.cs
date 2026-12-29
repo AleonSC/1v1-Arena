@@ -95,6 +95,9 @@ namespace Den
             return root;
         }
 
+        /// <summary>The same for a piece by its number, or null.</summary>
+        public Transform Piece(int piece) => things[piece]?.At;
+
         static bool Has(DenModel m, string part) { foreach (var (name, _, _) in m.All) if (name == part) return true; return false; }
 
         static readonly Vector4[] standAt = new Vector4[DenLook.Stands], standHalf = new Vector4[DenLook.Stands], glowAt = new Vector4[DenLook.Lights], glows = new Vector4[DenLook.Lights];

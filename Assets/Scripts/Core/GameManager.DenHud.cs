@@ -159,8 +159,6 @@ public partial class GameManager
 
         if (pointed != Use.None && over == Over.None && !(pointed == Use.Lights && dimShown > 0f) && Spot(Handle(pointed, pointedSeat), out var on))
         {
-            float reach = Pixel.Tick(0.6f) ? 9f : 13f;
-            for (int k = 0; k < 4; k++) Pixel.Arrow(on + new Vector2(k == 1 ? -reach : k == 3 ? reach : 0f, k == 0 ? reach : k == 2 ? -reach : 0f), 14f, k, k % 2 == 0 ? Color.white : Pixel.Gold); // four arrows that point at it
             if (LooksRound && !Controls.OnPad) Prompt(on.x, on.y + 28f, "CLICK", Doable(pointed, pointedSeat, Me), Me);
             else Note(on.x, on.y + 28f, Doable(pointed, pointedSeat, Me));
         }
