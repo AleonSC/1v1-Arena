@@ -1,10 +1,10 @@
 // Small Wheels: hands, sound, points on the screen, and what starts when
 {
-const $ = id => document.getElementById(id), { Game, Brain, Rules, Spots, Names } = Sim, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const $ = id => document.getElementById(id), { Game, Brain, Rules, Spots, Park } = Sim, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const Moves = [ // what, key, another one, gamepad button
   ['left', 'KeyA', 'ArrowLeft'], ['right', 'KeyD', 'ArrowRight'], ['up', 'KeyW', 'ArrowUp'], ['down', 'KeyS', 'ArrowDown'],
-  ['jump', 'Space', 'Enter', 0], ['hop', 'KeyE', '', 5], ['push', 'ShiftLeft', 'ShiftRight', 7], ['kick', 'KeyF', '', 2], ['shove', 'KeyG', '', 3], ['grab', 'KeyH', '', 1], ['manual', 'KeyQ', '', 4]];
-document.querySelector('#keys tbody').innerHTML = [['Steer, in the air: spin', 'A D', 'Left stick'], ['Faster, in the air: frontflip', 'W', 'Stick up'], ['Brake, in the air: backflip', 'S', 'Stick down'], ['Crouch, let go to ollie', 'Hold Space', 'Hold A'], ['Quick ollie', 'E', 'RB'], ['Push harder', 'Hold Shift', 'Hold RT'], ['Kickflip', 'F', 'X'], ['Shove-it', 'G', 'Y'], ['Grab', 'Hold H', 'Hold B'], ['Manual', 'Hold Q', 'Hold LB'], ['Pause', 'Esc', '']]
+  ['jump', 'Space', 'Enter', 0], ['hop', 'KeyE', '', 5], ['push', 'ShiftLeft', 'ShiftRight', 7], ['kick', 'KeyF', '', 2], ['shove', 'KeyG', '', 3], ['grab', 'KeyH', '', 1], ['manual', 'KeyQ', '', 4], ['reset', 'KeyR', '', 8]];
+document.querySelector('#keys tbody').innerHTML = [['Steer, in the air: spin', 'A D', 'Left stick'], ['Faster, in the air: frontflip', 'W', 'Stick up'], ['Brake, in the air: backflip', 'S', 'Stick down'], ['Crouch, let go to ollie', 'Hold Space', 'Hold A'], ['Quick ollie', 'E', 'RB'], ['Push harder', 'Hold Shift', 'Hold RT'], ['Kickflip', 'F', 'X'], ['Shove-it', 'G', 'Y'], ['Grab', 'Hold H', 'Hold B'], ['Manual', 'Hold Q', 'Hold LB'], ['Back to the checkpoint', 'R', 'Back'], ['Pause', 'Esc', '']]
   .map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
 
 // ------------------------------------------------------------ hands
@@ -35,23 +35,24 @@ function hiss(freq, long, vol, to = freq, q = 1, late = 0) { if (!ac) return; co
 function tone(freq, long, vol, to = freq, type = 'triangle', late = 0) { if (!ac) return; const t = ac.currentTime + late, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + long); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + long); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + long); }
 const click = v => { hiss(2600, .05, v, 1200, 2); tone(320, .06, v * .5, 140); };
 const sounds = { hop: () => click(.6), launch: () => click(.25), land: () => { click(.7); hiss(500, .12, .4, 200); }, sloppy: () => { click(.5); hiss(300, .3, .3); }, kick: () => hiss(900, .3, .12, 2600, 3), shove: () => hiss(2200, .35, .12, 700, 3), grind: () => { click(.5); hiss(3200, .5, .15, 2400, 4); },
-  tag: () => { hiss(5200, .55, .3, 7000, .8); }, bank: () => [523, 659, 784].forEach((f, i) => tone(f, .16, .12, f, 'square', i * .06)), crash: () => { for (let i = 0; i < 5; i++) hiss(1800 - i * 200, .06, .5, 700, 2, i * .11 + i * i * .012); tone(160, .3, .4, 60); }, knock: () => tone(110, .25, .6, 50), time: () => tone(440, .7, .2, 220, 'sawtooth') };
+  tag: () => { hiss(5200, .55, .3, 7000, .8); }, bank: () => [523, 659, 784].forEach((f, i) => tone(f, .16, .12, f, 'square', i * .06)), crash: () => { for (let i = 0; i < 5; i++) hiss(1800 - i * 200, .06, .5, 700, 2, i * .11 + i * i * .012); tone(160, .3, .4, 60); }, knock: () => tone(110, .25, .6, 50), finish: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .3, .15, f, 'square', i * .09)), 'off course': () => tone(700, .8, .2, 90, 'sine'), time: () => tone(440, .7, .2, 220, 'sawtooth') };
 
 // ------------------------------------------------------------ points on the screen
-const halves = [...document.querySelectorAll('.half')].map((el, p) => { el.innerHTML = `<div class="me"><div class="name"></div><div class="score fat"></div><div class="own">${'<i></i>'.repeat(Spots.length)}</div></div><div class="say fat"></div><div class="combo"><div class="tricks"></div><div class="pot fat"></div><div class="link"><i></i></div></div><div class="prey fat"></div>`; const q = c => el.querySelector(c); return { el, name: q('.name'), score: q('.score'), own: [...el.querySelectorAll('.own i')], say: q('.say'), combo: q('.combo'), tricks: q('.tricks'), pot: q('.pot'), link: q('.link'), bar: q('.link i'), prey: q('.prey'), list: [], shown: 0 }; });
+const halves = [...document.querySelectorAll('.half')].map((el, p) => { el.innerHTML = `<div class="me"><div class="name"></div><div class="score fat"></div></div><div class="say fat"></div><div class="combo"><div class="tricks"></div><div class="pot fat"></div><div class="link"><i></i></div></div><div class="prey fat"></div>`; const q = c => el.querySelector(c); return { el, name: q('.name'), score: q('.score'), say: q('.say'), combo: q('.combo'), tricks: q('.tricks'), pot: q('.pot'), link: q('.link'), bar: q('.link i'), prey: q('.prey'), list: [], shown: 0 }; });
+const marks = document.querySelectorAll('#way i');
 const text = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 function shout(p, t, colour = '#fff') { if (!mode || !views.includes(p)) return; const s = halves[p].say; s.textContent = t; s.style.color = colour; s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); }
 function hud(dt) {
   halves.forEach((H, p) => {
     const r = game.r[p], mine = views.includes(p);
     H.shown += (r.score - H.shown) * Math.min(1, dt * 10); if (Math.abs(r.score - H.shown) < 6) H.shown = r.score;
-    text(H.score, Math.round(H.shown).toLocaleString('en-US')); const n = game.owner.filter(o => o === p).length; H.own.forEach((i, k) => i.className = k < n ? 'on' : '');
+    text(H.score, Math.round(H.shown).toLocaleString('en-US')); const far = r.done ? 1 : Math.min(1, r.far / (Park.Long - 2)); marks[p].style.left = far * 100 + '%';
     H.combo.style.visibility = mine && r.pot > 0 ? '' : 'hidden';
     if (r.pot > 0) { text(H.tricks, H.list.slice(-4).join(' + ')); text(H.pot, `${Math.round(r.pot).toLocaleString('en-US')} ×${Math.max(1, r.times)}`); H.link.style.visibility = r.linking || r.onTwo ? 'inherit' : 'hidden'; H.bar.style.width = 100 * (r.onTwo ? r.manualLeft / Rules.Manual : r.linkLeft / Rules.Link) + '%'; }
-    const o = game.r[1 - p], at = mine && o.pot > 0 && world.on(p, world.riders[1 - p].at.clone().setY(world.riders[1 - p].at.y + 2.9));
+    const o = game.r[1 - p], at = mine && o.pot > 0 && !o.done && world.on(p, world.riders[1 - p].at.clone().setY(world.riders[1 - p].at.y + 2.9));
     H.prey.style.display = at ? '' : 'none'; if (at) { H.prey.style.left = at[0] * 100 + '%'; H.prey.style.top = at[1] * 100 + '%'; H.prey.style.color = Art.Light[1 - p]; text(H.prey, game.worth(o).toLocaleString('en-US')); }
   });
-  const s = Math.ceil(game.left); text($('clock'), ready > 0 ? String(Math.ceil(ready)) : game.sudden && !game.over ? 'Next points win' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+  const s = Math.ceil(game.left); text($('clock'), ready > 0 ? String(Math.ceil(ready)) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
 }
 function happen(e) {
   world.happen(e);
@@ -59,9 +60,12 @@ function happen(e) {
   if (e.what !== 'launch' || e.long > .8) sounds[e.what]?.();
   const H = halves[e.who];
   if (e.what === 'trick' && e.kind !== 'Air') { if (game.r[e.who].pot <= e.much + 1) H.list.length = 0; H.list.push((e.n > 1 ? e.n + '× ' : '') + e.kind + (e.steal ? ' (double)' : '')); }
+  else if (e.what === 'finish') { shout(e.who, `${e.first ? 'Home first!' : 'Home!'} +${e.much.toLocaleString('en-US')}`, '#c6ff4d'); if (e.first && game.left > 1) shout(1 - e.who, `${Rules.After} seconds left!`, '#ff9ab8'); }
+  else if (e.what === 'off course') { shout(e.who, 'Off the course!', '#ff9ab8'); H.list.length = 0; }
+  else if (e.what === 'used') shout(e.who, `${Spots[e.spot].name}: used up`, '#fff');
   else if (e.what === 'crash') { shout(e.who, 'Slam!', '#ff9ab8'); H.list.length = 0; }
   else if (e.what === 'bank') { if (!H.stole) shout(e.who, '+' + e.much.toLocaleString('en-US'), '#c6ff4d'); H.stole = false; H.list.length = 0; }
-  else if (e.what === 'tag' && e.stolen) { H.stole = true; shout(e.who, `Took the ${Names[e.spot]}`, '#ffe14a'); shout(1 - e.who, `Lost the ${Names[e.spot]}`, '#fff'); }
+  else if (e.what === 'tag' && e.stolen) { H.stole = true; shout(e.who, `Took the ${Spots[e.spot].name}`, '#ffe14a'); shout(1 - e.who, `Lost the ${Spots[e.spot].name}`, '#fff'); }
   else if (e.what === 'knock') { shout(e.who, e.much ? `Stole ${e.much.toLocaleString('en-US')}` : 'Shoved!', '#ffe14a'); H.list.length = 0; }
   else if (e.what === 'time') views.forEach(p => shout(p, 'Time!'));
 }
@@ -74,7 +78,7 @@ function start(m) {
   mode = m; held = false; ending = 0; acc = 0; ready = m ? 3 : 0; down.clear(); hit.clear();
   game = new Game(); const s = () => Math.floor(Math.random() * 1e6);
   brains = [m === 'watch' || !m ? new Brain(Math.max(level, m ? 0 : .8), s()) : null, new Brain(m ? level : .8, s())];
-  world.clean(); world.eyes.forEach(e => { e.set = false; e.lap = 0; });
+  world.clean(); world.eyes.forEach(e => { e.set = e.lost = false; e.lap = 0; });
   halves.forEach((H, p) => { H.list.length = 0; H.shown = 0; H.name.textContent = brains[p] ? (p ? 'bot blue' : 'bot red') : 'you'; });
   $('hud').hidden = !m; $('pad').classList.toggle('on', m === 'solo'); show(m ? '' : 'menu');
 }
@@ -90,7 +94,7 @@ function frame(now) {
     if (game.over && mode && (ending += dt) > 2.6 && $('end').hidden) {
       const w = game.winner, [a, b] = game.r.map(r => r.score.toLocaleString('en-US'));
       $('won').textContent = mode === 'solo' ? w ? 'Bot wins' : 'You win' : w ? 'Blue wins' : 'Red wins'; $('won').style.color = Art.Light[w];
-      $('sum').textContent = `${a} to ${b}. Best combos: ${game.r.map(r => r.best.toLocaleString('en-US')).join(' and ')}.`; show('end'); $('again').focus();
+      $('sum').textContent = `${a} to ${b}. ${game.r.map((r, p) => `${p ? 'Blue' : 'Red'} ${r.done ? `got home in ${Math.round(r.took)} seconds` : 'never got home'}`).join(', ')}.`; show('end'); $('again').focus();
     }
   }
   rolls.forEach((o, p) => { const r = game.r[p], on = mode && !held && views.includes(p) && (r.state === 'ride' || r.state === 'grind'); o.g.gain.setTargetAtTime(on ? .035 + r.speed * .004 : 0, ac.currentTime, .03); o.f.frequency.setTargetAtTime(r.state === 'grind' ? 3000 : 300 + r.speed * 60, ac.currentTime, .05); });

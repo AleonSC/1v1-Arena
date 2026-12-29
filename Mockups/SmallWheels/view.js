@@ -1,8 +1,8 @@
-// Small Wheels: the picture. Two hands on fingerboards, the park, the paint they leave on it, and a camera behind each hand.
+// Small Wheels: the picture. Two hands on fingerboards, the course, the paint they leave on it, and a camera behind each hand.
 // The rules look from above with z up the page; three.js has z the other way round, so W() turns it.
 const View = (() => {
-const T = THREE, { Rules, Park, S, stand } = Sim, { Ink, Players, Light, Deep } = Art;
-const WX = Park.HalfX + 3, WZ = Park.HalfZ + 3, W = (p, y = 0) => new T.Vector3(p.x, p.y + y, -p.z), clamp = T.MathUtils.clamp, lerp = T.MathUtils.lerp, ease = (s, dt) => 1 - Math.exp(-s * dt);
+const T = THREE, { Rules, Park, Spots, stand } = Sim, { Ink, Players, Light, Deep } = Art;
+const WX = 61, WZ = 45, W = (p, y = 0) => new T.Vector3(p.x, p.y + y, -p.z), clamp = T.MathUtils.clamp, lerp = T.MathUtils.lerp, ease = (s, dt) => 1 - Math.exp(-s * dt);
 const steps = new T.DataTexture(new Uint8Array([120, 190, 255]), 3, 1, T.LuminanceFormat); steps.minFilter = steps.magFilter = T.NearestFilter; steps.needsUpdate = true;
 const toon = o => new T.MeshToonMaterial({ gradientMap: steps, ...o });
 const picture = c => { const t = new T.CanvasTexture(c); t.anisotropy = 8; return t; };
@@ -82,8 +82,9 @@ class Rider {
     const mid = .85, q = new T.Quaternion();
     if (air) { q.setFromAxisAngle(up, -r.spin * D).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), r.flip * D)); T0.quaternion.copy(q); T0.position.set(0, mid, 0).sub(new T.Vector3(0, mid, 0).applyQuaternion(q)); }
     else if (r.state === 'ride') { T0.rotation.set(r.onTwo ? .3 + Math.sin(time * 9) * .05 : 0, -r.swing * D, this.lean * .5); if (r.onTwo) T0.position.set(0, .13, 0); }
-    else if (grind) { T0.rotation.y = r.rail > 1 ? 1.35 : 0; T0.rotation.z = Math.sin(time * 11) * .05; T0.position.y = -.05; }
+    else if (grind) { T0.rotation.y = !Park.Rails[r.rail].along ? 1.35 : 0; T0.rotation.z = Math.sin(time * 11) * .05; T0.position.y = -.05; }
 
+    if (r.state === 'off') { const t = Rules.Off - r.downFor; T0.rotation.set(-t * 5, t * 2, t * 4); }
     // The board under the fingers
     const kp = r.kick >= 0 ? clamp(r.kick / Rules.Kick, 0, 1) : 0, sp = r.shove >= 0 ? clamp(r.shove / Rules.Shove, 0, 1) : 0, off = Math.max(Math.sin(kp * Math.PI), Math.sin(sp * Math.PI)), g = r.stretch;
     const B = this.board, H = this.hand;
@@ -114,7 +115,7 @@ class Rider {
       const knee = a.clone().addScaledVector(way, far / 2).addScaledVector(pole, Math.sqrt(Math.max(0, L * L - far * far / 4)));
       bone(f.a, a, knee); bone(f.b, knee, foot); f.n.position.copy(foot).addScaledVector(v1.subVectors(foot, knee).normalize(), -.06).addScaledVector(pole, .09); f.n.quaternion.copy(f.b.quaternion);
     });
-    const blink = r.safe > 0 && r.state !== 'down' && Math.sin(time * 26) > .3; this.root.visible = !blink;
+    const blink = r.safe > 0 && r.safe < 4 && r.state !== 'down' && Math.sin(time * 26) > .3; this.root.visible = !blink;
   }
 }
 
@@ -122,24 +123,26 @@ class Rider {
 class Eye {
   constructor(p) { this.p = p; this.cam = new T.PerspectiveCamera(60, 1.6, .1, 400); this.eye = new T.Vector3(); this.look = new T.Vector3(); this.far = 5; this.high = 2.6; this.yaw = 0; this.wide = 60; this.set = false; this.shake = 0; this.lap = 0; }
   follow(r, at, dt, won) { // Big Air's camera, further up, because a hand is taller than a bike
-    const flat = Math.hypot(r.vel.x, r.vel.z), D = Math.PI / 180, isUp = r.state === 'air' && r.wall;
-    const want = isUp ? Math.atan2(r.fromUp.x, r.fromUp.z) / D + 180 : flat > 1.5 ? Math.atan2(r.vel.x, r.vel.z) / D : r.state === 'down' ? this.yaw : r.yaw;
+    if (r.state === 'off') { this.lost = true; this.look.lerp(at, ease(9, dt)); return this.place(); }
+    if (this.lost) { this.lost = this.set = false; }
+    const flat = Math.hypot(r.vel.x, r.vel.z), D = Math.PI / 180;
+    const want = flat > 1.5 ? Math.atan2(r.vel.x, r.vel.z) / D : r.state === 'down' ? this.yaw : r.yaw;
     if (!this.set) this.yaw = want;
     let d = (want - this.yaw) % 360; d = d > 180 ? d - 360 : d < -180 ? d + 360 : d;
     this.yaw += d * ease(r.state === 'air' ? 3 : r.state === 'down' ? 0 : 4.4, dt);
     const over = Math.max(0, r.pos.y - Park.height(r.pos.x, r.pos.z)), speed = clamp(Math.hypot(flat, r.vel.y) / 14, 0, 1), air = r.state === 'air';
     this.far = lerp(this.far, air ? 6.2 + Math.min(2.4, over * .42) : 5.2 + speed * .8, ease(4, dt)); this.high = lerp(this.high, air ? 2.1 : 2.9, ease(5, dt));
     if (won) this.lap += 40 * dt;
-    const a = (this.yaw + this.lap) * D, spot = { x: r.pos.x - Math.sin(a) * this.far, y: r.pos.y + this.high, z: r.pos.z - Math.cos(a) * this.far }, i = Park.inside(spot.x, spot.z);
-    if (i < .6) { const n = Park.in(spot.x, spot.z); spot.x += n.x * (.6 - i); spot.z += n.z * (.6 - i); }
+    const a = (this.yaw + this.lap) * D, spot = { x: r.pos.x - Math.sin(a) * this.far, y: r.pos.y + this.high, z: r.pos.z - Math.cos(a) * this.far };
+    spot.x = clamp(spot.x, -57.5, 57.5); spot.z = clamp(spot.z, -43.5, 43.5);
     spot.y = Math.max(spot.y, Park.height(spot.x, spot.z) + 1.5);
-    const e = W(spot), aim = at.clone().add(new T.Vector3(Math.sin(a) * (air ? .2 : 1.4), 1.15 - (isUp ? Math.min(1.5, over * .3) : 0), -Math.cos(a) * (air ? .2 : 1.4)));
+    const e = W(spot), aim = at.clone().add(new T.Vector3(Math.sin(a) * (air ? .2 : 1.4), 1.15, -Math.cos(a) * (air ? .2 : 1.4)));
     if (!this.set) { this.eye.copy(e); this.look.copy(aim); }
     this.eye.lerp(e, ease(11, dt)); this.look.lerp(aim, ease(18, dt)); this.set = true;
     this.wide = lerp(this.wide, 58 + 11 * speed, ease(3, dt)); this.shake = Math.max(0, this.shake - dt * 1.6);
     this.place();
   }
-  orbit(t, k = 1) { this.eye.set(Math.sin(t) * 25, 9 + 2 * Math.sin(t * .7), Math.cos(t) * 17).multiplyScalar(k); this.look.set(0, .5, 0); this.wide = 56; this.set = false; this.place(); }
+  orbit(t, k = 1) { this.eye.set(Math.sin(t) * 24, 30 + 4 * Math.sin(t * .7), Math.cos(t) * 20).multiplyScalar(k); this.look.set(-Math.sin(t) * 24, 6, -Math.cos(t) * 20); this.wide = 66; this.set = false; this.place(); }
   place() {
     const c = this.cam, s = this.shake * .25; c.position.copy(this.eye); c.lookAt(this.look); c.position.x += Math.sin(performance.now() * .09) * s; c.position.y += Math.cos(performance.now() * .11) * s;
     const fit = c.aspect < 1.25 ? Math.min(1.4, 1.25 / c.aspect) : 1; c.fov = Math.min(100, 2 * Math.atan(Math.tan(this.wide * Math.PI / 360) * fit) * 180 / Math.PI); c.updateProjectionMatrix();
@@ -150,15 +153,15 @@ class World {
   constructor(el) {
     const R = this.gl = new T.WebGLRenderer({ canvas: el, antialias: true }); R.setPixelRatio(Math.min(devicePixelRatio, 1.75)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.autoClear = false;
     const s = this.scene = new T.Scene(); s.background = new T.Color('#fff3dc'); s.fog = new T.Fog('#ffe0b0', 80, 260);
-    s.add(new T.AmbientLight('#cdb8ff', .5)); const sun = new T.DirectionalLight('#fff3d6', .72); sun.position.set(-16, 34, 13); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 30, bottom: -30, near: 1, far: 90 }); sun.shadow.bias = -.002; sun.shadow.normalBias = .06; s.add(sun);
-    this.paint(); this.park(); this.things(); this.room();
+    s.add(new T.AmbientLight('#cdb8ff', .5)); const sun = new T.DirectionalLight('#fff3d6', .72); sun.position.set(-18, 70, 26); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -62, right: 62, top: 50, bottom: -50, near: 1, far: 130 }); sun.shadow.bias = -.002; sun.shadow.normalBias = .09; s.add(sun);
+    this.paint(); this.course(); this.rails(); this.things(); this.room();
     this.riders = [0, 1].map(p => new Rider(p, s)); this.eyes = [0, 1].map(p => new Eye(p));
     this.drops = new T.InstancedMesh(new T.SphereGeometry(1, 7, 5), toon({ color: '#fff' }), 320); this.drops.frustumCulled = false; s.add(this.drops);
     this.d = Array.from({ length: 320 }, (_, i) => { this.drops.setColorAt(i, new T.Color('#fff')); return { life: 0, at: new T.Vector3(), v: new T.Vector3(), r: 0 }; }); this.next = 0; this.time = 0;
   }
-  /** A sheet over the whole park that everything sprayed during a match goes on. */
+  /** A sheet over the whole room that everything sprayed during a match goes on. */
   paint() {
-    this.sheet = new T.WebGLRenderTarget(2048, Math.round(2048 * WZ / WX), { depthBuffer: false, generateMipmaps: false });
+    this.sheet = new T.WebGLRenderTarget(4096, Math.round(4096 * WZ / WX), { depthBuffer: false, generateMipmaps: false });
     this.brush = new T.Scene(); this.from = new T.OrthographicCamera(-WX, WX, WZ, -WZ, 0, 10); this.from.position.z = 5;
     this.splats = [0, 1].map(p => picture(Art.splat(p))); this.dab = picture(Art.dab()); this.queue = [];
     this.clean();
@@ -177,98 +180,102 @@ class World {
     this.gl.setRenderTarget(this.sheet); this.gl.render(this.brush, this.from); this.gl.setRenderTarget(null); this.queue.length = 0;
   }
   /** Spot s is p's now. */
-  tag(p, s) {
-    const all = { [S.Bed]: [[-21, 9, 5], [-21, -8, 5], [-28, 1, 5]], [S.Board]: [[-9, 0, 4.4], [-14, 0, 4.4]], [S.Towel]: [[-1.5, -6.2, 4.6], [4.6, -9.8, 4.6]], [S.Pizza]: [[1, 10, 6.8]], [S.Donut]: [[18, 5.6, 5], [13, -3.4, 5], [23, -3.4, 5]], [S.Headphones]: [[11.6, 0, 3.4], [24.4, 0, 3.4]], [S.Rails]: [[-8, 8, 3.4], [17, -14.2, 4], [-5.4, 12, 3]],
-      [S.North]: [[-17, 19, 5], [0, 19, 6], [17, 19, 5]], [S.South]: [[-17, -19, 5], [0, -19, 6], [17, -19, 5]], [S.East]: [[32, -7, 5], [32, 4, 6]], [S.West]: [[-32, 7, 5], [-32, -4, 6]] }[s];
-    const base = { [S.South]: Math.PI, [S.East]: -Math.PI / 2, [S.West]: Math.PI / 2 }[s] || 0;
-    for (const [x, z, r] of all) { this.stamp(this.splats[p], '#fff', x, z, r * 1.25, r * 1.25, base + Art.rnd(-.3, .3)); this.burst(new T.Vector3(x, Park.height(x, z) + .3, -z), Players[p], 14, 6); }
+  tag(p, place) {
+    const [x, z] = place, r = 6.4, y = Park.height(x, z) + .3;
+    this.stamp(this.splats[p], '#fff', x, z, r, r, Art.rnd(-3, 3)); this.burst(new T.Vector3(x, y, -z), Players[p], 24, 6);
   }
   burst(at, colour, n, power) {
     const c = new T.Color(colour);
     for (let i = 0; i < n; i++) { const k = this.next++ % this.d.length, d = this.d[k]; d.life = Art.rnd(.5, 1); d.at.copy(at); d.v.set(Art.rnd(-1, 1), Art.rnd(.4, 1.5), Art.rnd(-1, 1)).multiplyScalar(power); d.r = Art.rnd(.04, .13); this.drops.setColorAt(k, c); }
     this.drops.instanceColor.needsUpdate = true;
   }
-  park() {
-    const nx = 330, nz = Math.round(nx * WZ / WX), geo = new T.PlaneGeometry(2 * WX, 2 * WZ, nx, nz); geo.rotateX(-Math.PI / 2);
-    const p = geo.attributes.position, n = geo.attributes.normal;
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = -p.getZ(i), m = Park.normal(x, z); p.setY(i, Park.height(x, z)); n.setXYZ(i, m.x, m.y, -m.z); }
-    const mat = toon({ map: picture(Art.floor(WX, WZ, Park)) }); this.under = [{ value: new T.Vector4() }, { value: new T.Vector4() }];
+  /** Lets a material show the sheet of paint, and a ring right below each hand, whichever way the sun stands: where it comes down. */
+  wet(mat) {
+    this.under ||= [{ value: new T.Vector4() }, { value: new T.Vector4() }];
     mat.onBeforeCompile = s => {
       s.uniforms.sheet = { value: this.sheet.texture }; s.uniforms.u0 = this.under[0]; s.uniforms.u1 = this.under[1];
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position.xz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D sheet; uniform vec4 u0, u1; varying vec2 vP;')
-        .replace('#include <map_fragment>', '#include <map_fragment>\n vec4 pt = texture2D(sheet, vUv); diffuseColor.rgb = diffuseColor.rgb * (1. - pt.a) + pt.rgb;')
-        // Right below each hand, whichever way the sun stands: where it comes down
+        .replace('#include <map_fragment>', `#include <map_fragment>\n vec4 pt = texture2D(sheet, vec2(vP.x / ${2 * WX}. + .5, .5 - vP.y / ${2 * WZ}.)); diffuseColor.rgb = diffuseColor.rgb * (1. - pt.a) + pt.rgb;`)
         .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n for (int i = 0; i < 2; i++) { vec4 u = i == 0 ? u0 : u1; float d = length(vP - u.xy); if (u.w > 0.) { if (d < u.z) gl_FragColor.rgb *= .45; else if (d < u.z + .07) gl_FragColor.rgb = vec3(1.); } }');
     };
-    const ground = new T.Mesh(geo, mat); ground.receiveShadow = true; this.scene.add(ground);
-    // A charging cable runs along the rim, and every other edge gets a line to aim for
-    const pipe = (pts, r, colour, closed = false) => shape(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(([x, y, z]) => new T.Vector3(x, y, -z)), closed, 'catmullrom', closed ? .5 : 0), pts.length * (closed ? 3 : 1), r, 8, closed), colour, this.scene);
-    const rim = [], c = Park.Corner, hx = Park.HalfX - c, hz = Park.HalfZ - c;
-    for (const [sx, sz, a0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let i = 0; i <= 8; i++) { const a = (a0 + i / 8) * Math.PI / 2; rim.push([sx * hx + Math.cos(a) * c, Park.Rim + .02, sz * hz + Math.sin(a) * c]); }
-    const track = new T.CurvePath(); rim.forEach((q, i) => { const m = rim[(i + 1) % rim.length]; track.add(new T.LineCurve3(new T.Vector3(q[0], q[1], -q[2]), new T.Vector3(m[0], m[1], -m[2]))); });
-    shape(new T.TubeGeometry(track, 200, .13, 8, true), '#fff7e0', this.scene);
-    pipe([[Park.BedX, 2, 16.6], [Park.BedX, 2, 2.6]], .09, '#fff7e0'); pipe([[Park.BedX, 2, -2.6], [Park.BedX, 2, -16.6]], .09, '#fff7e0');
+    return mat;
   }
-  things() {
-    const s = this.scene, V3 = (x, y, z) => new T.Vector3(Math.abs(x) > 34 ? x + 4 * Math.sign(x) : x, y, -z);
-    const rod = (a, b, r, colour, sides = 6) => { const m = shape(new T.CylinderGeometry(r, r, a.distanceTo(b), sides), colour, s); m.position.copy(a).lerp(b, .5); m.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize()); m.receiveShadow = true; return m; };
-    const pencil = (a, b, colour) => { // rubber, metal, wood, lead
-      const d = b.clone().sub(a).normalize(), y = new T.Vector3(0, -.17, 0); a = a.clone().add(y); b = b.clone().add(y);
-      rod(a, b, .17, colour); rod(a.clone().addScaledVector(d, -.35), a, .175, '#d9d5e6', 12); rod(a.clone().addScaledVector(d, -.7), a.clone().addScaledVector(d, -.35), .17, '#ff9ab8', 12);
-      const tip = shape(new T.ConeGeometry(.17, .7, 6), '#ffd9a0', s); tip.position.copy(b).addScaledVector(d, .35); tip.quaternion.setFromUnitVectors(up, d); const lead = shape(new T.ConeGeometry(.06, .25, 6), Ink, s, false); lead.position.copy(b).addScaledVector(d, .59); lead.quaternion.copy(tip.quaternion);
-    };
-    pencil(V3(-4.5, 1.15, 10), V3(6.5, 1.15, 10), '#ffe14a');
-    // Toy bricks hold up what's on the floor
-    const brick = (x, y, z, colour) => { const b = shape(new T.BoxGeometry(1.2, .26, 1), colour, s); b.position.copy(V3(x, y + .13, z)); for (const [a, c] of [[-.4, -.32], [.4, -.32], [-.4, .32], [.4, .32]]) { const n = shape(new T.CylinderGeometry(.15, .15, .1, 12), colour, s); n.position.copy(V3(x + a, y + .3, z + c)); } };
-    brick(-1.6, .55, 10, '#ff9ae8'); brick(3.6, .55, 10, '#17b26a'); brick(14, 0, -14.2, '#ff8a1f'); brick(21, 0, -14.2, '#c13cff');
-    const knob = (x, y, z, r, colour) => { const e = shape(new T.SphereGeometry(r, 12, 8), colour, s); e.position.copy(V3(x, y, z)); };
-    // A toothbrush
-    rod(V3(24, .45, -14.2), V3(14, .45, -14.2), .17, '#c6ff4d', 14); rod(V3(14, .45, -14.2), V3(11, .45, -14.2), .13, '#fff', 14); knob(24, .45, -14.2, .19, '#c6ff4d'); knob(11, .45, -14.2, .15, '#fff');
-    for (let i = 0; i < 5; i++) { const b = shape(new T.BoxGeometry(.3, .32, .5), i % 2 ? '#fff' : '#ff9ae8', s); b.position.copy(V3(11.3 + i * .36, .18, -14.2)); }
-    // A broom comes down off the bed, propped up on cotton reels
-    const p = Park.Rails[1].p; rod(W(p[0], -.15), W(p[1], -.15), .15, '#e0439b', 12); rod(W(p[1], -.15), W(p[2], -.15), .15, '#e9c391', 12); knob(p[1].x, p[1].y - .15, 8, .17, '#e0439b'); knob(p[2].x, p[2].y - .15, 8, .19, '#e9c391');
-    const head = shape(new T.BoxGeometry(.9, .5, 4), '#17b26a', s); head.position.copy(V3(-19, 2.55, 8)); const hair = shape(new T.BoxGeometry(1.1, .5, 3.8), '#ffe14a', s); hair.position.copy(V3(-19.9, 2.5, 8));
-    for (const [x, y] of [[-12, 1.65], [-7.2, .75]]) { const h = y - .15; for (const [q, r, c] of [[.07, .42, '#ffb067'], [h / 2, .28, '#c13cff'], [h - .07, .42, '#ffb067']]) { const m = shape(new T.CylinderGeometry(r, r, q === h / 2 ? h : .14, 18), c, s); m.position.copy(V3(x, q, 8)); } }
-    // A recorder lies on the bed, on two dice
-    rod(V3(-29, 2.44, -9), V3(-19.5, 2.44, -9), .16, '#fff3dc', 14); rod(V3(-29, 2.44, -9), V3(-27.8, 2.44, -9), .19, '#5a3018', 14); rod(V3(-20.6, 2.44, -9), V3(-19.5, 2.44, -9), .2, '#5a3018', 14); for (let i = 0; i < 6; i++) { const m = shape(new T.CylinderGeometry(.07, .07, .04, 10), Ink, s, false); m.position.copy(V3(-26.5 + i * .9, 2.6, -9)); }
-    for (const x of [-27, -21.5]) { const d = shape(new T.BoxGeometry(.5, .5, .5), '#ff8a1f', s); d.position.copy(V3(x, 2.05, -9)); }
+  /** Every top, and what holds it up. */
+  course() {
+    const s = this.scene, side = (c, wide, high) => { const t = picture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1 / wide, 1 / high); return t; };
+    const Sides = { // what it looks like from the side, and how thick it is; without that it goes down to the floor
+      case: [{ map: side(Art.shelves(), 16, 24) }], book1: [{ map: side(Art.shelves(), 16, 24) }], book2: [{ map: side(Art.shelves(), 16, 24) }], book3: [{ map: side(Art.shelves(), 16, 24) }], dresser: [{ map: side(Art.drawers(), 21, 16) }], ruler: [{ color: '#d9a800' }, .22], shelf: [{ color: '#c98a4b' }, 1.1], bed: [{ map: side(Art.patch(), 48, 24) }],
+      board: [{ color: '#ffb067' }, .35], desk: [{ color: '#bb7d42' }, 1.3], cereal: [{ color: '#ffb52e' }, 2.7], track: [{ color: '#a8400a' }, .35], shoebox: [{ color: '#e0709f' }], airbed: [{ color: '#2fae98' }], atlas: [{ color: '#fff3dc' }], rug: [{ color: '#4d2499' }] };
+    const line = new T.MeshBasicMaterial({ color: Ink });
+    for (const t of Park.Tops) {
+      const [a, b, c, d] = t.at, nx = Math.min(200, Math.ceil((b - a) / .2)), nz = Math.min(230, Math.ceil((d - c) / .2)), geo = new T.PlaneGeometry(b - a, d - c, nx, nz); geo.rotateX(-Math.PI / 2); geo.translate((a + b) / 2, 0, -(c + d) / 2);
+      const p = geo.attributes.position, n = geo.attributes.normal;
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = -p.getZ(i), m = Park.normal(x, z); p.setY(i, Park.of(t, x, z)); n.setXYZ(i, m.x, m.y, -m.z); }
+      const top = new T.Mesh(geo, this.wet(toon({ map: picture(Art.top(t, Park)) }))); top.receiveShadow = top.castShadow = true; s.add(top);
+      // Round the edge: a strip down, and a line along it
+      const [look, thick] = Sides[t.id], rim = [], step = .3, go = (x0, z0, x1, z1) => { const l = Math.hypot(x1 - x0, z1 - z0), m = Math.ceil(l / step); for (let i = 0; i < m; i++) rim.push([x0 + (x1 - x0) * i / m, z0 + (z1 - z0) * i / m]); };
+      go(a, c, b, c); go(b, c, b, d); go(b, d, a, d); go(a, d, a, c); rim.push(rim[0]);
+      const P = [], N = [], U = [], I = []; let run = 0;
+      rim.forEach(([x, z], i) => { const y = Park.of(t, clamp(x, a, b), clamp(z, c, d)), y0 = thick ? (typeof t.y === 'number' ? t.y : t.y(x, z)) - thick : 0; if (i) run += Math.hypot(x - rim[i - 1][0], z - rim[i - 1][1]); const [q, w] = rim[(i + 1) % rim.length], [e, f] = i ? rim[i - 1] : rim[rim.length - 2], ox = w - f, oz = -(q - e), l = Math.hypot(ox, oz) || 1; for (const h of [y, y0]) { P.push(x, h, -z); N.push(ox / l, 0, -oz / l); U.push(run, h); } if (i) { const k = i * 2; I.push(k - 2, k - 1, k, k, k - 1, k + 1); } });
+      const wall = new T.BufferGeometry(); wall.setAttribute('position', new T.Float32BufferAttribute(P, 3)); wall.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); wall.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); wall.setIndex(I);
+      const m = new T.Mesh(wall, toon({ ...look, side: T.DoubleSide })); m.castShadow = m.receiveShadow = true; s.add(m);
+      const path = new T.CurvePath(), v = i => new T.Vector3(P[i * 6], P[i * 6 + 1] + .01, P[i * 6 + 2]); for (let i = 1; i < rim.length; i++) path.add(new T.LineCurve3(v(i - 1), v(i))); s.add(new T.Mesh(new T.TubeGeometry(path, rim.length - 1, .055, 5, false), line));
+      for (const [x, z] of [[a, c], [b, c], [b, d], [a, d]]) { const y = Park.of(t, x, z), y0 = thick ? y - thick : 0, e = new T.Mesh(new T.CylinderGeometry(.055, .055, y - y0, 5), line); e.position.set(x, (y + y0) / 2, -z); s.add(e); }
+      if (thick) { const u = new T.Mesh(new T.PlaneGeometry(b - a, d - c), toon({ color: '#6b4a5e', side: T.DoubleSide })); u.rotation.x = Math.PI / 2; u.position.set((a + b) / 2, (Park.of(t, a + .1, c + .1) + Park.of(t, b - .1, c + .1)) / 2 - thick, -(c + d) / 2); if (typeof t.y === 'number') s.add(u); }
+    }
+  }
+  rails() {
+    const s = this.scene, V3 = (x, y, z) => new T.Vector3(x, y, -z), rail = n => Park.Rails.find(r => r.name === n).p;
+    const rod = (a, b, r, colour, sides = 12) => { const m = shape(new T.CylinderGeometry(r, r, a.distanceTo(b), sides), colour, s); m.position.copy(a).lerp(b, .5); m.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize()); m.receiveShadow = true; return m; }, knob = (at, r, colour) => shape(new T.SphereGeometry(r, 12, 8), colour, s).position.copy(at);
+    const block = (x, y, z, a, b, c, colour) => { const m = shape(new T.BoxGeometry(a, b, c), colour, s); m.position.copy(V3(x, y, z)); return m; };
+    // A broom from the dresser to the shelf
+    const p = rail('broom'); rod(W(p[0], -.15), W(p[1], -.15), .15, '#e0439b'); rod(W(p[1], -.15), W(p[2], -.15), .15, '#e9c391'); knob(W(p[1], -.15), .17, '#e0439b'); knob(W(p[2], -.15), .19, '#e9c391'); block(-38.4, 16.45, 35, .9, .9, 4, '#17b26a'); block(-39.3, 16.4, 35, 1, .8, 3.8, '#ffe14a'); block(-34.8, 16.25, 35, .5, .45, .8, '#c13cff'); block(-19, 13.5, 35, .5, .55, .8, '#c13cff');
     // Headphones stretched over the donut
-    const arch = new T.CatmullRomCurve3(Park.Rails[0].p.map(q => W(q, -.16)));
-    shape(new T.TubeGeometry(arch, 40, .17, 10), '#2b2333', s);
-    for (const o of [-1, 1]) { const x = 18 + o * 5.9, y = 2.2, cup = shape(new T.CylinderGeometry(.85, .85, .5, 24), '#c13cff', s); cup.rotation.z = Math.PI / 2; cup.position.copy(V3(x + o * .15, y, 0)); const pad = shape(new T.TorusGeometry(.6, .22, 10, 24), '#2b2333', s); pad.rotation.y = Math.PI / 2; pad.position.copy(V3(x - o * .2, y, 0)); const dot = shape(new T.CylinderGeometry(.45, .45, .1, 20), '#ffe14a', s); dot.rotation.z = Math.PI / 2; dot.position.copy(V3(x + o * .45, y, 0)); }
-    // All round it stands what else is in the room. Spray cans first
-    const can = (x, z, colour, word, k = 1.3) => {
-      const g = new T.Group(); s.add(g); g.position.copy(V3(x, 0, z)); g.scale.setScalar(k); g.rotation.y = Math.abs(x) > 30 ? Math.atan2(-x, z * .35) : Math.atan2(-x * .35, z);
-      const b = shape(new T.CylinderGeometry(1.75, 1.75, 6, 28), [toon({ map: picture(Art.can(colour, word)) }), toon({ color: '#d9d5e6' }), toon({ color: '#d9d5e6' })], g); b.position.y = 3; b.rotation.y = Math.PI / 2;
-      const top = shape(new T.SphereGeometry(1.7, 24, 10, 0, 7, 0, Math.PI / 2), '#d9d5e6', g); top.scale.y = .55; top.position.y = 6;
-      shape(new T.CylinderGeometry(.55, .75, .5, 18), '#fff', g).position.y = 7; shape(new T.CylinderGeometry(.42, .5, .7, 16), colour, g).position.y = 7.5;
-    };
-    can(-24, -28, '#17b26a', 'MINT'); can(-19.4, -29, '#ff8a1f', 'TANG', 1.1); can(21, -28, '#c13cff', 'PLUM', 1.4); can(37, 17, '#e0439b', 'GUM', 1.2); can(-37, 15, '#c6ff4d', 'LIME', 1.15);
-    const at = (m, x, y, z, turn = 0) => { m.position.copy(V3(x, y, z)); m.rotation.y = turn; return m; }, ball = (r, colour, parent, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = shape(new T.SphereGeometry(r, 22, 16), colour, parent); m.position.set(x, y, z); m.scale.set(sx, sy, sz); return m; };
-    // The bed that the blanket hangs off, pillows, and a bear
-    const cover = toon({ map: picture(Art.patch()) }); cover.map.wrapS = cover.map.wrapT = T.RepeatWrapping; cover.map.repeat.set(25 / 16, 3 / 8); at(shape(new T.BoxGeometry(84, 9, 20), cover, s), 0, 4.5, 34.2);
-    ball(1, '#fff', s, -29, 11, -36, 9, 3.4, 5); ball(1, '#ffc4dc', s, -14, 10.6, -38, 7.5, 3.2, 4.4);
-    const bear = new T.Group(); s.add(bear); bear.position.set(8, 9, -29); bear.scale.setScalar(1.25); const fur = '#b9783f', pale = '#f2cf9a';
+    const q = rail('headphones'); shape(new T.TubeGeometry(new T.CatmullRomCurve3(q.map(e => W(e, -.16))), 40, .17, 10), '#2b2333', s);
+    for (const e of [q[0], q[q.length - 1]]) { const o = Math.sign(e.z + 5), z = e.z + o * .15; const add = (g, c, dz, turn) => { const m = shape(g, c, s); m.rotation.x = turn; m.position.copy(V3(43.5, 9.1, z + o * dz)); }; add(new T.CylinderGeometry(.85, .85, .5, 24), '#c13cff', 0, Math.PI / 2); add(new T.TorusGeometry(.6, .22, 10, 24), '#2b2333', -.35, 0); add(new T.CylinderGeometry(.45, .45, .1, 20), '#ffe14a', .3, Math.PI / 2); }
+    // A toothbrush along the cereal box, on toy bricks
+    const brick = (x, y, z, colour) => { block(x, y + .2, z, 1.2, .4, 1, colour); for (const [a, c] of [[-.4, -.32], [.4, -.32], [-.4, .32], [.4, .32]]) shape(new T.CylinderGeometry(.15, .15, .1, 12), colour, s).position.copy(V3(x + a, y + .44, z + c)); };
+    brick(20, 5.5, -27, '#ff9ae8'); brick(11, 5.5, -27, '#17b26a'); rod(V3(23, 5.98, -27), V3(9, 5.98, -27), .17, '#c6ff4d'); rod(V3(9, 5.98, -27), V3(6, 5.98, -27), .13, '#fff'); knob(V3(23, 5.98, -27), .19, '#c6ff4d'); knob(V3(6, 5.98, -27), .15, '#fff'); for (let i = 0; i < 5; i++) block(6.3 + i * .36, 5.7, -27, .3, .32, .5, i % 2 ? '#fff' : '#ff9ae8');
+    // A recorder on the air bed, on two dice
+    rod(V3(-35, 2.46, -5), V3(-35, 2.46, 8), .16, '#fff3dc'); rod(V3(-35, 2.46, -5), V3(-35, 2.46, -3.6), .2, '#5a3018'); rod(V3(-35, 2.46, 6.8), V3(-35, 2.46, 8), .2, '#5a3018'); for (let i = 0; i < 7; i++) shape(new T.CylinderGeometry(.07, .07, .04, 10), Ink, s, false).position.copy(V3(-35, 2.62, -2 + i)); for (const z of [-2.6, 5.6]) block(-35, 2.05, z, .5, .5, .5, '#ff8a1f');
+  }
+  /** What holds things up, and what else is in the room. */
+  things() {
+    const s = this.scene, V3 = (x, y, z) => new T.Vector3(x, y, -z), block = (x, y, z, a, b, c, colour, turn = 0) => { const m = shape(new T.BoxGeometry(a, b, c), colour, s); m.position.copy(V3(x, y, z)); m.rotation.y = turn; return m; };
+    const ball = (r, colour, parent, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = shape(new T.SphereGeometry(r, 22, 16), colour, parent); m.position.set(x, y, z); m.scale.set(sx, sy, sz); return m; };
+    const can = (x, y, z, colour, word, k, turn) => { const g = new T.Group(); s.add(g); g.position.copy(V3(x, y, z)); g.scale.setScalar(k); g.rotation.y = turn; const b = shape(new T.CylinderGeometry(1.75, 1.75, 6, 28), [toon({ map: picture(Art.can(colour, word)) }), toon({ color: '#d9d5e6' }), toon({ color: '#d9d5e6' })], g); b.position.y = 3; b.rotation.y = Math.PI / 2; const top = shape(new T.SphereGeometry(1.7, 24, 10, 0, 7, 0, Math.PI / 2), '#d9d5e6', g); top.scale.y = .55; top.position.y = 6; shape(new T.CylinderGeometry(.55, .75, .5, 18), '#fff', g).position.y = 7; shape(new T.CylinderGeometry(.42, .5, .7, 16), colour, g).position.y = 7.5; };
+    // Desk legs, shelf brackets, wheels, tins under the track, books under the cereal
+    for (const x of [34, 53]) for (const z of [-39, 7]) block(x, 2.9, z, 1.4, 5.8, 1.4, '#bb7d42');
+    for (const x of [-15, 1]) block(x, 11, 36.6, .6, 2.6, 2.4, '#d9d5e6'); block(-7, 21, 42.6, 30, 1, 4, '#c98a4b');
+    for (const x of [43.4, 47.6]) for (const z of [9.4, 14.6]) { const w = shape(new T.CylinderGeometry(.7, .7, .7, 18), '#ffe14a', s); w.rotation.z = Math.PI / 2; w.position.copy(V3(x, 6.1 + (z - 8) / 8, z)); }
+    for (const [x, c] of [[2, '#17b26a'], [-7, '#e0439b'], [-16, '#c13cff']]) { const h = Park.height(x, -31) - .4; const t = shape(new T.CylinderGeometry(1.7, 1.7, h, 24), c, s); t.position.copy(V3(x, h / 2, -31)); const l = shape(new T.CylinderGeometry(1.74, 1.74, h * .45, 24), '#fff3dc', s); l.position.copy(V3(x, h / 2, -31)); }
+    block(17.5, .7, -31, 16, 1.4, 10, '#7a4bd1', .05); block(17.5, 2.1, -31, 15, 1.4, 9.4, '#17b26a', -.04);
+    // The gate at the end
+    can(22, .4, 13, '#e0439b', 'GUM', 1.05, -Math.PI / 2); can(22, .4, -4, '#ff8a1f', 'TANG', 1.05, -Math.PI / 2);
+    const [bc, bg] = Art.canvas(2048, 256); bg.fillStyle = '#ffe14a'; bg.fillRect(0, 0, 2048, 256); for (let i = 0; i < 64; i++) for (const y of [0, 224]) { bg.fillStyle = (i + y / 224) % 2 ? Ink : '#fff'; bg.fillRect(i * 32, y, 32, 32); } Art.piece(bg, 'FINISH', 1024, 128, 150, ['#ff5c7a', '#ff2d4a', Ink, '#fff'], 0, 0);
+    const banner = new T.Mesh(new T.PlaneGeometry(17, 2.2), new T.MeshBasicMaterial({ map: picture(bc) })); banner.position.copy(V3(21.9, 8, 4.5)); banner.rotation.y = -Math.PI / 2; s.add(banner); const back = new T.Mesh(new T.PlaneGeometry(17.4, 2.5), new T.MeshBasicMaterial({ color: Ink, side: T.DoubleSide })); back.position.copy(V3(22, 8, 4.5)); back.rotation.y = -Math.PI / 2; s.add(back);
+    // Along the way
+    can(-52, 16, 37.5, '#c6ff4d', 'LIME', .8, 2.2); can(-36, 16, 38, '#17b26a', 'MINT', .55, 2.8); can(8.4, 0, 21, '#ff8a1f', 'RUST', 1.2, 0); can(52, 7, -14.5, '#c13cff', 'PLUM', .75, -1.4); can(-25, 0, -9.4, '#ffd23f', 'YOLK', 1, 1);
+    ball(1, '#fff', s, 16, 9.6, -38, 5, 2.4, 2.6); ball(1, '#ffc4dc', s, 26, 9.5, -38.4, 5, 2.3, 2.4);
+    const bear = new T.Group(); s.add(bear); bear.position.set(49.5, 8, -36.5); bear.rotation.y = -.5; bear.scale.setScalar(.95); const fur = '#b9783f', pale = '#f2cf9a';
     ball(2.3, fur, bear, 0, 2.2, 0, 1, 1.1, .9); ball(1.5, pale, bear, 0, 2.1, 1.05, 1, 1.15, .75); ball(1.9, fur, bear, 0, 5.8, .2); for (const o of [-1, 1]) { ball(.75, fur, bear, o * 1.5, 7.3, 0); ball(.42, pale, bear, o * 1.5, 7.3, .5); ball(1, fur, bear, o * 1.5, .7, 2.2, .9, .9, 1.5); ball(.6, pale, bear, o * 1.55, .8, 3.5, 1, 1, .4); ball(.8, fur, bear, o * 2.4, 3.2, .9, .8, 1.5, .9); ball(.2, Ink, bear, o * .7, 6.2, 1.95); } ball(.85, pale, bear, 0, 5.3, 1.7, 1.1, .8, .8); ball(.3, Ink, bear, 0, 5.6, 2.4, 1.2, .8, .7);
-    // Books standing behind the records, an alarm clock, a mug
-    [['#e0439b', 'MOSS'], ['#ffd23f', 'ATLAS'], ['#17b26a', 'FROGS'], ['#7a4bd1', 'SPACE'], ['#ff8a1f', 'KNOTS'], ['#fff3dc', 'GHOST']].forEach(([q, t], i) => { const m = toon({ map: picture(Art.spine(q, t)) }), h = 11 + i * 5 % 4, b = shape(new T.BoxGeometry(6, h, 2.7), [toon({ color: q }), m, toon({ color: '#fff3dc' }), toon({ color: q }), toon({ color: q }), toon({ color: q })], s); at(b, 38, h / 2, 9 - i * 2.8); });
-    const clock = new T.Group(); s.add(clock); clock.position.copy(V3(37, 0, -14)); clock.rotation.y = -Math.PI / 2; const [cc, cg] = Art.canvas(256, 256); cg.fillStyle = '#fff'; cg.fillRect(0, 0, 256, 256); cg.fillStyle = cg.strokeStyle = Ink; cg.font = '44px Chango, sans-serif'; cg.textAlign = 'center'; cg.textBaseline = 'middle'; [12, 3, 6, 9].forEach((n, i) => cg.fillText(n, 128 + Math.sin(i * Math.PI / 2) * 86, 132 - Math.cos(i * Math.PI / 2) * 86)); cg.lineCap = 'round'; cg.lineWidth = 13; cg.beginPath(); cg.moveTo(170, 160); cg.lineTo(128, 128); cg.lineTo(128, 62); cg.stroke();
+    // On the desk: a screen for the laptop, a mug, a clock, a lamp
+    const [sc, sg] = Art.canvas(512, 340); sg.fillStyle = '#4d2499'; sg.fillRect(0, 0, 512, 340); Art.piece(sg, 'GAME ON', 256, 160, 92, ['#c6ff4d', '#17b26a', Ink, '#fff'], -.05, 3); 
+    const mug = shape(new T.CylinderGeometry(1.7, 1.6, 4, 28), '#ffd23f', s); mug.position.copy(V3(36.4, 9, -13.2)); const tea = shape(new T.CylinderGeometry(1.5, 1.5, .1, 28), '#5a3018', s, false); tea.position.copy(V3(36.4, 11.02, -13.2)); const ear = shape(new T.TorusGeometry(1, .28, 10, 24), '#ffd23f', mug); ear.position.set(-1.9, 0, 0);
+    const show = new T.Mesh(new T.PlaneGeometry(9, 6), new T.MeshBasicMaterial({ map: picture(sc) })), lid = block(37.4, 10.3, -39.4, 9.8, 6.6, .4, '#b9b3cc'); show.position.set(0, 0, -.22); show.rotation.y = Math.PI; lid.add(show);
+    const clock = new T.Group(); s.add(clock); clock.position.copy(V3(51.4, 7, -24)); clock.rotation.y = -1.2; clock.scale.setScalar(.62); const [cc, cg] = Art.canvas(256, 256); cg.fillStyle = '#fff'; cg.fillRect(0, 0, 256, 256); cg.fillStyle = cg.strokeStyle = Ink; cg.font = '44px Chango, sans-serif'; cg.textAlign = 'center'; cg.textBaseline = 'middle'; [12, 3, 6, 9].forEach((n, i) => cg.fillText(n, 128 + Math.sin(i * Math.PI / 2) * 86, 132 - Math.cos(i * Math.PI / 2) * 86)); cg.lineCap = 'round'; cg.lineWidth = 13; cg.beginPath(); cg.moveTo(170, 160); cg.lineTo(128, 128); cg.lineTo(128, 62); cg.stroke();
     const body = shape(new T.CylinderGeometry(3.4, 3.4, 2, 32), '#17b26a', clock); body.rotation.x = Math.PI / 2; body.position.y = 5; const face = new T.Mesh(new T.CircleGeometry(2.9, 32), new T.MeshBasicMaterial({ map: picture(cc) })); face.position.set(0, 5, 1.03); clock.add(face); for (const o of [-1, 1]) { const b = ball(1.3, '#ffd23f', clock, o * 2, 8.6, 0, 1, .8, 1); b.rotation.z = -o * .6; const l = shape(capsule(.3, 1.6), '#ffd23f', clock); l.position.set(o * 1.9, .3, 0); }
-    // By the posters: cereal, a ball, a cube, markers
-    at(shape(new T.BoxGeometry(8, 12, 2.6), [toon({ color: '#ffb52e' }), toon({ color: '#ffb52e' }), toon({ color: '#fff' }), toon({ color: '#fff' }), toon({ map: picture(Art.cereal()) }), toon({ map: picture(Art.cereal()) })], s), -6, 6, -29, -.12);
-    const hoop = ball(4.2, '#ff8a1f', s, 7, 4.2, 30); for (const [a, b] of [[0, 0], [Math.PI / 2, 0], [0, Math.PI / 2]]) { const l = new T.Mesh(new T.TorusGeometry(4.22, .09, 6, 48), new T.MeshBasicMaterial({ color: Ink })); l.rotation.set(a, b, 0); hoop.add(l); } hoop.rotation.set(.4, .5, .2);
-    at(shape(new T.BoxGeometry(4, 4, 4), Array.from({ length: 6 }, () => toon({ map: picture(Art.cube()) })), s), 14, 5, -27.5, .5); at(shape(new T.BoxGeometry(6, 3, 5), '#7a4bd1', s), 14, 1.5, -27.5, .1);
-    for (const [x, z, c, a] of [[-13, -27, '#ffe14a', .2], [-15, -27.4, '#e0439b', -.1], [28, -27, '#c6ff4d', -.2]]) { const g = new T.Group(); g.position.copy(V3(x, 0, z)); g.rotation.z = a * .3; s.add(g); shape(new T.CylinderGeometry(.6, .6, 5, 16), '#fff', g).position.y = 2.5; shape(new T.CylinderGeometry(.66, .66, 2.4, 16), c, g).position.y = 6; }
-    // Behind the toy track: the car that belongs on it, on a shoebox, and a mug
-    at(shape(new T.BoxGeometry(7, 4, 15), '#ff9ec4', s), -38, 2, -2); at(shape(new T.BoxGeometry(7.4, 1.2, 15.4), '#fff3dc', s), -38, 4.4, -2);
-    const car = new T.Group(); s.add(car); car.position.copy(V3(-37, 5, -2)); shape(new T.BoxGeometry(3.8, 1.3, 9), '#c6ff4d', car).position.y = 1.4; shape(new T.BoxGeometry(3.2, 1.3, 4), '#c6ff4d', car).position.set(0, 2.6, .4); shape(new T.BoxGeometry(3.3, .85, 3.2), '#2b2333', car).position.set(0, 2.6, .4); shape(new T.BoxGeometry(4, .25, 1), Ink, car).position.set(0, 3, 4.3); for (const x of [-1.9, 1.9]) for (const z of [-2.8, 2.8]) { const w = shape(new T.CylinderGeometry(1, 1, .7, 20), '#2b2333', car); w.rotation.z = Math.PI / 2; w.position.set(x, 1, z); const n = shape(new T.CylinderGeometry(.5, .5, .8, 12), '#ffd23f', car); n.rotation.z = Math.PI / 2; n.position.set(x, 1, z); }
-    const mug = at(shape(new T.CylinderGeometry(2.6, 2.4, 6, 28), '#ffd23f', s), -36.5, 3, -15); at(shape(new T.CylinderGeometry(2.3, 2.3, .1, 28), '#5a3018', s, false), -36.5, 6.02, -15); const ear = shape(new T.TorusGeometry(1.5, .4, 10, 24), '#ffd23f', mug); ear.position.set(0, 0, 2.9); ear.rotation.y = Math.PI / 2;
+    // Left lying about on the floor
+    const hoop = ball(4.2, '#ff8a1f', s, 1, 4.2, 20.5); for (const [a, b] of [[0, 0], [Math.PI / 2, 0], [0, Math.PI / 2]]) { const l = new T.Mesh(new T.TorusGeometry(4.22, .09, 6, 48), new T.MeshBasicMaterial({ color: Ink })); l.rotation.set(a, b, 0); hoop.add(l); } hoop.rotation.set(.4, .5, .2);
+    const cube = shape(new T.BoxGeometry(3.4, 3.4, 3.4), Array.from({ length: 6 }, () => toon({ map: picture(Art.cube()) })), s); cube.position.copy(V3(-12, 1.7, -7)); cube.rotation.y = .5;
+    const car = new T.Group(); s.add(car); car.position.copy(V3(-13, 0, -17)); car.rotation.y = .9; shape(new T.BoxGeometry(3.8, 1.3, 9), '#c6ff4d', car).position.y = 1.4; shape(new T.BoxGeometry(3.2, 1.3, 4), '#c6ff4d', car).position.set(0, 2.6, .4); shape(new T.BoxGeometry(3.3, .85, 3.2), '#2b2333', car).position.set(0, 2.6, .4); shape(new T.BoxGeometry(4, .25, 1), Ink, car).position.set(0, 3, 4.3); for (const x of [-1.9, 1.9]) for (const z of [-2.8, 2.8]) { const w = shape(new T.CylinderGeometry(1, 1, .7, 20), '#2b2333', car); w.rotation.z = Math.PI / 2; w.position.set(x, 1, z); const n = shape(new T.CylinderGeometry(.5, .5, .8, 12), '#ffd23f', car); n.rotation.z = Math.PI / 2; n.position.set(x, 1, z); }
+    for (let i = 0; i < 16; i++) block(Art.rnd(-10, 6), .3, Art.rnd(18, 24), Art.rnd(.8, 1.8), .6, .9, Art.pick(['#ff9ae8', '#17b26a', '#ff8a1f', '#c13cff', '#ffe14a']), Art.rnd(0, 3)); for (const [x, z, c, a] of [[24, -18, '#ffe14a', .7], [16, -20, '#e0439b', 2.4]]) { const g = new T.Group(); g.position.copy(V3(x, .6, z)); g.rotation.set(Math.PI / 2, 0, a); s.add(g); shape(new T.CylinderGeometry(.6, .6, 5, 16), '#fff', g); shape(new T.CylinderGeometry(.66, .66, 2.4, 16), c, g).position.y = 3.6; }
   }
   room() {
     const s = this.scene, words = [[['FRESH', 640, 330, 200], ['WILD', 1560, 330, 220]], [['STYLE', 640, 420, 190], ['BOMB', 1560, 400, 220]], [['KICKS', 380, 480, 170], ['LOUD', 1690, 420, 200]], [['BUTTER', 660, 440, 190]]];
     [[0, -45, 0, 122], [59, 0, -Math.PI / 2, 92], [0, 45, Math.PI, 122], [-59, 0, Math.PI / 2, 92]].forEach(([x, z, r, w], i) => { const m = new T.Mesh(new T.PlaneGeometry(w, 44), new T.MeshBasicMaterial({ map: picture(Art.wall(words[i], i)), fog: false })); m.position.set(x, 21.6, z); m.rotation.y = r; s.add(m); });
-    const floor = new T.Mesh(new T.PlaneGeometry(122, 122), new T.MeshBasicMaterial({ map: picture(Art.boards()), color: '#d8c4d6' })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.4; s.add(floor);
+    const floor = new T.Mesh(new T.PlaneGeometry(122, 122), toon({ map: picture(Art.boards()) })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
     // Stars on the ceiling
     const [c, g] = Art.canvas(1024, 1024); g.fillStyle = '#4d2499'; g.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 60; i++) Art.mark(g, 'star', Art.rnd(0, 1024), Art.rnd(0, 1024), Art.rnd(7, 17), '#e8ff9a', Art.rnd(0, 3), '#6b3fc0'); const top = new T.Mesh(new T.PlaneGeometry(122, 122), new T.MeshBasicMaterial({ map: picture(c), fog: false })); top.rotation.x = Math.PI / 2; top.position.y = 43; s.add(top);
   }
@@ -276,9 +283,10 @@ class World {
   /** What happened, for the eyes. */
   happen(e) {
     const at = W(e.at, .2), c = Players[e.who];
-    if (e.what === 'tag') this.tag(e.who, e.spot);
+    if (e.what === 'tag') this.tag(e.who, e.place);
     else if (e.what === 'land') this.burst(at, c, 10, 3);
     else if (e.what === 'crash') { this.burst(at, c, 40, 6); this.eyes[e.who].shake = 1; this.stamp(this.dab, c, e.at.x, e.at.z, 3.4, 3.4, 0, .9); }
+    else if (e.what === 'finish') { for (const q of ['#ffe14a', '#c6ff4d', '#ff9ec4', c]) this.burst(at, q, 40, 9); }
     else if (e.what === 'knock') this.burst(at, '#fff', 30, 7);
     else if (e.what === 'launch' && e.long > .9) this.burst(at, '#fff7e0', 6, 2);
   }
@@ -286,7 +294,7 @@ class World {
     this.time += dt;
     this.riders.forEach((h, p) => {
       const r = game.r[p]; h.pose(r, this.time, dt);
-      const over = Math.max(0, r.pos.y - Park.height(r.pos.x, r.pos.z)); this.under[p].value.set(r.pos.x, -r.pos.z, clamp(.42 + over * .05, .4, .75), r.state === 'air' && over > .3 && Park.normal(r.pos.x, r.pos.z).y > .75 ? 1 : 0);
+      const over = Math.max(0, r.pos.y - Park.height(r.pos.x, r.pos.z)); this.under[p].value.set(r.pos.x, -r.pos.z, clamp(.42 + over * .05, .4, .75), r.state === 'air' && over > .3 ? 1 : 0);
       // Wet wheels
       const now = r.state === 'ride' ? [r.pos.x, r.pos.z] : null;
       if (now && h.last) { const dx = now[0] - h.last[0], dz = now[1] - h.last[1], l = Math.hypot(dx, dz); if (l > .25) { this.stamp(this.dab, Players[p], (now[0] + h.last[0]) / 2, (now[1] + h.last[1]) / 2, l * 1.7, r.onTwo ? .75 : .34, Math.atan2(dz, dx), r.onTwo ? .95 : .5); h.last = now; } } else h.last = now;
