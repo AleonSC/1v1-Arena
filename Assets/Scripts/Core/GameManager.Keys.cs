@@ -21,6 +21,9 @@ public partial class GameManager
 
     // ------------------------------------------------------------------ whose keys are where
 
+    /// <summary>What whoever plays at this machine keeps as their favorite robot for Spare Parts.</summary>
+    public static string FavoriteRobot { get => profile.Robot; set { profile.Robot = value; profile.SaveRobot(); } }
+
     /// <summary>Where the keys of a game are now, for whoever plays at this machine.</summary>
     static Keymap KeysFor(Type game) => NetSession.Watching ? new Keymap() : profile.Keys.Of(game.Name);
 
