@@ -20,11 +20,11 @@ namespace Posts.Sim
         public static Stick From(Vector2 move, Vector2 arms, int buttons) => new Stick { Move = move, Arms = arms, Left = (buttons & 1) != 0, Right = (buttons & 2) != 0, High = (buttons & 4) != 0, Low = (buttons & 8) != 0, Fake = (buttons & 16) != 0, Dodge = (buttons & 32) != 0, Test = (buttons & 64) != 0 };
         /// <summary>Pushed far enough for a dodge.</summary>
         public bool Bends => Dodge && Move.sqrMagnitude >= Rules.Flick * Rules.Flick;
-        /// <summary>Pushed straight up: a hop. Up and to a side: that foot. Anywhere else it is a lean.</summary>
+        /// <summary>Pushed straight up: a hop. Up and to a side: the body goes that way and the other foot comes up. Anywhere else it is a lean.</summary>
         public bool Hops { get { var way = Move.normalized; return Bends && way.y > 0f && Mathf.Abs(way.x) < Rules.Straight; } }
         public bool Lifts => Bends && Foot(Move.normalized) >= 0;
-        /// <summary>The foot that goes up for a dodge that way. -1: neither.</summary>
-        public static int Foot(Vector2 way) => way.y <= Rules.Rising || Mathf.Abs(way.x) < Rules.Straight ? -1 : way.x < 0f ? Fighter.Left : Fighter.Right;
+        /// <summary>The foot that goes up for a dodge that way: the one on the other side, as the weight goes with the stick. -1: neither.</summary>
+        public static int Foot(Vector2 way) => way.y <= Rules.Rising || Mathf.Abs(way.x) < Rules.Straight ? -1 : way.x < 0f ? Fighter.Right : Fighter.Left;
     }
 
     /// <summary>Numbers written one after the other, and read back in the same order by the same lines.</summary>

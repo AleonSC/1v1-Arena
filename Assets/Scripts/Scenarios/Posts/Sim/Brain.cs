@@ -100,9 +100,9 @@ namespace Posts.Sim
             {
                 if (kind == Blow.Kick)
                 {
-                    // Over it, or only the foot it goes for. Their left leg comes from this one's right
+                    // Over it, or only the foot it goes for. Their left leg comes from this one's right, so away from it is left
                     bool right = foe.Hand == Fighter.Left, wrong = Chance(By(0.25f, 0.04f));
-                    lean = Chance(0.6f) ? Vector2.up : new Vector2(right != wrong ? 0.7f : -0.7f, 0.7f);
+                    lean = Chance(0.6f) ? Vector2.up : new Vector2(right != wrong ? -0.7f : 0.7f, 0.7f);
                     from = lands - By(0.17f, 0.20f) + Any(-1f, 1f) * By(0.09f, 0.03f);
                 }
                 else
