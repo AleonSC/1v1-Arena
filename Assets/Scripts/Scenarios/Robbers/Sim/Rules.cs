@@ -65,6 +65,8 @@ namespace Robbers.Sim
         /// <summary>He has to catch his breath first: so long after he has spotted somebody he only gasps.</summary>
         public const float Gasp = 0.45f;
         public const float Look = 2.8f;
+        /// <summary>After looking about for nothing they go on with their round, and for so long don't turn back for a mere glimpse. Without it they never leave a door somebody waits behind.</summary>
+        public const float Bored = 8f;
         public const float CatchNear = 0.72f;
 
         // Being thrown out

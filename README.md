@@ -2236,7 +2236,7 @@ All in `Scenarios/Robbers/Sim/Rules.cs`:
 - `Seconds`, `HurryLeft` — how long the night is
 - `Tiptoe`, `Run`, `RunLoud`, `Sack`, `Heavy` — how fast and how loud you are, and what the sack does to that
 - `Throws`, `Phones`, `Lights`, `Tips`, `Refill` — how many tricks there are. `ThrowLoud`, `RingLoud`, `LitLoud`: how far away guards notice
-- `Stroll`, `Hasten`, `Chase`, `Torch`, `SureNear`, `SureFar`, `Lose` — the guards. Easier: a slower `Chase`, or a larger `SureNear`
+- `Stroll`, `Hasten`, `Chase`, `Torch`, `SureNear`, `SureFar`, `Lose`, `Bored` — the guards. Easier: a slower `Chase`, or a larger `SureNear`
 - `ShoveAgain`, `Stumble`, `Safe`, `PocketFor` — what you can do to each other
 - `CrackFor`, `BeamOn`, `BeamRound` — the vault
 

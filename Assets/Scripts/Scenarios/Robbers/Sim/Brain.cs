@@ -14,8 +14,8 @@ namespace Robbers.Sim
         readonly bool[] gone = new bool[House.Pieces.Length];
         readonly float[] taste = new float[House.Pieces.Length], shun = new float[House.Pieces.Length];
         int target = -1;
-        float think, trouble, seenAgo = 99f, aimFor = -1f, hide, press, stuck, wander, wait, dare, calm;
-        Vector2 seenAt, seenWay, flee, was, aim, shy;
+        float think, trouble, seenAgo = 99f, aimFor = -1f, hide, press, stuck, wander, wait, dare, calm, round, dawdle;
+        Vector2 seenAt, seenWay, flee, was, aim, shy, other;
         bool fleeing, tapped;
 
         public Brain(float skill, int seed)
@@ -51,15 +51,22 @@ namespace Robbers.Sim
                 if (x.Mode == Mode.Chase && x.After == who || x.Sure[who] > By(0.75f, 0.2f)) hunter = x;
             }
             if (hunter != null) { if (!fleeing || think <= 0f) { flee = Refuge(g, me, hunter); fleeing = true; think = 0.35f; } }
-            else if (fleeing) { fleeing = false; think = 0f; calm = Any(0.6f, 1.6f); if (target >= 0 && target < shun.Length) shun[target] = g.Time + 5f; }
-            calm -= dt;
+            else if (fleeing) { fleeing = false; think = 0f; calm = Any(0.6f, 1.6f); Elsewhere(g, me, 0.8f); if (target >= 0 && target < shun.Length) shun[target] = g.Time + 5f; }
+            calm -= dt; round -= dt;
 
             if (fleeing)
             {
                 aimFor = -1f;
                 Walk(g, me, flee, ref s);
                 s.Run = true;
-                return s;
+                return Loose(me, s, dt);
+            }
+
+            // Round the outside to another door
+            if (round > 0f)
+            {
+                if (House.Inside(me.Pos) || (other - me.Pos).sqrMagnitude < 0.6f) { round = 0f; think = 0f; }
+                else { Walk(g, me, Around(me.Pos, other), ref s); s.Run = true; return Loose(me, s, dt); }
             }
 
             if (calm > 0f && near != null && least < 6f) { if (!House.Inside(me.Pos)) Walk(g, me, House.Cars[who], ref s); return s; }
@@ -86,7 +93,9 @@ namespace Robbers.Sim
             if (hide > 0f && near != null) { s.Move = shy; s.Run = near.Mode != Mode.Stroll; return s; }
 
             Notice(g, me);
-            if (think <= 0f || target >= 0 && target < gone.Length && gone[target]) { think = By(1.2f, 0.5f); Choose(g, who, me); }
+            if (think <= 0f || target >= 0 && target < gone.Length && gone[target]) { think = By(1.2f, 0.5f); int had = target; Choose(g, who, me); if (target != had) dawdle = Any(0.4f, 1f) * By(5f, -0.5f); }
+            // Not everybody knows at once what they want
+            if ((dawdle -= dt) > 0f && House.Inside(me.Pos)) return s;
 
             bool quiet = near != null && Paths.Far(me.Pos, near.Pos, g.Open) < By(3.4f, 4.6f);
             if (target == Thief.Dial)
@@ -96,7 +105,8 @@ namespace Robbers.Sim
             }
             else if (target >= 0)
             {
-                var at = g.Loot[target].Pos;
+                // Where it is, or was: it only finds out there that somebody has been quicker
+                var at = g.Loot[target].There ? g.Loot[target].Pos : House.Pieces[target].At;
                 if (g.Nearest(who) == target || (at - me.Pos).sqrMagnitude < 0.5f)
                 {
                     if (g.Nearest(who) != target) { Turn(at - me.Pos, ref s, 0.35f); }
@@ -116,7 +126,7 @@ namespace Robbers.Sim
             {
                 if (wait <= 0f && !Chance(By(0.35f, 1f))) { dare = 1.5f; return s; }
                 wait += dt;
-                if (wait > By(1.6f, 1.1f)) { wait = 0f; if (target >= 0 && target < shun.Length) shun[target] = g.Time + 7f; think = 0f; dare = target < 0 ? 0.8f : 0f; }
+                if (wait > By(1.6f, 1.1f)) { wait = 0f; if (target >= 0 && target < shun.Length) shun[target] = g.Time + 7f; think = 0f; dare = target < 0 ? 0.8f : 0f; Elsewhere(g, me, 1f); }
                 // Not in the doorway
                 s.Move = House.Inside(me.Pos) ? Vector2.zero : (me.Pos - new Vector2(Mathf.Clamp(me.Pos.x, -11f, 11f), 0f)).normalized * 0.6f;
                 if (!House.Inside(me.Pos) && !House.Inside(me.Pos + (House.Middle(Room.Hall) - me.Pos).normalized * 2f)) s.Move = Vector2.zero;
@@ -125,8 +135,13 @@ namespace Robbers.Sim
             }
             else wait = Mathf.Max(0f, wait - dt);
 
-            // Caught on some corner
-            if (s.Move.sqrMagnitude > 0.1f && (me.Pos - was).sqrMagnitude < 1e-5f) { if ((stuck += dt) > 0.6f) { wander = 0.35f; stuck = 0f; aim = new Vector2(Any(-1f, 1f), Any(-1f, 1f)); } } else stuck = Mathf.Max(0f, stuck - dt * 0.5f);
+            return Loose(me, s, dt);
+        }
+
+        /// <summary>Caught on some corner: a step or two anywhere.</summary>
+        Stick Loose(Thief me, Stick s, float dt)
+        {
+            if (s.Move.sqrMagnitude > 0.1f && (me.Pos - was).sqrMagnitude < 1e-5f) { if ((stuck += dt) > 0.4f) { wander = 0.35f; stuck = 0f; aim = new Vector2(Any(-1f, 1f), Any(-1f, 1f)); } } else stuck = Mathf.Max(0f, stuck - dt * 0.5f);
             was = me.Pos;
             if ((wander -= dt) > 0f) s.Move = aim;
             return s;
@@ -150,6 +165,32 @@ namespace Robbers.Sim
                 }
             }
             return false;
+        }
+
+        /// <summary>In front of the three doors of the house.</summary>
+        static readonly Vector2[] ways = { new Vector2(-12.9f, 0.2f), new Vector2(12.9f, 0.6f), new Vector2(-0.8f, -8.9f) };
+
+        /// <summary>Somebody is behind this door: another one, then, if nobody seems to be at that.</summary>
+        void Elsewhere(Game g, Thief me, float often)
+        {
+            if (House.Inside(me.Pos) || g.Carried(me.Who) > 0 || g.Left < 30f || !Chance(By(0.4f, 1f) * often)) return;
+            float best = 99f;
+            foreach (var at in ways)
+            {
+                float far = (at - me.Pos).magnitude;
+                if (far < 3.5f) continue;
+                foreach (var x in g.G) if (x.Awake && (x.Pos - at).sqrMagnitude < 20f) far += 12f * skill;
+                far += Any(0f, 4f);
+                if (far < best) { best = far; other = at; }
+            }
+            if (best < 99f) round = 14f;
+        }
+
+        /// <summary>The next corner of the garden on the way there, outside all the time.</summary>
+        static Vector2 Around(Vector2 from, Vector2 to)
+        {
+            if (from.y > -8.5f && Mathf.Abs(from.x) > 12f && (to.y < -8f || to.x * from.x < 0f)) return new Vector2(12.9f * Mathf.Sign(from.x), -9f);
+            return to.y > -8f && (from.x - to.x) * Mathf.Sign(to.x) < -0.5f ? new Vector2(to.x, -9f) : to;
         }
 
         void Walk(Game g, Thief me, Vector2 to, ref Stick s)

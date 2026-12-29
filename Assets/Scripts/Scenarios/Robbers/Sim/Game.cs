@@ -518,6 +518,7 @@ namespace Robbers.Sim
         {
             g.T += dt;
             if (g.Mode == Mode.Sleep) return;
+            if (g.Mode == Mode.Stroll) g.Bored = Mathf.Max(0f, g.Bored - dt);
 
             // Eyes
             int seen = -1;
@@ -543,7 +544,7 @@ namespace Robbers.Sim
                     g.Mode = Mode.Chase; g.T = 0f; g.Lost = 0f; g.After = seen; g.Goal = P[seen].Pos;
                     Tell(Ev.Spot, seen, g.N, g.Pos);
                 }
-                else if (g.Sure[seen] > 0.35f && g.Mode != Mode.Go)
+                else if (g.Sure[seen] > (g.Bored > 0f ? 0.8f : 0.35f) && g.Mode != Mode.Go)
                 {
                     if (g.Mode == Mode.Stroll) Tell(Ev.Hm, seen, g.N, g.Pos);
                     if (g.Mode != Mode.Wonder) g.T = 0f;
@@ -575,7 +576,7 @@ namespace Robbers.Sim
                 case Mode.Look:
                     look = g.Base + 85f * Mathf.Sin(g.T * Mathf.PI * 2f / Rules.Look);
                     turn = 260f;
-                    if (g.T >= Rules.Look) { g.Mode = Mode.Stroll; g.T = 0f; }
+                    if (g.T >= Rules.Look) { if (g.Goal != g.Pos) g.Bored = Rules.Bored; g.Mode = Mode.Stroll; g.T = 0f; }
                     break;
                 case Mode.Chase:
                     var foe = P[g.After];

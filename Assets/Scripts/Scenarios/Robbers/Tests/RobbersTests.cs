@@ -259,6 +259,47 @@ namespace Robbers.Tests
             return (new[] { g.P[0].Banked, g.P[1].Banked }, what);
         }
 
+        [Test]
+        public void AGuardDoesntStayAtADoorSomebodyWaitsBehind()
+        {
+            // Somebody looks in at the west door again and again, and is off before he is sure
+            var g = Empty();
+            var x = g.G[1];
+            x.Mode = Mode.Stroll; x.Pos = new Vector2(-9.4f, -0.9f); x.Yaw = 180f;
+            Vector2 peek = new Vector2(-11.6f, 0f), away = new Vector2(-13.2f, 0.2f);
+            float near = 0f;
+            for (int n = 0; n < 60 * 60; n++)
+            {
+                g.P[0].Pos = n % 90 < 45 && x.Sure[0] < 0.6f ? peek : away;
+                g.P[0].Act = Act.Free;
+                g.Step(default, default);
+                if ((x.Pos - peek).sqrMagnitude < 9f) near += Rules.Frame;
+            }
+            TestContext.WriteLine($"{near:F1} s of a minute near that door");
+            Assert.Less(near, 25f);
+        }
+
+        [Test]
+        public void BotsKeepAtIt([Values(0.2f, 0.7f, 1f)] float skill, [Values(301, 329)] int seed)
+        {
+            var g = new Game(seed);
+            var brains = new[] { new Brain(skill, seed * 2 + 3), new Brain(skill, seed * 2 + 4) };
+            var was = new Vector2[2]; var stuck = new int[2];
+            while (!g.Over)
+            {
+                var sticks = brains.Select((b, p) => Stick.Unpack(b.Think(g, p).Pack())).ToArray();
+                g.Step(sticks[0], sticks[1]);
+                g.Events.Clear();
+                for (int p = 0; p < 2; p++)
+                {
+                    stuck[p] = g.P[p].Act == Act.Free && sticks[p].Move.sqrMagnitude > 0.1f && (g.P[p].Pos - was[p]).sqrMagnitude < 4e-6f ? stuck[p] + 1 : 0;
+                    Assert.Less(stuck[p], 60 * 4, $"{p} walks against something at {g.P[p].Pos} after {g.Time:F0} s");
+                    was[p] = g.P[p].Pos;
+                }
+            }
+            Assert.Greater(g.P[0].Banked + g.P[1].Banked, 9000);
+        }
+
         /// <summary>Bots of the same skill win as often on either side; a better one beats a worse one; and a night is full of trouble.</summary>
         [TestCase(0.5f, 0.5f)]
         [TestCase(0.9f, 0.9f)]

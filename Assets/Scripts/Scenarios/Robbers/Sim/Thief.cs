@@ -113,6 +113,8 @@ namespace Robbers.Sim
         public Mode Mode;
         /// <summary>How long they have been at it, and since they last saw whoever they are after.</summary>
         public float T, Lost;
+        /// <summary>He has looked and found nobody. For so long a glimpse won't bring him back: he has to be nearly sure.</summary>
+        public float Bored;
         /// <summary>Where to: what they heard, or saw.</summary>
         public Vector2 Goal;
         /// <summary>Where on their round they are.</summary>
@@ -146,7 +148,7 @@ namespace Robbers.Sim
             t.Do(ref all);
             Mode = (Mode)Mathf.Clamp(all & 7, 0, (int)Mode.Proud); Leg = Mathf.Clamp(all >> 3 & 15, 0, House.Rounds[N].Length - 1); After = all >> 7 & 1;
             t.Open();
-            t.Rare(ref Speed); t.Rare(ref T); t.Rare(ref Lost); t.Rare(ref Goal); t.Rare(ref Base); t.Rare(ref Sure[0]); t.Rare(ref Sure[1]);
+            t.Rare(ref Speed); t.Rare(ref T); t.Rare(ref Lost); t.Rare(ref Goal); t.Rare(ref Base); t.Rare(ref Sure[0]); t.Rare(ref Sure[1]); t.Rare(ref Bored);
             t.Close();
         }
     }
