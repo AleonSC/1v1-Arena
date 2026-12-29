@@ -9,19 +9,21 @@ namespace Toys.Sim
     public sealed class General
     {
         readonly War war;
+        readonly Map map;
         readonly int side;
         readonly float skill;
         readonly System.Random dice;
         /// <summary>Where each squad is wanted: a spot, or -1 for home.</summary>
         readonly int[] job = { 1, 2, 0 };
-        readonly float[] since = new float[3];
+        readonly float[] since = new float[3], dodging = new float[3];
+        readonly int[] pass = { -1, -1, -1 };
         float busy, throwing, reaction;
         bool froze, asleep;
 
         /// <param name="skill">0 is easy, 1 is hard.</param>
         public General(War war, int side, float skill, int seed)
         {
-            this.war = war; this.side = side; this.skill = Mathf.Clamp01(skill);
+            this.war = war; map = war.Map; this.side = side; this.skill = Mathf.Clamp01(skill);
             dice = new System.Random(seed);
             // Who goes where first differs from game to game.
             for (int i = 2; i > 0; i--) { int k = dice.Next(i + 1); (job[i], job[k]) = (job[k], job[i]); }
@@ -36,8 +38,9 @@ namespace Toys.Sim
         {
             Mom(dt);
             if (war.Sides[side].Frozen) return;
-            for (int i = 0; i < 3; i++) since[i] += dt;
+            for (int i = 0; i < 3; i++) { since[i] += dt; dodging[i] -= dt; }
             busy -= dt; throwing -= dt;
+            Water();
             if (busy <= 0f) { busy = Range(0.7f, 1.3f) * BySkill(4.5f, 0.6f); Move(); }
             if (throwing <= 0f) { throwing = Range(0.7f, 1.3f) * BySkill(9f, 0.7f); Throw(); }
         }
@@ -70,7 +73,7 @@ namespace Toys.Sim
             war.Do(side, Order.Go(s, at));
         }
 
-        Vector2 Home(int s) => Field.Gate(side) + new Vector2(0f, (1 - s) * 0.17f);
+        Vector2 Home(int s) => map.Gate(side) + map.By(side, 0f, (1 - s) * 0.17f);
 
         void Count(Vector2 at, float reach, out int us, out int them)
         {
@@ -85,7 +88,7 @@ namespace Toys.Sim
         void Move()
         {
             float played = Rules.Seconds - war.Clock;
-            bool heat = Sim.War.LampOn(played) || Sim.War.LampT(played) > -BySkill(0f, 2.5f) && Sim.War.LampT(played) < 0f;
+            bool heat = map.Lit >= 0 && (Sim.War.LampOn(played) || Sim.War.LampT(played) > -BySkill(0f, 2.5f) && Sim.War.LampT(played) < 0f);
             var us = war.Sides[side];
             for (int s = 0; s < 3; s++)
             {
@@ -97,19 +100,61 @@ namespace Toys.Sim
                 else if (job[s] < 0 && (alive >= Rules.Men || us.Reserve == 0 && squad.Coming == 0)) { job[s] = Pick(s); since[s] = 0f; }
                 else if (job[s] >= 0 && since[s] > BySkill(14f, 7f)) { int k = Pick(s); if (k != job[s]) { job[s] = k; since[s] = 0f; } }
 
-                if (job[s] < 0) { Go(s, Home(s)); continue; }
-                Vector2 spot = Field.Spots[job[s]], at = spot + new Vector2(side == 0 ? -0.05f : 0.05f, 0f);
+                if (dodging[s] > 0f || squad.Rides && war.TrainRuns) continue;
+                if (job[s] < 0) { Go(s, Careful(s, Home(s))); continue; }
+                Vector2 spot = map.Spots[job[s]], at = spot + map.By(side, -0.05f, 0f);
                 // Out of the lamp's light, but still at the spot.
-                if (job[s] == Field.Lit && heat) at = spot + new Vector2(side == 0 ? -0.36f : 0.36f, 0.05f);
+                if (job[s] == map.Lit && heat) at = spot + map.By(side, -0.36f, 0.05f);
                 // Rockets stay a little behind.
-                if (squad.Kind == Kind.Rockets && Others(s, job[s])) at = spot + new Vector2(side == 0 ? -0.42f : 0.42f, 0f);
+                if (squad.Kind == Kind.Rockets && Others(s, job[s])) at = spot + map.By(side, -0.42f, 0f);
                 // Out of the vacuum cleaner's way, if it's quick enough to see it.
                 if (war.VacuumWakes > 0f || war.Vacuum >= 0f)
                 {
                     float room = Rules.Lane + BySkill(0.12f, 0.24f);
                     if (dice.NextDouble() < BySkill(0.35f, 0.95f)) at.x = Field.Mid + (side == 0 ? -room : room) - (side == 0 ? 0.2f : -0.2f);
                 }
-                Go(s, at);
+                if (!Ride(s, spot)) Go(s, Careful(s, at));
+            }
+        }
+
+        /// <summary>Not over the rails while the train comes, or is about to: the better it is, the more often it thinks of that.</summary>
+        Vector2 Careful(int s, Vector2 to)
+        {
+            if (!map.Train || war.TrainWait > 1.6f || dice.NextDouble() > BySkill(0.3f, 0.97f)) return to;
+            var from = war.Middle(side, s);
+            float here = Rails.Inside(from, out var out_);
+            if (here * Rails.Inside(to, out _) > 0f || Mathf.Abs(here) > 0.5f || Mathf.Abs(here) < 0.05f) return to;
+            float room = Rails.Clear + 0.14f - Mathf.Abs(here);
+            return room > 0f ? from + out_ * (Mathf.Sign(here) * room) : from;
+        }
+
+        /// <summary>Takes the train if it's about to leave and if that's a lot closer to where the squad is wanted.</summary>
+        bool Ride(int s, Vector2 to)
+        {
+            if (!map.Train || war.TrainRuns || skill < 0.35f) return false;
+            if (war.Sides[side].Squads[s].Rides) return true;
+            var from = war.Middle(side, s);
+            Vector2 wagons = Rails.Seat(war.TrainAt, 1, out _), next = map.Other(wagons);
+            float walk = (wagons - from).magnitude, speed = Rules.Speed[s];
+            if (walk / speed > war.TrainWait - 1.5f || (to - from).magnitude < walk + (next - to).magnitude + 0.35f) return false;
+            return war.Do(side, Order.Go(s, wagons)) == Answer.Done;
+        }
+
+        /// <summary>Running through the sprinkler's water, against the way it goes, is over before it does any harm.</summary>
+        void Water()
+        {
+            if (war.Water < 0f) { for (int s = 0; s < 3; s++) pass[s] = -1; return; }
+            float line = Sim.War.WaterAt(war.Water, out int way);
+            for (int s = 0; s < 3; s++)
+            {
+                if (pass[s] == way + 1 || war.Alive(side, s) == 0) continue;
+                var at = war.Middle(side, s);
+                float left = (at.y - line) * way / Rules.WaterSpeed;
+                if (left > BySkill(0.5f, 1.0f) || Mathf.Abs(at.x - Field.Mid) > Rules.WaterWide + 0.1f) continue;
+                pass[s] = way + 1;
+                if (left < 0f || dice.NextDouble() > BySkill(0.2f, 0.95f)) continue;
+                dodging[s] = 2.2f;
+                war.Do(side, Order.Go(s, at - new Vector2(0f, way * 0.55f)));
             }
         }
 
@@ -127,8 +172,8 @@ namespace Toys.Sim
             var from = war.Middle(side, s);
             for (int i = 0; i < 3; i++)
             {
-                Count(Field.Spots[i], 0.55f, out int us, out int them);
-                float worth = -(Field.Spots[i] - from).magnitude * 0.8f;
+                Count(map.Spots[i], 0.55f, out int us, out int them);
+                float worth = -(map.Spots[i] - from).magnitude * 0.8f;
                 if (war.Owner[i] == 1 - side) worth += 1.6f;
                 else if (war.Owner[i] < 0) worth += 1.3f;
                 else worth += them > 0 ? 1.4f : 0.3f;
@@ -152,7 +197,7 @@ namespace Toys.Sim
                     // Where people walk: near a spot, once it has nobody else to look after.
                     for (int i = 0; i < 3; i++)
                     {
-                        if ((Field.Spots[i] - middle).magnitude > 0.3f) continue;
+                        if ((map.Spots[i] - middle).magnitude > 0.3f) continue;
                         bool there = false;
                         foreach (var mine in war.Laid) if (mine.Here && mine.Side == side && (mine.At - middle).magnitude < 0.2f) there = true;
                         if (!there && war.Do(side, Order.Special(s, middle)) == Answer.Done) return;

@@ -6,7 +6,7 @@ namespace Toys.Sim
 {
     /// <summary>
     /// The whole battle, without anything on screen: 60 steps a second. Two sides with three squads each fight over three spots on
-    /// the living room floor. War.Fight.cs has the shooting, War.House.cs everybody else who lives there.
+    /// one of the floors in Map.cs. War.Fight.cs has the shooting, War.House.cs everybody else who lives there, War.Yard.cs the train and the sprinkler.
     /// </summary>
     public sealed partial class War
     {
@@ -14,6 +14,7 @@ namespace Toys.Sim
         public const int Kept = 48, Mines = Rules.MostMines * 2;
 
         public readonly int Seed;
+        public readonly Map Map;
         public float Time, Clock = Rules.Seconds;
         public readonly Man[] Men = new Man[Rules.All];
         public readonly Side[] Sides = { new Side(), new Side() };
@@ -21,9 +22,9 @@ namespace Toys.Sim
         public readonly float[] Hold = new float[3];
         public readonly int[] Owner = { -1, -1, -1 };
         public readonly Mine[] Laid = new Mine[Mines];
-        /// <summary>Which of Field.Things are in pieces, a bit for each.</summary>
+        /// <summary>Which of Map.Things are in pieces, a bit for each.</summary>
         public int Broken;
-        readonly float[] whole = new float[Field.Things.Length];
+        readonly float[] whole;
 
         /// <summary>-1 while it goes on, then who won, or 2 for nobody.</summary>
         public int Winner = -1;
@@ -34,14 +35,19 @@ namespace Toys.Sim
         public int MomentCount;
 
         readonly System.Random dice;
-        readonly Paths paths = new Paths();
+        readonly Paths paths;
         readonly List<Missile> flying = new List<Missile>();
         int leader = -1;
         bool turn;
 
-        public War(int seed)
+        /// <summary>map: the living room if there's none.</summary>
+        public War(int seed, Map map = null)
         {
             Seed = seed;
+            Map = map ?? Map.Home;
+            paths = new Paths(Map);
+            whole = new float[Map.Things.Length];
+            DogAt = Map.Basket;
             dice = new System.Random(seed);
             for (int i = 0; i < Men.Length; i++) Men[i] = new Man(i);
             for (int i = 0; i < whole.Length; i++) whole[i] = Rules.BlockHealth;
@@ -49,11 +55,11 @@ namespace Toys.Sim
                 for (int s = 0; s < Rules.Squads; s++)
                 {
                     // Lined up in front of their box, the crawlers nearest to the camera.
-                    var goal = Field.Gate(side) + new Vector2(0f, (1 - s) * 0.34f);
+                    var goal = Map.Gate(side) + Map.By(side, 0f, (1 - s) * 0.34f);
                     Sides[side].Squads[s].Goal = goal;
                     for (int n = 0; n < Rules.Men; n++)
                     {
-                        var at = goal + new Vector2((side == 0 ? 1f : -1f) * ((n % 2) * 0.09f - 0.02f), (n - 2) * 0.062f);
+                        var at = goal + Map.By(side, (n % 2) * 0.09f - 0.02f, (n - 2) * 0.062f);
                         Men[Index(side, s, n)].Appear(at, side == 0 ? 90f : -90f);
                     }
                 }
@@ -104,7 +110,9 @@ namespace Toys.Sim
             if (o.What == Verb.Go)
             {
                 if (squad.Hand >= 0f) return Answer.NotNow;
-                squad.Goal = Paths.Settle(o.At, Broken);
+                if (Board(side, o.Squad, o.At)) return Answer.Done;
+                GetOff(side, o.Squad, o.At);
+                squad.Goal = Map.Rest(o.At, Broken);
                 Place(side, o.Squad);
                 return Answer.Done;
             }
@@ -132,7 +140,7 @@ namespace Toys.Sim
         void Place(int side, int s)
         {
             var goal = Sides[side].Squads[s].Goal;
-            Vector2 threat = Field.Gate(1 - side);
+            Vector2 threat = Map.Gate(1 - side);
             float closest = 1.3f;
             foreach (var m in Men)
             {
@@ -143,24 +151,26 @@ namespace Toys.Sim
             places.Clear(); worth.Clear();
             void Try(Vector2 p)
             {
-                if (!Paths.Free(p, Broken)) return;
+                if (!Map.Free(p, Broken) || Map.Train && Rails.Off(p, out _) < Rails.Clear) return;
                 for (int k = 0; k < Rules.Squads; k++)
                 {
                     if (k == s) continue;
                     for (int i = 0; i < Rules.Men; i++) { var o = Men[Index(side, k, i)]; if (o.Here && (o.Slot - p).sqrMagnitude < 0.055f * 0.055f) return; }
                 }
                 places.Add(p);
-                worth.Add((p - goal).magnitude - (Covered(p, threat) >= 0 ? 0.17f : 0f));
+                // Of two that are equally good, blue takes the one that is for them what the other is for red.
+                Vector2 off = Map.By(side, p - goal);
+                worth.Add((p - goal).magnitude - (Covered(p, threat) >= 0 ? 0.17f : 0f) + off.x * 2e-3f + off.y * 1e-3f);
             }
             for (int row = -4; row <= 4; row++)
                 for (int k = -4; k <= 4; k++)
                 {
-                    var off = new Vector2((k + (row & 1) * 0.5f) * Rules.Gap, row * Rules.Gap * 0.87f);
+                    var off = Map.By(side, (k + (row & 1) * 0.5f) * Rules.Gap, row * Rules.Gap * 0.87f);
                     if (off.magnitude < 0.3f) Try(goal + off);
                 }
-            for (int c = 0; c < Field.Things.Length; c++)
+            for (int c = 0; c < Map.Things.Length; c++)
             {
-                var thing = Field.Things[c];
+                var thing = Map.Things[c];
                 if ((Broken >> c & 1) != 0 || Field.Off(thing, goal, out _) > 0.3f) continue;
                 const float edge = Rules.Body + 0.016f;
                 if (thing.Round) { for (int k = 0; k < 8; k++) Try(thing.At + Field.Way(k * 45f) * (thing.Half.x + edge)); continue; }
@@ -179,16 +189,18 @@ namespace Toys.Sim
                 for (int i = 0; i < places.Count; i++) if (worth[i] < 90f && (best < 0 || worth[i] < worth[best])) best = i;
                 var spot = best >= 0 ? places[best] : goal;
                 Man who = null;
+                float least = 0f;
                 for (int i = 0; i < Rules.Men; i++)
                 {
                     var m = Men[Index(side, s, i)];
-                    if (!m.Here || (done >> i & 1) != 0) continue;
-                    if (who == null || (m.At - spot).sqrMagnitude < (who.At - spot).sqrMagnitude) who = m;
+                    if (!m.Here || m.Seat >= 0 || (done >> i & 1) != 0) continue;
+                    float far = (m.At - spot).magnitude + i * 1e-4f;
+                    if (who == null || far < least) { who = m; least = far; }
                 }
                 if (who == null) return;
                 done |= 1 << who.N;
                 who.Slot = spot;
-                paths.Find(who.At, spot, who.Way);
+                paths.Find(who.At, spot, who.Way, side);
                 for (int i = 0; i < places.Count; i++) if ((places[i] - spot).sqrMagnitude < Rules.Gap * Rules.Gap * 0.9f) worth[i] = 99f;
             }
         }
@@ -245,14 +257,14 @@ namespace Toys.Sim
             if (us.Frozen) return;
             int alive = 0, missing = -1;
             for (int n = Rules.Men - 1; n >= 0; n--) if (Men[Index(side, s, n)].Here) alive++; else missing = n;
-            bool coming = squad.Coming > 0, home = alive > 0 && (Middle(side, s) - Field.Gate(side)).magnitude < Rules.RefillNear;
+            bool coming = squad.Coming > 0, home = alive > 0 && (Middle(side, s) - Map.Gate(side)).magnitude < Rules.RefillNear;
             if (home) for (int n = 0; n < Rules.Men; n++) { var m = Men[Index(side, s, n)]; if (m.Here) m.Health = Mathf.Min(Rules.Health, m.Health + Rules.Mend * Dt); }
             if (missing < 0 || !coming && !(home && us.Reserve > 0)) { squad.Next = Rules.RefillEvery; return; }
             squad.Next -= Dt;
             if (squad.Next > 0f) return;
             squad.Next = coming ? Rules.March : Rules.RefillEvery;
             if (coming) squad.Coming--; else us.Reserve--;
-            Men[Index(side, s, missing)].Appear(Field.Gate(side) + new Vector2((side == 0 ? -1f : 1f) * 0.06f, Roll(-0.05f, 0.05f)), side == 0 ? 90f : -90f);
+            Men[Index(side, s, missing)].Appear(Map.Gate(side) + Map.By(side, -0.06f, Roll(-0.05f, 0.05f)), side == 0 ? 90f : -90f);
             Place(side, s);
         }
 
@@ -267,7 +279,7 @@ namespace Toys.Sim
                 {
                     if (o.Side == m.Side || !o.Fit) continue;
                     float far = o.Sweeps ? Rules.Detected : Rules.Spotted;
-                    if ((o.At - m.At).sqrMagnitude < far * far && Sight(o.At, m.At)) { m.Shown = Mathf.Max(m.Shown, 0.8f); break; }
+                    if ((o.At - m.At).sqrMagnitude < far * far && Map.Sight(o.At, m.At)) { m.Shown = Mathf.Max(m.Shown, 0.8f); break; }
                 }
             }
         }
@@ -286,7 +298,7 @@ namespace Toys.Sim
 
         void Walk(Man m)
         {
-            if (m.Way.Count == 0) return;
+            if (m.Way.Count == 0 || m.Aboard) return;
             float step = Rules.Speed[(int)m.Kind] * (1f - 0.55f * Mathf.InverseLerp(0.35f, 1f, m.Heat)) * Dt;
             Vector2 to = m.Way[0] - m.At;
             float far = to.magnitude;
@@ -294,7 +306,7 @@ namespace Toys.Sim
             m.Do(Act.Run);
             if (far <= step || m.Way.Count > 1 && far < 0.03f)
             {
-                if (m.Way.Count == 1) m.At = m.Way[0];
+                if (m.Way.Count == 1) { m.At = m.Way[0]; m.Aboard = m.Seat >= 0; }
                 m.Way.RemoveAt(0);
                 return;
             }
@@ -303,31 +315,36 @@ namespace Toys.Sim
             m.Yaw = Mathf.MoveTowardsAngle(m.Yaw, Field.YawOf(to), 540f * Dt);
         }
 
-        /// <summary>Nobody stands in anybody else, or in anything.</summary>
+        readonly Vector2[] pushed = new Vector2[Rules.All];
+
+        /// <summary>Nobody stands in anybody else, or in anything. All of them give way at once, or it would matter who's first.</summary>
         void Apart()
         {
             const float room = Rules.Body * 2f;
+            System.Array.Clear(pushed, 0, pushed.Length);
             for (int i = 0; i < Men.Length; i++)
             {
                 var a = Men[i];
-                if (!a.Here || a.Act == Act.Held) continue;
+                if (!a.Here || a.Act == Act.Held || a.Climbs) continue;
                 for (int j = i + 1; j < Men.Length; j++)
                 {
                     var b = Men[j];
-                    if (!b.Here || b.Act == Act.Held || !a.Moves && !b.Moves) continue;
+                    if (!b.Here || b.Act == Act.Held || b.Climbs || !a.Moves && !b.Moves) continue;
                     Vector2 off = a.At - b.At;
                     float far = off.sqrMagnitude;
                     if (far > room * room) continue;
                     far = Mathf.Sqrt(far);
                     off = far > 1e-4f ? off / far : new Vector2(1f, 0f);
-                    // Past each other rather than head on.
-                    off += new Vector2(-off.y, off.x) * 0.4f;
-                    off *= (room - far) * 0.5f;
-                    if (a.Moves) a.At += off;
-                    if (b.Moves) b.At -= off;
+                    // Past each other rather than head on: each to whichever side he is on already. Always the same side would favour whoever comes from the left.
+                    var over = new Vector2(-off.y, off.x);
+                    if (Vector2.Dot(over, (a.Moves ? Field.Way(a.Yaw) : Vector2.zero) - (b.Moves ? Field.Way(b.Yaw) : Vector2.zero)) < 0f) over = -over;
+                    off = (off + over * 0.4f) * ((room - far) * 0.5f);
+                    // Not whoever has just got to his place.
+                    if (a.Way.Count > 0) pushed[i] += off;
+                    if (b.Way.Count > 0) pushed[j] -= off;
                 }
-                if (a.Moves) a.At = Paths.Settle(a.At, Broken);
             }
+            for (int i = 0; i < Men.Length; i++) if (Men[i].Here && Men[i].Moves && !Men[i].Climbs) Men[i].At = Map.Settle(AroundTrain(Men[i].At + Vector2.ClampMagnitude(pushed[i], room * 0.5f)), Broken);
         }
 
         /// <summary>For the tests.</summary>
@@ -341,13 +358,13 @@ namespace Toys.Sim
             {
                 int red = 0, blue = 0;
                 foreach (var m in Men)
-                    if (m.Here && m.Act != Act.Held && (m.At - Field.Spots[i]).sqrMagnitude < Field.Reach * Field.Reach) { if (m.Side == 0) red++; else blue++; }
+                    if (m.Here && m.Act != Act.Held && (m.At - Map.Spots[i]).sqrMagnitude < Field.Reach * Field.Reach) { if (m.Side == 0) red++; else blue++; }
                 if (red > 0 == blue > 0) continue; // nobody there, or both
                 int side = red > 0 ? 0 : 1;
                 float rate = (1f + Rules.TakeMore * (red + blue - 1)) / Rules.TakeTime * Dt, way = side == 0 ? -1f : 1f, was = Hold[i];
                 Hold[i] = Mathf.Clamp(was + way * rate, -1f, 1f);
-                if (Owner[i] == 1 - side && Hold[i] * way >= 0f) { Tell(Happening.Lost, Owner[i], i, Field.Spots[i]); Owner[i] = -1; }
-                if (Owner[i] != side && Mathf.Abs(Hold[i]) >= 1f) { Owner[i] = side; Tell(Happening.Taken, side, i, Field.Spots[i]); }
+                if (Owner[i] == 1 - side && Hold[i] * way >= 0f) { Tell(Happening.Lost, Owner[i], i, Map.Spots[i]); Owner[i] = -1; }
+                if (Owner[i] != side && Mathf.Abs(Hold[i]) >= 1f) { Owner[i] = side; Tell(Happening.Taken, side, i, Map.Spots[i]); }
             }
             for (int side = 0; side < 2; side++)
             {

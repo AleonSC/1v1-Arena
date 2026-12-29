@@ -71,19 +71,22 @@ namespace Toys
             }
         }
 
+        /// <summary>How high he stands: on the floor, or on the train.</summary>
+        public static float Under(in Body m) => m.Aboard ? ToyYard.Deck : ToyMarks.Ground(m.At);
+
         /// <summary>The end of his gun.</summary>
         public Vector3 Muzzle(in Body m, int id)
         {
             var kind = (Kind)(id % Rules.PerSide / Rules.Men);
             float high = kind == Kind.Rockets ? 0.95f : kind == Kind.Crawlers ? 0.31f : m.Safe || id % Rules.Men == 1 ? 0.91f : 1.38f, ahead = kind == Kind.Crawlers ? 1.55f : 1.2f;
             Vector2 at = m.At + Field.Way(m.Yaw) * (ahead * Size);
-            return new Vector3(at.x, ToyMarks.Ground(m.At) + high * Size, at.y);
+            return new Vector3(at.x, Under(m) + high * Size, at.y);
         }
 
         public void Kick(int id) => figures[id].Kick = 1f;
         public void Flash(int id) => figures[id].Flash = 1f;
 
-        /// <summary>He's out. from: where it came from. mouth: of the vacuum cleaner.</summary>
+        /// <summary>He's out. from: where it came from: the shot, the mouth of the vacuum cleaner, the train, or behind the water.</summary>
         public void Die(int id, Death how, Vector2 at, Vector2 from)
         {
             var f = figures[id];
@@ -103,7 +106,7 @@ namespace Toys
             Vector2 way = at - from;
             way = way.sqrMagnitude > 1e-6f ? way.normalized : Random.insideUnitCircle.normalized;
             l.Axis = Vector3.Cross(Vector3.up, new Vector3(way.x, 0f, way.y));
-            l.Way = how == Death.Blast ? new Vector3(way.x * Random.Range(0.25f, 0.6f), Random.Range(0.9f, 1.5f), way.y * Random.Range(0.25f, 0.6f)) : new Vector3(from.x, 0.03f, from.y);
+            l.Way = how == Death.Train ? new Vector3(way.x * Random.Range(0.3f, 0.7f), Random.Range(0.6f, 1.0f), way.y * Random.Range(0.3f, 0.7f)) : how == Death.Water ? new Vector3(way.x, 0f, way.y) * Random.Range(0.26f, 0.40f) : how == Death.Blast ? new Vector3(way.x * Random.Range(0.25f, 0.6f), Random.Range(0.9f, 1.5f), way.y * Random.Range(0.25f, 0.6f)) : new Vector3(from.x, 0.03f, from.y);
             l.Spin = Random.Range(400f, 800f);
             l.Model.Root.localScale = Vector3.one * Size;
         }
@@ -136,7 +139,7 @@ namespace Toys
 
                 float hop = m.Moves ? Mathf.Abs(Mathf.Sin(f.Gait * Mathf.PI)) : 0f, sway = m.Moves ? Mathf.Sin(f.Gait * Mathf.PI) * (crawls ? 3f : 6f) : 0f;
                 if (s.Winner == side) { hop = Mathf.Abs(Mathf.Sin(time * 7f + id * 1.7f)) * 2.6f; sway = Mathf.Sin(time * 7f + id * 1.7f) * 8f; }
-                var at = new Vector3(m.At.x, ToyMarks.Ground(m.At) + hop * (crawls ? 0.003f : 0.007f), m.At.y);
+                var at = new Vector3(m.At.x, Under(m) + hop * (crawls ? 0.003f : 0.007f), m.At.y);
                 var turn = Quaternion.Euler(0f, m.Yaw, 0f) * Quaternion.Euler(-7f * f.Kick * (crawls ? 0.3f : 1f), 0f, sway);
                 at -= Quaternion.Euler(0f, m.Yaw, 0f) * Vector3.forward * (0.006f * f.Kick);
                 if (f.Tilt > 0.01f)
@@ -162,7 +165,7 @@ namespace Toys
         {
             l.T += dt;
             var t = l.Model.Root;
-            float stays = l.How == Death.Lamp ? 16f : 3f, shown = Mathf.Clamp01((stays - l.T) / 0.7f);
+            float stays = l.How == Death.Lamp ? 16f : l.How == Death.Water ? 1.9f : 3f, shown = Mathf.Clamp01((stays - l.T) / 0.7f);
             if (l.T > stays) { l.Model.Shown = false; return; }
             switch (l.How)
             {
@@ -173,7 +176,7 @@ namespace Toys
                     var over = Quaternion.AngleAxis(l.Angle, l.Axis);
                     t.SetPositionAndRotation(l.At + edge - over * edge, over * l.Turn);
                     break;
-                case Death.Blast:
+                case Death.Blast: case Death.Train:
                     if (!l.Landed)
                     {
                         l.Way.y -= 5.5f * dt;
@@ -196,6 +199,13 @@ namespace Toys
                     t.SetPositionAndRotation(Vector3.Lerp(l.At, l.Way, u * u) + Vector3.up * (0.04f * Mathf.Sin(u * Mathf.PI)), Quaternion.AngleAxis(u * 500f, l.Axis) * l.Turn);
                     t.localScale = Vector3.one * (Size * (1f - 0.8f * u));
                     break;
+                case Death.Water:
+                    // Off his feet, and rolled along until the water has drained away.
+                    l.At += l.Way * (dt * Mathf.Clamp01(1.5f - l.T));
+                    l.Angle = l.T < 0.18f ? 88f * l.T / 0.18f : 88f;
+                    var rolls = Quaternion.AngleAxis(l.T * 240f * Mathf.Clamp01(1.6f - l.T), Vector3.Cross(l.Axis, Vector3.up)) * Quaternion.AngleAxis(l.Angle, l.Axis) * l.Turn;
+                    t.SetPositionAndRotation(l.At + Vector3.up * (0.012f + 0.004f * Mathf.Sin(l.T * 17f)) - rolls * Vector3.up * (0.045f * Mathf.Clamp01(l.T / 0.18f)), rolls);
+                    break;
                 case Death.Lamp:
                     l.Heat = Mathf.MoveTowards(l.Heat, 0f, dt * 0.22f);
                     t.SetPositionAndRotation(l.At, l.Turn);
@@ -214,7 +224,7 @@ namespace Toys
                 var m = s.Men[id];
                 if (!m.Here || !m.Seen || m.Act == Act.Held) continue;
                 bool crawls = id % Rules.PerSide / Rules.Men == (int)Kind.Crawlers;
-                marks.Floor(Shape.Spot, m.At, crawls ? new Vector2(0.045f, 0.078f) : new Vector2(0.046f, 0.050f), m.Yaw, new Color(0f, 0f, 0f, 0.62f));
+                marks.Floor(Shape.Spot, m.At, crawls ? new Vector2(0.045f, 0.078f) : new Vector2(0.046f, 0.050f), m.Yaw, new Color(0f, 0f, 0f, 0.62f), 0f, false, m.Aboard ? ToyYard.Deck + 0.001f : -1f);
             }
             foreach (var l in fallen)
                 if (l.Model.Shown && l.How != Death.Vacuum) marks.Round(Shape.Spot, new Vector2(l.At.x, l.At.z), 0.055f, new Color(0f, 0f, 0f, 0.5f * Mathf.Clamp01(3f - l.T) * Mathf.Clamp01(1f - l.At.y * 4f)));

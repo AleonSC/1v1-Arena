@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Toys
 {
-    /// <summary>One player's view of the floor, from over the carpet and towards the TV. Both look the same way, so left is left for both.</summary>
+    /// <summary>One player's view of the floor, from over the floor and towards its far end. Both look the same way, so left is left for both.</summary>
     public sealed class ToyCamera
     {
         const float Pitch = 54f, Fov = 46f, Closest = 0.75f, Furthest = 2.55f;
@@ -21,10 +21,10 @@ namespace Toys
         /// <summary>What it looks at.</summary>
         public Vector2 Focus => focusNow;
 
-        public ToyCamera(Transform root, int player)
+        public ToyCamera(Transform root, int player, Map map, Color sky)
         {
             this.player = player;
-            Cam = Make.Cam(root, "Player " + (player + 1), new Color(0.02f, 0.02f, 0.04f));
+            Cam = Make.Cam(root, "Player " + (player + 1), sky);
             Cam.gameObject.AddComponent<PlayerView>().Player = player;
             Cam.fieldOfView = Fov;
             Cam.nearClipPlane = 0.05f;
@@ -37,7 +37,7 @@ namespace Toys
             var part = GameManager.ViewportFor(player);
             if (part.HasValue) Cam.rect = part.Value;
             far = farNow = part.HasValue && part.Value.width < 0.9f ? 2.1f : 1.6f;
-            Go(Vector2.Lerp(Field.Gate(player), Field.Spots[1], 0.45f));
+            Go(Vector2.Lerp(map.Gate(player), map.Spots[1], 0.45f));
             focusNow = focus;
             Place(0f);
         }
@@ -70,11 +70,11 @@ namespace Toys
             Cam.transform.SetPositionAndRotation(new Vector3(focusNow.x, 0f, focusNow.y) + turn * (Vector3.back * d + off), turn);
         }
 
-        /// <summary>The spot on the floor under a pixel.</summary>
-        public Vector2 OnFloor(Vector2 pixel)
+        /// <summary>The spot on the floor under a pixel, or on something that's so high.</summary>
+        public Vector2 OnFloor(Vector2 pixel, float high = 0f)
         {
             var ray = Cam.ScreenPointToRay(pixel);
-            float t = ray.origin.y / Mathf.Max(0.05f, -ray.direction.y);
+            float t = (ray.origin.y - high) / Mathf.Max(0.05f, -ray.direction.y);
             var p = ray.origin + ray.direction * t;
             return new Vector2(p.x, p.z);
         }
