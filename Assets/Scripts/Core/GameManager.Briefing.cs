@@ -36,9 +36,15 @@ public partial class GameManager
         }
         if (!ready[0] || !ready[1]) return;
 
+        current.Hard = HardChosen;
+        CountDown();
+    }
+
+    /// <summary>3, 2, 1.</summary>
+    void CountDown()
+    {
         phase = Phase.Countdown;
         phaseTimer = CountdownSeconds;
-        current.Hard = HardChosen;
         current.CountingDown = true;
         Sfx.Play(Sound.Beep);
     }
@@ -125,7 +131,9 @@ public partial class GameManager
         float chip = tx;
         Chip(ref chip, card.y + 210f, info.View);
         int limit = Mathf.RoundToInt(game.TimeLimit);
-        Chip(ref chip, card.y + 210f, game.Endless ? "No time limit" : $"Time limit {limit / 60}:{limit % 60:00}");
+        bool several = game.WinsNeeded > 1;
+        if (several) Chip(ref chip, card.y + 210f, "Best of " + Bouts.BestOf(game.WinsNeeded));
+        Chip(ref chip, card.y + 210f, game.Endless ? "No time limit" : $"Time limit {limit / 60}:{limit % 60:00}{(several ? " a round" : "")}");
         if (!game.Endless) Chip(ref chip, card.y + 210f, "Time up: " + info.TimeUp);
         if (paused != null && game.Hard) Chip(ref chip, card.y + 210f, "HARD MODE", true);
         if (about != null && info.HardMode != "") Chip(ref chip, card.y + 210f, "Has a hard mode", true);
@@ -287,7 +295,7 @@ public partial class GameManager
         Pixel.Dim(w, h, 0.3f);
         Pixel.Title(new Rect(0f, h / 2f - 200f, w, 400f), Mathf.Max(1, Mathf.CeilToInt(phaseTimer)).ToString(), Popping(phaseTimer, 190));
         if (hudScenario == null) return;
-        string title = hudScenario.Title.ToUpper();
+        string title = bouts.Round == 1 ? hudScenario.Title.ToUpper() : bouts.Decider ? "DECIDING ROUND" : "ROUND " + bouts.Round;
         Pixel.Title(new Rect(0f, h / 2f - 280f, w, 90f), title, Pixel.Fitting(title, w - 120f, 64), Color.white, Pixel.Blue);
         if (!HardChosen) return;
         Pixel.Title(new Rect(0f, h / 2f + 160f, w, 60f), "HARD MODE", 46, Color.white, Pixel.Red);

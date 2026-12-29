@@ -156,7 +156,11 @@ Esc (or Start on a gamepad) pauses and shows the game's goal, rules and controls
 **Between rounds** a window explains the next game and shows its controls on a picture of the keyboard, mouse and gamepad, with lines from the keys to labels that say what they do. With two of you at one keyboard, the edge of a key or a label shows whose it is. It waits until both players press Action or click their button; vs the bot, just you.
 Menus also work with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
 
-**Hard mode** (Saber Duel and Pop 'Em so far): the window shows a skull. Each player lights their half with Up (W / up arrow / stick up) or a click. It's only on if both do; the bot always agrees. It is asked again every round.
+**Hard mode** (Saber Duel and Pop 'Em so far): the window shows a skull. Each player lights their half with Up (W / up arrow / stick up) or a click. It's only on if both do; the bot always agrees. It is asked again before every game.
+
+**Best of three** (Square Up, Saber Duel, Wizard Duel, Post Haste, Crash Test, Sumo Ring and Tightrope): whoever wins two rounds first has the game, and the point. The dots on either side of the clock show how many each has won.
+- Every round starts from nothing: full health, first positions, a new clock. In Square Up you keep your fighter, and hard mode stays as you agreed on it.
+- A draw is fought again. After five rounds it's over, and whoever has won more has it.
 
 **Sumo Ring:** tap Action while moving to dash. Hold it to plant your feet for up to 2.5 seconds: you can't move, only turn slowly. Afterwards planting takes 3 seconds to come back. Grab the rice ball to turn giant.
 - A dash into the front of a planted player starts a grapple. From the side or behind it hits in full.
@@ -229,7 +233,7 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - Your own circle lifts you too. A fireball into your own vortex sets it off early.
 - Frozen? Hammer any spell to break out. Both cast lightning at once? The wands lock: hammer spark to win.
 
-**Crash Test (first-person):** a knife fight in a crash-test lab, among the dummies. Two minutes.
+**Crash Test (first-person):** a knife fight in a crash-test lab, among the dummies. Two minutes a round.
 
 | | Player 1 | P2 | Gamepad |
 |---|---|---|---|
@@ -818,7 +822,7 @@ Hold jump to go higher, jump off walls (each wall once per airtime), stomp on yo
 - Meadow, then the Works (pop-up spikes, swinging maces), then open sky: no walls, gusts of wind, and lightning that hits where the leader was standing.
 - Which ledges are trapped changes every round.
 
-**Square Up (fighting game):** pick a fighter (left / right, any attack to lock in), then one round to a knockout.
+**Square Up (fighting game):** pick a fighter (left / right, any attack to lock in), then knock your rival out. Two knockouts win it.
 
 | | Move, jump, crouch | Light, heavy, special, throw | Dash | Weave |
 |---|---|---|---|---|
@@ -1181,16 +1185,16 @@ Vs bot / online the arrows turn the cube too.
 | Until Sunrise | First person (split screen locally) | Monster: kill the survivor. Survivor: last until sunrise (2 minutes) |
 | Heist | First person (split screen locally) | Thief: steal $4M and get out. Guard: catch them, or hold out until the police come (3 minutes) |
 | The Curse | First person (split screen locally) | It catches your rival, or they're the cursed one at midnight (2 minutes) |
-| Crash Test | First person (split screen locally) | Put your rival down, or take out both their arms (2 minutes; time-out: least hurt) |
-| Tightrope | Third person (split screen locally) | Rival falls off the rope (90 seconds; time-out: furthest along the rope) |
+| Crash Test | First person (split screen locally) | Put your rival down, or take out both their arms, best of three (2 minutes a round; time-out: least hurt) |
+| Tightrope | Third person (split screen locally) | Rival falls off the rope, best of three (90 seconds a round; time-out: furthest along the rope) |
 | Air Hockey | From your end (from the side locally) | First to 7 goals (time-out: more goals, then golden goal) |
 | Castle Siege | 2.5D, side on | Kill the other king (5 minutes; time-out: healthiest king, then the biggest castle) |
 | Apex Rush | Chase camera (split screen locally) | First over the line after 3 laps (time-out: furthest ahead) |
 | Crown Climb | 2D platformer up a tall tower, chased by lava | Hold the crown for about a second, or rival falls in the lava (time-out: highest) |
-| Sumo Ring | Top-down 3D | Knock rival off (time-out: closest to center) |
-| Square Up | 2D, side on | Knock out (time-out: most health) |
-| Saber Duel | 3D, side on, in the dark | Knock out (time-out: most health) |
-| Wizard Duel | Over the shoulder, in a candlelit hall (split screen locally) | Knock out (time-out after 2 minutes: most health) |
+| Sumo Ring | Top-down 3D | Knock rival off, best of three (40 seconds a round; time-out: closest to center) |
+| Square Up | 2D, side on | Knock out, best of three (99 seconds a round; time-out: most health) |
+| Saber Duel | 3D, side on, in the dark | Knock out, best of three (90 seconds a round; time-out: most health) |
+| Wizard Duel | Over the shoulder, in a candlelit hall (split screen locally) | Knock out, best of three (2 minutes a round; time-out: most health) |
 | Skysunder | Behind your fighter, in the air (split screen locally) | Knock out (3 minutes; time-out: most health) |
 | Masquerade | Top-down 3D | Run three errands, or shoot your rival (90 seconds; time-out: most errands) |
 | Rainbow's End | Third person (split screen locally) | Most gold in the pot (3 minutes; time-out: whoever got further) |
@@ -1229,7 +1233,7 @@ Vs bot / online the arrows turn the cube too.
 | Sold Separately | Over the shoulder (split screen locally) | Most hits after five turns each, ten darts a turn (about 2 minutes; level: up to three short turns more) |
 | Pushover | From your end of the machine (split screen locally) | Shove the statue off their edge (2.5 minutes; time-out: whoever's half it stands on loses) |
 | Again | Third person (split screen locally) | First into the escape pod (9 loops of 40 seconds; time-out: whoever got further) |
-| Post Haste | Over the shoulder (split screen locally) | Knock your rival off their posts (90 seconds; time-out: most health, level: next blow) |
+| Post Haste | Over the shoulder (split screen locally) | Knock your rival off their posts, best of three (90 seconds a round; time-out: most health, level: next blow) |
 | Pop 'Em | One shared booth (hard mode: over the shoulder, split screen locally) | Most points after a minute (hard mode: after six stops; level: next points) |
 | Kick the Can | One shared camera, and a small picture from your own | Most kicks after 90 seconds (level: next kick) |
 | Mixed Signals | Your own conveyor belt, over the shoulder (split screen locally) | Most things sorted right when the slots are opened, minus the wrong ones (2½ minutes) |
@@ -1243,7 +1247,7 @@ Vs bot / online the arrows turn the cube too.
    Make objects with `Make.Prim` and materials with `Make.Lit`. `GameObject.CreatePrimitive` on its own is pink in builds: Unity leaves out its material.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
    for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's, `Controls.LocalNinja(who)` Moonshadow's, `Controls.LocalSword(who)` Flesh Wound's, `Controls.Gears(who)` Redline's pedal and lever, `Controls.LocalBike(who)` Big Air's.
-4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
+4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs. For best of three, override `WinsNeeded` with 2: the game then makes a new scenario for each round and keeps count. If players choose something at the start, take it over from the last round in `Follow(last)`, as `SquareUp.cs` does.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`. (A wildcard, which turns up between two rounds, goes in `wildcard` there. It can override `Points` and `Verdict`.)
 6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu. For a hard mode, fill in `HardMode` and `HardRules` there (the skull then appears by itself) and check `Hard` once the round starts. The keys in `Controls` there are also the ones players can move, so list all of them.
 7. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too). A hint that names a key goes through `Controls.Say("[Space]")`, so that it's right for whoever has moved theirs; one that draws an arrow asks `Controls.Moved("Left")` first.
@@ -1281,6 +1285,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Core/Den/` + `Resources/Den/` — the room on screen: `DenRoom.cs`, `DenKid.cs` (characters and cords), `DenSkin.cs` (what makes them bend; `Den/Sim/Rig.cs` says where), `DenGames.cs` (the nook's shelf and what's on its table), `DenFour.cs`, `DenBoards.cs`, `DenPieces.cs` (chess and checkers), `DenCards.cs` and `DenTower.cs` (the pieces of each game), `DenArcade.cs` (what's on the arcade's glass, its bulbs and its stick), `DenKitchen.cs` (the doors and the food), `DenTreats.cs` (what's in the air round somebody who has had a snack), `DenPolaroid.cs` (the camera, its ledge, and the pictures on the fridge), `DenShop.cs` (the catalogue, the shoebox, the envelope and the parcels), `DenDecor.cs` (the lobby's props, wherever they've been put), `DenLook.cs` (materials), `DenTune.cs` (the boombox), `Profile.cs` (what each player owns and wears)
 - `Art/Den/` — its models, pictures and baked light, made in Blender by script. [How to change them](Art/Den/README.md)
 - `Core/GameManager.Menu.cs` — settings, and the backdrop between rounds
+- `Core/GameManager.Bouts.cs` — what happens between the rounds of a game that is best of three, and the dots by the clock. `Core/Bouts.cs` keeps count. How long the pause between two rounds is: `IntervalSeconds`
 - `Core/GameManager.Pause.cs` — pausing (on one machine or online) and the pause menu, which explains the game again
 - `Core/GameManager.Keys.cs` — KEYS in the pause menu: moving the keys of one game, for one player. What may go where, and how it's saved, is in `Core/Den/Sim/Keymap.cs`; `Core/Den/Profile.cs` keeps it with the rest of the player
 - `Core/GameArt.cs` — the menu's animated picture and tagline for each game

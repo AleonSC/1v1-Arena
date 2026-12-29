@@ -37,6 +37,7 @@ public class CrashTest : Scenario
         },
     };
     public override bool UsesMouse => true;
+    public override int WinsNeeded => 2;
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
     public override float ShadowDistance => 12f;

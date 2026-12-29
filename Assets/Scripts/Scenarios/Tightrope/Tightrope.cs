@@ -37,6 +37,7 @@ public class Tightrope : Scenario
         },
     };
     public override bool UsesMouse => true;
+    public override int WinsNeeded => 2;
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
 
