@@ -21,7 +21,7 @@ public class SoldSeparately : Scenario
         Rules = new[]
         {
             ("Take turns", $"One shooter, one dodger. {Rules.Turns} rounds each, {Rules.Darts} darts per round. The gun switches hands each round."),
-            ("Power-ups", "One stands near them all turn. Shoot it for a power-up. It costs you a dart."),
+            ("Power-ups", "Power-ups spawn each round and offer different gameplay buffs. Shoot the power-up to claim it."),
             ("Dodge", "Tap Dodge and push to dive. Hold Lean and push to lean. Duck running sideways to slide."),
             ("Watch the blaster", "The mark on you shows where it points. It goes red as they shoot."),
         },
