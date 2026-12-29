@@ -5,9 +5,9 @@
 #include "UnityCG.cginc"
 
 sampler2D _DenLamps;  // the two lamps, on everything that never moves, by its second texture coordinates
-sampler2D _DenNight;  // the same for what's always on: fairy lights, lava lamp, arcade, the street
+sampler2D _DenNight;  // the same for what's always on: fairy lights, lava lamp, the fire, the yard
 sampler2D _DenExtra;  // red: the big TV; green: the porch, through the open door; blue: the small TV
-sampler2D _DenAround; // all round, from a bit over the rug: 1024 x 512
+sampler2D _DenAround; // all round, from over the coffee table: 1024 x 512
 
 half4 _DenPower;      // lamps, night, TVs, porch
 half4 _DenTv, _DenTv2; // what light the big and the small TV give, by what's on
@@ -18,6 +18,10 @@ half4 _DenBox;        // the light that falls out of the fridge, and the microwa
 float _DenCount;      // how many of these there are
 float4 _DenBalls[28]; // heads, bodies and feet: middle and size. They keep the light off what's under them
 #include "DenAir.cginc"
+#include "DenYard.cginc"
+half _DenHearth;        // how high the fire burns, about 1
+float _DenYard;       // 1 while you're out in the yard, and the house isn't there (DenLook.Outdoors)
+sampler2D _DenYardLight; // the light on everything that never moves out there, by its second texture coordinates (Art/Den/yard.py)
 // The bedroom, whose walls can be moved, and what stands in it (DenLook.Bedroom): its left wall, its near one, and where its lamp hangs.
 float4 _DenBed;
 float _DenStands;     // how many of these there are
@@ -218,17 +222,25 @@ half Under(float3 lamp, float3 p)
 half Screen(float3 p, half3 n)
 {
     float3 to = p - SCREEN_AT;
-    return SCREEN * From(SCREEN_AT, p, n, 0.15) * Nook(SCREEN_AT, p) * saturate(-to.z * rsqrt(dot(to, to)) + 0.1) + SCREEN_AIR;
+    return SCREEN * From(SCREEN_AT, p, n, 0.15) * Nook(SCREEN_AT, p) * saturate(dot(to, SCREEN_WAY) * rsqrt(dot(to, to)) + 0.1) + SCREEN_AIR;
+}
+
+// How much brighter the living room's lamps, and its fire and night lights, are than they were baked: it's a large room, and half of it is far from any lamp.
+half2 Homely(float3 p)
+{
+    half k = smoothstep(BETWEEN, BETWEEN + 0.4, p.x) * smoothstep(NOOK.w, NOOK.w + 0.4, p.z);
+    return 1 + half2(0.45, 0.70) * k;
 }
 
 // The light on something that moves. DenAir.cginc holds what light.py measured: how strong each lamp is.
 half3 AirLight(float3 p, half3 n)
 {
     half up = n.y * 0.5 + 0.5;
-    half3 c = _DenPower.x * _DenWarm.rgb * (lerp(LAMPS_LOW, LAMPS_HIGH, up) + FLOOR_LAMP * (From(FLOOR_LAMP_AT, p, n, 0.12) * Nook(FLOOR_LAMP_AT, p)) + TABLE_LAMP * (From(TABLE_LAMP_AT, p, n, 0.12) * Nook(TABLE_LAMP_AT, p))
+    half2 most = Homely(p);
+    half3 c = most.x * _DenPower.x * _DenWarm.rgb * (lerp(LAMPS_LOW, LAMPS_HIGH, up) + FLOOR_LAMP * (From(FLOOR_LAMP_AT, p, n, 0.12) * Nook(FLOOR_LAMP_AT, p)) + TABLE_LAMP * (From(TABLE_LAMP_AT, p, n, 0.12) * Nook(TABLE_LAMP_AT, p))
             + NOOK_LAMP * (From(NOOK_LAMP_AT, p, n, 0.12) * Nook(NOOK_LAMP_AT, p) * Under(NOOK_LAMP_AT, p)) + KITCHEN_LAMP * (From(KITCHEN_LAMP_AT, p, n, 0.12) * Nook(KITCHEN_LAMP_AT, p))
             + HALL_LAMP * (From(HALL_LAMP_AT, p, n, 0.12) * Nook(HALL_LAMP_AT, p)) + BED_LAMP * (From(BED_LAMP_AT, p, n, 0.12) * Nook(BED_LAMP_AT, p) * BedOpen))
-            + _DenPower.y * (lerp(NIGHT_LOW, NIGHT_HIGH, up) + ARCADE * (From(ARCADE_AT, p, n, 0.1) * Nook(ARCADE_AT, p)) + LAVA * (From(LAVA_AT, p, n, 0.1) * Nook(LAVA_AT, p))
+            + most.y * _DenPower.y * (lerp(NIGHT_LOW, NIGHT_HIGH, up) + FIRE * (_DenHearth * From(FIRE_AT, p, n, 0.1) * Nook(FIRE_AT, p)) + LAVA * (From(LAVA_AT, p, n, 0.1) * Nook(LAVA_AT, p))
             + HOOD * (From(HOOD_AT, p, n, 0.1) * Nook(HOOD_AT, p) * Under(HOOD_AT, p))) + Boxes(p, n, 0);
     if (InBed(p)) c += Glows(p, n);
     c += _DenPower.z * _DenTv.rgb * Screen(p, n);
@@ -258,6 +270,10 @@ half3 Baked(float2 uv, float3 p, half3 n, half hid)
     half3 extra = tex2D(_DenExtra, uv).rgb;
     if (hid > 0.5) lamps = night = extra = 0;
     lamps *= lamps * TOP; night *= night * TOP; extra *= extra * TOP;
+    half2 most = Homely(p);
+    lamps *= most.x; night *= most.y;
+    half fire = FIRE.r * From(FIRE_AT, p, n, 0.1);
+    night *= 1 + (_DenHearth - 1) * fire / (fire + 0.12); // it flickers on whatever it lights up
     half3 c = lamps * _DenPower.x * _DenWarm.rgb + night * _DenPower.y + (extra.r * _DenTv.rgb + extra.b * _DenTv2.rgb) * _DenPower.z + extra.g * _DenPower.w * PORCH + Boxes(p, n, 1);
     if (_DenMoved.x > 0)
     {
@@ -278,21 +294,24 @@ half3 Baked(float2 uv, float3 p, half3 n, half hid)
 // What a mirror at p shows in direction r, blurrier the higher lod is.
 half3 Around(float3 p, float3 r, float lod)
 {
-    float3 lo = float3(-3.1, 0, -2.5), hi = float3(3.1, 2.6, 2.5);
+    float3 lo = float3(-3.1, 0, -2.5), hi = float3(4.6, 2.6, 2.5);
     p = clamp(p, lo + 0.02, hi - 0.02);
     float3 d = abs(r) < 1e-4 ? 1e-4 : r;
     float3 t = max((lo - p) / d, (hi - p) / d);
-    r = normalize(p + d * min(min(t.x, t.y), t.z) - float3(0.2, 1.1, 0.2));
+    r = normalize(p + d * min(min(t.x, t.y), t.z) - float3(1.9, 1.1, 0));
     float2 uv = float2(atan2(r.x, r.z) * 0.15915494 + 0.5, asin(clamp(r.y, -1, 1)) * 0.31830989 + 0.5);
     half3 c = tex2Dlod(_DenAround, float4(uv, 0, lod)).rgb;
     return c * c * TOP * (0.25 * _DenPower.y + 0.75 * _DenPower.x) * _DenMood.w;
 }
 
-// ---- What's outside: Outside.png, the street and the town all the way round, from the left of the front door to behind the window (Art/Den/outside.py)
+// ---- What's outside: Outside.png, the street and the town all the way round, from the left of the front door to behind the house (Art/Den/outside.py)
 
 float _DenOwn; // how much of the picture is through somebody's own eyes, 0 to 1: see DenRoom.Outdoors
 static const float4 ROUND = float4(-85, 170, -24, 60); // from which direction to which, clockwise from +z, and from how far down to how far up, in degrees
-static const float3 PANE_AT = float3(3.1, 1.35, 0.62), DOORWAY_AT = float3(-2.3, 1.15, 2.5); // y: how high your eyes are for each
+static const float3 DOORWAY_AT = float3(-2.3, 1.15, 2.5); // y: how high your eyes are
+// And behind the sliding door Garden.png, the yard with its fence: from where it was drawn, right behind the glass, and from which direction to which.
+static const float4 BACK = float4(0, 180, -60, 45);
+static const float3 BACK_AT = float3(4.98, 1.2, 0.3), YARD_LOW = float3(4.86, 0, -4.4), YARD_HIGH = float3(12.2, 60, 5.2);
 
 // Through their own eyes, everything has to be where you'd see it from right there, however close they get to the glass. So the picture is on a stage:
 // the lawn up to the garden fence, and from there on a wall all the way round, the way both look from where it was drawn. Only the last bit of sky is made up.
@@ -308,11 +327,30 @@ float2 Ahead(float3 eye, float3 way)
     return float2(atan2(d.x, d.z), atan2(d.y, length(d.xz))) * 57.29578;
 }
 
+// Where in Garden.png it is that you see through p. The yard is a box with the picture on its sides, so everything stays where it is, wherever you look from.
+float2 Backyard(float3 p)
+{
+    float3 ray = p - _WorldSpaceCameraPos;
+    ray = abs(ray) < 1e-4 ? 1e-4 : ray;
+    float3 t = max((YARD_LOW - p) / ray, (YARD_HIGH - p) / ray);
+    t.x = (YARD_HIGH.x - p.x) / max(ray.x, 1e-4);
+    float3 d = p + ray * min(min(t.x, t.y), t.z) - BACK_AT;
+    return float2(atan2(d.x, d.z), atan2(d.y, length(d.xz))) * 57.29578;
+}
+
 // Which way you look out through p, in degrees. Seen from outside the room, you stand halfway between the camera and the window or the door, and no taller than you are:
 // from up where the camera hangs, all you'd get to see is lawn. Art/Den/look.py does the same sum.
 float2 Yonder(float3 p)
 {
     float3 eye = _WorldSpaceCameraPos, ray = p - eye;
+    if (_DenYard > 0.5)
+    {
+        // Over the fence, all the way round. What the picture doesn't have, behind the house, is the rest of it back again.
+        float2 round = float2(atan2(ray.x, ray.z), atan2(ray.y, length(ray.xz))) * 57.29578;
+        if (round.x < ROUND.x) round.x += 360;
+        if (round.x > ROUND.y) round.x = ROUND.y - (round.x - ROUND.y) * (ROUND.y - ROUND.x) / (360 - ROUND.y + ROUND.x);
+        return round;
+    }
     if (InBed(p))
     {
         // The bedroom's windows are in its left wall, wherever they've put them. There's no picture of that side, but the other one will do, seen in a mirror.
@@ -320,9 +358,8 @@ float2 Yonder(float3 p)
         float2 there = float2(atan2(abs(way.x), way.z), asin(way.y)) * 57.29578;
         return _DenOwn > 0 ? lerp(there, Ahead(float3(-2.4 - eye.x, eye.y, eye.z + 5), ray * float3(-1, 1, 1)), _DenOwn) : there;
     }
-    bool side = p.x > 3;
-    float3 gap = side ? PANE_AT : DOORWAY_AT;
-    float3 at = eye + ray * (side ? (gap.x - eye.x) / max(ray.x, 1e-3) : (gap.z - eye.z) / max(ray.z, 1e-3));
+    float3 gap = DOORWAY_AT;
+    float3 at = eye + ray * ((gap.z - eye.z) / max(ray.z, 1e-3));
     float3 from = lerp(gap, eye, 0.5);
     from.y = gap.y + (eye.y - 2.05) * 0.3;
     float3 d = normalize(at - from);
@@ -330,17 +367,46 @@ float2 Yonder(float3 p)
     return _DenOwn > 0 ? lerp(way, Ahead(eye, ray), _DenOwn) : way;
 }
 
+// ---- The yard: what's baked, and the light on whoever walks about in it
+
+half3 YardAir(float3 p, half3 n)
+{
+    half3 c = lerp(YARD_DARK, YARD_SKY, n.y * 0.5 + 0.5);
+    for (int i = 0; i < YARD_LAMPS; i++) c += YARD_LAMP[i].rgb * From(YARD_LAMP_AT[i].xyz, p, n, 0.15);
+    return c;
+}
+
+half3 OutBack(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec, half smooth, float2 uv, half baked, half walks)
+{
+    half3 light = tex2D(_DenYardLight, uv).rgb;
+    light = baked > 0.5 ? light * light * (TOP * YARD_GAIN) * clamp(1 + dot(n - plain, half3(0, 0.9, 0)) * 1.4, 0.2, 2) : YardAir(p, n);
+    light = light * Shade(p, plain) + Flash(p, n);
+    half facing = saturate(dot(n, view)), rough = 1 - smooth;
+    half3 r = reflect(-view, n), c = diff * light;
+    c += lerp(spec, saturate(smooth), pow(1 - facing, 5)) * lerp(half3(0.05, 0.05, 0.03), half3(0.10, 0.08, 0.20), saturate(r.y * 2 + 0.5)) / (1 + rough * rough * 3);
+    for (int i = 0; i < YARD_LAMPS; i++)
+    {
+        float3 to = YARD_LAMP_AT[i].xyz - p;
+        float far = length(to);
+        to /= far;
+        c += spec * YARD_LAMP[i].rgb * (pow(saturate(dot(n, normalize(to + view))), 8 + 500 * smooth * smooth * smooth) * (0.15 + 4 * smooth * smooth) * saturate(dot(plain, to) * 4) / (0.5 + far));
+    }
+    return c + walks * diff * light * pow(1 - facing, 3) * 0.55; // guests stand out a little
+}
+
 // tint.a: 1 behind glass, 0 in the open air. tint.rgb: what the door's panes look like once it's open and there's a wall behind them.
 half3 Outside(sampler2D picture, float3 p, half3 n, half4 tint)
 {
-    float2 way = Yonder(p);
-    half4 tex = tex2D(picture, (way - ROUND.xz) / (ROUND.yw - ROUND.xz));
+    bool back = _DenYard < 0.5 && p.x > 3;
+    float4 all = back ? BACK : ROUND;
+    float2 way = back ? Backyard(p) : Yonder(p);
+    half4 tex = tex2D(picture, (way - all.xz) / (all.yw - all.xz));
     // Alpha is how much of it stays as it is. Fireflies, the yellow ones, come and go; stars twinkle; televisions flicker.
     float t = _Time.y;
     half fly = saturate(sin(t * 1.3 + way.x * 0.9 + way.y * 2.1) * 1.6), star = 0.65 + 0.35 * sin(t * 3.1 + way.x * 9 + way.y * 7);
     half tv = 0.74 + 0.26 * sin(t * 6.1 + way.x * 0.3 + 2.4 * sin(t * 2.3 + way.x * 0.2));
     half life = lerp(way.y > 5 ? star : tv, fly, saturate((tex.g - max(tex.b, tex.r * 0.75)) * 4));
-    half3 c = lerp(Lin(tex.rgb) * lerp(life, 1, tex.a), half3(0.0052, 0.0091, 0.0497), smoothstep(ROUND.w - 8, ROUND.w, way.y)); // the picture ends up there
+    half3 c = lerp(Lin(tex.rgb) * lerp(life, 1, tex.a), half3(0.0052, 0.0091, 0.0497), back ? 0 : smoothstep(ROUND.w - 8, ROUND.w, way.y)); // the picture ends up there
     if (tint.a < 0.5) return c;
     half3 view = normalize(_WorldSpaceCameraPos - p);
     bool bed = InBed(p);

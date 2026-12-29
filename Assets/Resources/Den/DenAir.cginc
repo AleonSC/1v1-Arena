@@ -1,23 +1,23 @@
 // Written by Art/Den/light.py: where the room's lamps are, and how strong they are on something in the middle of it.
-#define LAMPS_LOW float3(0.226, 0.049, 0.000)
-#define LAMPS_HIGH float3(0.353, 0.194, 0.094)
-#define FLOOR_LAMP float3(6.273, 4.220, 2.302)
-#define TABLE_LAMP float3(4.393, 2.699, 1.377)
-#define NOOK_LAMP float3(4.658, 3.044, 1.682)
-#define KITCHEN_LAMP float3(18.810, 11.082, 5.101)
-#define HALL_LAMP float3(10.495, 6.977, 3.301)
-#define BED_LAMP float3(31.037, 21.178, 10.895)
-#define NIGHT_LOW float3(0.054, 0.034, 0.042)
-#define NIGHT_HIGH float3(0.042, 0.031, 0.055)
-#define ARCADE float3(1.592, 1.040, 1.318)
-#define LAVA float3(0.132, 0.030, 0.146)
-#define HOOD float3(0.439, 0.296, 0.088)
-#define SCREEN 14.134
-#define SCREEN_AIR 0.023
-#define SMALL 3.099
-#define PORCH_LAMP 10.999
-#define FLOOR_LAMP_AT float3(1.820, 1.520, 2.180)
-#define TABLE_LAMP_AT float3(-0.800, 0.900, -1.200)
+#define LAMPS_LOW float3(0.247, 0.070, 0.000)
+#define LAMPS_HIGH float3(0.408, 0.234, 0.119)
+#define FLOOR_LAMP float3(2.874, 2.003, 1.123)
+#define TABLE_LAMP float3(4.866, 3.143, 1.653)
+#define NOOK_LAMP float3(6.194, 4.268, 2.446)
+#define KITCHEN_LAMP float3(19.202, 11.270, 5.162)
+#define HALL_LAMP float3(10.702, 7.061, 3.334)
+#define BED_LAMP float3(30.754, 20.985, 10.823)
+#define NIGHT_LOW float3(0.063, 0.032, 0.033)
+#define NIGHT_HIGH float3(0.038, 0.032, 0.056)
+#define FIRE float3(2.952, 1.511, 0.875)
+#define LAVA float3(0.242, 0.070, 0.274)
+#define HOOD float3(0.431, 0.287, 0.089)
+#define SCREEN 13.660
+#define SCREEN_AIR 0.016
+#define SMALL 3.166
+#define PORCH_LAMP 11.337
+#define FLOOR_LAMP_AT float3(4.320, 1.520, -1.120)
+#define TABLE_LAMP_AT float3(-0.120, 1.130, 0.620)
 #define NOOK_LAMP_AT float3(0.670, 1.760, -3.100)
 #define KITCHEN_LAMP_AT float3(-4.120, 2.280, -0.300)
 #define HALL_LAMP_AT float3(-1.400, 2.200, -4.350)
@@ -26,9 +26,10 @@
 #define HOOD_AT float3(-4.960, 1.490, -0.130)
 #define FRIDGE_AT float3(-4.680, 1.440, 1.220)
 #define MICRO_AT float3(-4.800, 1.025, 0.600)
-#define ARCADE_AT float3(2.180, 1.120, -2.020)
-#define LAVA_AT float3(-1.470, 1.050, 2.190)
-#define SCREEN_AT float3(0.750, 0.860, 1.890)
+#define FIRE_AT float3(1.900, 0.420, 2.020)
+#define SCREEN_WAY float3(-0.707, 0.000, -0.707)
+#define LAVA_AT float3(4.290, 1.050, -2.300)
+#define SCREEN_AT float3(3.502, 0.860, 1.502)
 #define SMALL_AT float3(-3.070, 1.103, -1.504)
 #define SMALL_WAY float3(0.993, 0.000, -0.122)
 #define PORCH_AT float3(-2.300, 2.200, 3.250)

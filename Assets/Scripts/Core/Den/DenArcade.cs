@@ -19,7 +19,7 @@ namespace Den
         readonly RenderTexture drawn, picture;
         readonly Material ink, glow, glass;
         readonly Camera eye;
-        readonly DenModel room;
+        readonly DenModel cabinet;
         readonly Transform stick;
         Mesh mesh;
         int fits; // that many corners
@@ -31,9 +31,10 @@ namespace Den
         /// <summary>Where the player's mouse points, in the picture's own pixels, if they aim with one.</summary>
         public Vector2? Cross { set => lines.Cross = value; }
 
-        public DenArcade(Transform root, DenModel room)
+        /// <summary>nest: the bedroom, where the cabinet stands once they've bought it.</summary>
+        public DenArcade(Transform root, DenNest nest)
         {
-            this.room = room;
+            cabinet = nest.Pieces;
             // Drawn in the colours as they were picked, so that glows add up the same in every project, and then turned into a picture like any other.
             drawn = new RenderTexture(Wide, Tall, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "Arcade", antiAliasing = 4, hideFlags = HideFlags.DontSave };
             picture = new RenderTexture(Wide, Tall, 0, RenderTextureFormat.ARGB32) { name = "Arcade glass", useMipMap = true, autoGenerateMips = true, filterMode = FilterMode.Trilinear, anisoLevel = 4, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
@@ -43,7 +44,7 @@ namespace Den
             glass.SetFloat("_Show", 2f);
             glass.SetTexture("_Menu", picture);
             glass.SetVector("_On", new Vector4(0.86f, 0f, 0f, 0f));
-            foreach (var (part, made, r) in room.All) if (part == "Arcade" && made == "Screen") r.sharedMaterial = glass;
+            foreach (var (part, made, r) in cabinet.All) if (part == Furniture.Cabinet && made == "Screen") r.sharedMaterial = glass;
 
             // Far below the room, where no other camera ever looks.
             var stage = new GameObject("Vector Sector").transform;
@@ -69,8 +70,11 @@ namespace Den
             eye.targetTexture = drawn;
             eye.aspect = VectorSector.ViewWide / VectorSector.ViewTall;
 
-            stick = DenLook.Add("Stick", root).Root;
-            stick.localPosition = Floor.StickFoot;
+            // On the cabinet, whichever way that has been turned: it looks along its own z.
+            var ball = DenLook.Add("Stick", nest.Place(Furniture.Cabinet), false, DenLook.Standing);
+            foreach (var (_, _, r) in ball.All) nest.Inside.Add(r);
+            stick = ball.Root;
+            stick.localPosition = Floor.StickOn;
         }
 
         /// <summary>Room for this many corners.</summary>
@@ -97,16 +101,17 @@ namespace Den
         /// <summary>One frame. close: somebody at this machine plays, so every one of them counts.</summary>
         public void Step(Party party, bool close, float dt)
         {
+            if (!Floor.HasArcade) return; // nobody has bought one
             var game = party.Arcade;
             bool manned = party.Player >= 0;
             float t = game.Age;
             // Twice as fast when there's something to celebrate.
             int step = (int)(t * Chase * (game.Now == VectorSector.Stage.Coin || game.Now == VectorSector.Stage.Cleared ? 2f : 1f)) % 3;
-            for (int i = 0; i < 3; i++) room.Glow(Bulbs[i], (i + step) % 3 == 0 ? Lit : Dim);
-            room.Glow("Start", manned && game.Waits && Mathf.Repeat(t * 4f, 1f) < 0.55f ? Lit : 0.35f);
+            for (int i = 0; i < 3; i++) cabinet.Glow(Bulbs[i], (i + step) % 3 == 0 ? Lit : Dim);
+            cabinet.Glow(Furniture.Cabinet + "Start", manned && game.Waits && Mathf.Repeat(t * 4f, 1f) < 0.55f ? Lit : 0.35f);
 
             leans = Vector2.Lerp(leans, Leans(party), 1f - Mathf.Exp(-dt * 22f));
-            stick.localRotation = Quaternion.FromToRotation(Vector3.up, new Vector3(leans.y * 0.34f, 1f, -leans.x * 0.34f));
+            stick.localRotation = Quaternion.FromToRotation(Vector3.up, new Vector3(-leans.x * 0.34f, 1f, -leans.y * 0.34f));
 
             wait -= dt;
             if (!close && wait > 0f) return;
@@ -120,7 +125,7 @@ namespace Den
             Graphics.Blit(drawn, picture, glow);
         }
 
-        static readonly string[] Bulbs = { "Bulb0", "Bulb1", "Bulb2" };
+        static readonly string[] Bulbs = { Furniture.Cabinet + "Bulb0", Furniture.Cabinet + "Bulb1", Furniture.Cabinet + "Bulb2" };
 
         /// <summary>Which way whoever plays pushes the stick.</summary>
         public static Vector2 Leans(Party party) => party.Player >= 0 && party.Arcade.Busy ? Vector2.ClampMagnitude(party.Arcade.Speed / VectorSector.Pace, 1f) : Vector2.zero;

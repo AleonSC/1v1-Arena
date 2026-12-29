@@ -339,11 +339,28 @@ public partial class GameManager
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), keys, 34, Color.white);
     }
 
-    static Texture2D furnitureSheet;
+    static Texture2D furnitureSheet, arcadeAd;
+
+    /// <summary>The page about the arcade cabinet, or a part of it.</summary>
+    static void ArcadeAd(Rect r, Rect part, float alpha)
+    {
+        if (arcadeAd == null) arcadeAd = Resources.Load<Texture2D>("Den/ArcadeAd");
+        if (arcadeAd == null) return;
+        var old = GUI.color;
+        GUI.color = new Color(1f, 1f, 1f, alpha * old.a);
+        GUI.DrawTextureWithTexCoords(r, arcadeAd, part);
+        GUI.color = old;
+    }
 
     /// <summary>The photo of a piece out of the catalogue: Furniture.png, 340 pixels each, six in a row.</summary>
     static void FurniturePhoto(Rect r, int piece, float alpha)
     {
+        if (piece >= 0 && Furniture.All[piece].Model == Furniture.Cabinet)
+        {
+            // There was no room for it on the sheet: it has an ad to itself, and this is the middle of that.
+            ArcadeAd(r, new Rect(0.14f, 0.27f, 0.72f, 0.72f * 1064f / 1480f), alpha);
+            return;
+        }
         if (furnitureSheet == null) furnitureSheet = Resources.Load<Texture2D>("Den/Furniture");
         if (furnitureSheet == null) return;
         var old = GUI.color;

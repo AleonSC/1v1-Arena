@@ -182,10 +182,10 @@ public partial class GameManager
         var now = (Doing)Whole(0, (int)Doing.Leaving);
         float clock = Next();
         if (now != g.Now || Mathf.Abs(clock - g.Clock) > 0.25f) { g.Set(now); g.Clock = clock; }
-        farAt[p] = new Vector2(Mathf.Clamp(Next(), Floor.KitchenLeft, Floor.Wide), Mathf.Clamp(Next(), Floor.HallEnd, Floor.Porch.y)); farTurn[p] = Next(); g.Pace = Mathf.Clamp(Next(), 0f, 5f); farSteps[p] = Next();
+        farAt[p] = new Vector2(Mathf.Clamp(Next(), Floor.KitchenLeft, Floor.YardRight), Mathf.Clamp(Next(), Floor.HallEnd, Floor.YardFar)); farTurn[p] = Next(); g.Pace = Mathf.Clamp(Next(), 0f, 5f); farSteps[p] = Next();
         g.Seat = Whole(-1, Floor.Seats.Length - 1);
         if (g.Seat < 0 && (g.Down || g.Now == Doing.Rising)) g.Seat = 0;
-        g.Goal = (Use)Whole(0, (int)Use.Parcel); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;
+        g.Goal = (Use)Whole(0, (int)Use.Yard); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;
         if (!here) { g.At = farAt[p]; g.Turn = farTurn[p]; g.Steps = farSteps[p]; }
         dimmer.Hear(p, Next(), Next()); tapes[p] = Whole(0, 1 << 20);
         firstTo[p] = Whole(MinWinScore, MaxWinScore); wildcardsOf[p] = Next() != 0f; readyFor[p] = Whole(0, Ballot.MostTerms);

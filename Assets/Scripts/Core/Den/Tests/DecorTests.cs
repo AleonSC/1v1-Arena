@@ -42,9 +42,9 @@ namespace Den.Tests
             Assert.AreEqual(Props.All.Count, Props.All.Select(p => p.Name).Distinct().Count(), "every name just once");
             foreach (var p in own)
                 if (Floor.IsThing(p.Name, out var t)) { Near(t.At, p.Home.Spot); Assert.AreEqual(0f, Mathf.DeltaAngle(t.Turn, p.Home.Turn), 0.1f, p.Name); }
-            foreach (string used in new[] { "Couch", "Beanbag", "Beanbag2", "SideTable", "Shelf" }) Assert.IsTrue(Props.Find(used).Used, used);
+            foreach (string used in new[] { "Couch", "Beanbag", "Loveseat", "SofaTable", "Shelf" }) Assert.IsTrue(Props.Find(used).Used, used);
             foreach (var l in Floor.Litter) Assert.IsTrue(own.Any(p => (p.Home.Spot - l.At).magnitude < 0.002f && p.Name.StartsWith(l.Name)), l.Name + ": build the room again (Art/Den/README.md)");
-            Assert.IsTrue(Props.Find("PosterApex").Hangs && Props.Find("Clock").Hangs && !Props.Find("Couch").Hangs && !Props.Find("Radiator").Hangs);
+            Assert.IsTrue(Props.Find("PosterZombies").Hangs && Props.Find("Clock").Hangs && !Props.Find("Couch").Hangs && !Props.Find("Radiator").Hangs);
         }
 
         [Test]
@@ -66,7 +66,7 @@ namespace Den.Tests
             var d = new Decor();
             Move(Get(d, "Couch"), 0.4f, -1.3f, 15f);
             d.Remove(Get(d, "Pizza"));
-            Get(d, "PosterApex").Now.Lean = -8f;
+            Get(d, "PosterZombies").Now.Lean = -8f;
             Get(d, "Plant").Solid = false;
             d.Add(Props.Find("Teddy"), new Posed(new Vector3(1.25f, 0.57f, -1.1f), 200f, 0f, 1.5f));
             d.Add(new Decoration { Name = Props.Added + "My Chair", Label = "My Chair", Mid = new Vector3(0f, 0.4f, 0f), Half = new Vector3(0.3f, 0.4f, 0.25f) }, new Posed(new Vector3(2f, 0f, -0.4f), 90f)).Solid = true;
@@ -102,18 +102,18 @@ namespace Den.Tests
             var d = new Decor();
             var couch = Get(d, "Couch");
             Move(couch, 0.3f, -0.9f, 90f);
-            Move(Get(d, "SideTable"), 1.0f, -1.9f);
+            Move(Get(d, "SofaTable"), 1.0f, -1.9f);
             Floor.Arrange(d);
             foreach (int i in new[] { 4, 5, 6 })
             {
                 // Turned a quarter to the right, what was in front of it is now to its right.
-                Vector2 off = seats[i].At - new Vector2(0.58f, -1.15f), now = Floor.Seats[i].At - new Vector2(0.3f, -0.9f);
+                Vector2 off = seats[i].At - new Vector2(0.54f, 0.02f), now = Floor.Seats[i].At - new Vector2(0.3f, -0.9f);
                 Near(new Vector2(off.y, -off.x), now);
                 Assert.AreEqual(90f, Mathf.DeltaAngle(seats[i].Turn, Floor.Seats[i].Turn), 0.01f);
             }
             Near(seats[0].At, Floor.Seats[0].At);
-            Near(phone.From + new Vector2(1.8f, -0.7f), Floor.Spots.First(s => s.What == Use.Phone).From);
-            Near(new Vector2(1.0f, -1.9f), Floor.Thing("SideTable").At);
+            Near(phone.From + new Vector2(1.12f, -1.92f), Floor.Spots.First(s => s.What == Use.Phone).From);
+            Near(new Vector2(1.0f, -1.9f), Floor.Thing("SofaTable").At);
             Floor.Arrange(new Decor());
             for (int i = 0; i < seats.Length; i++) { Near(seats[i].At, Floor.Seats[i].At, 1e-5f); Near(seats[i].From, Floor.Seats[i].From, 1e-5f); }
         }
@@ -132,7 +132,7 @@ namespace Den.Tests
             var from = Floor.Mat;
             Assert.IsEmpty(Decor.Troubles(), string.Join(", ", Decor.Troubles()));
             foreach (var s in Floor.Seats) Assert.IsTrue(Walks(from, s.From), $"{s.Kind} at {s.At}");
-            foreach (var s in Floor.Spots) Assert.IsTrue(Walks(from, s.From), s.What.ToString());
+            foreach (var s in Floor.Spots) if (s.What != Use.Arcade && !Floor.InYard(s.From)) Assert.IsTrue(Walks(from, s.From), s.What.ToString()); // nobody has bought one, and to the yard you go through the door
             Assert.IsTrue(Walks(new Vector2(-4.2f, -1f), new Vector2(-2.4f, -3.54f)), "from the kitchen to the bedroom");
             Assert.IsEmpty(Decor.Troubles(), string.Join(", ", Decor.Troubles()));
         }
@@ -156,39 +156,39 @@ namespace Den.Tests
         {
             var d = new Decor();
             var rug = Get(d, "Rug");
-            Move(rug, 0.9f, -0.2f, 90f);
+            Move(rug, 0.9f, -0.2f, 90f); // it's 1.50 by 1.25, half
             Floor.Arrange(d);
-            Assert.AreEqual(Floor.RugTop, Floor.Ground(0.9f, 0.9f), 1e-5f, "now it's the long way");
-            Assert.AreEqual(0f, Floor.Ground(2.1f, -0.2f), 1e-5f);
+            Assert.AreEqual(Floor.RugTop, Floor.Ground(0.9f, 1.15f), 1e-5f, "now it's the long way");
+            Assert.AreEqual(0f, Floor.Ground(2.25f, -0.2f), 1e-5f);
             d.Remove(rug);
             Floor.Arrange(d);
             Assert.AreEqual(0f, Floor.Ground(0.9f, -0.2f), 1e-5f);
             Floor.Arrange(null);
-            Assert.AreEqual(Floor.RugTop, Floor.Ground(0.62f, 0.35f), 1e-5f);
+            Assert.AreEqual(Floor.RugTop, Floor.Ground(2.12f, 0.35f), 1e-5f);
         }
 
         [Test]
         public void DraggedThingsStandOnWhatsThere()
         {
             var d = new Decor();
-            Vector3 eye = new Vector3(-0.7f, 2.35f, -5.75f);
+            Vector3 eye = new Vector3(0.45f, 2.35f, -5.75f);
             Posed To(Placement p, Vector3 at, bool walls = false) { Assert.IsTrue(d.Drag(p, eye, (at - eye).normalized, Vector3.zero, 0f, true, walls, out var to)); return to; }
             var teddy = d.Add(Props.Find("Teddy"), new Posed(Vector3.zero, 0f));
             Near(new Vector2(-1.5f, 0.9f), To(teddy, new Vector3(-1.5f, 0f, 0.9f)).Spot, 0.04f);
-            Assert.AreEqual(Floor.RugTop, To(teddy, new Vector3(0.6f, 0f, 1.15f)).At.y, 1e-4f);
-            Assert.AreEqual(0.57f, To(teddy, new Vector3(-0.8f, 0.57f, -1.2f)).At.y, 1e-4f, "on the side table");
+            Assert.AreEqual(Floor.RugTop, To(teddy, new Vector3(2.9f, 0f, 0.7f)).At.y, 1e-4f);
+            Assert.AreEqual(0.405f, To(teddy, new Vector3(1.87f, 0.405f, -0.06f)).At.y, 0.006f, "on the coffee table");
             Assert.AreEqual(Floor.BarTop, To(teddy, new Vector3(-3.0f, Floor.BarTop, -0.8f)).At.y, 1e-4f, "on the bar");
-            Assert.AreEqual(0f, To(Get(d, "Beanbag"), new Vector3(-0.8f, 0.57f, -1.2f)).At.y, "a bean bag stays on the floor");
+            Assert.AreEqual(0f, To(Get(d, "Beanbag"), new Vector3(1.87f, 0.405f, -0.06f)).At.y, "a bean bag stays on the floor");
             // Never into a wall.
             var case_ = d.Add(Props.Find("Bookcase"), new Posed(Vector3.zero, 0f));
-            var put = To(case_, new Vector3(3.0f, 0f, 2.4f));
-            Assert.LessOrEqual(put.At.x + 0.42f, Floor.Wide + 1e-3f); Assert.LessOrEqual(put.At.z + 0.16f, Floor.Deep + 1e-3f);
+            var put = To(case_, new Vector3(4.5f, 0f, 2.4f));
+            Assert.LessOrEqual(put.At.x + 0.42f, Floor.RightWall + 1e-3f); Assert.LessOrEqual(put.At.z + 0.16f, Floor.Deep + 1e-3f);
             // A poster goes along the walls, and faces into the room.
-            var poster = Get(d, "PosterApex");
-            var hung = To(poster, new Vector3(-0.5f, 1.8f, Floor.Deep));
+            var poster = Get(d, "PosterZombies");
+            var hung = To(poster, new Vector3(-0.4f, 1.8f, Floor.Deep));
             Assert.AreEqual(180f, hung.Turn, 0.01f); Assert.AreEqual(Floor.Deep, hung.At.z, 0.02f); Assert.AreEqual(1.8f, hung.At.y, 0.03f);
-            hung = To(poster, new Vector3(Floor.Wide, 1.6f, -0.6f));
-            Assert.AreEqual(270f, hung.Turn, 0.01f); Assert.AreEqual(Floor.Wide, hung.At.x, 0.02f);
+            hung = To(poster, new Vector3(Floor.RightWall, 1.6f, -0.9f));
+            Assert.AreEqual(270f, hung.Turn, 0.01f); Assert.AreEqual(Floor.RightWall, hung.At.x, 0.02f);
             // From in there you see the wall that's missing from outside.
             eye = new Vector3(0.5f, 1.5f, 1f);
             hung = To(poster, new Vector3(-2.4f, 1.5f, -Floor.Deep), true);
