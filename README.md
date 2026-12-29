@@ -578,7 +578,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 
 | | Move and lean | Aim | Shoot (one dart a click) | Dodge | Lean (hold) | Duck |
 |---|---|---|---|---|---|---|
-| Keyboard, mouse | W A S D | Mouse | Click or F | Space | Right click or E | C or Left Ctrl |
+| Keyboard, mouse | W A S D | Mouse | Click or F | Space | Right click or E | C |
 | Gamepad | Left stick | Right stick | Right trigger | A | Left trigger | B |
 
 - **Shooting:** click over and over to rapid-fire. Every dart kicks, so a long burst goes wide. A turn lasts 30 seconds at most, and what's left in the drum by then is lost.

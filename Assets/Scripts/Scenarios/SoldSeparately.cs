@@ -33,7 +33,7 @@ public class SoldSeparately : Scenario
             new Briefing.Binding("Shoot", "[Click] or [F]", "[RT]"),
             new Briefing.Binding("Dodge", "[Space]", "[A]"),
             new Briefing.Binding("Lean (Hold)", "[Right click] or [E]", "[LT]"),
-            new Briefing.Binding("Duck (Hold)", "[C] or [Left Ctrl]", "[B]"),
+            new Briefing.Binding("Duck (Hold)", "[C]", "[B]"),
         },
         Moves = new[]
         {
