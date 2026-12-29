@@ -1,8 +1,6 @@
-using System.Collections.Generic;
 using Buzz;
 using Buzz.Sim;
 using UnityEngine;
-using Tape = Hockey.Sim.Tape;
 
 /// <summary>
 /// A drone race on Christmas night. The drones are four centimetres across, so the course goes where nothing else fits: under the
@@ -10,8 +8,8 @@ using Tape = Hockey.Sim.Tape;
 /// The rules are in Buzz/Sim (numbers in Rules.cs, the way in Course.cs), how it looks in Buzz/BuzzView.cs, and the models come from
 /// Art/Buzz. This fits it into the arena.
 ///
-/// Online it works like Ace High: the host sends the state of the race, and the joiner flies on from it by itself until the next one
-/// arrives, with its own hands on its own drone.
+/// Online the whole race is sent, and the joiner's machine runs its own a little ahead of it, with their hands on their drone: see
+/// Buzz/Sim/Online.cs. What becomes of the rival, and who was first, only the host decides.
 /// </summary>
 public class BuzzOff : Scenario
 {
@@ -41,12 +39,9 @@ public class BuzzOff : Scenario
     public override bool BuiltByJoiner => true;
     public override bool UsesMouse => true;
 
-    const int Kept = 12, Each = 6, Header = 5; // events sent along each time, in case a snapshot gets lost
-    const int Ahead = 14; // joiner: how many steps it may fly on by itself
     const float Ending = 2.6f; // how long the finish gets
-    const int Joined = 1; // which of the two sits at the joiner's machine
-
-    static int rounds;
+    /// <summary>Which of the two sits at this machine, when it is the joiner's.</summary>
+    const int Joined = 1;
 
     Race race;
     Solid walls;
@@ -55,21 +50,19 @@ public class BuzzOff : Scenario
     BuzzAudio sound;
     Brain brain;
     readonly Hands[] hands = { new Hands(), new Hands() };
-    bool open, soon, joiner, met;
-    float acc, scale = 1f, ending;
-    int id, happened, hostTick;
-    readonly List<Moment> recent = new List<Moment>();
-    readonly float[] packet = new float[Header + Kept * Each + Race.Size];
-    readonly Tape tape = new Tape(null);
+    Foresight.Hands line; // the host's, for what the joiner does
+    BuzzFollower follower; // the joiner's, and of whoever watches
+    bool open;
+    float acc, ending;
+    int happened, stride;
 
     // ---------------------------------------------------------------- flow
 
     public override void BuildWorld()
     {
-        id = ++rounds;
-        joiner = NetSession.Mode == NetSession.Role.Client;
         walls = BuzzLook.Walls();
         race = new Race(walls);
+        if (NetSession.Mode == NetSession.Role.Host) line = new Foresight.Hands(Random.Range(1, 1000000), Stick.Taps, wide: true);
         view = new BuzzView(transform, walls);
         view.Reset(race);
         hud = new BuzzHud();
@@ -89,68 +82,76 @@ public class BuzzOff : Scenario
         open = true;
     }
 
-    /// <summary>Nobody who only watches flies anything.</summary>
-    static bool Flies => !NetSession.Watching;
-
     protected override void Update()
     {
         if (view == null) return;
         base.Update();
-        if (!joiner) soon = CountingDown || open;
 
-        float dt = Mathf.Min(0.1f, Time.deltaTime) * (joiner ? scale : 1f);
-        if (joiner) { if (Flies) hands[Joined].Read(Joined, dt); } // only to fly on between two messages, and to show the stick
-        else if (open) for (int p = 0; p < 2; p++) if (p == 0 || brain == null) hands[p].Read(p, dt);
-        for (int p = 0; p < 2; p++) if (hands[p].TakeView() && view.Eye(p) != null) view.Eye(p).Goggles = !view.Eye(p).Goggles;
-
+        float dt = Mathf.Min(0.1f, Time.deltaTime);
+        if (NetSession.Mode == NetSession.Role.Client) { Follow(dt); return; }
+        race.Soon = CountingDown || open;
+        if (open) for (int p = 0; p < 2; p++) if (p == 0 || brain == null && line == null) hands[p].Read(p, dt);
+        Goggles();
         if (Mathf.Abs(dt - 2f * Rules.Dt) < 0.0012f) dt = 2f * Rules.Dt; // lock to 60 Hz displays: no dropped or doubled steps
         acc += dt;
         int n = 0;
+        stride = Mathf.Max(1, Mathf.CeilToInt(dt / Rules.Dt - 0.001f));
         while (acc >= Rules.Dt - 0.00001f && n++ < 12) { acc -= Rules.Dt; Advance(); }
         if (n >= 12) acc = 0f;
         Show(dt);
 
-        if (!joiner && race.Winner >= 0 && IsPlaying && Time.timeScale > 0f && (ending += Time.unscaledDeltaTime) >= Ending) DeclareWinner(race.Winner);
+        if (race.Winner >= 0 && IsPlaying && Time.timeScale > 0f && (ending += Time.unscaledDeltaTime) >= Ending) DeclareWinner(race.Winner);
     }
+
+    void Goggles() { for (int p = 0; p < 2; p++) if (hands[p].TakeView() && view.Eye(p) != null) view.Eye(p).Goggles = !view.Eye(p).Goggles; }
 
     /// <summary>The clock waits while the winner flies out.</summary>
     protected override void Tick() { if (race.Winner >= 0) TimeLeft += Time.deltaTime; }
 
-    /// <summary>The joiner's own drone follows its own hands at once.</summary>
-    Stick Own() => Flies ? hands[Joined].Take() : race.D[Joined].Held;
+    /// <summary>One frame of the joiner's, or of whoever watches.</summary>
+    void Follow(float dt)
+    {
+        if (follower == null) { Show(dt); return; }
+        if (open && !NetSession.Watching) hands[Joined].Read(Joined, dt * follower.Pace);
+        Goggles();
+        follower.Run(dt, hands[Joined].Take().Pack());
+        if (!follower.Ready) { Show(dt); return; }
+        if (race != follower.Sim)
+        {
+            race = follower.Sim;
+            happened = follower.EventCount;
+            view.Reset(race); hud.Reset(); hands[Joined].Reset();
+        }
+        open = race.Tick > 0 || follower.Pace > 0f;
+        view.Follow(follower.Before, race);
+        int most = follower.Events.Length;
+        for (happened = Mathf.Max(happened, follower.EventCount - most); happened < follower.EventCount; happened++) Happen(follower.Events[happened % most]);
+        Show(open ? dt * follower.Pace : dt); // before the start there is still something to look at
+    }
 
     void Advance()
     {
-        if (open && !(joiner && race.Tick - hostTick >= Ahead))
+        if (open)
         {
             view.Before(race);
-            if (joiner) race.Step(race.D[0].Held, Own());
-            else
-            {
-                Stick a = hands[0].Take(), b = brain != null ? brain.Think(race, 1) : hands[1].Take();
-                bool live = IsPlaying || race.Winner >= 0;
-                race.Step(live ? a : default, live ? b : default);
-            }
+            race.HandsOff = !IsPlaying && race.Winner < 0; // time has run out
+            race.Step(hands[0].Take(), brain != null ? brain.Think(race, 1) : line != null ? Stick.Unpack(line.For(race.Tick + 1, race.D[1].Held.Pack())) : hands[1].Take());
             view.Step(race);
         }
-        if (!joiner)
-            foreach (var m in race.Events)
-            {
-                Happen(m);
-                if (m.Kind == Happening.Finish && race.Winner == m.Who) SlowMo.Play(0.35f, 0.9f);
-                recent.Add(m);
-                if (recent.Count > Kept) recent.RemoveAt(0);
-                happened++;
-            }
-        race.Events.Clear(); // the joiner hears of them from the host
+        foreach (var m in race.Events)
+        {
+            Happen(m);
+            if (m.Kind == Happening.Finish && race.Winner == m.Who) SlowMo.Play(0.35f, 0.9f);
+        }
+        race.Events.Clear();
     }
 
     void Happen(in Moment m) { view.Happen(race, m); hud.Happen(race, m); sound.Happen(race, m); }
 
     void Show(float dt)
     {
-        int stage = open ? 2 : soon ? 1 : 0;
-        view.Draw(race, Mathf.Clamp01(acc / Rules.Dt), stage, dt);
+        int stage = open ? 2 : race.Soon ? 1 : 0;
+        view.Draw(race, Mathf.Clamp01(follower != null && follower.Ready ? follower.Blend : acc / Rules.Dt), stage, dt);
         hud.Update(race, open, dt);
         sound.Update(race, stage, dt);
     }
@@ -159,64 +160,21 @@ public class BuzzOff : Scenario
 
     // ---------------------------------------------------------------- online
 
-    public override float[] HudData()
+    public override float[] JoinerData() => follower?.Send();
+    public override void JoinerSent(float[] data) => line?.Hear(data, race.Tick);
+    public override float[] HudData() => line?.Write(race, open ? Time.timeScale : 0f, Mathf.Max(0f, acc), stride);
+
+    public override void Mirrored(float[] data)
     {
-        if (NetSession.Mode != NetSession.Role.Host || race == null) return null;
-        packet[0] = id;
-        packet[1] = (open ? 1f : 0f) + (soon ? 2f : 0f);
-        packet[2] = Time.timeScale;
-        packet[3] = happened;
-        packet[4] = recent.Count;
-        for (int i = 0; i < recent.Count; i++)
-        {
-            var m = recent[i];
-            int at = Header + i * Each;
-            packet[at] = (float)m.Kind; packet[at + 1] = m.Who; packet[at + 2] = m.At.x; packet[at + 3] = m.At.y; packet[at + 4] = m.At.z; packet[at + 5] = m.What;
-        }
-        tape.Data = packet;
-        race.Sync(tape.Start(true, Header + Kept * Each));
-        return packet;
-    }
-
-    public override void Mirrored(float[] d)
-    {
-        if (d == null || d.Length < packet.Length || view == null) return;
-        joiner = true;
-        bool fresh = !met || id != (int)d[0]; // this copy lives on when the same game is played twice in a row
-        met = true;
-        if (fresh) { id = (int)d[0]; happened = (int)d[3]; hands[Joined].Reset(); }
-        open = ((int)d[1] & 1) != 0;
-        soon = ((int)d[1] & 2) != 0;
-        scale = d[2];
-        int before = race.Tick;
-        Vector3 a = race.D[0].Pos, b = race.D[1].Pos;
-        tape.Data = d;
-        race.Sync(tape.Start(false, Header + Kept * Each));
-        hostTick = race.Tick;
-        if (fresh) { view.Reset(race); hud.Reset(); }
-
-        // What happened since the last one, oldest first.
-        int all = (int)d[3], count = Mathf.Clamp((int)d[4], 0, Kept);
-        for (int i = 0; i < count; i++)
-        {
-            int at = Header + i * Each;
-            if (all - count + i >= happened) Happen(new Moment { Kind = (Happening)(int)d[at], Who = Mathf.Clamp((int)d[at + 1], 0, 1), At = new Vector3(d[at + 2], d[at + 3], d[at + 4]), What = d[at + 5] });
-        }
-        happened = all;
-
-        // Back to where this machine had already got to.
-        int ahead = fresh || !open ? 0 : Mathf.Clamp(before - hostTick, 0, Ahead);
-        for (int k = 0; k < ahead; k++) { view.Before(race); race.Step(race.D[0].Held, Own()); }
-        race.Events.Clear();
-        if (!fresh && race.Tick == before) view.Corrected(race.D[0].Pos - a, race.D[1].Pos - b); // it slides over, not jumps
-        else view.Before(race);
+        if (data == null || view == null) return;
+        (follower = follower ?? new BuzzFollower(walls, NetSession.Watching) { Picture = view }).Receive(data);
     }
 
     // ---------------------------------------------------------------- on screen
 
     public override void DrawHud(float[] data)
     {
-        if (view == null || !open && !soon || Event.current.type != EventType.Repaint) return;
+        if (view == null || !open && !race.Soon || Event.current.type != EventType.Repaint) return;
         hud.Draw(race, view, hands, open);
     }
 }

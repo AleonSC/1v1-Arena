@@ -1,7 +1,7 @@
 {
     "name": "Buzz.Tests",
     "rootNamespace": "Buzz.Tests",
-    "references": ["Buzz.Sim", "Hockey.Sim"],
+    "references": ["Buzz.Sim", "Foresight", "Foresight.Tests"],
     "includePlatforms": ["Editor"],
     "overrideReferences": true,
     "precompiledReferences": ["nunit.framework.dll"],
