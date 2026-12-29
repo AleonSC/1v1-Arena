@@ -6,7 +6,7 @@ namespace Loops.Sim
         public const float Frame = 1f / 60f;
 
         // The loop. A clean run takes 17 seconds, and nobody's is. A multiple of LoopsMusic.Seconds, so that the tune ends with it
-        public const float Loop = 40f;
+        public const float Loop = 25f;
         public const int Loops = 9;
         public const int Ticks = (int)(Loop * 60f + 0.5f);
         public const float Rewind = 2.0f;

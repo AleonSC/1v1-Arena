@@ -52,7 +52,7 @@ public static class GameArt
         { typeof(SprayRush), new Entry { Tagline = "Paint over everything", Scene = new Exhibit(Scenes.Spray), Draw = Sprayers, Start = 3f } },
         { typeof(ArcheryDuel), new Entry { Tagline = "Draw, aim high, let go", Scene = new Exhibit(Scenes.Archery), Draw = Archers, Start = 0.5f } },
         { typeof(ApexRush), new Entry { Tagline = "Neon, rockets, no manners", Scene = new Exhibit(Scenes.Race), Draw = Racers, Start = 0.4f } },
-        { typeof(SquareUp), new Entry { Tagline = "One round to a knockout", Scene = new Exhibit(Scenes.Fight), Draw = Fighters, Start = 0.08f } },
+        { typeof(SquareUp), new Entry { Tagline = "Two knockouts win it", Scene = new Exhibit(Scenes.Fight), Draw = Fighters, Start = 0.08f } },
         { typeof(SaberDuel), new Entry { Tagline = "Cut, block, lock blades", Scene = new Exhibit(Scenes.Sabers), Draw = Sabers, Start = 0.55f } },
         { typeof(WizardDuel), new Entry { Tagline = "Eight spells, one winner", Scene = new Exhibit(Scenes.Wizards), Draw = Wizards, Start = 1.1f } },
         { typeof(UntilSunrise), new Entry { Tagline = "Hide from the monster", Scene = new Exhibit(Scenes.Night), Draw = Night, Start = 1.2f } },
@@ -99,7 +99,7 @@ public static class GameArt
         { typeof(EyeSpy), new Entry { Tagline = "Same list, two pairs of eyes", Draw = Searchers, Start = 0.5f } }, // printed by the game's own press
         { typeof(SoldSeparately), new Entry { Tagline = "Ten darts each. No batteries", Draw = Shootout, Start = 0.55f } }, // and this
         { typeof(Pushover), new Entry { Tagline = "Coins do the shoving", Draw = Teetering, Start = 0.35f } }, // drawn by its own shaders
-        { typeof(Again), new Entry { Tagline = "Forty seconds. Nine tries. All of you", Draw = Selves, Start = 0.5f } }, // drawn by its own shaders
+        { typeof(Again), new Entry { Tagline = "25 seconds. Nine tries. All of you", Draw = Selves, Start = 0.5f } }, // drawn by its own shaders
         { typeof(PostHaste), new Entry { Tagline = "Two old masters, four wet posts", Draw = Masters, Start = 1.35f } }, // painted by its own shaders
         { typeof(PopEm), new Entry { Tagline = "You brought guns to a dart game", Draw = Poppers, Start = 0.6f } }, // drawn with its own shaders
         { typeof(MixedSignals), new Entry { Tagline = "Everything has its slot. Until it doesn't", Draw = Sorters, Start = 0.5f } }, // drawn by its own shaders

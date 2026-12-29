@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using Foresight;
 using UnityEngine;
 
 namespace Pursuit.Sim
@@ -12,10 +12,18 @@ namespace Pursuit.Sim
     /// The chase, with no scene objects: 60 steps a second, two drivers' pedals in, and out comes where everything is. Car 0 is
     /// the police car and car 1 the robber's, whichever player is in it.
     /// </summary>
-    public sealed class ChaseSim
+    public sealed class ChaseSim : IGame
     {
         public const int Kept = 24, Strips = 3, Puddles = 3, Puffs = 48;
         const int Cop = Rules.Cop, Robber = Rules.Robber;
+
+        /// <summary>Steps taken, those after the end too.</summary>
+        public int Tick { get; private set; }
+        /// <summary>
+        /// On the joiner's machine, which runs ahead of the host's (see Online.cs): the car that is driven there. How it ends is for
+        /// the host to say then, and what anyone else runs over too. Otherwise -1.
+        /// </summary>
+        public int Led = -1;
 
         public float Time;
         public float Clock => Mathf.Max(0f, Rules.Seconds - Time);
@@ -60,7 +68,8 @@ namespace Pursuit.Sim
         public readonly Moment[] Moments = new Moment[Kept];
         public int MomentCount;
 
-        readonly System.Random dice;
+        readonly Dice dice;
+        readonly Pedals[] last = new Pedals[2];
         readonly int[] pressed = new int[2];
         readonly float[] hurtWait = new float[2];
         readonly bool[] boosted = new bool[2];
@@ -68,7 +77,7 @@ namespace Pursuit.Sim
 
         public ChaseSim(int seed)
         {
-            dice = new System.Random(seed);
+            dice = new Dice(seed);
             for (int g = 0; g < 3; g++) { Rest[Cop, g] = Rules.CopStart[g]; Rest[Robber, g] = Rules.RobberStart[g]; }
 
             // The police car is a little faster and heavier, the robber's lighter and quicker off the mark.
@@ -91,8 +100,59 @@ namespace Pursuit.Sim
 
         public void Say(Happening kind, Vector2 at, float what = 0f, int who = -1) => Moments[MomentCount++ % Kept] = new Moment { Kind = kind, At = at, What = what, Who = who };
 
+        /// <summary>What a car's driver pressed in the latest step.</summary>
+        public Pedals Pressed(int car) => last[car];
+
+        public void Sync(Tape t)
+        {
+            int tick = Tick, outcome = (int)Outcome;
+            t.Do(ref tick); t.Do(ref outcome);
+            Tick = tick; Outcome = (Ending)outcome;
+            t.Do(ref Time);
+            foreach (var c in Cars) c.Sync(t, true);
+            foreach (var d in Drivers) d.Sync(t);
+            t.Do(Emptied); t.Do(ref Got); t.Do(ref Loading); t.Do(ref LastSeen);
+            for (int i = 0; i < 2; i++) for (int g = 0; g < 3; g++) t.Do(ref Rest[i, g]);
+            t.Open();
+            t.Rare(ref Loaded); t.Rare(ref Bust); t.Rare(ref Seen); t.Rare(ref Unseen); t.Rare(ref tip); t.Rare(ref Smoking); t.Rare(ref puffing); t.Rare(ref Disguise); t.Rare(ref letGo);
+            t.Rare(ref BlockLeft); t.Rare(ref BlockWarn); t.Rare(ref BlockBroken); t.Rare(ref HeliLeft); t.Rare(ref Heli);
+            for (int i = 0; i < 2; i++) { t.Rare(ref hurtWait[i]); t.Rare(ref boosted[i]); }
+            t.Close();
+            t.Do(ref Block);
+            for (int i = 0; i < Strips; i++) { ref var s = ref Spikes[i]; t.Open(); t.Rare(ref s.From); t.Rare(ref s.At); t.Rare(ref s.Yaw); t.Rare(ref s.Flight); t.Rare(ref s.Left); t.Close(); }
+            for (int i = 0; i < Puddles; i++) { ref var o = ref Oil[i]; t.Open(); t.Rare(ref o.At); t.Rare(ref o.Left); t.Rare(ref o.Safe); t.Close(); }
+            for (int i = 0; i < Puffs; i += 8)
+            {
+                t.Open();
+                for (int k = i; k < i + 8; k++) { t.Rare(ref Smoke[k].At); t.Rare(ref Smoke[k].Left); }
+                t.Close();
+            }
+            nextStrip %= Strips; nextPuddle %= Puddles; nextPuff %= Puffs;
+            t.Do(ref nextStrip); t.Do(ref nextPuddle); t.Do(ref nextPuff);
+            for (int i = 0; i < 2; i++)
+            {
+                t.Open();
+                for (int k = 0; k < Rules.Traffic; k++) t.Rare(ref near[i, k]);
+                t.Close();
+                last[i].Sync(t);
+                t.Do(ref pressed[i]);
+            }
+            t.Do(Broken);
+            dice.Sync(t);
+            t.Do(ref MomentCount);
+            for (int i = 0; i < Kept; i++)
+            {
+                ref var m = ref Moments[i];
+                int what = (int)m.Kind | m.Who + 1 << 6;
+                t.Do(ref what); t.Do(ref m.At); t.Do(ref m.What);
+                m.Kind = (Happening)(what & 63); m.Who = (what >> 6) - 1;
+            }
+        }
+
         public void Step(Pedals cop, Pedals robber, float dt)
         {
+            Tick++;
+            last[Cop] = cop; last[Robber] = robber;
             if (Outcome != Ending.None) return;
             Time += dt;
             if (Time < Rules.HeadStart) cop = default;
@@ -134,7 +194,7 @@ namespace Pursuit.Sim
 
         bool Far(Vector2 at, float far) => (Cars[0].At - at).magnitude > far && (Cars[1].At - at).magnitude > far;
 
-        void End(Ending how, Happening kind) { Outcome = how; Say(kind, Cars[Robber].At, 0f, Robber); }
+        void End(Ending how, Happening kind) { if (Led >= 0) return; Outcome = how; Say(kind, Cars[Robber].At, 0f, Robber); }
 
         /// <summary>In the canal: out of it for a while, then back where it left the road.</summary>
         void Swim(Car car, ref Pedals p, int who, float dt)
@@ -212,7 +272,7 @@ namespace Pursuit.Sim
                 if (hard > Rules.DisguiseBump && i == Robber) Unmask();
                 if (!player && hard > 0f) Drivers[i - 2].Bumped(hard);
 
-                if (c.High < 1f && c.Speed > 2f) Things(c, i);
+                if (c.High < 1f && c.Speed > 2f && (Led < 0 || Led == i)) Things(c, i);
             }
 
             for (int i = 0; i < All.Length; i++)
@@ -394,7 +454,7 @@ namespace Pursuit.Sim
             for (int i = 0; i < Strips; i++)
             {
                 ref var s = ref Spikes[i];
-                if (s.Left <= 0f) continue;
+                if (s.Left <= 0f) { s = default; continue; }
                 if (s.Flight > 0f) { s.Flight -= dt; if (s.Flight <= 0f) Say(Happening.SpikesDown, s.At, 0f, Cop); continue; }
                 s.Left -= dt;
                 Vector2 way = Car.Nose(s.Yaw), across = Car.Right(s.Yaw);
@@ -419,7 +479,7 @@ namespace Pursuit.Sim
             for (int i = 0; i < Puddles; i++)
             {
                 ref var o = ref Oil[i];
-                if (o.Left <= 0f) continue;
+                if (o.Left <= 0f) { o = default; continue; }
                 o.Left -= dt; o.Safe -= dt;
                 foreach (var c in All)
                 {
@@ -439,7 +499,7 @@ namespace Pursuit.Sim
                 Smoking -= dt;
                 for (puffing -= dt; puffing <= 0f; puffing += Rules.SmokeEvery) Smoke[nextPuff++ % Puffs] = new Puff { At = robber.At - robber.Ahead * 2.6f, Left = Rules.SmokeLast };
             }
-            for (int i = 0; i < Puffs; i++) if (Smoke[i].Left > 0f) Smoke[i].Left -= dt;
+            for (int i = 0; i < Puffs; i++) if (Smoke[i].Left > 0f && (Smoke[i].Left -= dt) <= 0f) Smoke[i] = default;
             if (Disguise > 0f)
             {
                 Disguise -= dt;

@@ -31,6 +31,7 @@ public class SumoRing : Scenario
             new Briefing.Binding("Grapple: yank", "Tap [Space]", "Tap [Enter]", "Tap [A]"),
         },
     };
+    public override int WinsNeeded => 2;
     public override float TimeLimit => 40f;
 
     const float StartRadius = 8f, EndRadius = 3f;

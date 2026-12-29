@@ -20,7 +20,7 @@ public class ThinIce : Scenario
         TimeUp = "Furthest ahead wins",
         Rules = new[]
         {
-            ("Rhythm", "Push left, right, left, right. Click while the light is in the circle."),
+            ("Rhythm", "Push left, right, left, right, each while the light is in the circle."),
             ("Timing", "On the beat is stronger, and perfect streaks add up. Rushing slows you."),
             ("Bends", "The beat gets quicker. Miss it and you drift wide."),
             ("Thin ice", "Red lanterns mark it. Steer round, or it breaks."),

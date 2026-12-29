@@ -9,7 +9,7 @@ namespace Mart
     /// </summary>
     public sealed class MartTower
     {
-        struct Tin { public Transform At; public Vector3 Pos, Vel, Spin; public bool Rests; }
+        struct Tin { public Transform At; public Vector3 Pos, Vel, Spin, Home; public Quaternion Upright; public bool Rests; }
 
         static readonly int[] Rings = { 15, 14, 12, 11, 9, 8, 6, 4, 1 };
         const float Radius = 0.06f, High = 0.168f, Gravity = 12f;
@@ -35,7 +35,7 @@ namespace Mart
                     Vector3 pos = new Vector3(Shop.Towers[which].x + Mathf.Sin(a) * r, High * (level + 0.5f), Shop.Towers[which].y + Mathf.Cos(a) * r);
                     at.localPosition = pos;
                     at.localRotation = Quaternion.Euler(0f, a * Mathf.Rad2Deg + 180f, 0f);
-                    tins[n++] = new Tin { At = at, Pos = pos, Rests = true };
+                    tins[n++] = new Tin { At = at, Pos = pos, Home = pos, Upright = at.localRotation, Rests = true };
                 }
         }
 
@@ -46,7 +46,12 @@ namespace Mart
         {
             where = default;
             float loud = 0f;
-            if (s.Fell[which] < 0f || gone) return 0f;
+            if (s.Fell[which] < 0f)
+            {
+                if (down) Rebuild(); // the joiner's machine foresaw it, and then it didn't happen
+                return 0f;
+            }
+            if (gone) return 0f;
             if (!down)
             {
                 down = true;
@@ -107,6 +112,18 @@ namespace Mart
             if (loud < 0.6f || quiet > 0f) return 0f;
             quiet = 0.06f;
             return loud;
+        }
+
+        void Rebuild()
+        {
+            down = gone = false;
+            for (int i = 0; i < tins.Length; i++)
+            {
+                ref var t = ref tins[i];
+                t.Pos = t.Home; t.Vel = t.Spin = Vector3.zero; t.Rests = true;
+                t.At.localPosition = t.Home; t.At.localRotation = t.Upright;
+                t.At.gameObject.SetActive(true);
+            }
         }
 
         void Kick(ref Tin t, Pushing c, ref float loud, ref Vector3 where)

@@ -38,6 +38,9 @@ namespace Posts
         /// <summary>Whoever looks over their own shoulder has themselves on the left, and the other one on the right.</summary>
         static float Side(int who) => GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue ? who == 0 ? -0.3f : 0.3f : GameManager.ViewportFor(who).HasValue ? -0.15f : 0.25f;
 
+        /// <summary>How high each kind of blow sounds: on its way, the ting with its flash, and when it lands.</summary>
+        static readonly float[] throws = { 1f, 1f, 1f, 1.22f, 0.84f, 1.1f, 0.85f, 1f }, glints = { 1.12f, 0.9f, 0.7f, 1.35f, 0.82f, 1f, 0.6f, 1f }, hits = { 1f, 1f, 1f, 1.14f, 0.9f, 1f, 0.86f, 1f };
+
         public void Happen(Game g, Sim.Event e)
         {
             var kind = Game.Kind(e.N);
@@ -46,18 +49,24 @@ namespace Posts
             {
                 case Ev.Load: Say(Noise.Load, 0.5f, e.N == 1 ? 1.15f : 0.85f, side); break;
                 case Ev.Throw:
-                    Say(kind == Blow.Jab ? Noise.Jab : kind == Blow.Hook ? Noise.Hook : Noise.Kick, kind == Blow.Jab ? 0.5f : 0.7f, own, side);
-                    Say(Noise.Glint, 0.32f, kind == Blow.Jab ? 1.12f : kind == Blow.Hook ? 0.9f : 0.7f, side); // with the flash, and the same for a test jab
+                    if (kind == Blow.Catch) { Say(Noise.Load, 0.6f, 0.8f, side); break; }
+                    Say(kind == Blow.Jab ? Noise.Jab : Stance.Leg(kind) ? Noise.Kick : Noise.Hook, kind == Blow.Jab ? 0.5f : 0.7f, own * throws[(int)kind], side);
+                    Say(Noise.Glint, 0.32f, glints[(int)kind], side); // with the flash, and the same for a test jab
                     break;
                 case Ev.Hit:
-                    Say(kind == Blow.Jab ? Noise.Smack : kind == Blow.Hook ? Noise.Crack : Noise.Thump, 0.95f, e.M == 1 ? 0.88f : 1f, side);
+                    Say(kind == Blow.Jab ? Noise.Smack : Stance.Leg(kind) ? Noise.Thump : Noise.Crack, 0.95f, (e.M == 1 ? 0.88f : 1f) * hits[(int)kind], side);
+                    if (kind == Blow.Superman || kind == Blow.Knee) Say(Noise.Smack, 0.6f, 0.8f, side);
                     if (e.M == 1) Say(Noise.Crack, 0.6f, 0.75f, side);
+                    else if (e.M == 2) Say(Noise.Crack, 0.4f, 1.15f, side);
                     break;
                 case Ev.Block:
                     if (e.M == (int)Went.Aimed) { Say(Noise.Bowl, 0.7f, own, side); Say(Noise.Wood, 0.6f, 1.2f, side); }
                     else Say(e.M == (int)Went.Wrong ? Noise.Late : Noise.Wood, e.M == (int)Went.Wrong ? 0.85f : 0.65f, kind == Blow.Kick ? 0.8f : 1f, side);
                     break;
                 case Ev.Miss: Say(Noise.By, e.M == 1 ? 0.95f : 0.5f, kind == Blow.Jab ? 1.15f : 0.85f, other); if (e.M == 1) Say(Noise.Slow, 0.45f); break;
+                case Ev.Grab: Say(Noise.Late, 0.5f, 1.25f, side); Say(Noise.Load, 0.7f, 0.7f, side); break;
+                case Ev.Free: Say(Noise.Wood, 0.8f, 0.8f); Say(Noise.Sway, 0.6f, 1.2f); break;
+                case Ev.Catch: Say(Noise.Wood, 0.8f, 1.1f, side); Say(Noise.Creak, 0.8f, 1.1f, side); break;
                 case Ev.Dodge: Say(Noise.Sway, 0.4f, own, side); break;
                 case Ev.Hop: Say(Noise.Hop, 0.6f, own, side); break;
                 case Ev.Out: Say(Noise.Gong, 0.95f, 0.8f); Say(Noise.Creak, 0.7f, 0.8f, side); break;

@@ -1,3 +1,4 @@
+using Foresight;
 using UnityEngine;
 
 namespace Pursuit.Sim
@@ -53,6 +54,17 @@ namespace Pursuit.Sim
         {
             At = Dry = at; Yaw = DryYaw = yaw; Going = Vector2.zero;
             Turning = High = Rising = Wheel = Upset = 0f; Flying = false;
+        }
+
+        /// <param name="player">One of the two: nobody else is put back after a swim.</param>
+        public void Sync(Tape t, bool player)
+        {
+            t.Do(ref At); t.Do(ref Going); t.Do(ref Yaw); t.Do(ref Turning); t.Do(ref Wheel); t.Do(ref Nitro); t.Do(ref Health);
+            if (player) { t.Do(ref Dry); t.Do(ref DryYaw); }
+            t.Open();
+            t.Rare(ref Throttle); t.Rare(ref High); t.Rare(ref Rising); t.Rare(ref Slide); t.Rare(ref Flat); t.Rare(ref Slip); t.Rare(ref Upset); t.Rare(ref Dead); t.Rare(ref Wet);
+            t.Rare(ref Flying); t.Rare(ref Boosting); t.Rare(ref Drifting);
+            t.Close();
         }
 
         public void Step(Pedals p, float dt)

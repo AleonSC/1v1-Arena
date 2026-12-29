@@ -20,7 +20,7 @@ namespace Den.Tests
             TableGame r = kind switch
             {
                 Toy.Four => new Four(), Toy.Flip => new Flip(), Toy.Chess => new Chess(), Toy.FastChess => new Fast(true), Toy.FastDraughts => new Fast(false), Toy.Draughts => new Draughts(), Toy.Pairs => new Pairs(), Toy.Blackjack => new Blackjack(),
-                Toy.Poker => new Poker(), Toy.War => new War(), Toy.Fish => new Fish(), Toy.Eights => new Eights(), _ => throw new ArgumentException(kind.ToString()),
+                Toy.Poker => new Poker(), Toy.War => new War(), Toy.Fish => new Fish(), Toy.Eights => new Eights(), Toy.Tower => new Tower(), _ => throw new ArgumentException(kind.ToString()),
             };
             r.Clear(first, seed);
             return r;
@@ -436,7 +436,7 @@ namespace Den.Tests
         }
 
         [Test]
-        public void ABetterBotWinsMoreOften([Values(Toy.Four, Toy.Flip, Toy.Chess, Toy.FastChess, Toy.Draughts, Toy.FastDraughts, Toy.Pairs)] Toy kind) // for the rest it takes more games to see it: CardTests.cs
+        public void ABetterBotWinsMoreOften([Values(Toy.Four, Toy.Flip, Toy.Chess, Toy.FastChess, Toy.Draughts, Toy.FastDraughts, Toy.Pairs, Toy.Tower)] Toy kind) // for the rest it takes more games to see it: CardTests.cs
         {
             int hard = 0, easy = 0;
             for (int i = 0; i < 12; i++)
@@ -567,7 +567,7 @@ namespace Den.Tests
                         Vector3 at = hands[s].At;
                         if (kind == Toy.Four && hands[s].Holding) Assert.IsTrue(at.y - Floor.DiscRound > top - 0.006f || Mathf.Abs(at.x - Floor.Hole(0, 0).x) > 0.03f, $"through the rack at {at}, frame {f}");
                         if (hands[s].Lift > 0f) Assert.Greater(at.y, Floor.TableTop - 0.001f, "through the table");
-                        pose.Lift = hands[s].Lift; pose.Disc = TableHand.Own(s, at); pose.Low = kind != Toy.Four;
+                        pose.Lift = hands[s].Lift; pose.Disc = TableHand.Own(s, at); pose.Low = kind != Toy.Four && kind != Toy.Tower;
                         pose.Take(p.Guests[s], turns + f * Frame60, 0f, at);
                         Vector3 end = pose.At[(int)Limb.ForeR] + pose.Turn[(int)Limb.ForeR] * new Vector3(0f, -Frame.Fore * pose.LongR, 0f);
                         Assert.Less((end - pose.At[(int)Limb.HandR]).magnitude, 0.004f, "the hand came off");

@@ -1,6 +1,6 @@
 {
     "name": "Mart.Sim",
     "rootNamespace": "Mart.Sim",
-    "references": [],
+    "references": ["Foresight"],
     "autoReferenced": true
 }

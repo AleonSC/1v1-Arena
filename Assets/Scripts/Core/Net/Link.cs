@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Sockets;
 using System.Threading;
@@ -21,7 +22,8 @@ public struct Letter
 /// <summary>
 /// One connection (TCP, or a PacketStream over Steam) carrying length-prefixed messages, with a background reader and writer.
 /// "Latest only" in both directions: every message we send is a full state (room, snapshot or input), so if the network falls
-/// behind, older messages of that kind are simply skipped instead of queuing up lag.
+/// behind, older messages of that kind are simply skipped instead of queuing up lag. Except for buttons that have arrived: a
+/// click may be over again by the newest, so the last few are kept (see TakeAll).
 ///
 /// A computer that goes to sleep or drops off the network doesn't hang up: its line just goes quiet. The writer says hello every
 /// second on a thread of its own, however busy the game is, so a line that stays quiet has nobody at the other end.
@@ -31,6 +33,8 @@ public class Link
     const int MaxMessage = 4 * 1024 * 1024, Head = 3, Kinds = 4;
     /// <summary>In milliseconds: how often there is a sign of life, and how long a line may be quiet before it counts as gone.</summary>
     const int HelloEvery = 1000, GoneAfter = 8000;
+    /// <summary>How many buttons are kept for somebody who's slow to take them.</summary>
+    public const int InputsKept = 32;
 
     /// <summary>What two machines have to agree on to play together. The other end's has to be the same. Set before the first line opens.</summary>
     public static ulong Version;
@@ -41,6 +45,7 @@ public class Link
     readonly object gate = new object();
     readonly AutoResetEvent wake = new AutoResetEvent(false);
     readonly Letter[] outgoing = new Letter[Kinds], incoming = new Letter[Kinds];
+    readonly Queue<Letter> inputs = new Queue<Letter>(); // those before the newest
     readonly Action<Letter> passOn;
     volatile bool open = true, strange;
     volatile int heardAt = Environment.TickCount;
@@ -93,6 +98,21 @@ public class Link
     {
         lock (gate) { letter = incoming[Slot(kind)]; incoming[Slot(kind)] = default; }
         return letter.Body != null;
+    }
+
+    /// <summary>Take all buttons that have arrived since the last call, oldest first. False if there are none.</summary>
+    public bool TakeAll(List<Letter> into)
+    {
+        into.Clear();
+        lock (gate)
+        {
+            into.AddRange(inputs);
+            inputs.Clear();
+            ref var newest = ref incoming[Slot(Mail.Input)];
+            if (newest.Body != null) into.Add(newest);
+            newest = default;
+        }
+        return into.Count > 0;
     }
 
     public void Close()
@@ -159,7 +179,16 @@ public class Link
                     met = true;
                     continue;
                 }
-                lock (gate) incoming[Slot(letter.Kind)] = letter;
+                lock (gate)
+                {
+                    ref var newest = ref incoming[Slot(letter.Kind)];
+                    if (letter.Kind == Mail.Input && newest.Body != null)
+                    {
+                        inputs.Enqueue(newest);
+                        if (inputs.Count >= InputsKept) inputs.Dequeue();
+                    }
+                    newest = letter;
+                }
                 passOn?.Invoke(letter);
             }
         }

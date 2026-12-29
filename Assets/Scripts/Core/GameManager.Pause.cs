@@ -17,6 +17,9 @@ public partial class GameManager
     byte pausedBy;               // one bit per player whose menu is open
     float resumeIn;              // the countdown after a pause. Full until the last menu closes
 
+    /// <summary>What opens and closes the pause menu, on whatever was used last.</summary>
+    static string PauseKey => Controls.OnPadAs(-1) ? "Start" : "Esc";
+
     /// <summary>The round is standing still because of a pause menu, or about to go on.</summary>
     public static bool Paused => Instance != null && (Instance.menuOpen || Instance.pausedBy != 0 || Instance.resumeIn > 0f);
 
@@ -27,7 +30,7 @@ public partial class GameManager
     bool Resuming => !menuOpen && pausedBy == 0 && resumeIn > 0f;
 
     /// <summary>There is a round on screen, or what comes before the first: that's what can be paused.</summary>
-    bool InRound => phase == Phase.FaceOff || phase == Phase.Briefing || phase == Phase.Countdown || phase == Phase.Playing || phase == Phase.Result;
+    bool InRound => phase == Phase.FaceOff || phase == Phase.Briefing || phase == Phase.Countdown || phase == Phase.Playing || phase == Phase.Interval || phase == Phase.Result;
 
     /// <summary>Called from Update during a round.</summary>
     void PauseKeys()
@@ -102,7 +105,7 @@ public partial class GameManager
 
         var bar = DrawGameCard(stranded ? Make.PlayerName(1) + " is disconnected"
                              : OtherPaused ? "Your rival has paused too"
-                             : IsHost || IsClient ? "Your rival is waiting" : "Esc to resume");
+                             : IsHost || IsClient ? "Your rival is waiting" : PauseKey + " to resume");
         int count = hudScenario != null ? 4 : 3; // before the first round there's no game yet
         bool resume = Pixel.Button(Split(bar, 0, count), "RESUME", 56);
         bool keys = count == 4 && Pixel.Button(Split(bar, 1, count), "KEYS", 56);
@@ -125,7 +128,7 @@ public partial class GameManager
         if (OtherPaused)
         {
             DrawScoreboard(w);
-            var bar = DrawGameCard(NetSession.Watching ? "Esc to get up" : "Esc for the menu");
+            var bar = DrawGameCard(PauseKey + (NetSession.Watching ? " to get up" : " for the menu"));
             string who = Make.PlayerName(NetSession.Watching ? (pausedBy & 1) != 0 ? 0 : 1 : IsClient ? 0 : 1).ToUpper();
             Pixel.Title(new Rect(bar.x, bar.y, bar.width, 46), $"{who} PAUSED THE GAME", 32);
             UI.Pixels(new Rect(bar.x, bar.y + 52, bar.width, 40), "It goes on when they come back", 37, Pixel.Mist);

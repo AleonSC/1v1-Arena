@@ -43,4 +43,20 @@ public class SquareUpTests
             CollectionAssert.AreEqual(one, two, c.Id);
         }
     }
+
+    /// <summary>From the second round on, the arena's 3-2-1 stands in for it.</summary>
+    [Test]
+    public void TheIntroCanBeSkipped()
+    {
+        foreach (var c in Roster.All)
+        {
+            var sim = new Sim(c.Id, c.Id);
+            int time = sim.Time, frames = 0;
+            while (sim.Phase == Phase.Intro && frames < 600) { sim.Step(0, 0); frames++; }
+            Assert.AreEqual(Phase.Fight, sim.Phase, c.Id);
+            Assert.AreEqual(time - 1, sim.Time, "the frame that ends it is the first of the fight");
+            Assert.AreEqual(c.Hp, sim.P[0].Hp);
+            Assert.Greater(frames, 40, "the joiner only skips what it's this far behind (SkipAhead)");
+        }
+    }
 }

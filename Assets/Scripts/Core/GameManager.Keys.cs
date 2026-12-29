@@ -85,7 +85,7 @@ public partial class GameManager
             Controls.Use(hudScenario != null && InRound ? KeysFor(hudScenario.GetType(), hudScenario.Briefing) : null);
         }
         // Not in the window before a round, or in a menu: there Space is Space.
-        Controls.Remapped = hudScenario != null && !Paused && !NetSession.Watching && (phase == Phase.Countdown || phase == Phase.Playing || phase == Phase.Result);
+        Controls.Remapped = hudScenario != null && !Paused && !NetSession.Watching && (phase == Phase.Countdown || phase == Phase.Playing || phase == Phase.Interval || phase == Phase.Result);
     }
 
     // ------------------------------------------------------------------ moving one

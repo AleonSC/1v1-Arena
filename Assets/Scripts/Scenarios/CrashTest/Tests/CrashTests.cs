@@ -73,6 +73,93 @@ namespace Crash.Tests
             Assert.Less((hit.At - see.At).magnitude, 0.05f, "how far from where it was clicked");
         }
 
+        /// <summary>Turns the mouse so that someone points at a place.</summary>
+        static Pad LookingAt(CrashSim sim, int who, Vector3 at, Vector2 move)
+        {
+            var f = sim.Fighters[who];
+            var way = at - sim.Poses[who].Eye;
+            return new Pad { Move = move, Look = new Vector2(Mathf.DeltaAngle(f.AimYaw, Geo.YawOf(way)), Geo.PitchOf(way) - f.AimPitch) };
+        }
+
+        static readonly Vector2 Stay = Vector2.zero, In = new Vector2(0f, 1f), Away = new Vector2(0f, -1f), Left = new Vector2(-1f, 0f), Right = new Vector2(1f, 0f);
+
+        [Test]
+        public void ARedRingMeansAHitAlsoOnTheMove()
+        {
+            int red = 0;
+            foreach (var (mine, theirs) in new[] { (Stay, Left), (Stay, Right), (Left, Stay), (Right, Stay), (Left, Left), (Left, Right), (In, Stay), (Stay, In), (In, Away) })
+                foreach (float gap in new[] { 0.8f, 0.95f, 1.1f })
+                    for (int part = 0; part < 7; part++)
+                    {
+                        var sim = FaceToFace(gap);
+                        void Go(bool fire)
+                        {
+                            Pad a = LookingAt(sim, 0, sim.Poses[1].Middle(part), mine), b = LookingAt(sim, 1, sim.Poses[0].Middle((int)Part.Chest), theirs);
+                            if (fire) { a.Fire = true; a.Look = Vector2.zero; }
+                            sim.Step(a, b, Dt);
+                        }
+                        for (int i = 0; i < 10; i++) Go(false);
+                        var see = CrashSim.Under(sim.Fighters, sim.Poses, sim.Time, 0);
+                        if (see.Part < 0 || !see.Reach) continue;
+                        red++;
+                        int before = sim.MomentCount;
+                        Go(true);
+                        for (int i = 0; i < 24; i++) Go(false);
+                        string what = $"{Rules.PartNames[part]}, gap {gap}, I go {mine}, they go {theirs}: ";
+                        Assert.IsTrue(Find(sim, Happening.Stab, out _, before) || Find(sim, Happening.Beat, out _, before), what + Story(sim, before));
+                        Assert.IsFalse(Find(sim, Happening.Whiff, out _, before), what + "a hit isn't a miss as well");
+                    }
+            Assert.Greater(red, 90, "how often the ring was red");
+        }
+
+        [Test]
+        public void UpCloseTheKnifeStillPointsAhead([Values(0, 1, 2, 3, 4)] int part)
+        {
+            var sim = FaceToFace(0.6f);
+            Assert.Less(sim.Fighters[0].In(sim.Poses[0].Tip).z, 0.55f, "it's held back");
+            PointAt(sim, 0, sim.Poses[1].Middle(part));
+            int before = sim.MomentCount;
+            sim.Step(new Pad { Fire = true, Move = In }, default, Dt);
+            for (int i = 0; i < 20; i++)
+            {
+                Assert.Greater(sim.Fighters[0].Blade.z, 0.3f);
+                sim.Step(new Pad { Move = In }, default, Dt);
+            }
+            Assert.IsTrue(Find(sim, Happening.Stab, out _, before), Story(sim, before));
+        }
+
+        [Test]
+        public void AClickALittleEarlyStillCounts()
+        {
+            var sim = new CrashSim(1);
+            sim.Step(new Pad { Fire = true }, default, Dt);
+            while (sim.Fighters[0].Stage != Stage.Back) sim.Step(default, default, Dt);
+            int before = sim.MomentCount;
+            sim.Step(new Pad { Fire = true }, default, Dt);
+            Run(sim, 0.5f);
+            Assert.IsTrue(Find(sim, Happening.Jab, out _, before));
+            Run(sim, 0.5f);
+            before = sim.MomentCount;
+            Run(sim, 1f);
+            Assert.IsFalse(Find(sim, Happening.Jab, out _, before), "but only once");
+        }
+
+        [Test]
+        public void TheJoinerHitsWhatWasOnTheirScreen([Values(false, true)] bool told)
+        {
+            const int late = 9; // steps
+            var sim = FaceToFace(0.95f);
+            var chest = sim.Poses[0].Middle((int)Part.Chest);
+            float seen = sim.Time;
+            // By the time the click arrives, they are somewhere else.
+            Run(sim, late * Dt - 0.001f, new Pad { Move = Right });
+            PointAt(sim, 1, chest);
+            int before = sim.MomentCount;
+            sim.Step(default, new Pad { Fire = true, Saw = told ? seen : 0f }, Dt);
+            Run(sim, 0.4f);
+            Assert.AreEqual(told, Find(sim, Happening.Stab, out var hit, before) && hit.What == (int)Part.Chest, Story(sim, before));
+        }
+
         [Test]
         public void ShinsAreOutOfReachUnlessYouCrouch()
         {

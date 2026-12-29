@@ -411,7 +411,7 @@ public class SniperShowdown : Scenario
                 UI.Text(hr, hint, 24, Color.white, TextAnchor.MiddleCenter, true, 0);
             }
             else if (d[o + 12] > 0f && scope <= Sniper.ScopeOverlayAt)
-                UI.Text(new Rect(half.x, h - 205, half.width, 36), $"{(Controls.Say(i == 0 || Controls.SoloMachine ? "R" : "U / X"))}  ·  {(d[o + 12] == 1f ? "pull the shade down" : "let the shade up")}", 22, new Color(1f, 1f, 1f, 0.8f), TextAnchor.MiddleCenter, true, 1);
+                UI.Text(new Rect(half.x, h - 205, half.width, 36), $"{Controls.Say(i, "R", "U", "X")}  ·  {(d[o + 12] == 1f ? "pull the shade down" : "let the shade up")}", 22, new Color(1f, 1f, 1f, 0.8f), TextAnchor.MiddleCenter, true, 1);
             if (d[HudStride * 2] > 0f) UI.Text(new Rect(half.x, 170, half.width, 40), "POSITIONS REVEALED", 28, Color.Lerp(UI.Danger, Color.white, UI.Pulse(6) * 0.6f), TextAnchor.MiddleCenter, true, 2);
             if (ammo == 1) UI.Text(new Rect(half.x, h - 270, half.width, 44), "LAST BULLET  ·  miss and you lose", 28, Color.Lerp(UI.Danger, Color.white, UI.Pulse(8) * 0.6f), TextAnchor.MiddleCenter, true, 2);
 

@@ -391,11 +391,15 @@ namespace Den.Sim
         /// <summary>A place in the rack. It stands across the table, its columns from the wall into the room.</summary>
         public static Vector3 Hole(int column, float row) => new Vector3(NookX, TableTop + RackFoot + (row + 0.5f) * RackStep, NookZ + (column - (Four.Wide - 1) * 0.5f) * RackStep);
 
-        /// <summary>The four games to pick from stand side by side on the third board of the shelf: how far apart, how high up, where, and how large their boxes are.</summary>
+        /// <summary>The first four boxes to pick from stand side by side on the third board of the shelf: how far apart, how high up, where, and how large their boxes are.</summary>
         public const float BoxStep = 0.44f, BoxUp = 0.8245f, BoxOut = -3.99f, BoxWide = 0.38f, BoxTall = 0.27f;
 
         /// <summary>Where a game stands on the shelf: the middle of its underside. The first one is on the left for whoever looks at it.</summary>
-        public static Vector3 Box(int toy) => new Vector3(NookX + (1.5f - toy) * BoxStep, BoxUp, BoxOut);
+        public static Vector3 Box(int toy) => new Vector3(NookX + (toy == ToyBox.Blocks ? -TowerOut : (1.5f - toy) * BoxStep), BoxUp, BoxOut);
+        /// <summary>The Wobbly Tower's box is tall and narrow, and stands at the right end of the board: how far out, and how large it is.</summary>
+        public const float TowerOut = 0.985f, TowerWide = 0.115f, TowerDeep = 0.105f, TowerTall = 0.32f;
+        /// <summary>How wide, high and deep a box is.</summary>
+        public static Vector3 BoxSize(int toy) => toy == ToyBox.Blocks ? new Vector3(TowerWide, TowerTall, TowerDeep) : new Vector3(BoxWide, BoxTall, 0.055f);
 
         /// <summary>How thick the two boards are, how big their squares, their discs and the checkers' men; and how big a card is, and the gap between two.</summary>
         public const float BoardThick = 0.014f, FlipStep = 0.043f, FlipRound = 0.0185f, FlipThick = 0.0065f, ManStep = 0.044f, ManRound = 0.0178f, ManThick = 0.0105f, ChessRound = 0.0165f;
@@ -739,7 +743,8 @@ namespace Den.Sim
             s.Append("],\n \"chess\": [").Append(Fine(ChessRound));
             for (var k = PieceKind.Pawn; k <= PieceKind.King; k++) s.Append(", ").Append(Fine(High(k)));
             s.Append("],\n \"arcade\": [").Append(string.Join(", ", Fine(ArcadeSize), Fine(ArcadeMid)));
-            s.Append("],\n \"boxes\": [").Append(string.Join(", ", Fine(BoxStep), Fine(BoxUp), Fine(BoxOut))).Append("],\n \"body\": {");
+            s.Append("],\n \"boxes\": [").Append(string.Join(", ", Fine(BoxStep), Fine(BoxUp), Fine(BoxOut))).Append("],\n \"tower\": [").Append(string.Join(", ", Fine(Tower.Long), Fine(Tower.Wide), Fine(Tower.High), Fine(TowerOut), Fine(TowerWide), Fine(TowerDeep), Fine(TowerTall)));
+            s.Append("],\n \"body\": {");
             var sizes = new List<string>();
             foreach (var (name, size) in Frame.Sizes()) sizes.Add("\"" + name + "\": " + N(size));
             s.Append(string.Join(", ", sizes)).Append("},\n \"bones\": [");

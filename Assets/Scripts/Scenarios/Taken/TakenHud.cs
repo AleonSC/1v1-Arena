@@ -75,10 +75,10 @@ namespace Abduction
                 if (!part.HasValue) continue;
                 shown++;
                 var v = new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H);
-                bool alien = p == s.Pilot, right = part.Value.x > 0f, mouse = p == 0 || Controls.SoloMachine;
+                bool alien = p == s.Pilot, right = part.Value.x > 0f;
                 if (!Ending(s, v, alien))
                 {
-                    if (!alien) DrawFarmer(s, v, p, right, mouse); else if (s.Flying) DrawPilot(s, v, mouse); else DrawAlien(s, v, p, right, mouse);
+                    if (!alien) DrawFarmer(s, v, p, right); else if (s.Flying) DrawPilot(s, v, p); else DrawAlien(s, v, p, right);
                     var news = alien ? alienNews : farmerNews;
                     if (news.Left > 0f) UI.Text(new Rect(v.x, 196f, v.width, 46f), news.What, v.width < 1000f ? 26 : 30, UI.Alpha(news.Color, Mathf.Clamp01(news.Left * 2f)), TextAnchor.MiddleCenter, true, 2);
                 }
@@ -106,11 +106,11 @@ namespace Abduction
 
         // ---------------------------------------------------------------- the farmer
 
-        void DrawFarmer(TakenState s, Rect v, int p, bool right, bool mouse)
+        void DrawFarmer(TakenState s, Rect v, int p, bool right)
         {
             var me = s.Farmer;
             var mid = new Vector2(v.center.x, UI.H / 2f);
-            string use = Controls.Say(mouse ? "HOLD CLICK" : "HOLD ENTER"), tap = Controls.Say(mouse ? "CLICK" : "ENTER");
+            string use = Controls.Say(p, "HOLD CLICK", "HOLD ENTER", "HOLD RT"), tap = Controls.Say(p, "CLICK", "ENTER", "RT");
             var team = Make.PlayerColors[s.Pilot];
             float near = s.Alien.Out ? Mathf.Clamp01(1.2f - (s.Alien.At - me.At).magnitude / 9f) : 0f;
             if (me.InBeam > 0f) UI.Vignette(v, UI.Alpha(team, 0.7f + 0.25f * UI.Pulse(14f)));
@@ -157,20 +157,19 @@ namespace Abduction
 
             if (me.Calls > 0) UI.Text(new Rect(v.x, UI.H - 116f, v.width, 34f), "TRACKER ON YOU  ·  " + me.Calls + (me.Calls == 1 ? " call left" : " calls left"), 22, UI.Alpha(Red, 0.65f + 0.35f * UI.Pulse(5f)), TextAnchor.MiddleCenter, true, 2);
             Tools(v, right,
-                ("RUN", Controls.Say(mouse ? "SHIFT" : "R SHIFT"), me.Breath, me.Winded ? "WINDED" : "", me.Sprinting),
-                ("TORCH", Controls.Say(mouse ? "R CLICK" : "O"), me.Torch, me.Flat ? "FLAT" : "", me.TorchOn),
-                ("SHOOT", Controls.Say(mouse ? "R" : "U"), me.Shells > 0 ? 1f : 0f, s.Gun >= 0 ? "NO GUN" : "× " + me.Shells, false),
-                ("CROUCH", Controls.Say(mouse ? "C" : "H"), 1f, "", me.Duck > 0.5f && me.Hidden < 0));
+                ("RUN", Controls.Say(p, "SHIFT", "R SHIFT", "A"), me.Breath, me.Winded ? "WINDED" : "", me.Sprinting),
+                ("TORCH", Controls.Say(p, "R CLICK", "O", "LT"), me.Torch, me.Flat ? "FLAT" : "", me.TorchOn),
+                ("SHOOT", Controls.Say(p, "R", "U", "X"), me.Shells > 0 ? 1f : 0f, s.Gun >= 0 ? "NO GUN" : "× " + me.Shells, false),
+                ("CROUCH", Controls.Say(p, "C", "H", "B"), 1f, "", me.Duck > 0.5f && me.Hidden < 0));
         }
 
         static bool Covered(TakenState s) { int r = Farm.RoofOver(s.Farmer.At); return r >= 0 && !TakenState.Has(s.Ripped, r); }
 
         // ---------------------------------------------------------------- the pilot
 
-        void DrawPilot(TakenState s, Rect v, bool mouse)
+        void DrawPilot(TakenState s, Rect v, int p)
         {
             var it = s.Ship;
-            int p = s.Pilot;
             if (it.Heat) UI.Vignette(v, new Color(0.10f, 0f, 0.25f, 0.55f));
             float t = it.Battery / 100f, wide = Mathf.Min(620f, v.width - 80f), y = UI.H - 150f;
             var c = t < 0.2f ? Color.Lerp(Red, Color.white, 0.4f * UI.Pulse(9f)) : t < 0.45f ? Gold : Green;
@@ -197,10 +196,10 @@ namespace Abduction
                     if (s.Farmer.Calls == 0) UI.Bar(new Rect(spot.x - 110f, spot.y + 96f, 220f, 18f), s.Farmer.Tag, Green);
                 }
                 else if (it.Lifting >= 0) { UI.Text(new Rect(spot.x - 200f, spot.y + 52f, 400f, 36f), what, 24, Color.white, TextAnchor.MiddleCenter, true, 2); UI.Bar(new Rect(spot.x - 90f, spot.y + 90f, 180f, 16f), it.Lift, Make.PlayerColors[p]); }
-                else if (what != "" && !it.Beam) UI.Text(new Rect(spot.x - 300f, spot.y + 52f, 600f, 36f), UI.Colored(Controls.Say(mouse ? "HOLD CLICK" : "HOLD ENTER"), Gold) + (what == "ROOF" ? "  tear off the roof" : what == "COW" ? "  take the cow  ·  +battery" : "  take the " + what.ToLowerInvariant()), 24, Color.white, TextAnchor.MiddleCenter, true, 2);
+                else if (what != "" && !it.Beam) UI.Text(new Rect(spot.x - 300f, spot.y + 52f, 600f, 36f), UI.Colored(Controls.Say(p, "HOLD CLICK", "HOLD ENTER", "HOLD RT"), Gold) + (what == "ROOF" ? "  tear off the roof" : what == "COW" ? "  take the cow  ·  +battery" : "  take the " + what.ToLowerInvariant()), 24, Color.white, TextAnchor.MiddleCenter, true, 2);
             }
 
-            var keys = new[] { (Controls.Say(mouse ? "CLICK" : "ENTER"), "beam"), (Controls.Say(mouse ? "R CLICK" : "O"), "heat view"), (Controls.Say(mouse ? "SPACE" : "R SHIFT"), "land") };
+            var keys = new[] { (Controls.Say(p, "CLICK", "ENTER", "RT"), "beam"), (Controls.Say(p, "R CLICK", "O", "LT"), "heat view"), (Controls.Say(p, "SPACE", "R SHIFT", "A"), "land") };
             float each = Mathf.Min(230f, (v.width - 60f) / keys.Length), from = v.center.x - each * keys.Length / 2f;
             for (int i = 0; i < keys.Length; i++)
                 UI.Text(new Rect(from + i * each, UI.H - 62f, each, 40f), UI.Colored(keys[i].Item1, Gold) + "  " + keys[i].Item2, 22, UI.Alpha(Color.white, s.Time < 15f || i == 2 && t < 0.3f ? 1f : 0.6f), TextAnchor.MiddleCenter, true, 2);
@@ -208,7 +207,7 @@ namespace Abduction
 
         // ---------------------------------------------------------------- the alien on foot
 
-        void DrawAlien(TakenState s, Rect v, int p, bool right, bool mouse)
+        void DrawAlien(TakenState s, Rect v, int p, bool right)
         {
             var it = s.Alien;
             var mid = new Vector2(v.center.x, UI.H / 2f);
@@ -242,8 +241,8 @@ namespace Abduction
                 var to = s.Farmer.At - it.At;
                 bool close = s.Farmer.Hidden < 0 && s.Farmer.Safe <= 0f && to.magnitude < Rules.GrabReach && Mathf.Abs(Mathf.DeltaAngle(it.Yaw, TakenSim.Bearing(to))) < 65f;
                 if (it.Searching >= 0) Progress(mid, "SEARCHING  ·  " + coverNames[(int)Farm.Hideouts[it.Searching].What], it.Progress, Gold);
-                else if (close) Prompt(mid, Controls.Say(mouse ? "CLICK" : "ENTER"), "GRAB THEM");
-                else if (s.Searchable >= 0) Prompt(mid, Controls.Say(mouse ? "HOLD CLICK" : "HOLD ENTER"), "search the " + coverNames[(int)Farm.Hideouts[s.Searchable].What].ToLowerInvariant());
+                else if (close) Prompt(mid, Controls.Say(p, "CLICK", "ENTER", "RT"), "GRAB THEM");
+                else if (s.Searchable >= 0) Prompt(mid, Controls.Say(p, "HOLD CLICK", "HOLD ENTER", "HOLD RT"), "search the " + coverNames[(int)Farm.Hideouts[s.Searchable].What].ToLowerInvariant());
                 if (s.Farmer.Doing == Job.Wire || s.Farmer.Doing == Job.None && s.Ship.Wired > 0f && (s.Farmer.At - s.Ship.At).magnitude < Rules.WireReach + 0.5f)
                 {
                     UI.Text(new Rect(v.x, 246f, v.width, 46f), "THEY'RE STEALING YOUR SHIP  ·  " + Mathf.RoundToInt(s.Ship.Wired * 100f) + "%", 32, Color.Lerp(Red, Color.white, 0.4f * UI.Pulse(12f)), TextAnchor.MiddleCenter, true, 3);
@@ -253,9 +252,9 @@ namespace Abduction
 
             bool pulse = denied > 0f && deniedWhich > 0.5f, ray = denied > 0f && !pulse;
             Tools(v, right,
-                ("RAY", Controls.Say(mouse ? "CLICK" : "ENTER"), 1f - it.RayWait / Rules.RayWait, ray ? "NOT YET" : "", false),
-                ("PULSE", Controls.Say(mouse ? "R CLICK" : "O"), 1f - it.PulseWait / Rules.PulseWait, pulse ? "NOT YET" : "", it.PulseAge * Rules.PulseSpeed < Rules.PulseRange),
-                ("LEAP", Controls.Say(mouse ? "SPACE" : "R SHIFT"), 1f - it.LeapWait / Rules.LeapWait, "", it.Leaping > 0f));
+                ("RAY", Controls.Say(p, "CLICK", "ENTER", "RT"), 1f - it.RayWait / Rules.RayWait, ray ? "NOT YET" : "", false),
+                ("PULSE", Controls.Say(p, "R CLICK", "O", "LT"), 1f - it.PulseWait / Rules.PulseWait, pulse ? "NOT YET" : "", it.PulseAge * Rules.PulseSpeed < Rules.PulseRange),
+                ("LEAP", Controls.Say(p, "SPACE", "R SHIFT", "A"), 1f - it.LeapWait / Rules.LeapWait, "", it.Leaping > 0f));
             if (s.Farmer.Calls > 0) UI.Text(new Rect(v.x, UI.H - 116f, v.width, 34f), "TRACKER  ·  " + s.Farmer.Calls + (s.Farmer.Calls == 1 ? " call left" : " calls left"), 22, Green, TextAnchor.MiddleCenter, true, 2);
         }
 

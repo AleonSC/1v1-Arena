@@ -315,9 +315,10 @@ public partial class GameManager
         }
         bool mine = one >= 0 && Mine(one);
         int me = mine ? one : Me;
-        bool padded = Controls.WalksOnPad(Devices(me));
+        bool padded = Controls.OnPadAs(Devices(me));
+        string Gas(int p) => Controls.OnPadAs(Devices(p)) ? "A or RT" : p == 0 ? "Space" : "Enter";
         string keys = race.Over ? mine ? $"{KeyName(one)}: once more  ·  {(padded ? "B" : "Esc")}: get up" : "The other one says when there's another race"
-            : $"Hold {(padded ? "A or RT" : rival == Rival.Friend ? "Space (player 2: Enter)" : "Space or the mouse button")}: faster. Let go before the curves!  ·  {(padded ? "B" : "Esc")}: get up";
+            : $"Hold {(rival == Rival.Friend ? $"{Gas(0)} (player 2: {Gas(1)})" : padded ? "A or RT" : "Space or the mouse button")}: faster. Let go before the curves!  ·  {(padded ? "B" : "Esc")}: get up";
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), keys, 34, Color.white);
     }
 

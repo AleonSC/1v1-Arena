@@ -42,7 +42,7 @@ public partial class GameManager
     Entrance rehearsed;
 
     /// <summary>Whoever is at the wardrobe sees the entrance they're about to pick, again and again.</summary>
-    bool Rehearsing => InDen && shot == DenRoom.Shot.Wardrobe && (Wear)wearRow == Wear.Entrance;
+    bool Rehearsing => InDen && shot == DenRoom.Shot.Wardrobe && Picked == Wear.Entrance;
 
     void StepRehearsal(float dt)
     {
@@ -204,6 +204,6 @@ public partial class GameManager
         int me = IsClient ? 1 : 0;
         var hint = new Rect(w - 660f, h - 50f, 640f, 38f);
         if (Online && ready[me]) UI.Pixels(hint, $"Waiting for {Make.PlayerName(1 - me)} to skip too", 28, Pixel.Mist, TextAnchor.MiddleRight);
-        else UI.Pixels(hint, (Online && ready[1 - me] ? Make.PlayerName(1 - me) + " wants to skip  ·  " : "") + (Controls.Pads > 0 ? "A or Space: skip" : "Space: skip"), 28, Pixel.Mist, TextAnchor.MiddleRight);
+        else UI.Pixels(hint, (Online && ready[1 - me] ? Make.PlayerName(1 - me) + " wants to skip  ·  " : "") + (Controls.OnPadAs(-1) ? "A: skip" : "Space: skip"), 28, Pixel.Mist, TextAnchor.MiddleRight);
     }
 }

@@ -3,17 +3,17 @@ using UnityEngine;
 namespace Den.Sim
 {
     /// <summary>What's on the shelf in the nook, from left to right, box by box: see ToyBox. The fast ones are chess and checkers without turns.</summary>
-    public enum Toy : byte { Four, Flip, Chess, FastChess, Draughts, FastDraughts, Pairs, Blackjack, Poker, War, Fish, Eights }
+    public enum Toy : byte { Four, Flip, Chess, FastChess, Draughts, FastDraughts, Pairs, Blackjack, Poker, War, Fish, Eights, Tower }
 
     public static class ToyBox
     {
         /// <summary>How many games there are, and how many boxes they're in.</summary>
-        public const int Count = (int)Toy.Eights + 1, Boxes = 4;
+        public const int Count = (int)Toy.Tower + 1, Boxes = 5;
         /// <summary>The box with chess and checkers in it, and the one with the cards. They ask which game it's going to be.</summary>
-        public const int Men = 2, Deck = 3;
+        public const int Men = 2, Deck = 3, Blocks = 4;
 
         /// <summary>The first game of each box. The others in it come right after.</summary>
-        static readonly Toy[] first = { Toy.Four, Toy.Flip, Toy.Chess, Toy.Pairs };
+        static readonly Toy[] first = { Toy.Four, Toy.Flip, Toy.Chess, Toy.Pairs, Toy.Tower };
         public static Toy First(int box) => first[box];
         /// <summary>How many games are played with what's in a box.</summary>
         public static int Games(int box) => (box + 1 < Boxes ? (int)first[box + 1] : Count) - (int)first[box];
@@ -24,7 +24,7 @@ namespace Den.Sim
             while (kind < first[box]) box--;
             return box;
         }
-        public static bool Carded(Toy kind) => kind >= Toy.Pairs;
+        public static bool Carded(Toy kind) => kind >= Toy.Pairs && kind <= Toy.Eights;
     }
 
     /// <summary>
@@ -70,6 +70,10 @@ namespace Den.Sim
         public virtual void Refuse(int side) { }
         /// <summary>One frame. ours: it's our table, so what happens here is what has happened.</summary>
         public virtual void Tick(float dt, bool ours) { }
+        /// <summary>The same while the two aren't both there, and nothing goes on.</summary>
+        public virtual void Idle(float dt) { }
+        /// <summary>What a side points at that may do something, before every Tick: for what can be seen of a move before it's made.</summary>
+        public virtual void Heed(int side, int hover) { }
 
         /// <summary>Seconds until the last move is out of the way.</summary>
         public virtual float Pause => 0.3f;

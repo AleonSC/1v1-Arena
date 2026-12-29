@@ -76,7 +76,7 @@ namespace Hushed
             if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
         }
 
-        static string Key(int p, string first, string second) => Controls.Say(p == 0 || Controls.SoloMachine ? first : second);
+        static string Key(int p, string first, string second, string pad) => Controls.Say(p, first, second, pad);
 
         void Draw(HushState s, Rect v, int p)
         {
@@ -189,7 +189,7 @@ namespace Hushed
             // What to do about it.
             string what = ""; var color = Color.white;
             if (me.Pressed > 0f) { UI.Bar(new Rect(mid.x - 90f, UI.H - 262f, 180f, 14f), me.Pressed, Green); what = "Pressing the wound"; }
-            else if (me.Bleeding) { what = "Stand still and hold " + Key(p, "[R]", "[U]") + " to stop the bleeding"; color = Color.Lerp(Red, Color.white, 0.4f); }
+            else if (me.Bleeding) { what = "Stand still and hold " + Key(p, "[R]", "[U]", "[X]") + " to stop the bleeding"; color = Color.Lerp(Red, Color.white, 0.4f); }
             else if (s.Clock > Rules.Seconds - 7f) what = "Find the " + (p == 0 ? "blue" : "red") + " scarf. Hit three times, or get them noticed.";
             else if (me.Hurrying && me.Watchers > 1) what = "People stare at whoever runs";
             if (what != "") UI.Text(new Rect(v.x, UI.H - 240f, v.width, 34f), what, v.width < 1000f ? 19 : 21, color, TextAnchor.MiddleCenter, true, 1);
@@ -207,7 +207,7 @@ namespace Hushed
         {
             var mid = new Vector2(v.center.x, UI.H / 2f);
             if (o.Hit > 0f) UI.HitMarker(mid, o.Hit, o.HitKind);
-            string hit = Key(p, "[Click]", "[Enter]"), guard = Key(p, "[Right click]", "[O]"), slip = Key(p, "[Shift]", "[Right Shift]");
+            string hit = Key(p, "[Click]", "[Enter]", "[RT]"), guard = Key(p, "[Right click]", "[O]", "[LT]"), slip = Key(p, "[Shift]", "[Right Shift]", "[A]");
             string what = ""; var color = Color.white;
             if (me.Act == Act.Stagger) { what = "OFF BALANCE"; color = Red; }
             else if (foe.Act == Act.Stagger) { what = "THEY'RE OPEN  ·  " + hit; color = Gold; }

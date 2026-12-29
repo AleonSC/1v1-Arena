@@ -21,7 +21,7 @@ public class SoldSeparately : Scenario
         Rules = new[]
         {
             ("Take turns", Rules.Darts + " darts, then the blaster goes over. " + Rules.Turns + " turns each."),
-            ("Shoot", "One dart a click: click over and over. A burst goes wide."),
+            ("Shoot", "One dart a pull of the trigger. Pull it over and over, and a burst goes wide."),
             ("Toys", "One stands near them all turn. Shoot it for a power-up. It costs you a dart."),
             ("Dodge", "Tap Dodge and push to dive. Hold Lean and push to lean. Duck running sideways to slide."),
             ("Watch the blaster", "The mark on you shows where it points. It goes red as they shoot."),

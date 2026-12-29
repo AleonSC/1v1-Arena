@@ -280,6 +280,7 @@ namespace Rainbow
                     break;
                 case Happening.Flag:
                     Say(m.Who, Sound.Ding, 0.55f, 1f + 0.05f * m.Much);
+                    Say(m.Who, Sound.Coins, 0.5f, 1.1f);
                     Fx.Sparks(root, at + new Vector3(m.Who == 0 ? 1.95f : -1.95f, 2.4f, 0.4f), Color.Lerp(Make.PlayerColors[m.Who], Color.white, 0.3f), 16, 3.4f, 0.17f, 0.7f, 4f);
                     break;
                 case Happening.Grab: Say(m.Who, Sound.Creak, 0.35f, 1.4f); break;

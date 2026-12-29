@@ -7,6 +7,8 @@ namespace Crash.Sim
     {
         public Vector2 Move, Look;
         public bool Fire, Aim, Crouch, Sprint;
+        /// <summary>Online: the time of the moment that was on the joiner's screen when they clicked, or 0. A jab is meant for what they saw.</summary>
+        public float Saw;
     }
 
     public enum Part { Head, Chest, Belly, ArmR, ArmL, LegR, LegL }
@@ -45,7 +47,11 @@ namespace Crash.Sim
 
         // The knife.
         public const float Windup = 0.15f, Thrust = 0.115f, Hold = 0.06f, Recover = 0.27f, Recoil = 0.62f, BeatTime = 0.5f, SwapTime = 0.9f;
-        public const float Blade = 0.3f, Deep = 0.075f, Track = 0.55f, BladeSize = 0.075f;
+        public const float Blade = 0.3f, Deep = 0.075f, BladeSize = 0.075f;
+        /// <summary>How long a click waits for the hand to be free, and how close by the clicked spot the blade has to come.</summary>
+        public const float Patience = 0.35f, Graze = 0.04f;
+        /// <summary>How far next to someone the pointer may be and still be on them.</summary>
+        public const float Beside = 0.03f;
         /// <summary>What a stab takes from the vitals (which start at 1), by part.</summary>
         public static readonly float[] Vital = { 0.2f, 0.12f, 0.1f, 0.03f, 0.03f, 0.035f, 0.035f };
         /// <summary>What it takes from a limb, which is lost at 1.</summary>

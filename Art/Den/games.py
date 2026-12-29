@@ -8,6 +8,7 @@ from four import CHERRY, SUN, disc
 BOARD, FLIP, FLIP_R, FLIP_H, MAN, MAN_R, MAN_H, LONG, SHORT = PLAN['boards']  # Floor.cs: how thick a board is, one square of each, the discs, a card
 ROUND, *TALL = PLAN['chess']  # the foot of a chessman, and how tall they are: pawn, knight, bishop, rook, queen, king
 W, D, H = 0.38, 0.055, 0.27  # a box
+BLOCK, BROAD, THICK, ASIDE, TW, TD, TH = PLAN['tower']  # the Wobbly Tower's blocks, and its box: how far out it stands on the shelf, and how large it is
 RACK, CHIP = 0.43, (0.0165, 0.0042)  # CardGame.RackLong, and DenCards.cs: how wide and how thick a chip is
 FELT, INKY, IVORY, MAPLE = '#1d7a4c', '#17181d', '#efe8d6', '#d8b483'
 
@@ -96,6 +97,35 @@ def BoxCards(m):
     # The box they came in, in front.
     m.box((0, -0.020, 0.057), (0.082, 0.026, 0.074), 'Paint', '#2a4f9e', bevel=0.002); m.box((0, -0.0336, 0.057), (0.070, 0.0012, 0.060), 'Paint', '#e8dfc8', smooth=1); m.box((0, -0.0344, 0.057), (0.064, 0.0012, 0.054), 'Paint', '#c0392f', smooth=1)
     m.text('CARDS', (0, -0.0352, 0.0565), 0.0175, 'Paint', '#f6e7b8', deep=0.0006, fine=4)
+
+
+def BoxTower(m):
+    """Tall and narrow, like what's in it: a tower that's about to go over, with a block on its way out."""
+    m.part = 'BoxTower'; front = -TD / 2
+    m.box((0, 0, TH / 2), (TW, TD, TH), 'Paint', '#e0701f', bevel=0.003); m.box((0, 0, TH - 0.030), (TW + 0.004, TD + 0.004, 0.064), 'Paint', '#f2ecdc', bevel=0.002, seg=1)
+    for words, z, size in (('WOBBLY', TH - 0.0185, 0.0245), ('TOWER', TH - 0.0435, 0.0275)): m.text(words, (0, front - 0.0032, z), size, 'Paint', '#8c2f12', deep=0.0012, fine=5)
+    m.box((0, front - 0.0004, 0.127), (TW - 0.012, 0.0012, 0.238), 'Paint', '#2b2350', smooth=1); m.box((0, front - 0.0010, 0.016), (TW - 0.012, 0.0012, 0.016), 'Paint', '#6b3f22', smooth=1)
+    high, wide, x, z, lean = 0.0128, 0.0192, -0.010, 0.0305, 0.0
+    for l in range(14):
+        lean += (0, 0, 0, 0.6, 1.0, 1.4, 1.6, 1.4, 1.0, 1.0, 0.8, 0.8, 0.8, 0.8)[l]; a = math.radians(lean); along, up = Vector((math.cos(a), -math.sin(a))), Vector((math.sin(a), math.cos(a)))
+        gone = {3: (1,), 6: (0,), 9: (2,), 13: (1, 2)}.get(l, ())
+        ends = [(k - 1, wide) for k in range(3) if k not in gone] if l % 2 == 0 or gone else [(0, wide * 3)]
+        for k, w in ends:
+            p = Vector((x, z)) + along * (k * wide); tone = WOOD[(l * 5 + k * 3) % len(WOOD)]
+            m.box((p.x, front - 0.0016, p.y), (w - 0.0011, 0.0022, high - 0.0011), 'Paint', tone, rot=(0, lean, 0), bevel=0.0008, seg=1)
+        if l == 6: p = Vector((x, z)) + along * (-2.02 * wide) - up * 0.003; m.box((p.x + 0.004, front - 0.0024, p.y), (wide * 1.05, 0.0022, high), 'Paint', SUN, rot=(0, lean - 9, 0), bevel=0.0008, seg=1)
+        x += up.x * high; z += up.y * high
+    for s in (-1, 1):  # and on its sides, all there is to say
+        m.box((s * (TW / 2 + 0.0004), 0, 0.127), (0.0012, TD - 0.012, 0.238), 'Paint', '#2b2350', smooth=1)
+        m.text('TIMBER!', (s * (TW / 2 + 0.0012), 0, 0.127), 0.040, 'Paint', SUN, rot=(90 + 90 * s, -90, 0), deep=0.0008, fine=4)
+
+
+WOOD = ('#e9c48c', '#dcae72', '#e3bb80', '#cf9c60', '#eccb98')
+
+
+def Block(m):
+    """One of 45. It takes its colour from the game: no two are the same piece of wood."""
+    m.part = 'Block'; m.box((0, 0, 0), (BLOCK - 0.0006, BROAD - 0.0005, THICK - 0.0002), 'Panel', '#ffffff', bevel=0.0012, seg=2, alpha=1.0)
 
 
 def FlipBoard(m):
@@ -213,7 +243,7 @@ def mark(r, h):
 
 def Games():
     m = Model('Games')
-    for f in (BoxFour, BoxFlip, BoxMen, BoxCards, FlipBoard, FlipDisc, CheckBoard, Man, ChessBoard, Chessmen, Card, CardRack, Chip): f(m)
+    for f in (BoxFour, BoxFlip, BoxMen, BoxCards, BoxTower, FlipBoard, FlipDisc, CheckBoard, Man, ChessBoard, Chessmen, Card, CardRack, Chip, Block): f(m)
     return m
 
 
@@ -224,4 +254,5 @@ def only(*parts):
     return m
 
 
-BOXES = ('BoxFour', 'BoxFlip', 'BoxMen', 'BoxCards')
+BOXES = ('BoxFour', 'BoxFlip', 'BoxMen', 'BoxCards', 'BoxTower')
+def along(k, step): return -ASIDE if k == 4 else (1.5 - k) * step  # Floor.Box: how far a box stands from the middle of the shelf

@@ -3,7 +3,7 @@ using Fighting;
 using UnityEngine;
 
 /// <summary>
-/// A fighting game: pick a fighter, then one round to a knockout. Brought over from the Fighting-Game repository.
+/// A fighting game: pick a fighter, then two knockouts win it. Brought over from the Fighting-Game repository.
 /// The fight itself (rules, moves, CPU opponent, drawing) is in Fighting/; this fits it into the arena.
 ///
 /// Online it doesn't use the Mirror. The fight gives the same result from the same buttons, so the host sends the
@@ -37,6 +37,7 @@ public class SquareUp : Scenario
             new Briefing.Binding("Weave (down or up)", "[Q]", "[Right Ctrl]", "[LT]"),
         },
     };
+    public override int WinsNeeded => 2;
     public override float TimeLimit => Sim.RoundFrames / 60f;
 
     const float Frame = 1f / 60f, PickTime = 15f;
@@ -79,7 +80,7 @@ public class SquareUp : Scenario
     public override void StartRound()
     {
         base.StartRound();
-        TimeLeft = PickTime; // the arena's timer shows the time left to pick, then the fight's own clock
+        if (sim == null) TimeLeft = PickTime; // the arena's timer shows the time left to pick, then the fight's own clock
         open = true;
         for (int p = 0; p < 2; p++) input[p].Reset(p);
     }
@@ -92,7 +93,6 @@ public class SquareUp : Scenario
             if ((!locked[0] || !locked[1]) && TimeLeft > 0f) return;
             lastPick[0] = pick[0];
             if (!Bot.Active) lastPick[1] = pick[1];
-            else cpu = new Cpu(Mathf.RoundToInt(Bot.Skill * 2f));
             BeginFight();
         }
         // The arena shouts "GO!" for the first 0.8 s of the time limit, so stay just past that until the fight is on.
@@ -111,8 +111,17 @@ public class SquareUp : Scenario
         } while (input[p].Waiting);
     }
 
+    /// <summary>The same two fighters again. They stand on their marks during the 3-2-1, which does for the fight's own "Ready", so they can go on GO.</summary>
+    public override void Follow(Scenario last)
+    {
+        for (int p = 0; p < 2; p++) { pick[p] = ((SquareUp)last).pick[p]; locked[p] = true; }
+        BeginFight();
+        while (sim.Phase == Phase.Intro) sim.Step(0, 0); // the joiner's skips it too: it's behind
+    }
+
     void BeginFight()
     {
+        if (Bot.Active) cpu = new Cpu(Mathf.RoundToInt(Bot.Skill * 2f));
         sim = new Sim(Roster.All[pick[0]].Id, Roster.All[pick[1]].Id);
         stage.Reset();
         acc = sinceKo = 0f;
@@ -129,7 +138,7 @@ public class SquareUp : Scenario
             if (open) stage.DrawPick(pick, locked); else stage.DrawEmpty();
             return;
         }
-        Advance();
+        if (open || joiner) Advance();
         stage.DrawFight(sim, pace < Frame * 0.9f ? Mathf.Clamp01(acc / Frame) : 1f); // displays above 60 Hz get frames in between
     }
 

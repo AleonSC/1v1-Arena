@@ -246,6 +246,7 @@ public struct PointerEvent
 ///   Alone on this machine: one set of keys can block while the other one dodges
 ///   Gamepad:  right stick blocks, left stick dodges and hops, X and B punch, Y and A before it, RT (or RB) fake out, LT (or LB) and a punch: a test jab
 ///   Keys: the dodge and the fake out key together, and a punch: a test jab
+///   Both punches at once: a clinch. The right stick pressed is both, as one thumb can't do X and B
 ///
 /// Big Air uses Controls.LocalBike(who):
 ///   Player 1: W A S D, Left Shift pedal harder, E bunny hop, Space crouch and jump, F barspin, G tailwhip, H superman
@@ -282,6 +283,8 @@ public struct PointerEvent
 ///   Gamepad:  left stick, right stick aims, RT (or RB) fires, A fires and aims by itself, LT (or LB) Mag Dump, B steps away
 ///
 /// Those are the keys everybody starts with. A player can move them, for each game apart: see Use.
+///
+/// What's on the screen names the keys or the buttons of whatever a player used last: see Say, OnPad and Notice.
 ///
 /// While the game is paused every player's input stands still: see Freeze.
 ///
@@ -361,6 +364,39 @@ public static class Controls
     {
         foreach (string name in Keymap.Names) if (RawPressed(CodeOf(name))) return name;
         return RawAnyPressed() ? "" : null;
+    }
+
+    /// <summary>The same for one player, who may be on either set of keys or on a gamepad: whatever they used last.</summary>
+    public static string Say(int player, string first, string second, string pad) => OnPad(player) ? pad : Say(SoloMachine || player == 0 ? first : second);
+
+    // ================================================================ what they used last
+
+    static readonly bool[] onPad = new bool[3]; // by who + 1
+    static float travel, still;                 // how far the mouse went just now, and until when it doesn't count
+    static CursorLockMode lockWas;
+
+    /// <summary>Whether a player last used a gamepad, for the names of buttons on the screen, and for who points with a stick.</summary>
+    public static bool OnPad(int player) => OnPadAs(SoloMachine ? -1 : player);
+    /// <summary>The same for whoever has those devices. who: as in LocalHeld.</summary>
+    public static bool OnPadAs(int who) => onPad[who + 1];
+
+    /// <summary>
+    /// Sees what everybody at this machine has in their hands: once a frame, before anything asks. In the pause menu and between
+    /// games as well, so what's on the screen is right at once. A stick or a mouse has to move a little: neither ever lies quite still.
+    /// </summary>
+    public static void Notice()
+    {
+        const float nudge = 12f, calm = 40f; // pixels, and pixels a second that are forgotten
+        float now = Time.unscaledTime;
+        if (Cursor.lockState != lockWas) { lockWas = Cursor.lockState; still = now + 0.2f; } // it jumps to the middle
+        travel = now < still ? 0f : Mathf.Max(0f, travel - calm * Time.unscaledDeltaTime) + MouseMoved();
+        bool mouse = travel > nudge || Wheel() != 0f || MouseHeld() || AimMouseHeld() || GrabMouseHeld();
+        if (travel > nudge) travel = nudge;
+        for (int who = -1; who < 2; who++)
+        {
+            if (who != 1 && mouse || (who == -1 ? RawAnyHeld() : FpsKeyDown(who == 0 ? Own0 : Own1))) onPad[who + 1] = false;
+            else if (who == -1 && !SoloMachine ? PadBusy(0) || PadBusy(1) : PadBusy(who)) onPad[who + 1] = true;
+        }
     }
 
     // ================================================================ pause
@@ -489,9 +525,7 @@ public static class Controls
             input.Sprint |= FpsKeyHeld(FpsJump1);
             input.Extra |= FpsKeyHeld(FpsExtra1);
         }
-        bool byHand = input.Move != Vector2.zero || input.Look != Vector2.zero;
-        var walk = PadMove(who);
-        input.Move += walk;
+        input.Move += PadMove(who);
         var stick = PadLook(who);
         input.Look += stick * stick.magnitude * StickLookSpeed * dt; // squared response: precise near centre
         input.Fire |= PadFire(who);
@@ -504,18 +538,10 @@ public static class Controls
         input.Extra |= PadExtra(who);
         if (set0) { SpellKeys(Spells0, ref input.Spells, ref input.Cast); SpellMouse(ref input.Spells, ref input.Cast); }
         if (set1) SpellKeys(Spells1, ref input.Spells, ref input.Cast);
-        byHand |= input.Spells != 0;
-        int others = input.Spells;
         SpellButtons(who, ref input.Spells, ref input.Cast);
-        if (byHand) onPad[who + 1] = false;
-        else if (walk.sqrMagnitude > 0.1f || stick.sqrMagnitude > 0.1f || input.Spells != others) onPad[who + 1] = true;
         input.Move = Vector2.ClampMagnitude(input.Move, 1f);
         return input;
     }
-
-    static readonly bool[] onPad = new bool[3];
-    /// <summary>Whether a player last moved, looked or cast with a gamepad, for the names of buttons on the screen.</summary>
-    public static bool OnPad(int player) => onPad[SoloMachine ? 0 : player + 1];
 
     /// <summary>Walking about in the living room: keys, stick or d-pad. who: as in LocalHeld. Length ≤ 1.</summary>
     public static Vector2 LocalWalk(int who)
@@ -523,13 +549,8 @@ public static class Controls
         var keys = (who != 1 ? KeyAxis(0) : Vector2.zero) + (who != 0 ? KeyAxis(1) : Vector2.zero);
         var pad = PadMove(who);
         if (pad == Vector2.zero) pad = new Vector2((PadHeld(who, Right) ? 1f : 0f) - (PadHeld(who, Left) ? 1f : 0f), (PadHeld(who, Up) ? 1f : 0f) - (PadHeld(who, Down) ? 1f : 0f));
-        if (keys != Vector2.zero || who != 1 && KeyHeld(0, Action) || who != 0 && KeyHeld(1, Action)) onPad[who + 1] = false;
-        else if (pad.sqrMagnitude > 0.1f || PadHeld(who, Action)) onPad[who + 1] = true;
         return Vector2.ClampMagnitude(keys + pad, 1f);
     }
-
-    /// <summary>Whether whoever that is last walked with a gamepad.</summary>
-    public static bool WalksOnPad(int who) => onPad[who + 1];
 
     /// <summary>One of player 1's own keys is down.</summary>
     public static bool FirstKeys()
@@ -767,14 +788,12 @@ public static class Controls
         if (stick.sqrMagnitude > 0.09f) input.Aim = stick.normalized;
         input.Fire |= PadFire(who);
         input.Dump = PadAim(who);
-        if (input.Aim != Vector2.zero || PadFire(who) || input.Dump) onPad[who + 1] = true;
         if (who != 1)
         {
             input.HasMouse = LocalPointer(out input.Mouse, unused);
             foreach (var e in unused) input.Click |= e.Down;
             input.Hold = MouseHeld();
             input.Dump |= AimMouseHeld() || FpsKeyHeld(HandNext0);
-            if (input.Hold) onPad[who + 1] = false;
         }
         if (who != 0) input.Dump |= FpsKeyHeld(FpsJump1);
         return input;
@@ -870,14 +889,10 @@ public static class Controls
             input.Look += LookKeys() * KeyLookSpeed * Time.unscaledDeltaTime;
             NinjaKeys(1, ref input);
         }
-        bool byHand = input.Move != Vector2.zero || input.Look != Vector2.zero;
-        var walk = PadMove(who);
         var stick = PadLook(who);
-        input.Move += walk;
+        input.Move += PadMove(who);
         input.Look += stick * stick.magnitude * StickLookSpeed * Time.unscaledDeltaTime;
         PadNinja(who, ref input);
-        if (byHand) onPad[who + 1] = false;
-        else if (walk.sqrMagnitude > 0.1f || stick.sqrMagnitude > 0.1f) onPad[who + 1] = true;
         input.Move = Vector2.ClampMagnitude(input.Move, 1f);
         return input;
     }
@@ -925,12 +940,9 @@ public static class Controls
             input.Shield |= FpsKeyHeld(FpsAim1);
             input.Lunge |= FpsKeyPressed(FpsFire1);
         }
-        bool byHand = input.Move != Vector2.zero || input.Point != Vector2.zero;
         input.Move += PadMove(who);
         input.Stick = Vector2.ClampMagnitude(PadLook(who), 1f);
         PadSword(who, ref input);
-        if (byHand) onPad[who + 1] = false;
-        else if (input.Move.sqrMagnitude > 0.1f || input.Stick.sqrMagnitude > 0.1f) onPad[who + 1] = true;
         input.Move = new Vector2(Mathf.Clamp(input.Move.x, -1f, 1f), Mathf.Clamp(input.Move.y, -1f, 1f));
         return input;
     }
@@ -956,13 +968,10 @@ public static class Controls
             input.Fake |= FpsKeyHeld(FpsFire1);
             input.Test |= FpsKeyHeld(FpsFire1) && FpsKeyHeld(FpsJump1);
         }
-        bool byHand = input.Move != Vector2.zero || input.Guard != Vector2.zero || input.Left || input.Right || input.High || input.Low || input.Fake || input.Dodge;
-        Vector2 stick = PadMove(who), arms = PadLook(who);
-        input.Move += stick; input.Guard += arms;
+        var stick = PadMove(who);
+        input.Move += stick; input.Guard += PadLook(who);
         input.Dodge |= stick != Vector2.zero; // nothing to hold: how far it has to go is up to the game
-        bool byPad = PadFists(who, ref input) || stick.sqrMagnitude > 0.1f || arms.sqrMagnitude > 0.1f;
-        if (byHand) onPad[who + 1] = false;
-        else if (byPad) onPad[who + 1] = true;
+        PadFists(who, ref input);
         input.Move = Vector2.ClampMagnitude(input.Move, 1f);
         input.Guard = Vector2.ClampMagnitude(input.Guard, 1f);
         return input;
@@ -1101,11 +1110,7 @@ public static class Controls
             if (who != 1) { FightKeys(Sky0, ref held, ref pressed); SkyMouse(ref held, ref pressed); }
             if (who != 0) FightKeys(Sky1, ref held, ref pressed);
             if (who == -1) FightKeys(SkySolo, ref held, ref pressed);
-            int byHand = held | pressed, padHeld = 0, padPressed = 0;
-            SkyButtons(who, ref padHeld, ref padPressed);
-            if (byHand != 0) onPad[who + 1] = false;
-            else if ((padHeld | padPressed) != 0) onPad[who + 1] = true;
-            held |= padHeld; pressed |= padPressed;
+            SkyButtons(who, ref held, ref pressed);
         }
         else
         {
@@ -1204,6 +1209,18 @@ public static class Controls
         (Key.J, FightPad.Light), (Key.K, FightPad.Heavy), (Key.L, FightPad.Special), (Key.I, FightPad.Throw),
     };
 
+    // By these it's seen who is at the keys: see Notice. H and B are either's, so they tell nothing.
+    static readonly Key[] Own0 =
+    {
+        Key.W, Key.A, Key.S, Key.D, Key.Q, Key.E, Key.R, Key.T, Key.F, Key.G, Key.Z, Key.X, Key.C, Key.V, Key.Space, Key.Tab, Key.LeftShift, Key.LeftCtrl,
+        Key.Digit0, Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9,
+    };
+    static readonly Key[] Own1 =
+    {
+        Key.UpArrow, Key.DownArrow, Key.LeftArrow, Key.RightArrow, Key.Enter, Key.RightShift, Key.RightCtrl, Key.I, Key.J, Key.K, Key.L, Key.Y, Key.U, Key.O, Key.P, Key.N, Key.Comma, Key.Period, Key.Slash, Key.Semicolon, Key.Quote,
+        Key.Numpad0, Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4, Key.Numpad5, Key.Numpad6, Key.Numpad7, Key.Numpad8, Key.Numpad9, Key.NumpadEnter, Key.NumpadPlus, Key.NumpadMinus, Key.NumpadPeriod,
+    };
+
     // The buttons of the mouse are numbered on from the keys.
     const int LeftButton = 500, RightButton = 501, MiddleButton = 502, BackButton = 503, ForwardButton = 504;
 
@@ -1270,6 +1287,7 @@ public static class Controls
 
     static bool RawPressed(int code) => Raw(code)?.wasPressedThisFrame ?? false;
     static bool RawAnyPressed() => Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame;
+    static bool RawAnyHeld() => Keyboard.current != null && (Keyboard.current.anyKey.isPressed || Keyboard.current.anyKey.wasPressedThisFrame);
 
     /// <summary>What does its work now: every key and mouse button a game reads goes through here.</summary>
     static ButtonControl Real(int code) => Raw(Stands(code));
@@ -1426,6 +1444,8 @@ public static class Controls
     }
 
     static Vector2 MouseDelta() => Mouse.current != null && Cursor.lockState == CursorLockMode.Locked ? Mouse.current.delta.ReadValue() : Vector2.zero;
+    /// <summary>In pixels, in this frame, whether or not it's locked.</summary>
+    static float MouseMoved() => Mouse.current != null ? Mouse.current.delta.ReadValue().magnitude : 0f;
     static bool MouseHeld() => IsDown(LeftButton);
     static bool AimMouseHeld() => IsDown(RightButton);
     static bool CancelMousePressed() => WentDown(RightButton);
@@ -1453,6 +1473,17 @@ public static class Controls
         if (who == -1) return pads.Count > 0 ? pads[0] : null;
         if (pads.Count >= 2) return pads[who];
         return who == 1 && pads.Count == 1 ? pads[0] : null;
+    }
+
+    /// <summary>Anything on it is pressed, or a stick is well away from the middle.</summary>
+    static bool PadBusy(int who)
+    {
+        var p = Pad(who);
+        if (p == null) return false;
+        bool On(ButtonControl b) => b.isPressed || b.wasPressedThisFrame;
+        return p.leftStick.ReadValue().sqrMagnitude > 0.16f || p.rightStick.ReadValue().sqrMagnitude > 0.16f || p.dpad.ReadValue() != Vector2.zero
+            || On(p.buttonSouth) || On(p.buttonEast) || On(p.buttonWest) || On(p.buttonNorth) || On(p.leftShoulder) || On(p.rightShoulder)
+            || On(p.leftTrigger) || On(p.rightTrigger) || On(p.leftStickButton) || On(p.rightStickButton) || On(p.startButton) || On(p.selectButton);
     }
 
     static bool PadHeld(int who, int button)
@@ -1591,16 +1622,14 @@ public static class Controls
         input.Lunge |= p.rightTrigger.wasPressedThisFrame || p.rightShoulder.wasPressedThisFrame || p.buttonSouth.wasPressedThisFrame;
     }
 
-    /// <summary>Whether anything is pressed.</summary>
-    static bool PadFists(int who, ref FistInput input)
+    static void PadFists(int who, ref FistInput input)
     {
         var p = Pad(who);
-        if (p == null) return false;
+        if (p == null) return;
         bool On(ButtonControl b) => b.isPressed || b.wasPressedThisFrame;
-        bool left = On(p.buttonWest), right = On(p.buttonEast), high = On(p.buttonNorth), low = On(p.buttonSouth);
+        bool both = On(p.rightStickButton), left = On(p.buttonWest) || both, right = On(p.buttonEast) || both, high = On(p.buttonNorth), low = On(p.buttonSouth);
         bool fake = p.rightTrigger.isPressed || p.rightShoulder.isPressed, test = p.leftTrigger.isPressed || p.leftShoulder.isPressed;
         input.Left |= left; input.Right |= right; input.High |= high; input.Low |= low; input.Fake |= fake; input.Test |= test;
-        return left || right || high || low || fake || test;
     }
 
     static void PadBike(int who, ref BikeInput input)
@@ -1706,6 +1735,18 @@ public static class Controls
         (KeyCode.J, FightPad.Light), (KeyCode.K, FightPad.Heavy), (KeyCode.L, FightPad.Special), (KeyCode.I, FightPad.Throw),
     };
 
+    // By these it's seen who is at the keys: see Notice. H and B are either's, so they tell nothing.
+    static readonly KeyCode[] Own0 =
+    {
+        KeyCode.W, KeyCode.A, KeyCode.S, KeyCode.D, KeyCode.Q, KeyCode.E, KeyCode.R, KeyCode.T, KeyCode.F, KeyCode.G, KeyCode.Z, KeyCode.X, KeyCode.C, KeyCode.V, KeyCode.Space, KeyCode.Tab, KeyCode.LeftShift, KeyCode.LeftControl,
+        KeyCode.Alpha0, KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.Alpha5, KeyCode.Alpha6, KeyCode.Alpha7, KeyCode.Alpha8, KeyCode.Alpha9,
+    };
+    static readonly KeyCode[] Own1 =
+    {
+        KeyCode.UpArrow, KeyCode.DownArrow, KeyCode.LeftArrow, KeyCode.RightArrow, KeyCode.Return, KeyCode.RightShift, KeyCode.RightControl, KeyCode.I, KeyCode.J, KeyCode.K, KeyCode.L, KeyCode.Y, KeyCode.U, KeyCode.O, KeyCode.P, KeyCode.N, KeyCode.Comma, KeyCode.Period, KeyCode.Slash, KeyCode.Semicolon, KeyCode.Quote,
+        KeyCode.Keypad0, KeyCode.Keypad1, KeyCode.Keypad2, KeyCode.Keypad3, KeyCode.Keypad4, KeyCode.Keypad5, KeyCode.Keypad6, KeyCode.Keypad7, KeyCode.Keypad8, KeyCode.Keypad9, KeyCode.KeypadEnter, KeyCode.KeypadPlus, KeyCode.KeypadMinus, KeyCode.KeypadPeriod,
+    };
+
     const int LeftButton = (int)KeyCode.Mouse0, RightButton = (int)KeyCode.Mouse1, MiddleButton = (int)KeyCode.Mouse2;
 
     /// <summary>The KeyCode of a key by its name in Keymap.</summary>
@@ -1753,6 +1794,7 @@ public static class Controls
 
     static bool RawPressed(int code) => Input.GetKeyDown((KeyCode)code);
     static bool RawAnyPressed() => Input.anyKeyDown;
+    static bool RawAnyHeld() => Input.anyKey;
 
     // What does its work now: every key and mouse button a game reads goes through here.
     static bool IsDown(int code) => Input.GetKey((KeyCode)Stands(code));
@@ -1821,6 +1863,8 @@ public static class Controls
 
     // Legacy "Mouse X/Y" axes are already scaled (~0.1 per pixel), so convert back to pixels.
     static Vector2 MouseDelta() => Cursor.lockState == CursorLockMode.Locked ? new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 10f : Vector2.zero;
+    /// <summary>In pixels, in this frame, whether or not it's locked.</summary>
+    static float MouseMoved() => new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")).magnitude * 10f;
     static bool MouseHeld() => IsDown(LeftButton);
     static bool AimMouseHeld() => IsDown(RightButton);
     static bool CancelMousePressed() => WentDown(RightButton);
@@ -1837,6 +1881,7 @@ public static class Controls
         return Input.mousePresent;
     }
 
+    static bool PadBusy(int who) => false;
     static bool PadHeld(int who, int button) => false;
     static bool PadPressed(int who, int button) => false;
     static Vector2 PadMove(int who) => Vector2.zero;
@@ -1857,7 +1902,7 @@ public static class Controls
     static void PadNinja(int who, ref NinjaInput input) { }
     static void PadSword(int who, ref SwordInput input) { }
     static void PadCube(int who, ref CubeInput input) { }
-    static bool PadFists(int who, ref FistInput input) => false;
+    static void PadFists(int who, ref FistInput input) { }
     static void PadBike(int who, ref BikeInput input) { }
 #endif
 }

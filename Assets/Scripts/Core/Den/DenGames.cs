@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Den
 {
     /// <summary>
-    /// The games of the nook (Art/Den/games.py): the four boxes on its shelf (chess and checkers share one, and all the card games come out of the last), the one that's on the table, and the right hands of whoever
+    /// The games of the nook (Art/Den/games.py): the five boxes on its shelf (chess and checkers share one, and all the card games come out of another), the one that's on the table, and the right hands of whoever
     /// sits there. The box of what's being played lies under the table for as long.
     /// </summary>
     public sealed class DenGames
@@ -29,6 +29,7 @@ namespace Den
         public DenBoard Board => boards[On(kind)];
         /// <summary>The one with the whole deck.</summary>
         public readonly DenCards Cards;
+        public readonly DenTower Blocks;
 
         readonly DenBoard[] boards;
         readonly Transform[] boxes = new Transform[ToyBox.Boxes];
@@ -41,17 +42,18 @@ namespace Den
         public DenGames(Transform room)
         {
             var games = DenLook.Add("Games", room);
-            string[] names = { "BoxFour", "BoxFlip", "BoxMen", "BoxCards" };
+            string[] names = { "BoxFour", "BoxFlip", "BoxMen", "BoxCards", "BoxTower" };
             for (int i = 0; i < boxes.Length; i++) boxes[i] = games.Joint(names[i], Vector3.zero);
             var pairs = new DenPairs(room, games);
             Cards = new DenCards(room, games, pairs.Card);
             var checkers = new DenPieces(room, games);
-            boards = new DenBoard[] { new DenFour(room), new DenFlip(room, games), new DenPieces(room, games, checkers), checkers, pairs, Cards };
+            Blocks = new DenTower(room, games);
+            boards = new DenBoard[] { new DenFour(room), new DenFlip(room, games), new DenPieces(room, games, checkers), checkers, pairs, Cards, Blocks };
             marks = new[] { new DenMark(room), new DenMark(room) };
         }
 
         /// <summary>Which of the boards that's played on.</summary>
-        static int On(Toy kind) => kind <= Toy.Flip ? (int)kind : kind <= Toy.FastChess ? 2 : kind <= Toy.FastDraughts ? 3 : kind == Toy.Pairs ? 4 : 5;
+        static int On(Toy kind) => kind <= Toy.Flip ? (int)kind : kind <= Toy.FastChess ? 2 : kind <= Toy.FastDraughts ? 3 : kind == Toy.Pairs ? 4 : ToyBox.Carded(kind) ? 5 : 6;
 
         /// <summary>One frame: the hands first, since what's in them goes where they go.</summary>
         public void Step(Party party, float t, float dt)
@@ -77,7 +79,7 @@ namespace Den
                 pulled[i] = Mathf.MoveTowards(pulled[i], i == Chosen && away[i] == 0f ? 1f : 0f, dt * 6f);
                 float k = Q.Ease(away[i]), out_ = Q.Ease(pulled[i]);
                 bool flat = i != ToyBox.Deck; // the cards stay in their tray
-                Vector3 shelf = Floor.Box(i) + new Vector3(0f, 0.016f, 0.085f) * out_, under = flat ? new Vector3(Floor.NookX, 0.040f, Floor.NookZ + Floor.BoxTall * 0.5f) : new Vector3(Floor.NookX, 0.012f, Floor.NookZ);
+                Vector3 size = Floor.BoxSize(i), shelf = Floor.Box(i) + new Vector3(0f, 0.016f, 0.085f) * out_, under = flat ? new Vector3(Floor.NookX, 0.0125f + size.z * 0.5f, Floor.NookZ + size.y * 0.5f) : new Vector3(Floor.NookX, 0.012f, Floor.NookZ);
                 Vector3 at = Vector3.Lerp(shelf, under, k);
                 at.y += Mathf.Sin(k * Mathf.PI) * 0.06f;
                 bool seen = Shelved || away[i] > 0f;
@@ -100,6 +102,14 @@ namespace Den
             {
                 if (cards.Marked(hover, out var at)) mark.Show(at + Vector3.up * 0.002f, new Vector2(Floor.CardLong + 0.009f, Floor.CardWide + 0.009f), board.Aim(hover) >= 0 ? can : cannot, t);
                 else mark.Hide();
+                return;
+            }
+            if (board is Tower tower)
+            {
+                // The blocks light up by themselves (DenTower.cs): this is the place on top for the one in their hand.
+                if (!tower.Held) { mark.Hide(); return; }
+                tower.Atop(tower.Slot, 0f, out var on, out var turn);
+                mark.Show(on + turn * Vector3.down * (Tower.High * 0.5f - 0.0012f), new Vector2(Tower.Long, Tower.Wide), can, t, turn);
                 return;
             }
             var men = board as Pieces;
