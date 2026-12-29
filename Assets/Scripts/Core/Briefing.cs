@@ -13,7 +13,7 @@ public sealed class Briefing
     public string Goal = "";
     /// <summary>What happens when the time runs out. Not shown for endless games.</summary>
     public string TimeUp = "";
-    /// <summary>For a game that is Endless but has a clock of its own: how long that gives, like "0:18/turn".</summary>
+    /// <summary>For a game that is Endless but has a clock of its own: how long that gives, like "0:30/round".</summary>
     public string Clock = "";
     /// <summary>What a newcomer has to know, most important first.</summary>
     public (string Name, string Text)[] Rules = Array.Empty<(string, string)>();

@@ -17,11 +17,10 @@ public class SoldSeparately : Scenario
     {
         View = "Shooter",
         Goal = "Hit them more than they hit you. A dart that hits is a point.",
-        Clock = $"0:{Rules.TurnFor:00}/turn",
+        Clock = $"0:{Rules.TurnFor:00}/round",
         Rules = new[]
         {
-            ("Take turns", Rules.Darts + " darts, then the blaster goes over. " + Rules.Turns + " turns each."),
-            ("Shoot", "One dart a pull of the trigger. Pull it over and over, and a burst goes wide."),
+            ("Take turns", $"One shooter, one dodger. {Rules.Turns} rounds each, {Rules.Darts} darts per round. The gun switches hands each round."),
             ("Toys", "One stands near them all turn. Shoot it for a power-up. It costs you a dart."),
             ("Dodge", "Tap Dodge and push to dive. Hold Lean and push to lean. Duck running sideways to slide."),
             ("Watch the blaster", "The mark on you shows where it points. It goes red as they shoot."),
