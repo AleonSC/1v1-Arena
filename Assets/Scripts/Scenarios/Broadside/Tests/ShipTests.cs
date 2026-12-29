@@ -307,6 +307,58 @@ namespace Ships.Tests
             Assert.IsTrue(gun.Ready);
         }
 
+        /// <summary>Seconds until a gun that has just been fired is loaded again, for somebody who clicks this often a second.</summary>
+        static float Loads(ShipSim sim, float clicks)
+        {
+            Man(sim, 0, Post.StarboardAft);
+            Run(sim, 0.1f); Run(sim, Dt, Hold); Run(sim, Dt);
+            var gun = sim.Ships[0].Guns[2];
+            Assert.IsFalse(gun.Ready);
+            float took = 0f, next = 0f;
+            for (; !gun.Ready && took < 9f; took += Dt)
+            {
+                bool click = clicks > 0f && took >= next;
+                if (click) next += 1f / clicks;
+                sim.Step(new Pad { Fire = click }, default, Dt);
+            }
+            return took;
+        }
+
+        [Test]
+        public void ClickingLoadsAGunFasterUpToALimit()
+        {
+            float idle = Loads(Alongside(), 0f), some = Loads(Alongside(), 5f), many = Loads(Alongside(), 10f), machine = Loads(Alongside(), 30f);
+            Assert.AreEqual(Rules.ReloadTime + 0.9f, idle, 0.1f, "it still loads by itself");
+            Assert.Less(some, idle - 1.2f);
+            Assert.Less(many, some - 0.3f);
+            Assert.AreEqual(many, machine, 0.1f, "no faster than a quick hand");
+        }
+
+        [Test]
+        public void HoldingTheButtonIsNotClicking()
+        {
+            var sim = Alongside();
+            Man(sim, 0, Post.StarboardAft);
+            Run(sim, 0.1f); Run(sim, 3f, Hold);
+            float held = sim.Ships[0].Guns[2].Load;
+            sim = Alongside();
+            Man(sim, 0, Post.StarboardAft);
+            Run(sim, 0.1f); Run(sim, Dt, Hold); Run(sim, 3f - Dt);
+            Assert.AreEqual(sim.Ships[0].Guns[2].Load, held, 0.001f);
+        }
+
+        [Test]
+        public void TheLastClickOfLoadingDoesNotShoot()
+        {
+            var sim = Alongside();
+            Loads(sim, 8f);
+            Assert.AreEqual(1, Told(sim, Happening.Shot));
+            Run(sim, Dt); Run(sim, Dt, Hold);
+            Assert.AreEqual(1, Told(sim, Happening.Shot), "that was one click too many");
+            Run(sim, Rules.HeaveRest); Run(sim, Dt, Hold);
+            Assert.AreEqual(2, Told(sim, Happening.Shot));
+        }
+
         // ---------------------------------------------------------------- the bucket
 
         [Test]
