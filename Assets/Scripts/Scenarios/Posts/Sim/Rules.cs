@@ -56,7 +56,7 @@ namespace Posts.Sim
         public const float Break = 0.45f, Struggle = 0.16f;
         /// <summary>For so long neither of them can do a thing after that.</summary>
         public const float Shoved = 0.34f;
-        /// <summary>After a kick that was blocked where it came from, a punch catches the leg for this long; and so long they are off balance then.</summary>
+        /// <summary>After a kick that was blocked where it came from, a punch with the hand on that side catches the leg for this long; and so long they are off balance then.</summary>
         public const float CatchFor = 0.35f, Reels = 0.9f;
         /// <summary>So steep a dodge is a duck: a punch out of it goes up. And up to there in a hop a punch flies.</summary>
         public const float Deep = 0.75f, Aloft = 0.36f;

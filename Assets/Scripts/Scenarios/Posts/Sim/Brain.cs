@@ -60,9 +60,10 @@ namespace Posts.Sim
             if (leaps && me.Act == Act.Hop && me.Edge > 0f) { s.Right = true; leaps = false; plan.Clear(); now = -99; return s; }
             if (catches && me.Catch > 0f && me.Catch < Rules.CatchFor - By(0.14f, 0.05f))
             {
-                s.Left = true; catches = false;
+                if (foe.Hand == Fighter.Left) s.Right = true; else s.Left = true; // the hand on that side
+                catches = false;
                 plan.Clear(); now = -99;
-                plan.Enqueue(Game.Num(Blow.Hook, Fighter.Right));
+                plan.Enqueue(Game.Num(Blow.Hook, foe.Hand)); // and the other one
                 return s;
             }
             bool busy = Defend(me, foe, ref s);

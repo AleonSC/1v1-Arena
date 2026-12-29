@@ -652,7 +652,7 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 - **Uppercut:** punch while you duck. It comes up through a high block, and hurts more if they are ducking too. Lean to a side, or block down.
 - **Superman punch:** punch on the way up in a hop. You sail over a kick and hit back hard. Leaning doesn't help, but if they duck you're wide open.
 - **Clinch:** both punches at once. No block stops it: you have them by the neck, and your knee comes up. Jab first or duck, and you get nothing. Held? Both punches at once break you free, if you're quick about it.
-- **Leg catch:** block a kick downwards and punch right away. You have their leg, and for nearly a second they can't do a thing.
+- **Leg catch:** block a kick downwards and punch right away with the hand on the side it came from: right punch if it came in on your right. The other hand only jabs. You have their leg, and for nearly a second they can't do a thing.
 - **Shin kicks** come in low: hop over them (dodge up), or lift the foot they go for. Whoever is ducking gets it in the face.
 - **Lift a foot:** dodge up and to a side (Space + W + A, or W + D) and that foot stays up as long as you push. Lift the one on the side the kick comes from; the other one is no help. Roll from side to side to change feet. You can punch out of it, but punches still get you.
 - **Block:** just push, there's nothing to hold. Towards where it comes from (left, right, or down for kicks and uppercuts) almost nothing gets through, the wrong way half of it does. Up covers you against all the others, but a fifth gets through. You can't punch while you block.

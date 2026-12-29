@@ -23,7 +23,7 @@ public class PostHaste : Scenario
             ("The flash", "What's about to hit lights up. Green: duck. Purple: lean. Gold leg: hop, or lift the foot on that side. Gold fist: lean or duck."),
             ("Block", "Push towards the fist, or down for kicks and uppercuts. Up stops most of the rest, but not a clinch."),
             ("Dodge", "Push and hold. Up is a hop, up and to a side lifts that foot. Punch out of a duck: an uppercut. Punch out of a hop: a superman punch."),
-            ("Counter", "Hit right after a dodge or an aimed block to hurt more. Punch right after you block a kick: leg catch."),
+            ("Counter", "Hit right after a dodge or an aimed block to hurt more. Block a kick, then punch on the side it came from: leg catch."),
             ("Fake out", "Hits, dodges and blocks fill the gold bar. Full: swap a blow that's on its way for another."),
         },
         Controls = new[]
