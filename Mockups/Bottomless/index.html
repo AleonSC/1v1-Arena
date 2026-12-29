@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bottomless looks</title>
+<meta name="claude:search" content="A playable mockup of a two-player falling game in five looks: op art, stained glass, a throat, a storybook rabbit hole and a concrete shaft. You steer down an endless tube past walls that turn, slide and change shape, against a computer rival. Tabs switch the look while you fall.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Chango&family=Grenze+Gotisch:wght@700&family=IM+Fell+Double+Pica&family=Rubik+Mono+One&family=Saira+Stencil+One&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{color-scheme:dark;margin:0;background:#0b0c0e;color:#fff;font:500 16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden;--disp:"Rubik Mono One";--ink:#fff;--on:#fff;--onink:#000}
+body[data-look=glass]{--disp:"Grenze Gotisch";--ink:#ffe2a6;--on:#f3bd57;--onink:#2a1203}
+body[data-look=throat]{--disp:Chango;--ink:#ffe9d8;--on:#ff8d86;--onink:#3b0710}
+body[data-look=rabbit]{--disp:"IM Fell Double Pica";--ink:#f6e6c4;--on:#e9d3a2;--onink:#2b1408}
+body[data-look=shaft]{--disp:"Saira Stencil One";--ink:#f4f3ee;--on:#ffb21c;--onink:#17130a}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.hud{position:fixed;inset:0 0 auto;padding:14px 18px;display:grid;grid-template-columns:1fr auto 1fr;gap:12px;pointer-events:none;color:var(--ink);font-family:var(--disp),Barlow,sans-serif;text-shadow:0 1px 10px #000c,0 0 2px #000}
+.who{font-size:20px;line-height:1.1}.who:last-child{text-align:right}
+.who svg{width:24px;height:22px;margin:6px 3px 0 0;filter:drop-shadow(0 1px 3px #0009)}.who svg.gone{opacity:.28}
+#p0 svg{fill:#4b86ff}#p1 svg{fill:#ff4c41}
+#deep{font-size:clamp(28px,5vw,46px);line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+#say{position:fixed;inset:24% 16px auto;text-align:center;pointer-events:none;font:400 clamp(34px,8vw,84px)/1 var(--disp),Barlow,sans-serif;color:var(--ink);text-shadow:0 2px 24px #000c,0 0 3px #000}
+.dock{position:fixed;inset:auto 0 0;padding:12px 16px 14px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;background:#0b0c0ee6}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+button{font:600 16px/1 Barlow,system-ui,sans-serif;min-height:44px;padding:0 14px;border:0;background:#ffffff1c;color:#fff;cursor:pointer;touch-action:manipulation}
+button:hover{background:#ffffff30}
+.tabs [aria-pressed=true],#play{background:var(--on);color:var(--onink)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#by{margin:0;flex:1 1 260px;font-size:16px}
+#keys{display:block;color:#c9cbd0;font-size:14px}
+.act{display:flex;gap:6px}
+@media(max-width:640px){.dock{padding:8px 10px 10px;gap:8px}button{padding:0 10px;font-size:15px}#by{flex-basis:100%;order:-1;font-size:15px}.who{font-size:16px}.who svg{width:18px}}
+</style></head><body data-look="opart">
+<canvas id="c" aria-label="Two players falling down an endless tube"></canvas>
+<div class="hud"><div class="who" id="p0">You<br></div><div id="deep">0 m</div><div class="who" id="p1">Rival<br></div></div>
+<div id="say" role="status"></div>
+<div class="dock"><div class="tabs" id="tabs" role="group" aria-label="Look"></div><p id="by"><span id="line"></span><span id="keys">Steer with the mouse, a finger, W A S D or a stick.</span></p><div class="act"><button id="deeper">Skip 500 m deeper</button><button id="play">Play</button></div></div>
+<script src="three.min.js"></script><script src="shapes.js"></script><script src="looks.js"></script><script src="game.js"></script><script src="view.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),keys=Object.keys(LOOKS),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let look=keys.includes(location.hash.slice(1))?location.hash.slice(1):keys[0],playing=false,run=!calm;
+$('tabs').innerHTML=keys.map(k=>`<button id="t-${k}" data-k="${k}">${LOOKS[k].name}</button>`).join('');
+const heart='<svg viewBox="0 0 24 22"><path d="M12 21C5 15 1 11 1 6.6A5.6 5.6 0 0 1 12 4a5.6 5.6 0 0 1 11 2.6C23 11 19 15 12 21z"/></svg>';
+for(const i of[0,1])$('p'+i).insertAdjacentHTML('beforeend',heart.repeat(RULES.hearts));
+let view;try{view=new View($('c'))}catch(e){$('say').textContent='This needs WebGL, which is off in this browser.'}
+if(view){
+view.still=calm;
+const game=new Game(LOOKS[look],0,Math.floor(Math.random()*1e6)+1);game.p[1].sloppy=.10;game.p[0].sloppy=.02;
+const show=()=>{document.body.dataset.look=look;$('line').textContent=LOOKS[look].by;for(const k of keys)$('t-'+k).setAttribute('aria-pressed',k===look);game.setLook(LOOKS[look]);if(!run)frame(0,true)};
+const pick=k=>{look=k;try{history.replaceState(null,'','#'+k)}catch(e){}show()};
+$('tabs').addEventListener('click',e=>{const k=e.target.dataset.k;if(k)pick(k)});
+addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(keys.includes(k)&&k!==look){look=k;show()}});
+const start=d=>{game.reset(d);game.p[1].sloppy=.10;game.p[0].sloppy=.02;const p=game.p[0];p.bot=!playing;p.stick=[0,0];p.point=true;p.aim=[p.x,p.y];$('say').textContent=''};
+$('play').addEventListener('click',e=>{playing=!playing;run=true;$('play').textContent=playing?'Just watch':'Play';start(0);e.currentTarget.blur()});
+$('deeper').addEventListener('click',e=>{run=true;const h=game.p.map(p=>p.hearts),o=game.over;start(game.d+500);if(!o)game.p.forEach((p,i)=>p.hearts=h[i]);e.currentTarget.blur()});
+const held={},size=()=>{view.size(innerWidth,innerHeight,Math.min(devicePixelRatio||1,1.5));if(!run)frame(0,true)};
+const code={KeyW:[0,1],ArrowUp:[0,1],KeyS:[0,-1],ArrowDown:[0,-1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
+addEventListener('keydown',e=>{if(code[e.code]){held[e.code]=1;game.p[0].point=false;e.preventDefault()}});addEventListener('keyup',e=>{delete held[e.code]});addEventListener('blur',()=>{for(const k in held)delete held[k]});
+$('c').addEventListener('pointermove',e=>aim(e));$('c').addEventListener('pointerdown',e=>aim(e));
+const aim=e=>{const k=Math.min(innerWidth,innerHeight)*.42,x=(e.clientX-innerWidth/2)/k,y=-(e.clientY-innerHeight*.46)/k,r=Math.max(1,Math.hypot(x,y));if(playing){const p=game.p[0];p.point=true;p.aim=[x/r*9,y/r*9]}};
+const input=()=>{const p=game.p[0];if(!playing)return;let x=0,y=0;for(const k in held){x+=code[k][0];y+=code[k][1]}
+  for(const g of navigator.getGamepads?.()||[])if(g&&Math.hypot(g.axes[0],g.axes[1])>.2){x=g.axes[0];y=-g.axes[1];p.point=false}
+  const m=Math.max(1,Math.hypot(x,y));p.stick=[x/m,y/m]};
+let last=0,acc=0,slow=0,n=0;
+const frame=(now,once)=>{
+  if(!once)requestAnimationFrame(frame);const raw=(now-last)/1000;last=now;if(!run&&!once)return;const dt=once?0:Math.min(.05,Math.max(0,raw));
+  input();acc+=dt;while(acc>=1/120){game.step(1/120);acc-=1/120}
+  for(const e of game.events.splice(0)){if(e.hit!==undefined){view.shake=e.hit?.35:1;if(!e.hit)view.flash=1}else view.shake=Math.max(view.shake,.3)}
+  game.p.forEach((p,i)=>$('p'+i).querySelectorAll('svg').forEach((s,j)=>s.classList.toggle('gone',j>=p.hearts)));
+  $('deep').textContent=Math.floor(game.d).toLocaleString('en')+' m';
+  if(game.over){const t=playing?(game.won?'Rival wins':'You win'):(game.won?'Red wins':'Blue wins');if($('say').textContent!==t)$('say').textContent=t;if(game.over>3.2)start(0)}
+  view.draw(game,look,dt);
+  if(dt&&raw<.2){slow+=raw;if(++n===50){const a=slow/50;if(a>.024&&view.scale>.55){view.scale*=.82;size()}slow=n=0}} // slow machine: draw fewer pixels
+};
+addEventListener('resize',size);size();show();window.mock={game,view,pick};requestAnimationFrame(frame);
+}}
+</script></body></html>
