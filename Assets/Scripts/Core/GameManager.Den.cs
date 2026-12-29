@@ -520,6 +520,7 @@ public partial class GameManager
         }
         Pointing();
         TablePointing();
+        TowerHands();
     }
 
     /// <summary>They stand at the fridge, and there's something on it.</summary>

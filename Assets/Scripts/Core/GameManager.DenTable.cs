@@ -5,13 +5,13 @@ using UnityEngine;
 /// <summary>
 /// The nook behind the living room's near wall: a shelf with games on it and a table to play them at, for two who wait while
 /// others are at the TVs. Two of the boxes hold more than one game and ask which it's going to be: chess and checkers, each with turns or
-/// without, and a deck of cards (see GameManager.DenCards.cs). The rules are in Den/Sim, the pieces in Den/DenGames.cs. This is how you pick a game and play it, what you
+/// without, and a deck of cards (see GameManager.DenCards.cs). For the tower of blocks see GameManager.DenTower.cs. The rules are in Den/Sim, the pieces in Den/DenGames.cs. This is how you pick a game and play it, what you
 /// hear of it and what's written over it. Once two sit there you see it through your own eyes; if somebody else at this machine is
 /// still walking about, the room stays on the screen with a small picture of the game.
 /// </summary>
 public partial class GameManager
 {
-    static readonly string[] ToyNames = { "Connect Four", "Reversi", "Chess", "Speed Chess", "Checkers", "Speed Checkers", "Pairs", "Blackjack", "Poker", "War", "Go Fish", "Crazy Eights" };
+    static readonly string[] ToyNames = { "Connect Four", "Reversi", "Chess", "Speed Chess", "Checkers", "Speed Checkers", "Pairs", "Blackjack", "Poker", "War", "Go Fish", "Crazy Eights", "Wobbly Tower" };
     static readonly string[] ToyRules =
     {
         "Take turns to drop a disc. Four in a row wins.",
@@ -26,6 +26,7 @@ public partial class GameManager
         "Both turn over a card, and the higher one takes them. Most cards wins.",
         "Ask for cards that match yours. Four of a kind make a book. Most books wins.",
         "Match the suit or the rank. Eights always go. Whoever has no cards left wins.",
+        "Pull a block out and put it on top. Whoever brings the tower down loses.",
     };
 
     readonly float[] pointHold = new float[Party.Most], upHold = new float[Party.Most]; // until a key repeats, and how long they've pulled back from the table
@@ -139,10 +140,14 @@ public partial class GameManager
         var seen = den.Games.Board;
         float loud = close ? 1f : 0.3f;
         bool cards = ToyBox.Carded(table.Kind);
-        if (seen.Landed > 0) Sfx.PlayLocal(cards ? Sound.Click : Sound.Mallet, 0.45f * loud, (table.Kind == Toy.Four ? 1.75f : table.Kind == Toy.Flip ? 2.1f : table.Board is Pieces ? 1.55f : 0.8f) + 0.05f * (table.Board.Count % 4));
-        if (seen.Turned > 0) Sfx.PlayLocal(Sound.Click, 0.45f * loud, cards ? 0.7f : 1.7f);
-        if (seen.Paid > 0) Sfx.PlayLocal(Sound.Mallet, 0.30f * loud, 2.2f + 0.15f * (Time.frameCount % 3));
-        if (seen.Poured) { Sfx.PlayLocal(Sound.Bolt, 0.5f * loud, 1.2f); if (!cards) Sfx.PlayLocal(Sound.Coins, 0.6f * loud, 0.8f); }
+        if (seen is DenTower blocks) TowerHeard(blocks, loud);
+        else
+        {
+            if (seen.Landed > 0) Sfx.PlayLocal(cards ? Sound.Click : Sound.Mallet, 0.45f * loud, (table.Kind == Toy.Four ? 1.75f : table.Kind == Toy.Flip ? 2.1f : table.Board is Pieces ? 1.55f : 0.8f) + 0.05f * (table.Board.Count % 4));
+            if (seen.Turned > 0) Sfx.PlayLocal(Sound.Click, 0.45f * loud, cards ? 0.7f : 1.7f);
+            if (seen.Paid > 0) Sfx.PlayLocal(Sound.Mallet, 0.30f * loud, 2.2f + 0.15f * (Time.frameCount % 3));
+            if (seen.Poured) { Sfx.PlayLocal(Sound.Bolt, 0.5f * loud, 1.2f); if (!cards) Sfx.PlayLocal(Sound.Coins, 0.6f * loud, 0.8f); }
+        }
         if (den.Games.Swapped) Sfx.PlayLocal(Sound.Land, 0.4f, 0.9f);
         if (tableCheered != table.Number && table.Board.Over && table.Clock > Mathf.Max(0.5f, table.Board.Suspense))
         {
@@ -300,7 +305,7 @@ public partial class GameManager
         Pixel.Title(new Rect(r.x, r.y + 14f, r.width, 54f), box ? cards ? "DECK OF CARDS" : "CHESS & CHECKERS" : ToyNames[(int)Pointed].ToUpper(), 49);
         string say = no ? party.Guests[chooser].Side >= 0 ? "Finish this game first" : "They're in the middle of a game" : box ? cards ? $"{ToyBox.Games(choosing)} games: Pairs, Blackjack, Poker and more" : "Take turns, or play at full speed" : ToyRules[(int)Pointed];
         UI.Pixels(new Rect(r.x + 20f, r.y + 80f, r.width - 40f, 44f), say, UI.MeasurePixels(say, 34) > r.width - 40f ? 28 : 34, no ? Pixel.Rose : Color.white);
-        if (den.Find(Floor.Box(choosing) + new Vector3(0f, Floor.BoxTall + 0.05f, 0f), out var top))
+        if (den.Find(Floor.Box(choosing) + new Vector3(0f, Floor.BoxSize(choosing).y + 0.05f, 0f), out var top))
         {
             top /= UI.Scale;
             if (here) Note(top.x, top.y - 40f, "On the table");
@@ -345,6 +350,7 @@ public partial class GameManager
     {
         var g = party.Guests[p];
         if (party.Table.Board is CardGame cards) { CardKeys(p, g, cards, dt); return; }
+        if (party.Table.Board is Tower tower) { TowerKeys(p, g, tower, dt); return; }
         int who = Devices(p), eyes = TableEyes, side = party.Guests[eyes >= 0 ? eyes : p].Side;
         int x = (Controls.LocalHeld(who, Controls.Right) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Left) ? 1 : 0), y = (Controls.LocalHeld(who, Controls.Up) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Down) ? 1 : 0);
         bool four = party.Table.Kind == Toy.Four, pressed = Controls.LocalPressed(who, Controls.Right) || Controls.LocalPressed(who, Controls.Left) || !four && (Controls.LocalPressed(who, Controls.Up) || Controls.LocalPressed(who, Controls.Down));
@@ -448,6 +454,7 @@ public partial class GameManager
         int turn = table.Board.Turnless ? eyes : table.Who[table.Board.Turn];
         var g = party.Guests[turn >= 0 && Mine(turn) ? turn : eyes];
         if (table.Board is CardGame cards) { CardPointing(cards, g, top, pixel, pos); return; }
+        if (table.Board is Tower tower) { TowerPointing(tower, g, pixel, pos); return; }
         int cell = den.Cell(pixel, table), at = table.Board is Pieces ? Pieces.Point(Mathf.Max(0, cell), Pieces.Picked(g.Hover)) : cell;
         bool moved = (pos - mouseWas).sqrMagnitude > 1e-7f;
         mouseWas = pos;
@@ -484,6 +491,7 @@ public partial class GameManager
         bool you = rival != Rival.Friend, yours = you && turn == Me;
         if (table.Pouring) return "Next game";
         if (board is CardGame cards && (!board.Over || table.Clock < board.Suspense)) return turn < 0 ? "" : SayCards(cards);
+        if (board is Tower tower) return SayTower(tower, turn, won);
         if (won >= 0)
         {
             string what = board is Poker ? "All the chips: " : board is Eights && board.Points(board.Winner) == 0 ? "No cards left: " : table.Kind == Toy.Four ? "Four in a row: " : board is Chess ? "Checkmate: " : board is Fast quick ? quick.Timed ? "Time's up: " : quick.Chess ? "Got the king: " : "" : board is Draughts ? "" : $"{board.Points(board.Winner)} to {board.Points(1 - board.Winner)}: ";
@@ -551,6 +559,8 @@ public partial class GameManager
             case Toy.War: return padded ? "A to turn a card over" : "Space to turn a card over";
             case Toy.Fish: return padded ? "Stick to choose, A to ask for it" : "A and D to choose, Space to ask for it";
             case Toy.Eights: return padded ? "Stick to choose, up for the deck, A to play it" : "A and D to choose, W for the deck, Space to play it";
+            case Toy.Tower when party.Table.Board is Tower { Held: true }: return padded ? "Stick to choose a place, A to let go" : "A and D to choose a place, Space to let go";
+            case Toy.Tower: return padded ? "Stick to choose, hold A to pull, let go when it wobbles" : "WASD to choose, hold Space to pull, let go when it wobbles";
             case Toy.Four: return padded ? "Stick to choose, A to drop" : "A and D to choose, Space to drop";
             case Toy.Flip: return padded ? "Stick to choose, A to put a disc there" : "WASD to choose, Space to put a disc there";
             case Toy.Chess: case Toy.FastChess: case Toy.Draughts: case Toy.FastDraughts: return padded ? "Stick to choose, A to pick up and put down" : "WASD to choose, Space to pick up and put down";
@@ -583,13 +593,14 @@ public partial class GameManager
 
         if (over != Over.None) return;
         if (party.Table.Board is CardGame cards) DrawCards(cards, w, h, y);
+        if (party.Table.Board is Tower tower) DrawTower(tower, w, h);
         int eyes = TableEyes >= 0 ? TableEyes : Me;
         if (Pixel.Button(MenuButton, "GET UP")) party.Guests[eyes].StandUp();
         Pixel.Edge(MenuButton);
         if (Pixel.Button(SwapButton, "OTHER GAME")) OpenShelf(eyes);
         Pixel.Edge(SwapButton);
         bool padded = Controls.WalksOnPad(Devices(Me)), both = rival == Rival.Friend;
-        string how = both ? $"{UI.Colored(party.Table.Kind == Toy.Four ? "A D + Space" : "WASD + Space", Tint(0))}   {UI.Colored("Arrows + Enter", Tint(1))}" : HowTo(padded) + (padded ? "" : ", or click");
+        string how = both ? $"{UI.Colored(party.Table.Kind == Toy.Four ? "A D + Space" : "WASD + Space", Tint(0))}   {UI.Colored("Arrows + Enter", Tint(1))}" : HowTo(padded) + (padded ? "" : party.Table.Board is Tower { Held: false } ? ", or use the mouse" : ", or click");
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{how}  ·  {(padded ? "Y" : "Q")} for another game  ·  {(padded || both ? "Hold down to get up" : "Esc to get up")}", 34, Color.white, TextAnchor.MiddleLeft);
     }
 
@@ -602,6 +613,7 @@ public partial class GameManager
         var table = party.Table;
         int side = party.Guests[eyes].Side;
         float left = w - 34f - all, y = DrawSides(left, 100f) + 10f;
+        if (table.Board is Tower tower) { DrawSmallTower(tower, left, all, y); return; }
         if (table.Kind > Toy.Pairs) return; // cards that small can't be read
         int columns = table.Kind == Toy.Four ? Four.Wide : table.Kind == Toy.Pairs ? Pairs.Columns : 8, rows = table.Kind == Toy.Four ? Four.Tall : table.Kind == Toy.Pairs ? Pairs.Rows : 8, spare = table.Kind == Toy.Four ? 1 : 0;
         float wide = table.Kind == Toy.Four ? 46f : table.Kind == Toy.Pairs ? 54f : 42f, high = table.Kind == Toy.Pairs ? 74f : wide;

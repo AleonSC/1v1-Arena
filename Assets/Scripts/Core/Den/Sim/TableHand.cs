@@ -35,6 +35,7 @@ namespace Den.Sim
         public static Vector3 Target(TableGame board, Toy kind, int side, int hover)
         {
             if (board is CardGame cards) return cards.Reach(side, hover);
+            if (board is Tower tower) return tower.Reach(side, hover);
             switch (kind)
             {
                 case Toy.Four: return Over(hover);
@@ -89,6 +90,7 @@ namespace Den.Sim
             clock += dt;
             Lift = Mathf.MoveTowards(Lift, 1f, dt * 5f);
             if (own) { if (!Holding && (At - pile).magnitude < 0.02f && Lift >= 0.8f || clock > 0.7f) Holding = true; }
+            else if (board is Tower built) { Build(built, side, hover, dt); return; }
             else Holding = board is Pieces men && !board.Turnless && Pieces.Picked(hover) >= 0 && men.Whose(Pieces.Picked(hover)) == side;
 
             Vector3 to = own && !Holding ? pile : Target(board, kind, side, hover);
@@ -102,6 +104,17 @@ namespace Den.Sim
             float along = 1f - Mathf.Exp(-dt * (board is Fast fast && fast.Flying(side) != null ? 26f : 13f)), up = 1f - Mathf.Exp(-dt * (Holding ? 15f : 11f));
             At = new Vector3(Mathf.Lerp(At.x, to.x, along), Mathf.Lerp(At.y, to.y, up), Mathf.Lerp(At.z, to.z, along));
             Tilt = Holding && kind == Toy.Four ? Mathf.Clamp01((At.y - Floor.TableTop) / 0.16f - 0.4f) : 0f;
+        }
+
+        /// <summary>At the tower: round its corner and not through it, and with a block in it wherever that goes.</summary>
+        void Build(Tower tower, int side, int hover, float dt)
+        {
+            Holding = tower.Held || tower.Pulled > 0.02f;
+            Tilt = 0f;
+            Vector3 to = Target(tower, Toy.Tower, side, hover);
+            float along = 1f - Mathf.Exp(-dt * (Holding ? 40f : 13f)), up = 1f - Mathf.Exp(-dt * (Holding ? 40f : 12f));
+            if (!Holding) to -= Floor.Ahead(side) * Mathf.Min(0.06f, new Vector2(to.x - At.x, to.z - At.z).magnitude * 0.8f);
+            At = new Vector3(Mathf.Lerp(At.x, to.x, along), Mathf.Lerp(At.y, to.y, up), Mathf.Lerp(At.z, to.z, along));
         }
     }
 }
