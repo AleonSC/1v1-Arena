@@ -17,6 +17,7 @@ public class SoldSeparately : Scenario
     {
         View = "Shooter",
         Goal = "Hit them more than they hit you. A dart that hits is a point.",
+        Clock = $"0:{Rules.TurnFor:00}/turn",
         Rules = new[]
         {
             ("Take turns", Rules.Darts + " darts, then the blaster goes over. " + Rules.Turns + " turns each."),
