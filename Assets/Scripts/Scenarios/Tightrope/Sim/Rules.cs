@@ -38,10 +38,10 @@ namespace Wire.Sim
         /// <summary>A foot lands this much of a Pace before the body is in the middle of both again.</summary>
         public const float Lands = 0.15f;
         /// <summary>How much every step rocks you.</summary>
-        public const float StepSway = 3.2f;
+        public const float StepSway = 2.7f;
 
         // Balance. Up to Steady you come upright by yourself; beyond it, gravity pulls harder the further you lean.
-        public const float Steady = 6f, Settle = 3.5f, Calm = 3.6f, Gravity = 6.4f, Drag = 1.5f, FallAt = 42f;
+        public const float Steady = 6.5f, Settle = 3.5f, Calm = 3.6f, Gravity = 5.8f, Drag = 1.7f, FallAt = 42f;
         /// <summary>What leaning into it with A or D does.</summary>
         public const float Effort = 205f;
 
