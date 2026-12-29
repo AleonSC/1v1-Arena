@@ -96,6 +96,7 @@ namespace Rainbow.Sim
             if (g.Name == "Seat") return Ride(g);
             if (g.Name == "Bow") return Bow(z, x);
             if (g.Name == "End") { float far = me.Course.Pot.z - z; return new Pad { Move = Go(-x * 0.5f, far > 6f ? pace : 0.6f) }; }
+            if (g.Name == "Cloud") return new Pad { Move = Go(-x * 0.5f, By(0.8f, 0.65f)) }; // the sack has only just come off the back
             if (g.Name == "Log")
             {
                 // Lean against the way it rolls.
@@ -178,7 +179,7 @@ namespace Rainbow.Sim
             if (past > edge - 0.4f) { aim = way[on + 1]; return new Pad { Move = Go(-x, pace), Jump = true }; }
             // Gently over the middle: it comes down as softly as whoever stands on it lets it.
             if (past > -0.3f && g.Lean < 0.2f && skill > 0.3f) return new Pad { Move = Go(-x * 0.8f, past < 0.7f ? 0.45f : past < 1.1f ? 0.1f : -0.1f) };
-            return new Pad { Move = Go(-x * 0.8f, pace * 0.8f) };
+            return new Pad { Move = Go(-x * 0.8f, Mathf.Min(pace * 0.8f, 0.72f)) };
         }
 
         // ---------------------------------------------------------------- the wheel
@@ -224,7 +225,8 @@ namespace Rainbow.Sim
             }
             float left = me.Course.BowTo - z;
             bool slow = left < By(7f, 13f) && me.Vel.magnitude > 4f;
-            return new Pad { Move = new Vector2(Mathf.Clamp((to - x) * 1.4f, -1f, 1f), !me.Sliding ? By(0.8f, 1f) : slow ? -1f : 0f) };
+            // Holding tight brakes as well, and keeps the gold in.
+            return new Pad { Move = new Vector2(Mathf.Clamp((to - x) * 1.4f, -1f, 1f), !me.Sliding ? 0.8f : slow && !hugNext ? -1f : 0f), Hug = slow && hugNext && me.Sliding };
         }
 
         // ---------------------------------------------------------------- in the air
@@ -241,7 +243,7 @@ namespace Rainbow.Sim
             }
             // Off a mushroom: on to the one after it.
             if (g != null && g.Bounce > 0f && way.IndexOf(g) + 1 < way.Count) to = way[way.IndexOf(g) + 1];
-            foreach (var s in way) if (s.Bounce > 0f && s.At.z < me.At.z + 1.6f && s.At.z > me.At.z - 2.4f && me.Vel.y > 6f && way.IndexOf(s) + 1 < way.Count) to = way[way.IndexOf(s) + 1];
+            foreach (var s in way) if (s.Bounce > 0f && s.At.z < me.At.z + 1.6f && s.At.z > me.At.z - 2.4f && me.Vel.y > 6f && way.IndexOf(s) + 1 < way.Count) aim = to = way[way.IndexOf(s) + 1]; // and stays with it on the way down
             if (to == null) return new Pad { Move = Vector2.up };
 
             float fall = 0f;

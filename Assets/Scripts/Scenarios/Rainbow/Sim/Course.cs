@@ -216,7 +216,7 @@ namespace Rainbow.Sim
             Island("Islet", 0f, 26f, 1f, 5f, 4.4f);
 
             // A log that rolls one way and then the other.
-            Add(new Solid { Name = "Log", Shape = Shape.Drum, Way = Way.Roll, Home = new Vector3(0f, 0.2f, 35.5f), Half = new Vector3(0.8f, 0f, 7.1f), Far = 1.25f, Period = 5.6f });
+            Add(new Solid { Name = "Log", Shape = Shape.Drum, Way = Way.Roll, Home = new Vector3(0f, 0.2f, 35.5f), Half = new Vector3(0.8f, 0f, 7.1f), Far = 0.9f, Period = 5.6f });
             Island("Islet", 0f, 45.2f, 1f, 5.4f, 5f);
             Flags.Add(new Vector3(0f, 1f, 45f));
 
