@@ -47,8 +47,6 @@ namespace Gap.Sim
 
         // On foot. A running jump must stay shorter than the narrowest gap (Canyon.Gaps).
         public const float Walk = 3.1f, Run = 4.4f, Back = 0.8f, JumpSpeed = 3.4f, JumpAgain = 0.35f, Coyote = 0.09f;
-        /// <summary>How much farther a mattress throws whoever jumps off it.</summary>
-        public const float Mattress = 1.36f;
         public const float Weight = 80f, Round = 0.27f, Tall = 1.76f, Eye = 1.60f, StepUp = 0.45f, Tuck = 0.15f, FootWide = 0.13f, Steepest = 0.64f;
         /// <summary>How hard feet can push, in metres a second each second: on the ground, in the air, and knocked off balance.</summary>
         public const float Quick = 15f, QuickInAir = 3f, QuickReeling = 1.6f;
@@ -59,23 +57,33 @@ namespace Gap.Sim
         // Hands.
         public const float Reach = 2.9f, HoldHigh = 1.0f, HoldAhead = 0.40f, Tail = 0.15f, TailLeast = 0.12f, TailMost = 0.5f;
         /// <summary>Arms this far behind, and not catching up, for LoseAfter seconds let go.</summary>
-        public const float LoseAt = 1.15f, LoseAfter = 0.5f;
+        public const float LoseAt = 1.6f, LoseAfter = 0.8f;
         /// <summary>How fast somebody can swing what they carry round, in degrees a second.</summary>
         public const float Swing = 260f;
-        /// <summary>How hard two arms pull and turn (newtons, newton metres), and how much of its friction something keeps that is heaved along.</summary>
-        public const float Grip = 1000f, Wrist = 1350f, Heave = 0.3f;
+        /// <summary>How hard two arms pull and turn (newtons, newton metres), and how much of its friction something keeps that is heaved along.
+        /// Bears: how much of its weight is simply carried. Tugs: how much a load that swings pulls at whoever stands firm.</summary>
+        public const float Grip = 1000f, Wrist = 1350f, Heave = 0.3f, Bears = 0.85f, Tugs = 0.2f;
 
         // Throwing: a push shared out over the weight, but never faster than ThrowMost.
-        public const float ThrowPush = 115f, ThrowTap = 0.35f, ThrowMost = 11f, ThrowTime = 0.7f, ThrowBack = 0.4f;
+        // Small things reach the other lane.
+        public const float ThrowPush = 190f, ThrowTap = 0.35f, ThrowMost = 12.5f, ThrowTime = 0.7f, ThrowBack = 0.4f;
         public const float ShoveReach = 1.9f, ShoveAgain = 0.8f, ShoveFoe = 3.4f, ShovePush = 95f;
         /// <summary>A knock that changes somebody's speed by this much sets them reeling, for up to ReelMost seconds.</summary>
         public const float ReelFrom = 0.55f, ReelPer = 0.38f, ReelMost = 1.1f, DropFrom = 1.9f, KnockTimes = 1.5f;
 
-        // Planks crack under whoever stands over the gap: with the square of the weight times the leverage, and more under steps than
-        // under somebody who stands still. Bend: the newton metres that count as one.
-        public const float Bend = 860f, StandingWears = 0.25f;
+        // Planks crack under whoever stands over the gap: with the weight times the leverage, and hardly at all under somebody who
+        // stands still. Bend: the newton metres that count as one.
+        public const float Bend = 860f, StandingWears = 0.05f;
 
-        public const int Tape = 3, TapeMost = 5;
+        /// <summary>Strips of tape at the start and at most, and how many things can be taped into one.</summary>
+        public const int Tape = 4, TapeMost = 6, MostTaped = 5;
+        /// <summary>How far from the end of what they hold somebody can tape something to it.</summary>
+        public const float TapeReach = 1.7f;
+
+        // Laying a bridge. Lap: how much of it has to lie on either side. FromEdge: how far from the edge it can be let go of.
+        public const float Lap = 0.15f, LapMost = 0.7f, FromEdge = 2.4f, AimOff = 1.5f;
+        /// <summary>How long it takes to slide into place, and how much longer for each metre.</summary>
+        public const float LayTime = 0.28f, LayMore = 0.07f;
 
         // Over the edge: how deep somebody is before they are given up, and how long until they are back.
         public const float Deep = 13f, Climb = 0.9f, LetGoBelow = 1.6f, Gone = 26f;
