@@ -94,7 +94,7 @@ namespace Hockey
             UI.Text(new Rect(0f, y + 60f, w, 34f), note, 24, UI.Alpha(White, 0.85f * a), TextAnchor.MiddleCenter, false, 2);
         }
 
-        string Key(int p) => Controls.Say(viewer < 0 ? p == 0 ? "SPACE" : "ENTER" : "CLICK");
+        string Key(int p) => Controls.Say(p, viewer < 0 ? "SPACE" : "CLICK", "ENTER", "A");
 
         /// <summary>What you hold and how to let it loose; or what's running.</summary>
         void Held(Runner run, int p)

@@ -20,7 +20,7 @@ public class Moonshadow : Scenario
         TimeUp = "Most health wins the round",
         Rules = new[]
         {
-            ("Notice", "Both creep until one clicks right on the other. Then it's combat."),
+            ("Notice", "Both creep until one aims right at the other and strikes. Then it's combat."),
             ("Sneak attack", "Strike first: from behind or above it kills, else it hits very hard."),
             ("Stay hidden", "Put lanterns out: they show you through paper. Running is heard."),
             ("Block", "Just as a blow lands, it stuns them. Too long and it breaks."),

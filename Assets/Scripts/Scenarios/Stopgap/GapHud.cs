@@ -130,8 +130,7 @@ namespace Gap
         void Hands(GapState s, Canyon canyon, Rect v, int p)
         {
             GapState.Man me = s.Men[p], foe = s.Men[1 - p];
-            bool first = p == 0 || Controls.SoloMachine;
-            string grab = Controls.Say(first ? "[Click]" : "[Enter]"), hurl = Controls.Say(first ? "[Right click]" : "[O]"), turn = Controls.Say(first ? "[R]" : "[U]"), tape = Controls.Say(first ? "[Q]" : "[P]");
+            string grab = Controls.Say(p, "[Click]", "[Enter]", "[RT]"), hurl = Controls.Say(p, "[Right click]", "[O]", "[LT]"), turn = Controls.Say(p, "[R]", "[U]", "[X]"), tape = Controls.Say(p, "[Q]", "[P]", "[Y]");
             var mid = new Vector2(v.center.x, UI.H / 2f);
             var load = s.Load(p);
             bool near = s.Is(me.Near);

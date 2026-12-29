@@ -230,13 +230,13 @@ namespace Racing
                 float down = i == 1 ? -0.5f : 0.5f; // level with the top of the big one, and with its bottom
                 Holder(new Vector2(c.x + (SlotSize + SmallSlot) * 0.5f + 12, c.y + down * (SlotSize - SmallSlot)), SmallSlot, slot, 0, false);
             }
-            string key = Controls.Say(Controls.SoloMachine || player == 0 ? "Q" : "COMMA");
+            string key = Controls.Say(player, "Q", "COMMA", "R STICK");
             if (others) UI.Text(new Rect(c.x + (SlotSize + SmallSlot) * 0.5f + 12 - 60, c.y + SlotSize * 0.5f + 4, 120, 30), key, 20, UI.Alpha(Color.white, 0.8f), TextAnchor.MiddleCenter, true, 1);
 
             float pop = panel.pop / PopTime, size = SlotSize * (1 + 0.28f * pop * pop);
             Holder(c, size, held, pop, true);
             if (!held.Ready) return;
-            key = Controls.Say(Controls.SoloMachine || player == 0 ? "E" : "R CTRL");
+            key = Controls.Say(player, "E", "R CTRL", "X");
             UI.Text(new Rect(c.x - 150, c.y - size * 0.5f - 40, 300, 32), Name(held.item), 24, ItemColors[(int)held.item], TextAnchor.MiddleCenter, true, 2);
             UI.Text(new Rect(c.x - 150, c.y + size * 0.5f + 4, 300, 30), key, 20, UI.Alpha(Color.white, 0.8f), TextAnchor.MiddleCenter, true, 1);
         }
@@ -280,7 +280,7 @@ namespace Racing
             float icon = size * 0.8f;
             UI.Image(new Rect(box.center.x - icon * 0.5f, box.center.y - icon * 0.5f, icon, icon), phaseIcon, on || ready ? Color.Lerp(tint, Color.white, 0.35f) : new Color(1, 1, 1, 0.35f));
             UI.Text(new Rect(box.center.x - 80, box.y - 34, 160, 28), "PHASE", 18, UI.Alpha(on || ready ? tint : Color.white, on || ready ? 1 : 0.5f), TextAnchor.MiddleCenter, true, 1);
-            string key = Controls.Say(Controls.SoloMachine || player == 0 ? "F" : "PERIOD");
+            string key = Controls.Say(player, "F", "PERIOD", "Y");
             UI.Text(new Rect(box.center.x - 80, box.yMax + 4, 160, 30), key, 20, UI.Alpha(Color.white, ready ? 0.8f : 0.4f), TextAnchor.MiddleCenter, true, 1);
         }
 

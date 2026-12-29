@@ -108,15 +108,15 @@ namespace Pursuit
                 if (!part.HasValue) continue;
                 shown++;
                 var v = new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H);
-                bool right = part.Value.x > 0f, first = p == 0 || Controls.SoloMachine;
+                bool right = part.Value.x > 0f;
                 int car = s.CarOf(p);
                 if (Over(s, v, car, over)) continue;
                 Edges(s, v, car);
                 Marks(s, v, p, car);
                 Role(v, p, right, car);
                 Job(s, v, car);
-                Dials(s, v, right, car, first);
-                Gadgets(s, v, right, car, first);
+                Dials(s, v, p, right, car);
+                Gadgets(s, v, p, right, car);
                 Chart(s, v, right, p, car);
                 Middle(s, v, car);
                 var line = news[car];
@@ -224,7 +224,7 @@ namespace Pursuit
 
         // ---------------------------------------------------------------- the dials
 
-        static void Dials(GetawayState s, Rect v, bool right, int car, bool first)
+        static void Dials(GetawayState s, Rect v, int p, bool right, int car)
         {
             var me = s.Rides[car];
             // Between the map and the gadgets.
@@ -234,10 +234,10 @@ namespace Pursuit
             var bar = new Rect(mid - 118f, y + 96f, 236f, 22f);
             UI.Panel(bar, Ink);
             if (me.Nitro > 0.01f) UI.Fill(new Rect(bar.x + 3f, bar.y + 3f, (bar.width - 6f) * me.Nitro, bar.height - 6f), me.Boosting ? Color.Lerp(Blue, Color.white, 0.5f * UI.Pulse(20f)) : UI.Alpha(Blue, 0.92f));
-            UI.Text(new Rect(mid - 160f, y + 119f, 320f, 26f), "NITRO  " + UI.Colored(Controls.Say(first ? "SHIFT" : "R SHIFT"), Gold), 17, Color.white, TextAnchor.MiddleCenter, true, 1);
+            UI.Text(new Rect(mid - 160f, y + 119f, 320f, 26f), "NITRO  " + UI.Colored(Controls.Say(p, "SHIFT", "R SHIFT", "A"), Gold), 17, Color.white, TextAnchor.MiddleCenter, true, 1);
         }
 
-        void Gadgets(GetawayState s, Rect v, bool right, int car, bool first)
+        void Gadgets(GetawayState s, Rect v, int p, bool right, int car)
         {
             const float size = 112f, gap = 12f;
             float x = right ? v.x + 26f : v.xMax - 26f - 3f * (size + gap) + gap, y = UI.H - 194f;
@@ -262,7 +262,7 @@ namespace Pursuit
                     UI.Text(inner, Mathf.CeilToInt(rest).ToString(), 46, no ? Red : Color.white, TextAnchor.MiddleCenter, true, 3);
                 }
                 if (on) UI.Text(inner, Mathf.CeilToInt(left).ToString(), 46, Green, TextAnchor.MiddleCenter, true, 3);
-                string key = Controls.Say(first ? g == 0 ? "Q" : g == 1 ? "E" : "F" : g == 0 ? "," : g == 1 ? "R CTRL" : ".");
+                string key = g == 0 ? Controls.Say(p, "Q", ",", "R STICK") : g == 1 ? Controls.Say(p, "E", "R CTRL", "X") : Controls.Say(p, "F", ".", "Y");
                 float wide = key.Length > 1 ? Mathf.Max(32f, UI.Measure(key, 17, true) + 14f) : 32f;
                 var tag = new Rect(r.x - 8f, r.y - 12f, wide, 30f);
                 UI.Panel(tag, ready ? Gold : new Color(0.30f, 0.31f, 0.36f, 1f), true);

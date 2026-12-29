@@ -197,9 +197,10 @@ public partial class GameManager
         if (me >= 0 && dares[me]) { Told($"Waiting for {Make.PlayerName(1 - me)}" + Dots(), Color.white); return; }
         // Whoever hasn't agreed yet is told how to.
         int asked = me >= 0 ? me : dares[0] ? 1 : dares[1] ? 0 : -1;
-        if (asked < 0) { DrawKeys(line, "Both press: [W] and [Up]", 28); return; }
+        string Key(int p) => Controls.OnPad(p) ? "D-pad up" : me < 0 && p == 1 ? "Up" : "W"; // the stick does it too
+        if (asked < 0) { DrawKeys(line, $"Both press: [{Key(0)}] and [{Key(1)}]", 28); return; }
         string who = me < 0 ? Make.PlayerName(asked) + ", press" : solo || !dares[1 - me] ? "Press" : "Your rival wants it. Press";
-        DrawKeys(line, $"{who} [{(me < 0 && asked == 1 ? "Up" : "W")}] or click", 28);
+        DrawKeys(line, $"{who} [{Key(asked)}]{(Controls.OnPad(asked) ? "" : " or click")}", 28);
     }
 
     static void Heading(Rect r, string text, Color c) => UI.Blocks(new Rect(r.x, r.y, r.width, 30f), text, 19, c, TextAnchor.MiddleLeft);
@@ -281,10 +282,8 @@ public partial class GameManager
         float x = badge.xMax + 22f, width = r.xMax - x - 20f;
         UI.Blocks(new Rect(x, r.y + 12f, width, 34f), me == p ? "YOU" : Make.PlayerName(p).ToUpper(), 26, lit ? Pixel.Ink : Color.white, TextAnchor.MiddleLeft);
         var line = new Rect(x, r.y + 48f, width, 38f);
-        int pads = Controls.Pads;
-        string pad = pads > 1 || (pads == 1 && (me >= 0 || p == 1)) ? " [A]" : "";
         if (ready[p]) UI.Pixels(line, ready[1 - p] ? "Ready!" : $"Ready! Waiting for {(me == 1 - p ? "you" : Make.PlayerName(1 - p))}" + Dots(), 32, Color.white, TextAnchor.MiddleLeft);
-        else if (mine) DrawKeys(line, $"Press [{(me < 0 && p == 1 ? "Enter" : "Space")}]{pad} or click when you're ready", 28, lit ? Pixel.Ink : Pixel.Mist);
+        else if (mine) DrawKeys(line, Controls.OnPad(p) ? "Press [A] when you're ready" : $"Press [{(me < 0 && p == 1 ? "Enter" : "Space")}] or click when you're ready", 28, lit ? Pixel.Ink : Pixel.Mist);
         else UI.Pixels(line, "Not ready yet", 32, Pixel.Mist, TextAnchor.MiddleLeft);
     }
 
