@@ -124,10 +124,11 @@ namespace Den
         public void Hide() { if (at.gameObject.activeSelf) at.gameObject.SetActive(false); }
 
         /// <summary>size: along the table and across it.</summary>
-        public void Show(Vector3 where, Vector2 size, Color c, float t)
+        public void Show(Vector3 where, Vector2 size, Color c, float t, Quaternion? turn = null)
         {
             if (!at.gameObject.activeSelf) at.gameObject.SetActive(true);
             at.localPosition = where;
+            at.localRotation = turn ?? Quaternion.identity;
             at.localScale = new Vector3(size.x, 1f, size.y);
             block.SetColor("_Tint", c);
             block.SetColor("_Glow", new Color(0f, 0f, 0f, 0.75f + 0.25f * Mathf.Sin(t * 6f)));

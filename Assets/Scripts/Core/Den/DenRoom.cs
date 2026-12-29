@@ -251,7 +251,7 @@ namespace Den
                 bool sits = g.Side >= 0 && g.Now == Doing.Seated;
                 dressing |= g.Here && g.Now == Doing.Dressing;
                 Kids[p].Stance.Lift = sits ? Games.Hands[g.Side].Lift : 0f;
-                Kids[p].Stance.Low = party.Table.Kind != Toy.Four;
+                Kids[p].Stance.Low = party.Table.Kind != Toy.Four && party.Table.Kind != Toy.Tower;
                 Kids[p].Stance.Stick = p == party.Player ? DenArcade.Leans(party) : Vector2.zero;
                 Kids[p].Stance.Fires = p == party.Player && party.Arcade.Firing;
                 if (sits) Kids[p].Stance.Disc = TableHand.Own(g.Side, Games.Hands[g.Side].At);
@@ -260,7 +260,7 @@ namespace Den
                 else if (ViewOf(p) >= 0 && selfies[p]) Kids[p].Behind(0);
                 else if (ViewOf(p) >= 0 && g.Lens == Lens.Eye && into >= 1f) Kids[p].Behind(Make.PrivateLayer(ViewOf(p)), false, true); // through the finder you see none of yourself
                 else if (ViewOf(p) >= 0) Kids[p].Behind(into >= 1f || ViewOf(p) > 0 || (cam.transform.position - Kids[p].Face).magnitude < 0.5f ? Make.PrivateLayer(ViewOf(p)) : 0, closer[p] < 0.5f);
-                else Kids[p].Behind(sits && shot == Shot.Table && p == whom && (at - Eyes(g, party.Table.Kind)).magnitude < 0.36f || shot == Shot.Arcade && p == whom && (at - ArcadeEyes).magnitude < 0.6f || shot == Shot.Shelf && !g.Down && where[p] == View.Nook && Mathf.Abs(g.At.x - Floor.NookX) < 0.95f ? Make.PrivateLayer(0) : 0);
+                else Kids[p].Behind(sits && shot == Shot.Table && p == whom && (at - Eyes(g, party.Table)).magnitude < 0.36f || shot == Shot.Arcade && p == whom && (at - ArcadeEyes).magnitude < 0.6f || shot == Shot.Shelf && !g.Down && where[p] == View.Nook && Mathf.Abs(g.At.x - Floor.NookX) < 0.95f ? Make.PrivateLayer(0) : 0);
                 Kids[p].Show(g, t + p * 3.3f, dt, Looks(party, p));
                 int port = party.Port(g);
                 if (port >= 0)
@@ -437,7 +437,7 @@ namespace Den
             var table = party.Table;
             float turn = Mathf.Repeat(Time.unscaledTime * 0.11f + p * 0.37f, 1f);
             int across = GameTable.Sitting(party, 1 - side);
-            Vector3 game = table.Kind == Toy.Four ? Floor.Hole(3, 2.5f) : new Vector3(Floor.NookX, Floor.TableTop + 0.02f, Floor.NookZ) - Floor.Ahead(side) * 0.05f;
+            Vector3 game = table.Kind == Toy.Four ? Floor.Hole(3, 2.5f) : table.Board is Tower tower ? Tower.Foot + Vector3.up * (tower.Over ? 0.03f : tower.Tall * 0.6f) : new Vector3(Floor.NookX, Floor.TableTop + 0.02f, Floor.NookZ) - Floor.Ahead(side) * 0.05f;
             if (across < 0) return turn < 0.55f ? new Vector3(Floor.NookX, 1.1f, 0.5f) : game; // is nobody coming?
             Vector3 face = Kids[across].Face;
             if (!table.On(party) || table.Pouring) return turn < 0.5f ? face : game;
@@ -450,8 +450,10 @@ namespace Den
         // ---------------------------------------------------------------- camera
 
         /// <summary>Where the eyes of somebody at the table are: a little lower than they really are, to look the other one in the face past the rack, or further up, to look down on a board.</summary>
-        static Vector3 Eyes(Guest g, Toy kind) => kind == Toy.Four ? new Vector3(g.At.x, 0.99f, g.At.y) - Floor.Ahead(g.Side) * 0.01f : new Vector3(g.At.x, EyesUp, g.At.y) + Floor.Ahead(g.Side) * 0.05f;
+        static Vector3 Eyes(Guest g, GameTable table) => table.Kind == Toy.Four ? new Vector3(g.At.x, 0.99f, g.At.y) - Floor.Ahead(g.Side) * 0.01f : table.Board is Tower tower ? new Vector3(g.At.x, Mathf.Lerp(1.04f, 1.17f, Grown(tower)), g.At.y) - Floor.Ahead(g.Side) * 0.08f : new Vector3(g.At.x, EyesUp, g.At.y) + Floor.Ahead(g.Side) * 0.05f;
         const float EyesUp = 1.20f;
+        /// <summary>How much higher the tower is than it was, 0 to 1. Once it's down there's no need to look up any more.</summary>
+        static float Grown(Tower tower) => tower.Over ? 0f : (tower.Levels - Tower.Start0) / (float)(Tower.Most - Tower.Start0);
         /// <summary>In front of the arcade's glass, a little above it, to see the panel as well.</summary>
         static readonly Vector3 ArcadeEyes = new Vector3(1.80f, 1.20f, Floor.ArcadeZ), ArcadeLook = new Vector3(2.388f, 1.035f, Floor.ArcadeZ);
         const float ArcadeFov = 46f;
@@ -601,9 +603,15 @@ namespace Den
                 // Through the eyes of whoever plays: the rack, and above it who's on the other side.
                 var g = party.Guests[whom];
                 bool rack = party.Table.Kind == Toy.Four;
-                toAt = Eyes(g, party.Table.Kind);
+                toAt = Eyes(g, party.Table);
                 toLook = rack ? new Vector3(Floor.NookX, 0.846f, toAt.z) : new Vector3(Floor.NookX, 0.75f, toAt.z) + Floor.Ahead(g.Side) * 0.086f;
                 float least = rack ? 54f : 66f;
+                if (party.Table.Board is Tower tower)
+                {
+                    // Closer: every block should be easy to point at. And a step back when they all lie there.
+                    toLook = new Vector3(Floor.NookX, tower.Over ? 0.66f : Mathf.Lerp(0.70f, 0.81f, Grown(tower)), toAt.z);
+                    least = tower.Over ? 52f : Mathf.Lerp(38f, 46f, Grown(tower));
+                }
                 toFov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(least * 0.5f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.1f / aspect)) * Mathf.Rad2Deg, least, 84f);
             }
             else if (shot == Shot.Arcade)
@@ -646,10 +654,10 @@ namespace Den
             }
             else if (shot == Shot.Shelf)
             {
-                // The four boxes, side by side. The same picture as Art/Den/look.py games.
+                // The boxes, side by side. The same picture as Art/Den/look.py games.
                 toAt = new Vector3(Floor.NookX, 1.35f, -2.62f);
                 toLook = new Vector3(Floor.NookX, 1.02f, -3.95f);
-                toFov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(22f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.45f / aspect)) * Mathf.Rad2Deg, 44f, 90f);
+                toFov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(22f * Mathf.Deg2Rad) * Mathf.Max(1f, 2.05f / aspect)) * Mathf.Rad2Deg, 44f, 90f);
             }
             else if (shot == Shot.Fridge)
             {
@@ -847,6 +855,7 @@ namespace Den
         {
             var kind = table.Kind;
             Ray ray = cam.ScreenPointToRay(pixel);
+            if (table.Board is Tower tower) return tower.Held ? tower.Above(ray.origin, ray.direction) : tower.Under(ray.origin, ray.direction);
             if (kind > Toy.Pairs) return Games.Cards.Under(ray);
             if (kind == Toy.Four)
             {
@@ -884,8 +893,8 @@ namespace Den
             Vector3 p = ray.GetPoint((Floor.BoxOut + 0.03f - ray.origin.z) / ray.direction.z);
             for (int i = 0; i < ToyBox.Boxes; i++)
             {
-                Vector3 off = p - Floor.Box(i);
-                if (Mathf.Abs(off.x) < Floor.BoxStep * 0.5f && off.y > -0.04f && off.y < Floor.BoxTall + 0.06f) return i;
+                Vector3 off = p - Floor.Box(i), size = Floor.BoxSize(i);
+                if (Mathf.Abs(off.x) < size.x * 0.5f + 0.03f && off.y > -0.04f && off.y < size.y + 0.06f) return i;
             }
             return -1;
         }
