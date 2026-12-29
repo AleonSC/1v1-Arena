@@ -43,6 +43,8 @@ namespace Abduction.Sim
         public bool Out;
         /// <summary>Seconds until each can be used again, and seconds left of what goes on now.</summary>
         public float RayWait, PulseWait, LeapWait, Leaping, Stumbling, Dazzled, Down, Glare, Tough;
+        /// <summary>How much of their looking about goes through: little while they are down.</summary>
+        public float Turning => Down > 0f ? 0.25f : 1f;
         public Vector2 LeapWay;
         public bool Carrying;
         /// <summary>The hideout being searched, or -1.</summary>
@@ -607,9 +609,8 @@ namespace Abduction.Sim
         {
             var it = Alien;
             var f = Farmer;
-            float turn = it.Down > 0f ? 0.25f : 1f;
-            it.Yaw = Mathf.Repeat(it.Yaw + pad.Look.x * turn, 360f);
-            it.Pitch = Mathf.Clamp(it.Pitch + pad.Look.y * turn, -80f, 80f);
+            it.Yaw = Mathf.Repeat(it.Yaw + pad.Look.x * it.Turning, 360f);
+            it.Pitch = Mathf.Clamp(it.Pitch + pad.Look.y * it.Turning, -80f, 80f);
             it.RayWait = Mathf.Max(0f, it.RayWait - dt); it.PulseWait = Mathf.Max(0f, it.PulseWait - dt); it.LeapWait = Mathf.Max(0f, it.LeapWait - dt);
             it.Stumbling = Mathf.Max(0f, it.Stumbling - dt); it.Dazzled = Mathf.Max(0f, it.Dazzled - dt); it.Down = Mathf.Max(0f, it.Down - dt); it.Tough = Mathf.Max(0f, it.Tough - dt);
             Heat(dt);

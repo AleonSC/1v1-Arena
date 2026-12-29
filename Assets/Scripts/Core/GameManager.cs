@@ -101,6 +101,13 @@ public partial class GameManager : MonoBehaviour
     /// <summary>What the Mirror sends to the joiner. Null when there is nothing, or the joiner builds it itself.</summary>
     public Transform ScenarioRoot => current != null && !current.BuiltByJoiner ? current.transform : null;
 
+    /// <summary>Host: the scenario sends its own numbers rather than the Mirror its picture. They are taken down in Update, before the scenario has its turn.</summary>
+    public bool SendsNumbers => current != null && current.BuiltByJoiner;
+    /// <summary>Host: see Scenario.Unturned.</summary>
+    public Vector2 Unturned => current != null ? current.Unturned : Vector2.zero;
+    /// <summary>The round is on, or has just been won: what the players do counts.</summary>
+    public bool Live => phase == Phase.Playing || phase == Phase.Result;
+
     /// <summary>Lobby: the living room with the line open, on both machines. Connecting: our own, while we're calling.</summary>
     enum Phase : byte { Menu, Lobby, Connecting, /* the living room up to here */ FaceOff, Briefing, Countdown, Playing, /* between two rounds of the same game */ Interval, Result, MatchOver }
     Phase phase = Phase.Menu;

@@ -387,11 +387,11 @@ namespace Tiny
                 if (r.Riding >= 0) at = people.SmallAt + Vector3.up * (high - 0.02f);
                 else if (r.Diving) at.y += 0.35f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(1f - (r.Dive - Rules.DiveLie) / Rules.DiveTime));
                 small.At = at;
-                small.Turn = Quaternion.Euler(Mathf.Clamp(from.Runner.Pitch + turned.y, -70f, 60f), from.Runner.Yaw + turned.x, (r.Down > 0f ? 16f * Mathf.Clamp01(r.Down * 5f) : 0f) + 0.7f * bob * Mathf.Sin(step * 2.6f));
+                small.Turn = Quaternion.Euler(Mathf.Clamp(from.Runner.Pitch - turned.y, -70f, 60f), from.Runner.Yaw + turned.x, (r.Down > 0f ? 16f * Mathf.Clamp01(r.Down * 5f) : 0f) + 0.7f * bob * Mathf.Sin(step * 2.6f));
                 small.Fov = Mathf.Lerp(small.Fov, 72f + (r.Diving ? 9f : 0f), 1f - Mathf.Exp(-9f * dt));
 
-                turned = Mine(big, newest);
-                if (turned != Vector2.zero) aimed = from.Giant.Looked(new Vector2(turned.x, -turned.y));
+                // Also with nothing left to add: what's between two updates lags behind the last one, and they'd see it jump back.
+                if (newest != null && big == 1 && NetSession.Eyes == 1) aimed = from.Giant.Looked(Mine(big, newest));
                 var huge = eyes[big];
                 huge.At = g.Eye + new Vector3(0f, 0.5f * Mathf.Abs(g.Pace) / Rules.WalkSpeed * Mathf.Sin(s.Time * 13f), 0f);
                 huge.Turn = Quaternion.LookRotation(V(aimed) - g.Eye, Vector3.up);
