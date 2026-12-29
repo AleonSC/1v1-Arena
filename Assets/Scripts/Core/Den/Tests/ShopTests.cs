@@ -33,7 +33,7 @@ namespace Den.Tests
         [Test]
         public void TheCatalogueHasEverythingThatsForSaleJustOnce()
         {
-            var shown = Enumerable.Range(0, Catalogue.Count).Select(Catalogue.Name).ToList();
+            var shown = Enumerable.Range(0, Catalogue.Count).Select(Catalogue.Name).Where(n => n != null).ToList();
             CollectionAssert.AllItemsAreUnique(shown);
             var sold = new List<string>();
             for (Wear w = 0; (int)w < Outfit.Parts; w++)
@@ -165,7 +165,7 @@ namespace Den.Tests
         {
             var all = new Record { Rounds = 999, Matches = 999, Played = 999, BestStreak = 999, Hard = 999, Online = 999, Trusts = 999 };
             for (int i = 0; i < 60; i++) all.Wins["Game" + i] = 99;
-            foreach (int place in Enumerable.Range(0, Catalogue.Count)) Assert.IsFalse(all.Has(Catalogue.Of(Catalogue.Name(place))));
+            foreach (int place in Enumerable.Range(0, Catalogue.Count).Where(i => Catalogue.Name(i) != null)) Assert.IsFalse(all.Has(Catalogue.Of(Catalogue.Name(place))));
             for (int skill = 0; skill < 3; skill++)
                 for (int seed = 0; seed < 200; seed++)
                     for (Wear w = 0; (int)w < Outfit.Parts; w++) Assert.AreNotEqual(Need.Buy, Locker.Of(Locker.Bot(skill, seed), w).Need);

@@ -3,7 +3,7 @@
 What feeds something that glows is in its alpha: 0 always on, 0.25 the lamps, 0.5 the porch.
 """
 from base import *
-import cabinet, four, hall, kitchen, nook, props, random
+import four, hall, kitchen, lounge, nook, props, random
 from stored import plant, stored
 
 
@@ -13,8 +13,15 @@ def block(m, x0, x1, y0, y1, z0, z1, mat, col, **k):
 
 
 DOOR_X, DOOR_W, DOOR_H = PLAN['door']
-WINDOW = (0.62, 1.16, 1.0, 2.08)  # middle z, width, from, to
+WINDOW = (PLAN['yard'][4], PLAN['yard'][5], 0.0, PLAN['yard'][6])  # the sliding door to the yard: middle z, width, from, to
 RAIL = 0.92
+FIRE = PLAN['fire'][0], PLAN['fire'][2], PLAN['fire'][1]  # x, z and how high
+LAVA = (lambda p: (-p.x, -p.y, p.z))(standing(PLAN['things']['Shelf'][0], PLAN['things']['Shelf'][1], 0, PLAN['things']['Shelf'][2]) @ Vector((0.45, -0.13, 1.05)))  # in front of the lava lamp on the shelf
+
+
+def ahead_(far):
+    """So far in front of the big TV's glass: x, z and how high."""
+    (x, y, z), turn = PLAN['screen'][:3], math.radians(PLAN['screen'][5]); return x + far * math.sin(turn), z + far * math.cos(turn), y
 
 
 def wall(m, frame, length, holes, paper=('Wallpaper', NEUTRAL), tall=TALL, planks=('Panel', '#8f5f38'), rail='#6b4326'):
@@ -48,25 +55,25 @@ def curtain(m, z0, z1, top, low, col, seed):
         held = math.exp(-((t - tied) / (0.20 if t < tied else 0.13)) ** 2); wide = (1 - 0.68 * held) * (1 if t < tied else 0.80 + 0.20 * held); row = []
         for i in range(n + 1):
             u = i / n; z = side + way * W * (0.02 * held + u * wide)
-            row.append(bm.verts.new((-(WIDE - out(u, t, held)), -z, top + (low - top) * t - 0.012 * held * math.sin(u * math.pi) + 0.004 * math.sin(u * folds * 2 * math.pi) * (t == 1))))
+            row.append(bm.verts.new((-(RIGHT - out(u, t, held)), -z, top + (low - top) * t - 0.012 * held * math.sin(u * math.pi) + 0.004 * math.sin(u * folds * 2 * math.pi) * (t == 1))))
         rows.append(row)
     for a, b in zip(rows, rows[1:]):
         for i in range(n): bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.003); m.add(bm, 'Cloth', col, smooth=80, part='Curtain')
-    for i in range(folds + 1): m.ring(spot(WIDE - CURTAIN - (0.012 if i % 2 else 0), side + way * W * (0.008 + 0.984 * i / folds), top + 0.016), 0.017, 0.0025, 'Steel', BRASS, rot=(90, 0, 0), seg=10, sides=4)
+    for i in range(folds + 1): m.ring(spot(RIGHT - CURTAIN - (0.012 if i % 2 else 0), side + way * W * (0.008 + 0.984 * i / folds), top + 0.016), 0.017, 0.0025, 'Steel', BRASS, rot=(90, 0, 0), seg=10, sides=4)
     # The band, and the hook that holds it.
     h, half = top + (low - top) * tied, W * 0.32 / 2 + 0.014; mid = side + way * (W * 0.02 + half - 0.014)
-    keep, m.place = m.place, m.place @ Matrix.Translation(spot(WIDE - CURTAIN, mid, h)) @ turn(x=way * 9) @ scale(0.044 / half, 1, 2.1)
+    keep, m.place = m.place, m.place @ Matrix.Translation(spot(RIGHT - CURTAIN, mid, h)) @ turn(x=way * 9) @ scale(0.044 / half, 1, 2.1)
     m.ring((0, 0, 0), half, 0.0085, 'Cloth', '#c98f2c', seg=44, sides=8); m.place = keep
-    end = side - way * 0.012; m.tube([spot(WIDE - CURTAIN, end + way * 0.006, h + 0.012), spot(WIDE - 0.09, end - way * 0.012, h + 0.022), spot(WIDE - 0.03, end - way * 0.014, h + 0.026)], 0.007, 'Cloth', '#c98f2c', seg=8, smooth_path=3)
-    m.tube([spot(WIDE, end - way * 0.014, h + 0.020), spot(WIDE - 0.034, end - way * 0.014, h + 0.020), spot(WIDE - 0.042, end - way * 0.014, h + 0.040)], 0.005, 'Steel', BRASS, seg=8, smooth_path=3)
+    end = side - way * 0.012; m.tube([spot(RIGHT - CURTAIN, end + way * 0.006, h + 0.012), spot(RIGHT - 0.09, end - way * 0.012, h + 0.022), spot(RIGHT - 0.03, end - way * 0.014, h + 0.026)], 0.007, 'Cloth', '#c98f2c', seg=8, smooth_path=3)
+    m.tube([spot(RIGHT, end - way * 0.014, h + 0.020), spot(RIGHT - 0.034, end - way * 0.014, h + 0.020), spot(RIGHT - 0.042, end - way * 0.014, h + 0.040)], 0.005, 'Steel', BRASS, seg=8, smooth_path=3)
 
 
 def near(m):
     """The wall behind the camera, with the hallway and the nook with the games. The game only shows it once you've turned round: see DenRoom.cs."""
     keep, m.part = m.part, 'Near'; x0, x1, top = hall.X0, hall.X1, hall.TOP
-    wall(m, move(-WIDE, DEEP, 0), 2 * WIDE, [(WIDE - b, WIDE - a, 0, t) for a, b, t in ((x0, x1, top), (nook.LEFT, nook.RIGHT, nook.TOP))])
+    wall(m, move(-RIGHT, DEEP, 0), WIDE + RIGHT, [(RIGHT - b, RIGHT - a, 0, t) for a, b, t in ((x0, x1, top), (nook.LEFT, nook.RIGHT, nook.TOP))])
     for x in (x0 - 0.045, x1 + 0.045): block(m, x - 0.048, x + 0.048, 0, top + 0.09, -DEEP - 0.045, -DEEP + 0.036, 'Paint', '#efe7d2', bevel=0.008)
     block(m, x0 - 0.1, x1 + 0.1, top, top + 0.1, -DEEP - 0.03, -DEEP + 0.040, 'Paint', '#efe7d2', bevel=0.008)
     # A switch, and what else hangs here.
@@ -79,14 +86,14 @@ def near(m):
 def Shell():
     m = Model('Shell'); r = random.Random(1)
     # Floor and ceiling.
-    m.quad([(-WIDE, -DEEP, 0), (WIDE, -DEEP, 0), (WIDE, DEEP, 0), (-WIDE, DEEP, 0)], 'Carpet', NEUTRAL, cuts=5)
-    m.quad([(WIDE, -DEEP, TALL), (-WIDE, -DEEP, TALL), (-WIDE, DEEP, TALL), (WIDE, DEEP, TALL)], 'Plaster', '#e6dfce', cuts=3)
-    # The TV's wall (x runs from the room's right to its left), the right one, and the left one.
+    m.quad([(-RIGHT, -DEEP, 0), (WIDE, -DEEP, 0), (WIDE, DEEP, 0), (-RIGHT, DEEP, 0)], 'Carpet', NEUTRAL, cuts=5)
+    m.quad([(WIDE, -DEEP, TALL), (-RIGHT, -DEEP, TALL), (-RIGHT, DEEP, TALL), (WIDE, DEEP, TALL)], 'Plaster', '#e6dfce', cuts=3)
+    # The fireplace's wall (x runs from the room's right to its left), the right one, and the left one.
     dx0, dx1 = -DOOR_X - DOOR_W / 2, -DOOR_X + DOOR_W / 2
     far = move(WIDE, -DEEP, 0) @ turn(z=180)
-    wall(m, far, 2 * WIDE, [(WIDE - dx1, WIDE - dx0, 0, DOOR_H)])
+    wall(m, far, WIDE + RIGHT, [(WIDE - dx1, WIDE - dx0, 0, DOOR_H)])
     wz, ww, w0, w1 = WINDOW
-    wall(m, move(-WIDE, -DEEP, 0) @ turn(z=90), 2 * DEEP, [(DEEP - wz - ww / 2, DEEP - wz + ww / 2, w0, w1)])
+    wall(m, move(-RIGHT, -DEEP, 0) @ turn(z=90), 2 * DEEP, [(DEEP - wz - ww / 2, DEEP - wz + ww / 2, w0, w1)])
     wall(m, move(WIDE, DEEP, 0) @ turn(z=-90), 2 * DEEP, [(a + DEEP, b + DEEP, y, kitchen.OPEN) for a, b, y in ((kitchen.HATCH0, kitchen.HATCH1, kitchen.BAR - 0.015), (kitchen.WAY0, kitchen.WAY1, 0))])
     kitchen.Room(m, wall, block); near(m)
 
@@ -105,25 +112,26 @@ def Shell():
     m.lathe([(0.05, 0), (0.085, 0.03), (0.09, 0.09), (0.05, 0.12), (0, 0.12)], 'Glow', '#ffd090', c=(-DOOR_X, -DEEP - 0.75, 2.30), seg=20, alpha=0.5)
     m.part = keep
 
-    # The window: frame, sill, curtains and rod.
-    for z in (wz - ww / 2, wz + ww / 2, wz): block(m, WIDE - 0.018, WIDE + 0.09, w0, w1, z - 0.024, z + 0.024, 'Paint', '#f0e9d6', bevel=0.006, seg=1)
-    for y in (w0, (w0 + w1) / 2, w1): block(m, WIDE - 0.02, WIDE + 0.09, y - 0.024, y + 0.024, wz - ww / 2 - 0.02, wz + ww / 2 + 0.02, 'Paint', '#f0e9d6', bevel=0.006, seg=1)
-    block(m, WIDE - 0.13, WIDE + 0.06, w0 - 0.05, w0 - 0.02, wz - ww / 2 - 0.08, wz + ww / 2 + 0.08, 'Paint', '#f0e9d6', bevel=0.008)
-    m.tube([spot(WIDE - CURTAIN, wz - ww / 2 - 0.26, w1 + 0.12), spot(WIDE - CURTAIN, wz + ww / 2 + 0.26, w1 + 0.12)], 0.011, 'Steel', BRASS, seg=10)
-    for z in (wz - ww / 2 - 0.27, wz + ww / 2 + 0.27): m.ball(spot(WIDE - CURTAIN, z, w1 + 0.12), 0.024, 'Steel', BRASS, seg=14)
-    for z in (wz - ww / 2 - 0.246, wz + ww / 2 + 0.246): m.tube([spot(WIDE, z, w1 + 0.085), spot(WIDE - CURTAIN * 0.6, z, w1 + 0.09), spot(WIDE - CURTAIN, z, w1 + 0.112)], 0.007, 'Steel', BRASS, seg=8, smooth_path=4); m.cyl(spot(WIDE - 0.004, z, w1 + 0.085), 0.022, 0.008, 'Steel', BRASS, rot=(0, 90, 0), seg=16)
-    curtain(m, wz - ww / 2 - 0.23, wz - 0.10, w1 + 0.09, 0.80, '#a8432f', 1); curtain(m, wz + 0.10, wz + ww / 2 + 0.23, w1 + 0.09, 0.80, '#a8432f', 2)
-    for z, c in ((wz - 0.36, '#c0563a'), (wz + 0.30, '#3f7a4d')):  # cactuses
-        p = spot(WIDE - 0.05, z, w0 - 0.02); m.lathe([(0.028, 0), (0.038, 0.05), (0.042, 0.052), (0.04, 0.062), (0.03, 0.058), (0, 0.055)], 'Cloth', c, c=p, seg=18)
-        m.lathe([(0.018, 0.05), (0.03, 0.075), (0.028, 0.11), (0.012, 0.135), (0, 0.138)], 'Plastic', '#4f8a4a', c=p, seg=20, wave=lambda a, t: 1 + 0.12 * math.cos(a * 10)); m.ball(p + Vector((0, 0, 0.14)), 0.009, 'Cloth', '#e4528f', seg=10)
+    # The sliding door: its frame and track, the leaf that stays and the one that slides, curtains and rod.
+    for z in (wz - ww / 2, wz + ww / 2): block(m, RIGHT - 0.022, RIGHT + 0.10, w0, w1 + 0.03, z - 0.035, z + 0.035, 'Paint', '#f0e9d6', bevel=0.006, seg=1)
+    block(m, RIGHT - 0.026, RIGHT + 0.10, w1, w1 + 0.07, wz - ww / 2 - 0.035, wz + ww / 2 + 0.035, 'Paint', '#f0e9d6', bevel=0.006, seg=1)
+    block(m, RIGHT - 0.02, RIGHT + 0.10, 0, 0.022, wz - ww / 2, wz + ww / 2, 'Steel', '#a9adb1', bevel=0.004)
+    for x, a, b in ((RIGHT + 0.052, wz - 0.03, wz + ww / 2 - 0.03), (RIGHT + 0.010, wz - ww / 2 + 0.03, wz + 0.03)):
+        for z in (a + 0.032, b - 0.032): block(m, x - 0.018, x + 0.018, 0.022, w1, z - 0.032, z + 0.032, 'Paint', '#e9e2d0', bevel=0.005, seg=1)
+        for y, h in ((0.022, 0.09), (w1 - 0.065, 0.065)): block(m, x - 0.016, x + 0.016, y, y + h, a, b, 'Paint', '#e9e2d0', bevel=0.005, seg=1)
+    m.tube([spot(RIGHT - 0.008, wz - ww / 2 + 0.062, y) for y in (0.90,)] + [spot(RIGHT - 0.045, wz - ww / 2 + 0.062, y) for y in (0.92, 1.14)] + [spot(RIGHT - 0.008, wz - ww / 2 + 0.062, 1.16)], 0.008, 'Steel', BRASS, seg=10, smooth_path=4)
+    m.tube([spot(RIGHT - CURTAIN, wz - ww / 2 - 0.26, w1 + 0.12), spot(RIGHT - CURTAIN, wz + ww / 2 + 0.26, w1 + 0.12)], 0.011, 'Steel', BRASS, seg=10)
+    for z in (wz - ww / 2 - 0.27, wz + ww / 2 + 0.27): m.ball(spot(RIGHT - CURTAIN, z, w1 + 0.12), 0.024, 'Steel', BRASS, seg=14)
+    for z in (wz - ww / 2 - 0.246, wz + ww / 2 + 0.246): m.tube([spot(RIGHT, z, w1 + 0.085), spot(RIGHT - CURTAIN * 0.6, z, w1 + 0.09), spot(RIGHT - CURTAIN, z, w1 + 0.112)], 0.007, 'Steel', BRASS, seg=8, smooth_path=4); m.cyl(spot(RIGHT - 0.004, z, w1 + 0.085), 0.022, 0.008, 'Steel', BRASS, rot=(0, 90, 0), seg=16)
+    curtain(m, wz - ww / 2 - 0.23, wz - ww / 2 + 0.16, w1 + 0.09, 0.03, '#a8432f', 1); curtain(m, wz + ww / 2 - 0.16, wz + ww / 2 + 0.23, w1 + 0.09, 0.03, '#a8432f', 2)
     return m
 
 
 def Sky():
-    """Where you can see out: the window's glass, and round the porch. What's to be seen there is one picture, see outside.py. alpha: 1 is glass, 0 the open air."""
+    """Where you can see out: the sliding door's glass, and round the porch. What's to be seen there are two pictures, see yard.py and outside.py. alpha: 1 is glass, 0 the open air."""
     m = Model('Sky'); m.part = 'Sky'
-    wz, ww, w0, w1 = WINDOW; x, a, b = WIDE + 0.035, wz - ww / 2 - 0.024, wz + ww / 2 + 0.024
-    m.quad([spot(x, a, w0 - 0.024), spot(x, b, w0 - 0.024), spot(x, b, w1 + 0.024), spot(x, a, w1 + 0.024)][::-1], 'Pane', '#1c2348', alpha=1)
+    wz, ww, w0, w1 = WINDOW
+    for x, a, b in ((RIGHT + 0.052, wz, wz + ww / 2 - 0.05), (RIGHT + 0.010, wz - ww / 2 + 0.05, wz)): m.quad([spot(x, a, 0.05), spot(x, b, 0.05), spot(x, b, w1), spot(x, a, w1)][::-1], 'Garden', '#1c2348', alpha=1)
     x0, x1, z0, z1, low, high = DOOR_X - 1.75, DOOR_X + 2.05, DEEP + 0.16, DEEP + 2.0, -1.3, 2.9
     for (ax, az), (bx, bz) in (((x0, z0), (x0, z1)), ((x0, z1), (x1, z1)), ((x1, z1), (x1, z0))): m.quad([spot(ax, az, low), spot(bx, bz, low), spot(bx, bz, high), spot(ax, az, high)], 'Pane', '#1c2348', alpha=0)
     return m
@@ -159,21 +167,8 @@ def Hanging():
 
 
 def Rug():
-    m = Model('Rug'); W, D = (2 * q for q in PLAN['rug'][1:])
-    n = 20; bm = bmesh.new(); lay = bm.loops.layers.uv.new('uv'); g = []
-    for j in range(n + 1):
-        for i in range(n + 1):
-            u, v = i / n, j / n; g.append((bm.verts.new(((u - 0.5) * W, (v - 0.5) * D, 0.0138 + 0.0015 * math.sin(i * 1.7 + j) )), (1 - u, 1 - v)))
-    for j in range(n):
-        for i in range(n):
-            q = [g[j * (n + 1) + i], g[j * (n + 1) + i + 1], g[(j + 1) * (n + 1) + i + 1], g[(j + 1) * (n + 1) + i]]; f = bm.faces.new([v for v, _ in q])
-            for l, (_, uv) in zip(f.loops, q): l[lay].uv = uv
-    m.add(bm, 'Rug', (1, 1, 1), smooth=80, uv='own')
-    m.box((0, 0, 0.0055), (W - 0.004, D - 0.004, 0.0105), 'Cloth', '#141b33')
-    r = random.Random(3)
-    for s in (-1, 1):
-        for i in range(86): y = -D / 2 + (i + 0.5) * D / 86; m.box((s * (W / 2 + 0.028), y, 0.004), (0.06, 0.009, 0.005), 'Cloth', '#e8dfc8', rot=(0, 0, r.uniform(-14, 14)))
-    return m
+    """An oval one, braided."""
+    return lounge.Oval(*(2 * q for q in PLAN['rug'][1:]), ['#d9a441', '#a8432f', '#e8dfc8', '#1f4d4a', '#c98f2c', '#7a2f2a', '#e8dfc8', '#1f4d4a'])
 
 
 def leaning(m):
@@ -190,8 +185,9 @@ def Furniture():
         x, z, a = T[name]; m.merge(model, standing(x + dx, z + dz, y, a + dturn))
     put(props.TvStand(), 'TvStand'); put(props.Clutter(), 'TvStand', 0.5)
     x, y, z = PLAN['screen'][:3]
-    m.merge(props.Tv(), standing(x, z, y, 180))
-    put(props.Console(), 'Console'); put(cabinet.Cabinet(), 'Arcade')
+    m.merge(props.Tv(), standing(x, z, y, PLAN['screen'][5]))
+    put(props.Console(), 'Console'); x, z, a = T['Fireplace']
+    m.merge(lounge.Fireplace(), standing(x, DEEP, 0, a)); m.merge(lounge.Mantel(), standing(x, DEEP - 0.20, 1.318, a)); m.merge(lounge.Framed('PosterApex', 0.44, 0.66), standing(x, DEEP - 0.245, 1.93, a))
     # The board over the bar.
     x, y, z = PLAN['cups']; m.merge(props.Trophies(), standing(x + 0.17, z, y, 90))
     # At the left end of the bar: a really small TV, and the console from before. Both plugs are in the side of the hatch.
@@ -203,11 +199,12 @@ def Furniture():
     m.box(on(-3.17, end + 0.026, 0.115), (0.115, 0.012, 0.075), 'Plastic', '#e4dcc8', bevel=0.004, seg=1)
     # For two who wait: the table in the nook. What stands on it moves, so it's the game that puts it there: see four.py and games.py.
     put(four.Table(), 'GameTable'); put(nook.GameShelf(), 'GameShelf'); put(four.Stool(four.CHERRY), 'StoolRed'); put(four.Stool(four.SUN), 'StoolYellow')
-    # Cables: the console to the TV, everything to a power strip.
-    c = PLAN['things']['Console']
+    # Cables: the console to the TV, everything to a power strip. By the numbers of when the TV stood at (0.75, 2.17) and looked straight along the room.
+    c = (0.75, 1.42); room_, m = m, Model('cables')
     cable(m, [spot(c[0] + 0.06, c[1] + 0.1, 0.02), spot(c[0] + 0.13, c[1] + 0.24, 0.006), spot(c[0] + 0.02, c[1] + 0.40, 0.006), spot(c[0] + 0.10, c[1] + 0.52, 0.006), spot(c[0] + 0.12, c[1] + 0.8, 0.05)], 0.0042)
     cable(m, [spot(c[0] - 0.05, c[1] + 0.1, 0.02), spot(c[0] - 0.12, c[1] + 0.30, 0.006), spot(c[0] - 0.34, c[1] + 0.34, 0.006), spot(-0.03, 1.98, 0.006), spot(-0.02, 2.3, 0.006)], 0.0035)
     p = spot(-0.02, 2.36); m.box(p + Vector((0, 0, 0.018)), (0.05, 0.22, 0.034), 'Plastic', '#e4dcc8', bevel=0.005); m.box(p + Vector((0, 0.09, 0.037)), (0.012, 0.018, 0.006), 'Glow', '#ff5a2a', alpha=0.0)
+    x, z, a = T['TvStand']; room_.merge(m, standing(x, z, 0, a) @ standing(0.75, 2.17, 0, 180).inverted()); m = room_
     for _, _, model, place, part in movable(): m.merge(model, place, part=part)
     return m
 
@@ -225,23 +222,27 @@ def movable():
         m = Model('wire')
         for way in ways: cable(m, way, 0.0035)
         return m
-    thing('Couch', 'Couch', props.Couch()); thing('Beanbag', 'Bean bag, right', props.Beanbag()); thing('Beanbag2', 'Bean bag, left', props.Beanbag()); thing('Shelf', 'Bookshelf', props.Shelf())
-    x, z, _ = T['SideTable']; phone = Model('phone'); phone.merge(props.Phone(), standing(x - 0.13, z + 0.05, 0.57, 287))
-    thing('SideTable', 'Side table', stored('TableLamp', alpha=0.25), phone, wires([spot(x + 0.03, z - 0.04, 0.006), spot(x + 0.10, z - 0.15, 0.006), spot(x + 0.22, z - 0.10, 0.006), spot(x + 0.42, z - 0.02, 0.006)]))
-    x, z, _ = T['FloorLamp']; thing('FloorLamp', 'Floor lamp', stored('FloorLamp', alpha=0.25), wires([spot(x + 0.05, z + 0.1, 0.006), spot(x + 0.12, z + 0.2, 0.006), spot(x + 0.02, z + 0.3, 0.12)]))
+    thing('Couch', 'Couch', props.Couch()); thing('Beanbag', 'Bean bag', props.Beanbag()); thing('Loveseat', 'Loveseat', lounge.Loveseat()); thing('CoffeeTable', 'Coffee table', lounge.CoffeeTable()); thing('Shelf', 'Bookshelf', props.Shelf())
+    x, z, a = T['SofaTable']; more = Model('more'); more.merge(lounge.OnTable(), standing(x, z, 0, a)); more.merge(props.Phone(), standing(*PLAN['phone'][:2], 0.76, a + 8))
+    lx, lz, _ = table_lamp(); thing('SofaTable', 'Long table', lounge.SofaTable(), more, wires([spot(lx + 0.10, lz, 0.77), spot(lx + 0.155, lz + 0.01, 0.74), spot(lx + 0.165, lz + 0.03, 0.30), spot(lx + 0.16, lz + 0.05, 0.006), spot(lx + 0.16, lz + 0.40, 0.006)]))
+    x, z, _ = T['FloorLamp']; thing('FloorLamp', 'Floor lamp', stored('FloorLamp', alpha=0.25), wires([spot(x + 0.10, z + 0.05, 0.006), spot(x + 0.20, z + 0.10, 0.006), spot(RIGHT - 0.03, z + 0.12, 0.12)]))
     thing('Rug', 'Rug', Rug()); thing('Plant', 'Potted plant', leaning(plant())); thing('Fern', 'Fern', plant()); thing('Guitar', 'Guitar', stored('Guitar')); thing('Records', 'Records', props.Records()); thing('Radiator', 'Radiator', props.Radiator())
     seen = set(); called = {'Pizza': 'Pizza box', 'Cup': 'Popcorn cup', 'Cola': 'Cola can', 'Lime': 'Lime soda', 'Empty': 'Empty can', 'Chips': 'Chips', 'Tapes': 'Tapes', 'Mags': 'Magazines', 'Mag': 'Magazine', 'CartGrey': 'Grey cartridge', 'CartBlack': 'Black cartridge'}
     for name, x, z, a in PLAN['litter']: put(name + '2' if name in seen else name, called.get(name, name), props.litter(name), standing(x, z, ground(x, z), a)); seen.add(name)
+    # On the round table.
+    x, z, _ = T['CoffeeTable']
+    for name, was, dx, dz, a in (('Popcorn', 'Popcorn', -0.07, 0.13, 11), ('Lime2', 'Lime', 0.19, 0.02, 200), ('Cola', 'Cola', -0.10, -0.17, 60), ('Mag', 'Mag', 0.10, -0.15, 30)): put(name, called.get(was, was), props.litter(was), standing(x + dx, z + dz, 0.4055, a))
     # By the door: the mat, shoes, a bat.
     m = Model('Mat'); picture(m, 'Mat', (0, 0, 0.014), 0.72, 0.36, rot=(-90, 0, 180)); m.box((0, 0, 0.006), (0.74, 0.38, 0.012), 'Cloth', '#5a3e26'); put('Doormat', 'Doormat', m, Matrix.Translation(spot(DOOR_X, 1.98)))
     m = Model('Sneakers'); props.Sneakers(m, (0, 0, 0), 0, '#24324f', '#e0a93a'); put('Sneakers', 'Sneakers', m, Matrix.Translation(spot(-2.84, 1.55)) @ turn(z=78))
     m = Model('Bat'); m.merge(stored('Bat'), move(0, 0, 0.42) @ turn(x=6) @ turn(y=90)); put('Bat', 'Baseball bat', m, Matrix.Translation(spot(-1.67, 2.40)))
     # On the walls. On the far one x is the room's own; along the right one it's -z.
-    far, right, kitchen_, hall_ = move(0, -DEEP, 0) @ turn(z=180), move(-WIDE, 0, 0) @ turn(z=90), spot(kitchen.LEFT + 0.012, 0), spot(hall.X0 + 0.026, 0)
-    def pin(name, label, frame, x, y, w, h, tilt=0.0, tape=True): put(name, label, Pinned(name, w, h, tape), frame @ at((x, -0.006, y), (0, tilt, 0)))
-    pin('PosterDeadAir', 'Poster: Dead Air', far, 0.06, 1.97, 0.50, 0.75, -1.2); pin('PosterApex', 'Poster: Apex', far, 0.72, 2.0, 0.50, 0.75, 0.8); pin('PosterZombies', 'Poster: Zombies', far, 1.38, 1.96, 0.50, 0.75, 2.0)
-    pin('PosterTightrope', 'Poster: Tightrope', right, 0.55, 1.76, 0.5, 0.75, 1.4); pin('PosterMasquerade', 'Poster: Masquerade', right, 1.16, 1.84, 0.48, 0.72, -2.2); pin('Calendar', 'Calendar', right, -1.72, 1.62, 0.27, 0.36, 0, False)
-    put('Clock', 'Wall clock', Clock(), move(1.02, -DEEP, 2.27) @ turn(z=180))
+    far, right, kitchen_, hall_ = move(0, -DEEP, 0) @ turn(z=180), move(-RIGHT, 0, 0) @ turn(z=90), spot(kitchen.LEFT + 0.012, 0), spot(hall.X0 + 0.026, 0)
+    behind = move(0, DEEP, 0)  # the near wall: there x is minus the room's
+    def pin(name, label, frame, x, y, w, h, tilt=0.0, tape=True, part='Body'): put(name, label, Pinned(name, w, h, tape), frame @ at((x, -0.006, y), (0, tilt, 0)), part)
+    pin('PosterDeadAir', 'Poster: Dead Air', far, -1.00, 1.90, 0.50, 0.75, -1.2); pin('PosterZombies', 'Poster: Zombies', far, 0.56, 1.98, 0.50, 0.75, 2.0)
+    pin('PosterTightrope', 'Poster: Tightrope', far, 3.24, 1.92, 0.5, 0.75, 1.4); pin('PosterMasquerade', 'Poster: Masquerade', far, 3.92, 1.86, 0.48, 0.72, -2.2); pin('Calendar', 'Calendar', right, -1.72, 1.62, 0.27, 0.36, 0, False)
+    put('Clock', 'Wall clock', Clock(), move(-1.07, -DEEP, 2.21) @ turn(z=180))
     for name, label, z, y, tilt in (('PosterBroadside', 'Poster: Broadside', -1.58, 1.66, 1.2), ('PosterSunrise', 'Poster: Sunrise', -2.10, 1.60, -1.4)): put(name, label, Pinned(name, 0.44, 0.66, False), Matrix.Translation(kitchen_ + Vector((0, -z, y))) @ turn(z=-90) @ turn(y=tilt))
     # Down the hallway, next to the bedroom's door, and the family, across from it.
     put('PosterHall', 'Poster: Zombies, hallway', Pinned('PosterZombies', 0.40, 0.60, False), Matrix.Translation(hall_ + Vector((0, 4.62, 1.50))) @ turn(z=-90) @ turn(y=2.5), 'Near')
@@ -252,24 +253,32 @@ def movable():
     return out
 
 
+def table_lamp():
+    """The bulb of the lamp on the long table behind the couch: x, z and how high."""
+    p = standing(*PLAN['things']['SofaTable'][:2], 0, PLAN['things']['SofaTable'][2]) @ Vector((-0.60, 0, 0.76 + 0.37)); return -p.x, -p.y, p.z
+
+
 # Lamps: (set, kind, where, power, size, colour)
 def fairies():
     """The string of lights along the top of the far wall and round the corner: its wire, and [(where a bulb hangs from it, colour)]."""
     tones = ['#ff4a3a', '#ffc23a', '#46d66a', '#4a9aff', '#ff6ad0']
-    way = [(-1.68, DEEP - 0.075), (3.02, DEEP - 0.075), (3.02, 1.42)]; pts = []
+    z, fx = DEEP - 0.075, PLAN['things']['Fireplace'][0]  # and round the chimney
+    way = [(-1.68, z), (fx - 0.66, z), (fx - 0.66, z - 0.24), (fx + 0.66, z - 0.24), (fx + 0.66, z), (RIGHT - 0.08, z), (RIGHT - 0.08, 1.42)]; pts, bulbs = [], []
     for (x0, z0), (x1, z1) in zip(way, way[1:]):
-        n = round(math.hypot(x1 - x0, z1 - z0) / 0.56)
+        far = math.hypot(x1 - x0, z1 - z0); n = max(1, round(far / 0.56)); sag = 0.085 * min(1, far / n / 0.5) ** 2
         for i in range(n):
-            for s in range(8): t = (i + s / 8) / n; pts.append(spot(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, 2.50 - 0.085 * 4 * (s / 8) * (1 - s / 8)))
+            for s in range(8):
+                t = (i + s / 8) / n; pts.append(spot(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, 2.50 - sag * 4 * (s / 8) * (1 - s / 8)))
+                if s % 4 == 2 and far > 0.4: bulbs.append(pts[-1])
     pts.append(spot(*way[-1], 2.5))
-    return pts, [(p, tones[i % 5]) for i, p in enumerate(pts[2::4])]
+    return pts, [(p, tones[i % 5]) for i, p in enumerate(bulbs)]
 
 
 def lamps():
     T = PLAN['things']; out = []
     warm = (1.0, 0.66, 0.36)
-    out += [('lamps', 'POINT', spot(T['FloorLamp'][0], T['FloorLamp'][1], 1.52), 46, 0.06, warm), ('lamps', 'POINT', spot(T['SideTable'][0], T['SideTable'][1], 0.90), 24, 0.05, warm)]
-    out += [('lamps', 'AREA', Vector((0, 0, TALL - 0.03)), 16, 3.2, (1.0, 0.74, 0.48))]  # what comes back from the wall behind the camera
+    out += [('lamps', 'POINT', spot(T['FloorLamp'][0], T['FloorLamp'][1], 1.52), 46, 0.06, warm), ('lamps', 'POINT', spot(*table_lamp()), 24, 0.05, warm)]
+    out += [('lamps', 'AREA', Vector((-(RIGHT - WIDE) / 2, 0, TALL - 0.03)), 19, 3.4, (1.0, 0.74, 0.48))]  # what comes back from the wall behind the camera
     return out + nook.lights()[0] + kitchen.lights()[0] + hall.lights()[0]
 
 

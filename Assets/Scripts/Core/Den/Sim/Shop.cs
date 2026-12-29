@@ -24,16 +24,24 @@ namespace Den.Sim
             ("Every kid's dream", Pieces(3)),
             ("Make some room!", Pieces(4)),
             ("Batteries not included", Pieces(5)),
+            ("Straight from the arcade!", Pieces(6)), // just the one: it has both pages to itself
             ("Midnight snacks!", Array.ConvertAll(Kitchen.Menu, d => d.Name)),
         };
-        static string[] Pieces(int spread) { var six = new string[PerSpread]; for (int i = 0; i < six.Length; i++) six[i] = Furniture.All[spread * PerSpread + i].Name; return six; }
+        static string[] Pieces(int spread)
+        {
+            var some = new string[Math.Min(PerSpread, Furniture.Sold - spread * PerSpread)];
+            for (int i = 0; i < some.Length; i++) some[i] = Furniture.All[spread * PerSpread + i].Name;
+            return some;
+        }
         /// <summary>Where the furniture starts, in places.</summary>
-        public static int Homely => Count - PerSpread - Furniture.Sold;
+        public static int Homely => Count - PerSpread * (1 + (Furniture.Sold + PerSpread - 1) / PerSpread);
+        /// <summary>There's only one thing on this spread, and it's as large as the pages.</summary>
+        public static bool Single(int spread) => Spreads[spread].Names.Length == 1;
         static readonly Item[] food = Array.ConvertAll(Kitchen.Menu, d => new Item { Name = d.Name, Need = Need.Buy, Price = d.Price, Weeks = d.Weeks, Blurb = d.Does });
 
         public static int Count => Spreads.Length * PerSpread;
-        /// <summary>What's in a place, counted from the first spread's top left.</summary>
-        public static string Name(int place) => Spreads[place / PerSpread].Names[place % PerSpread];
+        /// <summary>What's in a place, counted from the first spread's top left. Null if there's nothing.</summary>
+        public static string Name(int place) => Spreads[place / PerSpread].Names is var names && place % PerSpread < names.Length ? names[place % PerSpread] : null;
 
         /// <summary>What it is for the fridge, or None if it's something to wear.</summary>
         public static Food Snack(string name)

@@ -4,7 +4,7 @@ using Den.Sim;
 using UnityEngine;
 
 /// <summary>
-/// The arcade cabinet in the living room: walk up to it and play a wave of Vector Sector. The game is Den/Sim/VectorSector.cs, what's
+/// The arcade cabinet, which they can buy for the bedroom: walk up to it and play a wave of Vector Sector. The game is Den/Sim/VectorSector.cs, what's
 /// on the glass Den/DenArcade.cs. This is how it's played, what you hear of it and what's written over it. You play it through your own
 /// eyes.
 ///

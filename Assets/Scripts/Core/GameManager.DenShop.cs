@@ -206,12 +206,19 @@ public partial class GameManager
             if (y < 0) place = Catalogue.PerSpread - 1;
             else if (x != 0) TurnPage(x);
             else return;
+            if (place != Envelope && Catalogue.Single(spread)) place = 0;
+        }
+        else if (Catalogue.Single(spread))
+        {
+            if (y > 0) place = Envelope;
+            else if (x != 0) { if (!TurnPage(x)) return; place = x > 0 ? 0 : Catalogue.Rows; }
+            else return;
         }
         else
         {
             int page = place / Catalogue.Rows + x, row = place % Catalogue.Rows + y;
             if (row >= Catalogue.Rows) place = Envelope;
-            else if (page < 0 || page >= Catalogue.Pages) { if (!TurnPage(x)) return; place = (x > 0 ? 0 : Catalogue.Rows) + Mathf.Max(0, row); }
+            else if (page < 0 || page >= Catalogue.Pages) { if (!TurnPage(x)) return; place = Catalogue.Single(spread) ? 0 : (x > 0 ? 0 : Catalogue.Rows) + Mathf.Max(0, row); }
             else place = page * Catalogue.Rows + Mathf.Max(0, row);
         }
         Sfx.PlayLocal(Sound.Click, 0.3f, 1.3f);
@@ -224,6 +231,7 @@ public partial class GameManager
         flipFrom = spread;
         spread = to;
         flipped = 0f;
+        if (Catalogue.Single(spread) && place != Envelope) place = 0;
         Sfx.PlayLocal(Sound.Empty, 0.5f, way > 0 ? 1.7f : 1.5f);
         return true;
     }
@@ -232,6 +240,7 @@ public partial class GameManager
     {
         var s = Wallet(reader);
         string name = Catalogue.Name(spread * Catalogue.PerSpread + at);
+        if (name == null) return;
         var item = Catalogue.Of(name);
         bool off = s.Order.Contains(name);
         if (!off && Snacks(name) >= Fridge.Most) { ShopSay("The fridge is full of those."); Sfx.PlayLocal(Sound.Bump, 0.5f); return; }
@@ -407,12 +416,14 @@ public partial class GameManager
             UI.Note(new Rect(top.x, top.y + 13f, top.width, top.height), "Everything you need. Allegedly.", 17, Faded, TextAnchor.MiddleRight);
             UI.Fill(new Rect(top.x, top.yMax, top.width, 4f), Marker);
         }
+        if (Catalogue.Single(of)) { DrawSingle(r, of, side, live, moved, mouse); return; }
         var s = Wallet(reader);
         var record = profile.Record;
         for (int row = 0; row < Catalogue.Rows; row++)
         {
             int at = side * Catalogue.Rows + row, number = of * Catalogue.PerSpread + at;
             string name = Catalogue.Name(number);
+            if (name == null) continue;
             var item = Catalogue.Of(name);
             var slot = new Rect(r.x + 14f, r.y + 100f + row * 246f, r.width - 28f, 240f);
             if (live && moved && slot.Contains(mouse)) place = at;
@@ -440,6 +451,40 @@ public partial class GameManager
             UI.Note(new Rect(words.x, words.yMax - 28f, words.width, 26f), has ? Furniture.Find(name) >= 0 ? "In your bedroom" : "In your wardrobe" : weeks == 0 ? "Go and get it!" : weeks > 0 ? weeks == 1 ? "1 more round" : $"{weeks} more rounds" : $"Allow {Rounds(item.Weeks)} for delivery" + (Snacks(name) > 0 ? $", {Snacks(name)} in the fridge" : ""), 18, Faded);
             if (ordered) PrintTurned(new Rect(price.x - 34f, price.y - 21f, Mathf.Min(words.width + 40f, UI.MeasureTitle(Catalogue.Money(item.Price), 42) + 68f), 90f), -2f, 1664f, 1818f, 384f, 230f);
         }
+    }
+
+    /// <summary>Two pages about one thing: what it looks like on the left, and all about it on the right. Anywhere on them is on it.</summary>
+    void DrawSingle(Rect r, int of, int side, bool live, bool moved, Vector2 mouse)
+    {
+        string name = Catalogue.Name(of * Catalogue.PerSpread);
+        var item = Catalogue.Of(name);
+        var s = Wallet(reader);
+        bool has = profile.Record.Has(item), ordered = s.Order.Contains(name), on = live && place == 0;
+        int weeks = s.Coming(name);
+        var all = new Rect(r.x + 24f, r.y + 100f, r.width - 48f, r.height - 100f - 68f);
+        if (live && moved && all.Contains(mouse)) place = 0;
+        if (live && UI.Hit(all, out _)) { place = 0; TickIt(0); }
+        if (side == 0)
+        {
+            float high = all.height, wide = high * 1064f / 1480f;
+            var photo = new Rect(all.center.x - wide / 2f, all.y, wide, high);
+            UI.Fill(Pixel.Grow(photo, on ? 9f : 3f), on ? Pixel.Hue(0xffe27a) : Newsink);
+            ArcadeAd(photo, new Rect(0f, 0f, 1f, 1f), has ? 0.55f : 1f);
+            if (has) PrintTurned(new Rect(photo.center.x - 140f, photo.center.y - 140f, 280f, 280f), -16f, 250f, 1706f, 256f, 256f);
+            return;
+        }
+        if (on) UI.Panel(all, Pixel.Hue(0xffe27a));
+        var words = new Rect(all.x + 28f, all.y + 30f, all.width - 56f, all.height - 60f);
+        Headline(new Rect(words.x, words.y, words.width, 60f), name, 44, Newsink);
+        UI.NoteText(new Rect(words.x, words.y + 84f, words.width, 220f), item.Blurb, 28, Newsink);
+        var price = new Rect(words.x, words.y + 350f, words.width, 100f);
+        Headline(price, Catalogue.Money(item.Price), 84, has || weeks >= 0 ? Faded : Marker);
+        UI.Note(new Rect(words.x, price.yMax + 10f, words.width, 40f), has ? "In your bedroom" : weeks == 0 ? "Go and get it!" : weeks > 0 ? weeks == 1 ? "1 more round" : $"{weeks} more rounds" : $"Allow {Rounds(item.Weeks)} for delivery", 28, Newsink);
+        if (ordered) PrintTurned(new Rect(price.x - 34f, price.y - 10f, Mathf.Min(words.width + 40f, UI.MeasureTitle(Catalogue.Money(item.Price), 84) + 68f), 120f), -2f, 1664f, 1818f, 384f, 230f);
+        if (has || weeks < 0) return;
+        var band = new Rect(words.x, words.yMax - 60f, words.width, 60f);
+        UI.Fill(band, weeks == 0 ? Pixel.Green : Header);
+        Headline(new Rect(band.x + 8f, band.y, band.width - 16f, band.height), weeks == 0 ? "AT YOUR DOOR" : "IN THE MAIL", 34, Newsprint, TextAnchor.MiddleCenter);
     }
 
     void DrawOrder(Rect r, bool live, bool moved, Vector2 mouse)

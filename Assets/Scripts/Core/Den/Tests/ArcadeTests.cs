@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Den.Sim;
 using NUnit.Framework;
 using UnityEngine;
@@ -11,6 +12,20 @@ namespace Den.Tests
     public class ArcadeTests
     {
         const float Frame60 = 1f / 60f;
+
+        [SetUp, TearDown]
+        public void Empty() => Floor.Furnish(new Placed[0]);
+
+        /// <summary>A bedroom with nothing in it but the cabinet, turned that way: in eighths, with its back to a wall if there's one behind it.</summary>
+        internal static Nest Bought(int turn = 4)
+        {
+            var nest = new Nest();
+            int piece = Furniture.All.ToList().FindIndex(p => p.Model == Furniture.Cabinet);
+            var put = nest.Settle(piece, turn == 4 ? new Vector2(-3.4f, Floor.BedFar) : new Vector2((Floor.BedLeft + Floor.BedRight) / 2f, (Floor.BedNear + Floor.BedFar) / 2f - 0.3f), turn);
+            Assert.IsNull(nest.WhyNot(put)); Assert.IsTrue(nest.Place(put));
+            nest.Open();
+            return nest;
+        }
 
         /// <summary>From the coin to the end of a game that the machine's own player plays.</summary>
         static VectorSector Play(int seed, out float seconds, Func<VectorSector, VectorSector.Keys> hands = null)
@@ -130,10 +145,12 @@ namespace Den.Tests
         [Test]
         public void OnlyOneAtATimeStandsAtIt()
         {
+            Bought();
             var p = new Party();
             for (int i = 0; i < 2; i++) { p.Guests[i].Arrive(); }
             void Run(float s) { for (float t = 0f; t < s; t += Frame60) { foreach (var g in p.Guests) if (g.Here) g.Step(Frame60, Vector2.zero, p); p.StepDoor(Frame60); } }
             Run(8f);
+            p.Guests[0].At = new Vector2(-2.6f, -4.4f); p.Guests[1].At = new Vector2(-2.6f, -5.2f); // up in the bedroom
             Guest one = p.Guests[0], two = p.Guests[1];
             Assert.AreEqual(Doing.Free, one.Now); Assert.AreEqual(Doing.Free, two.Now);
             Assert.AreEqual(-1, p.Player);
@@ -143,19 +160,49 @@ namespace Den.Tests
             Run(6f);
             Assert.AreEqual(Doing.Arcade, one.Now); Assert.AreEqual(Doing.Free, two.Now, "it's taken");
             Assert.AreEqual(0, p.Player);
-            Assert.That((one.At - Floor.ArcadeStand).magnitude, Is.LessThan(0.01f)); Assert.That(one.Turn, Is.EqualTo(90f).Within(0.5f));
+            Assert.That((one.At - Floor.ArcadeStand).magnitude, Is.LessThan(0.01f)); Assert.That(Mathf.DeltaAngle(one.Turn, Floor.ArcadeFace), Is.EqualTo(0f).Within(0.5f));
             Assert.AreNotEqual(Use.Arcade, two.Near(p, out _));
             one.Set(Doing.Free);
             Run(0.1f);
             Assert.AreEqual(Use.Arcade, one.Near(p, out _));
+            // It goes back into the attic while somebody plays: they're only left standing there.
+            one.Go(Use.Arcade);
+            Run(3f);
+            Assert.AreEqual(Doing.Arcade, one.Now);
+            Floor.Furnish(new Placed[0]);
+            Run(0.1f);
+            Assert.AreEqual(Doing.Free, one.Now); Assert.AreEqual(Use.None, one.Near(p, out _));
+            one.Go(Use.Arcade);
+            Run(3f);
+            Assert.AreEqual(Doing.Free, one.Now, "there's nothing to go to"); Assert.IsFalse(Floor.HasArcade);
         }
 
         [Test]
-        public void BothHandsReachTheirSideOfThePanel()
+        public void ItHasToBeBoughtAndNothingStandsInFrontOfIt()
         {
-            var g = new Guest { Now = Doing.Arcade, Clock = 2f, At = Floor.ArcadeStand, Turn = 90f };
+            Assert.IsFalse(Floor.HasArcade);
+            Assert.IsNotNull(Catalogue.Of(Furniture.All.First(p => p.Model == Furniture.Cabinet).Name));
+            for (int turn = 0; turn < 8; turn++)
+            {
+                var nest = Bought(turn);
+                Assert.IsTrue(Floor.HasArcade);
+                var spot = Floor.Spots.First(s => s.What == Use.Arcade);
+                Assert.IsTrue(Floor.InBedroom(spot.From)); Assert.IsFalse(Floor.Blocked(spot.From, Floor.Body - 0.02f), "you can stand there");
+                Assert.IsNotNull(nest.WhyNot(nest.Settle(Furniture.Find("Toy Chest"), spot.From, turn)), "or nobody could play");
+                Assert.Greater(Vector2.Dot(new Vector2(Floor.ArcadeGlass.x, Floor.ArcadeGlass.z) - Floor.ArcadeStand, Floor.Turned(Vector2.up, Floor.ArcadeFace)), 0.3f, "they look at its glass");
+            }
+            // And it can't be put with its front to the wall.
+            var plain = new Nest();
+            Assert.IsNotNull(plain.WhyNot(plain.Settle(Furniture.All.ToList().FindIndex(p => p.Model == Furniture.Cabinet), new Vector2(-3.6f, Floor.BedNear), 4)));
+        }
+
+        [Test]
+        public void BothHandsReachTheirSideOfThePanel([Values(0, 1, 2, 3, 4, 5, 6, 7)] int turn)
+        {
+            var nest = Bought(turn);
+            var g = new Guest { Now = Doing.Arcade, Clock = 2f, At = Floor.ArcadeStand, Turn = Floor.ArcadeFace };
             var s = new Stance();
-            Vector3 In(Vector3 p) => new Vector3(g.At.y - p.z, p.y, p.x - g.At.x); // as they see it
+            Vector3 In(Vector3 p) { var q = Floor.Turned(new Vector2(p.x, p.z) - g.At, -g.Turn); return new Vector3(q.x, p.y, q.y); } // as they see it
             foreach (var way in new[] { Vector2.zero, Vector2.up, Vector2.down, Vector2.left, Vector2.right, new Vector2(0.7f, 0.7f) })
             {
                 s.Stick = way; s.Fires = true;
@@ -166,7 +213,7 @@ namespace Den.Tests
                 Assert.That((s.At[(int)Limb.ForeL] - left).magnitude, Is.EqualTo(Frame.Fore).Within(0.002f));
             }
             // And their screen is where Pixel Clicker's cabinet has it.
-            Assert.That(Floor.ArcadeGlass.y, Is.EqualTo(1.3f * Floor.ArcadeSize).Within(1e-4f)); Assert.That(Floor.ArcadeGlass.z, Is.EqualTo(Floor.ArcadeZ).Within(1e-4f));
+            Assert.That(Floor.ArcadeGlass.y, Is.EqualTo(1.3f * Floor.ArcadeSize).Within(1e-4f)); Assert.That(Mathf.Abs(Floor.Turned(new Vector2(Floor.ArcadeGlass.x, Floor.ArcadeGlass.z) - nest.All[1].At, -nest.All[1].Degrees).x), Is.LessThan(1e-4f));
             Assert.That(Floor.ArcadeWide / Floor.ArcadeTall, Is.EqualTo(VectorSector.ViewWide / VectorSector.ViewTall).Within(0.001f));
         }
 

@@ -515,11 +515,11 @@ namespace Den.Tests
             var dice = new System.Random(4);
             for (int i = 0; i < 20000; i++)
             {
-                var p = new Vector2((float)dice.NextDouble() * 8.6f - 5.4f, 2.4f - (float)dice.NextDouble() * 9.4f);
+                var p = new Vector2((float)dice.NextDouble() * 10.1f - 5.4f, 2.4f - (float)dice.NextDouble() * 9.4f);
                 var q = Floor.Clear(p);
                 const float b = Floor.Body - 1e-3f;
                 bool Within(float x0, float x1, float z0, float z1) => q.x > x0 + b && q.x < x1 - b && q.y > z0 + b && q.y < z1 - b;
-                bool room = Within(-Floor.Wide, Floor.Wide, -Floor.Deep, Floor.Deep) || Within(Floor.KitchenRight - 1f, -Floor.Wide + 1f, Floor.WayNear, Floor.WayFar), nook = q.x > Floor.NookLeft + Floor.Body - 1e-3f && q.x < Floor.NookRight - Floor.Body + 1e-3f && q.y > -Floor.Deep - Floor.NookDeep + Floor.Body - 1e-3f;
+                bool room = Within(-Floor.Wide, Floor.RightWall, -Floor.Deep, Floor.Deep) || Within(Floor.KitchenRight - 1f, -Floor.Wide + 1f, Floor.WayNear, Floor.WayFar), nook = q.x > Floor.NookLeft + Floor.Body - 1e-3f && q.x < Floor.NookRight - Floor.Body + 1e-3f && q.y > -Floor.Deep - Floor.NookDeep + Floor.Body - 1e-3f;
                 bool kitchen = Within(Floor.KitchenLeft, Floor.KitchenRight, Floor.KitchenNear, Floor.KitchenFar);
                 bool hall = Within(Floor.HallLeft, Floor.HallRight, Floor.HallEnd, -Floor.Deep + 1f), bedroom = Within(Floor.BedLeft, Floor.BedRight, Floor.BedNear, Floor.BedFar) || Within(Floor.BedRight - 1f, Floor.HallLeft + 1f, Floor.BedWayNear, Floor.BedWayFar);
                 Assert.IsTrue(room || nook || kitchen || hall || bedroom, $"{p} ends up at {q}");

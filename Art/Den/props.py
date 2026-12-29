@@ -1,6 +1,7 @@
 """What stands and lies around in the living room, each facing -y with its foot at height 0. The rest comes from stored.py."""
 from base import *
 import random
+from lounge import GREEN
 from stored import stored
 
 
@@ -477,8 +478,9 @@ def cushion(m, c, rot, col, trim, s=0.36):
 
 def Couch():
     """From storage, with a quilt over its back and cushions."""
-    m = Model('Couch'); m.merge(stored('Sofa'), Matrix.Identity(4))
-    n, k, W = 26, 12, 1.12
+    m = Model('Couch'); m.merge(stored('Sofa', look={'Plaid': ('Cloth', GREEN)}), Matrix.Identity(4))
+    n, k, W = 26, 12, 1.12; ease = lambda t: max(0.0, min(1.0, t))
+    lie = lambda p: Vector((p.x, p.y - 0.032 * ease((p.y - 0.30) / 0.20) + 0.018 * ease((0.30 - p.y) / 0.10), p.z - 0.020 * ease((p.z - 0.80) / 0.20)))  # close to what's under it
     path = [Vector((0, y, z)) for y, z in ((0.125, 0.60), (0.155, 0.72), (0.185, 0.86), (0.215, 0.965), (0.27, 1.045), (0.36, 1.05), (0.45, 1.035), (0.505, 0.96), (0.515, 0.80), (0.517, 0.62), (0.517, 0.46))]
     way, _ = kit.spline(path, [1] * len(path), 3); length = [0]
     for a, b in zip(way, way[1:]): length.append(length[-1] + (b - a).length)
@@ -489,14 +491,14 @@ def Couch():
         row = []
         for i in range(n + 1):
             u = i / n; fold = 0.007 * math.sin(u * 23 + t * 2) * (abs(t - 0.5) * 2) + 0.004 * math.sin(u * 51)
-            q = p + nrm * (0.012 + fold); row.append((bm.verts.new((0.32 + (u - 0.5) * W + 0.02 * math.sin(t * 9), q.y, q.z + (0.02 * math.sin(u * 7) if j in (0, len(way) - 1) else 0))), (u * 1.0, t * 0.92)))
+            q = lie(p) + nrm * (0.012 + fold); row.append((bm.verts.new((0.32 + (u - 0.5) * W + 0.02 * math.sin(t * 9), q.y, q.z + (0.02 * math.sin(u * 7) if j in (0, len(way) - 1) else 0))), (u * 1.0, t * 0.92)))
         rows.append(row)
     for a, b in zip(rows, rows[1:]):
         for i in range(n):
             q = [a[i], a[i + 1], b[i + 1], b[i]]; f = bm.faces.new([v for v, _ in q])
             for l, (_, uv) in zip(f.loops, q): l[lay].uv = uv
     m.add(bm, 'Quilt', (1, 1, 1), smooth=80, uv='own')
-    cushion(m, (-0.74, 0.08, 0.64), (-72, 0, 14), '#1f7f7a', '#e0a93a'); cushion(m, (0.80, 0.06, 0.63), (-70, 0, -22), '#c98f2c', '#7a2f2a', 0.33)
+    cushion(m, (-0.74, 0.08, 0.64), (-72, 0, 14), '#a8432f', '#e0a93a'); cushion(m, (0.80, 0.06, 0.63), (-70, 0, -22), '#c98f2c', '#7a2f2a', 0.33)
     return m
 
 

@@ -121,6 +121,7 @@ public partial class GameManager
             case Use.Catalogue: return "Shop by mail";
             case Use.Mail: return "Mail your order";
             case Use.Parcel: return "Get your package";
+            case Use.Yard: return Floor.InYard(party.Guests[p].At) ? "Go back inside" : "Go out to the yard";
             case Use.Door: return p == 0 ? "Leave" : "Go home";
             default: return "";
         }
@@ -138,6 +139,12 @@ public partial class GameManager
 
     void DrawRoom(float w, float h)
     {
+        if (den.Yard.Dark > 0f)
+        {
+            // Through the sliding door: see DenYard.
+            UI.Fill(new Rect(0f, 0f, w, h), new Color(0f, 0f, 0f, den.Yard.Dark));
+            if (den.Yard.Busy) { Pixel.Say(new Rect(0f, h / 2f - 30f, w, 60f), "Loading" + Dots(), 45, Color.white); return; }
+        }
         Pixel.Title(new Rect(34, 28, 600, 50), "1v1 ARENA", 45, TextAnchor.MiddleLeft);
 
         bool own = den.Own;
@@ -188,7 +195,7 @@ public partial class GameManager
 
         // What to do next, in one line.
         bool padded = Controls.OnPad;
-        string turn = own ? padded ? "Press the right stick to see the room" : "V: see the room  ·  Esc: menu" : den.AtNook ? $"The way out is {OnScreen(0f)}" : den.AtBedroom ? $"The way out is {OnScreen(90f)}" : padded ? "Right stick turns the room" : "Q and E or right-drag turn the room";
+        string turn = own ? padded ? "Press the right stick to see the room" : "V: see the room  ·  Esc: menu" : den.AtNook ? $"The way out is {OnScreen(0f)}" : den.AtBedroom ? $"The way out is {OnScreen(90f)}" : den.AtYard ? $"The house is {OnScreen(270f)}" : padded ? "Right stick turns the room" : "Q and E or right-drag turn the room";
         string walk = padded ? "Stick to walk, A to use" : "WASD + Space, or click";
         var self = party.Guests[Me];
         string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : self.Seat >= 0 && Floor.Seats[self.Seat].Looks ? "From here you watch: to play on the small TV, take one of the two red stools" : "Both controllers are taken: stay to watch, or try the other TV" : Floor.InKitchen(self.At) ? self.Now == Doing.Snacking ? "Enjoy your meal" : self.Fed != Food.None ? $"{Kitchen.Of(self.Fed).Name}: {Kitchen.Of(self.Fed).Short.ToLower()} in your next match" : "Get something out of the fridge: it helps in your next match" : Floor.InBedroom(self.At) ? "This room is yours: your clothes are in the closet" : Floor.InHall(self.At) ? $"Your room is {(own ? "on the right" : OnScreen(-90f))}" : den.AtNook ? $"Pick a game off the shelf{(own ? "" : $" {OnScreen(180f)}")}, then sit down at the table" : "Sit down to play";

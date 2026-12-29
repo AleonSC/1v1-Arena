@@ -3,6 +3,9 @@ Blender's pictures (people.py, Mockups/) flatter: they have real shadows and mir
 
     python3 ingame.py masks [NAME...]    each mask from close by, in the middle of the living room: work/game-masks.png
     python3 ingame.py room               five of them at home: work/game-room.png
+    python3 ingame.py lobby              the same from where the lobby is seen from: work/game-lobby.png
+    python3 ingame.py window             the sliding door from close by: work/game-window.png
+    python3 ingame.py yard               two of them out in the yard: work/game-yard.png
 
 Needs what Art/Handoff/look.py needs: UNITY_CG, the folder with Unity's own UnityCG.cginc, glslang-tools, spirv-cross and moderngl.
 """
@@ -15,7 +18,8 @@ spec = importlib.util.spec_from_file_location('handoff_look', os.path.join(HERE,
 
 CS = os.path.join(kit.ROOT, 'Assets', 'Scripts', 'Core', 'Den', 'DenLook.cs')
 TABLE = {n: (t, float(s), float(m), float(k)) for n, t, s, m, k in re.findall(r'\["(\w+)"\] = \("([\w/]+)", ([\d.]+)f, ([\d.]+)f, ([\d.]+)f\)', open(CS).read())}  # DenLook.Table
-KIND = {'Glow': 1, 'Shade': 2, 'Print': 3, 'Sky': 4}
+BEYOND = {n for n, _, home, *_ in (l.split(' | ') for l in open(os.path.join(kit.ROOT, 'Assets', 'Resources', 'Den', 'Props.txt')) if l.count('|') > 3) if float(home.split()[2]) < -2.5}  # Decoration.Beyond: in the nook and the hallway
+KIND = {'Glow': 1, 'Shade': 2, 'Print': 3, 'Sky': 4, 'Garden': 4}
 ROUND = (('Head', 0.19, 0.17), ('Chest', 0.14, 0.15), ('Hips', 0, 0.14), ('ThighL', -0.2, 0.08), ('ThighR', -0.2, 0.08), ('FootL', -0.02, 0.09), ('FootR', -0.02, 0.09))  # DenKid.Balls
 MOODS = {'off': (0, 0.20, 0.55, 0.9, 0.62, 0.3, 0.6, (1.6, 0.95, 0.5)), 'cosy': (0.08, 0.11, 0.5, 1.1, 0.6, 0.5, 0.7, (1.5, 1, 0.62)), 'full': (0.25, 0.30, 0.8, 0.35, 0.95, 0.85, 0.8, (1.05, 1, 0.95))}  # DenLook.Off, Cosy, Full
 HATS = {i['model']: n for n, i in enumerate(people.ITEMS['Hat'])}
@@ -56,39 +60,46 @@ kid_eyes = 0.178
 
 
 class Stage(game.Stage):
-    def __init__(self):
+    def __init__(self, yard=False):
         self.gl = gl = moderngl.create_standalone_context(backend='egl'); self.pictures = {}; self.shaders = {'Den': game.Shader(gl, 'Den/Den.shader')}; self.post = [game.Shader(gl, 'ArenaPost.shader', i) for i in range(8)]
         for n, c in (('black', b'\0\0\0\xff'), ('gray', b'\x80\x80\x80\xff'), ('white', b'\xff' * 4), ('flat', b'\x80\x80\xff\xff')): self.pictures[n] = gl.texture((1, 1), 4, c)
-        for n in ('Lamps', 'Night', 'Extra', 'Around', 'Bare'): self.pictures['_Den' + n] = self.load('Den/' + n, False, n == 'Around')
+        for n in ('Lamps', 'Night', 'Extra', 'Around', 'Bare') + ('YardLight',) * yard: self.pictures['_Den' + n] = self.load('Den/' + n, False, n == 'Around')
         self.room = None
 
     def furnish(self):
         """The living room, as it was baked."""
-        if self.room is None: self.room = [(n.rsplit('_', 1), self.mesh(lit(me, own))) for n, me, own in game.fetch('Den/Room.fbx') if not n.startswith(('Under', 'CouchRest'))]
+        if self.room is None: self.room = [(n.rsplit('_', 1), self.mesh(lit(me, own))) for n, me, own in game.fetch('Den/Room.fbx') if not n.startswith('Under') and 'Rest_' not in n]
         return self.room
+
+    def garden(self):
+        """[(part and material, corners, still)] of the yard, as DenYard.cs loads it."""
+        return [(n.rsplit('_', 1), self.mesh(lit(me, own)), still) for path, still in (('Den/Yard.fbx', 1.0), ('Den/YardPlants.fbx', 0.2)) for n, me, own in game.fetch(path) if not n.startswith('YardNear') and len(me.polygons)]
 
     def thing(self, base, mat, mesh, cloth=None, tint='#ffffff', trim='#ffffff', cell=0, still=0.0):
         tex, smooth, metal, sort = TABLE.get(mat, ('Heist/Smooth', 0.5, 0, 0)); place = [1, 1, 0, 0]
         if cloth in people.CLOTHS: t, times, smooth, metal, sort = people.CLOTHS[cloth]; tex = ('Heist/' if t == 'Metal' else 'Den/') + t; place = [times, times, 0, 0]
         if mat == 'Print': place = [0.25, 0.5, cell % 8 % 4 * 0.25, 0.5 - 0.5 * (cell % 8 // 4)]
         bumps = mat != 'Mirror' and os.path.exists(os.path.join(game.RES, tex + 'Bumps.png'))
-        self.draw('Den', mesh, dict(base, _Look=[smooth, metal, sort, KIND.get(mat, 0)], _Tint=game.lin(tint), _Trim=game.lin(trim), _Cell=place, _Still=still, _Glow=[0, 0, 0, {'Glow': 2.6, 'Sky': 0.75}.get(mat, 1.0)]),
-                  {'_Main': self.load(tex, True, tex != 'Den/Outside'), '_Bumps': self.load(tex + 'Bumps', False, True) if bumps else self.pictures['flat']})
+        self.draw('Den', mesh, dict(base, _Look=[smooth, metal, sort, KIND.get(mat, 0)], _Tint=game.lin(tint), _Trim=game.lin(trim), _Cell=place, _Still=still, _Glow=[0, 0, 0, {'Glow': 2.6, 'Sky': 0.75, 'Garden': 0.75}.get(mat, 1.0)]),
+                  {'_Main': self.load(tex, True, tex not in ('Den/Outside', 'Den/Garden')), '_Bumps': self.load(tex + 'Bumps', False, True) if bumps else self.pictures['flat']})
 
-    def shot(self, them, size, at_, to, fov, room=True, mood='cosy', near=False, stage=None, more=(), bed=(-5.5, -6.1), fx=(0.55, 0.8, 0.42, 1.08, 0.18, 0.35), back=(0.02, 0.02, 0.04), cull=True, balls=True):
+    def shot(self, them, size, at_, to, fov, room=True, mood='cosy', near=False, stage=None, more=(), bed=(-5.5, -6.1), fx=(0.55, 0.8, 0.42, 1.08, 0.18, 0.35), back=(0.02, 0.02, 0.04), cull=True, balls=True, yard=False):
         """A picture of `them` (see guest). at_, to: the camera, in the room's own axes. near: with the wall that's behind the camera. stage: the numbers of a face-off instead of the room's light."""
         gl = self.gl; w, h = size; at_, to = np.array(at_, float), np.array(to, float); f = to - at_; f /= np.linalg.norm(f); r = np.cross((0, 1, 0), f); r /= np.linalg.norm(r); u = np.cross(f, r)
         view = np.eye(4); view[0, :3], view[1, :3], view[2, :3] = r, u, -f; view[:3, 3] = -view[:3, :3] @ at_
-        n, fa, t = 0.08, 40.0, 1 / math.tan(math.radians(fov) / 2); proj = np.array([[t * h / w, 0, 0, 0], [0, t, 0, 0], [0, 0, -(fa + n) / (fa - n), -2 * fa * n / (fa - n)], [0, 0, -1, 0]])
+        n, fa, t = 0.08, 60.0, 1 / math.tan(math.radians(fov) / 2); proj = np.array([[t * h / w, 0, 0, 0], [0, t, 0, 0], [0, 0, -(fa + n) / (fa - n), -2 * fa * n / (fa - n)], [0, 0, -1, 0]])
         lamps, night, tv, fall, gain, bulbs, mirrors, warm = MOODS[mood]; e = 1.9; round_ = sum((b for _, b in them), []) if balls else []
         base = {'unity_MatrixVP': proj @ view, 'unity_ObjectToWorld': np.eye(4), 'unity_WorldToObject': np.eye(4), '_WorldSpaceCameraPos': list(at_), '_Time': [1, 20, 40, 60],
                 '_DenPower': [lamps * e, night * e, tv * e, 0], '_DenMood': [fall, gain, bulbs, mirrors], '_DenWarm': [*warm, 0], '_DenTv': [0.62, 0.36, 0.45, 0], '_DenTv2': [0.62, 0.36, 0.45, 0], '_DenFlash': [0, 0, 0, 0], '_DenBox': [0, 0, 0, 0],
-                '_DenCount': float(len(round_)), '_DenBalls': round_ or [[0] * 4], '_DenBed': [*bed, (bed[0] - 2.02) / 2, (bed[1] - 2.62) / 2], '_DenStands': 0.0, '_DenMoved': [0] * 4, '_DenStage': [0] * 4, **(stage or {})}
+                '_DenCount': float(len(round_)), '_DenBalls': round_ or [[0] * 4], '_DenBed': [*bed, (bed[0] - 2.02) / 2, (bed[1] - 2.62) / 2], '_DenStands': 0.0, '_DenMoved': [0] * 4, '_DenStage': [0] * 4, '_DenHearth': 1.0, '_DenYard': float(yard), **(stage or {})}
         ms = gl.framebuffer([gl.renderbuffer(size, 4, samples=4, dtype='f2')], gl.depth_renderbuffer(size, samples=4)); ms.use(); ms.clear(*np.power(back, 2.2), 1)
         gl.enable(moderngl.DEPTH_TEST); gl.disable(moderngl.BLEND); gl.front_face = 'ccw'; gl.cull_face = 'back'; (gl.enable if cull else gl.disable)(moderngl.CULL_FACE)
         for (part, mat), mesh in self.furnish() if room else ():
             if part.startswith('Near') and not near: continue
-            self.thing(base, 'Sky' if part == 'Sky' or mat == 'Pane' else mat, mesh, still=1.0)
+            if part in BEYOND and not near: continue
+            self.thing(base, 'Sky' if (part == 'Sky' or mat == 'Pane') and mat != 'Garden' else mat, mesh, still=1.0)
+        for (part, mat), mesh, still in self.garden() if yard else ():
+            self.thing(base, 'Sky' if mat == 'Pane' else mat, mesh, still=still)
         for mat, corners, still in more: mesh = self.mesh(corners); self.thing(base, mat, mesh, still=still); mesh[0].release()
         for things, _ in them:
             for mat, cloth, tint, trim, cell, corners in things: mesh = self.mesh(corners); self.thing(base, mat, mesh, cloth, tint, trim, cell); mesh[0].release()
@@ -124,8 +135,12 @@ def sheet(pictures, columns=4):
 
 if __name__ == '__main__':
     import masks
-    what, names = sys.argv[1], sys.argv[2:] or list(masks.NAMES); kit.clear(); stage = Stage(); each = {n: dict(CLOTHES[i], Hat=HATS['Mask' + n]) for i, n in enumerate(masks.NAMES)}
+    what, names = sys.argv[1], sys.argv[2:] or list(masks.NAMES); kit.clear(); stage = Stage(what == 'yard'); each = {n: dict(CLOTHES[i], Hat=HATS['Mask' + n]) for i, n in enumerate(masks.NAMES)}
     if what == 'room':
         home = [guest(each[n], p, tuple(PLAN['seats'][seat][1:])) for n, p, seat in (('Shark', 'play-couch.1', 4), ('Pumpkin', 'play-couch.0', 5), ('Gorilla', 'play-couch.2', 6), ('Telly', 'play-floor0.1', 0), ('Frog', 'play-floor2.0', 2))]
         stage.shot(home, (1600, 900), (0.45, 1.30, 2.12), (0.55, 0.66, -1.0), 52).save(os.path.join(WORK, 'game-room.png'))
+    home = lambda: [guest(each[n], p, tuple(PLAN['seats'][seat][1:])) for n, p, seat in (('Shark', 'play-couch.1', 4), ('Pumpkin', 'play-couch.0', 5), ('Telly', 'play-floor0.1', 0))]
+    if what == 'lobby': stage.shot(home(), (1600, 900), (0.45, 2.35, -5.75), (0.25, 0.65, 0.6), 42).save(os.path.join(WORK, 'game-lobby.png'))
+    if what == 'window': stage.shot(home(), (1600, 900), (1.2, 1.5, -1.6), (4.6, 1.05, 0.3), 60, near=True).save(os.path.join(WORK, 'game-window.png'))
+    if what == 'yard': stage.shot([guest(each['Shark'], 'stand', (7.2, -1.2, 20)), guest(each['Frog'], 'stand', (9.4, 0.9, 250))], (1600, 900), (8.4, 4.3, -8.6), (8.35, 0.35, 0.7), 44, room=False, yard=True).save(os.path.join(WORK, 'game-yard.png'))
     if what == 'masks': sheet([stage.shot([guest(each[n], 'stand', (0, 0, -24))], (520, 560), (0, 1.32, 2.6), (0, 1.085, 0), 15.5) for n in names], min(4, len(names))).save(os.path.join(WORK, 'game-masks.png'))
