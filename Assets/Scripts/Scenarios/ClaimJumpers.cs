@@ -15,7 +15,7 @@ public class ClaimJumpers : Scenario
     public override string Title => "Claim Jumpers";
     public override Briefing Briefing => new Briefing
     {
-        View = "3D space mining",
+        View = "Mining Game",
         Goal = "First to fill their silo with " + Rules.Goal + " ore.",
         TimeUp = "Most ore in the silo, then on the line",
         Rules = new[]

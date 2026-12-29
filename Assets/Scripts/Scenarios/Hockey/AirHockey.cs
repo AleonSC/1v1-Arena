@@ -15,7 +15,7 @@ public class AirHockey : Scenario
     public override string Title => "Air Hockey";
     public override Briefing Briefing => new Briefing
     {
-        View = "From your end",
+        View = "Sports Game",
         Goal = $"First to {Rules.GoalsToWin} goals wins.",
         TimeUp = "Most goals wins. Tied? Golden goal",
         Rules = new[]

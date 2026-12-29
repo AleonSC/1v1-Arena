@@ -16,7 +16,7 @@ public class SpareParts : Scenario
     public override string Title => "Spare Parts";
     public override Briefing Briefing => new Briefing
     {
-        View = "Robot combat",
+        View = "Robot Combat",
         Goal = "Build a robot. Wreck theirs.",
         TimeUp = "The robot in better shape wins",
         Rules = new[]

@@ -16,7 +16,7 @@ public class Stopgap : Scenario
     public override string Title => "Stopgap";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Building Game",
         Goal = "You have to go! Bridge the canyon with junk. First to shut the outhouse door wins.",
         TimeUp = "Furthest across wins",
         Rules = new[]

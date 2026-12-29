@@ -16,7 +16,7 @@ public class DrawTheLine : Scenario
     public override string Title => "Draw the Line";
     public override Briefing Briefing => new Briefing
     {
-        View = "Shared sheet of paper",
+        View = "Drawing Game",
         Goal = "Run to the folded corner of more sheets than they do.",
         TimeUp = "You swap. Most sheets wins",
         Rules = new[]

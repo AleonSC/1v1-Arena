@@ -15,14 +15,14 @@ public class PostHaste : Scenario
     public override string Title => "Post Haste";
     public override Briefing Briefing => new Briefing
     {
-        View = "Fist fight on posts",
+        View = "Fighting Game",
         Goal = "Knock them into the lake.",
-        TimeUp = "Whoever has more left wins",
+        TimeUp = "Whoever has more HP left wins",
         Rules = new[]
         {
-            ("The flash", "What's about to hit lights up. Green: duck. Purple: lean. Gold leg: hop, or lift the foot on that side. Gold fist: lean or duck."),
-            ("Block", "Push towards the fist, or down for kicks and uppercuts. Up stops most of the rest, but not a clinch."),
-            ("Dodge", "Push and hold. Up is a hop, up and to a side lifts that foot. Punch out of a duck: an uppercut. Punch out of a hop: a superman punch."),
+            ("Reading moves", "Pay attention to the flashing move indicators and dodge or block accordingly."),
+            ("Block", "Push towards the direction of the attack to block it. Blocking takes minor damage."),
+            ("Dodge", "Push away from the direction of an attack to dodge it. Some attacks can only be dodged with specific movements."),
             ("Counter", "Hit right after a dodge or an aimed block to hurt more. Punch right after you block a kick: leg catch."),
             ("Fake out", "Hits, dodges and blocks fill the gold bar. Full: swap a blow that's on its way for another."),
         },

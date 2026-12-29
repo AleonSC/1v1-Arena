@@ -15,7 +15,7 @@ public class Moonshadow : Scenario
     public override string Title => "Moonshadow";
     public override Briefing Briefing => new Briefing
     {
-        View = "Third person",
+        View = "Stealth Game",
         Goal = "Kill the other ninja. First to win two rounds.",
         TimeUp = "Most health wins the round",
         Rules = new[]

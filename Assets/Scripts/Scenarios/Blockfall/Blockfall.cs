@@ -15,7 +15,7 @@ public class Blockfall : Scenario
     public override string Title => "Blockfall";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Platformer",
         Goal = "Climb the falling blocks, don't get crushed, and outlive your rival.",
         Rules = new[]
         {

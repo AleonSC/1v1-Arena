@@ -15,7 +15,7 @@ public class YoureWelcome : Scenario
     public override string Title => "You're Welcome";
     public override Briefing Briefing => new Briefing
     {
-        View = "Third person",
+        View = "Hunting Game",
         Goal = "You're a cat. Catch things and lay them at your owner's feet.",
         TimeUp = "Most points wins. Tied? Next gift",
         Rules = new[]

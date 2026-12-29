@@ -1524,6 +1524,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `Handoff.cs` ties it to the match; `BridgeView.cs` (what happens), `BridgeLook.cs` (models, materials, fog), `BridgeHud.cs`, `BridgeSounds.cs` and `BridgeAudio.cs` turn it into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Bridge.cs` has their poses. Tested in `Tests/`.
 - `Art/Handoff/` + `Resources/Handoff/` — its bridge, briefcase, moth and pictures, made in Blender by script, and their shaders. [How to change them](Art/Handoff/README.md)
 - `Tools/HandoffPoses/` — writes the players' poses down for those pictures
+- `Tools/CardPress/` — makes a web page of every game's window between rounds, with the game's own code and without Unity, to look at and comment on
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs

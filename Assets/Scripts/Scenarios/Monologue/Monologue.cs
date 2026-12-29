@@ -16,7 +16,7 @@ public class Monologue : Scenario
     public override string Title => "The Monologue";
     public override Briefing Briefing => new Briefing
     {
-        View = "Side view",
+        View = "Platformer",
         Goal = Roles(),
         RolesToCome = hero < 0,
         TimeUp = "The hero wins",

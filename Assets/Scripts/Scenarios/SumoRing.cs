@@ -14,7 +14,7 @@ public class SumoRing : Scenario
     public override string Title => "Sumo Ring";
     public override Briefing Briefing => new Briefing
     {
-        View = "Top-down",
+        View = "Fighting Game",
         Goal = "Knock your rival off the shrinking ring.",
         TimeUp = "Closest to the center wins",
         Rules = new[]

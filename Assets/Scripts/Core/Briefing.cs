@@ -7,7 +7,7 @@ using System;
 /// </summary>
 public sealed class Briefing
 {
-    /// <summary>"First person", "Top-down"...</summary>
+    /// <summary>What kind of game it is, in a word or two that would do for others too: "Fighting Game", "Shooter"...</summary>
     public string View = "";
     /// <summary>How to win.</summary>
     public string Goal = "";

@@ -15,7 +15,7 @@ public class LastTrain : Scenario
     public override string Title => "Last Train";
     public override Briefing Briefing => new Briefing
     {
-        View = "Third person, turns",
+        View = "Turn-Based Duel",
         Goal = "Hit your rival three times.",
         TimeUp = "Most hearts wins. Tied? Next hit",
         Rules = new[]
