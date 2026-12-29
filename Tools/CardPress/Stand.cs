@@ -25,6 +25,9 @@ namespace UnityEngine
     public class Texture2D
     {
         public readonly int width, height;
+        /// <summary>For a picture out of Resources: press.py knows what's in it.</summary>
+        public readonly string name;
+        public Texture2D(string name) { this.name = name; }
         readonly Color[] dots;
         public TextureWrapMode wrapMode; public FilterMode filterMode; public HideFlags hideFlags;
         public Texture2D(int w, int h, TextureFormat f, bool mips) { width = w; height = h; dots = new Color[w * h]; }
@@ -32,6 +35,7 @@ namespace UnityEngine
         public Color At(int x, int y) => dots[y * width + x];
         public void Apply() { }
     }
+    public static class Resources { public static T Load<T>(string name) where T : class => new Texture2D(name) as T; }
     public enum EventType { Repaint }
     public class Event { public static readonly Event current = new Event(); public EventType type => EventType.Repaint; }
     public static class Time { public static float deltaTime => 0f; public static float unscaledTime => 0f; }
@@ -40,7 +44,10 @@ namespace UnityEngine
         public static Color color = Color.white;
         public static void BeginClip(Rect r) => UI.Shapes.Append($"<svg x=\"{UI.N(r.x)}\" y=\"{UI.N(r.y)}\" width=\"{UI.N(r.width)}\" height=\"{UI.N(r.height)}\">");
         public static void EndClip() => UI.Shapes.Append("</svg>");
-        public static void DrawTextureWithTexCoords(Rect r, Texture2D t, Rect part) => UI.Dots(r, t, color, Mathf.RoundToInt(part.x * t.width), Mathf.RoundToInt(part.width * t.width));
+        public static void DrawTextureWithTexCoords(Rect r, Texture2D t, Rect part)
+        {
+            if (t.name != null) UI.Pictures.Add((r, t.name, part)); else UI.Dots(r, t, color, Mathf.RoundToInt(part.x * t.width), Mathf.RoundToInt(part.width * t.width));
+        }
     }
 }
 
@@ -48,6 +55,7 @@ public static class UI
 {
     public static readonly StringBuilder Shapes = new StringBuilder();
     public sealed class Text { public string Said, Html; public float X, Y, W, H, Line; public int Size; public Color Color; public TextAnchor Align; public bool Block, Ghost; }
+    public static readonly List<(Rect Box, string Name, Rect Part)> Pictures = new List<(Rect, string, Rect)>();
     public static readonly List<Text> Texts = new List<Text>();
     /// <summary>How wide each letter is, for a size of 1: press.py reads them from the font.</summary>
     public static readonly Dictionary<char, float> Wide = new Dictionary<char, float>();

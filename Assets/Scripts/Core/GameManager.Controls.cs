@@ -250,10 +250,11 @@ public partial class GameManager
         int half = (info.Moves.Length + 1) / 2;
         var name = new float[2]; // as wide as the longest in that column
         for (int i = 0; i < info.Moves.Length; i++) name[i / half] = Mathf.Max(name[i / half], UI.MeasurePixels(info.Moves[i].Action, 26) + 14f);
+        float first = (r.width - 20f + name[0] - name[1]) / 2f; // so that the keys get as much room in both
         for (int i = 0; i < info.Moves.Length; i++)
         {
             var move = info.Moves[i];
-            var row = Split(new Rect(r.x, r.y + 40f + i % half * MoveLine, r.width, MoveLine), i / half, 2);
+            var row = i < half ? new Rect(r.x, r.y + 40f + i * MoveLine, first, MoveLine) : new Rect(r.x + first + 20f, r.y + 40f + (i - half) * MoveLine, r.width - first - 20f, MoveLine);
             UI.Pixels(row, move.Action, 26, Color.white, TextAnchor.MiddleLeft);
             DrawKeys(new Rect(row.x + name[i / half], row.y, row.width - name[i / half], row.height), padTab ? move.Pad : keys.Say(move.Keys), 24);
         }

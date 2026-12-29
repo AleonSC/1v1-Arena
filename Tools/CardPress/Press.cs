@@ -41,13 +41,13 @@ public static class WindowPress
 
     static object Tab(Scenario game, bool wild, bool hard)
     {
-        UI.Shapes.Clear(); UI.Texts.Clear(); UI.Clicks.Clear();
+        UI.Shapes.Clear(); UI.Texts.Clear(); UI.Pictures.Clear(); UI.Clicks.Clear();
         new GameManager().Press(game, wild, hard);
         // A headline is drawn many times over, for its edge: only the last of them is there to be read
         var t = UI.Texts;
         for (int i = 0; i + 1 < t.Count; i++) t[i].Ghost = t[i].Block && t[i + 1].Block && t[i].Said == t[i + 1].Said && t[i].Size == t[i + 1].Size;
         var p = GameManager.Picture;
         var texts = t.ConvertAll(x => new { html = x.Html, x = x.X, y = x.Y, w = x.W, h = x.H, size = x.Size, line = x.Line, color = UI.Hex(x.Color), align = x.Align.ToString(), block = x.Block, ghost = x.Ghost });
-        return new { clicks = UI.Clicks.ConvertAll(r => new[] { r.x, r.y, r.width, r.height }), shapes = UI.Shapes.ToString(), texts, picture = new[] { p.x, p.y, p.width, p.height } };
+        return new { clicks = UI.Clicks.ConvertAll(r => new[] { r.x, r.y, r.width, r.height }), shapes = UI.Shapes.ToString(), texts, pictures = UI.Pictures.ConvertAll(q => new { box = new[] { q.Box.x, q.Box.y, q.Box.width, q.Box.height }, q.Name, at = q.Part.x, count = Math.Round(1f / q.Part.width) }), picture = new[] { p.x, p.y, p.width, p.height } };
     }
 }

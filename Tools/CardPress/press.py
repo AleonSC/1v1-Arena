@@ -107,6 +107,16 @@ def film(sheet, names, game):
     return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
 
 
+def sheet_of(game):
+    """The picture its little signs are in, if it has any. One for each game."""
+    found = {q["Name"] for w in game["windows"] for t in w["tabs"] for q in t["pictures"]}
+    if not found:
+        return ""
+    b = io.BytesIO()
+    Image.open(os.path.join(RES, *found.pop().split("/")) + ".png").convert("RGB").save(b, "WEBP", quality=88)
+    return ".sign{position:absolute;background-image:url(data:image/webp;base64," + base64.b64encode(b.getvalue()).decode() + ")}"
+
+
 LEFT, TOP, WIDE, HIGH = 176, 101.2, 1568, 972  # the window on a screen of 1920 by 1080, with its edge
 
 
@@ -126,6 +136,10 @@ def tab(w, name, what):
     out = [f'<section class="win {what}" aria-label="{html.escape(name)}">',
            f'<svg viewBox="{LEFT} {TOP} {WIDE} {HIGH}" shape-rendering="crispEdges" aria-hidden="true">{w["shapes"]}</svg>',
            f'<div class="film" role="img" aria-label="The game\'s picture" style="left:{u(x - LEFT)};top:{u(y - TOP)};width:{u(pw)};height:{u(ph)}"></div>']
+    for q in w["pictures"]:
+        x, y, pw, ph = q["box"]
+        n, i = round(q["count"]), round(q["at"] * q["count"])
+        out.append(f'<div class="sign" style="left:{u(x - LEFT)};top:{u(y - TOP)};width:{u(pw)};height:{u(ph)};background-size:{n}00% 100%;background-position:{num(i * 100 / max(1, n - 1))}% 0"></div>')
     for t in w["texts"]:
         a = t["align"]
         side = "right" if a.endswith("Right") else "center" if a.endswith("Center") else "left"
@@ -171,6 +185,7 @@ svg{display:block;width:100%}
 main:not(.pad) .controller,.pad .keyboard{display:none}
 .ghost{pointer-events:none;user-select:none}
 .film{position:absolute;background:url(@FILM@) 0 0/1200% 100%;image-rendering:pixelated;animation:film @LOOP@s steps(12) infinite}
+@SIGNS@
 @keyframes film{to{background-position:109.0909% 0}}
 @media(prefers-reduced-motion:reduce){.film{animation:none}}
 </style>
@@ -223,7 +238,7 @@ def main():
                 body.append(window(w))
             about = f"Mockup of the window that explains {g['title']}, a mini-game of 1v1 Arena, before a round: its goal, rules and controls in blue 16-bit pixel style. For comments on its wording, mechanics and layout."
             page = PAGE
-            for key, value in dict(TITLE=html.escape(g["title"]), ABOUT=html.escape(about), PIXEL=pixel, BLOCK=block, FILM=film(sheet, covers, g["type"]), LOOP=num(12 / rate), BODY="\n".join(body)).items():
+            for key, value in dict(TITLE=html.escape(g["title"]), ABOUT=html.escape(about), PIXEL=pixel, BLOCK=block, SIGNS=sheet_of(g), FILM=film(sheet, covers, g["type"]), LOOP=num(12 / rate), BODY="\n".join(body)).items():
                 page = page.replace(f"@{key}@", value)
             folder = os.path.join(WORK, "pages", g["type"])
             os.makedirs(folder, exist_ok=True)

@@ -11,6 +11,7 @@ apt install glslang-tools spirv-cross        # for the pictures, with the .NET S
 |---|---|---|
 | A master (`masters.py`) | `python3 masters.py` | a minute on 4 cores |
 | The menu's picture (`menu.py`), a master, a pose or a shader | `python3 menu.py` | half a minute |
+| What lights up before a blow, or how a blow starts (`signs.py`, for the briefing) | `python3 signs.py` | seconds |
 | Anything, for a look at it | `node print.mjs 720 hookl-right:0:1.778:52` | seconds |
 
 After a new menu picture, run `python3 Art/Den/tv.py covers` for the one on the TV.

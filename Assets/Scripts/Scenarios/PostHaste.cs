@@ -27,6 +27,16 @@ public class PostHaste : Scenario
             ("Fake out", "The gold bar is your fake out meter. Hold the fake out button and enter two attack inputs. Your character will fake out your opponent with the first attack and immediately pivot to the second."),
             ("Test jabs", "Test your opponent's reflexes with jabs that don't do damage."),
         },
+        SignSheet = "Posts/Signs", // Art/Posts/signs.py
+        Signs = new[]
+        {
+            ("Jab", "Lean, duck"),
+            ("Kick", "Hop"),
+            ("Hook", "Duck"),
+            ("Uppercut", "Lean"),
+            ("Superman", "Duck"),
+            ("Clinch", "Duck"),
+        },
         Controls = new[]
         {
             new Briefing.Binding("Left punch, Right punch", "[Left] [Right]", "[X] [B]"),
@@ -49,7 +59,7 @@ public class PostHaste : Scenario
             new Briefing.Binding("Clinch", "[Left] + [Right]", "Press [Right stick]"),
             new Briefing.Binding("Leg catch", "Block a kick, then [Left] or [Right]", "Block a kick, then [X] or [B]"),
             new Briefing.Binding("Fake out", "Hold [Shift] + two attacks", "Hold [RT] + two attacks"),
-            new Briefing.Binding("Test jab", "Hold [Space] + [Shift] then [Left] or [Right]", "Hold [LT] then [X] or [B]"),
+            new Briefing.Binding("Test jab", "[Space] + [Shift] then [Left] or [Right]", "Hold [LT] then [X] or [B]"),
         },
     };
     public override int WinsNeeded => 2;

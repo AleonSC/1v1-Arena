@@ -15,6 +15,12 @@ public sealed class Briefing
     public string TimeUp = "";
     /// <summary>What a newcomer has to know, most important first.</summary>
     public (string Name, string Text)[] Rules = Array.Empty<(string, string)>();
+    /// <summary>
+    /// Little pictures under the first rule, side by side, with a name and what to do about it: for signs a newcomer has to know on
+    /// sight. Up to six, square, and next to each other in one picture: SignSheet, by its name in Resources.
+    /// </summary>
+    public (string Name, string Text)[] Signs = Array.Empty<(string, string)>();
+    public string SignSheet = "";
     public Binding[] Controls = Array.Empty<Binding>();
     /// <summary>
     /// What to press one after the other, for games where that isn't clear from Controls. Listed under the picture of the controls,
