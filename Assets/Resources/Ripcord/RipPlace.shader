@@ -1,5 +1,5 @@
 // The ground they fight on, the cliffs round it, and what stands far off. It has no pictures: everything it is painted with is worked
-// out here. A vertex colour says how open to the sky a spot is (r), and what it belongs to (g): see Art/Ripcord/places.py.
+// out here. A vertex colour says how open to the sky a spot is (r), what it belongs to (g), and whether the edge is open there (b): see Art/Ripcord/places.py.
 Shader "Arena/Ripcord Place"
 {
     SubShader
@@ -38,20 +38,25 @@ Shader "Arena/Ripcord Place"
                 return o;
             }
 
-            // Whether the marks of the ring go over a spot: two circles, six lines between them, and a small one in the middle. Worn off here and there.
-            float Marks(float2 p, float worn)
+            // What is drawn on the floor: a ring in the middle, two where the bank begins, and one along its top. The radii are those of Ground.cs.
+            float Marks(float r, float slope)
             {
-                float r = length(p), slope = max(fwidth(p.x), fwidth(p.y)) + 1e-4, turn = atan2(p.y, p.x) * 57.29578;
-                float2 at = float2(abs(r - 3.25), abs(r - 6.41));
-                float m = max(1 - Over(at.x, 0.070, slope), 1 - Over(at.y, 0.100, slope));
-                m = max(m, 1 - Over(abs(r - 6.76), 0.031, slope));
-                m = max(m, 1 - Over(abs(r - 0.89), 0.078, slope));
-                float line_ = abs(frac((turn + 15) / 60) * 60 - 30) * r / 57.29578;
-                m = max(m, (1 - Over(line_, 0.046, slope)) * step(3.25, r) * step(r, 6.41));
-                return m * Over(worn, -0.42);
+                float m = max(1 - Over(abs(r - 0.89), 0.055, slope), 1 - Over(abs(r - 4.40), 0.085, slope));
+                m = max(m, 1 - Over(abs(r - 4.68), 0.028, slope));
+                return max(m, 1 - Over(abs(r - 7.62), 0.035, slope));
             }
 
-            half3 Canyon(float3 p, half3 n, bool far, bool ground)
+            // Slanted stripes along the top of the bank, wherever the edge is open: 0 none, 1 and 2 the two colours.
+            float Warned(float2 p, float r, float open)
+            {
+                float turn = atan2(p.y, p.x) * (72 / 6.2831853) + (r - 7.7) * 0.9, slant = abs(frac(turn) - 0.5), inside = step(7.76, r) * step(0.5, open);
+                return inside * (1 + step(0.25, slant));
+            }
+
+            // Long arcs round the middle, as if everything that ever turned in here had polished it a little.
+            float Swept(float2 p, float r, float fine) { return Noise(float3(p / max(r, 0.2) * 1.7, r * fine)) + 0.4 * Noise(float3(p / max(r, 0.2) * 4.1 + 9, r * fine * 2.3)); }
+
+            half3 Canyon(float3 p, half3 n, bool far, bool ground, half edge)
             {
                 static const half3 BANDS[6] = { half3(0.784, 0.408, 0.235), half3(0.851, 0.514, 0.314), half3(0.706, 0.318, 0.184), half3(0.878, 0.604, 0.384), half3(0.761, 0.373, 0.220), half3(0.659, 0.290, 0.188) };
                 float3 q = p / (far ? K * 5 : K);
@@ -71,18 +76,27 @@ Shader "Arena/Ripcord Place"
                     float a = Noise(g / 2.3 + 5) + 0.4 * Noise(g / 0.7 + 6), b = Noise(g / 1.2 + 27) + 0.5 * Noise(g / 0.35 + 8);
                     top = lerp(half3(0.918, 0.706, 0.451), half3(0.957, 0.788, 0.541), Over(a, 0.28));
                     top = lerp(top, half3(0.863, 0.616, 0.361), Over(b, 0.62));
-                    if (ground)
-                    {
-                        float worn = Noise(g / 0.9 + 9) + 0.5 * Noise(g / 0.28 + 10), c = Cracks((g + 0.25 * float2(Noise(g / 0.8 + 11), Noise(g / 0.8 + 52))) / 2.6) * 2.6;
-                        top = lerp(half3(0.710, 0.455, 0.271), top, Over(c, 0.035 + 0.03 * worn));
-                        top = lerp(top, half3(0.984, 0.902, 0.741), Marks(p.xz, worn));
-                    }
+                }
+                if (ground)
+                {
+                    // Sandstone worn as smooth as a bowl on a potter's wheel: its layers show as rings up the bank.
+                    float r = length(p.xz), slope = max(fwidth(p.x), fwidth(p.z)) + 1e-4;
+                    float layer = p.y * 2.7 + 0.10 * Noise(p.xz / 1.9 + 3), f = frac(layer), wl = fwidth(layer), swept = Swept(p.xz, r, 1.6) * step(0.89, r);
+                    top = lerp(half3(0.937, 0.741, 0.486), half3(0.965, 0.804, 0.565), Over(swept, 0.22));
+                    half3 band = fmod(floor(layer) + 60, 2) < 0.5 ? half3(0.894, 0.627, 0.384) : half3(0.933, 0.710, 0.459);
+                    band = lerp(band, half3(0.984, 0.855, 0.655), Over(f, 0.86, wl));
+                    top = lerp(top, band, Over(r, 4.40, slope));
+                    top = lerp(top, half3(0.996, 0.937, 0.812), Marks(r, slope));
+                    float warned = Warned(p.xz, r, edge);
+                    if (warned > 0.5) top = warned > 1.5 ? half3(0.996, 0.937, 0.812) : half3(0.839, 0.243, 0.180);
+                    top = lerp(top, half3(0.761, 0.373, 0.220), Over(r, 8.52, slope));
+                    return top;
                 }
                 return lerp(side, top, flat_);
             }
 
             // glows: where the marks shine.
-            half3 Volcano(float3 p, half3 n, bool far, bool ground, out half glows)
+            half3 Volcano(float3 p, half3 n, bool far, bool ground, half edge, out half glows)
             {
                 float3 q = p / (far ? K * 4 : K);
                 float a = Noise(q / 1.1 + 3) + 0.5 * Noise(q / 0.4 + 4);
@@ -90,11 +104,19 @@ Shader "Arena/Ripcord Place"
                 half3 top = lerp(half3(0.345, 0.306, 0.439), lerp(half3(0.416, 0.376, 0.514), half3(0.490, 0.451, 0.588), Over(a, 0.30)), Over(a, -0.62));
                 half flat_ = smoothstep(0.50, 0.60, n.y);
                 glows = 0;
-                if (ground && n.y > 0.9)
+                if (ground)
                 {
-                    float2 g = q.xz;
-                    glows = Marks(p.xz, Noise(g / 0.9 + 9) + 0.5 * Noise(g / 0.28 + 10));
-                    top = lerp(top, half3(1.0, 0.541, 0.227), glows);
+                    // Glass, poured and polished.
+                    float r = length(p.xz), slope = max(fwidth(p.x), fwidth(p.z)) + 1e-4, swept = Swept(p.xz, r, 1.3) * step(0.89, r), layer = p.y * 2.7 + 0.35, f = frac(layer), wl = fwidth(layer);
+                    top = lerp(half3(0.263, 0.224, 0.353), half3(0.318, 0.275, 0.420), Over(swept, 0.20));
+                    half3 band = fmod(floor(layer) + 60, 2) < 0.5 ? half3(0.341, 0.290, 0.467) : half3(0.404, 0.349, 0.541);
+                    band = lerp(band, half3(0.533, 0.455, 0.690), Over(f, 0.90, wl));
+                    top = lerp(top, band, Over(r, 4.40, slope));
+                    top = lerp(top, half3(0.188, 0.153, 0.259), Over(r, 8.52, slope));
+                    float warned = Warned(p.xz, r, edge);
+                    glows = max(Marks(r, slope), warned > 1.5 ? 1 : 0);
+                    if (warned > 0.5 && warned < 1.5) top = half3(0.145, 0.110, 0.200);
+                    return lerp(top, half3(1.0, 0.541, 0.227), glows);
                 }
                 return lerp(side, top, flat_);
             }
@@ -111,13 +133,13 @@ Shader "Arena/Ripcord Place"
                 half3 c, base;
                 [branch] if (_RipTime.w < 0.5)
                 {
-                    base = Canyon(p, n, far, ground);
+                    base = Canyon(p, n, far, ground, i.color.b);
                     c = Toned(base, lit, open);
                     if (far) c = lerp(c, half3(0.725, 0.839, 0.918), min(1 - exp(-max(z - 30, 0) / 150), 0.80));
                 }
                 else
                 {
-                    base = Volcano(p, n, far, ground, glows);
+                    base = Volcano(p, n, far, ground, i.color.b, glows);
                     c = Toned(base, lit, open);
                     // The lava lights them from below.
                     half low = exp(-max(p.y + 1.3, 0) * 1.55) * (1 - saturate(abs(n.y)));
@@ -136,6 +158,12 @@ Shader "Arena/Ripcord Place"
                         c = lerp(c, half3(1, 0.816, 0.439), Over(q.y, 36.5));
                     }
                     c = lerp(c, half3(1.0, 0.541, 0.227) * (0.94 + 0.06 * sin(_RipTime.x * 2.3)), glows);
+                }
+                if (ground)
+                {
+                    // It is so smooth that the sky shows in it: one bright streak, that moves along as the camera does.
+                    half shine = dot(n, normalize(_WorldSpaceLightPos0.xyz - normalize(eye))), day = 1 - _RipTime.w;
+                    c = lerp(c, day > 0.5 ? half3(1, 0.96, 0.86) : half3(0.72, 0.62, 0.92), (0.26 * smoothstep(0.900, 0.904, shine) + 0.26 * smoothstep(0.935, 0.938, shine)) * lit * (1 - glows) * step(length(p.xz), 8.5));
                 }
                 if (!far)
                 {

@@ -144,8 +144,8 @@ namespace Rip
             At = p, Vel = vel, For = seconds, Left = seconds, Size = size, Grow = grow, Falls = falls, Drag = drag, Color = c, Kind = kind, Flat = flat, Seed = Random.value,
         };
 
-        /// <summary>Moves them all on and adds them to the picture. dt 0: everything stands still for a beast. below: how deep it is where there's no floor.</summary>
-        public void Fly(float dt, float below)
+        /// <summary>Moves them all on and adds them to the picture. dt 0: everything stands still for a beast. ground: what they fall onto.</summary>
+        public void Fly(float dt, Sim.Ground ground)
         {
             for (int i = 0; i < MaxBits; i++)
             {
@@ -160,7 +160,7 @@ namespace Rip
                 {
                     float r = Mathf.Sqrt(b.At.x * b.At.x + b.At.z * b.At.z);
                     bool inside = r < Sim.Ground.Edge;
-                    float floor = inside ? Sim.Ground.Height(r) + 0.02f : below;
+                    float floor = inside ? ground.Height(r) + 0.02f : ground.Below;
                     if (b.At.y < floor && b.Vel.y < 0f)
                     {
                         if (!inside) { b.Left = 0f; continue; }

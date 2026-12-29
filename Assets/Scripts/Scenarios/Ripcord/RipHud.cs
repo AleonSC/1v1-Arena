@@ -4,10 +4,10 @@ using UnityEngine;
 
 namespace Rip
 {
-    /// <summary>What's written over the picture: the cards, the gauge for the pull, how much spin is left, what can be shouted, and what has been.</summary>
+    /// <summary>What's written over the picture: the cards, the gauge for the pull, how much spin is left, what can be shouted, and what has been. All of it is paper and ink, cut at a slant.</summary>
     public sealed class RipHud
     {
-        static readonly Color Ink = new Color(0.063f, 0.071f, 0.122f, 0.90f), White = new Color(1f, 0.98f, 0.94f), Gold = new Color(1f, 0.78f, 0.25f), Pale = new Color(0.72f, 0.77f, 0.86f);
+        static readonly Color Ink = RipLook.Ink, Paper = RipLook.Paper, Gold = new Color(1f, 0.78f, 0.25f), Pale = new Color(0.72f, 0.77f, 0.86f), Night = new Color(0.115f, 0.13f, 0.21f);
         static readonly string[] rows = { "BEAST", "RING", "TIP", "CORD" };
         /// <summary>The panel of one player, before it is made smaller for a narrow window.</summary>
         const float Wide = 900f, High = 366f;
@@ -89,6 +89,34 @@ namespace Rip
             GUI.color = old;
         }
 
+        /// <summary>The sign of a shout, this large, with its middle there.</summary>
+        void Sign(Vector2 middle, float size, Shout s, Color c)
+        {
+            var t = Word("Icon" + s);
+            if (t == null) return;
+            var old = GUI.color; GUI.color = c;
+            GUI.DrawTexture(new Rect(middle.x - size * 0.5f, middle.y - size * 0.5f, size, size), t);
+            GUI.color = old;
+        }
+
+        /// <summary>A piece of paper cut at a slant, with a thick line round it and its shadow under it.</summary>
+        static void Cut(Rect r, float lean, Color fill, float line, float a = 1f, float drop = 0f)
+        {
+            float more = line * 1.3f, tilt = lean * (r.height + line * 2f) / Mathf.Max(1f, r.height);
+            var round = new Rect(r.x - more, r.y - line, r.width + more * 2f, r.height + line * 2f);
+            if (drop > 0f) UI.Slab(new Rect(round.x + drop * 0.6f, round.y + drop, round.width, round.height), UI.Alpha(Ink, 0.45f * a), tilt);
+            UI.Slab(round, UI.Alpha(Ink, a), tilt);
+            UI.Slab(r, UI.Alpha(fill, fill.a * a), lean);
+        }
+
+        /// <summary>What is written, as large as it can be there.</summary>
+        static void Fit(Rect r, string text, float size, Color c, TextAnchor align)
+        {
+            int n = Mathf.Max(8, Mathf.RoundToInt(size));
+            while (n > 8 && UI.MeasureTitle(text, n) > r.width) n--;
+            UI.Title(r, text, n, c, align);
+        }
+
         // ---------------------------------------------------------------- where things are
 
         static float Small => Mathf.Min(1f, (UI.W * 0.5f - 30f) / Wide);
@@ -108,8 +136,8 @@ namespace Rip
         static Rect Spot(int p, int row, int i)
         {
             int n = Arena.Cards(row);
-            float gap = 12f, wide = Mathf.Min(240f, (Wide - 40f - gap * (n - 1)) / n), from = (Wide - wide * n - gap * (n - 1)) * 0.5f;
-            return Place(p, from + i * (wide + gap), 62f, wide, 186f);
+            float gap = 13f, wide = Mathf.Min(236f, (Wide - 84f - gap * (n - 1)) / n), from = (Wide - wide * n - gap * (n - 1)) * 0.5f + (p == 0 ? 12f : -12f);
+            return Place(p, from + i * (wide + gap), 66f, wide, 182f);
         }
 
         /// <summary>Which card, counted from 1, is at a spot given as Controls.Pointer does. 0: none.</summary>
@@ -143,8 +171,8 @@ namespace Rip
                 case Happening.Read:
                     var what = (Outcome)(int)m.What;
                     if (what == Outcome.Clash) Slam("Clash", Rules.ClashHold + 0.45f, Low);
-                    else if (what == Outcome.Slipped) Slam("Slipped", 1.1f, 0.24f);
-                    else if (what == Outcome.Braced) Slam("Braced", 1.1f, 0.24f);
+                    else if (what == Outcome.Slipped) Slam("Slipped", 1.1f, 0.40f);
+                    else if (what == Outcome.Braced) Slam("Braced", 1.1f, 0.40f);
                     else Slam(arena.Tops[m.Who].Shout.ToString(), Rules.ReadHold + 0.45f, Low);
                     break;
                 case Happening.Called: Slam("Power" + (int)arena.Of(m.Who), Rules.CallHold + 0.15f, Low); saidFor[m.Who] = 9f; break;
@@ -203,57 +231,97 @@ namespace Rip
 
         // ---------------------------------------------------------------- choosing
 
+        /// <summary>What a player's cards or gauge lie on: ink, with an edge in their colour, and a tag on one's own.</summary>
+        void Board(int p, float y, float high, float a = 1f)
+        {
+            float k = Small, s = p == 0 ? 1f : -1f, lean = 26f * k * s;
+            var c = RipLook.Player(p);
+            var r = Place(p, -14f, y, Wide + 28f, high);
+            UI.Slab(new Rect(r.x + 7f * k, r.y + 9f * k, r.width, r.height), UI.Alpha(Ink, 0.40f * a), lean);
+            UI.Slab(new Rect(r.x - 5f * k, r.y - 5f * k, r.width + 10f * k, r.height + 10f * k), UI.Alpha(Paper, a), lean);
+            UI.Slab(r, UI.Alpha(Ink, a), lean);
+            UI.Slab(p == 0 ? new Rect(r.x, r.y, 14f * k + 26f * k, r.height) : new Rect(r.xMax - 40f * k, r.y, 40f * k, r.height), UI.Alpha(c, a), lean);
+            if (viewer < 2) Tag(p == 0 ? new Rect(r.x + 44f * k, r.y - 30f * k, 112f * k, 32f * k) : new Rect(r.xMax - 156f * k, r.y - 30f * k, 112f * k, 32f * k), p, k, a);
+        }
+
+        /// <summary>Whose it is.</summary>
+        void Tag(Rect r, int p, float k, float a)
+        {
+            Cut(r, 9f * k * (p == 0 ? 1f : -1f), RipLook.Player(p), 4f * k, a);
+            Fit(new Rect(r.x + 10f * k, r.y, r.width - 20f * k, r.height), Mine(p) ? "YOU" : "RIVAL", 19f * k, UI.Alpha(Ink, a), TextAnchor.MiddleCenter);
+        }
+
         void Pick(Arena arena, int p)
         {
             ref var s = ref arena.Seats[p];
             var c = RipLook.Player(p);
-            var all = Place(p, 0f, 0f, Wide, High);
-            UI.Panel(all, Ink);
-            UI.Panel(Place(p, p == 0 ? 0f : Wide - 10f, 0f, 10f, High), c);
-            bool done = arena.Done(p);
+            float k = Small, way = p == 0 ? 1f : -1f;
+            Board(p, 0f, High);
 
             // What they are at, and what they have.
             for (int i = 0; i < Rules.Rows; i++)
             {
                 bool now = i == s.Row, have = i < s.Row;
-                var r = Place(p, 26f + i * 212f, 10f, 204f, 42f);
-                if (now) UI.Panel(r, UI.Alpha(c, 0.30f));
-                if (have) Card(new Rect(r.x + 4f, r.y - 3f * Small, 48f * Small, 48f * Small), i, Chosen(s.Build, i));
-                string text = have ? Name(i, Chosen(s.Build, i)) : rows[i];
-                UI.Text(new Rect(r.x + (have ? 52f : 0f) * Small, r.y, r.width - (have ? 52f : 0f) * Small, r.height), text, Px(have ? 18f : 22f), now ? White : have ? Pale : UI.Alpha(Pale, 0.45f), have ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, true, 0);
+                var r = Place(p, 32f + i * 211f, 10f, 204f, 42f);
+                UI.Slab(r, now ? c : have ? Night : UI.Alpha(Night, 0.55f), 12f * k * way);
+                if (have) Card(new Rect(r.x + 10f * k, r.y - 4f * k, 50f * k, 50f * k), i, Chosen(s.Build, i));
+                string text = have ? Name(i, Chosen(s.Build, i)) : (i + 1) + "  " + rows[i];
+                Fit(new Rect(r.x + (have ? 62f : 14f) * k, r.y, r.width - (have ? 74f : 28f) * k, r.height), text, 19f * k, now ? Ink : have ? Paper : UI.Alpha(Pale, 0.55f), have ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
             }
 
-            if (done)
+            if (arena.Done(p))
             {
-                for (int i = 0; i < Rules.Rows; i++) Card(Place(p, 116f + i * 172f, 74f, 152f, 152f), i, Chosen(s.Build, i));
-                UI.Text(Place(p, 0f, 244f, Wide, 60f), "READY", Px(50f), c, TextAnchor.MiddleCenter, true, 2);
+                for (int i = 0; i < Rules.Rows; i++)
+                {
+                    var r = Place(p, 88f + i * 186f, 72f, 166f, 150f);
+                    Cut(r, 14f * k * way, i == 0 ? RipLook.Of(s.Build.Beast) : Paper, 5f * k);
+                    float big = 146f * k;
+                    Card(new Rect(r.center.x - big * 0.5f, r.center.y - big * 0.5f, big, big), i, Chosen(s.Build, i));
+                }
                 bool wait = !arena.Done(1 - p);
-                UI.Text(Place(p, 0f, 304f, Wide, 36f), wait ? "Waiting for the other blade" : "To the cord!", Px(24f), Pale, TextAnchor.MiddleCenter, false, 1);
+                Fit(Place(p, 0f, 238f, Wide, 66f), "READY!", 54f * k, c, TextAnchor.MiddleCenter);
+                UI.Note(Place(p, 0f, 304f, Wide, 40f), wait ? "Waiting for the other blade" : "To the cord!", Px(25f), Paper, TextAnchor.MiddleCenter);
                 return;
             }
 
             int cards_ = Arena.Cards(s.Row), what = arena.Offer(s.Row, s.Card);
             var own = s.Row == 0 ? RipLook.Of((Beast)what) : Gold;
-            for (int i = 0; i < cards_; i++)
-            {
-                bool on = i == s.Card;
-                int which = arena.Offer(s.Row, i);
-                var r = Spot(p, s.Row, i);
-                float drop = slide[p] * (30f + i * 14f) * Small;
-                r.y += drop - (on ? 6f * Small : 0f);
-                if (on)
+            for (int pass = 0; pass < 2; pass++) // the one they are on lies on top
+                for (int i = 0; i < cards_; i++)
                 {
-                    UI.Glow(new Rect(r.x - r.width * 0.35f, r.y - r.height * 0.25f, r.width * 1.7f, r.height * 1.5f), UI.Alpha(own, 0.34f + 0.08f * UI.Pulse(5f)));
-                    UI.Panel(new Rect(r.x - 4f, r.y - 4f, r.width + 8f, r.height + 8f), own);
+                    bool on = i == s.Card;
+                    if (on != (pass == 1)) continue;
+                    int which = arena.Offer(s.Row, i);
+                    var r = Spot(p, s.Row, i);
+                    r.y += slide[p] * (30f + i * 14f) * k;
+                    float lean = 10f * k * way, name = 34f * k;
+                    if (on) { r = new Rect(r.x - 5f * k, r.y - 9f * k, r.width + 10f * k, r.height + 12f * k); UI.Glow(new Rect(r.x - r.width * 0.3f, r.y - r.height * 0.2f, r.width * 1.6f, r.height * 1.4f), UI.Alpha(own, 0.30f + 0.10f * UI.Pulse(5f))); }
+                    Cut(r, lean, on ? own : new Color(0.80f, 0.79f, 0.78f), (on ? 6f : 4f) * k);
+                    if (on) UI.Slab(new Rect(r.x + 5f * k, r.y + 5f * k, r.width - 10f * k, r.height - name - 8f * k), UI.Alpha(Paper, 0.55f), lean * 0.75f);
+                    float side = Mathf.Min(r.width + 4f * k, r.height - name + 4f * k);
+                    Card(new Rect(r.center.x - side * 0.5f, r.y + (r.height - name - side) * 0.5f, side, side), s.Row, which, on ? 1f : 0.88f);
+                    UI.Slab(new Rect(r.x, r.yMax - name, r.width, name), on ? Ink : Night, lean * name / r.height);
+                    Fit(new Rect(r.x + 7f * k, r.yMax - name, r.width - 14f * k, name), s.Row == 0 ? Short((Beast)which) : Name(s.Row, which), (cards_ > 3 ? 17f : 22f) * k, on ? own : Paper, TextAnchor.MiddleCenter);
                 }
-                UI.Panel(r, on ? new Color(0.10f, 0.115f, 0.17f, 1f) : new Color(0.085f, 0.095f, 0.14f, 0.95f));
-                float side = Mathf.Min(r.width - 6f * Small, r.height - 38f * Small);
-                Card(new Rect(r.center.x - side * 0.5f, r.y + 4f * Small, side, side), s.Row, which, on ? 1f : 0.72f);
-                UI.Text(new Rect(r.x - 6f, r.yMax - 38f * Small, r.width + 12f, 34f * Small), s.Row == 0 ? Short((Beast)which) : Name(s.Row, which), Px(s.Row == 0 ? 17f : 21f), on ? White : Pale, TextAnchor.MiddleCenter, true, 0);
+
+            // What it does: in a word, and then in a few.
+            string does = Does(s.Row, what);
+            int colon = does.IndexOf(':');
+            var line = Place(p, 30f, 262f, Wide - 60f, 50f);
+            UI.Slab(line, Paper, 14f * k * way);
+            if (colon < 0) UI.Note(new Rect(line.x + 20f * k, line.y, line.width - 40f * k, line.height), does, Px(27f), Ink, TextAnchor.MiddleCenter);
+            else
+            {
+                string word = does.Substring(0, colon).ToUpper();
+                float w = Mathf.Min(UI.MeasureTitle(word, Px(23f)) + 44f * k, 300f * k);
+                UI.Slab(new Rect(line.x, line.y, w, line.height), own, 14f * k * way);
+                Fit(new Rect(line.x + 16f * k, line.y, w - 32f * k, line.height), word, 23f * k, Ink, TextAnchor.MiddleCenter);
+                string rest = char.ToUpper(does[colon + 2]) + does.Substring(colon + 3);
+                float room = line.width - w - 30f * k;
+                UI.Note(new Rect(line.x + w + 8f * k, line.y, room, line.height), rest, UI.Fits(rest, room, Px(26f)), Ink, TextAnchor.MiddleCenter);
             }
-            UI.Text(Place(p, 10f, 262f, Wide - 20f, 48f), Does(s.Row, what), Px(33f), Color.Lerp(own, White, 0.55f), TextAnchor.MiddleCenter, true, 1);
-            string keys = !Mine(p) ? "" : Controls.Say("Click a card, or A D and SPACE", "STICK  choose   ·   A  take");
-            UI.Text(Place(p, 0f, 316f, Wide, 34f), keys, Px(21f), UI.Alpha(Pale, 0.8f), TextAnchor.MiddleCenter, false, 1);
+            string keys = !Mine(p) ? "Choosing..." : Controls.Say("Click a card, or A D and SPACE", "STICK  choose   ·   A  take");
+            UI.Note(Place(p, 0f, 318f, Wide, 38f), keys, Px(22f), Mine(p) ? Paper : UI.Alpha(Pale, 0.7f), TextAnchor.MiddleCenter);
         }
 
         /// <summary>So that it fits under its picture.</summary>
@@ -268,61 +336,68 @@ namespace Rip
             if (a <= 0f) return;
             bool swinging = Arena.Needle(arena.Age, out float at, out int swing, out float tight) && arena.Phase == Phase.Pull;
             float gold = arena.Specs[p].Gold;
-            const float left = 60f, wide = Wide - 120f, y = 150f, high = 84f;
-            float middle = left + wide * 0.5f;
+            const float left = 74f, wide = Wide - 148f, y = 142f, high = 88f;
+            float middle = left + wide * 0.5f, k = Small, way = p == 0 ? 1f : -1f;
             var c = RipLook.Player(p);
-            UI.Panel(Place(p, 0f, 24f, Wide, High - 60f), UI.Alpha(Ink, 0.86f * a));
-            UI.Panel(Place(p, p == 0 ? 0f : Wide - 10f, 24f, 10f, High - 60f), UI.Alpha(c, a));
+            Board(p, 24f, High - 60f, a);
 
             // The gauge: worth more towards the middle.
-            UI.Panel(Place(p, left - 8f, y - 8f, wide + 16f, high + 16f), new Color(0f, 0f, 0f, 0.75f * a));
-            const int bars = 44;
+            Cut(Place(p, left - 12f, y - 10f, wide + 24f, high + 20f), 12f * k * way, Night, 4f * k, a);
+            const int bars = 40;
             for (int i = 0; i < bars; i++)
             {
-                float u = (i + 0.5f) / bars * 2f - 1f, off = Mathf.Abs(u), k = Mathf.Clamp01((off - gold) / (1f - gold));
-                var tone = Color.Lerp(new Color(0.95f, 0.55f, 0.16f), new Color(0.42f, 0.09f, 0.16f), Mathf.Sqrt(k));
-                float near = swinging && !s.Pulled ? Mathf.Clamp01(1f - Mathf.Abs(u - at) * 5f) : 0f;
-                UI.Fill(Place(p, left + wide * i / bars + 2f, y + 8f * k, wide / bars - 4f, high - 16f * k), UI.Alpha(Color.Lerp(tone, White, near * 0.35f), 0.85f * a));
+                float u = (i + 0.5f) / bars * 2f - 1f, off = Mathf.Abs(u), far = Mathf.Clamp01((off - gold) / (1f - gold));
+                var tone = Color.Lerp(new Color(1f, 0.56f, 0.20f), new Color(0.50f, 0.12f, 0.24f), Mathf.Sqrt(far));
+                float near = swinging && !s.Pulled ? Mathf.Clamp01(1f - Mathf.Abs(u - at) * 5f) : 0f, low = high * (0.92f - 0.62f * far);
+                UI.Slab(Place(p, left + wide * i / bars + 1f, y + high - low, wide / bars - 1f, low), UI.Alpha(Color.Lerp(tone, Paper, near * 0.5f), a), 4f * k * way);
             }
             float half = wide * 0.5f * gold;
             float glow = s.Pulled && s.Clean ? 1f : 0.35f + 0.25f * UI.Pulse(8f);
             UI.Glow(Place(p, middle - half - 60f, y - 50f, half * 2f + 120f, high + 100f), UI.Alpha(Gold, 0.55f * glow * a));
-            UI.Panel(Place(p, middle - half, y - 6f, half * 2f, high + 12f), UI.Alpha(Gold, a));
-            UI.Panel(Place(p, middle - half + 5f, y, half * 2f - 10f, high * 0.42f), new Color(1f, 1f, 0.9f, 0.45f * a));
+            Cut(Place(p, middle - half, y - 14f, half * 2f, high + 28f), 0f, Gold, 5f * k, a);
+            UI.Fill(Place(p, middle - half, y - 14f, half * 2f, (high + 28f) * 0.42f), new Color(1f, 1f, 0.92f, 0.50f * a));
 
             // The needle.
             if (swinging || s.Pulled)
             {
                 float n = s.Pulled ? s.Needle : at, x = middle + wide * 0.5f * Mathf.Clamp(n, -1f, 1f);
-                UI.Glow(Place(p, x - 34f, y - 40f, 68f, high + 80f), new Color(1f, 1f, 1f, 0.45f * a));
-                UI.Fill(Place(p, x - 6f, y - 22f, 12f, high + 44f), new Color(0f, 0f, 0f, 0.8f * a));
-                UI.Fill(Place(p, x - 3.5f, y - 20f, 7f, high + 40f), UI.Alpha(White, a));
-                UI.Triangle(Place(p, x - 16f, y + high + 14f, 32f, 24f), UI.Alpha(s.Pulled ? c : White, a));
+                UI.Fill(Place(p, x - 8f, y - 26f, 16f, high + 52f), UI.Alpha(Ink, a));
+                UI.Triangle(Place(p, x - 25f, y + high + 6f, 50f, 36f), UI.Alpha(Ink, a));
+                UI.Fang(Place(p, x - 25f, y - 42f, 50f, 36f), UI.Alpha(Ink, a));
+                var tip = UI.Alpha(s.Pulled ? c : Paper, a);
+                UI.Fill(Place(p, x - 4f, y - 24f, 8f, high + 48f), tip);
+                UI.Triangle(Place(p, x - 17f, y + high + 13f, 34f, 25f), tip);
+                UI.Fang(Place(p, x - 17f, y - 38f, 34f, 25f), tip);
             }
 
-            // How tight the cord is by now.
             string head;
-            var tint = White;
-            float big = 38f;
+            var tint = Paper;
+            float big = 36f;
             if (s.Pulled)
             {
-                head = s.Clean ? s.Power > 0.995f ? "PERFECT PULL!" : "CLEAN PULL" : s.Power > 0.8f ? "GOOD PULL" : s.Power > 0.55f ? "SHAKY PULL" : s.Power <= Rules.Missed + 0.001f ? "TOO LATE" : "WEAK PULL";
-                tint = s.Clean ? Gold : White;
-                big = 46f + 26f * pop[p] * pop[p];
+                head = s.Clean ? s.Power > 0.995f ? "PERFECT PULL!" : "CLEAN PULL!" : s.Power > 0.8f ? "GOOD PULL" : s.Power > 0.55f ? "SHAKY PULL" : s.Power <= Rules.Missed + 0.001f ? "TOO LATE" : "WEAK PULL";
+                tint = s.Clean ? Gold : Paper;
+                big = 42f + 22f * pop[p] * pop[p];
             }
             else head = arena.Age < Rules.PullLead ? "GET READY" : Mine(p) ? "PULL IN THE GOLD!" : "PULLING...";
-            UI.Text(Place(p, 0f, 46f, Wide, 66f), head, Px(big), UI.Alpha(tint, a), TextAnchor.MiddleCenter, true, 3);
-            if (s.Pulled) UI.Text(Place(p, 0f, 272f, Wide, 50f), $"Launch power {Mathf.RoundToInt(s.Power * 100f)}%", Px(30f), UI.Alpha(Color.Lerp(tint, White, 0.4f), a), TextAnchor.MiddleCenter, true, 2);
-            else
+            Heavy(Place(p, 0f, 34f, Wide, 66f), head, big * k, UI.Alpha(tint, a), TextAnchor.MiddleCenter);
+            if (s.Pulled) { Heavy(Place(p, 0f, 268f, Wide, 54f), $"LAUNCH POWER {Mathf.RoundToInt(s.Power * 100f)}%", 27f * k, UI.Alpha(Color.Lerp(tint, Paper, 0.4f), a), TextAnchor.MiddleCenter); return; }
+            if (Mine(p))
             {
-                string key = !Mine(p) ? "" : Controls.Say("CLICK or SPACE", "A");
-                UI.Text(Place(p, 60f, 272f, 380f, 44f), key, Px(26f), UI.Alpha(Pale, a), TextAnchor.MiddleLeft, true, 1);
-                UI.Text(Place(p, Wide - 600f, 272f, 380f, 44f), "CORD", Px(22f), UI.Alpha(Pale, a), TextAnchor.MiddleRight, true, 0);
-                for (int i = 0; i < 4; i++)
-                {
-                    bool lit = swinging && tight >= Rules.Tight[i] - 0.001f;
-                    UI.Panel(Place(p, Wide - 208f + i * 38f, 280f, 30f, 28f), lit ? UI.Alpha(i == 3 ? Gold : White, a) : new Color(1f, 1f, 1f, 0.14f * a));
-                }
+                string key = Controls.Say("CLICK or SPACE", "A");
+                float w = UI.MeasureTitle(key, Px(20f)) + 44f * k;
+                var cap = Place(p, 62f, 274f, 10f, 42f);
+                cap.width = w;
+                UI.Slab(cap, UI.Alpha(Paper, a), 10f * k * way);
+                Heavy(cap, key, 20f * k, UI.Alpha(Ink, a), TextAnchor.MiddleCenter);
+            }
+            // How tight the cord is by now, and so what a pull in the gold is worth.
+            UI.Note(Place(p, Wide - 520f, 274f, 270f, 42f), $"Worth up to {Mathf.RoundToInt((swinging ? tight : Rules.Tight[0]) * 100f)}%", Px(24f), UI.Alpha(Paper, a), TextAnchor.MiddleRight);
+            for (int i = 0; i < 4; i++)
+            {
+                bool lit = swinging && tight >= Rules.Tight[i] - 0.001f;
+                float tall = 15f + i * 9f;
+                UI.Slab(Place(p, Wide - 232f + i * 40f, 316f - tall, 36f, tall), lit ? UI.Alpha(i == 3 ? Gold : Paper, a) : UI.Alpha(Night, a), 5f * k * way);
             }
         }
 
@@ -338,106 +413,133 @@ namespace Rip
             var spec = arena.Specs[p];
             var beast = arena.Of(p);
             Color c = RipLook.Player(p), own = RipLook.Of(beast);
-            float k = Tight, s = p == 0 ? 1f : -1f, shakes = hurt[p] * 5f * Mathf.Sin(Time.unscaledTime * 70f), top = 34f + shakes;
+            float k = Tight, s = p == 0 ? 1f : -1f, shakes = hurt[p] * 5f * Mathf.Sin(Time.unscaledTime * 70f), top = 28f + shakes;
             // As if it were the first player's; the second one's is the mirror image.
             Rect R(float x, float y, float w, float h) => p == 0 ? new Rect(x * k, y * k, w * k, h * k) : new Rect(UI.W - (x + w) * k, y * k, w * k, h * k);
             void S(float x, float y, float w, float h, float lean, Color col) => UI.Slab(R(x, y, w + lean, h), col, lean * s * k);
+            var side = p == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
+            var other = p == 0 ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
 
-            S(56f, top, 654f, 74f, 26f, UI.Alpha(RipLook.Ink, 0.80f));
-            S(56f, top, 10f, 74f, 26f, c);
-            // It empties towards the edge of the screen.
-            const float full = 480f, x0 = 190f;
-            float y0 = top + 38f, now = shown[p], wake = spec.WakeAt / Rules.FullSpin;
-            S(x0, y0, full, 22f, 14f, new Color(0f, 0f, 0f, 0.55f));
-            if (lag[p] > now + 0.002f) S(x0, y0, full * lag[p], 22f, 14f, UI.Alpha(RipLook.Paper, 0.85f));
-            var fill = now > 0f && now < 0.2f && arena.Phase == Phase.Fight ? Color.Lerp(c, RipLook.Paper, 0.6f * UI.Pulse(14f)) : c;
+            // The bar, on a strip of ink: who it is, how much spin is left, and that as a number.
+            const float x0 = 172f, full = 520f;
+            float y0 = top + 44f, now = shown[p], wake = spec.WakeAt / Rules.FullSpin;
+            S(150f, top + 5f, 566f, 88f, 30f, UI.Alpha(Ink, 0.40f));
+            S(146f, top - 2f, 566f, 88f, 30f, Ink);
+            S(x0 - 4f, y0, full + 4f, 32f, 11f, new Color(0.25f, 0.26f, 0.34f));
+            if (lag[p] > now + 0.002f) S(x0, y0, full * lag[p], 32f, 11f, Paper);
+            var fill = now > 0f && now < 0.2f && arena.Phase == Phase.Fight ? Color.Lerp(c, Paper, 0.6f * UI.Pulse(14f)) : c;
             if (now > 0.004f)
             {
-                S(x0, y0, full * now, 22f, 14f, fill);
-                if (now > 0.03f) S(x0 + 11f, y0 + 2f, full * now - 6f, 6f, 4f, UI.Alpha(RipLook.Paper, 0.45f));
+                S(x0, y0, full * now, 32f, 11f, fill);
+                if (now > 0.04f) S(x0 + 9f, y0 + 4f, full * now - 12f, 8f, 3f, UI.Alpha(Paper, 0.50f));
             }
-            if (!t.Awake) S(x0 + full * wake - 2f, y0 - 4f, 5f, 30f, 19f, Color.Lerp(own, RipLook.Paper, 0.35f * UI.Pulse(4f))); // where it wakes
-            var side = p == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
-            Heavy(R(204f, top + 3f, 420f, 34f), RipLook.Name(beast), 25f * k, RipLook.Paper, side);
-            Numbers(R(68f, top + 6f, 120f, 62f), Mathf.CeilToInt(now * Rules.FullSpin).ToString(), 52f * k, c);
+            if (!t.Awake) { S(x0 + full * wake - 6f, y0 - 5f, 13f, 42f, 14f, Ink); S(x0 + full * wake - 2f, y0 - 3f, 6f, 38f, 13f, Color.Lerp(own, Paper, 0.35f * UI.Pulse(4f))); } // where it wakes
+            Heavy(R(196f, top + 3f, 360f, 38f), RipLook.Name(beast), 28f * k, Paper, side);
+            Heavy(R(560f, top + 1f, 140f, 42f), Mathf.CeilToInt(now * Rules.FullSpin).ToString(), 38f * k, now < 0.2f && now > 0f ? fill : Paper, other);
+
+            // Its beast: asleep it is dark, awake it shines.
+            var face = R(36f, top - 6f, 136f, 112f);
+            Cut(face, 22f * s * k, t.Awake ? Color.Lerp(own, Paper, 0.45f * ready[p] * UI.Pulse(6f)) : Color.Lerp(own, Night, 0.62f), 6f * k, 1f, 5f * k);
+            UI.Slab(R(36f, top + 97f, 116f, 9f), c, 2f * s * k);
+            Picture(R(38f, top - 14f, 124f, 124f), (int)beast, p == 0);
 
             // Under it: what the beast can do, and when.
-            float y1 = top + 80f, charge = t.Awake ? arena.Charge(p) : 0f;
-            string note = t.Awake ? RipLook.Power(beast).ToUpper() : "WAKES AT " + Mathf.RoundToInt(spec.WakeAt);
-            float wide = 230f;
-            if (t.Awake && ready[p] > 0f) S(174f, y1 - 3f, wide + 6f, 30f, 10f, UI.Alpha(RipLook.Paper, ready[p] * (0.55f + 0.45f * UI.Pulse(6f))));
-            S(177f, y1, wide, 24f, 8f, UI.Alpha(RipLook.Ink, 0.80f));
-            if (charge > 0f) S(177f, y1, wide * charge, 24f, 8f, UI.Alpha(own, charge >= 1f ? 1f : 0.55f));
-            if (pop[p] > 0f && t.Awake) S(177f, y1, wide, 24f, 8f, UI.Alpha(RipLook.Paper, pop[p]));
-            Heavy(R(192f, y1, wide - 14f, 24f), note, 15f * k, charge >= 1f ? RipLook.Ink : t.Awake ? RipLook.Paper : UI.Alpha(RipLook.Paper, 0.8f), side);
-            // And how soon they can shout again.
+            float y1 = top + 92f, charge = t.Awake ? arena.Charge(p) : 0f;
+            const float wide = 262f;
+            string note = t.Awake ? charge >= 1f ? RipLook.Power(beast).ToUpper() + " READY" : RipLook.Power(beast).ToUpper() : "WAKES AT " + Mathf.RoundToInt(spec.WakeAt);
+            S(176f, y1 - 4f, wide + 8f, 36f, 11f, t.Awake && ready[p] > 0f ? Color.Lerp(Ink, Paper, ready[p]) : Ink);
+            S(180f, y1, wide, 28f, 9f, Night);
+            if (charge > 0f) S(180f, y1, wide * charge, 28f, 9f, UI.Alpha(own, charge >= 1f ? 1f : 0.60f));
+            if (pop[p] > 0f && t.Awake) S(180f, y1, wide, 28f, 9f, UI.Alpha(Paper, pop[p]));
+            Fit(R(196f, y1, wide - 22f, 28f), note, 17f * k, charge >= 1f ? Ink : Paper, side);
+            // And whether they can shout, or how soon again.
             float breath = arena.Breath(p);
-            S(177f + wide + 12f, y1 + 7f, 110f, 9f, 3f, UI.Alpha(RipLook.Ink, 0.80f));
-            S(177f + wide + 14f, y1 + 9f, 106f * breath, 5f, 2f, UI.Alpha(RipLook.Paper, breath >= 1f ? 1f : 0.7f));
+            const float x2 = 456f, broad = 176f;
+            S(x2 - 4f, y1 - 4f, broad + 8f, 36f, 11f, Ink);
+            S(x2, y1, broad, 28f, 9f, Night);
+            if (breath > 0.02f) S(x2, y1, broad * breath, 28f, 9f, breath >= 1f ? Paper : new Color(0.42f, 0.44f, 0.54f));
+            Fit(R(x2 + 14f, y1, broad - 18f, 28f), breath >= 1f ? "CAN SHOUT" : "BREATH", 17f * k, breath >= 1f ? Ink : Paper, TextAnchor.MiddleCenter);
             // A net that is still there, if they have one.
-            if (arena.Seats[p].Build.Cord == Cord.Net) Card(R(177f + wide + 140f, y1 - 2f, 30f, 30f), 3, (int)Cord.Net, t.NetUsed ? 0.25f : 1f);
+            if (arena.Seats[p].Build.Cord == Cord.Net) Card(R(652f, y1 - 6f, 40f, 40f), 3, (int)Cord.Net, t.NetUsed ? 0.25f : 1f);
+        }
+
+        /// <summary>A beast off the cards, looking to the right or to the left.</summary>
+        void Picture(Rect r, int beast, bool right)
+        {
+            if (cards == null) return;
+            GUI.DrawTextureWithTexCoords(r, cards, new Rect((beast + (right ? 0f : 1f)) / 6f, 0.75f, (right ? 1f : -1f) / 6f, 0.25f));
         }
 
         static void Heavy(Rect r, string text, float size, Color c, TextAnchor align) => UI.Title(r, text, Mathf.Max(8, Mathf.RoundToInt(size)), c, align);
 
-        /// <summary>The same with a dark line round it.</summary>
-        static void Numbers(Rect r, string text, float size, Color c)
-        {
-            float line = Mathf.Max(1.5f, size * 0.06f);
-            for (int i = 0; i < 8; i++) { float a = i * Mathf.PI / 4f; Heavy(new Rect(r.x + Mathf.Cos(a) * line, r.y + Mathf.Sin(a) * line, r.width, r.height), text, size, RipLook.Ink, TextAnchor.MiddleCenter); }
-            Heavy(r, text, size, c, TextAnchor.MiddleCenter);
-        }
-
         static readonly Shout[] shouts = { Shout.Attack, Shout.Counter, Shout.Defend, Shout.Flee };
         static readonly string[] keys = { "W", "D", "A", "S" }, beats = { "beats FLEE", "beats ATTACK", "beats COUNTER", "beats DEFEND" };
-        static readonly Vector2[] spots = { new Vector2(0f, -66f), new Vector2(124f, 0f), new Vector2(-124f, 0f), new Vector2(0f, 66f) };
+        static readonly Shout[] beaten = { Shout.Flee, Shout.Attack, Shout.Counter, Shout.Defend };
+        static readonly Vector2[] spots = { new Vector2(0f, -78f), new Vector2(138f, 0f), new Vector2(-138f, 0f), new Vector2(0f, 78f) };
+
+        /// <summary>The corner that they and the beast's lie over, so that the camera keeps the blades out from behind them: see Shots.Keys.</summary>
+        public Vector2 Keys(Arena arena)
+        {
+            if (viewer > 1) return default;
+            float k = Tight, high = arena.Tops[viewer].Awake ? 370f : 288f;
+            return new Vector2((viewer == 0 ? -580f : 580f) * k / UI.W, high * k / UI.H);
+        }
 
         /// <summary>The four shouts, one for each way, and the beast. Whoever has just shouted has to breathe in first.</summary>
         void Wheel(Arena arena, int p)
         {
             ref var t = ref arena.Tops[p];
             float k = Tight, show = wheel, breath = arena.Breath(p);
-            var middle = new Vector2(p == 0 ? 300f * k : UI.W - 300f * k, UI.H - 142f * k + (1f - show) * 60f);
-            void S(float x, float y, float w, float h, float lean, Color col) => UI.Slab(new Rect(middle.x + (x - (w + lean) * 0.5f) * k, middle.y + (y - h * 0.5f) * k, (w + lean) * k, h * k), UI.Alpha(col, col.a * show), lean * k);
+            var middle = new Vector2(p == 0 ? 306f * k : UI.W - 306f * k, UI.H - 166f * k + (1f - show) * 60f);
+            Rect At(float x, float y, float w, float h) => new Rect(middle.x + (x - w * 0.5f) * k, middle.y + (y - h * 0.5f) * k, w * k, h * k);
+            void S(float x, float y, float w, float h, float lean, Color col) => UI.Slab(At(x, y, w + lean, h), UI.Alpha(col, col.a * show), lean * k);
 
             var doing = arena.Doing(p);
+            bool can = arena.CanShout(p);
             for (int i = 0; i < 4; i++)
             {
                 var what = shouts[i];
                 var c = RipLook.Of(what);
                 var o = spots[i];
-                bool on = what == doing, dim = !on && !arena.CanShout(p);
-                float w = on ? 236f : 222f, h = on ? 56f : 50f, a = dim ? 0.42f : 1f;
-                S(o.x, o.y, w + 6f, h + 6f, 12f, on ? RipLook.Paper : UI.Alpha(c, a));
-                S(o.x, o.y, w, h, 12f, on ? c : UI.Alpha(RipLook.Ink, dim ? 0.72f : 0.93f));
-                float kx = o.x - w * 0.5f + 26f;
-                S(kx, o.y, 34f, h - 16f, 7f, on ? RipLook.Ink : UI.Alpha(c, a));
-                Key(new Vector2(middle.x + (kx + 0.5f) * k, middle.y + o.y * k), i, k, UI.Alpha(on ? c : RipLook.Ink, show));
-                var words_ = new Rect(middle.x + (o.x - w * 0.5f + 48f) * k, middle.y + (o.y - h * 0.5f) * k, (w - 58f) * k, h * k);
-                var ink = UI.Alpha(on ? RipLook.Ink : RipLook.Paper, show * (dim ? 0.6f : 1f));
-                Heavy(new Rect(words_.x, words_.y + 3f * k, words_.width, h * 0.58f * k), RipLook.Word(what), 22f * k, ink, TextAnchor.MiddleCenter);
-                UI.Note(new Rect(words_.x, words_.y + h * 0.56f * k, words_.width, h * 0.34f * k), beats[i], Mathf.Max(8, Mathf.RoundToInt(14f * k)), UI.Alpha(on ? RipLook.Ink : Color.Lerp(c, RipLook.Paper, 0.35f), show * (dim ? 0.6f : 1f)), TextAnchor.MiddleCenter);
+                bool on = what == doing, dim = !on && !can;
+                float w = on ? 246f : 234f, h = on ? 74f : 68f, a = show * (dim ? 0.55f : 1f), left = o.x - w * 0.5f;
+                const float lean = 14f, block = 66f;
+                Cut(At(o.x, o.y, w + lean, h), lean * k, on ? c : dim ? Night : Paper, 5f * k, show, 4f * k);
+                S(left + block * 0.5f, o.y, block, h, lean, on ? Ink : UI.Alpha(c, dim ? 0.45f : 1f));
+                Sign(new Vector2(middle.x + (left + block * 0.5f + 1f) * k, middle.y + (o.y + 1f) * k), 44f * k, what, UI.Alpha(on ? c : Ink, a));
+                // The key sticks out over its corner.
+                Cut(At(left + 6f, o.y - h * 0.5f + 7f, 36f, 32f), 5f * k, dim ? Pale : Color.white, 3.5f * k, show);
+                Key(new Vector2(middle.x + (left + 6f) * k, middle.y + (o.y - h * 0.5f + 7f) * k), i, k, UI.Alpha(Ink, show));
+                var ink = on || !dim ? Ink : Paper;
+                float x = o.x + block * 0.5f + 4f, room = w - block - 20f;
+                Fit(At(x, o.y - 12f, room, h * 0.6f), RipLook.Word(what), 25f * k, UI.Alpha(ink, a), TextAnchor.MiddleCenter);
+                Sign(new Vector2(middle.x + (x - room * 0.5f + 11f) * k, middle.y + (o.y + 18f) * k), 19f * k, beaten[i], UI.Alpha(ink, a));
+                UI.Note(At(x + 12f, o.y + 18f, room - 24f, 24f), beats[i], Mathf.Max(8, Mathf.RoundToInt(16f * k)), UI.Alpha(ink, a), TextAnchor.MiddleCenter);
             }
-            S(0f, 110f, 236f, 12f, 4f, UI.Alpha(RipLook.Ink, 0.82f));
-            if (breath > 0.01f) { float w = 230f * breath; S((w - 230f) * 0.5f, 110f, w, 8f, 3f, RipLook.Paper); }
+            // How soon they can shout again.
+            const float wide = 300f;
+            S(0f, 134f, wide + 8f, 24f, 8f, Ink);
+            S(0f, 134f, wide, 16f, 5f, Night);
+            if (breath > 0.01f) { float w = wide * breath; S((w - wide) * 0.5f, 134f, w, 16f, 5f, can ? Gold : Paper); }
 
             // Once it is awake: its own key, over the others.
             if (!t.Awake) return;
             var own = RipLook.Of(arena.Of(p));
-            float charge = arena.Charge(p), up = -132f, glow = ready[p] * UI.Pulse(6f);
-            bool can = arena.CanCall(p);
-            S(0f, up, 300f + 6f + 8f * glow, 58f + 6f + 8f * glow, 14f, can ? RipLook.Paper : UI.Alpha(own, 0.5f));
-            S(0f, up, 300f, 58f, 14f, UI.Alpha(RipLook.Ink, 0.93f));
-            if (charge > 0.02f) { float w = 300f * charge; S((w - 300f) * 0.5f, up, w, 58f, 14f, UI.Alpha(own, can ? 1f : 0.4f)); }
+            float charge = arena.Charge(p), up = -160f, glow = ready[p] * UI.Pulse(6f);
+            bool call = arena.CanCall(p);
+            const float long_ = 372f, high = 70f;
+            if (call) UI.Glow(At(0f, up, long_ * 1.4f, high * 2.6f), UI.Alpha(own, 0.55f * show * (0.6f + 0.4f * glow)));
+            Cut(At(0f, up, long_ + 16f + 8f * glow, high + 5f * glow), 16f * k, Night, 6f * k, show, 5f * k);
+            if (charge > 0.02f) { float w = long_ * charge; S((w - long_) * 0.5f, up, w, high, 16f, UI.Alpha(own, call ? 1f : 0.45f)); }
+            var old = GUI.color; GUI.color = new Color(1f, 1f, 1f, show * (call ? 1f : 0.6f));
+            Picture(At(-long_ * 0.5f + 44f, up - 6f, 96f, 96f), (int)arena.Of(p), true);
+            GUI.color = old;
             string key = Controls.Say("SPACE", "A");
-            float cap = Mathf.Max(38f, UI.MeasureTitle(key, 17) + 18f);
-            S(-150f + cap * 0.5f + 14f, up, cap, 40f, 9f, UI.Alpha(can ? RipLook.Ink : own, can ? 1f : 0.55f));
-            Heavy(new Rect(middle.x + (-150f + 14f) * k, middle.y + (up - 20f) * k, (cap + 9f) * k, 40f * k), key, 17f * k, UI.Alpha(can ? own : RipLook.Ink, show), TextAnchor.MiddleCenter);
-            string call = RipLook.Power(arena.Of(p)).ToUpper() + "!";
-            float left = -150f + 14f + cap + 14f, room = 300f - (cap + 14f + 26f);
-            int size = 26;
-            while (size > 12 && UI.MeasureTitle(call, size) > room) size--;
-            Heavy(new Rect(middle.x + left * k, middle.y + (up - 29f) * k, room * k, 58f * k), call, size * k, UI.Alpha(can ? RipLook.Ink : RipLook.Paper, show * (can ? 1f : 0.7f)), TextAnchor.MiddleCenter);
+            float cap = Mathf.Max(38f, UI.MeasureTitle(key, 17) + 20f);
+            Cut(At(long_ * 0.5f - cap * 0.5f - 12f, up, cap, 36f), 6f * k, call ? Color.white : Pale, 3.5f * k, show);
+            Heavy(At(long_ * 0.5f - cap * 0.5f - 12f, up, cap, 36f), key, 17f * k, UI.Alpha(Ink, show), TextAnchor.MiddleCenter);
+            float from = -long_ * 0.5f + 92f, to = long_ * 0.5f - cap - 26f;
+            Fit(At((from + to) * 0.5f, up, to - from, high), RipLook.Power(arena.Of(p)).ToUpper() + "!", 28f * k, UI.Alpha(call ? Ink : Paper, show), TextAnchor.MiddleCenter);
         }
 
         /// <summary>The letter of one of the four, or an arrow for whoever holds a gamepad.</summary>
@@ -471,9 +573,9 @@ namespace Rip
             float w = shape.width * k, h = shape.height * k;
             // See Art/Ripcord/words.py: its point is there, and its middle there.
             Vector2 point = long_ ? new Vector2(14f, 154.6f) : new Vector2(14f, 171.6f), centre = long_ ? new Vector2(470f, 91.9f) : new Vector2(318f, 101.3f);
-            var at = new Vector2(Mathf.Clamp(mouth.x * UI.W + s * 34f * k, 6f, UI.W - 6f), Mathf.Clamp((1f - mouth.y) * UI.H - 4f * k, 150f * Tight + h - point.y * k, UI.H * 0.62f));
+            var at = new Vector2(Mathf.Clamp(mouth.x * UI.W + s * 34f * k, 6f, UI.W - 6f), Mathf.Clamp((1f - mouth.y) * UI.H - 4f * k, 158f * Tight + h - point.y * k, UI.H * 0.62f));
             // With somebody high up it hangs below its point, clear of what is written along the top.
-            bool under = at.y - point.y * k < 150f * Tight;
+            bool under = at.y - point.y * k < 158f * Tight;
             if (under) { point.y = shape.height - point.y; centre.y = shape.height - centre.y; }
             float left = p == 0 ? at.x - point.x * k : at.x + point.x * k - w;
             float shake = t < 0.5f ? 3f * (0.5f - t) * 2f : 0f;

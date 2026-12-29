@@ -1,6 +1,7 @@
-"""The words that slam across the picture, and the jagged balloons: Assets/Resources/Ripcord/Words. RipHud.cs places them.
+"""The words that slam across the picture, the jagged balloons, and a sign for each shout: Assets/Resources/Ripcord/Words. RipHud.cs places them.
 
     python3 Art/Ripcord/words.py            writes them all
+    python3 Art/Ripcord/words.py icons      only the four signs
     python3 Art/Ripcord/words.py sheet.png  and a picture of all of them to look at
 """
 import os, sys
@@ -77,10 +78,41 @@ def balloon(name, a, b, seed):
     print(f'{name}: {W // FINE} x {H // FINE}, point at {(tail + c) / FINE}, middle at {c / FINE}'); return done(im, name)
 
 
+def icon(name, draw):
+    """A sign in white, which RipHud.cs gives its colour: 128 across, drawn eight times as large. draw(d, m): on a picture 1 across, m(x, y) being a spot in it."""
+    n = 1024; im = Image.new('L', (n, n)); draw(ImageDraw.Draw(im), lambda *p: [(x * n, y * n) for x, y in p]); a = im.resize((128, 128), Image.LANCZOS)
+    out = Image.merge('RGBA', [Image.new('L', (128, 128), 255)] * 3 + [a]); out.save(os.path.join(OUT, name + '.png'), optimize=True); return out
+
+
+def burst(d, m):
+    """Attack: a blow."""
+    r = [.48 if i % 4 == 0 else .36 if i % 2 == 0 else .19 for i in range(16)]; d.polygon(m(*[(.5 + r[i] * np.sin(np.pi * i / 8 + .2), .5 - r[i] * np.cos(np.pi * i / 8 + .2)) for i in range(16)]), fill=255)
+
+
+def back(d, m):
+    """Counterattack: it comes back at them."""
+    d.arc([v for p in m((.12, .20), (.72, .80)) for v in p], 90, 270, fill=255, width=150); d.rectangle([v for p in m((.41, .20), (.62, .3465)) for v in p], fill=255); d.rectangle([v for p in m((.41, .6535), (.88, .80)) for v in p], fill=255); d.polygon(m((.58, .04), (.92, .273), (.58, .51)), fill=255)
+
+
+def shield(d, m):
+    """Defend."""
+    side = [(.5 + .40 * w, y) for w, y in ((0, .04), (.55, .14), (1, .17), (1, .45), (.88, .62), (.62, .78), (.30, .90), (0, .97))]; d.polygon(m(*side, *[(1 - x, y) for x, y in side[::-1]]), fill=255)
+    inner = [(.5 + (x - .5) * .62, .5 + (y - .5) * .66) for x, y in side]; d.polygon(m(*inner, (.5, .19)), fill=0)
+
+
+def away(d, m):
+    """Flee: gone."""
+    for x in (.06, .36): d.polygon(m((x, .12), (x + .22, .12), (x + .54, .5), (x + .22, .88), (x, .88), (x + .30, .5)), fill=255)
+
+
+ICONS = dict(IconAttack=burst, IconCounter=back, IconDefend=shield, IconFlee=away)
+
+
 if __name__ == '__main__':
-    os.makedirs(OUT, exist_ok=True); all = [slam(k, *v) for k, v in SLAMS.items()] + [says(k, *v) for k, v in SAYS.items()] + [balloon('Balloon', 200, 74, 4), balloon('BalloonWide', 300, 66, 7)]
+    if sys.argv[1:] == ['icons']: [icon(k, v) for k, v in ICONS.items()]; raise SystemExit
+    os.makedirs(OUT, exist_ok=True); all = [slam(k, *v) for k, v in SLAMS.items()] + [says(k, *v) for k, v in SAYS.items()] + [balloon('Balloon', 200, 74, 4), balloon('BalloonWide', 300, 66, 7)] + [icon(k, v) for k, v in ICONS.items()]
     if len(sys.argv) > 1:
-        sheet = Image.new('RGB', (3 * 1100, 11 * 250), '#8a8f9c')
+        sheet = Image.new('RGB', (3 * 1100, 13 * 250), '#8a8f9c')
         for i, im in enumerate(all): im = im.copy(); im.thumbnail((1080, 240)); sheet.paste(im, (i % 3 * 1100 + 10, i // 3 * 250 + 5), im)
         sheet.save(sys.argv[1])
     print(len(all), 'pictures,', sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)) // 1024, 'KB')

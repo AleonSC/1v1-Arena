@@ -138,15 +138,15 @@ namespace Rip.Sim
         public const float WakeAt = 50f, WakeEarly = 58f, WakeHold = 1.7f;
 
         // Moving. A blade leans into the slope and its tip drives it round the arena.
-        public const float Radius = 0.62f, Gravity = 26f, Drive = 4.6f, Drag = 0.6f;
+        public const float Radius = 0.62f, Gravity = 26f, Drive = 6.4f, Drag = 0.6f;
         /// <summary>
         /// They circle each other for a while after they have touched, and then are drawn together again: from so many seconds on, in so
         /// many more to the full pull. Fresh off the cord they go straight for each other (Rush, Aim: how fast they stop circling to do
         /// it), less and less until the Opening is over; what a hit costs meanwhile is only this much (Fresh).
         /// </summary>
-        public const float SeekFrom = 1.7f, SeekIn = 1.8f, Seek = 14f, Opening = 4.5f, Rush = 15f, Aim = 2.2f, Fresh = 0.55f;
-        /// <summary>How well a blade holds on near the edge, and how steep the rim of a pool is: both the better, the more spin it has.</summary>
-        public const float HoldFrom = 6.6f, HoldOn = 13f, PoolRim = 40f, PoolHold = 32f;
+        public const float SeekFrom = 2f, SeekIn = 2f, Seek = 14f, Opening = 4.5f, Rush = 17f, Aim = 2.8f, Fresh = 0.55f;
+        /// <summary>From how far out a blade leans into the bank, and how well it does: the better, the more spin it has.</summary>
+        public const float HoldFrom = 5.6f, HoldOn = 9f;
         /// <summary>How fast it turns at full spin, in radians a second.</summary>
         public const float TurnRate = 42f;
 
@@ -155,14 +155,16 @@ namespace Rip.Sim
         public const float HopFrom = 10f, HopPer = 0.4f, HopMost = 4.4f;
         /// <summary>No hit makes a blade faster than this at full spin, and as much more without any.</summary>
         public const float MostSpeed = 7.5f, MostTired = 6.5f;
-        /// <summary>Against a wall or a rock.</summary>
+        /// <summary>Against the wall behind the edge.</summary>
         public const float WallBack = 0.55f, WallHurt = 0.18f;
 
         // Shouts: how long until a blade does as it is told, for how long it does, and until its player has the breath for another.
         public const float Wind = 0.25f, Told = 2.1f, Breath = 6f;
         /// <summary>It draws back and revs up for so long before it goes for them: enough for the other one to say something.</summary>
-        public const float Rev = 0.55f, RevSpeed = 2.6f;
+        public const float Rev = 0.55f, RevSpeed = 4.2f, RevPull = 34f;
         public const float AttackSpeed = 10.4f, AttackPull = 29f, AttackHurts = 1.8f, AttackTakes = 0.7f;
+        /// <summary>How much faster an attack is that comes down from the very top of the bank.</summary>
+        public const float DropSpeed = 3f;
         /// <summary>It waits this long to be hit; nobody came, so it goes for them itself, not as hard.</summary>
         public const float CounterWait = 1.1f, LungeSpeed = 7.4f, LungePull = 20f, CounterHurts = 7f, CounterThrow = 11f, ParryHurts = 1.7f, ParryTakes = 0.3f;
         /// <summary>What digging in leaves of a hit, of a push and of a beast's power, and the spin it costs every second.</summary>
@@ -177,7 +179,7 @@ namespace Rip.Sim
         public const float CallWind = 0.05f;
         public const float GustTime = 0.7f, GustPush = 17f, GustSpin = 10.5f;
         public const float DiveTime = 1.4f, DiveSpeed = 13f, DiveHurts = 9f, DiveTakes = 0.4f;
-        public const float ShellTime = 2.4f, ShellTakes = 0.2f, ShellThrow = 5f, ShellHurts = 2.6f, ShellSpeed = 4.4f;
+        public const float ShellTime = 2.4f, ShellTakes = 0.2f, ShellThrow = 5f, ShellHurts = 4.2f, ShellSpeed = 6.0f;
         public const float SecondWind = 10.5f;
         public const float QuakeSpeed = 12f, QuakeReach = 13f, QuakeSpin = 11f, QuakeHop = 5.5f, QuakeShove = 3f;
         public const float WhirlTime = 2.6f, WhirlPull = 12f, WhirlSpin = 3.0f;

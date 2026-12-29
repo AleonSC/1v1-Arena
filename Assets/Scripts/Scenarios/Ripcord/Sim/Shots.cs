@@ -38,11 +38,16 @@ namespace Rip.Sim
         public Shot Now { get; private set; }
 
         int side = 1;
-        float age, punch, far;
+        float age, punch, far, open;
         bool cut;
+        Vector3 aim;
+        Vector2 aside;
+
+        /// <summary>The bottom corner that the player's keys lie over, as a share of the picture's width (below 0: on the left) and height. No blade goes behind them.</summary>
+        public Vector2 Keys;
 
         /// <summary>Where the camera has been until now, to go on from there without a cut.</summary>
-        public void From(Vector3 eye, Vector3 look, float fov) { Eye = eye; Look = look; Fov = fov; Roll = 0f; age = 0f; cut = false; Now = Shot.Field; far = (eye - look).magnitude; }
+        public void From(Vector3 eye, Vector3 look, float fov) { Eye = eye; Look = aim = look; Fov = open = fov; aside = default; Roll = 0f; age = 0f; cut = false; Now = Shot.Field; far = (eye - look).magnitude; }
 
         /// <summary>A blow this hard, 0 to 1: the lens jumps in.</summary>
         public void Hit(float hard) => punch = Mathf.Max(punch, hard);
@@ -76,9 +81,36 @@ namespace Rip.Sim
             var eye = Over(ground, look, far, round, s.Up, a, b);
 
             float k = cut ? 1f : 1f - Mathf.Exp(-5f * dt), quick = cut ? 1f : 1f - Mathf.Exp((Now == Shot.Field ? -4f : -9f) * dt);
+            Eye = Vector3.Lerp(Eye, eye, k); aim = Vector3.Lerp(aim, look, quick);
+            open = Mathf.Lerp(open, s.Fov, k); Roll = Mathf.Lerp(Roll, side * s.Roll, k);
+
+            // Out from behind the keys: the lens opens a little and turns towards them, so whatever was at the other edge stays there.
+            float high = Mathf.Tan(open * 0.5f * Mathf.Deg2Rad), deep = (aim - Eye).magnitude;
+            Vector3 ahead = (aim - Eye) / deep, right = Vector3.Cross(Vector3.up, ahead).normalized, up = Vector3.Cross(ahead, right);
+            aside = Vector2.Lerp(aside, Behind(a, b, ahead, right, up, high, wide), cut ? 1f : 1f - Mathf.Exp(-7f * dt));
             cut = false;
-            Eye = Vector3.Lerp(Eye, eye, k); Look = Vector3.Lerp(Look, look, quick);
-            Fov = Mathf.Lerp(Fov, s.Fov, k); Roll = Mathf.Lerp(Roll, side * s.Roll, k);
+            Look = aim + (right * aside.x * wide - up * aside.y) * high * deep;
+            Fov = 2f * Mathf.Rad2Deg * Mathf.Atan(high * (1f + Mathf.Abs(aside.x) + aside.y));
+        }
+
+        /// <summary>How far the picture has to go over, or else up, for no blade to be behind the keys: whichever is less. In halves of it.</summary>
+        Vector2 Behind(Vector3 a, Vector3 b, Vector3 ahead, Vector3 right, Vector3 up, float high, float wide)
+        {
+            if (Keys.x == 0f) return default;
+            const float size = 0.8f; // a blade and the ring round it
+            float way = Mathf.Sign(Keys.x), over = 0f, rise = 0f;
+            float roll = Roll * Mathf.Deg2Rad;
+            for (int i = 0; i < 2; i++)
+            {
+                var d = (i == 0 ? a : b) - Eye;
+                float z = Mathf.Max(1f, Vector3.Dot(d, ahead)) * high, x0 = Vector3.Dot(d, right), y0 = Vector3.Dot(d, up), room = size / z;
+                // As it is on the tipped picture.
+                float x = (x0 * Mathf.Cos(roll) + y0 * Mathf.Sin(roll)) / (z * wide) * way, y = (x0 * Mathf.Sin(roll) - y0 * Mathf.Cos(roll)) / z;
+                float across = 1f - 2f * Mathf.Abs(Keys.x) - room / wide, down = 1f - 2f * Keys.y - room * 0.7f;
+                if (x <= across || y <= down) continue;
+                over = Mathf.Max(over, (x - across) / (1f + across)); rise = Mathf.Max(rise, (y - down) / (1f + down));
+            }
+            return over <= rise ? new Vector2(over * way, 0f) : new Vector2(0f, rise);
         }
 
         /// <summary>What the lens shows: a little less for a moment after a blow.</summary>
@@ -113,28 +145,29 @@ namespace Rip.Sim
             return Mathf.Max((Mathf.Abs(Vector3.Dot(d, right)) + 0.75f) / (high * wide), Vector3.Dot(d, up) / (high * 0.70f)) + Vector3.Dot(d, back);
         }
 
-        /// <summary>A place to look from: as low as asked, or as much higher as it takes to see both over the rocks.</summary>
+        /// <summary>A place to look from: as low as asked, or as much higher as it takes to see both over the rim.</summary>
         public static Vector3 Over(Ground ground, Vector3 look, float far, float round, float up, Vector3 a, Vector3 b)
         {
             for (; ; up += 2f)
             {
                 var eye = look + Way(round, up) * far;
                 if (up >= 60f) return eye;
-                if (eye.y > Ground.Height(Mathf.Min(new Vector2(eye.x, eye.z).magnitude, Ground.Edge)) + 0.9f && Sees(ground, eye, a) && Sees(ground, eye, b)) return eye;
+                if (eye.y > ground.Height(Mathf.Min(new Vector2(eye.x, eye.z).magnitude, Ground.Edge)) + 0.9f && Sees(ground, eye, a) && Sees(ground, eye, b)) return eye;
             }
         }
 
-        /// <summary>Whether the rocks leave the upper half of a blade here to be seen.</summary>
+        /// <summary>Whether the floor in between, which rises towards the rim, leaves the upper half of a blade here to be seen.</summary>
         public static bool Sees(Ground ground, Vector3 eye, Vector3 blade)
         {
-            Vector2 from = new Vector2(blade.x, blade.z), way = new Vector2(eye.x, eye.z) - from;
-            float all = way.sqrMagnitude;
-            if (all < 1e-4f) return true;
-            foreach (var l in ground.Lumps)
+            const float rim = 0.5f; // what stands round the bowl on the side of the camera: see front() in Art/Ripcord/places.py
+            Vector3 from = blade + Vector3.up * 0.25f, way = eye - from;
+            float across = new Vector2(way.x, way.z).magnitude;
+            for (float d = 0.5f; d < across; d += 0.5f)
             {
-                if (l.Pool) continue;
-                float k = Mathf.Clamp01(Vector2.Dot(l.At - from, way) / all);
-                if ((from + way * k - l.At).magnitude < l.Wide && Mathf.Lerp(blade.y + 0.25f, eye.y, k) < Ground.Height(l.At.magnitude) + l.High) return false;
+                var at = from + way * (d / across);
+                float r = new Vector2(at.x, at.z).magnitude;
+                if (r > Ground.Edge + 5f) return true;
+                if (at.y < ground.Height(Mathf.Min(r, Ground.Edge)) + (r > Ground.Edge && !ground.Gap(new Vector2(at.x, at.z), 0f) ? rim : 0f)) return false;
             }
             return true;
         }

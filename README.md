@@ -1103,11 +1103,12 @@ The arrows and Enter work too, and so do J K L I to attack.
 - **Escape a throw:** press throw. **Get up fast:** press any attack as you land. **Double jump:** up again in the air.
 - **Clash:** equal hits cancel out. Press again within about a second: special beats heavy, heavy beats light.
 
-**Ripcord (drawn like an anime, the camera cuts in on what counts):** two spinning blades in a wide canyon by day, or on top of a volcano at night; which one is by chance. You build yours, pull the cord, and then stand at the edge and shout at it.
+**Ripcord (drawn like an anime, the camera cuts in on what counts):** two spinning blades in a smooth bowl, in a canyon by day or on top of a volcano at night; which one is by chance. You build yours, pull the cord, and then stand at the edge and shout at it.
 1. **Build:** take a beast, a ring, a tip and a cord. Each is a small edge. You both get the same rings, tips and cords to choose from. Left/right and Action, or the mouse.
 2. **Pull:** press Action (or click) while the needle is in the gold. You get one try. Every swing is faster, but up to the fourth a clean pull is worth more.
-3. **Shout:** your blade does it for about two seconds, then you need about four to catch your breath (the white bar). Their shout stands next to them: answer it.
-4. **Win:** spin is health. Hits cost some, and so does leaning on the floor. Whoever stops spinning or goes over an open edge (or, on the volcano, into lava) has lost.
+3. **Shout:** your blade does it for about two seconds, then you need about four to catch your breath (the bar under the keys). Their shout stands next to them: answer it.
+4. **Win:** spin is health. Hits cost some, and so does leaning on the floor. Whoever stops spinning or goes over an open edge (the striped parts; on the volcano, lava is below) has lost.
+5. **Use the bank:** the floor rises towards the edge. Blades ride round on it, and an attack that starts from high up comes down faster.
 
 | Shout | Key / stick | Beats | Loses to |
 |---|---|---|---|
@@ -1436,7 +1437,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/LastTrain/` — Last Train. `Sim/` is the game itself (no scene objects, 60 steps a second): `Board.cs` (which move beats which, who is hit), `TrainSim.cs` (turns, clock, carriages), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `LastTrain.cs` ties it to the match and `TrainState.cs` is what the joiner is sent (never the host's picks before both are done); `TrainView.cs` (train, effects), `TrainLand.cs` (desert), `TrainLine.cs` (where everyone stands), `TrainPose.cs` (every bone), `TrainPerson.cs`, `TrainCoat.cs`, `TrainEye.cs` (cameras), `TrainLook.cs` and `TrainInk.cs` (materials and their colours), `TrainReel.cs` (prints the picture as a show bill), `TrainBits.cs` (smoke, chips, flashes), `TrainHud.cs` and `TrainBills.cs` (the paper on the screen), `TrainSounds.cs` and `TrainAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Train/` + `Resources/Train/` — its train, gunmen and desert, made in Blender by script, the shaders that print them, and its cards, posters and menu picture. `Tools/TrainPress/` plays a match for `press.py` there, which draws it without Unity. [How to change them](Art/Train/README.md)
-- `Scenarios/Ripcord/` — Ripcord. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rules.cs` (every card and number to tune), `Arena.cs` (choosing, pulling, who wins), `Arena.Shout.cs` (shouts, and which beats which), `Arena.Fight.cs` (physics and beasts), `Ground.cs` (both places: floor, rocks, open edges), `Shots.cs` (where the camera goes), `Brain.cs` (the bot), `Online.cs` (the joiner).
+- `Scenarios/Ripcord/` — Ripcord. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rules.cs` (every card and number to tune), `Arena.cs` (choosing, pulling, who wins), `Arena.Shout.cs` (shouts, and which beats which), `Arena.Fight.cs` (physics and beasts), `Ground.cs` (both places: the bowl, its bank, open edges), `Shots.cs` (where the camera goes), `Brain.cs` (the bot), `Online.cs` (the joiner).
   `RipView.cs` (camera, what happens), `RipBlade.cs`, `RipBeast.cs`, `RipKid.cs` (the players on their ledges; `Core/Den/Sim/Stance.Blader.cs` has their poses), `RipCut.cs` (whoever is cut in), `RipPuffs.cs` (dust, clouds), `RipGlow.cs` (sparks, light), `RipAir.cs` (sky), `RipLook.cs` (materials and colours), `RipPage.cs` (turns the picture into a drawing), `RipHud.cs`, `RipSounds.cs` and `RipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Ripcord/` + `Resources/Ripcord/` — its blades, launcher, beasts and both places, made in Blender by script, the words that slam across the picture, and its shaders. `Tools/RipPress/` plays a match for `press.py` there, which draws it without Unity. [How to change them](Art/Ripcord/README.md)
 - `Scenarios/CubeRage/` — Cube Rage. `Sim/` is the game itself (no scene objects): `Table.cs` (both sides, orders, thumps, how pieces fly), `Puzzle.cs` (which piece goes where, and how it can be turned), `Pointer.cs` (the cursor: what it is on, and what a click does), `Body.cs` (hands, heads and eyes), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (what is sent, and the joiner's own copy).
@@ -1753,8 +1754,9 @@ All in `Scenarios/Ripcord/Sim/Rules.cs`:
 - `Fade`, `Scrape`, `Hurt` — how long a fight lasts
 - `Told`, `Breath` — how long a blade does as it's told, and from one shout to the next; the lines under them — what each shout is worth
 - `WakeAt` — when beasts wake; `Every` and the lines under it — how often their power can be called, and how strong it is
+- `Drive`, `Rush`, `DropSpeed` — how fast blades go round, how fast they attack, and how much more from the top of the bank
 
-How wide the arena is, and its rocks, pools and open edges: `Sim/Ground.cs`, then `python3 export.py Canyon Volcano` in `Art/Ripcord`. The order of the cards is the order of the pictures in `Cards.png`: after adding one, see `Art/Ripcord/README.md`.
+How wide the arena is, how steep its bank and where its edge is open: `Sim/Ground.cs`, then `python3 export.py Canyon Volcano` in `Art/Ripcord`. The order of the cards is the order of the pictures in `Cards.png`: after adding one, see `Art/Ripcord/README.md`.
 
 ## Tune Cube Rage
 All in `Scenarios/CubeRage/Sim/Rules.cs`:
