@@ -343,6 +343,7 @@ public partial class GameManager
             boardTop = 0f; // for now: the lines move along once it's known
             foreach (var label in onBoard) { label.Size.x = 0f; Measure(label); FindRoutes(label, r); }
             Callouts.Place(onBoard, r.x, r.xMax);
+            EvenArrows(r);
             float above = Settle(true), below = Settle(false);
             float over = above + board + below - (bottom - top);
             if (over > 0f && keySize > SmallestKey) { keySize = Mathf.Max(SmallestKey, keySize - Mathf.Clamp(over / rows, 1f, 4f)); continue; }
@@ -357,6 +358,30 @@ public partial class GameManager
             }
             return over <= 0f && !onBoard.Exists(label => onBoard.Exists(other => other != label && Behind(label, other)));
         }
+    }
+
+    /// <summary>
+    /// When left, down and right each have a label of their own: left's and right's go under them, as far from the middle as each
+    /// other, and down's under those, with its line between them.
+    /// </summary>
+    static void EvenArrows(Rect r)
+    {
+        Callout Of(string key) => onBoard.Find(label => label.Keys.Length == 1 && label.Keys[0] == key);
+        Callout left = Of("Left"), down = Of("Down"), right = Of("Right");
+        if (left == null || down == null || right == null) return;
+        const float gap = 7f;
+        float middle = BoardLeft(r) - 1.5f + (ArrowsLeft + 1.5f) * keySize;
+        if (middle + gap + right.Size.x > r.xMax || Mathf.Min(left.Size.x, right.Size.x) + gap < keySize + 4f) return;
+        foreach (var label in new[] { left, down, right })
+        {
+            var way = label.Routes.Find(w => !w.Up); // the best ones come first: out of the middle of the key
+            if (way == null) return;
+            label.Way = way;
+            label.Row = label == down ? 1 : 0;
+        }
+        left.Left = middle - gap - left.Size.x;
+        right.Left = middle + gap;
+        down.Left = middle - down.Size.x / 2f;
     }
 
     /// <summary>Whether a line of this label passes behind the other label.</summary>
