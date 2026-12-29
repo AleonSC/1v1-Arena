@@ -639,7 +639,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 
 | | Left / right punch | Hook, then a punch | Kick, then a punch | Block | Dodge (hold) and hop | Fake out (hold) | Test jab (hold), then a punch |
 |---|---|---|---|---|---|---|---|
-| Keyboard | F / H | T | G | W A S D | Space + W A S D | Left Shift | Space + Left Shift |
+| Keyboard | Left / right arrow | Up arrow | Down arrow | W A S D | Space + W A S D | Left Shift | Space + Left Shift |
 | Gamepad | X / B | Y | A | Right stick | Left stick | Right trigger | Left trigger |
 
 On a gamepad you can block and dodge at the same time. On keys the same four do both, so let go of Space to block. Pressing the right stick is the same as both punches at once.

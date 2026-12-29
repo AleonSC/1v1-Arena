@@ -188,7 +188,8 @@ public partial class GameManager
         }
 
         Heading(r, "CONTROLS", Pixel.Gold);
-        if (!NetSession.Watching) UI.Pixels(new Rect(r.x, r.y, r.width, 30f), "The arrow keys and Enter work too", 24, Pixel.Mist, TextAnchor.MiddleRight);
+        bool busy = System.Array.Exists(info.Controls, b => b.Keys.Contains("[Up]")); // the arrows have work of their own here
+        if (!NetSession.Watching && !busy) UI.Pixels(new Rect(r.x, r.y, r.width, 30f), "The arrow keys and Enter work too", 24, Pixel.Mist, TextAnchor.MiddleRight);
 
         DrawKeyboard(r);
         DrawPad();

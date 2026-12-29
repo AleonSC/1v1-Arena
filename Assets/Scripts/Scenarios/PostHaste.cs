@@ -28,10 +28,10 @@ public class PostHaste : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Left punch, Right punch", "[F] [H]", "[X] [B]"),
-            new Briefing.Binding("Clinch, or break free", "[F] + [H]", "Press [Right stick]"),
-            new Briefing.Binding("Hook, then punch", "[T]", "[Y]"),
-            new Briefing.Binding("Kick, then punch", "[G]", "[A]"),
+            new Briefing.Binding("Left punch, Right punch", "[Left] [Right]", "[X] [B]"),
+            new Briefing.Binding("Clinch, or break free", "[Left] + [Right]", "Press [Right stick]"),
+            new Briefing.Binding("Hook, then punch", "[Up]", "[Y]"),
+            new Briefing.Binding("Kick, then punch", "[Down]", "[A]"),
             new Briefing.Binding("Block", "[W] [A] [S] [D]", "[Right stick]"),
             new Briefing.Binding("Dodge", "[Space] + [W] [A] [S] [D]", "[Left stick]"),
             new Briefing.Binding("Fake out: add another attack", "Hold [Left Shift]", "Hold [RT]"),

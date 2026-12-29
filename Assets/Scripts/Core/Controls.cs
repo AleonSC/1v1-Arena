@@ -224,7 +224,7 @@ public struct PointerEvent
 ///   Gamepad:  right stick points, left stick steps and raises the hand, LT (or LB) shield, RT (or RB, A) lunge
 ///
 /// Post Haste uses Controls.LocalFists():
-///   W A S D block, or with Space held dodge and hop (W and A or D: lift that foot), F and H punch, T and G before it for a hook or a kick, Left Shift fake out
+///   W A S D block, or with Space held dodge and hop (W and A or D: lift that foot), left and right arrow punch, up or down arrow before it for a hook or a kick, Left Shift fake out
 ///   Gamepad:  right stick blocks, left stick dodges and hops (up and to a side: lifts that foot), X and B punch, Y and A before it, RT (or RB) fake out, LT (or LB) and a punch: a test jab
 ///   Keys: the dodge and the fake out key together, and a punch: a test jab
 ///   Both punches at once: a clinch. The right stick pressed is both, as one thumb can't do X and B
@@ -465,6 +465,11 @@ public static class Controls
     static Vector2 KeyAxis() => new Vector2(
         (KeyHeld(Right) ? 1f : 0f) - (KeyHeld(Left) ? 1f : 0f),
         (KeyHeld(Up) ? 1f : 0f) - (KeyHeld(Down) ? 1f : 0f));
+
+    /// <summary>The same with W A S D alone, for a game that has something else on the arrows.</summary>
+    static Vector2 LetterAxis() => new Vector2(
+        (FpsKeyHeld(Letters[Right]) ? 1f : 0f) - (FpsKeyHeld(Letters[Left]) ? 1f : 0f),
+        (FpsKeyHeld(Letters[Up]) ? 1f : 0f) - (FpsKeyHeld(Letters[Down]) ? 1f : 0f));
 
     // ================================================================ driving API
 
@@ -769,7 +774,8 @@ public static class Controls
         if (frozen) return input;
         // Four keys for two sticks: they dodge as long as Space is held, and block otherwise.
         bool dodge = FpsKeyHeld(FpsJump), fake = FpsKeyHeld(FpsSprint);
-        if (dodge) input.Move = KeyAxis(); else input.Guard = KeyAxis();
+        var push = LetterAxis(); // the arrows are the blows
+        if (dodge) input.Move = push; else input.Guard = push;
         input.Left = FpsKeyDown(FistLeft); input.Right = FpsKeyDown(FistRight); input.High = FpsKeyDown(FistHigh); input.Low = FpsKeyDown(FistLow);
         input.Fake = fake;
         input.Test = fake && dodge;
@@ -915,7 +921,9 @@ public static class Controls
     static readonly Key[] StaffLeft = { Key.Z }, StaffRight = { Key.C };
     static readonly Key[] StaffBlockLeft = { Key.Q }, StaffBlockRight = { Key.E };
     static readonly Key[] NinjaFirst = { Key.R, Key.Digit1 }, NinjaSecond = { Key.F, Key.Digit2 }, NinjaUse = { Key.X };
-    static readonly Key[] FistLeft = { Key.F }, FistRight = { Key.H }, FistHigh = { Key.T }, FistLow = { Key.G };
+    static readonly Key[] FistLeft = { Key.LeftArrow }, FistRight = { Key.RightArrow }, FistHigh = { Key.UpArrow }, FistLow = { Key.DownArrow };
+    /// <summary>The first four of Keys, without the arrows.</summary>
+    static readonly Key[][] Letters = { new[] { Key.W }, new[] { Key.S }, new[] { Key.A }, new[] { Key.D } };
     static readonly Key[] BikeBars = { Key.F }, BikeWhip = { Key.G }, BikeSuper = { Key.H };
     static readonly Key[] BikePedal = { Key.LeftShift }, BikeHop = { Key.E };
     static readonly Key[][] Digits =
@@ -1383,7 +1391,8 @@ public static class Controls
     static readonly KeyCode[] StaffLeft = { KeyCode.Z }, StaffRight = { KeyCode.C };
     static readonly KeyCode[] StaffBlockLeft = { KeyCode.Q }, StaffBlockRight = { KeyCode.E };
     static readonly KeyCode[] NinjaFirst = { KeyCode.R, KeyCode.Alpha1 }, NinjaSecond = { KeyCode.F, KeyCode.Alpha2 }, NinjaUse = { KeyCode.X };
-    static readonly KeyCode[] FistLeft = { KeyCode.F }, FistRight = { KeyCode.H }, FistHigh = { KeyCode.T }, FistLow = { KeyCode.G };
+    static readonly KeyCode[] FistLeft = { KeyCode.LeftArrow }, FistRight = { KeyCode.RightArrow }, FistHigh = { KeyCode.UpArrow }, FistLow = { KeyCode.DownArrow };
+    static readonly KeyCode[][] Letters = { new[] { KeyCode.W }, new[] { KeyCode.S }, new[] { KeyCode.A }, new[] { KeyCode.D } };
     static readonly KeyCode[] BikeBars = { KeyCode.F }, BikeWhip = { KeyCode.G }, BikeSuper = { KeyCode.H };
     static readonly KeyCode[] BikePedal = { KeyCode.LeftShift }, BikeHop = { KeyCode.E };
     static readonly KeyCode[][] Digits =
