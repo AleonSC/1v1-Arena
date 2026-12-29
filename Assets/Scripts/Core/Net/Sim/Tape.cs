@@ -45,6 +45,7 @@ namespace Foresight
         }
 
         public void Rare(ref Vector2 v) { Rare(ref v.x); Rare(ref v.y); }
+        public void Rare(ref Vector3 v) { Rare(ref v.x); Rare(ref v.y); Rare(ref v.z); }
 
         public void Rare(ref bool v)
         {

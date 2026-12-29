@@ -237,25 +237,6 @@ namespace Belt.Tests
         }
 
         [Test]
-        public void OverTheLineItsTheSameGame()
-        {
-            var g = new Sorting(21); var h = new Sorting(21);
-            Brain a = new Brain(0.7f, 1), b = new Brain(0.7f, 2);
-            var d = new float[Sorting.Size + 3];
-            for (int i = 0; i < 6000; i++) g.Step(a.Think(g, 0), b.Think(g, 1));
-            g.Save(d, 3);
-            Assert.AreEqual(21, Sorting.SeedOf(d, 3));
-            Assert.IsTrue(h.Load(d, 3));
-            for (int i = 0; i < 900; i++) { Stick x = a.Think(g, 0), y = b.Think(g, 1); g.Step(x, y); h.Step(x, y); }
-            var e = new float[Sorting.Size + 3]; var f = new float[Sorting.Size + 3];
-            g.Save(e, 3); h.Save(f, 3);
-            CollectionAssert.AreEqual(e, f);
-            Assert.IsFalse(new Sorting(22).Load(d, 3));
-            d[40] = float.NaN;
-            Assert.IsFalse(h.Load(d, 3));
-        }
-
-        [Test]
         public void WhatIsLeftOnTheBeltCountsForNothing()
         {
             var g = new Sorting(11);

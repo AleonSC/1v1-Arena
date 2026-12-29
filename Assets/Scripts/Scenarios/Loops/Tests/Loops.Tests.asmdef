@@ -1,7 +1,7 @@
 {
     "name": "Loops.Tests",
     "rootNamespace": "Loops.Tests",
-    "references": ["Loops.Sim"],
+    "references": ["Loops.Sim", "Foresight", "Foresight.Tests"],
     "includePlatforms": ["Editor"],
     "overrideReferences": true,
     "precompiledReferences": ["nunit.framework.dll"],

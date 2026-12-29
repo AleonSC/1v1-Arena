@@ -1,7 +1,7 @@
 {
     "name": "Foam.Tests",
     "rootNamespace": "Foam.Tests",
-    "references": ["Foam.Sim", "Den.Sim"],
+    "references": ["Foam.Sim", "Den.Sim", "Foresight", "Foresight.Tests"],
     "includePlatforms": ["Editor"],
     "overrideReferences": true,
     "precompiledReferences": ["nunit.framework.dll"],

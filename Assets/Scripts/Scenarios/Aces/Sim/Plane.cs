@@ -1,3 +1,4 @@
+using Foresight;
 using UnityEngine;
 
 namespace Aces.Sim
@@ -14,6 +15,18 @@ namespace Aces.Sim
         {
             Fly = new Vector2(x, y), Guns = (buttons & 1) != 0, Rocket = (buttons & 2) != 0, Boost = (buttons & 4) != 0, Brake = (buttons & 8) != 0, Roll = (buttons & 16) != 0, Flares = (buttons & 32) != 0,
         };
+
+        /// <summary>What counts even if it was only pressed for a moment: all the buttons.</summary>
+        public const long Taps = 63;
+
+        void Through(ref Press p)
+        {
+            p.Do(ref Guns); p.Do(ref Rocket); p.Do(ref Boost); p.Do(ref Brake); p.Do(ref Roll); p.Do(ref Flares);
+            p.Do(ref Fly, 16);
+        }
+        /// <summary>All of it in one number, for the line: see Foresight.</summary>
+        public long Pack() { var p = Press.Packing(); Through(ref p); return p.All; }
+        public static Stick Unpack(long all) { var p = Press.Unpacking(all); var s = new Stick(); s.Through(ref p); return s; }
     }
 
     /// <summary>One plane and all that is going on with it. Times are in seconds left.</summary>
@@ -35,6 +48,9 @@ namespace Aces.Sim
         public float Down;
         /// <summary>Shot down, and already in pieces.</summary>
         public bool Burst;
+        /// <summary>Which of the places it comes back at, once that is settled, and which way it flies then.</summary>
+        public int Next = -1;
+        public Vector3 Facing;
         public Stick Held;
         public int Before; // the buttons one step ago
 
@@ -45,45 +61,67 @@ namespace Aces.Sim
         public Vector3 Right => Vector3.Cross(Up, Fwd);
         public Vector3 Vel => Flying ? Fwd * Speed + Knock : Knock;
 
-        public const int Size = 40;
-
-        public int Save(float[] d, int at)
+        public void Sync(Tape t)
         {
-            void V(Vector3 v) { d[at++] = v.x; d[at++] = v.y; d[at++] = v.z; }
-            V(Pos); V(Fwd); V(Up); V(Knock);
-            d[at++] = Speed; d[at++] = Turning.x; d[at++] = Turning.y; d[at++] = Lean;
-            d[at++] = Hp; d[at++] = Energy; d[at++] = Heat;
-            d[at++] = (Boosting ? 1 : 0) | (Braking ? 2 : 0) | (Jammed ? 4 : 0) | (Burst ? 8 : 0);
-            d[at++] = GunIn; d[at++] = RocketIn; d[at++] = RocketBack; d[at++] = Lock; d[at++] = RollLeft; d[at++] = RollIn; d[at++] = Safe; d[at++] = Hot; d[at++] = ScrapeIn;
-            d[at++] = RollWay; d[at++] = Rockets; d[at++] = Kills; d[at++] = Barrel; d[at++] = Down;
-            d[at++] = Held.Fly.x; d[at++] = Held.Fly.y; d[at++] = Held.Buttons; d[at++] = Before; d[at++] = FlareIn;
-            return at + 1; // room for more
-        }
-
-        public int Load(float[] d, int at)
-        {
-            Vector3 V() { var v = new Vector3(d[at], d[at + 1], d[at + 2]); at += 3; return v; }
-            Pos = V(); Fwd = V(); Up = V(); Knock = V();
-            Speed = d[at++]; Turning.x = d[at++]; Turning.y = d[at++]; Lean = d[at++];
-            Hp = d[at++]; Energy = d[at++]; Heat = d[at++];
-            int flags = (int)d[at++];
-            Boosting = (flags & 1) != 0; Braking = (flags & 2) != 0; Jammed = (flags & 4) != 0; Burst = (flags & 8) != 0;
-            GunIn = d[at++]; RocketIn = d[at++]; RocketBack = d[at++]; Lock = d[at++]; RollLeft = d[at++]; RollIn = d[at++]; Safe = d[at++]; Hot = d[at++]; ScrapeIn = d[at++];
-            RollWay = (int)d[at++]; Rockets = (int)d[at++]; Kills = (int)d[at++]; Barrel = (int)d[at++]; Down = d[at++];
-            float x = d[at++], y = d[at++];
-            Held = Stick.From(x, y, (int)d[at++]); Before = (int)d[at++]; FlareIn = d[at++];
-            return at + 1;
+            int what = (RollWay > 0 ? 1 : 0) | Barrel << 1 | Rockets << 2 | Kills << 5 | Next + 1 << 8 | Held.Buttons << 12;
+            t.Do(ref what);
+            RollWay = (what & 1) != 0 ? 1 : -1; Barrel = what >> 1 & 1; Rockets = what >> 2 & 7; Kills = what >> 5 & 7; Next = Mathf.Min((what >> 8 & 15) - 1, 11);
+            var fly = Held.Fly;
+            t.Do(ref fly);
+            Held = Stick.From(fly.x, fly.y, Before = what >> 12 & 63);
+            t.Do(ref Pos); t.Do(ref Fwd); t.Do(ref Up); t.Do(ref Speed); t.Do(ref Turning); t.Do(ref Lean); t.Do(ref Hp); t.Do(ref Energy);
+            t.Open();
+            t.Rare(ref Knock); t.Rare(ref Facing); t.Rare(ref Heat); t.Rare(ref GunIn); t.Rare(ref RocketIn); t.Rare(ref RocketBack); t.Rare(ref Lock); t.Rare(ref RollLeft); t.Rare(ref RollIn);
+            t.Rare(ref FlareIn); t.Rare(ref Safe); t.Rare(ref Hot); t.Rare(ref ScrapeIn); t.Rare(ref Down); t.Rare(ref Boosting); t.Rare(ref Braking); t.Rare(ref Jammed); t.Rare(ref Burst);
+            t.Close();
         }
     }
 
-    public struct Bullet { public Vector3 Pos, Way; public float Left; public int Who; public bool Hot; }
+    public struct Bullet
+    {
+        public Vector3 Pos, Way;
+        public float Left;
+        public int Who;
+        public bool Hot;
+        /// <summary>On a machine that isn't the host's: the other one has only fired this if they still hold the trigger.</summary>
+        public bool Guess;
+    }
 
-    public struct Rocket { public Vector3 Pos, Way; public float Speed, Left; public int Who; public bool Homing; }
+    public struct Rocket
+    {
+        public Vector3 Pos, Way;
+        public float Speed, Left;
+        public int Who;
+        public bool Homing;
+        /// <summary>On a machine that isn't the host's: it has reached the other plane, and flies along with that until the host says what comes of it.</summary>
+        public bool Waits;
+
+        public void Sync(Tape t)
+        {
+            if (!t.Writing || Left <= 0f) this = default;
+            bool second = Who == 1;
+            t.Open(); t.Rare(ref Pos); t.Rare(ref Way); t.Rare(ref Speed); t.Rare(ref Left); t.Rare(ref second); t.Rare(ref Homing); t.Close();
+            Who = second ? 1 : 0;
+        }
+    }
 
     /// <summary>What hangs from a balloon.</summary>
     public enum Gift { Repair, Rockets, Guns }
 
-    public struct Balloon { public Gift Gift; public int Spot; /* until it floats up again; 0 is there */ public float Back; }
+    public struct Balloon
+    {
+        public Gift Gift;
+        public int Spot;
+        /// <summary>Until it floats up again; 0 is there.</summary>
+        public float Back;
+
+        public void Sync(Tape t)
+        {
+            int what = (int)Gift | Spot << 2;
+            t.Do(ref what); t.Do(ref Back);
+            Gift = (Gift)Mathf.Min(what & 3, 2); Spot = Mathf.Clamp(what >> 2, 0, World.Moorings.Length - 1);
+        }
+    }
 
     public enum Ev
     {
@@ -95,11 +133,21 @@ namespace Aces.Sim
     }
 
     /// <summary>Something that has just happened, for whoever draws it and makes it heard.</summary>
-    public struct Event
+    public struct Event : IMoment
     {
         public Ev Kind;
         /// <summary>Whose doing it is; for Hit, RocketHit, Deflect, Scrape, Down, Boom and Lured, who it happened to.</summary>
         public int Who;
+        /// <summary>Where. For whatever goes along with their plane (OnThem) it is counted from that, so that it is still in the right place when it is heard of a moment later.</summary>
         public Vector3 At;
+
+        public bool OnThem => Kind == Ev.Hit || Kind == Ev.Deflect || Kind == Ev.RocketHit || Kind == Ev.Shaken || Kind == Ev.Roll || Kind == Ev.Jam || Kind == Ev.Flares || Kind == Ev.Down || Kind == Ev.Bump;
+
+        public void Sync(Tape t)
+        {
+            int what = (int)Kind | Who << 5;
+            t.Do(ref what); t.Do(ref At);
+            Kind = (Ev)Mathf.Clamp(what & 31, 0, (int)Ev.FlaresBack); Who = what >> 5 & 1;
+        }
     }
 }

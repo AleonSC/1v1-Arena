@@ -497,23 +497,31 @@ namespace Claim.Tests
         }
 
         [Test]
-        public void SentAndReceivedItIsTheSame()
+        public void WhatOnlyTheHostCanSayIsWaitedFor()
         {
-            var d = Play(8, 1f, 1f, 70f);
-            var data = new float[d.Size + 3];
-            d.Save(data, 3);
-            Assert.AreEqual(8, Claim.Sim.Dig.SeedOf(data, 3));
-            Assert.IsFalse(new Dig(9).Load(data, 3));
-            var e = new Dig(8);
-            Assert.IsTrue(e.Load(data, 3));
-            for (int n = 0; n < 200; n++)
-            {
-                Stick a = new Stick { Yaw = n, Move = new Vector2(0.3f, 1f), Cut = n % 90 > 30, Throw = n == 50 }, b = new Stick { Yaw = -n * 2f, Move = new Vector2(0f, 1f), Pull = true, Boost = n > 100 };
-                d.Step(a, b); e.Step(a, b);
-            }
-            var one = new float[d.Size]; var two = new float[d.Size];
-            d.Save(one, 0); e.Save(two, 0);
-            for (int k = 0; k < one.Length; k++) Assert.AreEqual(one[k], two[k], Mathf.Abs(one[k]) * 0.002f + 0.01f, "number " + k);
+            // The second player's machine: their charge gets to where they think the other one is
+            var d = Apart(15f);
+            d.Led = 1;
+            Load(d, 0, Ore.Gold);
+            Run(d, 1f, null, () => With(Look(d, 1, d.M[0].Pos), toss: d.Tick == 3));
+            Assert.IsTrue(d.Charges.Any(c => c.Waits), "it has gone on");
+            Assert.IsFalse(d.Events.Any(e => e.Kind == Ev.Stick));
+            // Nor does the cutter do more than heat them up, from either side
+            d.Events.Clear();
+            Run(d, 3f, () => With(Look(d, 0, d.M[1].Pos), cut: true), () => With(Look(d, 1, d.M[0].Pos), cut: true));
+            Assert.IsTrue(d.M[0].Awake && d.M[1].Awake);
+            Assert.AreEqual(1, d.M[0].Count);
+            // The end waits too
+            d.Ships[1].Score = Rules.Goal;
+            Run(d, 0.1f);
+            Assert.IsFalse(d.Over);
+            // What goes by the clock doesn't
+            d = Apart(300f);
+            d.Led = 1;
+            Load(d, 1, Ore.Gold);
+            d.Charges[0] = new Charge { State = Stuck.Miner, Who = 0, On = 1, Pos = Vector3.up, Left = 0.5f };
+            Until(d, Ev.Dazed, null, null, 0.6f, 1);
+            Assert.AreEqual(0, d.M[1].Count);
         }
 
         [Test]

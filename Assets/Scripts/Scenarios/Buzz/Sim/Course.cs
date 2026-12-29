@@ -52,6 +52,7 @@ namespace Buzz.Sim
         static readonly Vector3[] line, ways;
         static readonly float[] wide;
         static readonly Area[] areas;
+        static readonly float[] starts; // of every area: asked for at every step
 
         public static readonly float Length;
 
@@ -80,6 +81,8 @@ namespace Buzz.Sim
                 areas[j] = (Area)(int)knots[knot * 5 + 4];
             }
             for (int j = 0; j < count; j++) ways[j] = (line[(j + 1) % count] - line[(j + count - 1) % count]).normalized;
+            starts = new float[System.Enum.GetValues(typeof(Area)).Length];
+            for (int j = count - 1; j >= 0; j--) if (areas[(j + count - 1) % count] != areas[j]) starts[(int)areas[j]] = j * Length / count;
         }
 
         /// <summary>Centripetal Catmull-Rom: goes through every knot, and doesn't overshoot where they are unevenly spaced.</summary>
@@ -131,11 +134,7 @@ namespace Buzz.Sim
         }
 
         /// <summary>The first place on the line that belongs to an area.</summary>
-        public static float Start(Area area)
-        {
-            for (int i = 0; i < areas.Length; i++) if (areas[i] == area && areas[(i + areas.Length - 1) % areas.Length] != area) return i * Length / line.Length;
-            return 0f;
-        }
+        public static float Start(Area area) => starts[(int)area];
 
         /// <summary>
         /// Hoops of light with charge in them. Told by an area, how far into it, and how far to the right of the line and above it:
