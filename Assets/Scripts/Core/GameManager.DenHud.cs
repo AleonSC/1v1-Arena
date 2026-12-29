@@ -72,27 +72,15 @@ public partial class GameManager
 
     // ------------------------------------------------------------------ the room
 
-    /// <summary>Where a spot in the room is on UI's screen. view: which of two pictures, side by side.</summary>
-    bool Spot(Vector3 at, out Vector2 p, int view = 0)
+    /// <summary>Where a spot in the room is on UI's screen.</summary>
+    bool Spot(Vector3 at, out Vector2 p)
     {
-        bool seen = den.Find(at, out p, view);
+        bool seen = den.Find(at, out p);
         p /= UI.Scale;
         return seen;
     }
 
-    string KeyName(int p)
-    {
-        int who = Devices(p);
-        if (Controls.OnPadAs(who)) return "A";
-        return who == 1 ? "ENTER" : "SPACE";
-    }
-
-    /// <summary>What two at one machine move and choose with, each in their colour. first: player 1's keys for it.</summary>
-    string BothKeys(string first)
-    {
-        string Of(int p) => UI.Colored(Controls.OnPadAs(Devices(p)) ? "Stick + A" : p == 0 ? first : "Arrows + Enter", Tint(p));
-        return $"{Of(0)}   {Of(1)}";
-    }
+    static string ActKey => Controls.OnPad ? "A" : "SPACE";
 
     /// <summary>A key and what it does, centred on x.</summary>
     static void Prompt(float x, float y, string key, string what, int player)
@@ -152,13 +140,12 @@ public partial class GameManager
     {
         Pixel.Title(new Rect(34, 28, 600, 50), "1v1 ARENA", 45, TextAnchor.MiddleLeft);
 
-        bool own = den.Views > 0;
-        for (int v = 0; v < Mathf.Max(1, den.Views); v++) DrawSeen(v, h);
-        if (den.Views > 1) UI.Fill(new Rect(w / 2f - 3f, 0f, 6f, h), Pixel.Ink);
+        bool own = den.Own;
+        DrawSeen(h);
 
         if (LooksRound && party.Guests[Me].Now != Doing.Arcade && !Films(Me))
         {
-            Vector2 mid = den.Pane(0).center / UI.Scale;
+            Vector2 mid = DenRoom.Pane.center / UI.Scale;
             UI.Fill(new Rect(mid.x - 5f, mid.y - 5f, 10f, 10f), UI.Alpha(Pixel.Ink, 0.7f));
             UI.Fill(new Rect(mid.x - 3f, mid.y - 3f, 6f, 6f), Color.white);
         }
@@ -167,13 +154,13 @@ public partial class GameManager
         {
             float reach = Pixel.Tick(0.6f) ? 9f : 13f;
             for (int k = 0; k < 4; k++) Pixel.Arrow(on + new Vector2(k == 1 ? -reach : k == 3 ? reach : 0f, k == 0 ? reach : k == 2 ? -reach : 0f), 14f, k, k % 2 == 0 ? Color.white : Pixel.Gold); // four arrows that point at it
-            if (LooksRound && !Controls.OnPadAs(Devices(Me))) Prompt(on.x, on.y + 28f, "CLICK", Doable(pointed, pointedSeat, Me), Me);
+            if (LooksRound && !Controls.OnPad) Prompt(on.x, on.y + 28f, "CLICK", Doable(pointed, pointedSeat, Me), Me);
             else Note(on.x, on.y + 28f, Doable(pointed, pointedSeat, Me));
         }
 
         else if (pointedToy >= 0 && over == Over.None && Bedroom.Where(pointedToy) is var there && there >= 0 && Bedroom.All[there] is var put && Spot(new Vector3(put.At.x, put.Up + Mathf.Min(put.Of.High, 0.9f) * 0.6f, put.At.y), out var toy))
         {
-            if (LooksRound && !Controls.OnPadAs(Devices(Me))) Prompt(toy.x, toy.y + 28f, "CLICK", ToyDoes(pointedToy), Me);
+            if (LooksRound && !Controls.OnPad) Prompt(toy.x, toy.y + 28f, "CLICK", ToyDoes(pointedToy), Me);
             else Note(toy.x, toy.y + 28f, ToyDoes(pointedToy));
         }
 
@@ -187,34 +174,27 @@ public partial class GameManager
                 if (Pixel.Button(DevButton, "F2  DEV", 28)) { OpenDev(); return; }
                 Pixel.Edge(DevButton);
             }
-            if (UI.W >= 1600f || TableEyes < 0 && ArcadePlayer < 0) // or what they play in the nook or at the arcade is there
-            {
-                if (Pixel.Button(ViewButton, Controls.OnPadAs(Devices(Me)) ? "FIRST PERSON" : "V  FIRST PERSON", 34)) SwapView();
-                Pixel.Edge(ViewButton);
-            }
+            if (Pixel.Button(ViewButton, Controls.OnPad ? "FIRST PERSON" : "V  FIRST PERSON", 34)) SwapView();
+            Pixel.Edge(ViewButton);
             DrawWayToNook(w, h);
             if (Arranges(Me, party.Guests[Me]))
             {
                 arrangeButton = new Rect(UI.W - 276f, 146f, 240f, 50f);
-                if (Pixel.Button(arrangeButton, Controls.OnPadAs(Devices(Me)) ? "Y  ARRANGE" : "Q  ARRANGE", 34)) OpenArrange(Me);
+                if (Pixel.Button(arrangeButton, Controls.OnPad ? "Y  ARRANGE" : "Q  ARRANGE", 34)) OpenArrange(Me);
                 Pixel.Edge(arrangeButton);
             }
         }
         else nookButton = kitchenButton = closetButton = default;
 
-        DrawSmallTable(w);
-        DrawSmallArcade(w);
-
         // What to do next, in one line.
-        bool padded = Controls.OnPadAs(Devices(Me));
-        string turn = own ? padded ? "Press the right stick to see the room" : (den.Views > 1 ? "Mouse, I J K L: look  ·  " : "") + "V: see the room  ·  Esc: menu" : den.AtNook ? $"The way out is {OnScreen(0f)}" : den.AtBedroom ? $"The way out is {OnScreen(90f)}" : padded ? "Right stick turns the room" : "Q and E or right-drag turn the room";
-        string walk = rival == Rival.Friend ? BothKeys("WASD + Space") : padded ? "Stick to walk, A to use" : "WASD + Space, or click";
+        bool padded = Controls.OnPad;
+        string turn = own ? padded ? "Press the right stick to see the room" : "V: see the room  ·  Esc: menu" : den.AtNook ? $"The way out is {OnScreen(0f)}" : den.AtBedroom ? $"The way out is {OnScreen(90f)}" : padded ? "Right stick turns the room" : "Q and E or right-drag turn the room";
+        string walk = padded ? "Stick to walk, A to use" : "WASD + Space, or click";
         var self = party.Guests[Me];
         string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : self.Seat >= 0 && Floor.Seats[self.Seat].Looks ? "From here you watch: to play on the small TV, take one of the two red stools" : "Both controllers are taken: stay to watch, or try the other TV" : Floor.InKitchen(self.At) ? self.Now == Doing.Snacking ? "Enjoy your meal" : self.Fed != Food.None ? $"{Kitchen.Of(self.Fed).Name}: {Kitchen.Of(self.Fed).Short.ToLower()} in your next match" : "Get something out of the fridge: it helps in your next match" : Floor.InBedroom(self.At) ? "This room is yours: your clothes are in the closet" : Floor.InHall(self.At) ? $"Your room is {(own ? "on the right" : OnScreen(-90f))}" : den.AtNook ? $"Pick a game off the shelf{(own ? "" : $" {OnScreen(180f)}")}, then sit down at the table" : "Sit down to play";
-        int gunner = ArcadePlayer, films = Filming;
-        Pixel.Say(new Rect(34, h - 60, w - 68, 40), films >= 0 ? $"{(rival == Rival.Friend ? UI.Colored("P" + (films + 1), Tint(films)) + "  ·  " : "")}{HowToFilm(films, party.Guests[films].Lens == Lens.Selfie)}" : gunner >= 0 ? $"{UI.Colored("P" + (gunner + 1), Tint(gunner))}  ·  {HowToShoot(gunner)}" : $"{UI.Colored(next, Pixel.Gold)}  ·  {walk}  ·  {turn}", 34, Color.white, TextAnchor.MiddleLeft);
-        if (!gestured && over == Over.None && films < 0 && gunner < 0) Pixel.Say(new Rect(34, h - 104, w - 68, 40), HowToGesture(padded), 34, Pixel.Mist, TextAnchor.MiddleLeft);
-        if (rival == Rival.None && firstSeen && over == Over.None && films < 0) Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{UI.Colored("Player 2", Tint(1))}: press {(Controls.Pads > 0 ? "A or Enter" : "Enter")} to come in", 34, Pixel.Tick(1.2f) ? Color.white : Pixel.Mist, TextAnchor.MiddleRight);
+        int films = Filming;
+        Pixel.Say(new Rect(34, h - 60, w - 68, 40), films >= 0 ? HowToFilm(party.Guests[films].Lens == Lens.Selfie) : $"{UI.Colored(next, Pixel.Gold)}  ·  {walk}  ·  {turn}", 34, Color.white, TextAnchor.MiddleLeft);
+        if (!gestured && over == Over.None && films < 0) Pixel.Say(new Rect(34, h - 104, w - 68, 40), HowToGesture(padded), 34, Pixel.Mist, TextAnchor.MiddleLeft);
         if (Hosting && party.Count < Party.Most)
         {
             var r = new Rect(Mathf.Max(w / 2 - 330, 460), 24, 660, 56); // next to the title if there is little room
@@ -224,25 +204,25 @@ public partial class GameManager
         }
     }
 
-    /// <summary>What's written over what's in the room, in the picture from outside or in one of those through somebody's own eyes.</summary>
-    void DrawSeen(int view, float h)
+    /// <summary>What's written over what's in the room, from outside or through your own eyes.</summary>
+    void DrawSeen(float h)
     {
-        for (int p = 0; p < Party.Most; p++) if (Films(p) && den.ViewOf(p) == view) { DrawFinder(view, p); return; }
+        if (Films(Me) && den.Seer == Me) { DrawFinder(Me); return; }
         for (int p = 0; p < Party.Most; p++)
         {
             var g = party.Guests[p];
             if (!g.Here) continue;
             float x, up;
-            if (den.ViewOf(p) == view)
+            if (p == den.Seer)
             {
                 // It's their own head: what they can do is at the bottom instead.
-                x = den.Pane(view).center.x / UI.Scale;
+                x = DenRoom.Pane.center.x / UI.Scale;
                 up = h - 110f;
             }
             else
             {
-                if (!Spot(den.Kids[p].Face + Vector3.up * (g.Fed == Food.Cookie ? 0.52f : 0.34f), out var head, view)) continue; // their fortune hangs there
-                string tag = rival == Rival.Bot && p == 1 ? "BOT" : rival == Rival.Friend || p != Me ? "P" + (p + 1) : "YOU";
+                if (!Spot(den.Kids[p].Face + Vector3.up * (g.Fed == Food.Cookie ? 0.52f : 0.34f), out var head)) continue; // their fortune hangs there
+                string tag = rival == Rival.Bot && p == 1 ? "BOT" : p != Me ? "P" + (p + 1) : "YOU";
                 float label = UI.MeasurePixels(tag, 28), wide = label + 26f;
                 x = head.x; up = head.y - 38f;
                 if (g.Sold) wide += 44f + UI.MeasurePixels(SoldOut, 28);
@@ -257,20 +237,20 @@ public partial class GameManager
                     UI.Pixels(new Rect(name.x + label + 57f, name.y, wide - label - 57f, name.height), SoldOut, 28, Pixel.Pale, TextAnchor.MiddleLeft);
                 }
             }
-            if (wheel[p] && (den.Views == 0 || den.ViewOf(p) == view)) { DrawWheel(p, x, den.ViewOf(p) == view ? h * 0.5f : up, h); continue; }
+            if (wheel[p]) { DrawWheel(p, x, p == den.Seer ? h * 0.5f : up, h); continue; }
             if (Time.unscaledTime < sayUntil[p] && Time.unscaledTime > sayFrom[p]) { Bubble(new Vector2(x, up - 14f), says[p]); continue; }
-            if (over != Over.None || !Mine(p) || homeward[p] || InGame(g) || g.Now == Doing.Arcade || den.Views > 0 && den.ViewOf(p) != view) continue;
-            bool onPad = Controls.OnPadAs(Devices(p));
+            if (over != Over.None || !Mine(p) || homeward[p] || InGame(g) || g.Now == Doing.Arcade) continue;
+            bool onPad = Controls.OnPad;
             if (g.Side >= 0 && LooksOn(g) && p == Me && MayCallBot) Prompt(x, up - 120f, onPad ? "UP" : "W", "Call a bot over", p);
             if (g.Side >= 0 && LooksOn(g) && p == Me) Prompt(x, up - (MayCallBot ? 180f : 120f), onPad ? "Y" : "Q", "Another game", p);
-            if (g.Linked || LooksOn(g)) Prompt(x, up - 60f, KeyName(p), "Get up", p);
+            if (g.Linked || LooksOn(g)) Prompt(x, up - 60f, ActKey, "Get up", p);
             else
             {
                 var use = g.Near(party, out int seat);
-                if (use != Use.None) Prompt(x, up - 60f, KeyName(p), Doable(Really(use, p), seat, p), p);
-                else if (ToyNear(p) is var toy && toy >= 0) Prompt(x, up - 60f, KeyName(p), ToyDoes(toy), p);
-                if (Arranges(p, g) && (p != Me || den.Views > 0)) Prompt(x, up - 120f, onPad ? "Y" : Devices(p) == 1 ? "R SHIFT" : "Q", "Arrange the room", p);
-                if (Pictured(p, g)) Prompt(x, up - 120f, onPad ? "Y" : Devices(p) == 1 ? "R SHIFT" : "Q", "Look at the pictures", p);
+                if (use != Use.None) Prompt(x, up - 60f, ActKey, Doable(Really(use, p), seat, p), p);
+                else if (ToyNear(p) is var toy && toy >= 0) Prompt(x, up - 60f, ActKey, ToyDoes(toy), p);
+                if (Arranges(p, g) && den.Own) Prompt(x, up - 120f, onPad ? "Y" : "Q", "Arrange the room", p);
+                if (Pictured(p, g)) Prompt(x, up - 120f, onPad ? "Y" : "Q", "Look at the pictures", p);
             }
         }
 
@@ -278,10 +258,10 @@ public partial class GameManager
         {
             int host = party.Playing(tv);
             var set = Floor.Tvs[tv];
-            if (host >= 0 && party.Guests[host].Against >= 0 && Spot(set.Screen + Vector3.up * (set.Tall * 0.5f + 0.16f), out var over_, view)) DrawMatchOn(party.Guests[host], host, over_);
+            if (host >= 0 && party.Guests[host].Against >= 0 && Spot(set.Screen + Vector3.up * (set.Tall * 0.5f + 0.16f), out var over_)) DrawMatchOn(party.Guests[host], host, over_);
         }
 
-        if (dimShown > 0f && Spot(Handle(Use.Lights, -1), out var lit, view))
+        if (dimShown > 0f && Spot(Handle(Use.Lights, -1), out var lit))
         {
             var r = new Rect(lit.x + 34f, lit.y - 35f, 220f, 70f);
             Pixel.Box(r, Mathf.Min(1f, dimShown * 4f));
@@ -384,12 +364,12 @@ public partial class GameManager
     {
         dresser = p;
         wearRow = 0;
-        trying = profiles[Slot(p)].Outfit;
+        trying = profile.Outfit;
     }
 
     void CloseWardrobe(int p)
     {
-        profiles[Slot(p)].SaveOutfit();
+        profile.SaveOutfit();
         party.Guests[p].Spin = 0f;
         party.Guests[p].Set(Doing.Free);
         Sfx.PlayLocal(Sound.Click);
@@ -397,13 +377,12 @@ public partial class GameManager
 
     void WardrobeKeys(int p)
     {
-        int who = Devices(p);
-        if (Controls.LocalPressed(who, Controls.Action)) { CloseWardrobe(p); return; }
-        if (Controls.InfoPressed(who)) OwnedOnly();
-        if (Controls.LocalPressed(who, Controls.Up)) WearRow(wearRow - 1);
-        if (Controls.LocalPressed(who, Controls.Down)) WearRow(wearRow + 1);
-        int way = (Controls.LocalHeld(who, Controls.Right) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Left) ? 1 : 0);
-        if (Controls.LocalPressed(who, Controls.Right) || Controls.LocalPressed(who, Controls.Left)) { wearHeld = 0.4f; Try(way); }
+        if (Controls.LocalPressed(Controls.Action)) { CloseWardrobe(p); return; }
+        if (Controls.InfoPressed()) OwnedOnly();
+        if (Controls.LocalPressed(Controls.Up)) WearRow(wearRow - 1);
+        if (Controls.LocalPressed(Controls.Down)) WearRow(wearRow + 1);
+        int way = (Controls.LocalHeld(Controls.Right) ? 1 : 0) - (Controls.LocalHeld(Controls.Left) ? 1 : 0);
+        if (Controls.LocalPressed(Controls.Right) || Controls.LocalPressed(Controls.Left)) { wearHeld = 0.4f; Try(way); }
         else if (way != 0 && (wearHeld -= Time.unscaledDeltaTime) <= 0f) { wearHeld = 0.13f; Try(way); }
         party.Guests[p].Spin = Picked == Wear.Back ? 150f : (Picked == Wear.Wrist ? 40f : 0f) + 14f * Mathf.Sin(Time.unscaledTime * 0.8f); // a watch is on their left
     }
@@ -411,14 +390,14 @@ public partial class GameManager
     void WearRow(int row)
     {
         wearRow = (row + Outfit.Parts) % Outfit.Parts;
-        trying = profiles[Slot(dresser)].Outfit; // what isn't theirs goes back on the hook
+        trying = profile.Outfit; // what isn't theirs goes back on the hook
         Sfx.PlayLocal(Sound.Click, 0.4f, 1.3f);
     }
 
     void OwnedOnly()
     {
         ownedOnly = !ownedOnly;
-        if (ownedOnly) trying = profiles[Slot(dresser)].Outfit; // what isn't theirs goes back on the hook
+        if (ownedOnly) trying = profile.Outfit; // what isn't theirs goes back on the hook
         Sfx.PlayLocal(Sound.Click, 0.6f, ownedOnly ? 1.3f : 0.9f);
     }
 
@@ -427,7 +406,7 @@ public partial class GameManager
         if (way == 0) return;
         var wear = Picked;
         var all = Locker.All(wear);
-        var of = profiles[Slot(dresser)];
+        var of = profile;
         trying[wear] = Locker.Step(wear, trying[wear], way, of.Record, ownedOnly);
         if (of.Record.Has(all[trying[wear]])) of.Outfit[wear] = trying[wear];
         Sfx.PlayLocal(Sound.Click, 0.6f, 1.1f);
@@ -444,7 +423,7 @@ public partial class GameManager
     {
         const float rowHeight = 52f;
         if (Rehearsing) DrawRehearsal(w, h);
-        var of = profiles[Slot(dresser)];
+        var of = profile;
         var r = new Rect(56, h / 2 - 471, 700, 942);
         Pixel.Window(r);
         Pixel.Badge(new Rect(r.x + 24, r.y + 24, 50, 50), dresser, 24);
@@ -494,7 +473,7 @@ public partial class GameManager
             UI.Pixels(new Rect(foot.xMax - 144, foot.y + 41, 110, 30), $"{done} / {chosen.Count}", 28, Pixel.Mist, TextAnchor.MiddleLeft);
         }
         const float filter = 430f;
-        string key = Controls.OnPadAs(Devices(dresser)) ? "Y" : Devices(dresser) == 1 ? "R-SHIFT" : "Q";
+        string key = Controls.OnPad ? "Y" : "Q";
         if (Pixel.Button(new Rect(r.x + 20, r.yMax - 74, filter, 50), $"OWNED ONLY: {(ownedOnly ? "ON" : "OFF")} ({key})", 28, on: ownedOnly)) OwnedOnly();
         if (Pixel.Button(new Rect(r.x + 32 + filter, r.yMax - 74, r.width - 52 - filter, 50), "DONE")) CloseWardrobe(dresser);
     }
@@ -512,7 +491,7 @@ public partial class GameManager
 
     void DrawRoomMenu(float w, float h)
     {
-        string send = visiting ? "GO BACK HOME" : Hosting ? "HANG UP" : rival == Rival.Friend ? "SEND PLAYER 2 HOME" : rival == Rival.Bot ? "SEND THE BOT HOME" : null;
+        string send = visiting ? "GO BACK HOME" : Hosting ? "HANG UP" : rival == Rival.Bot ? "SEND THE BOT HOME" : null;
         var r = Card(w, h, 620f, send != null ? 570f : 490f, "LIVING ROOM");
         float y = r.y;
         bool Row(string label, bool danger = false)

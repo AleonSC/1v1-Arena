@@ -31,9 +31,10 @@ namespace Toys.Sim
     {
         None, Shot, Rocket, Grenade, Boom, Died, Mine, MineFound, Smashed, Taken, Lost, Back, Wiped, Froze, Thawed,
         MomComing, MomHere, MomGone, Caught, DogUp, DogGrab, DogGone, VacuumUp, VacuumOff, Sucked, LampClick, LampOn, LampOff, Melted, Leading, Won,
+        TrainCalls, TrainGoes, TrainStops, Boarded, RunOver, WaterUp, WaterOn, WaterOff, Washed,
     }
 
-    public enum Death : byte { Shot, Blast, Dog, Vacuum, Lamp }
+    public enum Death : byte { Shot, Blast, Dog, Vacuum, Lamp, Train, Water }
 
     /// <summary>Something that happened, for the picture and the sound to react to.</summary>
     public struct Moment
@@ -92,5 +93,9 @@ namespace Toys.Sim
         public const float VacuumWarn = 3.2f, VacuumSpeed = 0.55f, VacuumWide = 0.15f, VacuumDeep = 0.10f, Lane = 0.30f;
         // ---- the lamp: how far its heat reaches, how long until somebody melts, how long to cool down
         public const float LampFirst = 28f, LampEvery = 30f, LampLasts = 9f, LampClick = 1.2f, LampReach = 0.185f, MeltTime = 4.2f, CoolTime = 7f;
+        // ---- the train: how long it waits at a stop, how long before it leaves it whistles, how fast it goes and gets there, and how often it goes round once more
+        public const float TrainWaits = 15f, TrainWarn = 3f, TrainSpeed = 0.5f, TrainPull = 0.55f, TrainAgain = 0.4f;
+        // ---- the sprinkler: half as wide and as deep as where its water comes down, how fast that moves, and how long somebody stands it
+        public const float WaterWarn = 3.4f, WaterSpeed = 0.32f, WaterWide = 0.80f, WaterDeep = 0.07f, WashTime = 0.34f;
     }
 }

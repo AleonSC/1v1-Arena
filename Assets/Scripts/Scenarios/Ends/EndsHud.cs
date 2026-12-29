@@ -71,10 +71,10 @@ namespace Ends
             return p.z > 0.1f;
         }
 
-        static string Key(int player, string first, string second, string pad) => "[" + (Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second)) + "]";
-        static string Use(int p) => Key(p, "Click", "Enter", "RT");
-        static string Hold(int p) => Key(p, "Space", "R Shift", "A");
-        static string Toss(int p) => Key(p, "Right click", "O", "LT");
+        static string Key(string keys, string pad) => "[" + Controls.Say(keys, pad) + "]";
+        static string Use => Key("Click", "RT");
+        static string Hold => Key("Space", "A");
+        static string Toss => Key("Right click", "LT");
 
         static void Bar(Rect r, float full, Color c)
         {
@@ -116,10 +116,7 @@ namespace Ends
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * w, 0f, part.Value.width * w, UI.H);
-                GUI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
                 if (open) Own(c, view, p, new Rect(0f, 0f, r.width, r.height), r.x);
-                GUI.EndGroup();
-                if (part.Value.x > 0f) UI.Fill(new Rect(r.x - 2f, 0f, 4f, UI.H), Color.black);
             }
         }
 
@@ -128,7 +125,7 @@ namespace Ends
             if (c.Over)
             {
                 float t = c.Since;
-                UI.Text(new Rect(r.x, 380f, r.width, 110f), "TIME'S UP!", Mathf.RoundToInt((r.width < 1200f ? 74f : 96f) * (1f + 0.6f * Mathf.Exp(-t * 10f))), Color.white, TextAnchor.MiddleCenter, true, 4);
+                UI.Text(new Rect(r.x, 380f, r.width, 110f), "TIME'S UP!", Mathf.RoundToInt(96f * (1f + 0.6f * Mathf.Exp(-t * 10f))), Color.white, TextAnchor.MiddleCenter, true, 4);
                 UI.Text(new Rect(r.x, 486f, r.width, 50f), "Mission Control is coming to inspect", 30, Amber, TextAnchor.MiddleCenter, true, 2);
                 return;
             }
@@ -173,19 +170,19 @@ namespace Ends
             }
             else if (me.Look.Any)
             {
-                if (me.Look.Thing >= 0) says = Use(p) + "  Take it";
+                if (me.Look.Thing >= 0) says = Use + "  Take it";
                 else if (me.Hand >= 0)
                 {
                     int k = c.In[slot];
-                    if (k < 0) says = Use(p) + (c.T[me.Hand].Kind == Kind.Plug ? "  Plug it in, hold to clamp" : "  Put it here, hold to strap");
+                    if (k < 0) says = Use + (c.T[me.Hand].Kind == Kind.Plug ? "  Plug it in, hold to clamp" : "  Put it here, hold to strap");
                     else if (c.T[k].Strapped) { says = "Strapped. Your hands are full"; tone = UI.Danger; }
-                    else says = Use(p) + "  Swap";
+                    else says = Use + "  Swap";
                 }
                 else
                 {
                     ref var t = ref c.T[c.In[slot]];
-                    if (t.Strapped) { bool theirs = t.Owner != p; says = "Hold " + Use(p) + (theirs ? "  Undo " + (t.Straps == 1 ? "their strap" : "their " + t.Straps + " straps") : "  Undo your strap"); tone = theirs ? Make.PlayerColors[1 - p] : tone; }
-                    else says = Use(p) + "  Take out        Hold  " + (t.Owner == p ? "Strap down" : "Strap it as yours");
+                    if (t.Strapped) { bool theirs = t.Owner != p; says = "Hold " + Use + (theirs ? "  Undo " + (t.Straps == 1 ? "their strap" : "their " + t.Straps + " straps") : "  Undo your strap"); tone = theirs ? Make.PlayerColors[1 - p] : tone; }
+                    else says = Use + "  Take out        Hold  " + (t.Owner == p ? "Strap down" : "Strap it as yours");
                 }
                 Say(new Rect(r.x, low + 22f, r.width, 34f), says, 23, tone == Color.white ? tone : Color.Lerp(tone, Color.white, 0.45f));
             }
@@ -235,8 +232,7 @@ namespace Ends
             var me = c.C[p];
             if (me.Hand < 0) return;
             var t = c.T[me.Hand];
-            bool narrow = r.width < 1200f;
-            float wide = narrow ? 208f : 236f, high = wide * 200f / 408f;
+            float wide = 236f, high = wide * 200f / 408f;
             var card = new Rect(r.xMax - wide - 34f, r.yMax - high - 92f, wide, high);
             UI.Panel(new Rect(card.x - 10f, card.y - 10f, wide + 20f, high + 58f), UI.Dark);
             Label(card, t.Label);
@@ -251,7 +247,6 @@ namespace Ends
         /// <summary>What needs doing right now; only the most urgent of it.</summary>
         void Warn(Cleanup c, EndsView view, int p, Rect r, float left)
         {
-            bool narrow = r.width < 1200f;
             float y = 258f, warn = c.Warning;
             if (warn > 0f || c.Burning)
             {
@@ -259,7 +254,7 @@ namespace Ends
                 bool blink = UI.Pulse(9f) > 0.35f;
                 UI.Panel(new Rect(r.center.x - 300f, y, 600f, 122f), new Color(0.42f, 0.13f, 0.02f, 0.90f));
                 UI.Text(new Rect(r.center.x - 300f, y + 8f, 600f, 62f), warn > 0f ? "ENGINES IN " + Mathf.CeilToInt(warn) : "HOLD ON!", 50, blink ? Color.white : Amber, TextAnchor.MiddleCenter, true, 3);
-                UI.Text(new Rect(r.center.x - 240f, y + 72f, 480f, 38f), "Everything loose flies to the " + (lab ? "lab" : "galley"), narrow ? 24 : 26, Color.white, TextAnchor.MiddleCenter, true, 1);
+                UI.Text(new Rect(r.center.x - 240f, y + 72f, 480f, 38f), "Everything loose flies to the " + (lab ? "lab" : "galley"), 26, Color.white, TextAnchor.MiddleCenter, true, 1);
                 float turn = Bearing(view.Eye(p), c.Falls(c.Next));
                 Put(arrow, new Vector2(r.center.x - 262f, y + 60f), 26f, Color.white, turn, left); Put(arrow, new Vector2(r.center.x + 262f, y + 60f), 26f, Color.white, turn, left);
                 y += 134f;
@@ -285,7 +280,7 @@ namespace Ends
                 UI.Text(new Rect(box.x + 16f, box.y + 10f + 28f * n, 130f, 28f), key, 19, UI.Alpha(UI.Accent, a), TextAnchor.MiddleLeft, true, 0);
                 UI.Text(new Rect(box.x + 142f, box.y + 10f + 28f * n, 180f, 28f), what, 19, UI.Alpha(Color.white, a), TextAnchor.MiddleLeft, true, 0);
             }
-            Line(0, Use(p), "take, put back"); Line(1, "Hold " + Use(p), "strap down"); Line(2, Hold(p), "push off a wall"); Line(3, Toss(p), "throw, shove");
+            Line(0, Use, "take, put back"); Line(1, "Hold " + Use, "strap down"); Line(2, Hold, "push off a wall"); Line(3, Toss, "throw, shove");
         }
 
         // ---------------------------------------------------------------- the inspection

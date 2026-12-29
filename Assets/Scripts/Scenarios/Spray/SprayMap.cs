@@ -3,16 +3,14 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The rooftops for one round: nine buildings standing in the clouds, with things to climb on top and ways
-/// across between them. Random every round, but always the same for both players: the map is unchanged when
+/// The rooftops for one round: nine buildings standing in the mist, with things to climb on top, ways across
+/// between them and a net below (SprayNet). Random every round, but always the same for both players: the map is unchanged when
 /// turned half way round. Rejected and re-rolled until SprayNav finds a way between all the roofs.
 /// </summary>
 public class SprayMap
 {
     const int Plot = 11, Street = 4, Margin = 1;
     public const int Size = Margin * 2 + Plot * 3 + Street * 2, Tall = 26;
-    /// <summary>Feet below this have fallen into the clouds.</summary>
-    public const float CloudTop = 0.6f;
 
     public readonly VoxelGrid Grid = new VoxelGrid(Size, Tall, Size);
     public SprayNav Nav { get; private set; }

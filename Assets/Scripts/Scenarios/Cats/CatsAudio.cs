@@ -4,8 +4,7 @@ using UnityEngine;
 namespace Cats
 {
     /// <summary>
-    /// The sound of the garden. Each machine makes its own from the state. Split screen has two pairs of ears and one pair of
-    /// speakers, so how far away and from which side a thing is heard is worked out here.
+    /// The sound of the garden. Each machine makes its own from the state. How far away and from which side a thing is heard is worked out here.
     /// </summary>
     public sealed class CatsAudio
     {
@@ -30,7 +29,7 @@ namespace Cats
             public void StartAt(double when) => source.PlayScheduled(when);
         }
 
-        struct Ear { public int Cat; public Vector3 At; public float Yaw, Side; }
+        struct Ear { public int Cat; public Vector3 At; public float Yaw; }
 
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
@@ -76,7 +75,7 @@ namespace Cats
                 best = v;
                 var flat = new Vector2(to.x, to.z);
                 float side = flat.magnitude < 0.2f ? 0f : Mathf.Sin(Mathf.DeltaAngle(ears[i].Yaw, Garden.Bearing(flat)) * Mathf.Deg2Rad) * 0.7f * Mathf.Clamp01(flat.magnitude / 2f);
-                pan = Mathf.Clamp(side + ears[i].Side, -1f, 1f);
+                pan = side;
             }
             return best;
         }
@@ -98,7 +97,7 @@ namespace Cats
         /// <summary>Something only one of them hears: straight to their own ears.</summary>
         void Own(int cat, CatNoise n, float volume, float pitch = 1f)
         {
-            for (int i = 0; i < earCount; i++) if (ears[i].Cat == cat) Shot(n, volume, ears[i].Side, pitch, 0f);
+            for (int i = 0; i < earCount; i++) if (ears[i].Cat == cat) Shot(n, volume, 0f, pitch, 0f);
         }
 
         // ---------------------------------------------------------------- things that happen
@@ -157,7 +156,7 @@ namespace Cats
                 case Happening.Peep: At(CatNoise.Squeak1 + foot++ % 2, m, 0.22f, 3.5f, 1.2f); break;
                 case Happening.Recovered: Cry(m, kind, 0.6f); break;
                 case Happening.Rush: case Happening.Overtime: Shot(CatNoise.Rush, 0.8f, 0f, m.Kind == Happening.Overtime ? 1.12f : 1f, 0f); duck = 0.6f; break;
-                case Happening.Over: Shot(s.Winner < 0 || GameManager.LocalPlayer >= 0 && GameManager.LocalPlayer != s.Winner ? CatNoise.Over : CatNoise.Win, 0.95f, 0f, 1f, 0f); duck = 1f; break;
+                case Happening.Over: Shot(GameManager.LocalPlayer != s.Winner ? CatNoise.Over : CatNoise.Win, 0.95f, 0f, 1f, 0f); duck = 1f; break;
             }
         }
 
@@ -169,13 +168,12 @@ namespace Cats
             if (Controls.MusicPressed()) Sfx.MusicOff = !Sfx.MusicOff;
 
             earCount = 0;
-            bool shared = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
             for (int p = 0; p < 2; p++)
             {
                 if (!GameManager.ViewportFor(p).HasValue) continue;
                 var c = s.Cats[p];
                 // From the cat's own ears, more or less, but turned the way the camera looks.
-                ears[earCount++] = new Ear { Cat = p, At = Vector3.Lerp(new Vector3(c.At.x, c.High + 0.3f, c.At.y), cams[p].transform.position, 0.3f), Yaw = cams[p].transform.eulerAngles.y, Side = shared ? (p == 0 ? -0.45f : 0.45f) : 0f };
+                ears[earCount++] = new Ear { Cat = p, At = Vector3.Lerp(new Vector3(c.At.x, c.High + 0.3f, c.At.y), cams[p].transform.position, 0.3f), Yaw = cams[p].transform.eulerAngles.y };
             }
 
             bool still = s.Pace <= 0f;

@@ -27,7 +27,7 @@ public class SprayNav
     public SprayNav(VoxelGrid grid)
     {
         this.grid = grid;
-        for (int y = Mathf.CeilToInt(SprayMap.CloudTop) + 1; y < grid.H; y++)
+        for (int y = Mathf.CeilToInt(SprayNet.Top) + 1; y < grid.H; y++)
             for (int z = 0; z < grid.D; z++)
                 for (int x = 0; x < grid.W; x++)
                     if (grid.Solid(x, y - 1, z) && Free(x, z, y, y + 1))
@@ -38,7 +38,8 @@ public class SprayNav
         foreach (var s in Spots) Edges.Add(EdgesFrom(Mathf.FloorToInt(s.x), Mathf.RoundToInt(s.y), Mathf.FloorToInt(s.z)));
     }
 
-    bool Free(int x, int z, int from, int to)
+    /// <summary>Is there nothing in this column between these heights?</summary>
+    public bool Free(int x, int z, int from, int to)
     {
         for (int y = from; y <= to; y++) if (grid.Solid(x, y, z)) return false;
         return true;
@@ -74,7 +75,7 @@ public class SprayNav
             int nx = x + way.x, nz = z + way.y;
             if (Spot(nx, y, nz, out int flat)) Add(flat, Move.Walk, 0.13f);
             else if (Free(nx, nz, y, y + 1))
-                for (int down = y - 1; down > SprayMap.CloudTop && !grid.Solid(nx, down, nz); down--) // step off
+                for (int down = y - 1; down > SprayNet.Top && !grid.Solid(nx, down, nz); down--) // step off
                     if (Spot(nx, down, nz, out int below)) { Add(below, Move.Drop, 0.3f + 0.08f * (y - down)); break; }
 
             // Jump: straight ahead, over open space, landing up to three blocks higher or well below.
@@ -95,7 +96,7 @@ public class SprayNav
     }
 
     /// <summary>Is the space between two columns open from height `low` to `high`?</summary>
-    bool ClearArc(int x0, int z0, int x1, int z1, int low, int high)
+    public bool ClearArc(int x0, int z0, int x1, int z1, int low, int high)
     {
         int steps = Mathf.Max(Mathf.Abs(x1 - x0), Mathf.Abs(z1 - z0)) * 2;
         for (int i = 1; i < steps; i++)

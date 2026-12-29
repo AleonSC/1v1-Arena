@@ -43,11 +43,7 @@ public static class Looks
             // These fill the view or need to be soft, so a hard-edged stand-in would be worse than nothing.
             return Make.Unlit(k == Kind.Glow ? UI.Alpha(color, color.a * 0.15f) : Color.clear);
         }
-        if (noise == null)
-        {
-            noise = Noise();
-            Shader.SetGlobalTexture("_NightNoise", noise);
-        }
+        Shader.SetGlobalTexture("_NightNoise", Grain);
         var m = new Material(shader) { color = color };
         if (k >= Kind.Stone && k <= Kind.Hedge) m.SetFloat("_Kind", k - Kind.Stone);
         return m;
@@ -60,6 +56,9 @@ public static class Looks
         if (!kinds.TryGetValue(m.shader, out var k)) return Kind.Lit;
         return k >= Kind.Stone && k <= Kind.Hedge ? (Kind)((int)Kind.Stone + Mathf.RoundToInt(m.GetFloat("_Kind"))) : k;
     }
+
+    /// <summary>What every look here gets its roughness from (see Noise). Made when it's first needed.</summary>
+    public static Texture2D Grain => noise != null ? noise : (noise = Noise());
 
     /// <summary>Repaint something made with Make.Prim. Keeps its colour.</summary>
     public static GameObject Paint(GameObject go, Kind k, float gloss = 0.1f, float metallic = 0f)

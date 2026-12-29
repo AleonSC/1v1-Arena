@@ -8,7 +8,7 @@ namespace Chute
 {
     /// <summary>
     /// Everything on screen, drawn from a ChuteState: the plane, the drop, the parachute that opens, and the field where the other one
-    /// ends up. It's the same for the host, the joiner, and two players at one screen.
+    /// ends up. It's the same for the host and the joiner.
     /// </summary>
     public sealed class ChuteView
     {
@@ -331,7 +331,7 @@ namespace Chute
             {
                 var e = eyes[p];
                 // Both see the same, each from their own side. A narrow picture needs a step back.
-                float back = Mathf.Max(1f, 1.35f / Mathf.Max(0.3f, e.Cam.aspect)), side = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue ? p == 0 ? -1f : 1f : 0.3f;
+                float back = Mathf.Max(1f, 1.35f / Mathf.Max(0.3f, e.Cam.aspect)), side = 0.3f;
                 float slow = Q.Ease(0f, Watch + 1f, t);
                 var look = new Vector3(both ? 0f : 0.75f, 1.35f, 0f);
                 Aim(e, look + new Vector3(side * 1.5f + 0.5f * slow, 0.55f - 0.25f * slow, -(6.6f - 0.7f * slow) * back), look, 46f, dt);

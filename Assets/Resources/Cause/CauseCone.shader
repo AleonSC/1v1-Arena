@@ -1,17 +1,17 @@
-// Light that can be seen in the air: the torch and the headlights. The mesh only says where to look (a cone from its tip
-// along +z); what's in it is added up along the way to whatever is behind.
+// The beams of the torch and the headlights: a flat sheet of see-through paper in two lengths, as far as there's nothing in the way. The mesh only
+// says where to look (a cone from its tip along +z).
 Shader "Cause/Cone"
 {
     Properties
     {
         _Color ("Colour, and in w how strong", Vector) = (1, 1, 1, 1)
-        _Shape ("Slope of the sides, length, nothing, where it starts", Vector) = (0.2, 10, 0, 0.02)
+        _Shape ("Slope of the sides, length, how much of that is the brighter part, where it starts", Vector) = (0.2, 10, 0, 0.02)
     }
     SubShader
     {
         Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
         Cull Front ZWrite Off ZTest Always
-        Blend One OneMinusSrcAlpha // it takes away some of what's behind, or a white wall would burn out
+        Blend One OneMinusSrcColor // as if printed over it: what is bright already stays as it is
 
         Pass
         {
@@ -56,20 +56,12 @@ Shader "Cause/Cone"
                 t0 = max(t0, 0.02); t1 = min(t1, behind);
                 if (t1 <= t0) discard;
 
-                const int steps = 14;
-                float each = (t1 - t0) / steps, at = t0 + each * Hash(float3(floor(i.pos.xy), 3.0)), sum = 0.0;
-                [loop] for (int n = 0; n < steps; n++, at += each)
-                {
-                    float3 p = eye + way * at;
-                    float along = dot(p - i.tip, axis);
-                    if (along <= _Shape.w) continue;
-                    float r = length(p - i.tip - axis * along) / (along * slope), soft = saturate(1.0 - r * r);
-                    float much = soft * soft * (0.7 + 0.6 * Noise(p * 1.7 + _CauseMoon.w * 0.3)) / (0.25 + along * along * 0.10) * saturate(1.0 - along / _Shape.y);
-                    sum += much * each;
-                }
-                float3 light = Pick(_Color.rgb) * (_Color.w * sum);
-                float3 seen = CauseOut(light, 0.0).rgb;
-                return float4(seen, saturate(max(seen.r, max(seen.g, seen.b))));
+                // How far in from the tip the looks goes through it: the two parts of it, and none right in front of an eye that is in it.
+                float first = dp + dv * t0, last = dp + dv * t1, near = min(first, last), most = max(first, last);
+                float there = saturate((most - _Shape.w) * 40.0) * saturate((t1 - t0) * 30.0) * saturate(t0 * 5.0);
+                float inner = Cut(-near, -_Shape.y * _Shape.z, 0.0);
+                clip(there - 0.004);
+                return CauseOut(_Color.rgb * (_Color.w * there * lerp(0.55, 1.0, inner)), 0.0);
             }
             ENDCG
         }

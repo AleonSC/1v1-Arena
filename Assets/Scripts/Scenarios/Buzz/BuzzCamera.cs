@@ -185,7 +185,7 @@ namespace Buzz
             // Fx.Shake moves the camera from wherever it is put.
             Camera.transform.localPosition = eye;
             Camera.transform.localRotation = turn * Quaternion.AngleAxis(lean, Vector3.forward);
-            // A tall, narrow half of a split screen still sees both walls.
+            // A tall, narrow window still sees both walls.
             float shape = narrow ? Mathf.Min(1.3f, 1.25f / Mathf.Max(0.3f, Camera.aspect)) : 1f;
             Camera.fieldOfView = Mathf.Min(118f, 2f * Mathf.Atan(Mathf.Tan(wide * 0.5f * Mathf.Deg2Rad) * shape) * Mathf.Rad2Deg);
             post.Rush = Mathf.Clamp01(boost * 0.8f + fast - 0.6f) * 0.8f;

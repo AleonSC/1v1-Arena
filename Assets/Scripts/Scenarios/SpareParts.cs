@@ -29,14 +29,14 @@ public class SpareParts : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Drive and pick parts", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Weapon", "[Click] or [F]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Spin the other way / get back up", "[Right click] or [E]", "[O]", "[LT]"),
-            new Briefing.Binding("Slide sideways (hold)", "[Left Shift]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Ready", "[Space]", "[Enter]", "[A]"),
-            new Briefing.Binding("Save favorite / camera", "[Q]", "[P]", "[Y]"),
-            new Briefing.Binding("Load favorite", "[R]", "[U]", "[X]"),
-            new Briefing.Binding("Music", "[M]", "[M]", ""),
+            new Briefing.Binding("Drive and pick parts", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Weapon", "[Click] or [F]", "[RT]"),
+            new Briefing.Binding("Spin the other way / get back up", "[Right click] or [E]", "[LT]"),
+            new Briefing.Binding("Slide sideways (hold)", "[Left Shift]", "[A]"),
+            new Briefing.Binding("Ready", "[Space]", "[A]"),
+            new Briefing.Binding("Save favorite / camera", "[Q]", "[Y]"),
+            new Briefing.Binding("Load favorite", "[R]", "[X]"),
+            new Briefing.Binding("Music", "[M]", ""),
         },
     };
     public override int WinsNeeded => 2;
@@ -97,7 +97,7 @@ public class SpareParts : Scenario
 
     public override void StartRound() { base.StartRound(); open = true; }
 
-    bool Own(int p) => !NetSession.Watching && (NetSession.Mode == NetSession.Role.Client ? p == Joined : p == 0 || brain == null && NetSession.Mode == NetSession.Role.Offline);
+    bool Own(int p) => !NetSession.Watching && (NetSession.Mode == NetSession.Role.Client ? p == Joined : p == 0);
 
     protected override void Update()
     {
@@ -130,7 +130,7 @@ public class SpareParts : Scenario
             pad.Up |= Controls.Pressed(p, Controls.Up); pad.Down |= Controls.Pressed(p, Controls.Down);
             pad.Left |= Controls.Pressed(p, Controls.Left); pad.Right |= Controls.Pressed(p, Controls.Right);
             pad.Act |= Controls.Pressed(p, Controls.Action);
-            if (!Controls.OnPad(p) && Controls.Pointer(p, out var at, clicks))
+            if (!Controls.OnPad && Controls.Pointer(p, out var at, clicks))
             {
                 Vector2 On(Vector2 v) => new Vector2(UI.W * 0.5f + v.x * UI.H, UI.H * 0.5f - v.y * UI.H);
                 hud.Point(true, On(at));
@@ -145,7 +145,7 @@ public class SpareParts : Scenario
         {
             pad.Fire |= hands.Fire; pad.Alt |= hands.Aim;
             held[p] = new Pad { Fire = hands.Fire, Alt = hands.Aim, Go = hands.Move.y, Side = hands.Sprint ? hands.Move.x : 0f, Turn = hands.Sprint ? 0f : hands.Move.x };
-            if (keep && GameManager.LocalPlayer >= 0) view.FromBooth = !view.FromBooth;
+            if (keep) view.FromBooth = !view.FromBooth;
         }
         looked[p] = hands.Extra; loaded[p] = hands.Reload;
     }
@@ -158,7 +158,7 @@ public class SpareParts : Scenario
     {
         var b = box.Robots[p].Build;
         if (!b.Legal) { hud.Say(p, "Too heavy to save"); return; }
-        GameManager.KeepRobot(p, b.Text());
+        GameManager.FavoriteRobot = b.Text();
         hud.Say(p, "Saved as your favorite");
         Sfx.Play(Sound.Pickup, 0.6f);
     }
@@ -166,7 +166,7 @@ public class SpareParts : Scenario
     void Load(int p)
     {
         if (box.Robots[p].Done) return;
-        if (!Build.Read(GameManager.FavoriteRobot(p), out wanted[p])) { hud.Say(p, "No favorite saved yet"); return; }
+        if (!Build.Read(GameManager.FavoriteRobot, out wanted[p])) { hud.Say(p, "No favorite saved yet"); return; }
         done[p] = 0;
         hud.Say(p, "Favorite loaded");
     }

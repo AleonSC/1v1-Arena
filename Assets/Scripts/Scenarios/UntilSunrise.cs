@@ -27,12 +27,12 @@ public class UntilSunrise : Scenario
         Controls = monster < 0 ? new[] { Briefing.Look, Briefing.Move } : new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Claw", "[Click]", "[Enter]", "[RT]") { Only = monster },
-            new Briefing.Binding("Pounce over traps", "[Space]", "[Right Shift]", "[A]") { Only = monster },
-            new Briefing.Binding("Set a trap", "Hold [Click]", "Hold [Enter]", "Hold [RT]") { Only = 1 - monster },
-            new Briefing.Binding("Sneak", "Hold [C]", "Hold [H]", "Hold [B]") { Only = 1 - monster },
-            new Briefing.Binding("Flashlight", "[R]", "[U]", "[X]") { Only = 1 - monster },
-            new Briefing.Binding("Jump", "[Space]", "[Right Shift]", "[A]") { Only = 1 - monster },
+            new Briefing.Binding("Claw", "[Click]", "[RT]") { Only = monster },
+            new Briefing.Binding("Pounce over traps", "[Space]", "[A]") { Only = monster },
+            new Briefing.Binding("Set a trap", "Hold [Click]", "Hold [RT]") { Only = 1 - monster },
+            new Briefing.Binding("Sneak", "Hold [C]", "Hold [B]") { Only = 1 - monster },
+            new Briefing.Binding("Flashlight", "[R]", "[X]") { Only = 1 - monster },
+            new Briefing.Binding("Jump", "[Space]", "[A]") { Only = 1 - monster },
         },
     };
 
@@ -42,9 +42,7 @@ public class UntilSunrise : Scenario
         const string hunt = "kill the survivor before sunrise", last = "stay alive until sunrise";
         if (monster < 0) return "One of you is the monster. The other must stay alive until sunrise.";
         int me = GameManager.LocalPlayer;
-        if (me >= 0) return $"You are {UI.Colored(me == monster ? "the monster" : "the survivor", UI.Accent)}: {(me == monster ? hunt : last)}.";
-        return $"{UI.Colored(Make.PlayerName(monster), Make.PlayerColors[monster])} is the monster: {hunt}. "
-            + $"{UI.Colored(Make.PlayerName(1 - monster), Make.PlayerColors[1 - monster])} is the survivor: {last}.";
+        return $"You are {UI.Colored(me == monster ? "the monster" : "the survivor", UI.Accent)}: {(me == monster ? hunt : last)}.";
     }
     public override bool UsesMouse => true;
     public override float TimeLimit => NightSeconds;
@@ -500,21 +498,17 @@ public class UntilSunrise : Scenario
     {
         if (d == null || d.Length < HudSize || d[0] < 0f) return;
         monster = (int)d[0];
-        int shown = 0;
         for (int i = 0; i < 2; i++)
         {
             var view = GameManager.ViewportFor(i);
             if (!view.HasValue) continue;
-            shown++;
             var half = new Rect(view.Value.x * UI.W, 0, view.Value.width * UI.W, UI.H);
             if (i == monster) DrawMonsterHud(d, half); else DrawSurvivorHud(d, half);
-            bool right = view.Value.x > 0f; // outer top corner, clear of the scoreboard in split screen
-            var side = right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
-            float x = right ? half.xMax - 430 : half.x + 30;
+            var side = TextAnchor.MiddleLeft;
+            float x = half.x + 30;
             UI.Text(new Rect(x, 22, 400, 44), i == monster ? "THE MONSTER" : "THE SURVIVOR", 28, Make.PlayerColors[i], side, true, 2);
             UI.Text(new Rect(x, 62, 400, 34), i == monster ? "Kill before sunrise" : "Stay alive until sunrise", 22, UI.Muted, side, false, 1);
         }
-        if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3, 0, 6, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
         if (d[HudNight] > 0f) DrawNight(d[HudNight]);
     }
 

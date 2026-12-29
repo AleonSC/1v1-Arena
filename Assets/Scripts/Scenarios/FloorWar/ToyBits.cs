@@ -31,9 +31,9 @@ namespace Toys
         readonly List<Bit> bits = new List<Bit>();
         readonly List<Line> lines = new List<Line>();
         readonly List<Burn> burns = new List<Burn>();
-        readonly List<Lump> chips = new List<Lump>(), blocks = new List<Lump>();
+        readonly List<Lump> chips = new List<Lump>(), blocks = new List<Lump>(), clods = new List<Lump>();
         readonly Transform root;
-        int nextChip, nextBlock;
+        int nextChip, nextBlock, nextClod;
 
         // The newest explosions light up what's around them.
         readonly Vector4[] flashes = new Vector4[4], flashColors = new Vector4[4], sent = new Vector4[4];
@@ -107,6 +107,23 @@ namespace Toys
             }
         }
 
+        /// <summary>A wall of sand does.</summary>
+        public void Crumble(Cover c)
+        {
+            for (int i = 0; i < 22; i++)
+            {
+                Lump l;
+                if (clods.Count < 66) clods.Add(l = new Lump { Model = ToyLook.Add("Clod", root) }); else l = clods[nextClod++ % clods.Count];
+                Vector2 at = c.At + Field.Turned(new Vector2(R(-1f, 1f) * c.Half.x, R(-0.6f, 0.6f) * c.Half.y), c.Turn);
+                l.Model.Shown = true;
+                l.Model.Root.SetPositionAndRotation(new Vector3(at.x, R(0.015f, 0.07f), at.y), Random.rotation);
+                l.Way = new Vector3(R(-0.6f, 0.6f), R(0.3f, 1.1f), R(-0.6f, 0.6f));
+                l.Spin = Random.insideUnitSphere * 500f;
+                l.Size = R(0.35f, 1.1f); l.Rest = 0.008f * l.Size; l.Left = R(2.6f, 4.4f);
+                if (i % 2 == 0) Smoke(new Vector3(at.x, 0.03f, at.y), R(0.035f, 0.055f), 0.09f, R(0.8f, 1.5f), new Color(0.80f, 0.66f, 0.46f, 0.55f), new Vector3(R(-0.15f, 0.15f), R(0.05f, 0.22f), R(-0.15f, 0.15f)), 2f);
+            }
+        }
+
         /// <summary>size: 0 a rocket, 1 a grenade, 2 a mine.</summary>
         public void Boom(Vector2 where, int size)
         {
@@ -176,12 +193,13 @@ namespace Toys
             }
             Fall(chips, dt, 0.35f);
             Fall(blocks, dt, 0.5f);
+            Fall(clods, dt, 0.12f);
             for (int i = 0; i < 4; i++)
             {
                 flashLeft[i] = Mathf.Max(0f, flashLeft[i] - dt);
                 float k = Mathf.Clamp01(flashLeft[i] / 0.3f);
                 sent[i] = flashColors[i] * (k * k);
-                if (k > 0f) { var c = flashColors[i]; light.Round(Shape.Spot, new Vector2(flashes[i].x, flashes[i].z), flashes[i].w * 0.8f, new Color(c.x, c.y, c.z, 0.35f * k * k), 0f, false, 0.0166f); }
+                if (k > 0f) { var c = flashColors[i]; light.Round(Shape.Spot, new Vector2(flashes[i].x, flashes[i].z), flashes[i].w * 0.8f, new Color(c.x, c.y, c.z, 0.35f * k * k), 0f, false, ToyMarks.Top); }
             }
             Shader.SetGlobalVectorArray(flash, flashes);
             Shader.SetGlobalVectorArray(flashColor, sent);

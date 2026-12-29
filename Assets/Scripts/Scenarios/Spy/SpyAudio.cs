@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Spy
 {
-    /// <summary>What is to be heard. Each machine makes its own from what changes in the game. On split screen each side has its own speaker.</summary>
+    /// <summary>What is to be heard. Each machine makes its own from what changes in the game.</summary>
     public sealed class SpyAudio
     {
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
@@ -28,8 +28,6 @@ namespace Spy
             for (int i = 0; i < shots.Length; i++) shots[i] = Source(host, false);
         }
 
-        static bool Shared => GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
-        static float Side(int player) => Shared ? player == 0 ? -0.35f : 0.35f : 0f;
 
         void Shot(SpyNoise n, float volume, float pan = 0f, float pitch = 1f, float vary = 0.03f)
         {
@@ -45,18 +43,18 @@ namespace Spy
 
         /// <summary>A card is turned over: a little higher each time.</summary>
         public void Turn(int nth) => Shot(SpyNoise.Card, 0.6f, 0f, 1f + 0.035f * nth);
-        public void Tap(int player) => Shot(SpyNoise.Tap, 0.5f, Side(player));
+        public void Tap(int player) => Shot(SpyNoise.Tap, 0.5f);
 
         /// <summary>The nth of whoever found it. Somebody else's sounds like one.</summary>
         public void Found(int player, int nth)
         {
             bool own = GameManager.ViewportFor(player).HasValue;
-            Shot(SpyNoise.Stamp, 0.9f, Side(player));
-            Shot(own ? SpyNoise.Found : SpyNoise.Taken, own ? 0.75f : 0.65f, Side(player), own ? Mathf.Pow(2f, (nth - 1) * 2f / 12f) : 1f, 0f);
+            Shot(SpyNoise.Stamp, 0.9f);
+            Shot(own ? SpyNoise.Found : SpyNoise.Taken, own ? 0.75f : 0.65f, 0f, own ? Mathf.Pow(2f, (nth - 1) * 2f / 12f) : 1f, 0f);
             duck = 0.6f;
         }
 
-        public void Wrong(int player) { if (GameManager.ViewportFor(player).HasValue) Shot(SpyNoise.Blot, 0.8f, Side(player)); }
+        public void Wrong(int player) { if (GameManager.ViewportFor(player).HasValue) Shot(SpyNoise.Blot, 0.8f); }
 
         public void Tick(Hunt hunt, bool open, float dt)
         {

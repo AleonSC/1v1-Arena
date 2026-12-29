@@ -4,8 +4,7 @@ using UnityEngine;
 namespace Ships
 {
     /// <summary>
-    /// The sound of the fight. Each machine makes its own from the state. Split screen has two pairs of ears and one pair of
-    /// speakers, so how far away and from which side a thing is heard is worked out here.
+    /// The sound of the fight. Each machine makes its own from the state. How far away and from which side a thing is heard is worked out here.
     /// </summary>
     public sealed class ShipAudio
     {
@@ -30,7 +29,7 @@ namespace Ships
             public void StartAt(double when) => source.PlayScheduled(when);
         }
 
-        struct Ear { public int Who; public Vector2 At; public float Yaw, Side; }
+        struct Ear { public int Who; public Vector2 At; public float Yaw; }
 
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
@@ -76,7 +75,7 @@ namespace Ships
                 if (v <= best) continue;
                 best = v;
                 float side = d < 0.4f ? 0f : Mathf.Sin(Mathf.DeltaAngle(ears[i].Yaw, Geo.YawOf(to)) * Mathf.Deg2Rad) * 0.7f * Mathf.Clamp01(d / 2f);
-                pan = Mathf.Clamp(side + ears[i].Side, -1f, 1f);
+                pan = side;
             }
             return best;
         }
@@ -101,16 +100,15 @@ namespace Ships
         /// <summary>Something only one of them hears: straight to their own ears.</summary>
         void Own(int who, ShipNoise n, float volume, float pitch = 1f)
         {
-            for (int i = 0; i < earCount; i++) if (ears[i].Who == who) Shot(n, volume, ears[i].Side, pitch, 0.04f);
+            for (int i = 0; i < earCount; i++) if (ears[i].Who == who) Shot(n, volume, 0f, pitch, 0.04f);
         }
 
         void Listen(ShipState s)
         {
             earCount = 0;
-            bool shared = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
             for (int p = 0; p < 2; p++)
                 if (GameManager.ViewportFor(p).HasValue)
-                    ears[earCount++] = new Ear { Who = p, At = Geo.Flat(s.Lies[p].Out(s.Ships[p].Eye)), Yaw = s.Ships[p].Yaw + s.Ships[p].LookYaw, Side = shared ? (p == 0 ? -0.45f : 0.45f) : 0f };
+                    ears[earCount++] = new Ear { Who = p, At = Geo.Flat(s.Lies[p].Out(s.Ships[p].Eye)), Yaw = s.Ships[p].Yaw + s.Ships[p].LookYaw };
         }
 
         // ---------------------------------------------------------------- things that happen
@@ -156,11 +154,11 @@ namespace Ships
             for (int i = 0; i < 2; i++)
             {
                 var ship = s.Ships[i];
-                float mine = 0f, at = 0f, flow = 0f;
-                for (int k = 0; k < earCount; k++) if (ears[k].Who == i) { mine = 1f; at = ears[k].Side; }
+                float mine = 0f, flow = 0f;
+                for (int k = 0; k < earCount; k++) if (ears[k].Who == i) mine = 1f;
                 for (int k = 0; k < ship.HoleCount; k++) flow += ship.Holes[k].Flow;
                 bool down = Hull.Floor(ship.Spot) < 0.3f;
-                pour[i].Set(mine * Master * Mathf.Clamp01(flow * 0.35f) * (down ? 0.55f : 0.32f) * (ship.Sinking > 2f ? 0f : 1f), 0.85f + 0.2f * Mathf.Clamp01(flow / 4f), at);
+                pour[i].Set(mine * Master * Mathf.Clamp01(flow * 0.35f) * (down ? 0.55f : 0.32f) * (ship.Sinking > 2f ? 0f : 1f), 0.85f + 0.2f * Mathf.Clamp01(flow / 4f));
                 if (mine <= 0f || dt <= 0f || ship.Sinking > 0f) continue;
 
                 // Feet, on planks or in water.

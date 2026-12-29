@@ -4,7 +4,7 @@
     python3 press.py <moment> [<moment> ...]      work/<moment>.png
 
 A moment is a second, or something that happened, which one of its kind and how long after: 12.5  ripped1+0.3  landed+1  shot+0.05. With =alien or =farmer
-behind it, it's that one's view. Two bots play. SEED, SKILL (0 to 1), LINES=1080 how high, WIDE=1.7778, BOTH=1 split screen, LINEAR=1 as Unity does it
+behind it, it's that one's view. Two bots play. SEED, SKILL (0 to 1), LINES=1080 how high, WIDE=1.7778, LINEAR=1 as Unity does it
 in linear colour, HUD=0, PAGE=0 for what the page is made from. Needs .NET (Tools/TakenPress), glslangValidator, spirv-cross and moderngl.
 """
 import base64, os, re, struct, subprocess, sys
@@ -249,7 +249,7 @@ def run(names, who=0, lines=1080, wide=16 / 9, linear=False, seed=5, skill=.8):
 
 
 if __name__ == '__main__':
-    linear = E('LINEAR') == '1'; run(sys.argv[1:], -1 if E('BOTH') == '1' else 0, int(E('LINES', 1080)), float(E('WIDE', 16 / 9)), linear, int(E('SEED', 5)), float(E('SKILL', .8)))
+    linear = E('LINEAR') == '1'; run(sys.argv[1:], 0, int(E('LINES', 1080)), float(E('WIDE', 16 / 9)), linear, int(E('SEED', 5)), float(E('SKILL', .8)))
     if sys.argv[1] != 'list':
         press = Press(linear)
         for name in sys.argv[1:]:

@@ -29,10 +29,10 @@ public class SmallGods : Scenario
         Controls = new[]
         {
             Briefing.Look,
-            new Briefing.Binding("Turn your planet", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Sun, or a meteor", "[Click] or [F]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Rain, or an ice age", "[Right click] or [E]", "[O]", "[LT]"),
-            new Briefing.Binding("A good idea, or a bad one", "Hold [Space]", "Hold [Right Shift]", "Hold [A]"),
+            new Briefing.Binding("Turn your planet", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Sun, or a meteor", "[Click] or [F]", "[RT]"),
+            new Briefing.Binding("Rain, or an ice age", "[Right click] or [E]", "[LT]"),
+            new Briefing.Binding("A good idea, or a bad one", "Hold [Space]", "Hold [A]"),
         },
     };
     public override float TimeLimit => Rules.Seconds;

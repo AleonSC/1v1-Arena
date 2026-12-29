@@ -22,7 +22,8 @@ os.makedirs(OUT, exist_ok=True)
 KINDS.clear()
 KINDS.update({'Plain': (0, 0.35), 'Metal': (1, 0.6), 'Paint': (2, 0.85), 'Rubber': (3, 0.2), 'Glass': (4, 0.95), 'Chrome': (5, 0.95), 'Glow': (6, 0.0), 'Wood': (7, 0.5), 'Cloth': (8, 0.06), 'Skin': (9, 0.35),
               'Hair': (10, 0.2), 'Leather': (11, 0.4), 'Shirt': (12, 0.08), 'Team': (13, 0.2), 'Tar': (14, 0.18), 'Gravel': (15, 0.1), 'Earth': (16, 0.08), 'Grass': (17, 0.06), 'Leaf': (18, 0.22), 'Rust': (19, 0.2),
-              'Red': (20, 0.0), 'Blue': (21, 0.0), 'Head': (22, 0.0), 'Tail': (23, 0.0), 'Mine': (24, 0.85), 'Vinyl': (25, 0.45), 'Carpet': (26, 0.03), 'Fur': (27, 0.08), 'Paper': (28, 0.12), 'Lens': (29, 0.6), 'Dial': (30, 0.3), 'Bark': (31, 0.08)})
+              'Red': (20, 0.0), 'Blue': (21, 0.0), 'Head': (22, 0.0), 'Tail': (23, 0.0), 'Mine': (24, 0.85), 'Vinyl': (25, 0.45), 'Carpet': (26, 0.03), 'Fur': (27, 0.08), 'Paper': (28, 0.12), 'Lens': (29, 0.6), 'Dial': (30, 0.3), 'Bark': (31, 0.08),
+              'Glove': (32, 0.1), 'Goods': (33, 0.1)})  # hands, and the contraband: these two can always be told from everything else
 kit.MATERIALS.clear()
 kit.MATERIALS.update({k: ('', 0.0, 0.3, 0.0) for k in KINDS})
 SHINES['Head'] = (1, 0.95, 0.8); SHINES['Dial'] = (1.0, 0.55, 0.2)

@@ -579,28 +579,32 @@ public static class GameArt
         c.Layer(3, new Shift(0f, 0f), 0.85f + 0.15f * Sin(t * 31f));
     }
 
-    /// <summary>It comes down the passage a jerk at a time, while the candle gutters and lightning shows the walls.</summary>
+    /// <summary>It comes closer by television light, a step at every cut, and the hand in front of it shakes. All of it on an old tape.</summary>
     static void Curse(Canvas c, float t)
     {
-        // Two flashes, one right after the other, every few seconds.
-        float storm = Mathf.Repeat(t, 5.2f), bolt = Mathf.Max(Mathf.Exp(-storm * 9f), storm > 0.22f ? 0.8f * Mathf.Exp(-(storm - 0.22f) * 7f) : 0f), lit = 0.86f + 0.09f * Sin(t * 11f) * Sin(t * 4.3f);
+        // The picture on the set jumps from shot to shot, and shimmers in between.
+        float round = Mathf.Repeat(t, 5.2f), shot = Mathf.Floor(round * 1.35f), tick = Mathf.Floor(t * 12f);
+        float Odd(float v) => Mathf.Repeat(Sin(v * 127.1f) * 43758.55f, 1f);
+        float tube = 0.62f + 0.38f * Odd(shot + 3f) + 0.06f * Sin(t * 31f), near = Mathf.Clamp01(round / 4.6f), jerk = Mathf.Floor(near * 6f) / 6f, shake = 0.3f + 1.6f * Mathf.Clamp01((near - 0.8f) * 6f);
         c.Layer(0, new Shift(2f * Sin(t * 0.6f), 0f, 1.03f));
-        c.Box(0f, 0f, 700f, 700f, new Color(0f, 0f, 0f, 0.35f * (1f - bolt)));
-        c.Glow(0f, -60f, 200f, new Color(0.6f, 0.8f, 1f, 0.55f * bolt));
-        // Steps closer, then starts again from the dark at the next flash.
-        float near = Mathf.Clamp01(storm / 4.6f), jerk = Mathf.Floor(near * 9f) / 9f + Mathf.Pow(Mathf.Repeat(near * 9f, 1f), 4f) / 9f, shake = 0.4f + 1.6f * Mathf.Clamp01((near - 0.85f) * 8f);
-        var it = new Shift(shake * Sin(t * 37f) + 2f * Sin(t * 1.7f), shake * Sin(t * 31f), 0.86f + 0.24f * jerk, 8f, 60f);
+        c.Box(0f, 0f, 700f, 700f, new Color(0.03f, 0.01f, 0.04f, 0.55f * (1f - tube)));
+        var it = new Shift(shake * Sin(t * 37f), shake * Sin(t * 31f), 0.86f + 0.24f * jerk, 8f, 60f);
         c.Shade(8f, 112f, 170f, 40f, 0.7f);
         c.Layer(1, it);
-        for (int i = 0; i < 2; i++) c.Glow(c.Mark(i, it), 13f, new Color(0.7f, 1f, 0.85f, 0.55f + 0.2f * Sin(t * 17f)));
-        // The hands breathe, and the free one shakes.
-        float breath = Sin(t * 1.9f);
-        Shift candle = new Shift(1.5f * breath, 3f * breath), hand = new Shift(-1.5f * breath + 0.7f * Sin(t * 29f), 4f * Sin(t * 1.9f + 0.6f));
-        var flame = c.Mark(2, candle);
-        c.Glow(flame, 120f * lit, new Color(0.45f, 1f, 0.6f, 0.30f * lit));
-        c.Layer(2, candle);
-        c.Glow(flame, 26f * lit, new Color(0.8f, 1f, 0.8f, 0.85f * lit));
+        for (int i = 0; i < 2; i++) c.Glow(c.Mark(i, it), 11f, new Color(1f, 0.95f, 0.8f, 0.45f + 0.2f * Sin(t * 17f)));
+        Shift set = new Shift(0f, 0f), hand = new Shift(-1.5f * Sin(t * 1.9f) + 0.7f * Sin(t * 29f), 4f * Sin(t * 1.9f + 0.6f));
+        var screen = c.Mark(2, set);
+        c.Glow(screen, 175f, new Color(0.22f, 0.48f, 1f, 0.34f * tube));
+        c.Layer(2, set);
+        c.Glow(screen, 62f, new Color(0.55f, 0.78f, 1f, 0.55f * tube));
         c.Layer(3, hand);
+        // Grain, and now and then a line where the tape is worn.
+        for (int i = 0; i < 90; i++)
+        {
+            float a = Odd(i * 1.7f + tick * 0.31f), b = Odd(i * 2.3f + tick * 0.47f), size = 1.2f + 1.3f * Odd(i * 0.9f);
+            c.Box((a - 0.5f) * 2f * c.Reach.x, (b - 0.5f) * 2f * c.Reach.y, size, size * 1.5f, i % 3 == 0 ? new Color(0.05f, 0.02f, 0.06f, 0.35f) : new Color(0.75f, 0.72f, 0.9f, 0.05f + 0.16f * Odd(i + tick)));
+        }
+        if (Odd(Mathf.Floor(tick / 5f)) > 0.7f) c.Box((Odd(tick / 5f) - 0.5f) * c.Reach.x, 0f, 1.2f, 2f * c.Reach.y, new Color(0.8f, 0.75f, 0.95f, 0.12f));
     }
 
     /// <summary>A burning puck goes back and forth, and each hit lights up that side.</summary>
@@ -1299,10 +1303,10 @@ public static class GameArt
 
     static readonly Texture2D[] floor = new Texture2D[3];
 
-    /// <summary>Floor War: rifles crack, and a rocket goes across the carpet. Art/FloorWar/menu.py drew them; the numbers are where it put their muzzles.</summary>
+    /// <summary>Floor War: rifles crack, and a rocket goes across the sandbox. Art/FloorWar/menu.py drew them; the numbers are where it put their muzzles.</summary>
     static void Troops(Canvas c, float t)
     {
-        c.Box(0f, 0f, 900f, 900f, new Color(0.24f, 0.16f, 0.10f));
+        c.Box(0f, 0f, 900f, 900f, new Color(0.12f, 0.12f, 0.17f));
         for (int i = 0; i < floor.Length; i++) if (floor[i] == null) floor[i] = Resources.Load<Texture2D>("FloorWar/Menu" + i);
         if (floor[0] == null || floor[1] == null || floor[2] == null) return;
         const float round = 3.6f, fires = 0.8f, flies = 0.42f;
@@ -1312,7 +1316,10 @@ public static class GameArt
         var blue = new Shift(1.2f * sway + 1.6f * shake, 1.5f * shake, 1.03f, 90f, 90f);
         var red = new Shift(1.8f * sway - 3f * kick, 0.6f * shake, 1.03f, -90f, 90f);
         c.Image(floor[0], back);
-        c.Glow(back.Of(-11f, -106f), 44f, new Color(1f, 0.82f, 0.5f, 0.34f + 0.03f * Sin(t * 23f)));
+        // The moon, a window of the house, and Mom's flashlight.
+        c.Glow(back.Of(88f, -152f), 62f, new Color(1f, 0.95f, 0.78f, 0.30f));
+        c.Glow(back.Of(-90f, -97f), 34f, new Color(1f, 0.75f, 0.35f, 0.26f));
+        c.Glow(back.Of(-157f, -160f), 58f, new Color(1f, 0.93f, 0.7f, 0.50f + 0.05f * Sin(t * 23f)));
         c.Image(floor[1], blue);
         Vector2 muzzle = red.Of(-58f, 35f), target = new Vector2(47f, 62f);
         // It lands just short of them.
@@ -1321,8 +1328,8 @@ public static class GameArt
             for (int i = 0; i < 9; i++)
             {
                 float age = Mathf.Clamp01(hit / (0.9f + 0.6f * Odd(i, 1f))), way = (Odd(i, 2f) - 0.5f) * 2.6f;
-                float grey = 0.20f + 0.16f * Odd(i, 3f);
-                c.Glow(target.x + Sin(way) * 34f * age, target.y - 8f - (16f + 34f * Odd(i, 4f)) * age, 13f + 22f * age, new Color(grey, grey * 0.94f, grey * 0.88f, 0.75f * (1f - age)));
+                float dust = 0.62f + 0.20f * Odd(i, 3f);
+                c.Glow(target.x + Sin(way) * 34f * age, target.y - 8f - (16f + 34f * Odd(i, 4f)) * age, 13f + 22f * age, new Color(dust, dust * 0.80f, dust * 0.58f, 0.75f * (1f - age)));
             }
             float flash = Mathf.Clamp01(1f - hit / 0.30f);
             c.Glow(target.x, target.y - 6f, 66f, new Color(1f, 0.62f, 0.22f, 0.9f * flash));
@@ -1426,34 +1433,24 @@ public static class GameArt
         }
     }
 
-    static readonly Texture2D[] stop = new Texture2D[3];
+    static readonly Texture2D[] stop = new Texture2D[5];
 
-    /// <summary>Probable Cause: the package goes the other way while the officer leans in for a look. Art/Cause/menu.py drew them and says where the lamps are.</summary>
+    /// <summary>Probable Cause: the driver points at nothing at all, and the package goes the other way. Art/Cause/menu.py drew them, with the game's own shaders.</summary>
     static void PulledOver(Canvas c, float t)
     {
-        c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.11f, 0.18f));
+        c.Box(0f, 0f, 900f, 900f, new Color(0.09f, 0.11f, 0.29f));
         for (int i = 0; i < stop.Length; i++) if (stop[i] == null) stop[i] = Resources.Load<Texture2D>("Cause/Menu" + i);
-        if (stop[0] == null || stop[1] == null || stop[2] == null) return;
-        float k = Mathf.Repeat(t * 1.3f, 1f);
-        float Flash(float x) => x < 0f || x > 0.5f ? 0f : Mathf.Clamp01(1f - Mathf.Repeat(x, 0.25f) / 0.25f);
-        float red = Flash(k), blue = Flash(k - 0.5f);
-        Color r = new Color(1f, 0.10f, 0.08f), b = new Color(0.15f, 0.35f, 1f), beam = new Color(1f, 0.90f, 0.66f);
+        foreach (var picture in stop) if (picture == null) return;
+        // The strobes take turns, as slowly as in the game: the road and the bridge once more, in the red and in the blue.
+        float Flash(float x) { x = Mathf.Repeat(x, 1f); return Mathf.Clamp01(x / 0.16f) * Mathf.Clamp01((0.52f - x) / 0.18f); }
         var road = new Shift(-1.5f * Sin(t * 0.4f), 0f, 1.03f);
         c.Image(stop[0], road);
-        // The strobes behind the car, and what they do to the sky.
-        c.Glow(road.Of(-133f, -34f), 120f, UI.Alpha(r, 0.32f * red)); c.Glow(road.Of(-150f, -34f), 120f, UI.Alpha(b, 0.34f * blue));
-        c.Glow(road.Of(-131f, -34f), 34f, UI.Alpha(r, 0.95f * red)); c.Glow(road.Of(-146f, -34f), 34f, UI.Alpha(b, 0.95f * blue));
+        c.Image(stop[3], road, Flash(t * 0.8f)); c.Image(stop[4], road, Flash(t * 0.8f + 0.5f));
         // The driver can't sit still.
-        var car = new Shift(0.6f * Sin(t * 0.9f), 0.5f * Sin(t * 7f) * Mathf.Max(0f, Sin(t * 1.7f)), 1.03f, 0f, 60f);
-        c.Image(stop[1], car);
-        c.Glow(car.Of(-60f, 12f), 90f, UI.Alpha(red > blue ? r : b, 0.12f * Mathf.Max(red, blue)));
-        // The officer leans in, a little further every time.
-        float lean = 0.5f - 0.5f * Mathf.Cos(t * 1.1f);
-        var cop = new Shift(-5f * lean, 1.2f * lean, 1.03f + 0.012f * lean, 60f, 110f);
-        var tip = cop.Of(35f, 26f);
-        c.Glow(new Vector2(Mathf.Lerp(tip.x, -56f, 0.55f), 22f), 46f, UI.Alpha(beam, 0.13f + 0.02f * Sin(t * 13f)));
-        c.Image(stop[2], cop);
-        c.Glow(tip, 22f, UI.Alpha(beam, 0.75f)); c.Glow(tip, 7f, new Color(1f, 0.98f, 0.90f, 0.95f));
+        c.Image(stop[1], new Shift(0.6f * Sin(t * 0.9f), 0.5f * Sin(t * 7f) * Mathf.Max(0f, Sin(t * 1.7f)), 1.03f, 0f, 60f));
+        // The officer goes up on their toes. Where? What?
+        float look = 0.5f - 0.5f * Mathf.Cos(t * 1.6f);
+        c.Image(stop[2], new Shift(3f * look, -1.6f * look, 1.03f + 0.012f * look, 80f, 150f));
     }
 
     static readonly Texture2D[] mart = new Texture2D[3];

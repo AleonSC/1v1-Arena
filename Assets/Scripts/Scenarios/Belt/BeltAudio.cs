@@ -22,8 +22,6 @@ namespace Belt
         }
 
         static bool Here(int p) => GameManager.ViewportFor(p).HasValue;
-        /// <summary>With both players at one screen, on their half of it.</summary>
-        static float Side(int p) => Here(0) && Here(1) ? (p == 0 ? -0.45f : 0.45f) : 0f;
 
         void Say(Noise what, float volume, float pitch = 1f, float side = 0f)
         {
@@ -40,7 +38,7 @@ namespace Belt
         {
             int who = Mathf.Clamp(e.Who, 0, 1), other = 1 - who;
             // What the other one does is only heard from afar, if it doesn't happen on this screen
-            void At(int p, Noise what, float volume, float pitch = 1f) => Say(what, Here(p) ? volume : volume * 0.12f, pitch * Random.Range(0.95f, 1.06f), Here(p) ? Side(p) : p == 0 ? -0.6f : 0.6f);
+            void At(int p, Noise what, float volume, float pitch = 1f) => Say(what, Here(p) ? volume : volume * 0.12f, pitch * Random.Range(0.95f, 1.06f), Here(p) ? 0f : p == 0 ? -0.6f : 0.6f);
             switch (e.Kind)
             {
                 case Ev.Grab: At(who, Noise.Grab, 0.5f); break;
@@ -79,8 +77,8 @@ namespace Belt
                 {
                     if (!Here(p)) continue;
                     int r = Report.Right(g, p, box), w = Report.Wrong(g, p, box);
-                    if (r > right[p] && ticks <= 0f) { ticks = 0.045f; Say(Noise.Tick, 0.4f, Mathf.Pow(2f, Mathf.Min(r, 14) / 14f), Side(p)); }
-                    if (w > wrong[p]) Say(Noise.Honk, 0.45f, 1f - 0.05f * Mathf.Min(w, 6), Side(p));
+                    if (r > right[p] && ticks <= 0f) { ticks = 0.045f; Say(Noise.Tick, 0.4f, Mathf.Pow(2f, Mathf.Min(r, 14) / 14f)); }
+                    if (w > wrong[p]) Say(Noise.Honk, 0.45f, 1f - 0.05f * Mathf.Min(w, 6));
                     right[p] = r; wrong[p] = w;
                 }
             if (!told && Report.Told(g))

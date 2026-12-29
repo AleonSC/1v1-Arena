@@ -2,12 +2,12 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// Parkour movement through a VoxelGrid: run, jump, catch ledges, run along walls, kick off them, bounce on pads.
+/// Parkour movement through a VoxelGrid: run, jump, catch ledges, run along walls, kick off them, bounce on pads and in the net (SprayNet).
 /// Pure movement — SprayPlayer adds the camera, model and sounds, and SprayBot steers one of these too.
 /// </summary>
 public class SprayRunner
 {
-    [Flags] public enum Did { Nothing = 0, Jump = 1, Land = 2, WallKick = 4, Bounce = 8, Vault = 16, WallRun = 32 }
+    [Flags] public enum Did { Nothing = 0, Jump = 1, Land = 2, WallKick = 4, Bounce = 8, Vault = 16, WallRun = 32, Net = 64 }
 
     public const float Half = 0.3f, Height = 1.7f, RunSpeed = 8f, JumpSpeed = 9.2f, Gravity = 24f, PadSpeed = 17.5f;
     /// <summary>Highest ledge above the feet that can be pulled up onto.</summary>
@@ -23,6 +23,8 @@ public class SprayRunner
     /// <summary>Points away from the wall being run along.</summary>
     public Vector3 WallNormal { get; private set; }
     public bool Vaulting => vaultLeft > 0f;
+    /// <summary>The net threw us up, and we haven't landed on anything since.</summary>
+    public bool Thrown { get; private set; }
     /// <summary>How fast the last landing was.</summary>
     public float Impact { get; private set; }
     public float PlanarSpeed => new Vector2(Velocity.x, Velocity.z).magnitude;
@@ -30,7 +32,7 @@ public class SprayRunner
     readonly VoxelGrid grid;
     static readonly Vector3[] WallNormals = { Vector3.right, Vector3.left, Vector3.forward, Vector3.back };
     int wallsKicked, wallsRun; // bit per wall direction; each can be used once until we land or use another
-    float jumpWanted, coyote, wallLeft, vaultLeft, vaultTop, spare;
+    float jumpWanted, coyote, wallLeft, vaultLeft, vaultTop, spare, push; // push: how hard the net does, while we're in it
     bool rising; // from a jump, so letting go of the button cuts it short
     Vector3 vaultDir;
 
@@ -41,7 +43,8 @@ public class SprayRunner
         Feet = feet;
         Velocity = Vector3.zero;
         Grounded = WallRunning = rising = false;
-        jumpWanted = coyote = wallLeft = vaultLeft = 0f;
+        jumpWanted = coyote = wallLeft = vaultLeft = push = 0f;
+        Thrown = false;
         wallsKicked = wallsRun = 0;
     }
 
@@ -63,6 +66,7 @@ public class SprayRunner
         var did = Did.Nothing;
         coyote = Grounded ? 0.1f : coyote - dt;
         var planar = new Vector3(Velocity.x, 0, Velocity.z);
+        if (Feet.y < SprayNet.Height(Feet.x, Feet.z)) return InNet(wish, planar, dt);
 
         if (vaultLeft > 0f)
         {
@@ -91,12 +95,12 @@ public class SprayRunner
             }
             else if (wall >= 0 && (wallsKicked & 1 << wall) == 0)
             {
-                // Pushing into the wall climbs it; otherwise kick away from it. Speed along it is kept.
+                // Pushing into the wall climbs it; otherwise kick away from it. Speed along it is kept, and so is flying up faster than that.
                 var n = WallNormals[wall];
                 bool climb = Vector3.Dot(wish, n) < -0.75f;
                 planar -= n * Vector3.Dot(planar, n);
                 planar += n * (climb ? 0f : KickOut);
-                Velocity = planar + Vector3.up * (climb ? ClimbUp : KickUp);
+                Velocity = planar + Vector3.up * Mathf.Max(Velocity.y, climb ? ClimbUp : KickUp);
                 wallsKicked = wallsRun = 1 << wall;
                 jumpWanted = 0f;
                 WallRunning = rising = false;
@@ -128,12 +132,35 @@ public class SprayRunner
             var along = (planar - n * Vector3.Dot(planar, n)).normalized;
             planar = along * Mathf.MoveTowards(Vector3.Dot(planar, along), WallRunSpeed, 20f * dt) - n;
         }
-        Velocity.x = planar.x; Velocity.z = planar.z;
+        Velocity.x = SprayNet.Fence(planar.x, Feet.x, RunSpeed); Velocity.z = SprayNet.Fence(planar.z, Feet.z, RunSpeed);
 
         float pull = WallRunning ? Velocity.y > 0f ? 0.7f : 0.16f : rising && !jumpHeld && Velocity.y > 0f ? 2.4f : 1f;
         if (Velocity.y <= 0f) rising = false;
         Velocity.y = Mathf.Max(Velocity.y - Gravity * pull * dt, -MaxFall);
         return did | Slide(dt);
+    }
+
+    /// <summary>In the net: it gives way, and then throws us up, however hard we came down.</summary>
+    Did InNet(Vector3 wish, Vector3 planar, float dt)
+    {
+        var did = Did.Nothing;
+        if (push <= 0f)
+        {
+            push = Mathf.Max(SprayNet.Push, Velocity.y * Velocity.y / (2f * SprayNet.Give));
+            Grounded = WallRunning = rising = false;
+            Thrown = true;
+            coyote = vaultLeft = 0f;
+            wallsKicked = wallsRun = 0;
+            did = Did.Net;
+        }
+        planar = Vector3.MoveTowards(planar, wish * RunSpeed, AirAccel * dt);
+        Velocity = new Vector3(SprayNet.Fence(planar.x, Feet.x, RunSpeed), Velocity.y + push * dt, SprayNet.Fence(planar.z, Feet.z, RunSpeed));
+        did |= Slide(dt);
+        if (Feet.y < SprayNet.Height(Feet.x, Feet.z)) return did;
+        push = 0f;
+        Velocity += new Vector3(SprayNet.Back(Feet.x), 0f, SprayNet.Back(Feet.z));
+        Velocity.y = SprayNet.Throw;
+        return did;
     }
 
     Did Slide(float dt)
@@ -143,12 +170,12 @@ public class SprayRunner
         float falling = Velocity.y;
         bool stopped = grid.Slide(ref Feet, 1, Velocity.y * dt, Half, Height);
         Grounded = stopped && falling <= 0f;
-        if (stopped) Velocity.y = 0f;
+        if (stopped) Velocity.y = falling > 0f && Thrown && Around(dt) ? falling + Gravity * dt : 0f;
         if (grid.Slide(ref Feet, 0, Velocity.x * dt, Half, Height)) Velocity.x = 0f;
         if (grid.Slide(ref Feet, 2, Velocity.z * dt, Half, Height)) Velocity.z = 0f;
         if (!Grounded) return did;
 
-        WallRunning = false;
+        WallRunning = Thrown = false;
         wallsKicked = wallsRun = 0;
         if (grid.At(Mathf.FloorToInt(Feet.x), Mathf.FloorToInt(Feet.y - 0.1f), Mathf.FloorToInt(Feet.z)) == Block.Pad)
         {
@@ -159,6 +186,22 @@ public class SprayRunner
         }
         if (!was) { Impact = -falling; did |= Did.Land; }
         return did;
+    }
+
+    /// <summary>Thrown up against the underside of a bridge or the like: slip out past the nearest edge of it, to carry on up from there.</summary>
+    bool Around(float dt)
+    {
+        const float step = 0.15f, speed = 12f;
+        for (float far = step; far <= 2.4f; far += step)
+            foreach (var way in WallNormals)
+            {
+                if (grid.Blocked(Feet + way * far, Half, Height + 0.3f) || grid.Blocked(Feet + way * (far * 0.5f), Half, Height)) continue;
+                int axis = way.x != 0f ? 0 : 2;
+                grid.Slide(ref Feet, axis, way[axis] * Mathf.Min(far, speed * dt), Half, Height);
+                if (Velocity[axis] * way[axis] < 0f) Velocity[axis] = 0f;
+                return true;
+            }
+        return false;
     }
 
     /// <summary>Which wall (index into WallNormals) is within reach, preferring the one we're heading into. -1 = none.</summary>

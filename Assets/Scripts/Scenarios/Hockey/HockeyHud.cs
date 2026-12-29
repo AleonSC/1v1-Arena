@@ -68,7 +68,7 @@ namespace Hockey
                 UI.Panel(new Rect(at.x - 50f, at.y - 44f, 100f, 88f), Ink);
                 UI.Fill(new Rect(at.x - 34f, at.y + 34f, 68f, 5f), c);
                 UI.Text(new Rect(at.x - 80f, at.y - 50f, 160f, 92f), run.Score(p).ToString(), Mathf.RoundToInt(64f + 34f * big), White, TextAnchor.MiddleCenter, true, 3);
-                if (viewer < 0 || p == viewer) Held(run, p); else Rival(run, p);
+                if (p == viewer) Held(run, p); else Rival(run, p);
                 Said(p);
             }
             Banner();
@@ -94,13 +94,11 @@ namespace Hockey
             UI.Text(new Rect(0f, y + 60f, w, 34f), note, 24, UI.Alpha(White, 0.85f * a), TextAnchor.MiddleCenter, false, 2);
         }
 
-        string Key(int p) => Controls.Say(p, viewer < 0 ? "SPACE" : "CLICK", "ENTER", "A");
-
         /// <summary>What you hold and how to let it loose; or what's running.</summary>
         void Held(Runner run, int p)
         {
             ref var m = ref run.Rink.Mallet[p];
-            float x = viewer < 0 && p == 1 ? UI.W - 40f - 430f : 40f, y = UI.H - 60f - 104f;
+            float x = 40f, y = UI.H - 60f - 104f;
             if (m.Hold != Power.None)
             {
                 var c = HockeyLook.Of(m.Hold);
@@ -113,7 +111,7 @@ namespace Hockey
                 var key = new Rect(x + 322f, y + 30f, 92f, 44f);
                 UI.Panel(new Rect(key.x, key.y + 4f, key.width, key.height), new Color(0f, 0f, 0f, 0.6f));
                 UI.Panel(key, Color.Lerp(new Color(0.86f, 0.88f, 0.94f), White, UI.Pulse(7f)));
-                UI.Text(key, Key(p), 22, new Color(0.06f, 0.06f, 0.1f), TextAnchor.MiddleCenter, true, 0);
+                UI.Text(key, Controls.Say("CLICK", "A"), 22, new Color(0.06f, 0.06f, 0.1f), TextAnchor.MiddleCenter, true, 0);
                 y -= 72f;
             }
             Running(ref y, x, "FIREBALL READY", Power.Fire, m.Fire, Rules.FireReady);
@@ -150,7 +148,7 @@ namespace Hockey
             if (saidLeft[p] <= 0f) return;
             float t = 1.3f - saidLeft[p], a = Mathf.Clamp01(saidLeft[p] / 0.35f), rise = 26f * (1f - Mathf.Pow(1f - Mathf.Clamp01(t / 0.3f), 2f));
             // Over their half of the table.
-            float x = viewer < 0 ? UI.W * (p == 0 ? 0.27f : 0.73f) : UI.W * 0.5f, y = viewer < 0 ? 330f : p == viewer ? 760f : 330f;
+            float x = UI.W * 0.5f, y = p == viewer ? 760f : 330f;
             UI.Text(new Rect(x - 400f, y - rise, 800f, 80f), said[p], 54, UI.Alpha(Color.Lerp(saidColor[p], White, Mathf.Clamp01(1f - t * 4f)), a), TextAnchor.MiddleCenter, true, 4);
         }
     }

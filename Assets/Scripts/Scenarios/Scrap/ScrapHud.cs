@@ -12,7 +12,7 @@ namespace Scrap
 
         const float Top = 158f, Wide = 500f, High = 45f, Gap = 4f, Pad_ = 16f;
 
-        /// <summary>0, 1, -1 if both play here, -2 if nobody does.</summary>
+        /// <summary>Who plays here, or less than 0 for whoever watches.</summary>
         readonly int viewer;
         readonly float[] heavy = new float[2], changed = new float[2], hurt = new float[2], frame = { 1f, 1f };
         string shout, under;
@@ -25,7 +25,7 @@ namespace Scrap
 
         public ScrapHud(int viewer) { this.viewer = viewer; }
 
-        bool Plays(int p) => viewer == -1 || viewer == p;
+        bool Plays(int p) => viewer == p;
         static float K => Mathf.Min(1f, UI.W / 1700f);
         static int Px(float size, float k) => Mathf.Max(10, Mathf.RoundToInt(size * k));
 
@@ -33,9 +33,8 @@ namespace Scrap
 
         Rect Panel(int p)
         {
-            float k = K, wide = Wide * k, high = (Build.Rows + 1) * (High + Gap) * k + (High * 1.0f + 154f) * k, side = 40f * k;
-            bool right = viewer < 0 && p == 1;
-            return new Rect(right ? UI.W - side - wide : side, Top * k, wide, high);
+            float k = K, wide = Wide * k, high = (Build.Rows + 1) * (High + Gap) * k + (High * 1.0f + 154f) * k;
+            return new Rect(40f * k, Top * k, wide, high);
         }
         Rect RowAt(int p, int row)
         {
@@ -152,7 +151,7 @@ namespace Scrap
             Color own = Make.PlayerColors[p];
             UI.Panel(panel, Ink);
             UI.Fill(new Rect(panel.x + 10f * k, panel.y + 8f * k, panel.width - 20f * k, 4f * k), own);
-            UI.Text(new Rect(panel.x + pad, panel.y + 14f * k, panel.width, 44f * k), viewer == -1 ? Make.PlayerName(p).ToUpper() : "BUILD YOUR ROBOT", Px(26f, k), White, TextAnchor.MiddleLeft, true, 0);
+            UI.Text(new Rect(panel.x + pad, panel.y + 14f * k, panel.width, 44f * k), "BUILD YOUR ROBOT", Px(26f, k), White, TextAnchor.MiddleLeft, true, 0);
             UI.Text(new Rect(panel.x, panel.y + 14f * k, panel.width - pad, 44f * k), Mathf.CeilToInt(box.Clock) + " s", Px(26f, k), box.Clock < 10f ? Bad : Amber, TextAnchor.MiddleRight, true, 0);
             for (int i = 0; i < Build.Rows; i++)
             {
@@ -197,20 +196,19 @@ namespace Scrap
             {
                 var f = Favorite(p, i);
                 UI.Panel(f, pointing && f.Contains(mouse) ? Color.Lerp(Row, White, 0.2f) : Row, true);
-                string s = (i == 0 ? Controls.Say(p, "[R]", "[U]", "[X]") : Controls.Say(p, "[Q]", "[P]", "[Y]")).Replace("[", "").Replace("]", "") + (i == 0 ? "   Load favorite" : "   Save favorite");
+                string s = (i == 0 ? Controls.Say("[R]", "[X]") : Controls.Say("[Q]", "[Y]")).Replace("[", "").Replace("]", "") + (i == 0 ? "   Load favorite" : "   Save favorite");
                 UI.Text(f, s, UI.Fits(s, f.width - 12f * k, Px(18f, k)), UI.Alpha(White, i == 0 && r.Done ? 0.35f : 1f), TextAnchor.MiddleCenter, true, 0);
             }
             // What to press.
             float y = panel.yMax + 10f * k, x = panel.x;
             if (y + 34f * k > UI.H) y = UI.H - 36f * k;
-            x = Cap(x, y, Controls.Say(p, "[W] [S]", "[Up] [Down]", "[D-pad]"), "Part", k, 1f);
-            if (!Controls.OnPad(p)) x = Cap(x, y, Controls.Say(p, "[A] [D]", "[Left] [Right]", ""), "Change", k, 1f);
-            Cap(x, y, Controls.Say(p, "[Space]", "[Enter]", "[A]"), "Ready", k, 1f);
+            x = Cap(x, y, Controls.Say("[W] [S]", "[D-pad]"), "Part", k, 1f);
+            if (!Controls.OnPad) x = Cap(x, y, Controls.Say("[A] [D]", ""), "Change", k, 1f);
+            Cap(x, y, Controls.Say("[Space]", "[A]"), "Ready", k, 1f);
         }
 
         void Rivals(Box box)
         {
-            if (viewer == -1) return;
             for (int p = 0; p < 2; p++)
             {
                 if (viewer == p) continue;
@@ -295,7 +293,7 @@ namespace Scrap
             if (r.WeaponWorks) { float l = gauge.width * now; UI.Panel(new Rect(right ? gauge.xMax - l : gauge.x, gauge.y, Mathf.Max(8f, l), gauge.height), UI.Alpha(Color.Lerp(new Color(0.40f, 0.42f, 0.48f), Amber, now), 0.85f), true); }
             UI.Text(gauge, say, Px(18f, k), r.WeaponWorks ? White : Bad, TextAnchor.MiddleCenter, true, 1);
             if (r.Fire > 0f) UI.Text(new Rect(q.x, q.y - 34f * k, q.width, 30f * k), "BURNING", Px(24f, k), UI.Alpha(new Color(1f, 0.5f, 0.12f), 0.5f + 0.5f * UI.Pulse(12f)), align, true, 2);
-            else if (r.Upside && r.Standing == 0 && !r.Dead && Plays(p) && r.Build.Extra == Extra.Righter) Cap(right ? q.xMax - 300f * k : q.x, q.y - 42f * k, Controls.Say(p, "[Right click] / [E]", "[O]", "[LT]"), "Back on your feet", k, 1f);
+            else if (r.Upside && r.Standing == 0 && !r.Dead && Plays(p) && r.Build.Extra == Extra.Righter) Cap(right ? q.xMax - 300f * k : q.x, q.y - 42f * k, Controls.Say("[Right click] / [E]", "[LT]"), "Back on your feet", k, 1f);
         }
 
         void Names(Box box)
@@ -321,7 +319,7 @@ namespace Scrap
                 float big = 1f + 0.5f * Mathf.Exp(-counted * 9f);
                 Vector3 v = view.Camera.WorldToViewportPoint(view.At(p) + Vector3.up * 0.5f);
                 if (v.z > 0.2f) UI.Title(new Rect(v.x * UI.W - 150f, (1f - v.y) * UI.H - 130f, 300f, 120f), n.ToString(), Mathf.RoundToInt(92 * big), Color.Lerp(Bad, White, Mathf.Exp(-counted * 5f)));
-                if (Plays(p)) UI.Text(new Rect(0f, 330f, UI.W, 46f), viewer < 0 ? Make.PlayerName(p).ToUpper() + ": GET MOVING!" : "GET MOVING!", 38, UI.Alpha(Bad, 0.6f + 0.4f * UI.Pulse(9f)), TextAnchor.MiddleCenter, true, 3);
+                if (Plays(p)) UI.Text(new Rect(0f, 330f, UI.W, 46f), "GET MOVING!", 38, UI.Alpha(Bad, 0.6f + 0.4f * UI.Pulse(9f)), TextAnchor.MiddleCenter, true, 3);
             }
             float saws = box.Saws(out _);
             if (saws < 0f) UI.Text(new Rect(0f, 200f, UI.W, 40f), "FLOOR SAWS!", 30, UI.Alpha(Amber, 0.4f + 0.6f * UI.Pulse(14f)), TextAnchor.MiddleCenter, true, 2);
@@ -336,11 +334,11 @@ namespace Scrap
             {
                 if (!Plays(p)) continue;
                 var b = box.Robots[p].Build;
-                float k = K * 0.95f, x = viewer < 0 && p == 1 ? UI.W - 498f * K : viewer < 0 ? 30f * k : UI.W * 0.5f - 440f * k, y = UI.H - (viewer < 0 ? 250f : 66f) * k;
-                if (b.Weapon != Weapon.Ram) x = Cap(x, y, viewer < 0 ? Controls.Say(p, "[F]", "[Enter]", "[RT]") : Controls.Say(p, "[Click]", "[Enter]", "[RT]"), Rules.Weapons[(int)b.Weapon].Use, k, a);
-                if (Rules.Weapons[(int)b.Weapon].Spins) x = Cap(x, y, viewer < 0 ? Controls.Say(p, "[E]", "[O]", "[LT]") : Controls.Say(p, "[Right click]", "[O]", "[LT]"), "Other way", k, a);
-                if (Rules.Drives[(int)b.Drive].Strafes) x = Cap(x, y, Controls.Say(p, "[Left Shift]", "[Right Shift]", "[A]"), "Hold to slide", k, a);
-                if (viewer >= 0) Cap(x, y, Controls.Say(p, "[Q]", "[P]", "[Y]"), "Camera", k, a);
+                float k = K * 0.95f, x = UI.W * 0.5f - 440f * k, y = UI.H - 66f * k;
+                if (b.Weapon != Weapon.Ram) x = Cap(x, y, Controls.Say("[Click]", "[RT]"), Rules.Weapons[(int)b.Weapon].Use, k, a);
+                if (Rules.Weapons[(int)b.Weapon].Spins) x = Cap(x, y, Controls.Say("[Right click]", "[LT]"), "Other way", k, a);
+                if (Rules.Drives[(int)b.Drive].Strafes) x = Cap(x, y, Controls.Say("[Left Shift]", "[A]"), "Hold to slide", k, a);
+                Cap(x, y, Controls.Say("[Q]", "[Y]"), "Camera", k, a);
             }
         }
 

@@ -11,7 +11,7 @@ public static class Make
     public static Camera Cam(Transform parent, string name, Color back) { var go = new GameObject(name); go.transform.SetParent(parent, false); var c = go.AddComponent<Camera>(); c.backgroundColor = back; go.AddComponent<PostFx>(); return c; }
 }
 public static class GameManager { public static int Who; public static int Dressed(int p) => p; }
-public static class Controls { public static bool OnPad(int player) => false; public static string Say(int player, string a, string b, string c) => Who(player) ? a : b; static bool Who(int p) => GameManager.Who >= 0 || p == 0; }
+public static class Controls { public static bool OnPad => false; public static string Say(string keys, string pad) => keys; }
 
 /// <summary>What the HUD draws: lettering, plates and rings, roughly where they are.</summary>
 public static class UI

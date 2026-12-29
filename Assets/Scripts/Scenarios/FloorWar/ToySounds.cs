@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Toys
 {
-    /// <summary>What the living room can sound like. The two of the music run side by side, and the second is faded in.</summary>
+    /// <summary>What the place can sound like, whichever it is. The two of the music run side by side, and the second is faded in.</summary>
     public enum ToyNoise
     {
         March, Charge,        // the music
@@ -17,6 +17,8 @@ namespace Toys
         Step1, Step2, DoorOpen, DoorShut, Sting, Swoop, Scoop,
         Bark1, Bark2, Growl, Paw1, Paw2, Whirr, Unwhirr, Thoop,
         Click, Sizzle, Arm, Found, Won, Beaten, Drawn,
+        Crickets, Chuff, Spray,  // loops: the garden at night, the toy train, and the sprinkler
+        Whistle, Brake, Gurgle, Splash, Crumble,
         Count
     }
 
@@ -158,6 +160,32 @@ namespace Toys
                     a = new Filter(2400, 3f);
                     return Round(2f, 0.5f, t => { a.Run(HeistSynth.Saw(100 * t) + 0.3f * hiss.Next()); return a.Band * (0.75f + 0.25f * Sin(3 * t)) * 0.7f + Sin(100 * t) * 0.35f + Sin(300 * t) * 0.12f; });
 
+                case ToyNoise.Crickets: // three of them, and the wind
+                    a = new Filter(420, 0.7f);
+                    return Round(6f, 0.40f, t =>
+                    {
+                        a.Run(hiss.Next());
+                        float v = a.Low * 0.16f * (0.8f + 0.2f * Sin(t / 3f));
+                        for (int i = 0; i < 3; i++)
+                        {
+                            // Each chirps three or four times, and then has a rest.
+                            float every = i == 0 ? 1f : i == 1 ? 1.5f : 1.2f, k = (t + 0.37f * i) % every, beat = k % 0.055f;
+                            if (k < 0.055f * (3 + i % 2)) v += Sin((4100 + 370 * i) * k) * (float)Math.Sin(Math.PI * beat / 0.055f) * (0.16f - 0.04f * i);
+                        }
+                        return v;
+                    });
+                case ToyNoise.Chuff: // four puffs to a turn of its wheels, and wood on wood
+                    a = new Filter(1150, 0.9f); b = new Filter(320, 1.2f);
+                    return Round(1.92f, 0.75f, t =>
+                    {
+                        float k = t % 0.12f, w = hiss.Next(), loud = (int)(t / 0.12f + 0.001f) % 4 == 0 ? 1f : 0.62f, j = t % 0.24f - 0.05f;
+                        a.Run(w); b.Run(w);
+                        return a.Band * Clamp01(k * 160) * Exp(-k * 34) * loud * 1.3f + b.Low * 0.35f + Wood(j, 520) * 0.22f + Wood(j - 0.04f, 610) * 0.16f;
+                    });
+                case ToyNoise.Spray: // drops on sand
+                    a = new Filter(3400, 0.7f); b = new Filter(1100, 0.8f);
+                    return Round(3f, 0.6f, t => { float w = hiss.Next(); a.Run(w); b.Run(w); return a.Band * (0.75f + 0.15f * Sin(2 * t) + 0.10f * Sin(19 * t)) * 0.8f + b.Band * (0.5f + 0.5f * Sin(7f / 3f * t)) * 0.35f + a.High * 0.12f; });
+
                 // ---- The war
                 case ToyNoise.Pop1: case ToyNoise.Pop2: case ToyNoise.Pop3: // a cap gun
                     nth = noise - ToyNoise.Pop1;
@@ -261,6 +289,39 @@ namespace Toys
                     });
                 case ToyNoise.Thoop: // somebody goes up the pipe
                     return One(0.55f, 0.85f, t => { p += (180 + 1500 * t * t * 6) / Synth.Rate; return Sin(p) * Clamp01(t * 60) * Clamp01((0.24f - t) * 14) + Many(t, 77, 10, 0.20f, 0.5f, 900, 1700, false) * 0.5f; });
+
+                // ---- The train
+                case ToyNoise.Whistle: // two pipes, twice
+                    a = new Filter(2600, 1.5f);
+                    return One(1.15f, 0.65f, t =>
+                    {
+                        a.Run(hiss.Next());
+                        float k = t < 0.32f ? t : t - 0.38f, on = t < 0.32f ? Clamp01(k * 40) * Clamp01((0.30f - k) * 25) : k < 0 ? 0 : Clamp01(k * 40) * Clamp01((0.72f - k) * 6), v = 1 + 0.004f * Sin(7 * t);
+                        return ((Sin(1180 * v * t) + Sin(1480 * v * t) * 0.8f + Sin(2360 * v * t) * 0.2f) * 0.4f + a.Band * 0.18f) * on;
+                    });
+                case ToyNoise.Brake: // steam, and wheels that stop
+                    a = new Filter(3600, 0.9f);
+                    return One(1.1f, 0.55f, t => { a.Run(hiss.Next()); return (a.Band + 0.4f * a.High) * Clamp01(t * 14) * Exp(-t * 3.4f) + Wood(t, 480) * 0.6f + Wood(t - 0.13f, 560) * 0.4f + Sin((1900 - 500 * t) * t) * Exp(-t * 9) * 0.10f; });
+
+                // ---- The garden
+                case ToyNoise.Gurgle: // the tap is on, and the hose fills
+                    a = new Filter(700, 1.6f);
+                    return One(1.7f, 0.7f, t =>
+                    {
+                        a.Tune(420 + 1500 * t, 1.6f); a.Run(hiss.Next());
+                        float k = t % 0.13f, n = (int)(t / 0.13f), up = 260 + 47 * (n * 5 % 7) + 1500 * k;
+                        return a.Band * Clamp01(t * 3) * Clamp01((1.7f - t) * 4) * 0.7f + Sin(up * k) * Clamp01(k * 200) * Exp(-k * 26) * Clamp01((1.5f - t) * 4) * 0.7f + Plastic(t, 700) * 0.5f;
+                    });
+                case ToyNoise.Splash:
+                    a = new Filter(1500, 0.8f); b = new Filter(4200, 0.8f);
+                    return One(0.6f, 0.7f, t => { float w = hiss.Next(), k = t - 0.10f; a.Run(w); b.Run(w); return Drive(a.Band * Clamp01(t * 120) * Exp(-t * 13) * 1.6f + b.Band * Exp(-t * 7) * Clamp01(t * 20) * 0.5f + (k > 0 ? Sin((300 + 900 * k) * k) * Exp(-k * 24) * 0.5f : 0)); });
+                case ToyNoise.Crumble: // a wall of wet sand
+                    a = new Filter(480, 0.9f); b = new Filter(2100, 0.7f);
+                    return One(1.0f, 0.85f, t =>
+                    {
+                        float w = hiss.Next(), grain = 0.55f + 0.45f * Sin(31 * t + 2 * Sin(13 * t)); a.Run(w); b.Run(w);
+                        return Drive(a.Low * Exp(-t * 9) * 2.4f + Sin(70 * t + 0.8f * (1 - Exp(-t * 30))) * Exp(-t * 14) * 1.1f + b.Band * grain * Clamp01(t * 25) * Exp(-t * 5) * 0.7f);
+                    });
 
                 // ---- The rest
                 case ToyNoise.Click: return One(0.16f, 0.75f, t => Plastic(t, 1100) + Plastic(t - 0.035f, 800) * 0.9f);

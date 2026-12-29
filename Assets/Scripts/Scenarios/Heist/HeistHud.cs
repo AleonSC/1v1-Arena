@@ -50,32 +50,29 @@ namespace Robbery
                 flash = Mathf.MoveTowards(flash, 0f, dt * 1.6f);
                 zap = Mathf.MoveTowards(zap, s.Stun > 0f ? 1f : 0f, dt * 6f);
             }
-            int shown = 0;
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
-                shown++;
                 var v = new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H);
-                bool thief = p == s.Thief, right = part.Value.x > 0f;
-                if (thief) DrawThief(s, v, p, right); else DrawGuard(s, v, p, right);
-                Role(v, p, right, thief ? "THE THIEF" : "THE GUARD", thief ? (s.Locked ? "Get out through a green exit" : "Steal $" + Rules.Need + "M, then get out") : s.Locked ? "Don't let them reach an exit" : "Catch the thief");
+                bool thief = p == s.Thief;
+                if (thief) DrawThief(s, v, p); else DrawGuard(s, v, p);
+                Role(v, p, thief ? "THE THIEF" : "THE GUARD", thief ? (s.Locked ? "Get out through a green exit" : "Steal $" + Rules.Need + "M, then get out") : s.Locked ? "Don't let them reach an exit" : "Catch the thief");
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.02f, 0.02f, 0.03f, 1f));
         }
 
-        /// <summary>In the outer top corner, clear of the scoreboard in split screen.</summary>
-        static void Role(Rect v, int p, bool right, string what, string job)
+        /// <summary>In the top left corner.</summary>
+        static void Role(Rect v, int p, string what, string job)
         {
-            var side = right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
-            float x = right ? v.xMax - 430f : v.x + 30f;
+            var side = TextAnchor.MiddleLeft;
+            float x = v.x + 30f;
             UI.Text(new Rect(x, 22f, 400f, 44f), what, 30, Make.PlayerColors[p], side, true, 2);
             UI.Text(new Rect(x, 62f, 400f, 34f), job, 22, UI.Muted, side, false, 1);
         }
 
         // ---------------------------------------------------------------- the thief
 
-        void DrawThief(HeistState s, Rect v, int p, bool right)
+        void DrawThief(HeistState s, Rect v, int p)
         {
             Vector2 mid = new Vector2(v.center.x, UI.H / 2f), to = s.GuardAt - s.At;
             float near = to.magnitude, fear = Mathf.InverseLerp(12f, 2.5f, near);
@@ -104,7 +101,7 @@ namespace Robbery
             }
             News(v, mid);
 
-            string hold = Controls.Say(p, "HOLD CLICK", "HOLD ENTER", "HOLD RT");
+            string hold = Controls.Say("HOLD CLICK", "HOLD RT");
             if (s.Cutting >= 0) Work(mid, "CUTTING  ·  " + Museum.LootNames[s.Cutting], s.Cut[s.Cutting], Gold);
             else if (s.Forcing >= 0) Work(mid, "FORCING THE DOOR", s.Forced[s.Forcing], Green);
             else if (s.Reach >= 0) Prompt(mid, hold, "cut the glass  ·  " + Museum.LootNames[s.Reach] + "  $" + HeistSim.Worth(s.Reach) + "M");
@@ -112,7 +109,7 @@ namespace Robbery
             if (s.Rush > 0f) UI.Text(new Rect(v.x, mid.y - 210f, v.width, 70f), "RUN!", 50 + Mathf.RoundToInt(6f * UI.Pulse(12f)), UI.Alpha(Red, Mathf.Clamp01(s.Rush)), TextAnchor.MiddleCenter, true, 3);
 
             // The bag.
-            float x = right ? v.xMax - 330f : v.x + 30f;
+            float x = v.x + 30f;
             Plan(s, new Rect(x, UI.H - 262f, 300f, 229f), true);
             float take = x + 4f, top = UI.H - 262f;
             int worth = s.Worth;
@@ -131,11 +128,11 @@ namespace Robbery
             }
             UI.Text(new Rect(x + 140f, top - 116f, 176f, 30f), s.Flashbangs == 0 ? "LAST CHANCE" : "FLASHBANGS", 18, s.Flashbangs == 0 ? Red : UI.Muted, TextAnchor.MiddleCenter, true, 1);
 
-            Tools(v, right,
-                ("SLIDE", Controls.Say(p, "SPACE", "R SHIFT", "A"), 1f - s.SlideWait / Rules.SlideWait, -1),
-                ("SMOKE", Controls.Say(p, "R", "U", "X"), s.Smokes > 0 ? 1f : 0f, s.Smokes),
-                ("POWER", Controls.Say(p, "R CLICK", "O", "LT"), s.Blackout ? 1f : 0f, s.Blackout ? 1 : 0),
-                ("SNEAK", Controls.Say(p, "C", "H", "B"), s.Duck > 0.5f && s.Slide <= 0f ? 1f : 0.999f, -1));
+            Tools(v,
+                ("SLIDE", Controls.Say("SPACE", "A"), 1f - s.SlideWait / Rules.SlideWait, -1),
+                ("SMOKE", Controls.Say("R", "X"), s.Smokes > 0 ? 1f : 0f, s.Smokes),
+                ("POWER", Controls.Say("R CLICK", "LT"), s.Blackout ? 1f : 0f, s.Blackout ? 1 : 0),
+                ("SNEAK", Controls.Say("C", "B"), s.Duck > 0.5f && s.Slide <= 0f ? 1f : 0.999f, -1));
         }
 
         static bool AtExit(HeistState s)
@@ -146,7 +143,7 @@ namespace Robbery
 
         // ---------------------------------------------------------------- the guard
 
-        void DrawGuard(HeistState s, Rect v, int p, bool right)
+        void DrawGuard(HeistState s, Rect v, int p)
         {
             var mid = new Vector2(v.center.x, UI.H / 2f);
             if (s.Outcome == 0 && s.Locked) UI.Vignette(v, new Color(0.7f, 0.02f, 0f, 0.14f + 0.12f * UI.Pulse(7.8f)));
@@ -165,7 +162,7 @@ namespace Robbery
                 Dot(mid);
                 float near = (s.At - s.GuardAt).magnitude;
                 if (s.DartWait <= 0f && s.Dazed <= 0f) { UI.Fill(new Rect(mid.x - 26f, mid.y - 1f, 14f, 2f), new Color(1f, 1f, 1f, 0.45f)); UI.Fill(new Rect(mid.x + 12f, mid.y - 1f, 14f, 2f), new Color(1f, 1f, 1f, 0.45f)); }
-                if (near < Rules.FireGrabReach && s.Dazed <= 0f && Mathf.Abs(Mathf.DeltaAngle(s.GuardYaw, HeistSim.Bearing(s.At - s.GuardAt))) < 50f && s.Safe <= 0f) Prompt(mid, Controls.Say(p, "CLICK", "ENTER", "RT"), "grab them");
+                if (near < Rules.FireGrabReach && s.Dazed <= 0f && Mathf.Abs(Mathf.DeltaAngle(s.GuardYaw, HeistSim.Bearing(s.At - s.GuardAt))) < 50f && s.Safe <= 0f) Prompt(mid, Controls.Say("CLICK", "RT"), "grab them");
             }
             Lockdown(s, v, "LOCKDOWN  ·  STOP THEM");
             if (s.Locked) Exits(s, v, cam, s.GuardAt, false);
@@ -178,16 +175,16 @@ namespace Robbery
                 UI.Text(r, alert, 26, UI.Alpha(Color.white, a), TextAnchor.MiddleCenter, true, 1);
             }
 
-            float x = right ? v.xMax - 330f : v.x + 30f;
+            float x = v.x + 30f;
             Plan(s, new Rect(x, UI.H - 262f, 300f, 229f), false);
             float take = x + 4f, top = UI.H - 262f;
             UI.Text(new Rect(take, top - 92f, 220f, 30f), "STOLEN", 20, UI.Muted, TextAnchor.MiddleLeft, true, 1);
             UI.Text(new Rect(take, top - 68f, 240f, 52f), "$" + s.Worth + "M / " + Rules.Need, 42, s.Worth >= Rules.Need ? Red : Color.white, TextAnchor.MiddleLeft, true, 2);
-            Tools(v, right,
-                ("DART", Controls.Say(p, "CLICK", "ENTER", "RT"), 1f - s.DartWait / Rules.DartWait, -1),
-                ("LUNGE", Controls.Say(p, "SPACE", "R SHIFT", "A"), 1f - s.LungeWait / Rules.LungeWait, -1),
-                ("GRILLES", Controls.Say(p, "R", "U", "X"), s.Dark > 0f ? 0f : 1f - s.LockWait / Rules.LockWait, -1),
-                ("SCREENS", Controls.Say(p, "R CLICK", "O", "LT"), s.Dark > 0f ? 0f : 1f, -1));
+            Tools(v,
+                ("DART", Controls.Say("CLICK", "RT"), 1f - s.DartWait / Rules.DartWait, -1),
+                ("LUNGE", Controls.Say("SPACE", "A"), 1f - s.LungeWait / Rules.LungeWait, -1),
+                ("GRILLES", Controls.Say("R", "X"), s.Dark > 0f ? 0f : 1f - s.LockWait / Rules.LockWait, -1),
+                ("SCREENS", Controls.Say("R CLICK", "LT"), s.Dark > 0f ? 0f : 1f, -1));
         }
 
         /// <summary>Looking through a security camera.</summary>
@@ -200,7 +197,7 @@ namespace Robbery
             UI.Text(new Rect(v.x + 80f, 164f, 700f, 40f), $"CAM {s.Screen + 1}  ·  {Museum.RoomNames[Museum.Watchers[s.Screen].Room]}", 30, Color.white, TextAnchor.MiddleLeft, true, 1);
             if (Time.unscaledTime % 1f < 0.6f) UI.Circle(new Vector2(v.xMax - 176f, 184f), 9f, Red);
             UI.Text(new Rect(v.xMax - 160f, 164f, 90f, 40f), "LIVE", 26, Color.white, TextAnchor.MiddleLeft, true, 1);
-            UI.Text(new Rect(v.x, UI.H - 340f, v.width, 34f), Controls.Say(p, "CLICK next camera  ·  R", "ENTER next camera  ·  U", "RT next camera  ·  X") + " drop the grilles round this room  ·  turn it with your view", 22, UI.Muted, TextAnchor.MiddleCenter, true, 1);
+            UI.Text(new Rect(v.x, UI.H - 340f, v.width, 34f), Controls.Say("CLICK next camera  ·  R", "RT next camera  ·  X") + " drop the grilles round this room  ·  turn it with your view", 22, UI.Muted, TextAnchor.MiddleCenter, true, 1);
             if (!HeistState.Has(s.InView, s.Screen)) return;
             var cam = view.Guard.Cam;
             Vector3 low = cam.WorldToViewportPoint(HeistSim.Up(s.At, 0f)), high = cam.WorldToViewportPoint(HeistSim.Up(s.At, s.Tall + 0.1f));
@@ -262,7 +259,7 @@ namespace Robbery
         {
             if (s.Outcome == 0) return false;
             UI.Vignette(v, good ? new Color(0f, 0.12f, 0.08f, 0.8f) : new Color(0.25f, 0f, 0f, 0.9f));
-            UI.Text(new Rect(v.x, 180f, v.width, 100f), what, v.width < 1000f ? 60 : 80, good ? Gold : Red, TextAnchor.MiddleCenter, true, 4);
+            UI.Text(new Rect(v.x, 180f, v.width, 100f), what, 80, good ? Gold : Red, TextAnchor.MiddleCenter, true, 4);
             UI.Text(new Rect(v.x, 272f, v.width, 44f), more, 30, Color.white, TextAnchor.MiddleCenter, true, 2);
             return true;
         }
@@ -300,10 +297,10 @@ namespace Robbery
         }
 
         /// <summary>What they can do, and how long until they can do it again. ready: 0 to 1; left: how many, or -1.</summary>
-        static void Tools(Rect v, bool right, params (string name, string key, float ready, int left)[] all)
+        static void Tools(Rect v, params (string name, string key, float ready, int left)[] all)
         {
             const float size = 92f, gap = 12f;
-            float x = right ? v.x + 30f : v.xMax - 30f - all.Length * (size + gap) + gap, y = UI.H - 130f;
+            float x = v.xMax - 30f - all.Length * (size + gap) + gap, y = UI.H - 130f;
             for (int i = 0; i < all.Length; i++)
             {
                 var t = all[i];

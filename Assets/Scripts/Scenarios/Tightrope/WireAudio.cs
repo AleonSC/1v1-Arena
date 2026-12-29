@@ -3,7 +3,7 @@ using Wire.Sim;
 
 namespace Wire
 {
-    /// <summary>The sound of the fight. Each machine makes its own from the state. On one screen, what a player does is heard on their side of it.</summary>
+    /// <summary>The sound of the fight. Each machine makes its own from the state.</summary>
     public sealed class WireAudio
     {
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
@@ -29,10 +29,8 @@ namespace Wire
             for (int i = 0; i < shots.Length; i++) shots[i] = Source(host, false);
         }
 
-        static bool Shared => GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
         /// <summary>From which side a player is heard, and how loud: their own things are closest.</summary>
-        static float Side(int who) => Shared ? (who == 0 ? -0.4f : 0.4f) : 0f;
-        static float Near(int who) => Shared || GameManager.ViewportFor(who).HasValue ? 1f : 0.7f;
+        static float Near(int who) => GameManager.ViewportFor(who).HasValue ? 1f : 0.7f;
 
         void Shot(WireNoise n, float volume, float pan = 0f, float pitch = 1f, float vary = 0.05f)
         {
@@ -51,24 +49,24 @@ namespace Wire
 
         public void React(WireState s, Moment m)
         {
-            float pan = Side(m.Who), near = Near(m.Who);
+            float near = Near(m.Who);
             switch (m.Kind)
             {
-                case Happening.Step: Shot(Any(WireNoise.Step1, 3), 0.26f * near, pan, 1f, 0.08f); break;
-                case Happening.Swing: Shot(Any(WireNoise.Swing1, 2), 0.5f * near, pan); break;
+                case Happening.Step: Shot(Any(WireNoise.Step1, 3), 0.26f * near, 0f, 1f, 0.08f); break;
+                case Happening.Swing: Shot(Any(WireNoise.Swing1, 2), 0.5f * near); break;
                 case Happening.Hit:
-                    Shot(Any(WireNoise.Hit1, 2), 0.9f, pan * 0.6f);
-                    Shot(Any(WireNoise.Grunt1, 2), 0.5f * near, pan, m.Who == 0 ? 1f : 1.12f);
+                    Shot(Any(WireNoise.Hit1, 2), 0.9f);
+                    Shot(Any(WireNoise.Grunt1, 2), 0.5f * near, 0f, m.Who == 0 ? 1f : 1.12f);
                     duck = Mathf.Max(duck, 0.4f);
                     break;
                 case Happening.Clash: Shot(Any(WireNoise.Clash1, 2), 0.95f); duck = Mathf.Max(duck, 0.3f); break;
-                case Happening.Block: Shot(Any(WireNoise.Clash1, 2), 0.9f, pan * 0.6f, 0.8f); duck = Mathf.Max(duck, 0.25f); break; // the same bamboo, held tight
-                case Happening.Fall: Shot(WireNoise.Yell, 0.75f * near, pan, m.Who == 0 ? 0.94f : 1.08f, 0.02f); Shot(WireNoise.Gong, 0.5f, 0f, 1f, 0f); duck = 1f; break;
+                case Happening.Block: Shot(Any(WireNoise.Clash1, 2), 0.9f, 0f, 0.8f); duck = Mathf.Max(duck, 0.25f); break; // the same bamboo, held tight
+                case Happening.Fall: Shot(WireNoise.Yell, 0.75f * near, 0f, m.Who == 0 ? 0.94f : 1.08f, 0.02f); Shot(WireNoise.Gong, 0.5f, 0f, 1f, 0f); duck = 1f; break;
                 case Happening.TimeUp: Shot(WireNoise.Gong, 0.75f, 0f, 1f, 0f); duck = 1f; break;
             }
         }
 
-        public void Splash(int who) => Shot(WireNoise.Splash, 0.7f * Near(who), Side(who));
+        public void Splash(int who) => Shot(WireNoise.Splash, 0.7f * Near(who));
 
         /// <summary>Keeps a loop going as loud as this, once it's there.</summary>
         static void Keep(AudioSource s, WireNoise n, float volume, float pitch = 1f, float pan = 0f)
@@ -93,7 +91,7 @@ namespace Wire
                 var w = s.Walkers[i];
                 float want = still || !w.Up ? 0f : Mathf.Clamp01(Mathf.Abs(w.Lean) / 34f) * 0.35f + Mathf.Clamp01(rope.Moving(i) * 0.5f) * 0.12f, k = 1f - Mathf.Exp(-9f * dt);
                 float loud = i == 0 ? creak0 = Mathf.Lerp(creak0, want, k) : creak1 = Mathf.Lerp(creak1, want, k);
-                Keep(creaks[i], WireNoise.Creaking, loud * Near(i) * master, 0.8f + 0.45f * Mathf.Clamp01(Mathf.Abs(w.Lean) / 40f), Side(i));
+                Keep(creaks[i], WireNoise.Creaking, loud * Near(i) * master, 0.8f + 0.45f * Mathf.Clamp01(Mathf.Abs(w.Lean) / 40f));
             }
             if (s.Clock < 10f && !still && s.Outcome == 0 && Mathf.CeilToInt(s.Clock) != Mathf.CeilToInt(lastClock)) Shot(WireNoise.Tick, 0.6f, 0f, s.Clock < 4f ? 1.25f : 1f, 0f);
             lastClock = s.Clock;

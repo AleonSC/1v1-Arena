@@ -293,8 +293,6 @@ namespace FloorIsLava
         {
             var e = eyes[p];
             var r = s.Kids[p];
-            var part = GameManager.ViewportFor(p);
-            bool narrow = part.HasValue && part.Value.width < 0.9f;
             Vector3 at = r.At + Vector3.up * (r.Doing == Doing.Hang ? 1.0f : 1.1f);
             if (!e.Set || (at - e.Focus).sqrMagnitude > 36f) { e.Focus = at; e.Set = true; }
             // Along with them at once; up and down only gently, so a jump looks like one.
@@ -306,7 +304,7 @@ namespace FloorIsLava
             e.Fast = Ease(e.Fast, r.Doing == Doing.Rail ? 1f : Mathf.Clamp01((flat - 5.8f) / 4f), 4f, dt);
 
             bool safe = r.Doing == Doing.Safe;
-            float down = safe ? 4f : Mathf.Clamp(19f - r.Pitch * 0.9f, -12f, 62f), far = (safe ? 2.7f : narrow ? 5.1f : 4.7f) + 0.8f * e.Fast;
+            float down = safe ? 4f : Mathf.Clamp(19f - r.Pitch * 0.9f, -12f, 62f), far = (safe ? 2.7f : 4.7f) + 0.8f * e.Fast;
             Vector3 focus = new Vector3(at.x, e.Focus.y, at.z); // whoever is next to a wall has it between them and a camera that lags behind
             // With a wall right behind them it goes up it, and looks down on them.
             float best = -1f, steep = 0f;
@@ -324,7 +322,7 @@ namespace FloorIsLava
             var t = e.Cam.transform;
             t.position = from;
             t.rotation = Quaternion.LookRotation(to - from);
-            e.Cam.fieldOfView = (narrow ? 66f : 58f) + 9f * e.Fast;
+            e.Cam.fieldOfView = 58f + 9f * e.Fast;
             e.Post.Rush = 0.5f * e.Fast;
         }
 
@@ -365,8 +363,7 @@ namespace FloorIsLava
         /// <summary>A sound somewhere in the house: quieter from further off.</summary>
         static void Near(LavaState s, Vector3 at, Sound sound, float volume, float pitch = 1f)
         {
-            int me = GameManager.LocalPlayer;
-            float far = me >= 0 ? (s.Kids[me].At - at).magnitude : Mathf.Min((s.Kids[0].At - at).magnitude, (s.Kids[1].At - at).magnitude);
+            float far = (s.Kids[GameManager.LocalPlayer].At - at).magnitude;
             volume *= Mathf.Clamp(1.1f - far / 16f, 0.06f, 1f);
             if (volume > 0.01f) Sfx.PlayLocal(sound, volume, pitch);
         }

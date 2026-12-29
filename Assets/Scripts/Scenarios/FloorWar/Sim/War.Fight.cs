@@ -5,18 +5,14 @@ namespace Toys.Sim
     /// <summary>Shooting, and everything that goes off.</summary>
     public sealed partial class War
     {
-        /// <summary>Nothing in the way that's too tall to see over.</summary>
-        public static bool Sight(Vector2 a, Vector2 b)
-        {
-            foreach (var c in Field.Things) if (c.Tall && Field.Cuts(c, a, b)) return false;
-            return true;
-        }
-
-        /// <summary>What protects somebody at p from somebody at `from`: a number in Field.Things, or -1.</summary>
+        /// <summary>What protects somebody at p from somebody at `from`: a number in Map.Things, or after those one of the train's parts while it waits, or -1.</summary>
         public int Covered(Vector2 p, Vector2 from)
         {
-            for (int i = 0; i < Field.Things.Length; i++)
-                if ((Broken >> i & 1) == 0 && Field.Off(Field.Things[i], p, out _) < Rules.Hug && Field.Cuts(Field.Things[i], p, from)) return i;
+            var things = Map.Things;
+            for (int i = 0; i < things.Length; i++)
+                if ((Broken >> i & 1) == 0 && Field.Off(things[i], p, out _) < Rules.Hug && Field.Cuts(things[i], p, from)) return i;
+            if (parked != null)
+                for (int i = 0; i < parked.Length; i++) if (Field.Off(parked[i], p, out _) < Rules.Hug && Field.Cuts(parked[i], p, from)) return things.Length + i;
             return -1;
         }
 
@@ -34,7 +30,7 @@ namespace Toys.Sim
             if (!m.Moves) m.Yaw = Mathf.MoveTowardsAngle(m.Yaw, Field.YawOf(to), 420f * Dt);
             if (m.Load > 0f || m.Act == Act.Throw && m.ActT < 0.4f) return;
             if (!m.Moves && Mathf.Abs(Mathf.DeltaAngle(m.Yaw, Field.YawOf(to))) > 12f) return;
-            if (to.magnitude > Rules.Range[kind] || !Sight(m.At, t.At)) { m.Target = -1; return; }
+            if (to.magnitude > Rules.Range[kind] || !Map.Sight(m.At, t.At)) { m.Target = -1; return; }
             m.Load = Rules.Reload[kind] * Roll(0.85f, 1.2f);
             if (m.Kind == Kind.Rockets) Launch(m, t.At, 0.03f); else Shoot(m, t, to.magnitude);
         }
@@ -47,7 +43,7 @@ namespace Toys.Sim
             {
                 if (o.Side == m.Side || !o.Here || o.Act == Act.Held || !o.Seen) continue;
                 float far = (o.At - m.At).magnitude;
-                if (far > Rules.Range[kind] || m.Kind == Kind.Rockets && far < Rules.RocketNear || !Sight(m.At, o.At)) continue;
+                if (far > Rules.Range[kind] || m.Kind == Kind.Rockets && far < Rules.RocketNear || !Map.Sight(m.At, o.At)) continue;
                 bool safe = Covered(o.At, m.At) >= 0;
                 // Rockets are for whoever hides, bullets for whoever doesn't.
                 float worth = far + (safe == (m.Kind == Kind.Rockets) ? 0f : 0.25f) + (m.Kind == Kind.Rockets && o.Moves ? 0.3f : 0f) + (o.Id == m.Target ? -0.08f : 0f) - 0.1f;
@@ -63,7 +59,7 @@ namespace Toys.Sim
             float chance = Mathf.Lerp(Rules.HitClose, Rules.HitFar, far / Rules.Range[(int)m.Kind]);
             if (safe >= 0) chance *= Rules.BehindCover;
             if (t.Kind == Kind.Crawlers) chance *= Rules.Lying;
-            if (t.Moves) chance *= Rules.Running;
+            if (t.Moves || t.Aboard && TrainRuns) chance *= Rules.Running;
             if (m.Moves) chance *= Rules.OnTheRun;
             if (ambush) chance = 0.95f;
             m.SinceShot = 0f;
@@ -89,7 +85,7 @@ namespace Toys.Sim
             {
                 var p = Vector2.Lerp(m.At, at, d / far);
                 bool wall = false;
-                foreach (var c in Field.Things) if (c.Tall && Field.Off(c, p, out _) < 0f) { wall = true; break; }
+                foreach (var c in Map.Things) if (c.Tall && Field.Off(c, p, out _) < 0f) { wall = true; break; }
                 if (!wall) continue;
                 at = p;
                 far = d;
@@ -126,21 +122,21 @@ namespace Toys.Sim
                 Hurt(m, Mathf.Lerp(hit, edge, far / reach), Death.Blast);
                 if (m.Here && far < reach * 0.6f) { m.Do(Act.Down); m.ActT = Rules.DogDown * 0.5f; }
             }
-            for (int i = 0; i < Field.Things.Length; i++)
+            for (int i = 0; i < Map.Things.Length; i++)
             {
-                float far = Mathf.Max(0f, Field.Off(Field.Things[i], at, out _));
+                float far = Mathf.Max(0f, Field.Off(Map.Things[i], at, out _));
                 if (far < reach) Chip(i, Rules.BlockBlast * Mathf.Lerp(1f, 0.4f, far / reach) * (size == 1 ? 1.5f : 1f));
             }
         }
 
         void Chip(int thing, float much)
         {
-            if (!Field.Things[thing].Breaks || (Broken >> thing & 1) != 0) return;
+            if (thing >= Map.Things.Length || !Map.Things[thing].Breaks || (Broken >> thing & 1) != 0) return;
             whole[thing] -= much;
             if (whole[thing] > 0f) return;
             Broken |= 1 << thing;
-            paths.Survey(Broken);
-            Tell(Happening.Smashed, 0, thing, Field.Things[thing].At);
+            paths.Survey(Broken, parked);
+            Tell(Happening.Smashed, 0, thing, Map.Things[thing].At);
         }
 
         void Hurt(Man m, float much, Death how)
@@ -155,11 +151,13 @@ namespace Toys.Sim
             if (!m.Here) return;
             m.Do(Act.Gone);
             m.Way.Clear();
+            m.Seat = -1; m.Aboard = false;
             Tell(Happening.Died, m.Id, (int)how, m.At);
             var squad = Sides[m.Side].Squads[m.Squad];
             if (Alive(m.Side, m.Squad) > 0 || squad.Coming > 0) return;
             squad.Away = Rules.Regroup;
-            squad.Goal = Field.Gate(m.Side) + new Vector2(0f, (1 - m.Squad) * 0.2f);
+            squad.Goal = Map.Gate(m.Side) + Map.By(m.Side, 0f, (1 - m.Squad) * 0.2f);
+            squad.Rides = false;
             Tell(Happening.Wiped, m.Side, m.Squad, m.At);
         }
 

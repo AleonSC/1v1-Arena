@@ -14,21 +14,21 @@ public static class Make
 public class PlayerView : UnityEngine.MonoBehaviour { public int Player; }
 public static class GameManager
 {
-    /// <summary>Who is looking: 0, 1, or -1 for both on one screen.</summary>
+    /// <summary>Who is looking: 0 or 1.</summary>
     public static int Who;
-    public static UnityEngine.Rect? ViewportFor(int p) => Who < 0 ? new UnityEngine.Rect(p * 0.5f, 0f, 0.5f, 1f) : p == Who ? new UnityEngine.Rect(0f, 0f, 1f, 1f) : (UnityEngine.Rect?)null;
+    public static UnityEngine.Rect? ViewportFor(int p) => p == Who ? new UnityEngine.Rect(0f, 0f, 1f, 1f) : (UnityEngine.Rect?)null;
 }
 public class NetSession { public enum Role { Off, Host, Client } public static Role Mode; public static bool Watching; }
 public static class Bot { public static bool Active = true; public static float BySkill(float a, float b) => b; }
 public struct DriveInput { public float Steer, Gas, Brake; public bool Drift, Boost, Item, Phase; public int Scroll; }
-public static class Controls { public static bool DriftLeft; public static DriveInput Drive(int player) => default; public static string Say(int player, string a, string b, string c) => a; }
+public static class Controls { public static bool DriftLeft; public static DriveInput Drive(int player) => default; public static string Say(string keys, string pad) => keys; }
 
 public sealed class Briefing
 {
     public string View, Goal, TimeUp;
     public (string, string)[] Rules;
     public Binding[] Controls;
-    public sealed class Binding { public Binding(string what, string a, string b, string pad) { } }
+    public sealed class Binding { public Binding(string action, string keys, string pad) { } }
 }
 public abstract class Scenario : UnityEngine.MonoBehaviour
 {

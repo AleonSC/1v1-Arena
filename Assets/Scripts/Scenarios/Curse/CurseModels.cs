@@ -11,12 +11,12 @@ namespace Cursed
     /// </summary>
     public static class CurseModels
     {
-        public static readonly Mesh[] Rooms = new Mesh[House.Rooms.Length], Flames = new Mesh[2];
+        public static readonly Mesh[] Rooms = new Mesh[House.Rooms.Length];
         public static Mesh Leaf { get; private set; }
         public static Figure It { get; private set; }
         public static readonly Visitor[] Visitors = new Visitor[2];
         public static readonly Hands[] Hands = new Hands[2];
-        static readonly Mesh[] skins = new Mesh[5]; // it, both visitors, both pairs of hands
+        static readonly Mesh[] skins = new Mesh[5]; // it, both visitors, both players' own hands
         static Texture2D shade, rays;
         static Shader shader;
 
@@ -38,6 +38,7 @@ namespace Cursed
             Shader.SetGlobalVectorArray("_CurseLamp", Mood.Lamps);
             Shader.SetGlobalVectorArray("_CurseRoom", Mood.Rooms);
             Shader.SetGlobalVectorArray("_CurseWindow", Mood.Windows);
+            Shader.SetGlobalVector("_CurseAir", Mood.Air);
         }
 
         static void Build()
@@ -53,20 +54,19 @@ namespace Cursed
                 else if (i == rooms + 1) map = Shade.Bake();
                 else if (i == rooms + 2) It = new Figure();
                 else if (i < rooms + 5) Visitors[i - rooms - 3] = new Visitor(coats[i - rooms - 3], i - rooms - 3);
-                else Hands[i - rooms - 5] = new Hands(coats[i - rooms - 5], i - rooms - 5);
+                else Hands[i - rooms - 5] = new Hands(coats[i - rooms - 5]);
             }
             if (Application.platform == RuntimePlatform.WebGLPlayer) for (int i = 0; i < rooms + 7; i++) Work(i); // has no threads
             else Parallel.For(0, rooms + 7, Work);
 
             for (int i = 0; i < rooms; i++) Rooms[i] = Bake(made[i], ((Place)i).ToString());
-            for (int i = 0; i < 2; i++) Flames[i] = Bake(Rig.Flame(i), "Flame");
             skins[0] = Bake(It.Shape, "It", It);
             for (int i = 0; i < 2; i++) { skins[1 + i] = Bake(Visitors[i].Shape, "Visitor", Visitors[i]); skins[3 + i] = Bake(Hands[i].Shape, "Hands", Hands[i]); }
 
             shade = new Texture2D(Shade.Size, Shade.Size, TextureFormat.RGBA32, false, true) { name = "Curse shade", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontUnloadUnusedAsset };
             shade.SetPixels32(map);
             shade.Apply(false, true);
-            rays = new Texture2D(Shade.Angles, 2, TextureFormat.RGBAFloat, false, true) { name = "Curse candles", filterMode = FilterMode.Point, wrapModeU = TextureWrapMode.Repeat, wrapModeV = TextureWrapMode.Clamp, hideFlags = HideFlags.DontUnloadUnusedAsset };
+            rays = new Texture2D(Shade.Angles, 2, TextureFormat.RGBAFloat, false, true) { name = "Curse lights", filterMode = FilterMode.Point, wrapModeU = TextureWrapMode.Repeat, wrapModeV = TextureWrapMode.Clamp, hideFlags = HideFlags.DontUnloadUnusedAsset };
             Leaf = Bake(made[rooms], "Door"); // last: this is what says that all of it is there
         }
 
@@ -97,19 +97,17 @@ namespace Cursed
         public static Quaternion Turn(in Pose p) => Quaternion.LookRotation(p.Z, p.Y);
 
         /// <summary>The light at this moment, for everything drawn from now on.</summary>
-        public static void Light(Mood m, float exposure)
+        public static void Light(Mood m)
         {
             rays.SetPixelData(m.Rays, 0);
             rays.Apply(false);
             Shader.SetGlobalVectorArray("_CurseLight", m.Lights);
             Shader.SetGlobalVectorArray("_CurseDoor", m.Doors);
-            Shader.SetGlobalVectorArray("_CurseCandle", m.Candles);
-            Shader.SetGlobalVectorArray("_CurseCandleLight", m.CandleLights);
+            Shader.SetGlobalVectorArray("_CurseCarry", m.Carried);
+            Shader.SetGlobalVectorArray("_CurseCarryLight", m.CarriedLights);
             Shader.SetGlobalVectorArray("_CurseBody", m.Bodies);
             Shader.SetGlobalVector("_CurseMoon", m.Moon);
-            Shader.SetGlobalVector("_CurseAir", m.Air);
             Shader.SetGlobalVector("_CurseTime", m.Clock);
-            Shader.SetGlobalVector("_ArtFog", new Vector4(0f, -1000f, 0f, exposure)); // see ArtOut
         }
 
         /// <summary>What everything here is made of. haunt: see CurseLit.cginc.</summary>
@@ -133,7 +131,7 @@ namespace Cursed
         static void Plain(Renderer r, Material paint)
         {
             r.sharedMaterial = paint;
-            r.shadowCastingMode = ShadowCastingMode.On; // no light of Unity's shines here, but the depth picture wants it
+            r.shadowCastingMode = ShadowCastingMode.Off; // no light of Unity's shines here
             r.receiveShadows = false;
             r.lightProbeUsage = LightProbeUsage.Off;
             r.reflectionProbeUsage = ReflectionProbeUsage.Off;

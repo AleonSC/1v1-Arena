@@ -4,8 +4,7 @@ using UnityEngine;
 namespace Cursed
 {
     /// <summary>
-    /// The sound of the house. Each machine makes its own from the state. Split screen has two pairs of ears and one pair
-    /// of speakers, so how far away and from which side a thing is heard is worked out here.
+    /// The sound of the house. Each machine makes its own from the state. How far away and from which side a thing is heard is worked out here.
     /// </summary>
     public sealed class CurseAudio
     {
@@ -26,14 +25,14 @@ namespace Cursed
             }
         }
 
-        struct Ear { public int Who; public Vector2 At; public float Yaw, Side; }
+        struct Ear { public int Who; public Vector2 At; public float Yaw; }
 
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
-        readonly Loop dread, chase, rain, croak, fire, clock, box;
+        readonly Loop dread, chase, rain, croak, tube, clock, box;
         readonly AudioSource[] shots = new AudioSource[16];
         readonly Ear[] ears = new Ear[2];
-        readonly Vector2 clockAt, boxAt = House.Rooms[(int)Place.Nursery].Middle;
+        readonly Vector2 clockAt = new Vector2(House.Clock.x, House.Clock.z), boxAt = House.Rooms[(int)Place.Nursery].Middle;
         int earCount, nextShot, foot;
         float hot, duck, heart, creak = 8f;
 
@@ -50,9 +49,8 @@ namespace Cursed
         {
             CurseSounds.Prepare();
             dread = new Loop(host, CurseNoise.Dread); chase = new Loop(host, CurseNoise.Chase); rain = new Loop(host, CurseNoise.Rain);
-            croak = new Loop(host, CurseNoise.Croak); fire = new Loop(host, CurseNoise.Fire); clock = new Loop(host, CurseNoise.Clock); box = new Loop(host, CurseNoise.MusicBox);
+            croak = new Loop(host, CurseNoise.Croak); tube = new Loop(host, CurseNoise.Television); clock = new Loop(host, CurseNoise.Clock); box = new Loop(host, CurseNoise.MusicBox);
             for (int i = 0; i < shots.Length; i++) shots[i] = Source(host, false);
-            foreach (var p in House.Pieces) if (p.Kind == Thing.Clock) clockAt = p.At;
         }
 
         // ---------------------------------------------------------------- hearing
@@ -71,7 +69,7 @@ namespace Cursed
                 if (v <= best) continue;
                 best = v;
                 float side = d < 0.4f ? 0f : Mathf.Sin(Mathf.DeltaAngle(ears[i].Yaw, CurseSim.Bearing(to)) * Mathf.Deg2Rad) * 0.75f * Mathf.Clamp01(d / 3f);
-                pan = Mathf.Clamp(side + ears[i].Side, -1f, 1f);
+                pan = side;
             }
             return best;
         }
@@ -93,12 +91,12 @@ namespace Cursed
         /// <summary>Something only one of them hears: straight to their own ears.</summary>
         void Own(int who, CurseNoise n, float volume, float pitch = 1f)
         {
-            for (int i = 0; i < earCount; i++) if (ears[i].Who == who) Shot(n, volume, ears[i].Side, pitch, 0f);
+            for (int i = 0; i < earCount; i++) if (ears[i].Who == who) Shot(n, volume, 0f, pitch, 0f);
         }
 
         // ---------------------------------------------------------------- things that happen
 
-        static bool Tiled(Vector2 at) { var room = (Place)House.RoomAt(at); return room == Place.Foyer || room == Place.Kitchen || room == Place.Gallery; }
+        static bool Tiled(Vector2 at) => (Place)House.RoomAt(at) == Place.Kitchen;
 
         public void React(CurseState s, Moment m)
         {
@@ -143,12 +141,11 @@ namespace Cursed
             if (Controls.MusicPressed()) Sfx.MusicOff = !Sfx.MusicOff;
 
             earCount = 0;
-            bool shared = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
             float fear = 0f, gap = (s.Bodies[0].At - s.Bodies[1].At).magnitude;
             for (int p = 0; p < 2; p++)
             {
                 if (!GameManager.ViewportFor(p).HasValue) continue;
-                ears[earCount++] = new Ear { Who = p, At = s.Bodies[p].At, Yaw = s.Bodies[p].Yaw, Side = shared ? (p == 0 ? -0.45f : 0.45f) : 0f };
+                ears[earCount++] = new Ear { Who = p, At = s.Bodies[p].At, Yaw = s.Bodies[p].Yaw };
                 fear = Mathf.Max(fear, s.Holder == p ? view.People[p].Dread : 0.75f * Mathf.InverseLerp(9f, 3f, gap));
             }
             if (s.Clock < 12f) fear = Mathf.Max(fear, 0.7f);
@@ -178,15 +175,15 @@ namespace Cursed
             Around(clock, clockAt, 0.35f, 3f, 1f, master);
             // The music box runs down when it is in the room with it.
             Around(box, boxAt, 0.42f, 3f, Mathf.Lerp(0.55f, 1f, Mathf.InverseLerp(2.5f, 7f, (s.It - boxAt).magnitude)), master);
-            Vector2 hearth = Vector2.zero;
+            var set = Vector2.zero;
             float near = float.MaxValue;
             foreach (var l in House.Lamps)
             {
-                if (l.Kind != LampKind.Fire) continue;
+                if (l.Kind != LampKind.Television) continue;
                 var at = new Vector2(l.At.x, l.At.z);
-                for (int i = 0; i < earCount; i++) if ((ears[i].At - at).magnitude < near) { near = (ears[i].At - at).magnitude; hearth = at; }
+                for (int i = 0; i < earCount; i++) if ((ears[i].At - at).magnitude < near) { near = (ears[i].At - at).magnitude; set = at; }
             }
-            Around(fire, hearth, 0.45f, 2.6f, 1f, near < 99f ? master : 0f);
+            Around(tube, set, 0.5f, 2.8f, 1f, near < 99f ? master : 0f);
 
             hot = Mathf.MoveTowards(hot, still ? 0f : Mathf.Clamp01(fear * 1.15f - 0.1f), dt * (fear > hot ? 1.5f : 0.35f));
             duck = Mathf.MoveTowards(duck, 0f, dt * 0.5f);

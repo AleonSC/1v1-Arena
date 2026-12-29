@@ -26,8 +26,11 @@ public static class UI
     static void Put(string kind, Rect r, Color c, string more = "") => Out.WriteLine(kind + " " + S(r.x, r.y, r.width, r.height, c.r, c.g, c.b, Mathf.Clamp01(c.a)) + more);
     public static void Comic(Rect r, string text, int size, Color c, TextAnchor align = TextAnchor.MiddleCenter, float line = 0f) { if (text.Length > 0) Put("text", r, c, " " + size + " " + (int)align + " " + text); }
     public static Color Alpha(Color c, float a) { c.a = a; return c; }
+    /// <summary>Near enough: bold letters are about this wide on average.</summary>
+    public static int Fits(string text, float width, int size) { while (text.Length > 1 && size > 9 && text.Length * size * 0.42f > width) size--; return size; }
 }
-public static class Controls { public static bool SoloMachine; public static bool OnPad(int player) => false; }
+/// <summary>Everybody is on the keyboard, and nobody moved a key.</summary>
+public static class Controls { public static bool OnPad => false; public static string Say(string keys) => keys; }
 
 namespace Tin
 {

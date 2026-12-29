@@ -28,9 +28,9 @@ public class Again : Scenario
         Controls = new[]
         {
             Briefing.Look,
-            new Briefing.Binding("Run", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Hold on, or wait", "Hold [E] or [Right click]", "Hold [O]", "Hold [LT]"),
-            new Briefing.Binding("Shove", "[Click] or [F]", "[Enter]", "[RT]"),
+            new Briefing.Binding("Run", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Hold on, or wait", "Hold [E] or [Right click]", "Hold [LT]"),
+            new Briefing.Binding("Shove", "[Click] or [F]", "[RT]"),
         },
     };
     public override float TimeLimit => Rules.Seconds;

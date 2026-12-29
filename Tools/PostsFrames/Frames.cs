@@ -98,6 +98,8 @@ static class Frames
             case "kickr": return Press(n, Blow.Kick, 1);
             case "left": return Hold(-1f, 0f, true);
             case "right": return Hold(1f, 0f, true);
+            case "footl": return Hold(-0.7f, 0.7f, true);
+            case "footr": return Hold(0.7f, 0.7f, true);
             case "duck": return Hold(0f, -1f, true);
             case "hop": return new Stick { Dodge = n > 30, Move = new Vector2(0f, n > 32 ? 1f : 0f) };
             case "block": return Hold(0f, 1f, false);
