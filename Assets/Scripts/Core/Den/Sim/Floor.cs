@@ -747,7 +747,7 @@ namespace Den.Sim
         static readonly Dictionary<Vector2, float[]> ends = new Dictionary<Vector2, float[]>(); // and from each of them to where somebody goes: that's nearly always one of the same few places
 
         /// <summary>You can walk straight from a to b. What's right at either end doesn't count: they may stand up close to something, and want to.</summary>
-        internal static bool Open(Vector2 a, Vector2 b, float body)
+        public static bool Open(Vector2 a, Vector2 b, float body)
         {
             Vector2 way = b - a;
             float far = way.magnitude;
