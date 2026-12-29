@@ -1,5 +1,10 @@
-// Shared by Last Train's shaders: a low sun over a desert, its sky, the dust in the air, the tunnel, and the shadows of the two on
-// the roof. No Unity lights: TrainLook.cs hands over the few numbers below. All sums here are in linear light.
+// Shared by Last Train's shaders. The game looks like a printed show bill, and it's made in two steps. TrainSolid doesn't work out
+// colours but writes down, for every point of a picture up to twice as large as the screen (see TrainReel.cs):
+//     r   how light it is there, 0 to 1
+//     g   which ink it takes: a row of TrainInk.cs, and 32 more on the two people. 0 is the sky
+//     b   how far away it is, as a power of two in metres
+//     a   which way it faces: x and y as the camera sees them, in 32 steps each
+// TrainPage then prints that: three flat tones for every ink, lines round things, the sky, and the paper it's all on.
 #ifndef TRAIN_INCLUDED
 #define TRAIN_INCLUDED
 #include "UnityCG.cginc"
@@ -10,26 +15,20 @@ float4 _TrainTunnel;    // where it begins and ends along the train
 float4 _TrainFlash;     // where a shot goes off, and how bright it still is
 float4 _TrainBody[24];  // twelve rounded sticks for the bodies: where each starts and how thick it is, and where it ends
 
-half3 Lin(half3 c)
-{
-    #ifdef UNITY_COLORSPACE_GAMMA
-    return GammaToLinearSpace(c);
-    #else
-    return c;
-    #endif
-}
-
-// A colour picked by eye, which Unity never converts: vertex colours, vectors.
-half3 Pick(half3 c) { return GammaToLinearSpace(c); }
-
-half4 Out(half3 c, half a)
-{
-    c = min(c, 8);
-    #ifdef UNITY_COLORSPACE_GAMMA
-    c = LinearToGammaSpace(c);
-    #endif
-    return half4(c, a);
-}
+// The rows of TrainInk.cs that the shaders know by name.
+#define ROCK 1
+#define SAND 2
+#define WOOD 4
+#define PAINT 5
+#define CLOTH 8
+#define LEATHER 9
+#define GREEN 13
+#define MURK 14
+#define SMOKE 15
+#define FLASH 20
+#define CAVE 22
+#define STREAK 25
+#define PERSON 32
 
 float Hash(float3 p)
 {
@@ -47,35 +46,6 @@ float Noise(float3 p)
 }
 
 float Rough(float3 p) { return Noise(p) * 0.52 + Noise(p * 2.07 + 5.3) * 0.28 + Noise(p * 4.19 + 1.7) * 0.2; }
-
-// Without clouds: what the dust takes its colour from. Fire round the sun, rose and violet across from it.
-half3 Evening(float3 way)
-{
-    float up = max(way.y, 0), sun = saturate(dot(normalize(float3(way.x, 0.03, way.z)), normalize(float3(_TrainSun.x, 0.03, _TrainSun.z))) * 0.5 + 0.5);
-    half3 low = lerp(half3(0.86, 0.47, 0.36), half3(1.75, 0.86, 0.33), pow(sun, 2.4));
-    half3 mid = lerp(half3(0.46, 0.34, 0.45), half3(0.95, 0.60, 0.42), pow(sun, 2.6));
-    half3 top = lerp(half3(0.085, 0.125, 0.31), half3(0.15, 0.20, 0.36), sun);
-    half3 c = lerp(low, mid, smoothstep(0.0, 0.20, up));
-    c = lerp(c, top, smoothstep(0.10, 0.72, up));
-    float close = saturate(dot(way, _TrainSun.xyz));
-    return c + half3(1.5, 0.80, 0.30) * (pow(close, 5) * 0.12 + pow(close, 34) * 0.35);
-}
-
-static const half3 SUNLIGHT = half3(2.75, 1.72, 0.98);
-
-// Light from everywhere: violet from above, warm from the sand.
-half3 Around(half3 n) { return lerp(half3(0.30, 0.19, 0.15), half3(0.30, 0.32, 0.52), n.y * 0.5 + 0.5); }
-
-// Dust in the air, most of it low.
-half3 Dust(half3 c, float3 p)
-{
-    float3 way = p - _WorldSpaceCameraPos;
-    float far = length(way);
-    way /= max(far, 1e-3);
-    float low = exp(-max(p.y + 5, 0) / 22);
-    half thick = 1 - exp(-max(far - 4, 0) * (0.00075 + 0.0011 * low));
-    return lerp(c, Evening(float3(way.x, abs(way.y) * 0.5 + 0.015, way.z)), thick);
-}
 
 // How deep in the tunnel something is: 0 outside, 1 inside.
 half Under(float3 p)

@@ -242,6 +242,7 @@ namespace UnityEngine
             set { if (i == 0) x = value; else if (i == 1) y = value; else if (i == 2) z = value; else if (i == 3) w = value; else throw new IndexOutOfRangeException(); }
         }
         public static implicit operator Vector3(Vector4 v) => new Vector3(v.x, v.y, v.z);
+        public static implicit operator Vector4(Vector3 v) => new Vector4(v.x, v.y, v.z, 0f);
     }
 
     public struct Vector3Int
