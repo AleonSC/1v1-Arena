@@ -5,7 +5,7 @@ namespace Posts.Sim
 {
     /// <summary>
     /// Plays Post Haste with the same buttons as everybody else. It sees a blow only a moment after it has begun, and then bends,
-    /// hops, holds its arms up or doesn't: the better it is, the sooner and the surer. A test jab fools it like anybody else. In
+    /// hops, lifts a foot, holds its arms up or doesn't: the better it is, the sooner and the surer. A test jab fools it like anybody else. In
     /// between it strings blows together, goes for whoever has just hit nothing, and makes another blow out of one that is seen through.
     /// Somebody who hides behind their arms gets grabbed, and somebody who lives down there gets an uppercut.
     /// </summary>
@@ -97,7 +97,13 @@ namespace Posts.Sim
             float lands = Rules.Lands[(int)l.Kind] / Pace(foe);
             if (reply == Reply.Dodge)
             {
-                if (kind == Blow.Kick) { lean = Vector2.up; from = lands - By(0.17f, 0.20f) + Any(-1f, 1f) * By(0.09f, 0.03f); }
+                if (kind == Blow.Kick)
+                {
+                    // Over it, or only the foot it goes for. Their left leg comes from this one's right
+                    bool right = foe.Hand == Fighter.Left, wrong = Chance(By(0.25f, 0.04f));
+                    lean = Chance(0.6f) ? Vector2.up : new Vector2(right != wrong ? 0.7f : -0.7f, 0.7f);
+                    from = lands - By(0.17f, 0.20f) + Any(-1f, 1f) * By(0.09f, 0.03f);
+                }
                 else
                 {
                     lean = kind != Blow.Uppercut && (kind != Blow.Jab || Chance(0.25f)) ? new Vector2(Any(-0.2f, 0.2f), -1f) : new Vector2(Chance(0.5f) ? 1f : -1f, Any(-0.3f, 0f));
@@ -212,6 +218,8 @@ namespace Posts.Sim
             if (foe.Guard > 0.5f && Chance(By(0.08f, 0.26f))) { plan.Enqueue(Game.Num(Chance(0.65f) ? Blow.Grab : Blow.Uppercut, side)); return; }
             if (foe.Low > Rules.Under && Chance(By(0.10f, 0.45f)) || Chance(By(0.04f, 0.08f))) { plan.Enqueue(Game.Num(Blow.Uppercut, side)); return; }
             if (Chance(By(0.03f, 0.06f))) { plan.Enqueue(Game.Num(Chance(0.6f) ? Blow.Superman : Blow.Grab, side)); return; }
+            // Whoever stands on one leg gets it kicked
+            if (foe.Foot >= 0 && foe.Away > By(0.5f, 0.2f) && Chance(By(0.3f, 0.8f))) { plan.Enqueue(Game.Num(Blow.Kick, foe.Foot)); return; }
             // Somebody who stays down gets kicked, and somebody who stays over to a side gets a hook as well
             if (foe.Act == Act.Dodge && foe.Away > By(1.0f, 0.4f) && Chance(By(0.5f, 0.9f))) plan.Enqueue((foe.Low > Rules.Under || Chance(0.4f) ? 2 : 1) + h);
             else if (Chance(By(0.05f, 0.14f))) { plan.Enqueue(-4 - dice.Next(2)); plan.Enqueue(Chance(0.5f) ? 1 + h : Chance(0.5f) ? 2 + h : h); }

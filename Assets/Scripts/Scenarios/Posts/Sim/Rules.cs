@@ -78,7 +78,7 @@ namespace Posts.Sim
         public const float Push = 0.5f;
 
         // Dodging: the body goes where the stick is, on a spring, and stays there as long as it is held. No need for a limit: a hook
-        // gets whoever leans, and a kick whoever leans or ducks
+        // gets whoever leans, and a kick whoever leans or ducks, or has the wrong foot up
         /// <summary>How long even the shortest flick keeps them out of the way, and how long after a dodge until the next one.</summary>
         public const float DodgeFor = 0.25f, Again = 0.12f;
         /// <summary>How far the stick has to be over.</summary>
@@ -88,6 +88,12 @@ namespace Posts.Sim
         public const float Slip = 0.5f, Under = 0.6f;
         /// <summary>Over a kick.</summary>
         public const float HopFor = 0.48f, HopHigh = 0.34f, Over = 0.13f;
+        /// <summary>Up is a hop as long as the stick is no further to a side than this; and from this far up on, to a side, one foot goes up. Eight ways, all about as wide.</summary>
+        public const float Straight = 0.42f, Rising = 0.42f;
+        /// <summary>One foot: how long it takes to go up, and to come down again, and from how far up on a kick goes past under it.</summary>
+        public const float Lift = 0.10f, Lower = 0.12f, Lifted = 0.6f;
+        /// <summary>Nobody pushes two keys at the same moment: a hop this young still turns into a foot. And a foot has to be so far down again before a hop.</summary>
+        public const float Slack = 0.055f, Down = 0.5f;
         /// <summary>Dodged with so little time to spare that it was close.</summary>
         public const float Close = 0.24f;
 

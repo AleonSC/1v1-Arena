@@ -206,7 +206,7 @@ namespace Posts.Tests
             var push = Bend(y == 0f ? 1f : 0f, y);
             var g = new Game();
             Run(g, 0.3f, _ => push);
-            for (int n = 0; n < 300; n++) { g.Step(push, Still); Assert.IsTrue(g.F[0].Clear(Blow.Jab)); }
+            for (int n = 0; n < 300; n++) { g.Step(push, Still); Assert.IsTrue(g.F[0].Clear(Blow.Jab, 0)); }
             Run(g, 0.4f);
             Assert.AreEqual(Act.Stand, g.F[0].Act);
             Assert.Less(g.F[0].Lean.magnitude, 0.05f);
@@ -237,7 +237,7 @@ namespace Posts.Tests
             // Not even all the way over, and let go at once
             var g = new Game();
             Run(g, 0.2f, n => n < 2 ? Bend(0.5f, 0f) : Still);
-            Assert.IsTrue(g.F[0].Clear(Blow.Jab));
+            Assert.IsTrue(g.F[0].Clear(Blow.Jab, 0));
             Run(g, 0.6f);
             Assert.AreEqual(Act.Stand, g.F[0].Act);
         }
@@ -256,6 +256,83 @@ namespace Posts.Tests
             var g = new Game();
             var all = Run(g, 1f, n => n < 10 ? Weave : Press(n, Blow.Jab, 1, 10));
             Assert.AreEqual(1, Count(all, Ev.Hit, 1));
+        }
+
+        // ---------------------------------------------------------------- one foot
+
+        static readonly Stick FootL = Bend(-1f, 1f), FootR = Bend(1f, 1f);
+
+        [Test]
+        public void AFootThatIsUpIsOutOfTheWayOfItsOwnKickOnly([Values(0, 1)] int hand, [Values(0, 90)] int wait)
+        {
+            // Their left leg comes from this one's right. It can be held as long as they like
+            foreach (var (held, right) in new[] { (FootR, hand == 0), (FootL, hand == 1) })
+            {
+                var all = Run(new Game(), 2.7f, n => Press(n, Blow.Kick, hand, wait), _ => held);
+                Assert.AreEqual(right ? 1 : 0, Count(all, Ev.Miss, 1)); Assert.AreEqual(right ? 0 : 1, Count(all, Ev.Hit, 1));
+                Assert.AreEqual(0, Count(all, Ev.Hop));
+                foreach (var kind in new[] { Blow.Jab, Blow.Hook }) Assert.AreEqual(1, Count(One(kind, hand, held, out _), Ev.Hit, 1));
+            }
+        }
+
+        [Test]
+        public void AKickCanBeSeenToMissTheFoot([Values(0, 1)] int hand)
+        {
+            var g = new Game();
+            int leg = hand == 0 ? Stance.CalfR : Stance.CalfL, foot = hand == 0 ? Stance.FootL : Stance.FootR;
+            float least = 9f;
+            for (int n = 0; n < 70; n++)
+            {
+                g.Step(Press(n, Blow.Kick, hand), hand == 0 ? FootR : FootL);
+                if (n < 12) continue;
+                Vector3 a = g.Poses[1].At[leg], way = g.Poses[1].At[leg + 1] - a, p = g.Poses[0].At[foot];
+                least = Mathf.Min(least, (p - a - way * Mathf.Clamp01(Vector3.Dot(p - a, way) / way.sqrMagnitude)).magnitude);
+            }
+            TestContext.WriteLine("as near as " + least);
+            Assert.Greater(least, 0.12f);
+        }
+
+        [Test]
+        public void TheFeetTakeTurnsAndComeDownAgain()
+        {
+            var g = new Game();
+            var all = Run(g, 0.4f, _ => FootL);
+            Assert.IsTrue(g.F[0].Clear(Blow.Kick, 1)); Assert.IsFalse(g.F[0].Clear(Blow.Kick, 0));
+            all.AddRange(Run(g, 0.4f, _ => FootR));
+            Assert.IsTrue(g.F[0].Clear(Blow.Kick, 0)); Assert.IsFalse(g.F[0].Clear(Blow.Kick, 1));
+            Assert.AreEqual(1, Count(all, Ev.Dodge)); Assert.AreEqual(0, Count(all, Ev.Hop));
+            Run(g, 0.5f);
+            Assert.AreEqual(Act.Stand, g.F[0].Act); Assert.AreEqual(0f, g.F[0].Feet.magnitude);
+        }
+
+        [Test]
+        public void TwoKeysNeverComeAtTheSameMoment([Values(-3, -2, -1, 0, 1, 2, 3)] int apart)
+        {
+            // Up that much sooner or later than the side, and the same when they let go
+            foreach (float side in new[] { -1f, 1f })
+            {
+                var g = new Game();
+                var was = new Vector3[Stance.Bones];
+                float most = 0f;
+                for (int n = 0; n < 90; n++)
+                {
+                    bool up = n >= 10 + Mathf.Max(0, apart) && n < 50 + Mathf.Max(0, apart), over = n >= 10 + Mathf.Max(0, -apart) && n < 50 + Mathf.Max(0, -apart);
+                    g.Step(new Stick { Dodge = true, Move = Vector2.ClampMagnitude(new Vector2(over ? side : 0f, up ? 1f : 0f), 1f) }, Still);
+                    if (n == 40) Assert.IsTrue(g.F[0].Clear(Blow.Kick, side > 0f ? 0 : 1));
+                    if (n > 40) Assert.AreNotEqual(Act.Hop, g.F[0].Act);
+                    for (int k = 0; k < Stance.Bones; k++) { if (n > 0) most = Mathf.Max(most, (g.Poses[0].At[k] - was[k]).magnitude); was[k] = g.Poses[0].At[k]; }
+                }
+                Assert.AreEqual(Act.Stand, g.F[0].Act);
+                TestContext.WriteLine("most " + most);
+                Assert.Less(most, 0.14f);
+            }
+        }
+
+        [Test]
+        public void AHopStillComesOutOfALiftedFoot()
+        {
+            var all = Run(new Game(), 1f, n => n < 20 ? FootL : Bend(0f, 1f));
+            Assert.AreEqual(1, Count(all, Ev.Hop, 0));
         }
 
         [Test]
@@ -994,22 +1071,23 @@ namespace Posts.Tests
         [Test]
         public void BotsUseEverythingAndGetDone()
         {
+            const int Fights = 60; // a knee lands in every fourth: fewer fights, and it is down to luck
             var all = new List<Sim.Event>();
             float sum = 0f;
-            for (int n = 0; n < 30; n++) { Match(0.7f, 0.7f, 40 + n, out var g, out float took, all); Assert.IsTrue(g.Over); sum += took; }
-            TestContext.WriteLine("took {0:0.0} s on average", sum / 30f);
-            foreach (var group in all.GroupBy(e => e.Kind + " " + (e.Kind == Ev.Hit || e.Kind == Ev.Miss || e.Kind == Ev.Throw ? Game.Kind(e.N).ToString() : e.Kind == Ev.Block ? ((Went)e.M).ToString() : "")).OrderBy(x => x.Key)) TestContext.WriteLine("{0}: {1:0.0} a match", group.Key, group.Count() / 30f);
+            for (int n = 0; n < Fights; n++) { Match(0.7f, 0.7f, 40 + n, out var g, out float took, all); Assert.IsTrue(g.Over); sum += took; }
+            TestContext.WriteLine("took {0:0.0} s on average", sum / (float)Fights);
+            foreach (var group in all.GroupBy(e => e.Kind + " " + (e.Kind == Ev.Hit || e.Kind == Ev.Miss || e.Kind == Ev.Throw ? Game.Kind(e.N).ToString() : e.Kind == Ev.Block ? ((Went)e.M).ToString() : "")).OrderBy(x => x.Key)) TestContext.WriteLine("{0}: {1:0.0} a match", group.Key, group.Count() / (float)Fights);
             foreach (Blow kind in Plain) for (int hand = 0; hand < 2; hand++) Assert.Greater(all.Count(e => e.Kind == Ev.Hit && Game.Kind(e.N) == kind && Game.Hand(e.N) == hand), 4, kind + " " + hand);
             foreach (var went in new[] { Went.Blocked, Went.Aimed }) Assert.Greater(all.Count(e => e.Kind == Ev.Block && e.M == (int)went), 10, went.ToString());
             foreach (Blow kind in Plain) Assert.Greater(all.Count(e => e.Kind == Ev.Miss && Game.Kind(e.N) == kind), 5, "missed " + kind);
             foreach (var kind in new[] { Blow.Uppercut, Blow.Superman, Blow.Knee }) Assert.Greater(all.Count(e => e.Kind == Ev.Hit && Game.Kind(e.N) == kind), 5, kind.ToString());
             foreach (var kind in new[] { Ev.Grab, Ev.Free, Ev.Catch }) Assert.Greater(all.Count(e => e.Kind == kind), 3, kind.ToString());
             int combos = all.Count(e => e.Kind == Ev.Hit && e.M == 2);
-            TestContext.WriteLine("three jabs in a row: {0:0.0} a match", combos / 30f);
+            TestContext.WriteLine("three jabs in a row: {0:0.0} a match", combos / (float)Fights);
             Assert.Greater(combos, 10);
-            TestContext.WriteLine("test jabs {0:0.0}, fake outs {1:0.0} a match", all.Count(e => e.Kind == Ev.Throw && e.M == 1) / 30f, all.Count(e => e.Kind == Ev.Throw && e.M == 2) / 30f);
+            TestContext.WriteLine("test jabs {0:0.0}, fake outs {1:0.0} a match", all.Count(e => e.Kind == Ev.Throw && e.M == 1) / (float)Fights, all.Count(e => e.Kind == Ev.Throw && e.M == 2) / (float)Fights);
             for (int how = 1; how <= 2; how++) Assert.Greater(all.Count(e => e.Kind == Ev.Throw && e.M == how), 10);
-            Assert.That(sum / 30f, Is.InRange(20f, 80f));
+            Assert.That(sum / (float)Fights, Is.InRange(20f, 80f));
         }
 
         // ---------------------------------------------------------------- over the network

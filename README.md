@@ -657,7 +657,8 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 - **Superman punch:** punch on the way up in a hop. You sail over a kick and hit back hard. Leaning doesn't help, but if they duck you're wide open.
 - **Clinch:** both punches at once. No block stops it: you have them by the neck, and your knee comes up. Jab first or duck, and you get nothing. Held? Both punches at once break you free, if you're quick about it.
 - **Leg catch:** block a kick downwards and punch right away. You have their leg, and for nearly a second they can't do a thing.
-- **Shin kicks** come in low: hop over them (dodge up). Whoever is ducking gets it in the face.
+- **Shin kicks** come in low: hop over them (dodge up), or lift the foot they go for. Whoever is ducking gets it in the face.
+- **Lift a foot:** dodge up and to a side (Space + W + A, or W + D) and that foot stays up as long as you push. Lift the one on the side the kick comes from; the other one is no help. Roll from side to side to change feet. You can punch out of it, but punches still get you.
 - **Block:** just push, there's nothing to hold. Towards where it comes from (left, right, or down for kicks and uppercuts) almost nothing gets through, the wrong way half of it does. Up covers you against all the others, but a fifth gets through. You can't punch while you block.
 - **Counter:** hit right after a dodge or an aimed block and it hurts half as much again.
 - **Fake out:** landing a blow, dodging one and blocking one fill the gold bar under your health. Once it's full, hold fake out while a blow of yours is on its way and press another attack: that one comes instead, a little quicker than usual. The hook or the kick button is enough then, and it comes from your other side. That empties the bar.
@@ -2079,6 +2080,7 @@ All in `Scenarios/Posts/Sim/Rules.cs`; where there are eight numbers, they are f
 - `Pull` — how long a test jab looks real
 - `Block`, `Aimed`, `Wrong` — how much comes through a block: both arms up, aimed, and aimed the wrong way
 - `Slip`, `Under`, `Over` — how far to a side, down or up is far enough
+- `Lift`, `Lower`, `Lifted` — one foot: how long it takes up and down again, and how far up is far enough. `Straight`, `Rising` — which way the stick has to go for it
 - `Counter`, `Edge` — how much more a counter hurts, and how long there is for it
 - `DodgeFor`, `Again` — how long the shortest flick lasts, and how long until the next dodge
 - `Flick` — how far the stick has to go for a dodge
