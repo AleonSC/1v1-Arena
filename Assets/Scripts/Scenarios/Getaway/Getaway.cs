@@ -142,7 +142,7 @@ public class Getaway : Scenario
         int theirs = cop == 1 ? Rules.Cop : Rules.Robber;
         for (leftover += dt; leftover >= Dt; leftover -= Dt)
         {
-            if (hands != null) pedals[theirs] = Pedals.Unpack(hands.For(sim.Tick + 1, pedals[theirs].Pack()));
+            if (hands != null) pedals[theirs] = Pedals.Unpack((int)hands.For(sim.Tick + 1, pedals[theirs].Pack()));
             if (copBot != null) pedals[Rules.Cop] = copBot.Think(Dt);
             if (robberBot != null) pedals[Rules.Robber] = robberBot.Think(Dt);
             sim.Step(pedals[Rules.Cop], pedals[Rules.Robber], Dt);

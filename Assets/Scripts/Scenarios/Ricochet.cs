@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Neon;
 using Neon.Sim;
 using UnityEngine;
@@ -8,8 +7,8 @@ using UnityEngine;
 /// or takes them out of the air. The rules are in Neon/Sim (numbers in Rules.cs), how it looks in Neon/NeonView.cs, and the suit
 /// comes from Art/Neon. This fits it into the arena.
 ///
-/// Online it works like Claim Jumpers: the host sends the state of the game, and the joiner plays on from it by itself until the
-/// next one arrives, with its own hands on its own player. Who is hit and what is caught, only the host decides.
+/// Online the whole game is sent, and the joiner's machine runs its own a little ahead of it, with their hands on their player: see
+/// Neon/Sim/Online.cs. Whether the joiner has hit anybody, only the host decides.
 /// </summary>
 public class Ricochet : Scenario
 {
@@ -40,32 +39,29 @@ public class Ricochet : Scenario
     public override bool UsesMouse => true;
 
     const float Frame = Rules.Frame;
-    const int Kept = 16, Each = 9, Header = 4 + Kept * Each; // events sent along each time, in case a snapshot gets lost
-    const int Ahead = 5; // joiner: how many frames it may play on by itself
     const float Ending = 4.4f; // how long the end is looked at
     /// <summary>Which of the two sits at this machine, when it is the joiner's.</summary>
     const int Joined = 1;
-
-    static int rounds;
 
     Game sim;
     NeonView view;
     NeonHud hud;
     Brain brain;
     readonly Hands[] hands = { new Hands(), new Hands() };
-    readonly float[] mine = new float[Hands.Size], packet = new float[Header + Game.Size];
-    bool open, joiner, met;
-    float acc, scale = 1f, ending;
-    int id, happened, hostTick;
-    readonly List<Neon.Sim.Event> recent = new List<Neon.Sim.Event>();
+    Foresight.Hands line; // the host's, for what the joiner does
+    NeonFollower follower; // the joiner's, and of whoever watches
+    bool open;
+    float acc, ending;
+    int happened, stride;
 
     // ---------------------------------------------------------------- flow
 
     public override void BuildWorld()
     {
-        id = ++rounds;
-        joiner = NetSession.Mode == NetSession.Role.Client;
-        sim = new Game(joiner ? 1 : Random.Range(1, 1000000)) { Judge = !joiner };
+        bool joiner = NetSession.Mode == NetSession.Role.Client;
+        int seed = joiner ? 1 : Random.Range(1, 1000000);
+        sim = new Game(seed);
+        if (NetSession.Mode == NetSession.Role.Host) line = new Foresight.Hands(seed, Stick.Taps, wide: true);
         view = new NeonView(transform);
         hud = new NeonHud();
         if (Bot.Active) brain = new Brain(Bot.Skill, Random.Range(1, 1000000));
@@ -81,7 +77,7 @@ public class Ricochet : Scenario
         for (int p = 0; p < 2; p++)
         {
             hands[p].Reset();
-            hands[p].Own = !NetSession.Watching && (joiner ? p == Joined : p == 0 || brain == null && NetSession.Mode == NetSession.Role.Offline);
+            hands[p].Own = !NetSession.Watching && (NetSession.Mode == NetSession.Role.Client ? p == Joined : p == 0 || brain == null && NetSession.Mode == NetSession.Role.Offline);
         }
     }
 
@@ -94,16 +90,18 @@ public class Ricochet : Scenario
         if (view == null) return;
         base.Update();
 
-        float dt = Mathf.Min(0.1f, Time.deltaTime) * (joiner ? scale : 1f);
+        float dt = Mathf.Min(0.1f, Time.deltaTime);
         if (open && Time.timeScale > 0f) for (int p = 0; p < 2; p++) if (hands[p].Own) Read(p);
+        if (NetSession.Mode == NetSession.Role.Client) { Follow(dt); return; }
         if (Mathf.Abs(dt - Frame) < 0.0012f) dt = Frame; // lock to 60 Hz displays: no dropped or doubled frames
         acc += dt;
         int n = 0;
+        stride = Mathf.Max(1, Mathf.CeilToInt(dt / Frame - 0.001f));
         while (acc >= Frame - 0.00001f && n++ < 6) { acc -= Frame; Advance(); }
         if (n >= 6) acc = 0f;
         Show(dt);
 
-        if (!joiner && sim.Over && IsPlaying && Time.timeScale > 0f && (ending += Time.unscaledDeltaTime) >= Ending) DeclareWinner(sim.Winner);
+        if (sim.Over && IsPlaying && Time.timeScale > 0f && (ending += Time.unscaledDeltaTime) >= Ending) DeclareWinner(sim.Winner);
     }
 
     void Read(int p)
@@ -117,50 +115,49 @@ public class Ricochet : Scenario
     /// <summary>The clock waits while the end is looked at, and goes on into overtime.</summary>
     protected override void Tick() => TimeLeft = sim.Over ? TimeLeft + Time.deltaTime : Mathf.Max(sim.Left, 0.05f);
 
-    /// <summary>The joiner's own player follows its own hands at once. When the ball leaves them, the host decides.</summary>
-    Stick Own()
+    /// <summary>One frame of the joiner's, or of whoever watches.</summary>
+    void Follow(float dt)
     {
-        if (!hands[Joined].Own) return sim.R[Joined].Held;
-        var own = hands[Joined].Take();
-        own.Throw = sim.R[Joined].Held.Throw;
-        return own;
+        if (follower == null) { Show(dt); return; }
+        follower.Run(dt, hands[Joined].Now.Pack());
+        if (!follower.Ready) { Show(dt); return; }
+        if (sim != follower.Sim)
+        {
+            sim = follower.Sim;
+            happened = follower.EventCount;
+            Begin(sim.Tick > 120);
+        }
+        open = sim.Tick > 0 || follower.Pace > 0f;
+        view.Follow(follower.Before, sim);
+        int most = follower.Events.Length;
+        for (happened = Mathf.Max(happened, follower.EventCount - most); happened < follower.EventCount; happened++) view.Happen(sim, follower.Events[happened % most]);
+        Show(dt * follower.Pace);
     }
-
-    /// <summary>Hands off, eyes where they were.</summary>
-    static Stick Idle(Runner r) => new Stick { Yaw = r.Yaw, Pitch = r.Pitch };
 
     void Advance()
     {
-        if (open && !(joiner && sim.Tick - hostTick >= Ahead))
+        if (open)
         {
-            if (joiner) sim.Step(sim.R[0].Held, Own());
-            else
-            {
-                Stick a = hands[0].Take(), b = brain != null ? brain.Think(sim, 1) : hands[1].Take();
-                bool live = IsPlaying && !sim.Over;
-                sim.Step(live ? a : Idle(sim.R[0]), live ? b : Idle(sim.R[1]));
-            }
+            Stick a = hands[0].Take(), b = brain != null ? brain.Think(sim, 1) : line != null ? Stick.Unpack(line.For(sim.Tick + 1, sim.R[1].Held.Pack())) : hands[1].Take();
+            bool live = IsPlaying && !sim.Over;
+            sim.Step(live ? a : Stick.Idle(sim.R[0]), live ? b : Stick.Idle(sim.R[1]));
         }
         view.Tick(sim);
-        if (!joiner)
-            foreach (var e in sim.Events)
-            {
-                view.Happen(sim, e);
-                // Time holds its breath
-                if (e.Kind == Ev.Coming) SlowMo.Play(0.28f, 0.45f);
-                else if (e.Kind == Ev.Catch) SlowMo.Play(0.35f, 0.30f);
-                else if (e.Kind == Ev.Hit && !sim.Over) SlowMo.Play(0.35f, 0.22f);
-                else if (e.Kind == Ev.Won) SlowMo.Play(0.22f, 1.5f);
-                recent.Add(e);
-                if (recent.Count > Kept) recent.RemoveAt(0);
-                happened++;
-            }
-        sim.Events.Clear(); // the joiner hears of them from the host
+        foreach (var e in sim.Events)
+        {
+            view.Happen(sim, e);
+            // Time holds its breath
+            if (e.Kind == Ev.Coming) SlowMo.Play(0.28f, 0.45f);
+            else if (e.Kind == Ev.Catch) SlowMo.Play(0.35f, 0.30f);
+            else if (e.Kind == Ev.Hit && !sim.Over) SlowMo.Play(0.35f, 0.22f);
+            else if (e.Kind == Ev.Won) SlowMo.Play(0.22f, 1.5f);
+        }
+        sim.Events.Clear();
     }
 
     void Show(float dt)
     {
-        view.Draw(sim, hands, Mathf.Clamp01(acc / Frame), open, dt);
+        view.Draw(sim, hands, Mathf.Clamp01(follower != null && follower.Ready ? follower.Blend : acc / Frame), open, dt);
         hud.Tick(sim, view, dt);
     }
 
@@ -174,72 +171,14 @@ public class Ricochet : Scenario
 
     // ---------------------------------------------------------------- online
 
-    public override float[] JoinerData()
+    public override float[] JoinerData() => follower?.Send();
+    public override void JoinerSent(float[] data) => line?.Hear(data, sim.Tick);
+    public override float[] HudData() => line?.Write(sim, open ? Time.timeScale : 0f, Mathf.Max(0f, acc), stride);
+
+    public override void Mirrored(float[] data)
     {
-        if (!joiner || !hands[Joined].Own) return null;
-        hands[Joined].Write(mine, id);
-        return mine;
-    }
-
-    public override void JoinerSent(float[] data)
-    {
-        if (joiner || sim == null || brain != null || data == null || data.Length != Hands.Size || (int)data[0] != id) return;
-        if (open) hands[Joined].Hear(data);
-    }
-
-    public override float[] HudData()
-    {
-        if (NetSession.Mode != NetSession.Role.Host || sim == null) return null;
-        packet[0] = id;
-        packet[1] = open ? 1f : 0f;
-        packet[2] = Time.timeScale;
-        packet[3] = happened;
-        for (int i = 0; i < Kept; i++)
-        {
-            bool on = i < recent.Count;
-            var e = on ? recent[i] : default;
-            int at = 4 + i * Each;
-            packet[at] = on ? (float)e.Kind : -1f;
-            packet[at + 1] = e.Who; packet[at + 2] = e.N;
-            packet[at + 3] = e.At.x; packet[at + 4] = e.At.y; packet[at + 5] = e.At.z;
-            packet[at + 6] = e.Way.x; packet[at + 7] = e.Way.y; packet[at + 8] = e.Way.z;
-        }
-        sim.Save(packet, Header);
-        return packet;
-    }
-
-    public override void Mirrored(float[] d)
-    {
-        if (d == null || d.Length < Header + Game.Size || view == null) return;
-        joiner = true;
-        sim.Judge = false;
-        bool fresh = !met || id != (int)d[0]; // the first we hear of it
-        int before = sim.Tick;
-        Vector3 a = sim.R[0].Root, b = sim.R[1].Root;
-        if (!sim.Load(d, Header)) return;
-        met = true;
-        open = d[1] != 0f;
-        scale = d[2];
-        hostTick = sim.Tick;
-        if (fresh) { id = (int)d[0]; happened = (int)d[3]; Begin(sim.Tick > 120); }
-
-        // What happened since the last one, oldest first.
-        int all = (int)d[3], count = 0;
-        while (count < Kept && d[4 + count * Each] >= 0f) count++;
-        for (int i = 0; i < count; i++)
-        {
-            int at = 4 + i * Each;
-            if (all - count + i < happened) continue;
-            var e = new Neon.Sim.Event { Kind = (Ev)(int)d[at], Who = Mathf.Clamp((int)d[at + 1], 0, 1), N = (int)d[at + 2], At = new Vector3(d[at + 3], d[at + 4], d[at + 5]), Way = new Vector3(d[at + 6], d[at + 7], d[at + 8]) };
-            view.Happen(sim, e);
-        }
-        happened = all;
-
-        // Back to where this machine had already got to.
-        int ahead = fresh || !open ? 0 : Mathf.Clamp(before - hostTick, 0, Ahead);
-        for (int k = 0; k < ahead; k++) sim.Step(sim.R[0].Held, Own());
-        sim.Events.Clear();
-        if (!fresh && sim.Tick == before) view.Corrected(a - sim.R[0].Root, b - sim.R[1].Root); // it slides over, not jumps
+        if (data == null || view == null) return;
+        (follower = follower ?? new NeonFollower(NetSession.Watching) { Picture = view }).Receive(data);
     }
 
     // ---------------------------------------------------------------- on screen

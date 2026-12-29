@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Hockey.Sim;
+using Foresight;
 using UnityEngine;
 
 namespace Buzz.Sim
@@ -10,6 +10,15 @@ namespace Buzz.Sim
         /// <summary>x: turn right, y: nose up. No longer than 1 each way.</summary>
         public Vector2 Fly;
         public bool Boost, Brake;
+
+        /// <summary>Those that count even if they were only pressed for a moment: none, both are held.</summary>
+        public const long Taps = 0;
+
+        void Do(ref Press p) { p.Do(ref Boost); p.Do(ref Brake); p.Do(ref Fly, 16); }
+
+        /// <summary>For the way to the host.</summary>
+        public long Pack() { var p = Press.Packing(); Do(ref p); return p.All; }
+        public static Stick Unpack(long all) { var s = new Stick(); var p = Press.Unpacking(all); s.Do(ref p); return s; }
     }
 
     /// <summary>What has become of a drone.</summary>
@@ -40,40 +49,67 @@ namespace Buzz.Sim
 
         public void Sync(Tape t)
         {
-            t.Do(ref Pos.x); t.Do(ref Pos.y); t.Do(ref Pos.z); t.Do(ref Vel.x); t.Do(ref Vel.y); t.Do(ref Vel.z);
-            t.Do(ref Yaw); t.Do(ref Pitch); t.Do(ref Turning); t.Do(ref Speed); t.Do(ref Charge); t.Do(ref S); t.Do(ref Best);
-            t.Do(ref State); t.Do(ref Left); t.Do(ref Safe); t.Do(ref Lost); t.Do(ref Stuck); t.Do(ref Shaving); t.Do(ref Shaved); t.Do(ref Fizz); t.Do(ref Finished);
-            t.Do(ref Hoop); t.Do(ref Crashes); t.Do(ref Lap); t.Do(ref HoopAt); t.Do(ref Boosting); t.Do(ref Towing);
-            t.Do(ref Held.Fly); t.Do(ref Held.Boost); t.Do(ref Held.Brake);
+            t.Do(ref Pos); t.Do(ref Vel); t.Do(ref Yaw); t.Do(ref Pitch); t.Do(ref Speed); t.Do(ref Charge); t.Do(ref S); t.Do(ref Best);
+            // Its state, the last hoop, laps and crashes, all in one number
+            int all = (int)State | Hoop + 1 << 2 | Lap << 7 | Mathf.Min(Crashes, 255) << 10;
+            t.Do(ref all);
+            State = (State)Mathf.Min(all & 3, 2); Hoop = Mathf.Min(all >> 2 & 31, Course.Hoops) - 1; Lap = all >> 7 & 7; Crashes = all >> 10 & 255;
+            t.Open();
+            t.Rare(ref Turning); t.Rare(ref Left); t.Rare(ref Safe); t.Rare(ref Lost); t.Rare(ref Stuck); t.Rare(ref Shaving); t.Rare(ref Shaved); t.Rare(ref Fizz); t.Rare(ref Finished); t.Rare(ref HoopAt);
+            t.Rare(ref Boosting); t.Rare(ref Towing); t.Rare(ref Held.Fly); t.Rare(ref Held.Boost); t.Rare(ref Held.Brake);
+            t.Close();
         }
-        public const int Size = 33;
     }
 
     public enum Happening { Crash, Back, Scrape, Bump, Shave, Hoop, Lap, Finish, Drip, Reach, Swat, Lost, Steal }
 
     /// <summary>Something that has just happened, for whoever draws it and makes it heard.</summary>
-    public struct Moment
+    public struct Moment : IMoment
     {
         public Happening Kind;
         public int Who;
         public Vector3 At;
         /// <summary>How hard, or which: the hoop, the lap, the Kind of thing they hit.</summary>
         public float What;
+
+        public void Sync(Tape t)
+        {
+            int all = (int)Kind << 1 | Who;
+            t.Do(ref all);
+            Kind = (Happening)Mathf.Clamp(all >> 1, 0, (int)Happening.Steal); Who = all & 1;
+            t.Do(ref At); t.Do(ref What);
+        }
     }
 
     /// <summary>
     /// The race itself: two drones, the house, and what moves about in it. No scene objects and no dice, so the same sticks always lead
-    /// to the same race. That is what lets the joiner of an online game fly on by itself between two messages from the host.
+    /// to the same race. That is what lets the joiner's machine run one of its own, a little ahead of the host's: see Online.cs.
     /// </summary>
-    public sealed class Race
+    public sealed class Race : ITold<Moment>
     {
         const float Dt = Rules.Dt, Rad = Mathf.PI / 180f;
+        /// <summary>That many of the latest events go over the line with the race.</summary>
+        public const int Kept = 16;
 
         public readonly Drone[] D = new Drone[2];
         public readonly List<Moment> Events = new List<Moment>();
+        /// <summary>The latest of them once more, numbered.</summary>
+        public Moments<Moment> Moments { get; } = new Moments<Moment>(Kept);
         public readonly Solid House;
         public Cat Cat;
-        public int Tick, Winner = -1;
+        public int Tick { get; private set; }
+        public int Winner = -1;
+        /// <summary>Time has run out: nobody steers any more.</summary>
+        public bool HandsOff;
+        /// <summary>It is about to begin, or has: for whoever draws it.</summary>
+        public bool Soon;
+        /// <summary>
+        /// Whose race this is: -1 on the host's machine, where everything is decided. Anywhere else it is a guess of what the host's
+        /// will be like in a moment, good for the player who sits there: 1 for the joiner, 2 for somebody who only watches. Then a
+        /// drone that isn't theirs never crashes, gets wet or lost or is pushed aside, and nobody has won, before the host says so.
+        /// </summary>
+        public int Led = -1;
+        bool Known(int i) => Led < 0 || Led == i;
         readonly List<Thing> near = new List<Thing>();
 
         public float Time => Tick * Dt;
@@ -114,14 +150,18 @@ namespace Buzz.Sim
 
         static float Ease(float speed) => 1f - Mathf.Exp(-speed * Dt);
 
-        void Say(Happening kind, int who, Vector3 at, float what = 0f) => Events.Add(new Moment { Kind = kind, Who = who, At = at, What = what });
+        void Say(Happening kind, int who, Vector3 at, float what = 0f)
+        {
+            var m = new Moment { Kind = kind, Who = who, At = at, What = what };
+            Events.Add(m); Moments.Add(m);
+        }
 
         // ---------------------------------------------------------------- one step
 
         public void Step(Stick a, Stick b)
         {
             Tick++;
-            D[0].Held = a; D[1].Held = b;
+            D[0].Held = HandsOff ? default : a; D[1].Held = HandsOff ? default : b;
             Prowl();
             for (int i = 0; i < 2; i++)
             {
@@ -276,13 +316,13 @@ namespace Buzz.Sim
                 if (far >= 0f || d.Safe > 0f) continue;
                 if (t.Kind == Kind.Drip)
                 {
-                    if (d.Fizz > 0f) continue;
+                    if (d.Fizz > 0f || !Known(i)) continue;
                     d.Fizz = Rules.DripTime; d.Charge = Mathf.Max(0f, d.Charge - Rules.DripCharge); d.Boosting = false;
                     Say(Happening.Drip, i, t.A);
                     continue;
                 }
                 d.Pos -= away * far;
-                if (t.Kind == Kind.Paw && Cat.T > Cat.Strike && Cat.T < Cat.Through) { Say(Happening.Swat, i, d.Pos); Crash(i, d.Vel * 0.3f + t.GoingAt(d.Pos) * 0.8f + Vector3.up * 2f, (float)t.Kind); return; }
+                if (Known(i) && t.Kind == Kind.Paw && Cat.T > Cat.Strike && Cat.T < Cat.Through) { Say(Happening.Swat, i, d.Pos); Crash(i, d.Vel * 0.3f + t.GoingAt(d.Pos) * 0.8f + Vector3.up * 2f, (float)t.Kind); return; }
                 if (Knock(i, away, t.GoingAt(d.Pos), (float)t.Kind)) return;
             }
 
@@ -304,7 +344,7 @@ namespace Buzz.Sim
             ref var d = ref D[i];
             float into = -Vector3.Dot(d.Vel - going, away);
             if (into <= 0f) return false;
-            if (into > Rules.CrashAt) { Crash(i, d.Vel + away * (into * 1.4f), what); return true; }
+            if (into > Rules.CrashAt && Known(i)) { Crash(i, d.Vel + away * (into * 1.4f), what); return true; }
             d.Vel += away * (into * (1f + Rules.Bounce));
             d.Speed = Mathf.Max(0f, d.Speed * (1f - Rules.KnockCosts * into) - Rules.ScrapeCosts * Dt);
             // The cage slides along: turn the nose away from the wall.
@@ -365,10 +405,12 @@ namespace Buzz.Sim
             float far = ab.magnitude, room = Rules.Body * 2.1f;
             if (far >= room || far < 1e-4f) return;
             ab /= far;
-            a.Pos -= ab * ((room - far) / 2f); b.Pos += ab * ((room - far) / 2f);
+            if (Known(0)) a.Pos -= ab * ((room - far) / 2f);
+            if (Known(1)) b.Pos += ab * ((room - far) / 2f);
             float into = Vector3.Dot(a.Vel - b.Vel, ab);
             if (into <= 0f) return;
-            a.Vel -= ab * (into * 0.9f + 0.8f); b.Vel += ab * (into * 0.9f + 0.8f);
+            if (Known(0)) a.Vel -= ab * (into * 0.9f + 0.8f);
+            if (Known(1)) b.Vel += ab * (into * 0.9f + 0.8f);
             if (into > 0.3f) Say(Happening.Bump, 0, (a.Pos + b.Pos) / 2f, into);
         }
 
@@ -402,7 +444,7 @@ namespace Buzz.Sim
                 if (lap >= Rules.Laps)
                 {
                     d.Finished = Time;
-                    if (Winner < 0) Winner = i == 0 && D[1].S > d.S && D[1].S >= Rules.Laps * Course.Length ? 1 : i;
+                    if (Winner < 0 && Led < 0) Winner = i == 0 && D[1].S > d.S && D[1].S >= Rules.Laps * Course.Length ? 1 : i;
                     Say(Happening.Finish, i, d.Pos);
                     return;
                 }
@@ -411,7 +453,7 @@ namespace Buzz.Sim
 
             // Lost it, or stuck in a corner.
             d.Lost = (d.Pos - Course.At(d.S)).magnitude > Course.Wide(d.S) ? d.Lost + Dt : 0f;
-            if (d.Lost > Rules.LostTime || d.Stuck > Rules.StuckTime) { Say(Happening.Lost, i, d.Pos); SetBack(i); }
+            if ((d.Lost > Rules.LostTime || d.Stuck > Rules.StuckTime) && Known(i)) { Say(Happening.Lost, i, d.Pos); SetBack(i); }
         }
 
         /// <summary>The cat reaches for whoever comes by, if it feels like it. It strikes where they'd be if they just flew on.</summary>
@@ -432,12 +474,15 @@ namespace Buzz.Sim
 
         // ---------------------------------------------------------------- for the network
 
-        public const int Size = 2 * Drone.Size + 5;
-
+        /// <summary>Everything that has a say in what comes next, and what has just happened.</summary>
         public void Sync(Tape t)
         {
-            t.Do(ref Tick); t.Do(ref Winner); t.Do(ref Cat.T); t.Do(ref Cat.Side); t.Do(ref Cat.Swats);
+            int tick = Tick, all = Winner + 1 | Cat.Side + 1 << 2 | (HandsOff ? 16 : 0) | (Soon ? 32 : 0) | (Cat.Swats & 1023) << 6;
+            t.Do(ref tick); t.Do(ref all); t.Do(ref Cat.T);
+            Tick = Mathf.Max(0, tick);
+            Winner = Mathf.Min(all & 3, 2) - 1; Cat.Side = Mathf.Min(all >> 2 & 3, 2) - 1; HandsOff = (all & 16) != 0; Soon = (all & 32) != 0; Cat.Swats = all >> 6 & 1023;
             for (int i = 0; i < 2; i++) D[i].Sync(t);
+            Moments.Sync(t);
         }
     }
 }

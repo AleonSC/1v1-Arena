@@ -268,7 +268,7 @@ namespace Rip
             s.BeastAt = Vector3.Lerp(s.BeastAt == default ? spot : s.BeastAt, spot, Toward(7f, dt));
             s.Facing = Quaternion.Slerp(s.Facing, Quaternion.Euler(0f, 180f - side * 34f + Mathf.Sin(time * 0.6f + p) * 10f, 0f), Toward(5f, dt));
             s.Big = Mathf.Lerp(s.Big, big, Toward(7f, dt));
-            s.Beast.Pose(seat.Build.Beast, s.BeastAt + Vector3.up * (Mathf.Sin(time * 1.6f + p) * 0.04f), s.Facing, s.Big, s.There, 0.82f, 1f, 0.8f, 0.8f, dt);
+            s.Beast.Pose(seat.Build.Beast, s.BeastAt + Vector3.up * (Mathf.Sin(time * 1.6f + p) * 0.04f), s.Facing, s.Big, s.There, 0.92f, 1f, 0.8f, 0.8f, dt);
             blades[p] = default; unders[p] = default; waves[p] = default; pools[p] = default;
         }
 
@@ -377,7 +377,7 @@ namespace Rip
             bool lost = arena.Phase == Phase.Over && arena.Winner != p;
             s.There = Mathf.MoveTowards(s.There, lost ? 0f : 1f, dt * (lost ? 1.4f : 0.95f));
 
-            float since = t.SincePower, next = Rules.Every[(int)beast] - since, size = 0.82f, high = 0.95f, pace = 1f, reach = 1f, solid = 0.74f;
+            float since = t.SincePower, next = Rules.Every[(int)beast] - since, size = 0.82f, high = 0.95f, pace = 1f, reach = 1f, solid = 0.86f;
             var way = rival - s.At; way.y = 0f;
             if (way.sqrMagnitude < 0.01f) way = Vector3.forward;
             way.Normalize();
@@ -387,11 +387,11 @@ namespace Rip
             switch (beast)
             {
                 case Beast.Phoenix:
-                    high = 1.15f;
+                    high = 0.95f; size = 0.88f;
                     if (busy && since < Rules.GustTime + 0.25f) { float k = Mathf.Sin(Mathf.Clamp01(since / (Rules.GustTime + 0.25f)) * Mathf.PI); pace = 1f + 3.2f * k; reach = 1f + 0.35f * k; tilt = Quaternion.Euler(-28f * k, 0f, 0f); high += 0.35f * k; }
                     break;
                 case Beast.Wyvern:
-                    high = 1.1f;
+                    high = 0.95f;
                     if (busy && since < Rules.DiveTime) { float k = Mathf.Sin(Mathf.Clamp01(since / Rules.DiveTime) * Mathf.PI); off = way * (0.9f * k); high -= 0.55f * k; tilt = Quaternion.Euler(24f * k, 0f, 0f); pace = 1f + 1.6f * k; }
                     break;
                 case Beast.Tortoise:
@@ -427,6 +427,13 @@ namespace Rip
             s.Facing = Quaternion.Slerp(s.Facing, Quaternion.LookRotation(way), Toward(held ? 20f : 5f, dt));
             // Three quarters of its light while it waits, all of it when it does something.
             s.Beast.Pose(beast, s.BeastAt, s.Facing * tilt, size * Mathf.Lerp(0.5f, 1f, come), s.There, solid + 0.2f * s.Bright, 0.95f + 0.7f * s.Bright, pace, reach, dt);
+            // Bits of it come loose: embers rise, snow falls, bubbles wobble up.
+            if (!held && !lost && s.There > 0.9f && Random.value < dt * (9f + 30f * s.Bright))
+            {
+                var from = s.BeastAt + s.Facing * new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(0.3f, 1.4f), Random.Range(-0.8f, 0.8f)) * size;
+                float rise = beast switch { Beast.Phoenix => 0.9f, Beast.Mammoth => -0.45f, Beast.Octopus => 0.45f, _ => 0.2f };
+                glow.Puffs(from, new Vector3(Random.Range(-0.25f, 0.25f), rise, Random.Range(-0.25f, 0.25f)), Random.Range(0.025f, 0.06f), 0f, Random.Range(0.7f, 1.4f), Color.Lerp(own, Color.white, Random.value * 0.5f), 1.4f, beast == Beast.Octopus ? RipGlow.Ring : RipGlow.Soft, drag: 0.5f);
+            }
             // A thread of light from the stone to the beast.
             if (s.There > 0.05f) glow.Dot(s.At + s.Up * 0.5f, 0.5f, own, 0.5f + 0.7f * s.Bright);
         }

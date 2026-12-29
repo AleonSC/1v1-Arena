@@ -1,7 +1,7 @@
 {
     "name": "Ends.Tests",
     "rootNamespace": "Ends.Tests",
-    "references": ["Ends.Sim"],
+    "references": ["Ends.Sim", "Foresight", "Foresight.Tests"],
     "includePlatforms": ["Editor"],
     "overrideReferences": true,
     "precompiledReferences": ["nunit.framework.dll"],

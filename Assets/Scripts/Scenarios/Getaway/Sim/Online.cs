@@ -38,10 +38,10 @@ namespace Pursuit.Sim
             return new Pose { At = c.At, Yaw = c.Yaw, High = c.High };
         }
 
-        protected override void Step(int mine)
+        protected override void Step(long mine)
         {
             for (int i = 0; i < Things; i++) before[i] = Now(i);
-            pedals[Mine] = Pedals.Unpack(mine);
+            pedals[Mine] = Pedals.Unpack((int)mine);
             pedals[1 - Mine] = Sim.Pressed(1 - Mine); // as far as anyone knows
             Sim.Step(pedals[Rules.Cop], pedals[Rules.Robber], Dt);
         }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Foresight;
 using UnityEngine;
 
 namespace Belt.Sim
@@ -39,6 +40,36 @@ namespace Belt.Sim
         public System.Func<string, float> HighOf = _ => 0.25f;
 
         int now;
+
+        // For whoever isn't the host: things that the host's word has put elsewhere get there in a moment, not at once
+        readonly Slip[] slips = new Slip[2 * Side.Most], runs = new Slip[2];
+        readonly int[] which = new int[2 * Side.Most];
+        static int Name(in Item it) => it.State == Is.None ? -1 : it.Id * 2 + (it.Sent ? 1 : 0);
+
+        /// <summary>See Foresight.IPicture.</summary>
+        public void Mark(Sorting g, Stick[] hands, float late)
+        {
+            for (int p = 0; p < 2; p++)
+            {
+                runs[p].Mark(new Vector3(g.S[p].Run, 0f, 0f));
+                for (int i = 0; i < Side.Most; i++) { int k = p * Side.Most + i; which[k] = Name(g.S[p].Items[i]); slips[k].Mark(Where(g.S[p], i, p, hands[p], late)); }
+            }
+        }
+
+        public void Settle(Sorting g, Stick[] hands, float late)
+        {
+            for (int p = 0; p < 2; p++)
+            {
+                runs[p].Settle(new Vector3(g.S[p].Run, 0f, 0f), 1f);
+                for (int i = 0; i < Side.Most; i++) { int k = p * Side.Most + i; slips[k].Settle(Where(g.S[p], i, p, hands[p], late), which[k] == Name(g.S[p].Items[i]) ? 2f : 0f); }
+            }
+        }
+
+        public void Fade(float left)
+        {
+            for (int p = 0; p < 2; p++) runs[p].Fade(left);
+            for (int k = 0; k < slips.Length; k++) slips[k].Fade(left);
+        }
 
         /// <summary>rest: where their bones are, as they were made.</summary>
         public void People(Vector3[] rest0, Vector3[] rest1) { Workers[0] = new Worker(rest0); Workers[1] = new Worker(rest1); }
@@ -89,7 +120,7 @@ namespace Belt.Sim
         void One(Sorting g, int p, Stick hand, float late)
         {
             var s = g.S[p];
-            Add("belt", Vector3.zero, Quaternion.identity, 1f, 1, -1, s.Run + s.Speed * late);
+            Add("belt", Vector3.zero, Quaternion.identity, 1f, 1, -1, s.Run + s.Speed * late + runs[p].By.x);
             int box = g.Over ? g.Box : -1;
 
             // The plates. While something is carried, the one it would go to lights up
@@ -134,29 +165,46 @@ namespace Belt.Sim
 
         static string ModelOf(Item it) => it.Wrapped ? "wrapped" : Things.All[it.Kind].Model;
 
-        void Thing(Side s, int i, int p, Stick hand, float late)
+        /// <summary>Where something is, or its lowest point if it is about to be turned over there.</summary>
+        Vector3 Where(Side s, int i, int p, Stick hand, float late)
         {
-            var it = s.Items[i];
-            if (it.State == Is.Belt && it.X < Place.Mouth - 0.7f) return; // still inside, or back in there
-            string model = ModelOf(it);
-            float high = HighOf(model) * Small, size = 1f;
+            ref var it = ref s.Items[i];
             var at = new Vector3(it.X, it.Y, it.Z);
-            var turn = Quaternion.Euler(0f, (it.Id * 47 % 50) - 25f, 0f);
             float t = it.T + late;
             switch (it.State)
             {
                 case Is.Belt: at.x += s.Speed * late; break;
                 case Is.Held:
                     // It hangs from the hand, wherever that has got to
+                    float high = HighOf(ModelOf(it)) * Small;
                     var palm = Workers[p] != null ? Workers[p].Palm : new Vector3(hand.X, Place.Carry + high * 0.80f, hand.Z);
                     at = Vector3.Lerp(new Vector3(it.FromX, it.FromY, it.FromZ), palm - new Vector3(0f, high * 0.80f, -0.015f), Smooth(t * 9f));
                     break;
-                case Is.Fall: turn = Quaternion.Euler(t * 260f, 0f, t * 170f) * turn; size = 1f - 0.35f * Smooth(t * 1.7f); break;
                 case Is.Over:
-                    // Over the plates, head over heels
+                    // Over the plates
                     float u = Mathf.Clamp01(t / Rules.ThrowTakes);
                     at = Vector3.Lerp(new Vector3(it.FromX, it.FromY, it.FromZ), new Vector3(-Sorting.LandsAt, Place.Top, Place.Station * 2f), u);
                     at.y += 0.75f * 4f * u * (1f - u);
+                    break;
+            }
+            return at;
+        }
+
+        void Thing(Side s, int i, int p, Stick hand, float late)
+        {
+            var it = s.Items[i];
+            if (it.State == Is.Belt && it.X < Place.Mouth - 0.7f) return; // still inside, or back in there
+            string model = ModelOf(it);
+            float high = HighOf(model) * Small, size = 1f;
+            var at = Where(s, i, p, hand, late) + slips[p * Side.Most + i].By;
+            var turn = Quaternion.Euler(0f, (it.Id * 47 % 50) - 25f, 0f);
+            float t = it.T + late;
+            switch (it.State)
+            {
+                case Is.Fall: turn = Quaternion.Euler(t * 260f, 0f, t * 170f) * turn; size = 1f - 0.35f * Smooth(t * 1.7f); break;
+                case Is.Over:
+                    // Head over heels
+                    float u = Mathf.Clamp01(t / Rules.ThrowTakes);
                     turn = Quaternion.Euler(360f * u, 0f, 360f * u) * turn;
                     break;
             }

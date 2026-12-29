@@ -9,6 +9,8 @@ namespace Train
     {
         public Vector3 At, Look;
         public float Fov = 50f;
+        /// <summary>Where the sun goes down in this picture: behind the rival, a little to the left. It's a poster, so it's always there.</summary>
+        public Vector3 Low => new Vector3(-0.10f * TrainLine.Way(who), 0f, TrainLine.Way(who)).normalized;
         readonly int who;
         Vector3 foot, there;
         float inner;
@@ -45,7 +47,16 @@ namespace Train
     {
         public Vector3 At, Look;
         public float Fov = 34f;
-        float middle, far, punch, swing, low;
+        /// <summary>Where the sun goes down in this picture: behind the two of them. It comes along, but not quite as far as the camera turns, until it's behind whoever won.</summary>
+        public Vector3 Low
+        {
+            get
+            {
+                float a = Mathf.Atan2(Look.z - At.z, At.x - Look.x) * Mathf.Lerp(0.72f, 1f, ending); // 0: straight across the train
+                return new Vector3(-Mathf.Cos(a), 0.10f * ending, Mathf.Sin(a)).normalized;
+            }
+        }
+        float middle, far, punch, swing, low, ending;
         bool placed;
 
         /// <summary>Whatever comes next is a new shot.</summary>
@@ -76,6 +87,7 @@ namespace Train
             At = new Vector3(Mathf.Cos(turn) * off, Mathf.Lerp(1.22f + 0.045f * off, 0.72f, low), middle + Mathf.Sin(turn) * off) + Rattled(time);
             Look = new Vector3(0f, Mathf.Lerp(1.02f, 0.80f, low), middle);
             Fov = 34f;
+            ending = 0f;
             if (s.Outcome == 0) return;
 
             int won = s.Outcome - 1, lost = 1 - won;
@@ -89,6 +101,7 @@ namespace Train
             }
             float close = TrainLine.Smooth((t - 1.25f) / 1.5f);
             if (close <= 0f) return;
+            ending = close;
             float round = Mathf.Lerp(0.95f, 0.50f, TrainLine.Smooth((t - 1.4f) / 5f)); // from the side towards the front
             var it = stands[won].At;
             int way = TrainLine.Way(won);

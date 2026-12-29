@@ -115,7 +115,7 @@ namespace Claim.Sim
                     float was = Left[v], part = was - Mathf.Floor(was);
                     // The part that isn't whole is how far the next piece is
                     part += Dt / Rules.Hard[(int)kind];
-                    if (part < 1f) { Left[v] = Mathf.Floor(was) + Mathf.Min(part, 0.999f); break; }
+                    if (part < 1f || Waits(i)) { Left[v] = Mathf.Floor(was) + Mathf.Min(part, 0.999f); break; }
                     Left[v] = Mathf.Floor(was) - 1f;
                     var away = Field.OutOf(v, Time);
                     var at = Field.Spot(v, Time) + away * 1.3f;
@@ -128,7 +128,7 @@ namespace Claim.Sim
                     if (m.LineAt < 0) m.LineCut = 0f; // it may slip from one link to the next: that still counts
                     m.LineAt = m.Which;
                     m.LineCut += Dt;
-                    if (m.LineCut < Rules.LineTime || o.Safe > 0f) break;
+                    if (m.LineCut < Rules.LineTime || o.Safe > 0f || Led >= 0) break;
                     Loosen(1 - i, Mathf.Min(m.LineAt, o.Count - 1), i, Ev.Cut);
                     m.LineCut = 0f; m.LineAt = -1;
                     break;
@@ -136,17 +136,17 @@ namespace Claim.Sim
                     if (o.Safe > 0f || !o.Awake) break;
                     if (Tick % 6 == 0) Say(Ev.Burn, 1 - i, m.Spot);
                     o.Vel += m.Fwd * (5f * Dt);
-                    Hurt(1 - i, Dt / Rules.SuitTime);
+                    Hurt(1 - i, Dt / Rules.SuitTime, true);
                     break;
                 case Aim.Loose:
                     ref var p = ref Pieces[m.Which];
                     if (!p.There) break;
-                    if (p.Kind == Ore.Crystal) { if (p.Fuse <= 0f) p.Fuse = 0.22f; p.By = i; }
+                    if (p.Kind == Ore.Crystal) { if (Waits(i)) break; if (p.Fuse <= 0f) p.Fuse = 0.22f; p.By = i; }
                     else p.Vel += m.Fwd * (9f * Dt);
                     break;
                 case Aim.Charge:
                     var c = Charges[m.Which];
-                    if (c.State <= Stuck.Flying || c.State == Stuck.Rock && c.Left > Rules.ChargeArm - 0.25f) break; // not the moment it lands
+                    if (c.State <= Stuck.Flying || c.State == Stuck.Rock && c.Left > Rules.ChargeArm - 0.25f || Waits(i)) break; // not the moment it lands
                     Say(Ev.Defused, i, m.Spot);
                     Blow(m.Which);
                     break;
@@ -156,6 +156,7 @@ namespace Claim.Sim
                     if (ship.Alarm <= 0f) Say(Ev.Alarm, m.Which, ship.HatchAt);
                     ship.Alarm = 1.5f;
                     if ((ship.Hatch += Dt / Rules.HatchTime) < 1f) break;
+                    if (Led >= 0) { ship.Hatch = 0.999f; break; }
                     ship.Hatch = 0f; ship.HatchIn = Rules.HatchEvery;
                     int gone = Spill(m.Which, Rules.Spill, ship.HatchAt - ship.Ahead * 1.5f, -ship.Ahead, i);
                     Say(Ev.Spill, m.Which, ship.HatchAt, gone);
@@ -239,14 +240,14 @@ namespace Claim.Sim
                 ref var c = ref Charges[k];
                 switch (c.State)
                 {
-                    case Stuck.Flying: Fly(k, ref c); break;
+                    case Stuck.Flying: if (!c.Waits) Fly(k, ref c); break;
                     case Stuck.Rock:
                         c.Left -= Dt; // goes on below 0: that is how old it is
                         if (c.Left > 0f) break;
                         var o = M[1 - c.Who];
-                        if (o.Safe <= 0f && (o.Pos - Spot(k)).magnitude < Rules.ChargeNear) Blow(k);
+                        if (o.Safe <= 0f && !Waits(1 - c.Who) && (o.Pos - Spot(k)).magnitude < Rules.ChargeNear) Blow(k);
                         break;
-                    case Stuck.Piece: if (!Pieces[c.On].There) c.State = Stuck.Not; break;
+                    case Stuck.Piece: if (!Pieces[c.On].There) c = default; break;
                     case Stuck.Miner:
                     case Stuck.Ship: if ((c.Left -= Dt) <= 0f) Blow(k); break;
                 }
@@ -261,6 +262,7 @@ namespace Claim.Sim
             var o = M[1 - c.Who];
             if (o.Safe <= 0f && (Nearest(was, next, o.Pos) - o.Pos).magnitude < Rules.Body + 0.45f)
             {
+                if (Waits(1 - c.Who)) { c.Waits = true; return; }
                 // On their back, where they can't see it
                 Land(ref c, Stuck.Miner, 1 - c.Who, new Vector3(0f, 0.35f, -0.75f), Rules.Fuse, o.Pos);
                 return;
@@ -269,6 +271,7 @@ namespace Claim.Sim
             {
                 var p = Pieces[n];
                 if (!p.There || p.Into >= 0 || (Nearest(was, next, p.Pos) - p.Pos).magnitude > p.Radius + 0.4f) continue;
+                if (p.On >= 0 && Waits(p.On)) { c.Waits = true; return; }
                 Land(ref c, Stuck.Piece, n, Unit(was - p.Pos, Vector3.up) * p.Radius, 0f, p.Pos);
                 return;
             }
@@ -283,17 +286,17 @@ namespace Claim.Sim
                 return;
             }
             c.Pos = next;
-            if ((c.Left -= Dt) <= 0f) c.State = Stuck.Not;
+            if ((c.Left -= Dt) <= 0f) c = default;
         }
 
         /// <summary>Whatever is stuck to something that is no more, is no more either.</summary>
-        void Unstick(Stuck what, int which) { for (int k = 0; k < MaxCharges; k++) if (Charges[k].State == what && Charges[k].On == which) Charges[k].State = Stuck.Not; }
+        void Unstick(Stuck what, int which) { for (int k = 0; k < MaxCharges; k++) if (Charges[k].State == what && Charges[k].On == which) Charges[k] = default; }
 
         void Blow(int k)
         {
             var c = Charges[k];
             var at = Spot(k);
-            Charges[k].State = Stuck.Not;
+            Charges[k] = default;
             Say(Ev.Blast, c.Who, at);
             if (c.State == Stuck.Ship) Jam(c.On, false);
             Burst(at, c.Who, 1f);
@@ -304,7 +307,6 @@ namespace Claim.Sim
             var p = Pieces[k];
             Unhook(k);
             Lose(k);
-            Unstick(Stuck.Piece, k);
             Say(Ev.Crystal, Mathf.Max(0, p.By), p.Pos);
             Burst(p.Pos, p.By, 0.8f);
         }

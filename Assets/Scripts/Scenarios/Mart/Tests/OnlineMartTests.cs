@@ -32,7 +32,7 @@ namespace Mart.Tests
                 var bot = new Brain(Host, 0, 0.7f, 3);
                 Line = new Line<Moment>(Host, Hands, Joiner, Dt, latency, jitter, hostFps, joinerFps)
                 {
-                    Step = bits => Host.Step(Rival != null ? Rival() : Host.Outcome == 0 ? bot.Think(Dt) : default, Pad.Unpack(bits), Dt),
+                    Step = bits => Host.Step(Rival != null ? Rival() : Host.Outcome == 0 ? bot.Think(Dt) : default, Pad.Unpack((int)bits), Dt),
                     Press = () =>
                     {
                         if (!Joiner.Ready) return 0;
