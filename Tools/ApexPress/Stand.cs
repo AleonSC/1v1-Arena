@@ -48,7 +48,7 @@ namespace UnityEngine
         public HideFlags hideFlags;
         public static void Destroy(Object o) { if (o is GameObject g) g.SetActive(false); }
     }
-    public enum HideFlags { None, HideAndDontSave, DontUnloadUnusedAsset }
+    public enum HideFlags { None, HideAndDontSave, DontUnloadUnusedAsset, DontSave }
     public sealed class TextAsset : Object { public byte[] bytes; }
     [AttributeUsage(AttributeTargets.All, AllowMultiple = true)] public sealed class RequireComponent : Attribute { public RequireComponent(Type t) { } }
 

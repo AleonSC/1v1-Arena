@@ -1,0 +1,6 @@
+{
+    "name": "Rabbit.Sim",
+    "rootNamespace": "Rabbit.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}
