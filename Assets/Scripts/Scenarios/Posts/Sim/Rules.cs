@@ -28,7 +28,7 @@ namespace Posts.Sim
         /// <summary>From when it lands until the other hand can go, and until they can do anything at all.</summary>
         public static readonly float[] Next = { 0.10f, 0.28f, 0.28f, 0.28f, 0.40f, 0.34f, 0.30f, 0.20f }, Free = { 0.22f, 0.36f, 0.34f, 0.36f, 0.40f, 0.34f, 0.30f, 0.20f };
         /// <summary>That much later if they weren't there any more, and if the block was aimed.</summary>
-        public static readonly float[] Whiff = { 0.10f, 0.22f, 0.20f, 0.26f, 0.40f, 0.26f, 0f, 0f };
+        public static readonly float[] Whiff = { 0.10f, 0.22f, 0.36f, 0.26f, 0.40f, 0.26f, 0f, 0f };
         public const float Parried = 0.24f;
         public static readonly float[] Hurts = { 5f, 16f, 9f, 11f, 14f, 0f, 14f, 0f };
         /// <summary>How long whoever is hit can't do a thing.</summary>

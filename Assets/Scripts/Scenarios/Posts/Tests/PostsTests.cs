@@ -991,6 +991,58 @@ namespace Posts.Tests
             Assert.Less((at - aim).magnitude, kind == Blow.Kick ? 0.24f : 0.25f, "{0} against {1}", at, aim);
         }
 
+        [Test]
+        public void AKickThatHitsNothingTakesThemRoundWithIt([Values(0, 1)] int hand)
+        {
+            // How far round the hips go from where they stand, and only if nothing stops them
+            float Round(Stick other)
+            {
+                var g = new Game();
+                float start = g.Poses[0].Turn[Stance.Hips].eulerAngles.y, most = 0f;
+                Run(g, 2f, n => { most = Mathf.Max(most, Mathf.Abs(Mathf.DeltaAngle(start, g.Poses[0].Turn[Stance.Hips].eulerAngles.y))); return Press(n, Blow.Kick, hand); }, _ => other);
+                Assert.AreEqual(Act.Stand, g.F[0].Act);
+                Assert.Less(Mathf.Abs(Mathf.DeltaAngle(start, g.Poses[0].Turn[Stance.Hips].eulerAngles.y)), 1f);
+                return most;
+            }
+            float missed = Round(hand == 0 ? FootR : FootL), met = Round(Still);
+            TestContext.WriteLine("round " + missed + ", met " + met);
+            Assert.Greater(missed, met + 30f);
+        }
+
+        [Test]
+        public void WhoeverKicksNothingIsWideOpen([Values(0, 1)] int hand, [Values(Blow.Jab, Blow.Hook)] Blow kind)
+        {
+            // A blow right after it lands before they can do a thing, and counts as a counter
+            var g = new Game();
+            int at = -1;
+            var all = Run(g, 2.2f, n => { if (n > 0 && at >= 0) return Cover; return Press(n, Blow.Kick, hand); }, n =>
+            {
+                if (at < 0 && g.F[0].Limbs[hand].Kind == Blow.Kick && g.F[0].Limbs[hand].Went == Went.Air) at = n;
+                return at < 0 ? hand == 0 ? FootR : FootL : Press(n, kind, 0, at + 4);
+            });
+            Assert.AreEqual(1, all.Count(e => e.Kind == Ev.Hit && e.Who == 0 && e.M == 1));
+        }
+
+        [Test]
+        public void AKickThatMissesGoesPastBothLegs([Values(0, 1)] int hand)
+        {
+            var g = new Game();
+            float least = 9f; int when = 0;
+            int leg = hand == 0 ? Stance.CalfL : Stance.CalfR;
+            for (int n = 0; n < 110; n++)
+            {
+                g.Step(Press(n, Blow.Kick, hand), hand == 0 ? FootR : FootL);
+                foreach (int other in new[] { Stance.CalfL, Stance.CalfR })
+                    for (int a = 0; a <= 10; a++) for (int b = 0; b <= 10; b++)
+                    {
+                        float far = (Vector3.Lerp(g.Poses[0].At[leg], g.Poses[0].At[leg + 1], a / 10f) - Vector3.Lerp(g.Poses[1].At[other], g.Poses[1].At[other + 1], b / 10f)).magnitude;
+                        if (far < least) { least = far; when = n; }
+                    }
+            }
+            TestContext.WriteLine("as near as " + least + " at " + when);
+            Assert.Greater(least, 0.07f);
+        }
+
         /// <summary>The least that is between a fist and the middle of a head, over a whole blow.</summary>
         static float Nearest(Blow kind, int hand, Stick other)
         {
