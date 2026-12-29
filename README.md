@@ -132,6 +132,7 @@ For friends who are somewhere else, without Steam.
 - In Updraft the joiner's plane leaves at the moment they let go on their own screen, and their gusts count from when they blew them.
 - In Drop Quiz a buzz counts from when it was pressed on the joiner's own screen, so ping doesn't decide who was first.
 - In Claim Jumpers the joiner flies at once; their charges, and ore changing hands, wait for the host.
+- In Crash Test the joiner's jab goes for what was on their own screen when they clicked, so ping doesn't make it miss.
 - In Ricochet the joiner's own player moves and dodges at once; throws, catches and hits count when the host says so.
 - Sold Separately works the same way: you dodge at once, and shots and hits count when the host says so.
 - So does Post Haste: you punch, block, dodge and fake at once, and what lands is up to the host.
@@ -242,7 +243,8 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 | Crouch | Hold C (or Left Ctrl) | Hold H | Hold B |
 | Sprint: slightly faster, for a moment | Hold Left Shift | Hold Right Shift | Hold A or press the left stick |
 
-- The ring is where the knife goes. It turns red and names the body part when it's in reach. Shins are only in reach when you crouch.
+- The ring is where the knife goes. It turns red and names the body part when it's in reach, counting how you both move. Shins are only in reach when you crouch.
+- A jab follows what you clicked: only a shield, a knife or getting out of reach stops it. A click just before your hand is back still counts.
 - **Arms** get slower and less steady with every hit. Lose the knife arm and the knife goes to the other hand, without a shield. Lose both and you lose.
 - **Legs** limp. Lose one and you can't sprint, lose both and you can only kneel.
 - **Block** with the shield, which costs breath, or stab at your rival's knife to knock it aside.
