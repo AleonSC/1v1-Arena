@@ -2,6 +2,7 @@ using Pursuit.Sim;
 using Racing;
 using Racing.Procedural;
 using UnityEngine;
+using City = Pursuit.Sim.City; // Apex Rush has one too
 
 namespace Pursuit
 {
