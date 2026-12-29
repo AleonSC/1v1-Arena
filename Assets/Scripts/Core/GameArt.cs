@@ -1302,8 +1302,8 @@ public static class GameArt
             for (int i = 0; i < 9; i++)
             {
                 float age = Mathf.Clamp01(hit / (0.9f + 0.6f * Odd(i, 1f))), way = (Odd(i, 2f) - 0.5f) * 2.6f;
-                float grey = 0.20f + 0.16f * Odd(i, 3f);
-                c.Glow(target.x + Sin(way) * 34f * age, target.y - 8f - (16f + 34f * Odd(i, 4f)) * age, 13f + 22f * age, new Color(grey * 1.9f, grey * 1.55f, grey * 1.1f, 0.75f * (1f - age)));
+                float dust = 0.62f + 0.20f * Odd(i, 3f);
+                c.Glow(target.x + Sin(way) * 34f * age, target.y - 8f - (16f + 34f * Odd(i, 4f)) * age, 13f + 22f * age, new Color(dust, dust * 0.80f, dust * 0.58f, 0.75f * (1f - age)));
             }
             float flash = Mathf.Clamp01(1f - hit / 0.30f);
             c.Glow(target.x, target.y - 6f, 66f, new Color(1f, 0.62f, 0.22f, 0.9f * flash));
