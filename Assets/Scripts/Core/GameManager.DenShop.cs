@@ -384,7 +384,7 @@ public partial class GameManager
 
         DrawOrder(order, still, moved, mouse);
 
-        bool padded = Controls.WalksOnPad(Devices(reader));
+        bool padded = Controls.OnPadAs(Devices(reader));
         string keys = padded ? "A: order it  ·  B: close it" : KeyName(reader) + ": order it  ·  Esc: close it";
         bool saying = Time.unscaledTime - shopSaid < 3.2f;
         Pixel.Say(new Rect(0f, order.yMax + 14f, w, 44f), saying ? UI.Colored(shopSays, Pixel.Gold) : keys, 37, Color.white);

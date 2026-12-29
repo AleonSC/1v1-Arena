@@ -75,8 +75,8 @@ namespace Skate
 
         static string Key(int p, int foot)
         {
-            if (GameManager.LocalPlayer >= 0) return Controls.Say(foot == 0 ? "LEFT CLICK" : "RIGHT CLICK");
-            return p == 0 ? Controls.Say(foot == 0 ? "CLICK / F" : "R-CLICK / G") : foot == 0 ? Controls.Say(",") + "  /  LT" : Controls.Say(".") + "  /  RT";
+            bool alone = GameManager.LocalPlayer >= 0;
+            return foot == 0 ? Controls.Say(p, alone ? "LEFT CLICK" : "CLICK / F", ",", "LT") : Controls.Say(p, alone ? "RIGHT CLICK" : "R-CLICK / G", ".", "RT");
         }
 
         void Rhythm(int p, in Skater s, Rect r, bool racing)
@@ -138,7 +138,7 @@ namespace Skate
                 float t = 1f - pop[p], size = Mathf.Lerp(1.45f, 1f, 1f - Mathf.Pow(1f - Mathf.Clamp01(t / 0.12f), 3f)), a = Mathf.Clamp01(pop[p] / 0.35f);
                 UI.Text(new Rect(cx - 300f, y - 128f - 12f * t, 600f, 70f), said[p], Mathf.RoundToInt((grade[p] == Grade.Perfect ? 46f : 38f) * size), UI.Alpha(saidColor[p], a), TextAnchor.MiddleCenter, true, 3);
             }
-            else if (racing && s.Pushes < 7) Help(either ? "Push off:  left,  right,  left,  right" : Controls.Say("Click when the light is inside the circle"), cx, y);
+            else if (racing && s.Pushes < 7) Help(either ? "Push off:  left,  right,  left,  right" : Controls.OnPad(p) ? "Pull the trigger when the light is inside the circle" : Controls.Say("Click when the light is inside the circle"), cx, y);
             else if (racing && either && !down) Help(s.V < 0.5f ? "Push off with either foot" : "Keep pushing!", cx, y);
             if (s.Shelter > 0.5f) UI.Text(new Rect(cx - 200f, y - 158f, 400f, 32f), "SLIPSTREAM", 22, UI.Alpha(Ice, 0.6f + 0.4f * UI.Pulse(6f)), TextAnchor.MiddleCenter, true, 2);
         }

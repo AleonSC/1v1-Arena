@@ -312,7 +312,7 @@ public partial class GameManager
             else Pixel.Arrow(top - new Vector2(0f, Pixel.Tick(0.6f) ? 12f : 18f), 26f, 2, Pixel.Gold);
         }
         if (dealing >= 0) DrawList();
-        bool padded = Controls.WalksOnPad(Devices(chooser)), second = Devices(chooser) == 1;
+        bool padded = Controls.OnPadAs(Devices(chooser)), second = Devices(chooser) == 1;
         string how = dealing >= 0 ? padded ? "Stick to choose, A to take it, left to go back" : second ? "Up and down to choose, Enter to take it, left to go back" : "W and S to choose, Space to take it, or click  ·  Esc to go back"
             : padded ? "Stick to choose, A to take it, down to leave" : second ? "Left and right to choose, Enter to take it, down to leave" : "A and D to choose, Space to take it, or click  ·  Esc to leave";
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), how, 34, Color.white, TextAnchor.MiddleLeft);
@@ -599,8 +599,8 @@ public partial class GameManager
         Pixel.Edge(MenuButton);
         if (Pixel.Button(SwapButton, "OTHER GAME")) OpenShelf(eyes);
         Pixel.Edge(SwapButton);
-        bool padded = Controls.WalksOnPad(Devices(Me)), both = rival == Rival.Friend;
-        string how = both ? $"{UI.Colored(party.Table.Kind == Toy.Four ? "A D + Space" : "WASD + Space", Tint(0))}   {UI.Colored("Arrows + Enter", Tint(1))}" : HowTo(padded) + (padded ? "" : party.Table.Board is Tower { Held: false } ? ", or use the mouse" : ", or click");
+        bool padded = Controls.OnPadAs(Devices(Me)), both = rival == Rival.Friend;
+        string how = both ? BothKeys(party.Table.Kind == Toy.Four ? "A D + Space" : "WASD + Space") : HowTo(padded) + (padded ? "" : party.Table.Board is Tower { Held: false } ? ", or use the mouse" : ", or click");
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{how}  ·  {(padded ? "Y" : "Q")} for another game  ·  {(padded || both ? "Hold down to get up" : "Esc to get up")}", 34, Color.white, TextAnchor.MiddleLeft);
     }
 
