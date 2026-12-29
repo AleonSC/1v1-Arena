@@ -57,7 +57,7 @@ namespace Moon.Sim
             if (Aiming)
             {
                 sim.FindSpot(this);
-                if (pad.Heavy || pad.Duck) Aiming = false;
+                if (pad.Heavy || pad.Duck) { Aiming = false; calledOff = pad.Duck; }
                 else if (let || !pad.AbilityHeld)
                 {
                     Aiming = false;

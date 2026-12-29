@@ -121,7 +121,7 @@ namespace Moon.Sim
             LineOn = -1;
             Unseen = Calm = 10f;
             carry = 0f;
-            wallUsed = dashWas = dodges = leapt = Eyed = false;
+            wallUsed = dashWas = dodges = leapt = crouched = tapping = calledOff = Eyed = false;
             Equip();
             ResetFight();
         }
