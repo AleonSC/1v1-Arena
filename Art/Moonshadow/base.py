@@ -25,7 +25,8 @@ os.makedirs(OUT, exist_ok=True)
 kit.MATERIALS.update({k: (t, m, 0.0, 0.0) for k, (t, m) in {
     'Wood': ('Timber', 1.0), 'Boards': ('Boards', 1.6), 'Floor': ('Planks', 1.6), 'Plaster': ('Plaster', 2.0), 'Tile': ('Kawara', 1.2), 'Tatami': ('Tatami', 2.0),
     'Straw': ('Thatch', 1.0), 'Earth': ('Earth', 2.0), 'Stone': ('Stone', 1.2), 'Slate': ('Slate', 0.92), 'Iron': ('Metal', 0.5), 'Steel': ('Metal', 0.5), 'Cloth': ('Cloth', 0.4),
-    'Leaf': ('Leaf', 1.0), 'Bars': ('Lattice', 1.0), 'Paint': ('Dirt', 1.0), 'Paper': ('Shoji', 1.0), 'Lamp': ('Dirt', 1.0), 'Far': ('Dirt', 0.0)}.items()})
+    'Leaf': ('Leaf', 1.0), 'Bars': ('Lattice', 1.0), 'Paint': ('Dirt', 1.0), 'Paper': ('Shoji', 1.0), 'Lamp': ('Dirt', 1.0), 'Far': ('Dirt', 0.0),
+    'Snow': ('Dirt', 4.0), 'Ice': ('Dirt', 3.0)}.items()})
 
 DARK, TIMBER, BOARD, FLOOR = '#4b3627', '#6a4c34', '#8a6746', '#96714a'
 PLASTER, OCHRE, WHITE, SLATE = '#d9ceb4', '#c4a673', '#e6e2d6', '#5d646f'
@@ -33,7 +34,7 @@ STRAW, RUSH, STONE, EARTH, MOSS = '#c2a565', '#b7ae74', '#8e8d86', '#86705a', '#
 IRON, ROPE, PAPER, RED, BAMBOO = '#3b3d42', '#a88c5c', '#f2e8d0', '#a3302a', '#8b9a55'
 
 
-def village(): return json.load(open(os.path.join(HERE, 'village.json')))
+def village(name=''): return json.load(open(os.path.join(HERE, f'village-{name.lower()}.json' if name else 'village.json')))
 def U(x, y=None, z=None): return Vector((-x[0], -x[2], x[1])) if y is None else Vector((-x, -z, y))
 
 
@@ -181,10 +182,10 @@ class Model(shipbase.Model):
             v.co = Vector((v.co.x * k, v.co.y * k * r.uniform(.93, 1.07), v.co.z * k * squash))
         self.add(bm, mat, self.jitter(col, .15), Matrix.Translation(U(*spot)) @ Matrix.Rotation(r.uniform(0, 6.28), 4, 'Z') @ Matrix.Scale(size, 4), smooth=0, alpha=1.0)
 
-    def bake(self, reach=2.2, rays=20, dark=0.0, skip=('Leaf', 'Far', 'Lamp', 'Bars'), ground=False):
-        """How open the sky is over every corner, kept in the vertices' alpha: the shaders dim everything but direct light by it."""
+    def bake(self, reach=2.2, rays=20, dark=0.0, skip=('Leaf', 'Far', 'Lamp', 'Bars'), ground=False, also=()):
+        """How open the sky is over every corner, kept in the vertices' alpha: the shaders dim everything but direct light by it. also: other models that stand in its light."""
         vs, fs = [], []
-        for (_, mat), b in self.bins.items():
+        for (_, mat), b in [i for m in (self, *also) for i in m.bins.items()]:
             if mat in skip: continue
             base = len(vs); vs += b['v']; fs += [[i + base for i in f] for f in b['f']]
         if ground:

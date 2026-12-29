@@ -17,13 +17,14 @@
 #define MOON_RODS 14
 
 float4 _MoonWay;                  // xyz: towards the moon, w: time
-float4 _MoonMood;                 // x: exposure, y: wind
+float4 _MoonMood;                 // x: exposure, y: wind, z: how low anything falls, w: 1 where it snows
+float _MoonStorey;                // where upstairs begins
 float _MoonPixel;                 // how many of the screen's own pixels a dot of the picture is wide
 float4 _MoonLampAt[MOON_LAMPS];   // where it hangs, w: how strongly it burns
 float4 _MoonLampIn[MOON_LAMPS];   // its room (-1: out in the open), how far it gets
 float4 _MoonRoomLo[MOON_ROOMS];   // corner, w: how much light goes round in there
-float4 _MoonRoomHi[MOON_ROOMS];   // corner, w: 1 where the roof is the ceiling
-float4 _MoonRoof;                 // that roof: where its ridge is along z, how far it goes to either side, how high it starts, how steep it is
+float4 _MoonRoomHi[MOON_ROOMS];   // corner, w: where the roof is the ceiling, 1 if its ridge runs along x, 2 if along z
+float4 _MoonRoof[MOON_ROOMS];     // that roof: where its ridge is, how far it goes to either side, how high it starts, how steep it is
 float4 _MoonBody[MOON_BODIES];    // a ball round somebody; w: how big, 0 for nobody
 float4 _MoonRodA[MOON_BODIES * MOON_RODS]; // one end of a rod, w: how thick
 float4 _MoonRodB[MOON_BODIES * MOON_RODS]; // the other
@@ -128,10 +129,12 @@ int MoonRoom(float3 p)
     float2 at = (floor(p.xz) + float2(28.5, 22.5)) / float2(56.0, 44.0);
     if (any(at < 0.0) || any(at > 1.0)) return -1;
     float2 t = tex2Dlod(_MoonRooms, float4(at, 0.0, 0.0)).rg;
-    int r = (int)floor((p.y > 3.13 ? t.g : t.r) * 255.0 + 0.5) - 1;
+    int r = (int)floor((p.y > _MoonStorey ? t.g : t.r) * 255.0 + 0.5) - 1;
     if (r < 0) return -1;
     // A room without a ceiling ends at the roof.
-    if (_MoonRoomHi[r].w > 0.0 && p.y > _MoonRoof.z + _MoonRoof.w * (_MoonRoof.y - abs(p.z - _MoonRoof.x))) return -1;
+    float kind = _MoonRoomHi[r].w;
+    float4 roof = _MoonRoof[r];
+    if (kind > 0.0 && p.y > roof.z + roof.w * (roof.y - abs((kind > 1.5 ? p.x : p.z) - roof.x))) return -1;
     return p.y < _MoonRoomLo[r].y - 0.15 || p.y > _MoonRoomHi[r].y + 0.12 ? -1 : r;
 }
 

@@ -180,7 +180,7 @@ Vs bot / online, each human gets a full-screen view and the mouse.
 
 **Sniper Showdown (first-person):** same keys as Zombie Survival, plus Right-click (or E) scope, C (or Left Ctrl) crouch, and R to pull the window shade in front of you down or up.
 P2: O (or numpad +) scope, H (or numpad 1) crouch, U (or numpad .) window shade. Gamepad: LT scope, B crouch, X window shade.
-A lowered shade hides you, but bullets go through it, and one that does sends it back up.
+A lowered shade hides you, but only for 10 seconds, then it goes back up by itself. Bullets go through it, and one that does sends it up at once.
 You each get 10 bullets. A head shot kills, crouching steadies the scope, and your scope glints when it points at your rival.
 In the elevator, jump rides up and crouch rides down. Robots are decoys. For the last 40 seconds both positions are marked and the shades stay up.
 
@@ -281,11 +281,12 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 | Let go of the wheel or a gun, or take hold of the one next to you | Space | Right Shift | A |
 | At the wheel: rudder, sail | A D, W S | Left Right, Up Down | Left stick |
 | Shoot | Click (or F) | Enter | RT |
+| Load faster | Spam Click (or F) | Spam Enter | Spam RT |
 | Bail: scoop, let go to throw | Hold Click (or F) | Hold Enter | Hold RT |
 
 - **Switching:** your sailor runs there by themselves, in about a second, to the side your rival is on and the gun that is loaded furthest. Press again to turn back, or let go to stop. From the deck it takes you back to what you held last.
 - **Wheel:** rudder and sail stay how you leave them. Set a course, then switch to the guns.
-- **Guns:** two on each side. Reloading takes about four seconds, and only happens while you stand there. Shots drop: put the mark with their distance on the hull.
+- **Guns:** two on each side. Reloading takes about four seconds, and only happens while you stand there. Spam the shoot button to do it in about two. Once the gun is loaded, clicks do nothing for a moment, so you don't waste the shot. Shots drop: put the mark with their distance on the hull.
 - **Holes** never close. The lower they are, the faster they leak. A full ship is slow, turns badly and sinks.
 - **Bucket:** let go of the wheel or the gun, and stand in the water in the middle of the ship. It keeps up with about three holes, but nobody is steering or shooting meanwhile.
 - Hitting rocks or each other at speed also makes holes. A shot through the sail slows a ship down, and one close by knocks its sailor over.
@@ -305,6 +306,7 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 | Dash, dodge | Left Shift | `.` | Left stick press |
 | Sneak (tap or hold), slide, drop | C (or Left Ctrl) | `,` | B |
 
+- **Five villages:** one either side of a stream, one on posts in a lake, one across a gorge, a temple in the snow, and a town on the night of its festival. Every match is in one of them at random, never the same twice in a row. You never start in sight of each other.
 - **Creep, then fight:** both of you move at less than half speed until one *notices* the other: a click (light attack) right on their body, from any distance, with nothing in between. That starts combat for both, at full speed. If neither sees the other for eight seconds, you've lost each other and creep again.
 - **Sneak attack:** strike before combat has started. From behind or above it kills at once (the prompt shows), from anywhere else it does nearly half their health and floors them. A block stops it. Closer than four metres a click is a blow; if it misses, they're noticed.
 - A kunai or the hook starts combat too. A dart doesn't.
@@ -1409,9 +1411,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Hush/` — Hush. `Sim/` is the game itself (no scene objects, 60 steps a second): `HushSim.cs` (the platform: pistols, attention, trains), `HushSim.Train.cs` (the knife fight), `Crowd.cs` (fifty people with somewhere to go, and what they notice), `Station.cs` (the floor plan), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `HushState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `HushView.cs` (what happens), `HushEye.cs` (cameras), `HushStage.cs` (station, trains, light), `HushPeople.cs`, `HushRiders.cs` (who does what on the train) and `HushPose.cs` (everybody), `HushLook.cs` (models, materials), `HushFx.cs` (smoke, sparks, blood), `HushHud.cs`, `HushAudio.cs` and `HushSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Hush/` + `Resources/Hush/` — its station, train, people and baked light, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Hush/README.md)
-- `Scenarios/Moonshadow/` — Moonshadow. `Sim/` is the game itself (no scene objects, 60 steps a second): `MoonSim.cs` (rounds, being seen and heard), `Ninja.cs`, `Moves.cs` (parkour), `Fight.cs`, `Tools.cs` (abilities and what is thrown), `Village.cs` (every house, lantern and prop), `World.cs` (what can be stood on, seen and cut through), `Nav.cs` and `Brain.cs` (bot; it only goes by what it can see and hear), `Rules.cs` (every number to tune).
-  `MoonState.cs` is one moment of it, from the simulation or the network. `MoonView.cs` (cameras, effects), `MoonVillage.cs`, `MoonLight.cs` (lanterns, and the shadows they throw), `MoonNinja.cs`, `MoonPose.cs` and `MoonBody.cs` (how a ninja moves, down to the bones), `MoonLook.cs` (models, materials), `MoonScreen.cs` (216 lines and few colours), `MoonHud.cs`, `Armoury.cs` (the cards before a round), `MoonInk.cs` (what both are drawn with), `MoonSounds.cs` and `MoonAudio.cs` turn that into picture and sound. Tested in `Tests/`.
-- `Art/Moonshadow/` + `Resources/Moonshadow/` — its village, ninja, weapons, icons and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Moonshadow/README.md)
+- `Scenarios/Moonshadow/` — Moonshadow. `Sim/` is the game itself (no scene objects, 60 steps a second): `MoonSim.cs` (rounds, being seen and heard), `Ninja.cs`, `Moves.cs` (parkour), `Fight.cs`, `Tools.cs` (abilities and what is thrown), `Village.cs` (what villages are built from) and `VillageStream.cs`, `VillageLake.cs`, `VillageGorge.cs`, `VillageTemple.cs`, `VillageTown.cs` (every house, lantern and prop), `World.cs` (what can be stood on, seen and cut through), `Nav.cs` and `Brain.cs` (bot; it only goes by what it can see and hear), `Rules.cs` (every number to tune).
+  `MoonState.cs` is one moment of it, from the simulation or the network. `MoonView.cs` (cameras, effects), `MoonVillage.cs`, `MoonPlace.cs` (each village's models, water and snow), `MoonLight.cs` (lanterns, and the shadows they throw), `MoonNinja.cs`, `MoonPose.cs` and `MoonBody.cs` (how a ninja moves, down to the bones), `MoonLook.cs` (models, materials), `MoonScreen.cs` (216 lines and few colours), `MoonHud.cs`, `Armoury.cs` (the cards before a round), `MoonInk.cs` (what both are drawn with), `MoonSounds.cs` and `MoonAudio.cs` turn that into picture and sound. Tested in `Tests/`.
+- `Art/Moonshadow/` + `Resources/Moonshadow/` — its villages, ninja, weapons, icons and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Moonshadow/README.md)
 - `Tools/MoonPoses/` — writes its ninja's moves down, to look at them without Unity
 - `Scenarios/FleshWound/` — Flesh Wound. `Sim/` is the game itself (no scene objects, 600 steps a second): `Match.cs` (bouts, clock), `Duel.cs` (steel against steel, shields and bodies), `Fighter.cs` (limbs, joints, wounds), `Brain.cs` (bot; it plays through the same inputs as a person), `Geo.cs`, `Rules.cs` (every number to tune, and where everything in a body is).
   `FleshState.cs` is one moment of it, from the simulation or the network. `FleshView.cs` (camera, labels), `FleshArt.cs` (the picture, drawn exactly where the rules test), `Pen.cs` (smooth flat shapes in one mesh), `FleshHud.cs` and `FleshSounds.cs` turn that into picture and sound. Tested in `Tests/`.
@@ -1582,6 +1584,7 @@ All in `Scenarios/Tightrope/Sim/Rules.cs`:
 In `Scenarios/Broadside/Sim/Rules.cs`:
 - `Leak`, `Bucket`, `DipTime` — how fast a hole floods a ship, and how much a sailor can throw out
 - `ReloadTime`, `ShotSpeed`, `Gravity` — how often you can shoot, and how far shots drop
+- `Heave`, `HeaveRate`, `HeaveRest` — how much each click speeds up loading, the most that clicking can add, and how long clicks don't shoot after it
 - `Run` — how fast a sailor switches between the wheel and the guns
 - `TopSpeed`, `TurnRate`, `FloodDrag` — how a ship sails, and how much water slows it
 - `SquallAt`, `SquallLeak`, `SquallSlop` — when the squall comes and how hard
@@ -1763,7 +1766,7 @@ All in `Scenarios/Moonshadow/Sim/Rules.cs`:
 
 How dark the night is: `MoonShineColor`, `MoonNight` and the two lines at the end of `MoonFalling` in `Resources/Moonshadow/Moon.cginc`.
 
-Houses, lanterns and props are in `Village.cs`. After moving any, see [Art/Moonshadow](Art/Moonshadow/README.md).
+Houses, lanterns and props are in `VillageLake.cs` and so on. After moving any, see [Art/Moonshadow](Art/Moonshadow/README.md). Which village comes up is picked in `Moonshadow.cs` (`Anywhere`).
 
 ## Tune Flesh Wound
 All in `Scenarios/FleshWound/Sim/Rules.cs`:

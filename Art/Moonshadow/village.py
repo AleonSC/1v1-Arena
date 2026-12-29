@@ -826,7 +826,7 @@ def Bamboo():
     return m.bake(reach=1.2, rays=10, ground=True)
 
 
-def Far():
+def Far(fields=True):
     """What lies beyond the walls, already in moonlight: forest, hills, a castle, and the mountain."""
     m = Model('Far', 11)
     r = np.random.default_rng(3)
@@ -869,8 +869,8 @@ def Far():
             o = w / 2 + 3; n = Vector((a, 0, b)); s = Vector((b, 0, -a)); t = Vector((k.x, y + h - 3.5, k.z))
             m.face(t + n * o + s * o, t + n * o - s * o, t + n * (o - 5) - s * (o - 5) + Vector((0, 3.4, 0)), t + n * (o - 5) + s * (o - 5) + Vector((0, 3.4, 0)), 'Far', '#101827', n + Vector((0, 1, 0)), cut=999)
     for x, y in ((-5, 24), (3, 24), (-1, 41)): m.block((k.x + x - .7, y, k.z - 14.2), (k.x + x + .7, y + 1.6, k.z - 9), 'Far', '#ffb765', cut=999)
-    # Dark fields between the wall and the woods
-    m.face((-70, -.05, -70), (70, -.05, -70), (70, -.05, 70), (-70, -.05, 70), 'Far', '#070a0e', (0, 1, 0), cut=999)
+    # Dark fields between the wall and the woods, on either side of the stream
+    for s in (-1, 1) if fields else (): m.face((-70, -.05, s * 2.4), (70, -.05, s * 2.4), (70, -.05, s * 70), (-70, -.05, s * 70), 'Far', '#070a0e', (0, 1, 0), cut=999)
     return m
 
 

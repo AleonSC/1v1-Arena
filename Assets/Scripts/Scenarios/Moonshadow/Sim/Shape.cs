@@ -4,13 +4,14 @@ using UnityEngine;
 namespace Moon.Sim
 {
     /// <summary>What something is made of: how a step on it sounds, and what flies off when it's hit.</summary>
-    public enum Stuff { Earth, Stone, Wood, Plaster, Tile, Straw, Paper, Water }
+    public enum Stuff { Earth, Stone, Wood, Plaster, Tile, Straw, Paper, Water, Snow }
 
     /// <summary>A convex block: everything behind all of its faces.</summary>
     public sealed class Solid
     {
         readonly Vector3[] n;
         readonly float[] d;
+        readonly Vector3[] corners;
         public readonly Vector3 Min, Max;
         public readonly Stuff Stuff;
         /// <summary>You can see, and be seen, through it (lattice).</summary>
@@ -21,6 +22,7 @@ namespace Moon.Sim
         Solid(Vector3[] corners, Stuff stuff)
         {
             Stuff = stuff;
+            this.corners = corners;
             Min = Max = corners[0];
             foreach (var c in corners) { Min = Vector3.Min(Min, c); Max = Vector3.Max(Max, c); }
             var ns = new List<Vector3>();
@@ -46,6 +48,14 @@ namespace Moon.Sim
             for (int i = 0; i < ns.Count; i++) if (Vector3.Dot(ns[i], m) > 0.9995f) return;
             ns.Add(m);
             ds.Add(at);
+        }
+
+        /// <summary>The same thing half a turn round the middle of the village.</summary>
+        public Solid HalfTurn()
+        {
+            var c = new Vector3[corners.Length];
+            for (int i = 0; i < c.Length; i++) c[i] = new Vector3(-corners[i].x, corners[i].y, -corners[i].z);
+            return new Solid(c, Stuff) { Open = Open, Thin = Thin };
         }
 
         public static Solid Hull(Stuff stuff, params Vector3[] corners) => new Solid(corners, stuff);
