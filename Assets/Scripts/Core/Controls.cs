@@ -113,6 +113,10 @@ public struct NinjaInput
     public Vector2 Look;
     /// <summary>Pressed this frame.</summary>
     public bool Jump, Light, Heavy, Ability, First, Second, Use, Duck;
+    /// <summary>Uses the tool that is picked. First and Second use theirs at once, picked or not.</summary>
+    public bool Tool;
+    /// <summary>Which tool to pick from now on, 0 or 1; -1 for no change.</summary>
+    public int Pick;
     /// <summary>Held.</summary>
     public bool JumpHeld, Guard, Dash, Sneak, AbilityHeld;
 }
@@ -214,7 +218,7 @@ public struct PointerEvent
 ///   Gamepad:  left stick, LT swing left, RT swing right, LB block left, RB block right
 ///
 /// Moonshadow uses Controls.LocalNinja():
-///   W A S D, mouse look, left click light, right click heavy, Q block, E ability, R (or 1) and F (or 2) tools,
+///   W A S D, mouse look, left click light, right click heavy, Q block, E ability, 1 and 2 (or the wheel) pick a tool, F uses it,
 ///   X (or middle click) use, Space jump (again in the air), Left Shift dash, C (or Left Ctrl) sneak
 ///   Gamepad:  sticks, RB light, RT heavy, LT block, LB ability, X and Y tools, right stick press (or d-pad up) use, A jump,
 ///             left stick press dash (until the stick is let go), B sneak
@@ -732,7 +736,7 @@ public static class Controls
     /// <summary>Nothing while the game is paused.</summary>
     public static NinjaInput LocalNinja()
     {
-        var input = new NinjaInput();
+        var input = new NinjaInput { Pick = -1 };
         if (frozen) return input;
         var stick = PadLook();
         input.Move = Vector2.ClampMagnitude(KeyAxis() + PadMove(), 1f);
@@ -745,8 +749,10 @@ public static class Controls
         input.Guard = FpsKeyHeld(FpsExtra);
         input.Ability = FpsKeyPressed(FpsAim);
         input.AbilityHeld = FpsKeyHeld(FpsAim);
-        input.First = FpsKeyPressed(NinjaFirst);
-        input.Second = FpsKeyPressed(NinjaSecond);
+        input.Tool = FpsKeyPressed(NinjaTool);
+        // Up is always the first and down the second, so that a quick flick can't end up back where it was.
+        float wheel = Wheel();
+        input.Pick = FpsKeyPressed(NinjaFirst) || wheel > 0f ? 0 : FpsKeyPressed(NinjaSecond) || wheel < 0f ? 1 : -1;
         input.Dash = FpsKeyHeld(FpsSprint);
         input.Duck = FpsKeyPressed(FpsCrouch);
         input.Sneak = FpsKeyHeld(FpsCrouch);
@@ -926,7 +932,7 @@ public static class Controls
     static readonly Key[] HandBack = { Key.Q }, HandNext = { Key.E }, HandWeapon = { Key.F, Key.Tab };
     static readonly Key[] StaffLeft = { Key.Z }, StaffRight = { Key.C };
     static readonly Key[] StaffBlockLeft = { Key.Q }, StaffBlockRight = { Key.E };
-    static readonly Key[] NinjaFirst = { Key.R, Key.Digit1 }, NinjaSecond = { Key.F, Key.Digit2 }, NinjaUse = { Key.X };
+    static readonly Key[] NinjaFirst = { Key.Digit1 }, NinjaSecond = { Key.Digit2 }, NinjaTool = { Key.F }, NinjaUse = { Key.X };
     static readonly Key[] FistLeft = { Key.LeftArrow }, FistRight = { Key.RightArrow }, FistHigh = { Key.UpArrow }, FistLow = { Key.DownArrow };
     /// <summary>The first four of Keys, without the arrows.</summary>
     static readonly Key[][] Letters = { new[] { Key.W }, new[] { Key.S }, new[] { Key.A }, new[] { Key.D } };
@@ -1407,7 +1413,7 @@ public static class Controls
     static readonly KeyCode[] HandBack = { KeyCode.Q }, HandNext = { KeyCode.E }, HandWeapon = { KeyCode.F, KeyCode.Tab };
     static readonly KeyCode[] StaffLeft = { KeyCode.Z }, StaffRight = { KeyCode.C };
     static readonly KeyCode[] StaffBlockLeft = { KeyCode.Q }, StaffBlockRight = { KeyCode.E };
-    static readonly KeyCode[] NinjaFirst = { KeyCode.R, KeyCode.Alpha1 }, NinjaSecond = { KeyCode.F, KeyCode.Alpha2 }, NinjaUse = { KeyCode.X };
+    static readonly KeyCode[] NinjaFirst = { KeyCode.Alpha1 }, NinjaSecond = { KeyCode.Alpha2 }, NinjaTool = { KeyCode.F }, NinjaUse = { KeyCode.X };
     static readonly KeyCode[] FistLeft = { KeyCode.LeftArrow }, FistRight = { KeyCode.RightArrow }, FistHigh = { KeyCode.UpArrow }, FistLow = { KeyCode.DownArrow };
     static readonly KeyCode[][] Letters = { new[] { KeyCode.W }, new[] { KeyCode.S }, new[] { KeyCode.A }, new[] { KeyCode.D } };
     static readonly KeyCode[] BikeBars = { KeyCode.F }, BikeWhip = { KeyCode.G }, BikeSuper = { KeyCode.H };

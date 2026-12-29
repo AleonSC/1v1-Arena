@@ -298,7 +298,7 @@ W A S D move, Mouse look, Click lunge, Space slam a door. Gamepad: RT lunge, A s
 | Light, heavy attack | Click, Right click | RB, RT |
 | Block, parry | Q | LT |
 | Ability | E | LB |
-| Tools | R, F (or 1, 2) | X, Y |
+| Tools: pick one, use it | 1, 2 or the wheel, then F | X, Y use theirs at once |
 | Lantern, door | X (or middle click) | Right stick press |
 | Jump (again in the air), climb | Space | A |
 | Dash, dodge | Left Shift | Left stick press |

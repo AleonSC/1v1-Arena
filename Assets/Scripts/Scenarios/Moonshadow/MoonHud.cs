@@ -24,7 +24,17 @@ namespace Moon
         public readonly Armoury[] Picks = new Armoury[2];
         bool silent; // the round ended with an assassination
 
-        public MoonHud(MoonAudio audio) { for (int p = 0; p < 2; p++) Picks[p] = new Armoury(p, audio); }
+        /// <summary>Which of the two tools F uses, on this machine.</summary>
+        public int Picked;
+        readonly MoonAudio audio;
+
+        public void Pick(int tool)
+        {
+            if (tool != Picked) audio.Card(1.4f);
+            Picked = tool;
+        }
+
+        public MoonHud(MoonAudio audio) { this.audio = audio; for (int p = 0; p < 2; p++) Picks[p] = new Armoury(p, audio); }
 
         void News(int who, string what, Color c, float seconds = 1.3f) { own[who].News = what; own[who].Color = c; own[who].NewsLeft = seconds; }
 
@@ -257,7 +267,7 @@ namespace Moon
 
         // ---------------------------------------------------------------- what is on the belt
 
-        static void Belt(Figure me, Rect v, int p)
+        void Belt(Figure me, Rect v, int p)
         {
             const float size = 110f, gap = 15f;
             float x = v.xMax - 35f - size * 3f - gap * 2f, y = UI.H - 180f;
@@ -269,8 +279,8 @@ namespace Moon
                 float refill = Rules.Refill(me.Kit[i]);
                 bool full = me.Left[i] >= Rules.Carried(me.Kit[i]);
                 bool one = Rules.Carried(me.Kit[i]) == 1;
-                Slot(new Rect(x + (size + gap) * (i + 1), y, size, size), Armoury.Icon(me.Kit[i]), Keys.Of(i == 0 ? Key.First : Key.Second), me.Left[i] > 0,
-                    refill > 0f && !full ? 1f - Mathf.Clamp01(me.Filling[i] / refill) : 0f, one ? "" : me.Left[i].ToString(), false);
+                Slot(new Rect(x + (size + gap) * (i + 1), y, size, size), Armoury.Icon(me.Kit[i]), Keys.Tool(i, Picked), me.Left[i] > 0,
+                    refill > 0f && !full ? 1f - Mathf.Clamp01(me.Filling[i] / refill) : 0f, one ? "" : me.Left[i].ToString(), i == Picked && !Controls.OnPad);
             }
         }
 
@@ -310,7 +320,10 @@ namespace Moon
     /// <summary>What the buttons are called on whatever was used last.</summary>
     public static class Keys
     {
-        static readonly string[] mouse = { "[Click]", "[Right click]", "[Q]", "[E]", "[R]", "[F]", "[X]" }, pad = { "[RB]", "[RT]", "[LT]", "[LB]", "[X]", "[Y]", "[R3]" };
+        static readonly string[] mouse = { "[Click]", "[Right click]", "[Q]", "[E]", "[1]", "[2]", "[X]" }, pad = { "[RB]", "[RT]", "[LT]", "[LB]", "[X]", "[Y]", "[R3]" };
+
+        /// <summary>For a tool on the belt: what uses the one that is picked, and what picks the other. On a gamepad each has a button of its own.</summary>
+        public static string Tool(int slot, int picked) => slot == picked && !Controls.OnPad ? Controls.Say("[F]") : Of(slot == 0 ? Key.First : Key.Second);
 
         public static string Of(Key k) => Controls.OnPad ? pad[(int)k] : Controls.Say(mouse[(int)k]);
     }

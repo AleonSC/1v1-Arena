@@ -29,7 +29,9 @@ public class Moonshadow : Scenario
             new Briefing.Binding("Light / heavy", "[Click] [Right click]", "[RB] [RT]"),
             new Briefing.Binding("Block, parry", "[Q]", "[LT]"),
             new Briefing.Binding("Ability", "[E]", "[LB]"),
-            new Briefing.Binding("Tools", "[R] [F]", "[X] [Y]"),
+            new Briefing.Binding("Use equipment", "[F]", ""),
+            new Briefing.Binding("Select equipment", "[1] [2] or [Wheel]", ""),
+            new Briefing.Binding("Equipment", "", "[X] [Y]"),
             new Briefing.Binding("Double jump, climb", "[Space]", "[A]"),
             new Briefing.Binding("Dash, dodge", "Hold [Shift]", "[Left stick]"),
             new Briefing.Binding("Sneak (tap or hold), slide, drop", "[C]", "[B]"),
@@ -105,6 +107,17 @@ public class Moonshadow : Scenario
         base.Update();
     }
 
+    /// <summary>What is pressed here. Which tool is picked never leaves this machine: using it is the same as pressing that one.</summary>
+    NinjaInput Ninja()
+    {
+        var i = Controls.LocalNinja();
+        if (now.Stage == Stage.Pick) { view.Hud.Picked = 0; return i; }
+        int pick = i.First ? 0 : i.Second ? 1 : i.Pick;
+        if (pick >= 0) view.Hud.Pick(pick);
+        if (i.Tool) { if (view.Hud.Picked == 0) i.First = true; else i.Second = true; }
+        return i;
+    }
+
     /// <summary>Whatever was tapped or turned since the last step still counts.</summary>
     static void Add(ref Pad pad, NinjaInput i)
     {
@@ -127,7 +140,7 @@ public class Moonshadow : Scenario
         {
             if (sim.Brains[i] != null) continue;
             if (i == 1 && online) { pads[1].Look += Controls.Fps(1).Look; continue; } // the rest comes through JoinerSent
-            Add(ref pads[i], Controls.LocalNinja());
+            Add(ref pads[i], Ninja());
             pads[i].Kit = view.Hud.Picks[i].Kit.Pack();
             readyFor[i] = view.Hud.Picks[i].ReadyFor;
         }
@@ -190,7 +203,7 @@ public class Moonshadow : Scenario
     /// <summary>Joiner: takes down what is pressed.</summary>
     void Press()
     {
-        var i = Controls.LocalNinja();
+        var i = Ninja();
         mine[0] = i.Move.x; mine[1] = i.Move.y;
         bool[] taps = { i.Jump, i.Light, i.Heavy, i.Use, i.First, i.Second, i.Duck, i.Ability };
         for (int k = 0; k < Taps; k++) if (taps[k]) mine[Moves + k]++;
