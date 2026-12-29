@@ -8,7 +8,7 @@ namespace Gap.Sim
     /// The rules of Stopgap, 60 steps a second. Two people in a hurry lay junk from rock to rock until one of them can walk to
     /// the outhouse. Everything that matters is weight and leverage (see World): what holds, holds.
     /// </summary>
-    public sealed class GapSim
+    public sealed partial class GapSim
     {
         public const int Kept = 24;
 
@@ -49,6 +49,8 @@ namespace Gap.Sim
         readonly Feeler feeler = new Feeler();
         bool lastMinute;
         Dice dice;
+        /// <summary>What a thing's turning is slowed by, unless it has been laid.</summary>
+        const float loose = 0.4f;
 
         public GapSim(int seed)
         {
@@ -99,7 +101,8 @@ namespace Gap.Sim
             var b = Things[i].Body;
             foreach (var h in Haulers)
             {
-                if (h.Ghost == b) h.Ghost = null;
+                h.Ghosts.Remove(b);
+                if (h.Crew.Contains(b) && h.Held != b) h.Crew.Remove(b);
                 if (h.Under == b) h.Under = null;
                 if (h.Legs != null && h.Legs.B == b) h.Legs.B = null; // or their legs would go with it
             }
@@ -114,14 +117,18 @@ namespace Gap.Sim
         /// <summary>People walk through what they carry, and what they have only just let go of.</summary>
         bool MayTouch(Body a, Body b)
         {
-            if (a.Player == 0 && b.Player == 0) return true;
+            // What is taped together, being taped or being laid gets in nobody's way.
+            if (!a.Still && !b.Still && World.Joined(a, b)) return false;
+            if (slides.Count > 0 && (Laying(a) || Laying(b)) || World.Joining(a) || World.Joining(b)) return false;
+            if (a.Player == 0 && b.Player == 0) return !(InHands(a) && World.Pegged(b)) && !(InHands(b) && World.Pegged(a)); // what they carry over a bridge doesn't sweep it away
             return Minds(a, b) && Minds(b, a);
         }
+        bool InHands(Body b) => Haulers[0].Crew.Contains(b) || Haulers[1].Crew.Contains(b);
         bool Minds(Body who, Body what)
         {
             if (who.Player == 0) return true;
             var h = Haulers[who.Player - 1];
-            return h.Held != what && h.Ghost != what && !h.Relieved;
+            return !h.Crew.Contains(what) && !h.Ghosts.Contains(what) && !h.Relieved;
         }
 
         /// <summary>Before the start: both stand and look at the canyon.</summary>
@@ -147,6 +154,7 @@ namespace Gap.Sim
             }
             if (Outcome == 0) Supply(dt);
             Sail();
+            Slides(dt);
             World.Step(dt);
             foreach (var j in World.Broken) if (j is Weld w) Tell(Happening.Ripped, -1, 0, w.At);
             Knocks(dt);
@@ -185,7 +193,7 @@ namespace Gap.Sim
             for (int i = 0; i < soles.Length; i++)
             {
                 var from = feet + new Vector3(soles[i].x * Rules.FootWide, up, soles[i].y * Rules.FootWide);
-                var met = World.Cast(from, low, up + down, b => b == h.Body || b == h.Held || b == h.Ghost, out float far, out var n);
+                var met = World.Cast(from, low, up + down, b => b == h.Body || h.Crew.Contains(b) || h.Ghosts.Contains(b) || Laying(b), out float far, out var n);
                 if (met == null) continue;
                 float y = from.y - far;
                 if (y < best + (i == 0 ? 0f : 0.09f)) continue;
@@ -213,7 +221,7 @@ namespace Gap.Sim
             float rise = h.Going.y - (h.Under != null && h.Under.Here ? h.Under.GoingAt(h.At).y : 0f);
             Vector3 at = default, normal = Vector3.up;
             Body on = null;
-            bool down = h.NoLegs <= 0f && Footing(h, was || h.Air > 0.7f && Mathf.Abs(h.Going.y) < 0.3f ? Rules.StepUp : Rules.Tuck, was ? 0.3f : 0.03f, out at, out normal, out on) && (was || rise < 1f);
+            bool down = h.NoLegs <= 0f && Footing(h, was ? Rules.StepUp : h.Air > 0.7f && Mathf.Abs(h.Going.y) < 0.3f ? Rules.StepUp + 0.12f : Mathf.Max(Rules.Tuck, 0.05f - h.Going.y * dt * 1.5f), was ? 0.3f : 0.03f, out at, out normal, out on) && (was || rise < 1f);
             h.Air = down ? 0f : h.Air + dt;
             if (down && !was) Tell(Happening.FeetDown, who, on.Tag, at, new Vector3(0f, Mathf.Min(0f, h.Going.y), 0f));
             h.Grounded = down;
@@ -224,7 +232,15 @@ namespace Gap.Sim
             float speed = pad.Run && m.y > 0.4f && h.Wind <= 0f ? Rules.Run : Rules.Walk;
             if (m.y < 0f) m.y *= Rules.Back;
             var want = (Geo.Right(h.Yaw) * m.x + Geo.Ahead(h.Yaw) * m.y) * speed;
-            if (h.Held != null) want /= 1f + Mathf.Min(h.Load.Mass, 110f) / Rules.HalfPace;
+            if (h.Held != null)
+            {
+                want /= 1f + Mathf.Min(h.Heft, 110f) / Rules.HalfPace;
+                // What they hold is caught on something: not much further, then.
+                h.Hands.Tugs = down ? Rules.Tugs : 1f;
+                var off = Geo.Flat(h.Hands.Grip - h.Body.At - h.Hands.Want);
+                float lag = off.magnitude, away = lag > 0.2f ? -Vector3.Dot(want, off) / lag : 0f;
+                if (away > 0f) want += off * (away / lag * Mathf.Clamp01((lag - 0.2f) / 0.5f));
+            }
             bool steep = down && normal.y < Rules.Steepest;
             legs.Go = want;
             legs.Effort = Rules.Weight * (h.Reel > 0f ? Rules.QuickReeling : down && !steep ? Rules.Quick : Rules.QuickInAir);
@@ -242,8 +258,16 @@ namespace Gap.Sim
 
             if (pad.Jump && !h.JumpWas && h.Air <= Rules.Coyote && h.NoLegs <= 0f && h.Reel <= 0.1f && !steep)
             {
-                bool springy = h.Under != null && h.Under.Tag == (int)Kind.Mattress;
-                float up = Rules.JumpSpeed * (springy ? Rules.Mattress : 1f) / (1f + (h.Load?.Mass ?? 0f) / 160f);
+                float spring = h.Under != null && h.Under.Tag >= 0 ? Junk.Of(h.Under.Tag).Spring : 1f;
+                bool springy = spring > 1f;
+                float up = Rules.JumpSpeed * spring / (1f + h.Heft / 160f);
+                // Onto whatever is in front of them, if it isn't much higher than their hips.
+                if (m.y > 0.3f)
+                {
+                    var front = h.At + Geo.Ahead(h.Yaw) * 0.6f;
+                    var step = World.Cast(front + Vector3.up * 1.25f, Vector3.down, 0.95f, b => b.Player != 0 || h.Crew.Contains(b) || h.Ghosts.Contains(b) || Laying(b), out float below, out _);
+                    if (step != null) up = Mathf.Max(up, Mathf.Sqrt(2f * Rules.Gravity * Mathf.Max(0f, 1.25f - below - 0.22f)));
+                }
                 h.Body.Going.y = Mathf.Max(0f, h.Body.Going.y) + up;
                 h.Under?.Knock(new Vector3(0f, -Rules.Weight * up * 0.45f, 0f), h.At);
                 h.NoLegs = Rules.JumpAgain;
@@ -268,7 +292,7 @@ namespace Gap.Sim
             foreach (var f in feelers)
             {
                 var way = Geo.Way(h.Yaw + f.x, h.Pitch + f.y);
-                var met = World.Cast(h.Eye, way, reach, b => b == h.Body || b == h.Held || !foe && b.Player != 0, out float far, out _);
+                var met = World.Cast(h.Eye, way, reach, b => b == h.Body || h.Crew.Contains(b) || Laying(b) || !foe && b.Player != 0, out float far, out _);
                 if (met == null || met.Still) { still = still ?? met; continue; }
                 at = h.Eye + way * far;
                 return met;
@@ -284,6 +308,7 @@ namespace Gap.Sim
             h.SinceGrab += dt; h.SinceShove += dt; h.SinceThrow += dt; h.SinceTape += dt;
             bool grab = pad.Grab && !h.GrabWas, turn = pad.Turn && !h.TurnWas, tape = pad.Tape && !h.TapeWas, wind = pad.Throw && !h.ThrowWas, loose = !pad.Throw && h.ThrowWas;
             h.GrabWas = pad.Grab; h.TurnWas = pad.Turn; h.TapeWas = pad.Tape; h.ThrowWas = pad.Throw;
+            h.Plan = default;
             if (!h.Free) { h.Wind = 0f; h.Winding = false; return; }
 
             if (h.Held == null)
@@ -298,17 +323,32 @@ namespace Gap.Sim
             if (wind) h.Winding = true;
             if (h.Winding && pad.Throw) h.Wind = Mathf.Min(1f, h.Wind + dt / Rules.ThrowTime);
             if (h.Winding && loose) { Throw(who); return; }
-            if (grab) { LetGo(who); return; }
+            if (grab)
+            {
+                h.Plan = Look(h);
+                if (h.Plan.How == Laid.Safe) Lay(who); else LetGo(who);
+                h.Plan = default;
+                return;
+            }
             if (turn) { h.Hold = (Hold)(((int)h.Hold + 1) % 3); Tell(Happening.Turned, who, (int)h.Hold, h.Hands.Grip); Take(h); }
             if (tape) Tape(who);
             Carry(h, dt);
+            h.Plan = Look(h);
         }
 
         void Grab(int who)
         {
             var h = Haulers[who];
             var b = Seen(who, Rules.Reach, false, out var at);
-            if (b == null || b == h.Under) { Tell(Happening.Whiffed, who, b == null ? 0 : 1, h.Eye + h.Look); h.SinceShove = 0.4f; return; }
+            var gang = b != null && b.Player == 0 && !b.Still ? Gang(b) : null;
+            if (gang != null && gang.Count > 1)
+            {
+                // By the end that is nearer.
+                Reach(gang, b, b.Face * Vector3.forward, out _, out _, out var first, out var last);
+                if (!gang.Contains(h.Under)) b = Geo.FlatGap(first.At, h.At) < Geo.FlatGap(last.At, h.At) ? first : last;
+            }
+            if (b == null || gang.Contains(h.Under)) { Tell(Happening.Whiffed, who, b == null ? 0 : 1, h.Eye + h.Look); h.SinceShove = 0.4f; return; }
+            foreach (var g in gang) if (Peel(g)) { Tell(Happening.Ripped, who, 0, at); return; } // taped to the rock: that comes off first
             var t = Of(b);
             t.From = who;
             t.Since = 0f;
@@ -318,13 +358,17 @@ namespace Gap.Sim
             h.AimPitch = h.Pitch;
             h.Lost = 0f;
             h.SinceGrab = 0f;
-            h.End = Vector3.Dot(b.Face * Vector3.forward, Geo.Ahead(h.Yaw)) >= 0f ? 1 : -1;
+            var ahead = Geo.Ahead(h.Yaw);
+            if (gang.Count > 1) { ahead = Vector3.zero; foreach (var g in gang) ahead += g.At - b.At; }
+            h.End = Vector3.Dot(b.Face * Vector3.forward, ahead) >= 0f ? 1 : -1;
             // Something short that stands is taken as it stands.
             var j = Junk.Of(t.Kind);
-            if (j.Length < 2.05f && Mathf.Abs((b.Face * Vector3.forward).y) > 0.7f) h.Hold = Hold.Up;
+            if (gang.Count == 1 && !j.Decent && Mathf.Abs((b.Face * Vector3.forward).y) > 0.7f) h.Hold = Hold.Up;
             if (h.Hold == Hold.Up) h.End = (b.Face * Vector3.forward).y >= 0f ? 1 : -1;
-            b.Wake();
+            foreach (var g in gang) { g.Wake(); g.SpinDrag = loose; World.Joints.RemoveAll(o => o is Peg && o.A == g); }
+            h.Way = -1;
             Take(h);
+            Count(h);
             World.Joints.Add(h.Hands);
             Carry(h, 0f);
             Tell(Happening.Grabbed, who, b.Tag, at);
@@ -334,8 +378,13 @@ namespace Gap.Sim
 
         void Carry(Hauler h, float dt)
         {
+            Count(h);
             var j = h.Load;
-            float swing = Rules.Swing / (1f + j.Mass / 60f) * dt;
+            // Whatever it is, they get it off the ground: weight costs them time, not strength.
+            float weight = h.Heft * Rules.Gravity;
+            h.Hands.Strength = Mathf.Clamp(weight * 1.6f, Rules.Grip, Rules.Grip * 2.2f);
+            h.Hands.Twist = Mathf.Clamp(weight * h.Long * 0.5f, Rules.Wrist, Rules.Wrist * 4f);
+            float swing = Rules.Swing / (1f + h.Heft / 60f) * dt;
             h.AimYaw = Geo.Wrap(h.AimYaw + Mathf.Clamp(Geo.Wrap(h.Yaw - h.AimYaw), -swing, swing));
             h.AimPitch += Mathf.Clamp(h.Pitch - h.AimPitch, -swing, swing);
 
@@ -350,17 +399,21 @@ namespace Gap.Sim
                 float foot = Mathf.Lerp(0.02f, 0.2f, Mathf.InverseLerp(-45f, -15f, h.AimPitch));
                 hand = fore * (0.42f + j.Half.y) + Vector3.up * (foot + Mathf.Min(0.8f, j.Half.z) - Hauler.Middle);
                 face = Geo.Turn(Vector3.up, h.AimYaw) * Geo.Turn(Vector3.right, -90f * h.End);
+                h.Frame = Geo.Facing(h.AimYaw);
             }
             else if (h.Hold == Hold.Across)
             {
                 float y = h.AimPitch > 0f ? high + h.AimPitch * 0.01f : Mathf.Lerp(low, high, Mathf.InverseLerp(-45f, -12f, h.AimPitch));
                 hand = fore * (0.42f + j.Half.x) + Vector3.up * (y - Hauler.Middle);
-                face = Geo.Turn(Vector3.up, h.AimYaw + 90f * h.End);
+                face = Geo.Turn(Vector3.up, h.AimYaw + 90f * h.End) * Lies(j, 1);
+                h.Frame = Geo.Facing(h.AimYaw + 90f);
             }
             else
             {
                 // The far end goes where the eyes go: that is how it is laid down on a rock.
-                float reach = j.Length - Mathf.Clamp(j.Length * Rules.Tail, Rules.TailLeast, Rules.TailMost), pitch = Mathf.Clamp(h.AimPitch, -65f, 60f);
+                float reach = h.Long - Mathf.Clamp(j.Length * Rules.Tail, Rules.TailLeast, Rules.TailMost), pitch = Mathf.Clamp(h.AimPitch, -65f, 60f);
+                // The far end stays clear of the ground and the next rock, unless they look right down.
+                pitch = Mathf.Lerp(Mathf.Max(pitch, -Mathf.Atan(Mathf.Max(0.2f, 1f - h.Thick) / Mathf.Max(1f, reach)) * Mathf.Rad2Deg), pitch, Mathf.InverseLerp(-38f, -52f, pitch));
                 Vector3 way = Geo.Way(h.AimYaw, pitch), to = Geo.Way(h.AimYaw, pitch * 0.6f), eye = Vector3.up * (Rules.Eye - Hauler.Middle);
                 float down = Mathf.InverseLerp(-55f, -20f, pitch);
                 hand = fore * ahead + Vector3.up * (high - Hauler.Middle);
@@ -374,8 +427,8 @@ namespace Gap.Sim
                     hand.y = Mathf.Lerp(low, high, down) - Hauler.Middle;
                 }
                 if (reach <= 1.1f) hand.y = Mathf.Lerp(low, high, down) - Hauler.Middle;
-                face = Geo.Facing(Geo.YawOf(to), Geo.PitchOf(to));
-                if (h.End < 0) face = face * Geo.Turn(Vector3.up, 180f);
+                h.Frame = Geo.Facing(Geo.YawOf(to), Geo.PitchOf(to));
+                face = h.Frame * Lies(j, h.End);
             }
             // Any side up that will do, whichever is nearest to how it is now.
             if (j.Ways > 1)
@@ -383,21 +436,30 @@ namespace Gap.Sim
                 var axis = Vector3.forward;
                 var best = face;
                 float like = -1f;
+                int way = 0;
                 for (int i = 0; i < j.Ways; i++)
                 {
+                    if (h.Crew.Count > 1 && h.Way >= 0 && i != h.Way) continue;
                     var f = face * Geo.Turn(axis, 360f / j.Ways * i);
                     float a = Geo.Alike(f, h.Held.Face) + (i == 0 ? 0.02f : 0f);
-                    if (a > like) { like = a; best = f; }
+                    if (a > like) { like = a; best = f; way = i; }
                 }
+                h.Way = way;
                 face = best;
             }
             h.Hands.Want = hand;
             h.Hands.Facing = face;
-            h.Held.Wake();
-            h.Held.Rough = j.Rough * Rules.Heave;
-            var t = Of(h.Held);
-            t.From = Array.IndexOf(Haulers, h);
-            t.Since = 0f;
+            foreach (var b in h.Crew)
+            {
+                b.Wake();
+                // Most of the weight goes straight into their legs: a long thing doesn't hang down into the canyon and catch there.
+                b.Going.y += Rules.Gravity * Rules.Bears * dt;
+                h.Body.Going.y -= Rules.Gravity * Rules.Bears * dt * b.Mass / Rules.Weight;
+                b.Rough = Junk.Of(b.Tag).Rough * Rules.Heave;
+                var t = Of(b);
+                t.From = Array.IndexOf(Haulers, h);
+                t.Since = 0f;
+            }
         }
 
         void LetGo(int who, bool tell = true)
@@ -407,16 +469,22 @@ namespace Gap.Sim
             if (b == null) return;
             World.Joints.Remove(h.Hands);
             h.Hands = null;
-            h.Ghost = b;
-            b.Rough = Junk.Of(b.Tag).Rough;
+            foreach (var g in h.Crew)
+            {
+                if (!h.Ghosts.Contains(g)) h.Ghosts.Add(g);
+                g.Rough = Junk.Of(g.Tag).Rough;
+                g.Wake();
+                if (!tell) continue;
+                // Set down, not thrown.
+                g.Going = Geo.Limit(g.Going, 1.2f);
+                g.Spin = Geo.Limit(g.Spin, 1f);
+            }
+            h.Crew.Clear();
+            h.Heft = h.Long = 0f;
             h.Wind = 0f;
             h.Winding = false;
             h.SinceGrab = 0f;
-            b.Wake();
             if (!tell) return;
-            // Set down, not thrown.
-            b.Going = Geo.Limit(b.Going, 1.2f);
-            b.Spin = Geo.Limit(b.Spin, 1f);
             Tell(Happening.SetDown, who, b.Tag, b.At);
         }
 
@@ -424,12 +492,16 @@ namespace Gap.Sim
         {
             var h = Haulers[who];
             var b = h.Held;
-            float speed = Hauler.Throws(h.Load, h.Wind);
+            float heft = h.Heft, speed = Hauler.Throws(heft, h.Wind);
+            var all = h.Crew.ToArray();
             var way = Hauler.ThrowWay(h.Yaw, h.Pitch);
             LetGo(who, false);
-            b.Going = h.Going * 0.8f + way * speed;
-            b.Spin = Geo.Limit(b.Spin, 1.5f);
-            h.Body.Going -= Geo.Flat(way) * (speed * b.Mass / Rules.Weight * Rules.ThrowBack);
+            foreach (var g in all)
+            {
+                g.Going = h.Going * 0.8f + way * speed;
+                g.Spin = Geo.Limit(g.Spin, all.Length > 1 ? 0f : 1.5f);
+            }
+            h.Body.Going -= Geo.Flat(way) * (Mathf.Min(speed * heft, 200f) / Rules.Weight * Rules.ThrowBack);
             h.SinceThrow = 0f;
             var t = Of(b);
             t.From = who;
@@ -484,31 +556,43 @@ namespace Gap.Sim
             }
             return best;
         }
-        /// <summary>Whether tape would hold what somebody has in hand, or looks at, to something.</summary>
+        /// <summary>Whether there is anything to tape: to what somebody holds, or where what they look at touches something else.</summary>
         public bool CanTape(int who)
         {
             var h = Haulers[who];
             if (!h.Free) return false;
-            var at = h.Eye + h.Look * 1.5f;
-            var b = h.Held ?? Seen(who, Rules.Reach, false, out at);
-            return b != null && Seam(b, at) != null;
+            if (h.Held != null) return TapeTo(who) != null;
+            var b = Seen(who, Rules.Reach, false, out var at);
+            return b != null && !b.Still && Seam(b, at) != null;
         }
 
+        /// <summary>With something in hand: what they look at goes on the far end of it. With empty hands: what touches is taped as it lies.</summary>
         void Tape(int who)
         {
             var h = Haulers[who];
             if (h.SinceTape < 0.3f) return;
             h.SinceTape = 0f;
             if (h.Tape <= 0) { Tell(Happening.NoTape, who, 0, h.Eye); return; }
-            var at = h.Eye + h.Look * 1.5f;
-            var b = h.Held ?? Seen(who, Rules.Reach, false, out at);
-            var seam = b != null ? Seam(b, at) : null;
-            if (seam == null) { Tell(Happening.NothingToTape, who, 0, h.Eye); return; }
+            Vector3 at;
+            if (h.Held != null)
+            {
+                var b = TapeTo(who);
+                if (b == null) { Tell(Happening.NothingToTape, who, h.Crew.Count >= Rules.MostTaped ? 2 : 1, h.Eye); return; }
+                Lengthen(h, b);
+                at = b.At;
+            }
+            else
+            {
+                var b = Seen(who, Rules.Reach, false, out at);
+                var seam = b != null && !b.Still ? Seam(b, at) : null;
+                if (seam == null) { Tell(Happening.NothingToTape, who, 0, h.Eye); return; }
+                Body one = seam.A, two = seam.B;
+                if (one.Still) (one, two) = (two, one);
+                at = seam.At;
+                World.Joints.Insert(0, new Weld(one, two, at, seam.Normal));
+            }
             h.Tape--;
-            Body one = seam.A, two = seam.B;
-            if (one.Still) (one, two) = (two, one);
-            World.Joints.Insert(0, new Weld(one, two, seam.At, seam.Normal));
-            Tell(Happening.Taped, who, h.Tape, seam.At);
+            Tell(Happening.Taped, who, h.Tape, at);
         }
 
         // ---------------------------------------------------------------- the plane
@@ -521,9 +605,9 @@ namespace Gap.Sim
             int room = 0;
             foreach (var t in Things) if (t == null) room++;
             if (room < 2) return;
-            // Every other time something long, so that nobody is ever stuck with a sofa.
-            var pool = new[] { Kind.Ladder, Kind.Plank, Kind.Log, Kind.Plank, Kind.Lamp };
-            var k = Drops++ % 2 == 0 ? pool[dice.Below(pool.Length)] : Canyon.Any(ref dice);
+            // Now and then something long. The rest has to be taped together, and there is a strip with every delivery.
+            var pool = new[] { Kind.Ladder, Kind.Plank, Kind.Log, Kind.Lamp };
+            var k = Drops++ % 3 == 1 ? pool[dice.Below(pool.Length)] : Canyon.Any(ref dice);
             float x = Canyon.Lane + dice.Range(-1.2f, 1.6f), z = dice.Range(-7.5f, -3.2f), yaw = dice.Range(60f, 120f);
             for (int side = -1; side <= 1; side += 2)
             {
@@ -542,7 +626,7 @@ namespace Gap.Sim
                 if (t == null || !t.Chute) continue;
                 var b = t.Body;
                 bool held = false;
-                foreach (var h in Haulers) held |= h.Held == b;
+                foreach (var h in Haulers) held |= h.Crew.Contains(b);
                 foreach (var c in World.Contacts) if (c.Count > 0 && (c.A == b || c.B == b)) held = true;
                 if (held) { t.Chute = false; Tell(Happening.Delivered, b.At.x < 0f ? 0 : 1, b.Tag, b.At); continue; }
                 b.Wake();
@@ -565,7 +649,7 @@ namespace Gap.Sim
                     var other = c.Other(body);
                     if (other.Still) continue;
                     float knock = c.Pressed / Rules.Weight * Rules.KnockTimes;
-                    if (c.Speed < 1.2f || knock < Rules.ReelFrom) continue;
+                    if (c.Speed < 1.2f || knock < Rules.ReelFrom || other.Player == 0 && c.Came(other) < 1f) continue; // nobody staggers from walking into a sofa
                     var way = c.B == body ? c.Normal : -c.Normal;
                     if (Haulers[body.Player - 1].Reel < 0.05f) body.Going += Geo.Flat(way) * (knock * (Rules.KnockTimes - 1f));
                     Reel(body.Player - 1, knock, c.At, way);
@@ -584,7 +668,7 @@ namespace Gap.Sim
         {
             var h = Haulers[who];
             var t = h.Grounded ? Of(h.Under) : null;
-            float life = t != null ? Junk.Of(t.Kind).Life : 0f;
+            float life = t != null && !World.Taped(t.Body) ? Junk.Of(t.Kind).Life : 0f; // tape holds it together
             if (life <= 0f) return;
             var b = t.Body;
             Vector3 foot = h.Legs.Foot;
@@ -601,7 +685,7 @@ namespace Gap.Sim
             }
             if (before > 9f || after > 9f) return;
             float bend = h.Legs.Bears * before * after / (before + after) / Rules.Bend, was = t.Wear;
-            t.Wear += bend * bend * Mathf.Lerp(Rules.StandingWears, 1f, h.Pace / Rules.Walk) * dt / life;
+            t.Wear += bend * Mathf.Lerp(Rules.StandingWears, 1f, h.Pace / Rules.Walk) * dt / life;
             for (int i = 1; i <= 4; i++) if (was < i * 0.22f && t.Wear >= i * 0.22f) Tell(Happening.Creaked, who, (int)t.Kind, foot, new Vector3(t.Wear, 0f, 0f));
             if (t.Wear >= 1f) Snap(t, foot);
         }
@@ -611,7 +695,7 @@ namespace Gap.Sim
             var b = t.Body;
             var bits = Junk.Of(t.Kind).Bits;
             float half = Junk.Of(t.Kind).Half.z, part = Junk.Of(bits).Half.z;
-            foreach (var h in Haulers) if (h.Held == b) LetGo(Array.IndexOf(Haulers, h));
+            foreach (var h in Haulers) if (h.Crew.Contains(b)) LetGo(Array.IndexOf(Haulers, h));
             Tell(Happening.Snapped, Mathf.Max(0, t.From), (int)t.Kind, at);
             Remove(Array.IndexOf(Things, t));
             for (int end = -1; end <= 1; end += 2)
@@ -643,7 +727,7 @@ namespace Gap.Sim
                 h.LagWas = lag;
                 if (!h.Held.Here || h.Lost > Rules.LoseAfter || h.At.y < -Rules.LetGoBelow) LetGo(who);
             }
-            if (h.Ghost != null && (!h.Ghost.Here || !Inside(h.Body, h.Ghost))) h.Ghost = null;
+            for (int i = h.Ghosts.Count - 1; i >= 0; i--) if (!Laying(h.Ghosts[i]) && (!h.Ghosts[i].Here || !Inside(h.Body, h.Ghosts[i]))) h.Ghosts.RemoveAt(i);
 
             if (h.At.y < -Rules.Deep) { h.Fallen = true; h.Back = Rules.Climb; h.Reel = 0f; return; }
             if (h.At.y < -Rules.LetGoBelow - 0.4f && h.Body.Going.y < -3f && h.Air > 0.3f && h.Winded <= 0f) { h.Winded = 1f; Tell(Happening.Falling, who, 0, h.At); }
@@ -689,7 +773,7 @@ namespace Gap.Sim
             h.Body.At = at;
             h.Body.Going = Vector3.zero;
             h.Body.Place();
-            h.Ghost = null;
+            h.Ghosts.Clear();
             h.Reel = 0f;
             h.Grounded = true;
             h.Yaw = h.Pitch = 0f;
@@ -704,7 +788,7 @@ namespace Gap.Sim
                 var t = Things[i];
                 if (t == null || t.Body.At.y > -Rules.Gone) continue;
                 Tell(Happening.Lost, Mathf.Max(0, t.From), (int)t.Kind, t.Body.At);
-                foreach (var h in Haulers) if (h.Held == t.Body) LetGo(Array.IndexOf(Haulers, h));
+                foreach (var h in Haulers) if (h.Crew.Contains(t.Body)) LetGo(Array.IndexOf(Haulers, h));
                 Remove(i);
             }
         }

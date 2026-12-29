@@ -34,10 +34,10 @@ namespace Gap
                 case Happening.Back: News(who, "WHAT YOU BUILT IS STILL THERE", Color.white, 2.4f); break;
                 case Happening.Creaked: if (m.Way.x > 0.6f) News(who, m.Way.x > 0.8f ? "IT'S ABOUT TO GO" : "IT WON'T HOLD MUCH LONGER", Red, 1.4f); break;
                 case Happening.Snapped: for (int i = 0; i < 2; i++) if ((s.Men[i].At - m.At).magnitude < 3f) News(i, "IT SNAPPED", Red); break;
-                case Happening.Ripped: for (int i = 0; i < 2; i++) if ((s.Men[i].At - m.At).magnitude < 5f) News(i, "THE TAPE RIPPED", Red); break;
+                case Happening.Ripped: if (m.Who >= 0) News(who, "THE TAPE IS OFF  ·  now you can take it", Color.white); else for (int i = 0; i < 2; i++) if ((s.Men[i].At - m.At).magnitude < 5f) News(i, "THE TAPE RIPPED", Red); break;
                 case Happening.Taped: News(who, m.What == 0 ? "TAPED  ·  that was the last of it" : "TAPED  ·  enough for " + m.What + " more", Green, 1.6f); break;
                 case Happening.NoTape: News(who, "NO TAPE LEFT  ·  the plane brings more", UI.Muted); break;
-                case Happening.NothingToTape: News(who, "IT HAS TO TOUCH SOMETHING FIRST", UI.Muted, 1.5f); break;
+                case Happening.NothingToTape: News(who, m.What == 0 ? "PICK IT UP, THEN TAPE SOMETHING TO IT" : m.What == 1 ? "LOOK AT SOMETHING CLOSE BY TO TAPE IT ON" : "IT DOESN'T GET ANY LONGER", UI.Muted, 2f); break;
                 case Happening.Whiffed: if (m.What == 1) News(who, "YOU'RE STANDING ON IT", UI.Muted, 1.3f); break;
                 case Happening.Dropped: News(who, "DELIVERY!  ·  " + A(Name(m.What)) + ", and more tape", Gold, 2.6f); break;
                 case Happening.Reached:
@@ -82,7 +82,7 @@ namespace Gap
             if (!me.Fallen) Hands(s, canyon, v, p);
             if (o.NewsLeft > 0f) UI.Text(new Rect(v.x, 232f, v.width, 46f), o.News, v.width < 1000f ? 26 : 28, UI.Alpha(o.NewsColor, Mathf.Clamp01(o.NewsLeft * 3f)), TextAnchor.MiddleCenter, true, 2);
             Way(s, canyon, v, p);
-            Tape(new Rect(v.xMax - 26f - 148f, UI.H - 98f, 148f, 64f), me.Tape);
+            Tape(new Rect(v.xMax - 26f - 174f, UI.H - 98f, 174f, 64f), me.Tape);
         }
 
         // ---------------------------------------------------------------- how far they are
@@ -147,19 +147,20 @@ namespace Gap
             var color = Color.white;
             if (load != null)
             {
-                var how = GapFx.Lies(s, p, canyon, out _, out _);
+                var how = me.Plan.How;
+                string other = near ? Name(s.Kinds[me.Near]) : "";
                 if (me.Wind > 0f) what = "Let go to throw";
-                else if (how == GapFx.Laid.Safe) { what = grab + "  let go: it reaches"; color = Green; }
-                else if (how == GapFx.Laid.Short) { what = "Too short from here"; color = Red; }
+                else if (how == Laid.Safe) { what = grab + "  lay the bridge"; color = Green; }
+                else if (how == Laid.Short) { what = near ? "Too short  ·  " + tape + " tape the " + other + " to it" : me.Tape > 0 ? "Too short  ·  look at something to tape to it" : "Too short"; color = near ? Gold : Red; }
                 else what = grab + "  put it down";
-                if (me.Wind <= 0f) also = turn + " turn it   " + hurl + " throw it" + (me.CanTape ? "   " + tape + " tape it" : "");
+                if (me.Wind <= 0f) also = turn + " turn it   " + hurl + " throw it" + (near && how != Laid.Short ? "   " + tape + " tape the " + other + " to it" : "");
             }
             else if (close) { what = hurl + "  shove"; color = Red; }
             else if (near)
             {
                 float wear = s.Wear[me.Near];
                 what = grab + "  " + Name(s.Kinds[me.Near]) + (wear > 0.75f ? "  ·  nearly through" : wear > 0.2f ? "  ·  cracked" : "");
-                if (me.CanTape) also = tape + " tape it";
+                if (me.CanTape) also = tape + " tape it down";
             }
             int size = v.width < 1000f ? 20 : 22;
             if (what != "") UI.Text(new Rect(v.x, UI.H - 176f, v.width, 34f), what, size, color, TextAnchor.MiddleCenter, true, 2);

@@ -40,6 +40,9 @@ namespace Gap.Sim
             }
         }
         public Body Other(Body b) => b == A ? B : A;
+        /// <summary>How much of Speed was one's own doing.</summary>
+        public float Came(Body b) => b == A ? cameA : cameB;
+        internal float cameA, cameB;
     }
 
     /// <summary>Something that holds two bodies together, or one up.</summary>
@@ -134,6 +137,24 @@ namespace Gap.Sim
         public bool Joined(Body a, Body b)
         {
             foreach (var j in Joints) if (j is Weld && (j.A == a && j.B == b || j.A == b && j.B == a)) return true;
+            return false;
+        }
+
+        public bool Taped(Body b)
+        {
+            foreach (var j in Joints) if (j is Weld && (j.A == b || j.B == b)) return true;
+            return false;
+        }
+        /// <summary>Lies where it has been laid.</summary>
+        public bool Pegged(Body b)
+        {
+            foreach (var j in Joints) if (j is Peg && j.A == b) return true;
+            return false;
+        }
+        /// <summary>Is being swung into line.</summary>
+        public bool Joining(Body b)
+        {
+            foreach (var j in Joints) if (j is Weld w && !w.Tight && (j.A == b || j.B == b)) return true;
             return false;
         }
 
@@ -317,7 +338,10 @@ namespace Gap.Sim
                     o.SlideV = Vector3.Dot(slid, c.V);
                     old[best].w = 0f;
                 }
-                c.Speed = Mathf.Max(c.Speed, Vector3.Dot(c.Normal, a.GoingAt(at) - b.GoingAt(at)));
+                float fromA = Vector3.Dot(c.Normal, a.GoingAt(at)), fromB = -Vector3.Dot(c.Normal, b.GoingAt(at));
+                c.Speed = Mathf.Max(c.Speed, fromA + fromB);
+                c.cameA = i == 0 ? fromA : Mathf.Max(c.cameA, fromA);
+                c.cameB = i == 0 ? fromB : Mathf.Max(c.cameB, fromB);
             }
         }
 
