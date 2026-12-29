@@ -27,6 +27,7 @@ Shader "Arena/Apex Car"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
+            #pragma multi_compile _ APEX_HARBOUR APEX_PASS APEX_MESA APEX_ORBIT
             #include "ApexPhase.cginc"
             #include "ApexWorm.cginc"
             #include "AutoLight.cginc"
@@ -136,7 +137,7 @@ Shader "Arena/Apex Car"
                 float3 roadUp = normalize(cross(_Ahead.xyz, _Right.xyz));
                 at.y += dot(off, roadUp);
                 float3 rn = float3(dot(n, _Right.xyz), dot(n, roadUp), dot(n, _Ahead.xyz));
-                float3 extra = ApexLamps(at, rn, _At.w, cover) + ApexNeon(_At.w + at.x, _At.w - at.x, at.y) * (0.25 + 0.5 * abs(rn.x)) + ApexFlashes(i.world, n);
+                float3 extra = ApexLamps(at, rn, _At.w, cover) + ApexNeon(_At.w + at.x, _At.w - at.x, at.y) * (0.25 + 0.5 * abs(rn.x)) + ApexFlashes(i.world, n) + ApexFloods(i.world, n) * (1.0 - cover);
                 extra += ApexLinear(_Glow.rgb) * exp(-max(at.y - _At.y, 0.0) * 5.0) * 0.30 * flicker;
                 // Other cars' headlights.
                 for (int k = 0; k < 8; k++)
@@ -145,7 +146,7 @@ Shader "Arena/Apex Car"
                     float far = dot(d, d), ahead = dot(d, f);
                     if (far > 1600.0 || ahead < 3.2) continue;
                     float wide = length(d - f * ahead) / (0.8 + ahead * 0.18);
-                    extra += float3(0.95, 0.92, 0.80) * exp(-wide * wide) * saturate(-dot(n, f)) * 0.7 / (1.0 + ahead * ahead * 0.004);
+                    extra += float3(0.95, 0.92, 0.80) * exp(-wide * wide) * saturate(-dot(n, f)) * 0.7 * ApexBeamPower / (1.0 + ahead * ahead * 0.004);
                 }
 
                 // In a wormhole all there is to see and be lit by is its wall.
@@ -163,7 +164,7 @@ Shader "Arena/Apex Car"
                     float fresnel = (0.045 + 0.955 * pow(1.0 - nv, 5.0)) * coat;
                     float below = smoothstep(0.02, -0.12, rl.y);
                     float3 seen = ApexAround(look, 0.02) * m.open * (1.0 - cover);
-                    seen = lerp(seen, float3(0.020, 0.016, 0.026) + ApexNeon(_At.w + at.x, _At.w - at.x, 0.0) * 0.05, below);
+                    seen = lerp(seen, ApexUnder + ApexNeon(_At.w + at.x, _At.w - at.x, 0.0) * 0.05, below);
                     seen += ApexLampGloss(at, rl, 0.03, _At.w, cover) * 1.5 + ApexNeonGloss(_At.w + 0.42 + at.x, _At.w + 0.42 - at.x, at.y, rl, 0.04) * 1.2;
                     if (_Tunnel.w > 0.0) seen = ApexWormFrom(within, look, ApexWormRadius, 12.0) * 2.0;
                     light = light * (1.0 - fresnel) + seen * fresnel;
@@ -179,9 +180,10 @@ Shader "Arena/Apex Car"
                 // What is left of a phased car is only a picture of it, in the two colours of a broken screen.
                 if (_Phase.w > 0.0)
                 {
-                    float3 ghost = (frac(block * 37.0) < 0.5 ? ApexCyan : ApexPink) * (0.25 + 1.5 * pow(1.0 - nv, 2.0) + 0.5 * ApexGrey(saturate(light)));
+                    float3 ghost = (frac(block * 37.0) < 0.5 ? ApexLeft : ApexRight) * (0.25 + 1.5 * pow(1.0 - nv, 2.0) + 0.5 * ApexGrey(saturate(light)));
                     light = lerp(light, ghost * (0.7 + 0.5 * step(0.5, frac(i.world.y * 14.0))), _Phase.w * 0.85);
                 }
+                if (_Tunnel.w > 0.0) light /= ApexExposure; // as bright in there wherever it is entered
                 return float4(ApexOut(ApexHaze(light, i.world)), 1.0);
             }
             ENDCG
