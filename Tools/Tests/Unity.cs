@@ -16,13 +16,13 @@ public class ProjectFolder
 
 namespace UnityEngine
 {
-    public static class Application
+    public static partial class Application
     {
         public static string dataPath => Path.GetFullPath(Path.Combine(Here(), "..", "..", "Assets"));
         static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file);
     }
 
-    public static class Debug
+    public static partial class Debug
     {
         public static void Log(object what) => TestContext.Progress.WriteLine(what);
     }
@@ -280,6 +280,7 @@ namespace UnityEngine
         public static Quaternion Euler(Vector3 v) => Euler(v.x, v.y, v.z);
         public static Quaternion Inverse(Quaternion q) => new Quaternion(-q.x, -q.y, -q.z, q.w);
         /// <summary>Up may not point the same way as ahead.</summary>
+        public static Quaternion LookRotation(Vector3 ahead) => LookRotation(ahead, Vector3.up);
         public static Quaternion LookRotation(Vector3 ahead, Vector3 up)
         {
             ahead = ahead.normalized;

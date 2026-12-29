@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Cursed
 {
     /// <summary>What something is made of. The same numbers as in CurseLit.cginc.</summary>
-    public enum Stuff { Plain, Wood, Boards, Wallpaper, Plaster, Rug, Tiles, Metal, Books, Cloth, Skin, Glow, Window, Portrait, Hair, Wax, Flame, Dial, Eye }
+    public enum Stuff { Plain, Wood, Carpet, Paint, Plaster, Tiles, Metal, Books, Cloth, Skin, Glow, Window, Portrait, Hair, Bulb, Dial, Eye, Screen }
 
     /// <summary>Where something is and which way it's turned: three axes and a middle.</summary>
     public struct Pose

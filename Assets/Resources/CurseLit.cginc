@@ -1,7 +1,10 @@
 // Everything in the haunted house, and the light in it. Needs ArenaArt.cginc. Plain enough to be read as GLSL as well.
 //
-// The lamps hang still: what each can see was worked out beforehand (Scripts/Scenarios/Curse/Shade.cs), as a map of the
-// house from above. The two candles move: for those there's a picture of how far their light gets in every direction.
+// The televisions and night-lights stay where they are: what each can see was worked out beforehand
+// (Scripts/Scenarios/Curse/Shade.cs), as a map of the house from above. The lights of the players' two cameras move: for
+// those there's a picture of how far their light gets in every direction.
+//
+// All of this is light, not colour: CurseTape.shader makes a picture of it.
 #ifndef CURSE_LIT_INCLUDED
 #define CURSE_LIT_INCLUDED
 
@@ -9,62 +12,27 @@
 #define CURSE_TALL 3.3
 
 sampler2D _CurseShade;          // r: how much of a lamp the floor sees, g: a metre up, a: above furniture, b: the door the light comes through
-sampler2D _CurseRay;            // round each candle. r: 1 / distance to a wall, a and g: 1 / where something low starts and ends, b: its height
+sampler2D _CurseRay;            // round each player's light. r: 1 / distance to a wall, a and g: 1 / where something low starts and ends, b: its height
 float4 _CurseLamp[CURSE_LAMPS];  // xyz: where, w: how far it reaches (0: there is none)
-float4 _CurseLight[CURSE_LAMPS]; // rgb: its light at this moment, w: how high it burns
+float4 _CurseLight[CURSE_LAMPS]; // rgb: its light at this moment, w: how bright that is
 float4 _CurseRoom[CURSE_LAMPS];  // the room it's in: smallest x and z, largest x and z
 float4 _CurseDoor[4];           // how open each door is, four to a row
-float4 _CurseCandle[2];         // xyz: where, w: how far it reaches
-float4 _CurseCandleLight[2];    // the same
+float4 _CurseCarry[2];          // the players' lights. xyz: where, w: how far it reaches
+float4 _CurseCarryLight[2];     // the same
 float4 _CurseBody[3];           // whoever walks about. xy: where, z: how wide, w: how tall
+float _CurseSelf;               // whose eyes this is seen through: they don't see their own shadow. -1: nobody's
 float4 _CurseMoon;              // rgb: what comes in at the windows, w: lightning
 float4 _CurseWindow[20];        // x: which wall, y: where along it, z: 1 if there is one
 float4 _CurseAir;               // rgb: what the dark looks like far away, w: per metre
 float4 _CurseTime;              // x: seconds, y: what the clock says (hours)
 
-float4 _Haunt;                  // x: how far the curse has crept up, y: how much has faded away, z: a pale light of its own, w: 1 for hands held at half size
-
-/// The colour of a flame, as bright as it burns at the moment.
-float3 CurseBurn(float4 light) { return light.rgb / max(max(light.r, light.g), 0.001) * light.w; }
-
-/// How bumpy a surface is, from its height at each pixel.
-float3 CurseBump(float3 p, float3 n, float h)
-{
-    float3 px = ddx(p), py = ddy(p);
-    float3 a = cross(py, n), b = cross(n, px);
-    float d = dot(px, a);
-    float3 g = (d < 0.0 ? -1.0 : 1.0) * (ddx(h) * a + ddy(h) * b);
-    return normalize(abs(d) * n - g + n * 0.0000001);
-}
+float4 _Haunt;                  // x: how far the curse has crept up, y: how much has faded away, z: how pale it is, w: 1 for hands held at half size
 
 /// Wood grain: x runs along it.
 float CurseGrain(float2 at)
 {
     float bend = ArtNoise(at * float2(0.9, 5.0)) * 0.5;
     return ArtNoise(float2(at.x * 1.6, at.y * 46.0 + bend * 9.0)) * 0.6 + ArtNoise(float2(at.x * 5.0, at.y * 130.0)) * 0.4;
-}
-
-/// Old damask: a flower in a frame of two waving stems, every other column half a step up. 0 to 1.
-float CurseDamask(float2 at)
-{
-    float2 q = at / float2(0.40, 0.62);
-    q.y += 0.5 * fmod(floor(q.x) + 64.0, 2.0);
-    q = (frac(q) - 0.5) * 2.0;
-    q.x = abs(q.x);
-    // The frame.
-    float wave = 0.80 - 0.42 * cos(q.y * 3.14159), rim = abs(q.x - (1.22 - wave));
-    float frame = smoothstep(0.075, 0.045, rim) * smoothstep(0.012, 0.03, abs(rim - 0.026));
-    // Petals that fan out from a stem, and a pair of leaves.
-    float2 f = q - float2(0.0, 0.02);
-    float turn = atan2(f.x, f.y), far = length(f * float2(1.25, 0.95));
-    float petal = smoothstep(0.03, -0.03, far - (0.29 + 0.17 * abs(cos(turn * 3.5))) * smoothstep(3.3, 1.2, turn));
-    float gap = smoothstep(0.02, 0.06, abs(frac(turn * 1.1141 + 0.5) - 0.5) * far * 2.0) * smoothstep(0.09, 0.12, far);
-    float heart = smoothstep(0.075, 0.05, far);
-    float2 l = q - float2(0.20, -0.52);
-    l = float2(l.x * 0.6 + l.y * 0.8, l.y * 0.6 - l.x * 0.8);
-    float leaf = smoothstep(0.03, -0.03, length(l * float2(1.0, 2.6)) - 0.22) * smoothstep(0.0, 0.03, abs(l.y) - 0.004);
-    float stem = smoothstep(0.035, 0.015, q.x) * step(q.y, 0.0) * step(-0.82, q.y);
-    return saturate(max(max(frame, petal * gap), max(heart, max(leaf, stem))));
 }
 
 /// A face in oils, so dark that there isn't much left of it. at: 0 to 1 both ways.
@@ -98,92 +66,42 @@ float3 CursePortrait(float2 at, float seed)
     return c;
 }
 
-/// What a surface is like, before any light falls on it. blur: how much uv changes from one pixel to the next.
-void CurseStuff(float kind, float2 uv, float more, float3 p, inout ArtMatter m, inout float height, inout float wrap, float gloss, float blur)
+/// What a surface is like, before any light falls on it: a home from the early nineties. blur: how much uv changes from one
+/// pixel to the next. Everything is dull, and hardly anything has a pattern: the tape would only make noise of it.
+void CurseStuff(float kind, float2 uv, float more, float3 p, inout ArtMatter m, inout float wrap, float gloss, float blur)
 {
-    m.rough = lerp(0.95, 0.12, gloss);
-    float dirt = ArtFbm3(p.xz * 0.9 + p.y * 0.7);
+    m.rough = lerp(0.95, 0.55, gloss);
     if (kind < 0.5) // plain
     {
         m.albedo *= 0.8 + 0.4 * ArtNoise(uv * 9.0 + p.xz * 3.0);
     }
-    else if (kind < 1.5) // wood
+    else if (kind < 1.5) // wood, most of it under paint
     {
-        float g = CurseGrain(uv);
-        m.albedo *= 0.55 + 0.75 * g;
-        m.rough = saturate(m.rough + 0.16 * (0.5 - g));
-        height = g * 0.0009;
+        m.albedo *= 0.86 + 0.2 * CurseGrain(uv);
     }
-    else if (kind < 2.5) // floorboards
+    else if (kind < 2.5) // carpet
     {
-        float row = floor(uv.y / 0.17), shift = ArtHash(float2(row, 3.0)) * 2.3;
-        float2 board = float2(frac((uv.x + shift) / 2.3) * 2.3, frac(uv.y / 0.17) * 0.17);
-        float which = ArtHash(float2(row, floor((uv.x + shift) / 2.3) + 7.0));
-        float g = CurseGrain(float2(uv.x + which * 9.0, uv.y));
-        float edge = min(min(board.y, 0.17 - board.y), min(board.x, 2.3 - board.x));
-        float soft = blur + 0.0008;
-        float gap = smoothstep(0.0012 + soft, 0.0012, edge) * saturate(0.0045 / soft);
-        float worn = smoothstep(0.45, 0.75, dirt);
-        m.albedo *= (0.55 + 0.6 * which) * (0.6 + 0.65 * g) * lerp(1.0, 0.62, worn);
-        m.albedo *= 1.0 - 0.9 * gap;
-        m.rough = saturate(m.rough + 0.38 * worn + 0.18 * (0.5 - g));
-        height = g * 0.0009 + smoothstep(0.0, 0.012, edge) * 0.0022 + (which - 0.5) * 0.001;
+        float tuft = lerp(ArtNoise(uv * 150.0) * 0.6 + ArtNoise(uv * 61.0) * 0.4, 0.5, smoothstep(0.004, 0.02, blur));
+        m.albedo *= (0.45 + 0.9 * tuft) * (0.7 + 0.55 * ArtFbm3(uv * 1.6)) * (0.9 + 0.2 * ArtNoise(uv * 9.0));
+        m.rough = 1.0; wrap = 0.45;
     }
-    else if (kind < 3.5) // wallpaper
+    else if (kind < 3.5) // paint on a wall, that has gone patchy
     {
-        float d = CurseDamask(uv);
-        float old = ArtFbm5(p.xz * 0.8 + float2(p.y * 0.9, 3.1));
-        float3 faded = lerp(m.albedo, dot(m.albedo, float3(0.33, 0.4, 0.27)) * float3(1.25, 1.0, 0.68), 0.35 + 0.4 * old);
-        m.albedo = faded * lerp(0.72, 1.35, d) * (0.75 + 0.5 * old);
-        m.rough = lerp(0.86, 0.6, d);
-        height = d * 0.0012;
-        // Water has come down from the ceiling.
-        float run = ArtNoise(float2(uv.x * 7.0, uv.y * 0.35 + 4.0)) * 0.7 + ArtNoise(float2(uv.x * 23.0, uv.y * 0.8)) * 0.3;
-        float wet = smoothstep(0.55, 0.85, run + (uv.y - 2.7) * 0.30);
-        m.albedo *= lerp(float3(1.0, 1.0, 1.0), float3(0.42, 0.33, 0.22), wet);
-        // Some of it has come off.
-        float torn = ArtFbm5(float2(uv.x * 1.3, uv.y * 0.9) + 21.0);
-        float off = smoothstep(0.655, 0.668, torn), curl = smoothstep(0.63, 0.66, torn) - off;
-        m.albedo = lerp(m.albedo, float3(0.24, 0.21, 0.17) * (0.6 + 0.6 * ArtFbm3(uv * 7.0)), off);
-        m.albedo *= 1.0 + 0.9 * curl;
-        height += curl * 0.006 - off * 0.003;
+        m.albedo *= 0.72 + 0.35 * ArtFbm3(uv * 1.1 + 3.0) + 0.05 * ArtNoise(uv * 40.0);
+        m.albedo *= lerp(1.0, 0.75, smoothstep(0.55, 0.8, ArtFbm3(uv * float2(3.0, 0.7) + 8.0)));
+        m.rough = 1.0; wrap = 0.12;
     }
-    else if (kind < 4.5) // plaster
+    else if (kind < 4.5) // a popcorn ceiling
     {
-        float old = ArtFbm5(p.xz * 0.6 + p.y);
-        float crack = abs(ArtFbm5(p.xz * 1.1 + 9.0) - 0.5);
-        crack = smoothstep(0.012, 0.0, crack) * smoothstep(0.45, 0.6, ArtNoise(p.xz * 0.6 + 2.0));
-        m.albedo *= (0.55 + 0.75 * old) * (1.0 - 0.8 * crack);
-        m.albedo *= lerp(float3(1.0, 1.0, 1.0), float3(0.55, 0.42, 0.27), smoothstep(0.55, 0.72, ArtFbm3(p.xz * 0.55 + 14.0)));
-        height = old * 0.004 - crack * 0.004;
+        m.albedo *= 0.55 + 0.7 * ArtNoise(p.xz * 55.0);
+        m.rough = 1.0; wrap = 0.2;
     }
-    else if (kind < 5.5) // a rug. uv from its middle, more: half as wide, gloss: half as deep / 4
+    else if (kind < 5.5) // tiles. more: how big
     {
-        float2 size = float2(more, gloss * 4.0), q = abs(uv);
-        float edge = min(size.x - q.x, size.y - q.y);
-        float band = step(0.09, edge) * step(edge, 0.30);
-        float2 star = frac(uv / 0.42) - 0.5;
-        float flower = smoothstep(0.20, 0.17, length(star)) - smoothstep(0.10, 0.07, length(star)) + smoothstep(0.05, 0.03, abs(abs(star.x) - abs(star.y))) * step(length(star), 0.36) * 0.6;
-        float dots = step(0.5, frac((q.x + q.y) / 0.085)) * step(0.13, edge) * step(edge, 0.26);
-        float middle = smoothstep(0.02, 0.0, abs(length(uv / size * 1.25) - 0.75) - 0.03);
-        float3 dark = m.albedo * 0.35, gold = float3(0.30, 0.20, 0.08);
-        m.albedo = lerp(m.albedo, dark, saturate(flower) * 0.8 * (1.0 - band));
-        m.albedo = lerp(m.albedo, gold, middle * step(0.32, edge) * 0.8);
-        m.albedo = lerp(m.albedo, dark, band);
-        m.albedo = lerp(m.albedo, gold, dots * 0.8);
-        m.albedo = lerp(m.albedo, gold * 0.7, step(edge, 0.03) * step(0.5, frac((q.x + q.y) / 0.02)));
-        m.albedo *= 0.45 + 0.9 * ArtFbm3(uv * 2.0 + 5.0);
-        float weave = ArtNoise(uv * float2(260.0, 160.0));
-        m.albedo *= 0.75 + 0.5 * weave;
-        height = weave * 0.0012;
-        m.rough = 1.0; wrap = 0.25;
-    }
-    else if (kind < 6.5) // tiles. more: how big, below 0 if there are no black ones
-    {
-        float size = abs(more);
-        float2 q = uv / size, c = floor(q), f = frac(q);
-        float dark = more < 0.0 ? 0.0 : fmod(c.x + c.y + 400.0, 2.0), which = ArtHash(c + 3.0);
-        float edge = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)) * size, soft = blur + 0.0006;
+        float dirt = ArtFbm3(p.xz * 0.9 + p.y * 0.7);
+        float2 q = uv / more, c = floor(q), f = frac(q);
+        float dark = fmod(c.x + c.y + 400.0, 2.0), which = ArtHash(c + 3.0);
+        float edge = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)) * more, soft = blur + 0.0006;
         float gap = smoothstep(0.002 + soft, 0.002, edge) * saturate(0.005 / soft);
         float2 v = uv * 2.4 + which * 17.0;
         float vein = smoothstep(0.05, 0.0, abs(ArtFbm5(v) - 0.5)) * 0.5;
@@ -191,16 +109,15 @@ void CurseStuff(float kind, float2 uv, float more, float3 p, inout ArtMatter m, 
         m.albedo = lerp(pale, black, dark) * lerp(1.0, 0.55, smoothstep(0.4, 0.8, dirt));
         m.albedo *= 1.0 - 0.75 * gap;
         m.rough = saturate(m.rough + 0.4 * smoothstep(0.4, 0.75, dirt) + 0.4 * gap);
-        height = smoothstep(0.0, 0.006, edge) * 0.0015 + (which - 0.5) * 0.0006 * uv.x;
     }
-    else if (kind < 7.5) // metal
+    else if (kind < 6.5) // metal
     {
         float old = ArtFbm3(p.xy * 8.0 + p.z * 9.0);
         m.metal = 1.0 - 0.6 * smoothstep(0.5, 0.8, old);
         m.albedo *= 0.55 + 0.6 * old;
         m.rough = saturate(m.rough + 0.35 * old);
     }
-    else if (kind < 8.5) // rows of books. uv.y: from the shelf up, more: a number for the row
+    else if (kind < 7.5) // rows of books. uv.y: from the shelf up, more: a number for the row
     {
         float at = uv.x / 0.052 + more * 7.0, i = floor(at), x = frac(at);
         float r = ArtHash(float2(i, more * 13.0)), s = ArtHash(float2(i + 31.0, more * 5.0));
@@ -215,39 +132,28 @@ void CurseStuff(float kind, float2 uv, float more, float3 p, inout ArtMatter m, 
         m.albedo *= lerp(0.6, 1.1, ArtFbm3(uv * 14.0));
         float none = max(step(tall, uv.y), lean);
         m.albedo *= 1.0 - 0.93 * none;
-        height = round2 * 0.006 * (1.0 - none);
         m.rough = 0.62;
     }
-    else if (kind < 9.5) // cloth. more: how much light gets through
+    else if (kind < 8.5) // cloth. more: how much light gets through
     {
-        float weave = ArtNoise(uv * 170.0);
-        m.albedo *= (0.86 + 0.28 * weave) * (0.68 + 0.5 * ArtFbm3(uv * 3.0 + 2.0));
+        m.albedo *= (0.86 + 0.28 * ArtNoise(uv * 170.0)) * (0.68 + 0.5 * ArtFbm3(uv * 3.0 + 2.0));
         m.rough = 1.0; wrap = 0.35;
         m.thin = more;
-        height = weave * 0.0006;
     }
-    else if (kind < 10.5) // skin. uv.x: how far from the fingertips, for what the curse does to it
+    else if (kind < 9.5) // skin. uv.x: how far from the fingertips: the curse eats the colour out of it, and leaves static
     {
         wrap = 0.3; m.thin = 0.12;
         m.albedo *= 0.86 + 0.28 * ArtNoise(p.xy * 40.0 + p.z * 40.0);
-        float raw = _Haunt.x * 1.25 - uv.x, crept = saturate(raw * 3.0) * step(0.001, _Haunt.x);
-        if (crept > 0.0)
-        {
-            float2 v = float2(uv.x * 26.0, uv.y * 62.0);
-            float net = abs(ArtFbm3(v) - 0.5);
-            float vein = smoothstep(0.085, 0.01, net), ember = smoothstep(0.020, 0.0, net) * smoothstep(0.35, 0.65, ArtNoise(v * 0.35 + _CurseTime.x * 0.4));
-            float3 ash = dot(m.albedo, float3(0.4, 0.4, 0.2)) * float3(0.55, 0.60, 0.56);
-            m.albedo = lerp(m.albedo, lerp(ash, float3(0.010, 0.011, 0.012), saturate(vein * 0.9 + smoothstep(0.55, 1.05, raw))), crept);
-            m.glow += float3(0.06, 0.60, 0.20) * ember * crept * (0.6 + 0.4 * sin(_CurseTime.x * 3.0 - uv.x * 9.0));
-            height = -vein * 0.0012 * crept;
-        }
+        float raw = smoothstep(0.0, 0.5, _Haunt.x * 1.25 - uv.x) * step(0.001, _Haunt.x), net = abs(ArtFbm3(float2(uv.x * 26.0, uv.y * 62.0)) - 0.5);
+        m.albedo = lerp(m.albedo, float3(0.006, 0.006, 0.010), raw * 0.94);
+        m.glow += float3(0.07, 0.154, 0.525) * raw * smoothstep(0.03, 0.0, net) * step(0.4, ArtHash(floor(uv * 210.0) + floor(_CurseTime.x * 14.0)));
     }
-    else if (kind < 11.5) // a lamp's glass. more: which
+    else if (kind < 10.5) // a night-light. more: which
     {
-        m.glow = m.albedo * CurseBurn(_CurseLight[int(more + 0.5)]) * 2.2;
-        m.albedo *= 0.5;
+        m.glow = m.albedo * _CurseLight[int(more + 0.5)].w * 60.0;
+        m.albedo *= 0.3;
     }
-    else if (kind < 12.5) // a window, and the night outside
+    else if (kind < 11.5) // a window, and the night outside
     {
         float2 r = float2(uv.x * 62.0 + sin(uv.y * 5.0) * 0.3, uv.y * 2.2);
         float fall = floor(r.x), speed = 0.5 + ArtHash(float2(fall, 4.0));
@@ -261,39 +167,24 @@ void CurseStuff(float kind, float2 uv, float more, float3 p, inout ArtMatter m, 
         m.albedo = float3(0.01, 0.012, 0.016);
         m.rough = 0.1 + 0.2 * wet;
     }
-    else if (kind < 13.5) // a painting. uv: 0 to 1
+    else if (kind < 12.5) // a painting. uv: 0 to 1
     {
         m.albedo = CursePortrait(uv, more);
-        height = ArtNoise(uv * 60.0) * 0.0004;
         m.rough = 0.35;
     }
-    else if (kind < 14.5) // hair
+    else if (kind < 13.5) // hair: hardly more than a hole in the picture
     {
         float strand = ArtNoise(float2(uv.x * 2.0, uv.y * 420.0 + p.x * 90.0));
-        m.albedo *= 0.35 + 1.1 * strand;
+        m.albedo *= 0.042 + 0.13 * strand;
         m.rough = 0.42 + 0.3 * strand;
-        height = strand * 0.0012;
     }
-    else if (kind < 15.5) // wax. uv.y: from 0 at the bottom to 1 at the flame, more: which candle
+    else if (kind < 14.5) // the lamp on a player's camera. more: whose
     {
-        float top = uv.y * uv.y * uv.y;
-        m.glow = m.albedo * CurseBurn(_CurseCandleLight[int(more + 0.5)]) * (0.05 + 1.1 * top);
-        wrap = 0.4;
-    }
-    else if (kind < 16.5) // a flame. uv.y: 0 to 1 upwards, more: which candle, or 2 + which lamp
-    {
-        float3 c = CurseBurn(more < 1.5 ? _CurseCandleLight[int(more + 0.5)] : _CurseLight[int(more - 1.5)]);
-        float inner = smoothstep(0.06, 0.4, uv.y) * smoothstep(1.0, 0.45, uv.y);
-        m.glow = c * 1.3 + (c * 0.8 + dot(c, float3(0.07, 0.07, 0.07))) * inner * 2.2;
-        m.glow = lerp(m.glow, dot(c, float3(0.1, 0.1, 0.1)) * float3(0.4, 0.8, 2.4), smoothstep(0.12, 0.0, uv.y) * 0.6);
+        float4 lamp = _CurseCarryLight[int(more + 0.5)];
+        m.glow = lamp.rgb / max(max(lamp.r, lamp.g), max(lamp.b, 0.001)) * lamp.w * 9.0;
         m.albedo = float3(0.0, 0.0, 0.0);
     }
-    else if (kind > 17.5) // an eye that shines by itself
-    {
-        m.glow = m.albedo * _Haunt.z;
-        m.albedo *= 0.3; m.rough = 0.1;
-    }
-    else // the clock's face. uv: -1 to 1
+    else if (kind < 15.5) // the clock's face. uv: -1 to 1
     {
         float r = length(uv), turn = atan2(uv.x, uv.y) / 6.2831853;
         float hour = abs(frac(turn * 12.0 + 0.5) - 0.5) / 12.0 * 6.2831853 * r, minute = abs(frac(turn * 60.0 + 0.5) - 0.5) / 60.0 * 6.2831853 * r;
@@ -308,9 +199,29 @@ void CurseStuff(float kind, float2 uv, float more, float3 p, inout ArtMatter m, 
         m.albedo = lerp(float3(0.62, 0.55, 0.40) * (0.75 + 0.4 * ArtFbm3(uv * 3.0)), float3(0.02, 0.018, 0.015), ink);
         m.rough = 0.3;
     }
+    else if (kind < 16.5) // an eye that shines by itself
+    {
+        m.glow = m.albedo * min(_Haunt.z, 1.0) * 1.7;
+        m.albedo *= 0.3; m.rough = 0.1;
+    }
+    else // a television that nobody is watching. uv: 0 to 1, more: which
+    {
+        // An old cartoon: hills, a sky, and something round with ears that hops across, a dozen times a second.
+        float t = floor(_CurseTime.x * 12.0) / 12.0;
+        float hop = abs(sin(t * 3.1)), hill = 0.33 + 0.10 * sin(uv.x * 5.0 + t * 0.9) + 0.03 * sin(uv.x * 17.0 + t * 2.0);
+        float pic = lerp(0.75, 0.22, step(uv.y, hill));
+        float2 b = (uv - float2(0.5 + 0.28 * sin(t * 0.7), 0.42 + 0.16 * hop)) * float2(1.25, 1.0), side = float2(abs(b.x), b.y);
+        pic = lerp(pic, 1.25, max(step(length(b), 0.15), step(length((side - float2(0.09, 0.17)) * float2(1.6, 0.8)), 0.09)));
+        pic = lerp(pic, 0.05, step(length((side - float2(0.05, 0.02)) * float2(1.4, 1.0)), 0.026));
+        pic *= 0.8 + 0.4 * ArtHash(floor(uv * float2(150.0, 110.0)) + t * 7.0);
+        float2 rim = abs(uv - 0.5) * 2.0;
+        pic *= smoothstep(1.02, 0.86, max(rim.x, rim.y)) * (0.75 + 0.25 * sin(uv.y * 380.0));
+        m.glow = float3(1.43, 2.24, 4.25) * _CurseLight[int(more + 0.5)].w * pic;
+        m.albedo = float3(0.01, 0.01, 0.01);
+    }
 }
 
-/// How much light gets past whoever stands between p and a lamp. skip: someone who doesn't count, or -1.
+/// How much light gets past whoever stands between p and a lamp. skip: whoever carries it, or -1.
 float CurseBodies(float3 p, float3 lamp, float wide, float skip)
 {
     float left = 1.0;
@@ -319,7 +230,7 @@ float CurseBodies(float3 p, float3 lamp, float wide, float skip)
     for (int k = 0; k < 3; k++)
     {
         float4 body = _CurseBody[k];
-        if (body.w <= 0.0 || abs(float(k) - skip) < 0.5) continue;
+        if (body.w <= 0.0 || abs(float(k) - skip) < 0.5 || abs(float(k) - _CurseSelf) < 0.5) continue;
         float t = dot(body.xy - p.xz, d) / dd;
         if (t <= 0.0 || t >= 1.0) continue;
         float off = length(body.xy - p.xz - d * t), y = p.y + (lamp.y - p.y) * t;
@@ -384,10 +295,8 @@ float3 CurseSurface(float3 p, float3 eye, float3 normal, float4 uv, float4 paint
     ArtMatter m;
     m.albedo = ArtLinear(paint.rgb);
     m.normal = n; m.rough = 0.8; m.metal = 0.0; m.ao = 1.0; m.glow = float3(0.0, 0.0, 0.0); m.thin = 0.0;
-    float height = 0.0, wrap = 0.0;
-    CurseStuff(uv.z, uv.xy, uv.w, p, m, height, wrap, paint.a, fwidth(uv.x) + fwidth(uv.y));
-    float far = length(eye - p);
-    m.normal = CurseBump(p, n, height * saturate(1.6 - far * 0.14));
+    float wrap = 0.0;
+    CurseStuff(uv.z, uv.xy, uv.w, p, m, wrap, paint.a, fwidth(uv.x) + fwidth(uv.y));
 
     float3 light = m.glow, bounce = float3(0.0, 0.0, 0.0);
     float corner = 1.0, level = smoothstep(0.02, 0.6, p.y);
@@ -429,40 +338,38 @@ float3 CurseSurface(float3 p, float3 eye, float3 normal, float4 uv, float4 paint
 
     for (int c = 0; c < 2; c++)
     {
-        float3 candle = _CurseCandle[c].xyz, d = candle - p;
-        float dd = dot(d, d), reach = _CurseCandle[c].w;
+        float3 at = _CurseCarry[c].xyz, d = at - p;
+        float dd = dot(d, d), reach = _CurseCarry[c].w;
         if (dd > reach * reach) continue;
-        float2 q = p.xz + n.xz * 0.05 - candle.xz;
+        float2 q = p.xz + n.xz * 0.05 - at.xz;
         float flat2 = length(q), turn = frac(atan2(q.y, q.x) / 6.2831853 + 1.0);
         float4 ray = tex2Dlod(_CurseRay, float4(turn, (float(c) + 0.5) / 2.0, 0.0, 0.0));
         float wall = 1.0 / max(ray.r, 0.001), sees = lerp(1.0 - smoothstep(wall + 0.03, wall + 0.13, flat2), 1.0, _Haunt.w);
         if (ray.g > 0.0001 && _Haunt.w < 0.5)
         {
             float end = 1.0 / ray.g;
-            float y = candle.y + (p.y - candle.y) * end / max(flat2, 0.001);
+            // Light that goes up only just gets over the front of it, light that comes down over the back.
+            float y = at.y + (p.y - at.y) * (p.y > at.y ? 1.0 / max(ray.a, 0.001) : end) / max(flat2, 0.001);
             sees *= lerp(1.0, smoothstep(ray.b - 0.05, ray.b + 0.05, y), smoothstep(end - 0.02, end + 0.05, flat2));
             // Under it, too.
             sees *= 1.0 - smoothstep(1.0 / max(ray.a, 0.001), end, flat2) * smoothstep(0.35, 0.12, p.y) * 0.85;
         }
         if (sees <= 0.0) continue;
         float r = sqrt(dd), edge = saturate(1.0 - dd / (reach * reach));
-        sees *= CurseBodies(p, candle, 0.15, float(c));
-        light += CurseLit(m, v, d / max(r, 0.01), _CurseCandleLight[c].rgb * (sees * edge * edge / (dd + 1.0)), wrap);
-        bounce += _CurseCandleLight[c].rgb * 0.018 * edge * edge / (1.0 + dd);
+        sees *= CurseBodies(p, at, 0.15, float(c));
+        light += CurseLit(m, v, d / max(r, 0.01), _CurseCarryLight[c].rgb * (sees * edge * edge / (dd + 1.0)), wrap);
+        bounce += _CurseCarryLight[c].rgb * 0.018 * edge * edge / (1.0 + dd);
     }
 
     float moon = CurseMoonlight(p);
     light += CurseLit(m, v, float3(-0.506, 0.590, 0.629), _CurseMoon.rgb * moon * 0.85, wrap);
-    bounce += _CurseMoon.rgb * 0.010 * (0.7 + 0.5 * n.y);
+    bounce += _CurseMoon.rgb * (0.010 + 0.030 * _CurseMoon.w) * (0.7 + 0.5 * n.y);
     light += m.albedo * bounce * (0.75 + 0.25 * n.y) * (1.0 - m.metal * 0.5);
     light *= corner;
-    // Eyes see less colour in the dark, and that little is blue.
-    float bright = dot(light, float3(0.25, 0.65, 0.10));
-    light = lerp(bright * float3(0.80, 0.98, 1.22), light, 0.60 + 0.40 * saturate(bright * 3.0));
     light += m.glow * (1.0 - corner);
     // At the edges, a trace of cold light, so that it can be made out in the dark.
-    light += float3(0.42, 0.62, 1.0) * m.albedo * _Haunt.z * 0.35 * pow(1.0 - saturate(dot(n, v)), 3.0);
-    return lerp(_CurseAir.rgb, light, exp(-far * _CurseAir.w));
+    light += float3(0.42, 0.62, 1.0) * m.albedo * min(_Haunt.z, 1.0) * 0.35 * pow(1.0 - saturate(dot(n, v)), 3.0);
+    return lerp(_CurseAir.rgb, light, exp(-length(eye - p) * _CurseAir.w)) * max(_Haunt.z, 1.0);
 }
 
 #endif

@@ -10,7 +10,7 @@ namespace Cursed
     public enum CurseNoise
     {
         Dread, Chase, // the music
-        Rain, Croak, Fire, Clock, MusicBox,
+        Rain, Croak, Television, Clock, MusicBox,
         Heart, Step1, Step2, Step3, Tile1, Tile2, Foot1, Foot2, Foot3, Boards, Moan, Lunge, Passed, Relief,
         Slam, Rattle, Burst, Creak, Thunder1, Thunder2, Bell, Scream,
         Count
@@ -226,16 +226,18 @@ namespace Cursed
                             return v + air.Band * suck * 0.20f * (0.7f + 0.3f * Sin(s * 31f));
                         };
                     });
-                case CurseNoise.Fire:
-                    a = new Filter(260, 0.7f); b = new Filter(2300, 2.5f);
-                    return Round(5f, 0.6f, 1, 0f, _ => t =>
+                case CurseNoise.Television: // turned down low: hum, hiss, and somebody who can't quite be made out
+                    a = new Filter(3800, 0.7f); b = new Filter(620, 1.2f);
+                    return Round(9f, 0.5f, 1, 0.3f, _ =>
                     {
-                        float w = hiss.Next();
-                        a.Run(w);
-                        if (hiss.Next() > 0.99975f) p = hiss.Range(0.3f, 1f);
-                        p *= 0.988f;
-                        b.Run(p * w);
-                        return a.Low * (0.5f + 0.12f * Sin(t * 0.8f)) + b.Band * 1.7f;
+                        var voice = new Throat(5, 430, 1020, 2300);
+                        return t =>
+                        {
+                            float word = Mathf.Max(0f, Sin(t * 2.3f) + 0.7f * Sin(t * 5.1f + 0.2f) - 0.2f) * Smooth(0.35f, 0.6f, 0.5f + 0.5f * Sin(t * 0.21f));
+                            b.Run(voice.Next(96f + 22f * Sin(t * 1.9f) + 14f * Sin(t * 4.7f), 0.10f) * word);
+                            a.Run(hiss.Next());
+                            return b.Low * 0.9f + a.Band * 0.10f + 0.05f * Sin(t * 60f) + 0.03f * Sin(t * 120f);
+                        };
                     });
                 case CurseNoise.Clock:
                     a = new Filter(1300, 9f); b = new Filter(2700, 12f); c = new Filter(240, 4f);

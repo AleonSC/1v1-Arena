@@ -2,17 +2,17 @@ using UnityEngine;
 
 namespace Cursed
 {
-    /// <summary>One of the players as the other one sees them: in evening dress, with a candle. Stands at the origin and looks along z.</summary>
+    /// <summary>One of the players as the other one sees them: in evening dress, behind a camcorder. Stands at the origin and looks along z.</summary>
     public sealed class Visitor : Rig
     {
-        const int Hips = 0, Chest = 1, Neck = 2, Head = 3, Tail = 4, UpperL = 5, ForeL = 6, PalmL = 7, UpperR = PalmL + HandBones, ForeR = UpperR + 1, PalmR = UpperR + 2, Legs = PalmR + HandBones, Stick = Legs + 6;
+        const int Hips = 0, Chest = 1, Neck = 2, Head = 3, Tail = 4, UpperL = 5, ForeL = 6, PalmL = 7, UpperR = PalmL + HandBones, ForeR = UpperR + 1, PalmR = UpperR + 2, Legs = PalmR + HandBones, Cam = Legs + 6;
         const float HipHeight = 0.95f, Upper = 0.29f, Fore = 0.26f, Thigh = 0.445f, Shin = 0.435f;
         static readonly Vector3 Shoulder = new Vector3(0.172f, 0.462f, -0.012f);
 
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
         static Color C(float r, float g, float b) => new Color(r, g, b);
 
-        public Visitor(Color coat, int who) : base(Stick + 1)
+        public Visitor(Color coat, int who) : base(Cam + 1)
         {
             var c = Shape;
             Color skin = Hands.Skin, hair = who == 0 ? C(0.10f, 0.065f, 0.045f) : C(0.26f, 0.15f, 0.08f), dark = C(0.07f, 0.07f, 0.085f);
@@ -104,8 +104,8 @@ namespace Cursed
                 });
             }
             c.Place = Pose.None;
-            c.Hang = _ => new Weight(Stick);
-            Candlestick(c, who);
+            c.Hang = _ => new Weight(Cam);
+            Camcorder(c, who);
             c.Hang = null;
         }
 
@@ -196,8 +196,6 @@ namespace Cursed
             public Vector2 Going;
             /// <summary>0 to 1: cursed, their hand raised, lunging, flinching, pushing at a door, and dead.</summary>
             public float Cursed, Held, Lunge, Shock, Push, Dead;
-            /// <summary>Where they hold the candle.</summary>
-            public Vector3 Candle;
         }
 
         public void Set(in Mood m)
@@ -226,9 +224,10 @@ namespace Cursed
                 Now[thigh + 2] = Pose.Turn(end, (lift * 48f - Mathf.Max(0f, swing) * 14f) * run, side * 9f);
             }
 
-            // Left: the candle, always upright. Right: swings, unless it wants something.
-            Now[Stick] = Pose.Turn(m.Candle - V(0f, FlameUp, 0f), 0f);
-            Now[PalmL] = Grip(Now[Stick].At, V(0.75f, 0f, 1f), Vector3.up);
+            // Left: the camera, held up to the eye. Right: swings, unless it wants something.
+            Now[Cam] = Now[Head].On(V(-0.030f, -0.015f, 0.215f), 4f * m.Shock);
+            Now[Cam].At = Vector3.Lerp(Now[Cam].At, V(-0.24f, 0.55f, 0.24f), m.Dead);
+            Now[PalmL] = Grip(Now[Cam].At, V(0.75f, 0f, 1f), Now[Cam].Y);
             Arm(UpperL, -1, Now[PalmL].At, V(-0.7f, -1f, -0.4f), V(-1f, 0.3f, 0f));
             Fingers(PalmL, -1, k => k == 0 ? 44f : 78f + k * 2f);
 
@@ -240,6 +239,9 @@ namespace Cursed
             Now[PalmR] = Pose.Along(Now[ForeR].Out(V(0f, 0f, Fore)), Vector3.Lerp(Now[ForeR].Z, V(-0.1f, 0.35f, 1f), raise), Vector3.Lerp(Now[ForeR].Y, V(0.2f, 1f, -0.3f), raise));
             Fingers(PalmR, 1, k => Mathf.Lerp(k == 0 ? 22f : 38f, k == 0 ? 6f : 16f, raise), 1f, 1f + raise);
         }
+
+        /// <summary>Where the lamp on their camera is.</summary>
+        public Vector3 Lamp => Now[Cam].Out(CamcorderLamp);
 
         void Arm(int upper, int side, Vector3 to, Vector3 pole, Vector3 back)
         {

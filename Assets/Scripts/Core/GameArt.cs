@@ -592,28 +592,32 @@ public static class GameArt
         c.Layer(3, new Shift(0f, 0f), 0.85f + 0.15f * Sin(t * 31f));
     }
 
-    /// <summary>It comes down the passage a jerk at a time, while the candle gutters and lightning shows the walls.</summary>
+    /// <summary>It comes closer by television light, a step at every cut, and the hand in front of it shakes. All of it on an old tape.</summary>
     static void Curse(Canvas c, float t)
     {
-        // Two flashes, one right after the other, every few seconds.
-        float storm = Mathf.Repeat(t, 5.2f), bolt = Mathf.Max(Mathf.Exp(-storm * 9f), storm > 0.22f ? 0.8f * Mathf.Exp(-(storm - 0.22f) * 7f) : 0f), lit = 0.86f + 0.09f * Sin(t * 11f) * Sin(t * 4.3f);
+        // The picture on the set jumps from shot to shot, and shimmers in between.
+        float round = Mathf.Repeat(t, 5.2f), shot = Mathf.Floor(round * 1.35f), tick = Mathf.Floor(t * 12f);
+        float Odd(float v) => Mathf.Repeat(Sin(v * 127.1f) * 43758.55f, 1f);
+        float tube = 0.62f + 0.38f * Odd(shot + 3f) + 0.06f * Sin(t * 31f), near = Mathf.Clamp01(round / 4.6f), jerk = Mathf.Floor(near * 6f) / 6f, shake = 0.3f + 1.6f * Mathf.Clamp01((near - 0.8f) * 6f);
         c.Layer(0, new Shift(2f * Sin(t * 0.6f), 0f, 1.03f));
-        c.Box(0f, 0f, 700f, 700f, new Color(0f, 0f, 0f, 0.35f * (1f - bolt)));
-        c.Glow(0f, -60f, 200f, new Color(0.6f, 0.8f, 1f, 0.55f * bolt));
-        // Steps closer, then starts again from the dark at the next flash.
-        float near = Mathf.Clamp01(storm / 4.6f), jerk = Mathf.Floor(near * 9f) / 9f + Mathf.Pow(Mathf.Repeat(near * 9f, 1f), 4f) / 9f, shake = 0.4f + 1.6f * Mathf.Clamp01((near - 0.85f) * 8f);
-        var it = new Shift(shake * Sin(t * 37f) + 2f * Sin(t * 1.7f), shake * Sin(t * 31f), 0.86f + 0.24f * jerk, 8f, 60f);
+        c.Box(0f, 0f, 700f, 700f, new Color(0.03f, 0.01f, 0.04f, 0.55f * (1f - tube)));
+        var it = new Shift(shake * Sin(t * 37f), shake * Sin(t * 31f), 0.86f + 0.24f * jerk, 8f, 60f);
         c.Shade(8f, 112f, 170f, 40f, 0.7f);
         c.Layer(1, it);
-        for (int i = 0; i < 2; i++) c.Glow(c.Mark(i, it), 13f, new Color(0.7f, 1f, 0.85f, 0.55f + 0.2f * Sin(t * 17f)));
-        // The hands breathe, and the free one shakes.
-        float breath = Sin(t * 1.9f);
-        Shift candle = new Shift(1.5f * breath, 3f * breath), hand = new Shift(-1.5f * breath + 0.7f * Sin(t * 29f), 4f * Sin(t * 1.9f + 0.6f));
-        var flame = c.Mark(2, candle);
-        c.Glow(flame, 120f * lit, new Color(0.45f, 1f, 0.6f, 0.30f * lit));
-        c.Layer(2, candle);
-        c.Glow(flame, 26f * lit, new Color(0.8f, 1f, 0.8f, 0.85f * lit));
+        for (int i = 0; i < 2; i++) c.Glow(c.Mark(i, it), 11f, new Color(1f, 0.95f, 0.8f, 0.45f + 0.2f * Sin(t * 17f)));
+        Shift set = new Shift(0f, 0f), hand = new Shift(-1.5f * Sin(t * 1.9f) + 0.7f * Sin(t * 29f), 4f * Sin(t * 1.9f + 0.6f));
+        var screen = c.Mark(2, set);
+        c.Glow(screen, 175f, new Color(0.22f, 0.48f, 1f, 0.34f * tube));
+        c.Layer(2, set);
+        c.Glow(screen, 62f, new Color(0.55f, 0.78f, 1f, 0.55f * tube));
         c.Layer(3, hand);
+        // Grain, and now and then a line where the tape is worn.
+        for (int i = 0; i < 90; i++)
+        {
+            float a = Odd(i * 1.7f + tick * 0.31f), b = Odd(i * 2.3f + tick * 0.47f), size = 1.2f + 1.3f * Odd(i * 0.9f);
+            c.Box((a - 0.5f) * 2f * c.Reach.x, (b - 0.5f) * 2f * c.Reach.y, size, size * 1.5f, i % 3 == 0 ? new Color(0.05f, 0.02f, 0.06f, 0.35f) : new Color(0.75f, 0.72f, 0.9f, 0.05f + 0.16f * Odd(i + tick)));
+        }
+        if (Odd(Mathf.Floor(tick / 5f)) > 0.7f) c.Box((Odd(tick / 5f) - 0.5f) * c.Reach.x, 0f, 1.2f, 2f * c.Reach.y, new Color(0.8f, 0.75f, 0.95f, 0.12f));
     }
 
     /// <summary>A burning puck goes back and forth, and each hit lights up that side.</summary>
