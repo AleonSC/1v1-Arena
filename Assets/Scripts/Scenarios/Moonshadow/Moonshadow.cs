@@ -34,7 +34,7 @@ public class Moonshadow : Scenario
             new Briefing.Binding("Tools", "[R] [F]", "[Y] [P]", "[X] [Y]"),
             new Briefing.Binding("Double jump, climb", "[Space]", "[Right Shift]", "[A]"),
             new Briefing.Binding("Dash, dodge", "Hold [Shift]", "Hold [Period]", "[Left stick]"),
-            new Briefing.Binding("Sneak, slide, drop", "[C]", "[Comma]", "[B]"),
+            new Briefing.Binding("Sneak (tap or hold), slide, drop", "[C]", "[Comma]", "[B]"),
             new Briefing.Binding("Lantern, door", "[X]", "[N]", "[Right stick]"),
         },
     };

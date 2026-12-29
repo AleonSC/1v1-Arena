@@ -148,7 +148,8 @@ For friends who are somewhere else, without Steam.
 | Player 1 | W A S D | Space |
 | Player 2 | Arrow keys | Enter |
 
-Esc (or Start on a gamepad) pauses and shows the game's goal, rules and controls again: resume, settings or leave the match, back to the living room.
+Esc (or Start on a gamepad) pauses and shows the game's goal, rules and controls again: resume, keys, settings or leave the match, back to the living room.
+**KEYS** (when paused in a game): click a key, then press the one you want instead, on the keyboard or the mouse. It counts for that game only, and for that player only: every game remembers its own set for each profile. A key that already did something else in that game swaps places. The controls picture and the hints on the screen follow. **RESET** puts them back. Two at one keyboard each move their own, and can't take each other's. Gamepads, Esc and looking around with the mouse can't be moved.
 **Settings** (under **MENU** in the living room, on the TV and when paused): master, effects and music volume, mute everything, mouse speed, glow on/off.
 **Every match opens with a face-off:** both players come on the way they picked in the wardrobe, stride up to each other in what they wear in the living room, and end up nose to nose under a big VS. Action skips it (online, both have to).
 **Between rounds** a window explains the next game and shows its controls on a picture of the keyboard, mouse and gamepad, with lines from the keys to labels that say what they do. With two of you at one keyboard, the edge of a key or a label shows whose it is. It waits until both players press Action or click their button; vs the bot, just you.
@@ -291,7 +292,7 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 | Lantern, door | X (or middle click) | N | Right stick press |
 | Jump (again in the air), climb | Space | Right Shift | A |
 | Dash, dodge | Left Shift | `.` | Left stick press |
-| Sneak, slide, drop | C (or Left Ctrl) | `,` | B |
+| Sneak (tap or hold), slide, drop | C (or Left Ctrl) | `,` | B |
 
 - **Five villages:** one either side of a stream, one on posts in a lake, one across a gorge, a temple in the snow, and a town on the night of its festival. Every match is in one of them at random, never the same twice in a row. You never start in sight of each other.
 - **Creep, then fight:** both of you move at less than half speed until one *notices* the other: a click (light attack) right on their body, from any distance, with nothing in between. That starts combat for both, at full speed. If neither sees the other for eight seconds, you've lost each other and creep again.
@@ -299,6 +300,7 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - A kunai or the hook starts combat too. A dart doesn't.
 - **Combo:** each light hit that lands makes your next heavy faster and harder, up to three.
 - **Block** breaks after three seconds, sooner under blows. Block just as a blow lands and you parry: they're stunned.
+- **Stunned?** Spam either attack button: four clicks and you're out of it, also in the middle of a combo. For two and a half seconds after that nothing stuns you, though it still hurts; you shimmer, so your rival can tell.
 - **Dodge:** tap dash while you block. You roll the way you're moving (or back), and nothing hits you for a quarter of a second. It costs about a third of your breath.
 - **Clash:** two light or two heavy blows that meet stop each other, and throw you both back. A heavy goes right through a light.
 - **Feint:** block early in your own heavy to call it off. Once the weapon glints, it's coming.
@@ -307,6 +309,7 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Tools:** kunai, caltrops, firecrackers, grappling hook (up onto a roof, or it pulls your rival to you), blowpipe (slows), double (a straw you; whoever hits it is stunned).
 - **Parkour:** jump once more in the air, any way you like. Hold jump at a wall to run up it, or along it when you come at a slant. Jump again to kick off. You vault low things, hang from edges, and walk lines, poles and beams. Sneak while dashing to slide, and as you land from high up to roll.
 - **Lanterns** throw your shadow on the paper walls. Put them out, or light them behind your rival. Paper can be cut and jumped through.
+- **Sneak:** tap it to stay down until you tap again, dash or leave the ground; or hold it for just as long as you need.
 - Running can be heard, sneaking can't. White arcs show where a sound came from.
 - A round lasts 3 minutes. For the last 45 seconds you see each other through walls. Time-out: most health.
 
@@ -572,6 +575,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **Lean** (hold): your feet lock and your body leans whichever way you push, for as long as you like. Forwards is a jump.
 - **Dodge:** sideways is a dive, forwards a slide, backwards a flip, and without a direction a jump. It works out of a lean, too, and a tap just before the last one is over counts for the next. You can't dive towards an edge of the mat that is too close.
 - **Duck** (hold) under what's coming. It works while you lean or walk, too.
+- **Slide:** press Duck while you run left or right. You go along the grass that way, much lower than a duck, so whoever aims at your chest shoots over you. Keep holding it and you come out of it crouching. Right at the edge of the mat it's only a duck.
 - **Toys:** one at a time stands on a pole near your rival, and stays all turn until you shoot it. That costs a dart and gives you a power-up. Then the next one comes up. Both of you get the same ones each round:
   - **Triple Shot:** three darts a click, for three clicks.
   - **Extra Ammo:** four more darts and four more seconds.
@@ -1236,8 +1240,8 @@ Vs bot / online the arrows turn the cube too.
    for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's, `Controls.LocalNinja(who)` Moonshadow's, `Controls.LocalSword(who)` Flesh Wound's, `Controls.Gears(who)` Redline's pedal and lever, `Controls.LocalBike(who)` Big Air's.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`. (A wildcard, which turns up between two rounds, goes in `wildcard` there. It can override `Points` and `Verdict`.)
-6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu. For a hard mode, fill in `HardMode` and `HardRules` there (the skull then appears by itself) and check `Hard` once the round starts.
-7. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too).
+6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu. For a hard mode, fill in `HardMode` and `HardRules` there (the skull then appears by itself) and check `Hard` once the round starts. The keys in `Controls` there are also the ones players can move, so list all of them.
+7. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too). A hint that names a key goes through `Controls.Say("[Space]")`, so that it's right for whoever has moved theirs; one that draws an arrow asks `Controls.Moved("Left")` first.
 8. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
 9. Picture, for the menu and the window between rounds: build a small scene in `Core/MenuArt/Scenes.*.cs`, then add its tagline and movement in `GameArt.cs`. Without it the tile shows a plain red-vs-blue picture. Then run `python3 Art/Den/tv.py covers`, which makes the pixel version for the TV's menu and the window between rounds; until then they show the smooth one.
@@ -1273,6 +1277,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Den/` — its models, pictures and baked light, made in Blender by script. [How to change them](Art/Den/README.md)
 - `Core/GameManager.Menu.cs` — settings, and the backdrop between rounds
 - `Core/GameManager.Pause.cs` — pausing (on one machine or online) and the pause menu, which explains the game again
+- `Core/GameManager.Keys.cs` — KEYS in the pause menu: moving the keys of one game, for one player. What may go where, and how it's saved, is in `Core/Den/Sim/Keymap.cs`; `Core/Den/Profile.cs` keeps it with the rest of the player
 - `Core/GameArt.cs` — the menu's animated picture and tagline for each game
 - `Core/MenuArt/` — what those pictures are made of: `Scenes.*.cs` builds a clay scene per game, `Clay.cs` and `Scene.cs` are the shapes, `Render.cs` draws them on the processor,
   and `Gallery.cs` has that done in the background when the game starts (blurry for a moment, then sharp)
@@ -1725,11 +1730,13 @@ In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
 All in `Scenarios/Moonshadow/Sim/Rules.cs`:
 - `katana`, `bo`, `sai`, `heavies` — how fast each blow comes, how far it reaches, what it does, and how long it stuns
 - `GuardFor`, `Parry`, `ParryStun` — how long a block lasts, how exact a parry has to be, and what it's worth
+- `Shakes`, `Firm`, `MostHeld` — how many clicks end a stun, how long nothing stuns you after that, and the longest anybody is ever held
 - `DodgeSafe`, `DodgeSpeed`, `DodgeCost` — how long nothing hits a dodge, how far it goes, and what it costs
 - `ClashEarly`, `ClashStun`, `Feint` — how easily blows meet, what that does to both, and until when a heavy can be called off
 - `FlowFor`, `FlowWind`, `HeavyPerFlow` — how long a combo stays alive, and what it adds to a heavy
 - `Run`, `Dash`, `Breath`, `Jump`, `JumpAgain`, `RunUp`, `WallRunFor` — how fast and how far ninja get about
 - `Creep`, `CreepSneak` — how slow everybody is until somebody has been noticed
+- `SneakTap` — seconds: let go of sneak sooner and they stay down
 - `Wide`, `WideFar`, `Point`, `Lose` — how exactly to click on somebody to notice them, from how close it's a blow instead, and when they've lost each other again
 - `Ambush`, `KillReach`, `KillAngle`, `DropFrom` — what a sneak attack does, and when it kills
 - `Recharge`, `Carried`, `Refill` — how often abilities are ready, how many tools you carry, and how soon they come back
@@ -1968,7 +1975,8 @@ All in `Scenarios/Foam/Sim/Rules.cs`:
 - `Run`, `Waddle`, `DownFor`, `UpFor` — how fast they walk, walk ducking, get down and get up again
 - `LeanSpring` — how quickly you lean, and come up again
 - `DiveFar`, `SlideFar`, `FlipFar` (and the `…For`) — how far the moving dodges go, and how long they take
-- `DiveRoom` — how much room to the edge of the mat a dive needs
+- `SkidFor`, `SkidFar` — the slide to one side: how long it takes, and how far it goes
+- `DiveRoom`, `SkidRoom` — how much room to the edge of the mat a dive and that slide need
 - `Again`, `Early` — the pause between two of them, and how early a tap for the next one counts
 - `SlowEvery`, `Close` — how often time slows down for a near miss, and how near that is
 - `Sting`, `FlungFor`, `CaughtFor` — how long a hit shows, and how long the arms go on after a throw and a catch

@@ -458,6 +458,7 @@ namespace Moon
                     break;
                 case CueKind.Catch: Sparks(c.At, 24, 5f, 2.4f); Shake(0, 0.35f); Shake(1, 0.35f); break;
                 case CueKind.Break: Shine(c.At, false, new Color(1f, 0.35f, 0.25f, 0.6f), 0.3f, 2.4f, 0.34f); Sparks(c.At, 18, 6f, 1.6f); Puff(c.At, 6, 0.6f, 2f, Dust); Shake(c.Who, 0.6f); break;
+                case CueKind.Freed: Shine(c.At, false, new Color(0.7f, 0.82f, 1f, 0.6f), 0.3f, 2.2f, 0.3f); Puff(c.At, 6, 0.6f, 1.8f, Dust); Kick(c.Who, 3f); Shake(c.Who, 0.25f); break;
                 case CueKind.Deflect: Sparks(c.At, 14, 6f, 1.6f); break;
                 case CueKind.KunaiStuck: Fx.Sparks(root, c.At, Spark, c.Size > 0f ? 9 : 4, 3f, 0.08f, 0.3f); break;
                 case CueKind.SpikesDown: Fx.Sparks(root, c.At + Vector3.up * 0.05f, Pale, 8, 2f, 0.08f, 0.35f); break;

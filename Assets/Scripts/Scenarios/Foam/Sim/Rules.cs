@@ -79,6 +79,8 @@ namespace Foam.Sim
         /// <summary>With less room than this to the edge of the mat they can't dive that way.</summary>
         public const float DiveRoom = 0.95f;
         public const float SlideFor = 0.60f, SlideFar = 1.2f;
+        /// <summary>Down while they go to one side: they slide on that way, if there is this much of the mat left.</summary>
+        public const float SkidFor = 0.50f, SkidFar = 1.05f, SkidRoom = 0.45f;
         public const float FlipFor = 0.64f, FlipFar = 1.2f;
         public const float HopFor = 0.66f;
         /// <summary>From the end of one until the next.</summary>

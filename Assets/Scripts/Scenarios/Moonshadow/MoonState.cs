@@ -18,10 +18,10 @@ namespace Moon
         public int Step, Flow, HeavyFlow, LineOn = -1;
         public Tool Throws;
         public bool Dashing, Sneaking, Wading, Guarding, Aiming, SpotGood, CanKill, Ready, Seen;
-        public float Breath = 1f, Health = Rules.Health, Guard = 1f, Stun, Poison, Hobbled, Shadow, Cool;
+        public float Breath = 1f, Health = Rules.Health, Guard = 1f, Stun, Poison, Hobbled, Shadow, Cool, Firm;
         public readonly int[] Left = new int[2];
         public readonly float[] Filling = new float[2];
-        public int Wins, AtHand = -1;
+        public int Wins, AtHand = -1, Shaken;
 
         public bool Alive => Act != Act.Dead && Act != Act.Killed;
         public bool Held => Act == Act.Stunned || Act == Act.Broken || Act == Act.Downed;
@@ -90,7 +90,7 @@ namespace Moon
                 f.Step = n.Step; f.Flow = n.Flow; f.HeavyFlow = n.HeavyFlow; f.LineOn = n.LineOn; f.Throws = n.Throws;
                 f.Dashing = n.Dashing; f.Sneaking = n.Sneaking; f.Wading = n.Wading; f.Guarding = n.Guarding; f.Aiming = n.Aiming; f.SpotGood = n.SpotGood;
                 f.CanKill = n.CanKill; f.Ready = n.Ready; f.Seen = n.Unseen < 0.3f;
-                f.Breath = n.Breath; f.Health = n.Health; f.Guard = n.Guard; f.Stun = n.Stun; f.Poison = n.Poison; f.Hobbled = n.Hobbled; f.Shadow = n.Shadow; f.Cool = n.Cool;
+                f.Breath = n.Breath; f.Health = n.Health; f.Guard = n.Guard; f.Stun = n.Stun; f.Poison = n.Poison; f.Hobbled = n.Hobbled; f.Shadow = n.Shadow; f.Cool = n.Cool; f.Firm = n.Firm; f.Shaken = n.Shaken;
                 for (int i = 0; i < 2; i++) { f.Left[i] = n.Left[i]; f.Filling[i] = n.Filling[i]; }
                 f.Wins = n.Wins;
                 f.AtHand = s.Stage == Stage.Fight ? s.AtHand(n) : -1;
@@ -145,7 +145,7 @@ namespace Moon
             f.Done = b.Done > a.Done ? Mathf.Lerp(a.Done, b.Done, t) : b.Done;
             f.ActFor = a.Act == b.Act && a.Step == b.Step && b.ActFor > a.ActFor ? Mathf.Lerp(a.ActFor, b.ActFor, t) : b.ActFor;
             f.Breath = Mathf.Lerp(a.Breath, b.Breath, t); f.Health = b.Health; f.Guard = Mathf.Lerp(a.Guard, b.Guard, t);
-            f.Stun = b.Stun; f.Poison = b.Poison; f.Hobbled = b.Hobbled; f.Shadow = b.Shadow; f.Cool = b.Cool;
+            f.Stun = b.Stun; f.Poison = b.Poison; f.Hobbled = b.Hobbled; f.Shadow = b.Shadow; f.Cool = b.Cool; f.Firm = b.Firm; f.Shaken = b.Shaken;
         }
 
         static float Turn(float a, float b, float t) => a + (Mathf.Repeat(b - a + 180f, 360f) - 180f) * t;
@@ -239,7 +239,7 @@ namespace Moon
             Pass(ref f.Pos); Pass(ref f.Vel); Pass(ref f.Yaw); Pass(ref f.Pitch); Pass(ref f.Face); Pass(ref f.ModeFor); Pass(ref f.Done); Pass(ref f.ActFor); Pass(ref f.Strike);
             if (Walls(f.Mode)) { Pass(ref f.Wall); Pass(ref f.Grip); }
             if (f.Aiming) Pass(ref f.Spot);
-            Pass(ref f.Breath); Pass(ref f.Health); Pass(ref f.Guard); Pass(ref f.Stun); Pass(ref f.Poison); Pass(ref f.Hobbled); Pass(ref f.Shadow); Pass(ref f.Cool); Pass(ref f.Filling[0]); Pass(ref f.Filling[1]);
+            Pass(ref f.Breath); Pass(ref f.Health); Pass(ref f.Guard); Pass(ref f.Stun); Pass(ref f.Poison); Pass(ref f.Hobbled); Pass(ref f.Shadow); Pass(ref f.Cool); Pass(ref f.Filling[0]); Pass(ref f.Filling[1]); Pass(ref f.Firm); Pass(ref f.Shaken);
         }
 
         static bool Walls(Mode m) => m != Mode.Ground && m != Mode.Air && m != Mode.Slide && m != Mode.Roll;

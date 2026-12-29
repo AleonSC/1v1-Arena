@@ -59,6 +59,9 @@ namespace Moon.Sim
         public int Flow;
         /// <summary>Seconds left of being stunned, poisoned, hobbled by spikes, a shadow.</summary>
         public float Stun, Poison, Hobbled, Shadow;
+        /// <summary>How many clicks it has fought a stun with, and the seconds left in which nothing stuns it, for having got out of one.</summary>
+        public int Shaken;
+        public float Firm;
         /// <summary>Seconds until the ability is back.</summary>
         public float Cool;
         public readonly int[] Left = new int[2];
@@ -115,13 +118,14 @@ namespace Moon.Sim
             ModeFor = ActFor = Done = 0f;
             Breath = Guard = 1f;
             Health = Rules.Health;
-            Stun = Poison = Hobbled = Shadow = Cool = 0f;
+            Stun = Poison = Hobbled = Shadow = Cool = Firm = 0f;
+            Shaken = 0;
             Guarding = Dashing = Sneaking = Wading = Aiming = false;
             Flow = Step = 0;
             LineOn = -1;
             Unseen = Calm = 10f;
             carry = 0f;
-            wallUsed = dashWas = dodges = leapt = Eyed = false;
+            wallUsed = dashWas = dodges = leapt = crouched = tapping = calledOff = Eyed = false;
             Equip();
             ResetFight();
         }

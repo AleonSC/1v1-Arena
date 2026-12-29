@@ -12,6 +12,9 @@ namespace Moon.Sim
         float jumpAsked = 9f, duckAsked = 9f, offGround, breathWait, carry, regrab, wallAgain, slideEnded = 9f, vaultEnded = 9f;
         /// <summary>leapt: it has had its second jump, and has to touch something before the next.</summary>
         bool wallUsed, jumped, climbing, dashWas, dodges, leapt;
+        /// <summary>crouched: down until the next tap. tapping: sneak was just pressed, and may turn out to be a tap. calledOff: that press ended a blink instead.</summary>
+        bool crouched, tapping, calledOff;
+        float sneakFor;
         int chain, passLine = -1;
         float slideSpeed, passFor;
         Vector3 lastWall, slideWay;
@@ -48,6 +51,7 @@ namespace Moon.Sim
             dashWas = pad.Dash;
             Breathe(pad, wish, dt);
             if (fresh && pad.Guard) Dodge(wish);
+            Crouch(pad, dt);
             switch (Mode)
             {
                 case Mode.Ground: OnGround(pad, wish, dt); break;
@@ -101,6 +105,21 @@ namespace Moon.Sim
                 Breath = Mathf.Max(0f, Breath);
             }
             else if ((breathWait -= dt) <= 0f) Breath = Mathf.Min(1f, Breath + dt / Rules.BreathBack);
+        }
+
+        /// <summary>
+        /// A tap of sneak and it stays down, until the next tap; held any longer it's down for just as long as that.
+        /// It gets up by itself to dash, or when it leaves the ground: also into a slide, so a tap that starts one only does that.
+        /// </summary>
+        void Crouch(in Pad pad, float dt)
+        {
+            sneakFor += dt;
+            if (pad.Duck && !calledOff) { tapping = !crouched; crouched = false; sneakFor = 0f; }
+            calledOff = false;
+            if (Mode != Mode.Ground || Dashing || Held) crouched = tapping = false;
+            if (!tapping || pad.Sneak) return;
+            crouched = sneakFor < Rules.SneakTap;
+            tapping = false;
         }
 
         void Turn(Vector3 wish, float dt)
@@ -171,7 +190,7 @@ namespace Moon.Sim
 
         void OnGround(in Pad pad, Vector3 wish, float dt)
         {
-            Sneaking = pad.Sneak && !Dashing && !IsShadow;
+            Sneaking = (pad.Sneak || crouched) && !Dashing && !IsShadow;
             Wading = Pos.y < World.Place.Water - 0.1f;
             offGround = 0f;
             wallUsed = jumped = climbing = false;

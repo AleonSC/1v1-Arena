@@ -380,6 +380,50 @@ namespace Foam.Tests
         }
 
         [Test]
+        public void DownOnTheMoveToOneSideIsASlide([Values(-1f, 1f)] float side, [Values(false, true)] bool holds)
+        {
+            var g = Ready();
+            int who = 1 - g.Shooter;
+            var r = g.R[who];
+            float Head() => g.Poses[who].At[(int)Limb.Head].y;
+            float X() => r.Mine(r.Pos).x * side;
+            Run(g, 0.15f, null, n => Go(side, 0f));
+            float stood = Head(), from = X(), least = 9f;
+            var all = Run(g, 0.05f, null, n => Go(side, 0f, false, true));
+            Assert.AreEqual(Dodge.Skid, r.Now);
+            Assert.AreEqual(1, all.Count(e => e.Kind == Ev.Dodge && e.N == (int)Dodge.Skid));
+            for (int n = 0; n < 60 && r.Dodging; n++) { Once(g, Still, Go(side, 0f, false, holds)); least = Mathf.Min(least, Head()); }
+            Assert.AreEqual(Rules.SkidFar, X() - from, 0.12f);
+            Assert.Less(least, stood * 0.4f, "all but flat on the grass");
+            // Whoever holds it comes out of that crouching, and the others get up
+            Assert.AreEqual(holds ? 1f : 0f, r.Low, 0.15f);
+            Run(g, 0.6f, null, n => Go(0f, 0f, false, holds));
+            Assert.AreEqual(holds ? 1f : 0f, r.Low, 1e-3f);
+            if (holds) Assert.Less(Head(), stood - 0.2f); else Assert.AreEqual(stood, Head(), 0.05f);
+        }
+
+        [Test]
+        public void AnyOtherWayItIsOnlyADuck()
+        {
+            Dodge After(float x, float y, int down, bool lean = false, float at = 0f) { var g = Ready(); var r = g.R[1 - g.Shooter]; r.Pos = r.Home + r.Mine(new Vector2(at, 0f)); Run(g, 0.25f, null, n => Go(n > 3 ? x : 0f, n > 3 ? y : 0f, lean, n > down)); Assert.Greater(r.Low, r.Now == Dodge.Skid ? -1f : 0.5f); return r.Now; }
+            Assert.AreEqual(Dodge.Skid, After(1f, 0f, 6));
+            Assert.AreEqual(Dodge.None, After(0f, 0f, 6), "on the spot");
+            Assert.AreEqual(Dodge.None, After(0f, 1f, 6), "forwards");
+            Assert.AreEqual(Dodge.None, After(0f, -1f, 6), "backwards");
+            Assert.AreEqual(Dodge.None, After(1f, 0f, 0), "down first, and then they waddle");
+            Assert.AreEqual(Dodge.Plant, After(1f, 0f, 6, true), "leaning");
+            Assert.AreEqual(Dodge.None, After(1f, 0f, 6, false, Rules.HalfWide - 0.2f), "at the edge");
+            Assert.AreEqual(Dodge.Skid, After(-1f, 0f, 6, false, Rules.HalfWide - 0.2f), "away from it");
+        }
+
+        [Test]
+        public void NobodySlidesOnAndOnWithoutLettingGo()
+        {
+            var g = Ready();
+            Assert.AreEqual(1, Run(g, 3f, null, n => Go(n % 60 < 30 ? 1f : -1f, 0f, false, n > 6)).Count(e => e.Kind == Ev.Dodge));
+        }
+
+        [Test]
         public void ATapJustBeforeADodgeIsOverCountsForTheNext([Values(-8, -4, -1, 0, 3, 6)] int early)
         {
             var g = Ready();

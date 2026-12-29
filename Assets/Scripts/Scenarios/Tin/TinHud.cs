@@ -101,7 +101,8 @@ namespace Tin
         {
             var k = sim.P[p];
             // Two on one keyboard have half of it each. Alone, it's the left half
-            var keys = Keys[Controls.OnPad(p) ? 2 : Controls.SoloMachine ? 0 : p];
+            bool pad = Controls.OnPad(p);
+            var keys = Keys[pad ? 2 : Controls.SoloMachine ? 0 : p];
             float step = 116f * tight, edge = 48f + step / 2f;
             for (int i = 0; i < 4; i++)
             {
@@ -112,7 +113,8 @@ namespace Tin
                 if (!ready) Number(Mathf.CeilToInt(wait), x, y, tight * 0.58f, White);
                 if (!mine) continue;
                 TinSigns.Put("key", x, y + 56f * tight, tight * 0.92f, White);
-                UI.Comic(new Rect(x - 50f, y + 34f * tight, 100f, 44f * tight), keys[i], Mathf.RoundToInt(30f * tight), Dark);
+                string key = pad ? keys[i] : Controls.Say(keys[i]);
+                UI.Comic(new Rect(x - 50f, y + 34f * tight, 100f, 44f * tight), key, UI.Fits(key, 50f * tight, Mathf.RoundToInt(30f * tight)), Dark);
             }
         }
 

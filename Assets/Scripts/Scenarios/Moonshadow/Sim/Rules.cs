@@ -59,6 +59,8 @@ namespace Moon.Sim
         public const float Run = 6.2f, Dash = 10.6f, Sneak = 2.7f, Guarding = 2.6f, Wade = 0.6f;
         /// <summary>How much of all that is left until one of them has noticed the other; sneaking is slow enough as it is.</summary>
         public const float Creep = 0.45f, CreepSneak = 0.7f;
+        /// <summary>Let go of sneak sooner than this and it was a tap: they stay down.</summary>
+        public const float SneakTap = 0.25f;
         /// <summary>JumpAgain: the second jump, in the air.</summary>
         public const float Accel = 48f, Brake = 38f, AirAccel = 17f, Gravity = 21f, Jump = 7.7f, JumpAgain = 7f, Fall = 24f;
         /// <summary>Seconds of dashing in one breath, and until it's all back.</summary>
@@ -88,6 +90,9 @@ namespace Moon.Sim
         public const float FlowFor = 1.1f, FlowWind = 0.2f;
         /// <summary>Nobody can be kept from moving for longer than this in one go.</summary>
         public const float MostHeld = 2f;
+        /// <summary>So many clicks get them out of a stun, or out of a row of hits; and for how many seconds nothing stuns them after that.</summary>
+        public const int Shakes = 4;
+        public const float Firm = 2.5f;
         /// <summary>Before anybody has been noticed: from behind or above a blow kills (from how close, and how far round), from anywhere else it does this much more.</summary>
         public const float KillReach = 1.9f, KillAngle = 85f, DropFrom = 1.9f, KillTime = 1.15f, Ambush = 38f;
         /// <summary>

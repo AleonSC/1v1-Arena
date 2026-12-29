@@ -380,6 +380,80 @@ namespace Moon.Tests
             Assert.Greater(n.Pos.y, y - 0.6f);
         }
 
+        static readonly Pad Duck = new Pad { Duck = true, Sneak = true };
+
+        /// <summary>Sneak pressed for so long, and then let go of for a bit.</summary>
+        static bool Sneaks(MoonSim sim, float held, Pad other = default)
+        {
+            Run(sim, held, With(other, p => { p.Duck = p.Sneak = true; return p; }));
+            Run(sim, 0.2f, other);
+            return sim.Ninjas[0].Sneaking;
+        }
+
+        [Test]
+        public void ATapOfSneakKeepsItDownUntilTheNext()
+        {
+            var sim = Fight(hidden: true);
+            Assert.IsTrue(Sneaks(sim, 0.1f));
+            Run(sim, 1f, Forward);
+            Assert.IsTrue(sim.Ninjas[0].Sneaking);
+            Assert.AreEqual(Rules.Sneak * Rules.CreepSneak, sim.Ninjas[0].Vel.magnitude, 0.1f);
+            Assert.IsFalse(Sneaks(sim, 0.1f, Forward));
+            // So short that only the tap itself was seen
+            Run(sim, 0.2f, new Pad { Duck = true });
+            Assert.IsTrue(sim.Ninjas[0].Sneaking);
+            Run(sim, 0.2f, new Pad { Duck = true });
+            Assert.IsFalse(sim.Ninjas[0].Sneaking);
+        }
+
+        [Test]
+        public void HeldSneakEndsWhenItIsLetGoOf()
+        {
+            var sim = Fight(hidden: true);
+            Run(sim, 0.6f, Duck);
+            Assert.IsTrue(sim.Ninjas[0].Sneaking);
+            Run(sim, 0.1f);
+            Assert.IsFalse(sim.Ninjas[0].Sneaking);
+        }
+
+        [Test]
+        public void AJumpADashAndASlideEndATappedSneak()
+        {
+            var sim = Fight(hidden: true);
+            var n = sim.Ninjas[0];
+            Assert.IsTrue(Sneaks(sim, 0.1f));
+            Run(sim, 1.5f, new Pad { Jump = true });
+            Assert.AreEqual(Mode.Ground, n.Mode);
+            Assert.IsFalse(n.Sneaking);
+            Assert.IsTrue(Sneaks(sim, 0.1f));
+            Run(sim, 0.3f, Dash);
+            Run(sim, 0.3f);
+            Assert.IsFalse(n.Sneaking);
+            sim = Fight();
+            n = sim.Ninjas[0];
+            Run(sim, 0.8f, Dash);
+            Run(sim, 0.1f, With(Dash, p => { p.Duck = p.Sneak = true; return p; }));
+            Assert.AreEqual(Mode.Slide, n.Mode);
+            Run(sim, 2f, Forward, default, () => n.Mode == Mode.Ground);
+            Run(sim, 0.1f, Forward);
+            Assert.AreEqual(Mode.Ground, n.Mode);
+            Assert.IsFalse(n.Sneaking);
+        }
+
+        [Test]
+        public void CallingOffABlinkDoesNotGetItUp()
+        {
+            var sim = Fight(new Kit { Ability = Ability.Blink }, hidden: true);
+            var n = sim.Ninjas[0];
+            Assert.IsTrue(Sneaks(sim, 0.1f));
+            Run(sim, 0.3f, new Pad { Ability = true, AbilityHeld = true });
+            Assert.IsTrue(n.Aiming);
+            Run(sim, 0.1f, new Pad { AbilityHeld = true, Duck = true, Sneak = true });
+            Assert.IsFalse(n.Aiming);
+            Run(sim, 0.2f);
+            Assert.IsTrue(n.Sneaking);
+        }
+
         /// <summary>A jump, and maybe another in the air: how high it gets, how often it jumped, and how far.</summary>
         static (float High, int Jumps, Vector3 At) Hop(MoonSim sim, int more, Pad way = default)
         {
@@ -542,6 +616,72 @@ namespace Moon.Tests
             Assert.AreEqual(Act.Stunned, a.Act);
             Assert.Greater(a.Stun, 1f);
             Assert.AreEqual(Rules.Health, sim.Ninjas[1].Health);
+        }
+
+        /// <summary>The first of them is stunned for that long; how long until it's back, clicking every so many steps (0: not at all).</summary>
+        static float Out(MoonSim sim, float stun, int every, Act how = Act.Stunned)
+        {
+            sim.Ninjas[0].Daze(stun, how);
+            Assert.AreEqual(how, sim.Ninjas[0].Act);
+            int steps = 0;
+            for (; sim.Ninjas[0].Held; steps++)
+            {
+                sim.Pads[0] = new Pad { Light = every > 0 && steps % every == every - 1 };
+                sim.Pads[1] = default;
+                sim.Step();
+            }
+            sim.Pads[0] = default;
+            return steps / 60f;
+        }
+
+        [Test]
+        public void ClickingGetsItOutOfAStun()
+        {
+            foreach (var how in new[] { Act.Stunned, Act.Broken, Act.Downed })
+            {
+                Assert.AreEqual(Rules.BreakStun, Out(Face(Weapon.Katana, Weapon.Katana), Rules.BreakStun, 0, how), 0.05f);
+                var sim = Face(Weapon.Katana, Weapon.Katana);
+                Assert.Less(Out(sim, Rules.BreakStun, 9, how), Rules.BreakStun * 0.55f);
+                Assert.IsTrue(sim.Cues.Any(c => c.Kind == CueKind.Freed && c.Who == 0));
+                Assert.AreEqual(Act.None, sim.Ninjas[0].Act, "the last click isn't a blow");
+            }
+            // Too few of them
+            var slow = Face(Weapon.Katana, Weapon.Katana);
+            Assert.AreEqual(Rules.BreakStun, Out(slow, Rules.BreakStun, 24), 0.05f);
+            Assert.AreEqual(0f, slow.Ninjas[0].Firm);
+        }
+
+        [Test]
+        public void ClicksCountOnFromOneHitToTheNextButNotForever()
+        {
+            var sim = Face(Weapon.Katana, Weapon.Katana);
+            var n = sim.Ninjas[0];
+            for (int i = 1; i < Rules.Shakes; i++) { n.Daze(0.2f, Act.Stunned); Run(sim, 0.25f, new Pad { Light = true }); Assert.AreEqual(i, n.Shaken); }
+            Run(sim, 1f);
+            Assert.AreEqual(0, n.Shaken);
+        }
+
+        [Test]
+        public void WhoeverGotOutIsHurtButNotStunnedForAWhile()
+        {
+            var sim = Face(Weapon.Katana, Weapon.Katana);
+            var a = sim.Ninjas[0];
+            var b = sim.Ninjas[1];
+            Out(sim, 1f, 4);
+            Assert.AreEqual(Rules.Firm, a.Firm, 0.05f);
+            Run(sim, 0.4f, default, new Pad { Light = true }, () => { Assert.IsFalse(a.Held); return a.Health < Rules.Health; });
+            Assert.Less(a.Health, Rules.Health);
+            Assert.IsFalse(a.Held);
+            // Its own blow stops at a parry all the same.
+            Run(sim, 0.6f);
+            Run(sim, 0.09f, new Pad { Light = true });
+            var cues = Run(sim, 0.2f, default, new Pad { Guard = true }, () => a.Act != Act.Light);
+            Assert.IsTrue(cues.Any(c => c.Kind == CueKind.Parry));
+            Assert.AreEqual(Act.None, a.Act);
+            Run(sim, Rules.Firm);
+            Assert.AreEqual(0f, a.Firm);
+            a.Daze(0.5f, Act.Stunned);
+            Assert.IsTrue(a.Held);
         }
 
         [Test]

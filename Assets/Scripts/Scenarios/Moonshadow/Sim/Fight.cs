@@ -50,6 +50,7 @@ namespace Moon.Sim
             safe = Mathf.Max(0f, safe - dt);
             if ((flowLeft -= dt) <= 0f) Flow = 0;
             Hobbled = Mathf.Max(0f, Hobbled - dt);
+            Firm = Mathf.Max(0f, Firm - dt);
             peak = Mode == Mode.Air ? Mathf.Max(peak, Pos.y) : Pos.y;
             lunge = 0f;
             Calm += dt;
@@ -65,7 +66,7 @@ namespace Moon.Sim
                 held += dt;
                 if (ActFor >= Stun) { if (Act == Act.Downed || held > Rules.MostHeld * 0.8f) safe = Rules.Safe; Do(Act.None); }
             }
-            else if (Act != Act.Killed) held = Mathf.Max(0f, held - dt * 1.5f);
+            else if (Act != Act.Killed && (held = Mathf.Max(0f, held - dt * 1.5f)) <= 0f) Shaken = 0;
 
             Guards(pad, dt);
             if (Attacking) Swing(dt);
@@ -175,10 +176,24 @@ namespace Moon.Sim
             Daze(Rules.BreakStun, Act.Broken);
         }
 
+        /// <summary>A click while it can't do anything. Enough of them in one go and it's out of it, and nothing stuns it for a while.</summary>
+        public void Struggle()
+        {
+            if (!Held || ++Shaken < Rules.Shakes) return;
+            if (Act == Act.Downed) safe = Rules.Safe;
+            Shaken = 0;
+            held = 0f;
+            Firm = Rules.Firm;
+            Do(Act.None);
+            sim.Cue(CueKind.Freed, Who, Chest);
+        }
+
         /// <summary>Unable to do anything for a while; but never for too long in one go.</summary>
         public void Daze(float time, Act how)
         {
             if (!Alive) return;
+            // Not now; but a blow of its own that was met is over all the same.
+            if (Firm > 0f) { if (Attacking) Do(Act.None); return; }
             time = Mathf.Min(time, Mathf.Max(0.12f, Rules.MostHeld - held));
             // A flinch doesn't cut short something worse.
             if (Held && how == Act.Stunned && Stun - ActFor > time) return;
@@ -194,7 +209,7 @@ namespace Moon.Sim
             Health = Mathf.Max(0f, Health - damage);
             Shadow = 0f;
             if (Health <= 0f) { Die(push); return; }
-            if (stun > 0f) Daze(down ? Rules.Downed : stun, down ? Act.Downed : Act.Stunned);
+            if (stun > 0f && Firm <= 0f) Daze(down ? Rules.Downed : stun, down ? Act.Downed : Act.Stunned);
             Vel += push;
         }
 

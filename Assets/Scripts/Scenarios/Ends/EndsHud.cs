@@ -71,7 +71,7 @@ namespace Ends
             return p.z > 0.1f;
         }
 
-        static string Key(int player, string first, string second, string pad) => "[" + (Controls.OnPad(player) ? pad : Controls.SoloMachine || player == 0 ? first : second) + "]";
+        static string Key(int player, string first, string second, string pad) => "[" + (Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second)) + "]";
         static string Use(int p) => Key(p, "Click", "Enter", "RT");
         static string Hold(int p) => Key(p, "Space", "R Shift", "A");
         static string Toss(int p) => Key(p, "Right click", "O", "LT");

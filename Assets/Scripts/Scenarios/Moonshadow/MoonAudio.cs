@@ -173,6 +173,7 @@ namespace Moon
                 case CueKind.Dodge: At(MoonNoise.Cloth, c.At, 0.7f); At(MoonNoise.Dash, c.At, 0.4f, 8f, 1.2f); break;
                 case CueKind.Feint: At(MoonNoise.Cloth, c.At, 0.45f, 6f, 1.25f); break;
                 case CueKind.Break: At(MoonNoise.Broken, c.At, 1f, 16f); duck = 0.7f; break;
+                case CueKind.Freed: At(MoonNoise.Cloth, c.At, 0.8f); At(Any(MoonNoise.Grunt1, 2), c.At, 0.6f, 10f, 1.2f); break;
                 case CueKind.Catch: At(MoonNoise.Catch, c.At, 1f, 14f); duck = 0.7f; break;
                 case CueKind.Raise: At(w == Weapon.Bo ? MoonNoise.Cloth : MoonNoise.Draw, c.At, 0.3f, 5f); break;
                 case CueKind.Throw: At(MoonNoise.Throw, c.At, 0.6f, 9f); break;
