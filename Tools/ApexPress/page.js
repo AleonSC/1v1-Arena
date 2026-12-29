@@ -126,7 +126,7 @@ class Press {
     if (how.eye) { eye = how.eye; ahead = V.unit(V.sub(how.to, eye)); right = V.unit(V.cross([0, 1, 0], ahead)); up = V.cross(ahead, right); fov = how.fov || fov; }
     const n = shot.near, f = shot.far, view = M.look(eye, right, up, ahead), all = M.mul(M.lens(fov, w / h, n, f), view), I = new Float64Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     // One picture of the shadows, round where the camera looks.
-    const reach = how.reach || REACH, s = reach * 0.62, mid = V.add(eye, ahead, reach * 0.45), sf = shot.sun, sr = V.unit(V.cross(Math.abs(sf[1]) > 0.99 ? [1, 0, 0] : [0, 1, 0], sf)), su = V.cross(sf, sr), pixel = 2 * s / SHADE;
+    const reach = how.reach || REACH, s = how.shade || reach * 0.62, mid = V.add(eye, ahead, reach * 0.45), sf = shot.sun, sr = V.unit(V.cross(Math.abs(sf[1]) > 0.99 ? [1, 0, 0] : [0, 1, 0], sf)), su = V.cross(sf, sr), pixel = 2 * s / SHADE;
     const snap = V.add(V.add(V.add([0, 0, 0], sr, Math.round(V.dot(mid, sr) / pixel) * pixel), su, Math.round(V.dot(mid, su) / pixel) * pixel), sf, V.dot(mid, sf)), shadeAll = M.mul(M.flat(s, -1200, 400), M.look(snap, sr, su, sf));
     const unity = { unity_MatrixVP: all, unity_MatrixV: view, _WorldSpaceCameraPos: eye, _ZBufferParams: [1 - f / n, f / n, (1 - f / n) / f, 1 / n], _ScreenParams: [w, h, 1 + 1 / w, 1 + 1 / h], _ProjectionParams: [1, n, f, 1 / f], _Time: [0, 0.37, 0, 0], press_ToShade: shadeAll, press_ShadeSize: [1 / SHADE, pixel, REACH, 1 / 1600] };
     const globals = { ...shot.globals, ...how.globals }, images = { press_Shade: this.shade.tex, _CameraDepthTexture: this.depth.tex }; for (const k in shot.images) images[k] = this.pictures[shot.images[k]];

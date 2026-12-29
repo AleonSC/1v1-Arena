@@ -247,7 +247,7 @@ namespace Robbers
             var trunkTurn = Quaternion.LookRotation(Vector3.Cross(right, spine), spine);
             trunk.Put(hip, trunkTurn);
             float girth = guard ? 1.15f : 1f, chest = guard ? 1.25f : 1f, big = guard ? 1.05f : 1f;
-            head.Put(top + spine * 0.16f + Vector3.up * (0.25f * big), Quaternion.Euler(now.Look.y, -now.Look.x, now.Look.z));
+            head.Put(top + spine * 0.16f + Vector3.up * (0.25f * big), Quaternion.Euler(now.Look.y - 10f, -now.Look.x, now.Look.z));
             for (int s = 0; s < 2; s++)
             {
                 float side = s == 0 ? -1f : 1f; // left is -x here

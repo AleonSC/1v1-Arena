@@ -127,11 +127,11 @@ For friends who are somewhere else, without Steam.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Small Gods, Eye Spy, Sold Separately, Pushover, Again, Post Haste, Pop 'Em, Kick the Can, Mixed Signals, Big Air, Draw the Line, Spare Parts, The Handoff and Sumo Ring the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Small Gods (until a rocket leaves), Eye Spy, Sold Separately, Pushover, Again (until somebody gets away), Post Haste, Mixed Signals, Big Air, Spare Parts and Pop 'Em (in hard mode, after the balloons), where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Small Gods, Eye Spy, Sold Separately, Pushover, Again, Post Haste, Pop 'Em, Kick the Can, Mixed Signals, Big Air, Draw the Line, Spare Parts, Robbers and Robbers, The Handoff and Sumo Ring the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Small Gods (until a rocket leaves), Eye Spy, Sold Separately, Pushover, Again (until somebody gets away), Post Haste, Mixed Signals, Big Air, Spare Parts, Robbers and Robbers and Pop 'Em (in hard mode, after the balloons), where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull and shouts count at the moment they make them on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
-- In Apex Rush, Getaway, Express Lane, Sold Separately, Ricochet, Ace High, Buzz Off, Claim Jumpers, Loose Ends, Mixed Signals, Small Gods, Again and Spare Parts the joiner's machine runs the whole game a little ahead of the host's, so what they drive or fly, or their player, answers at once, and the host moves it with exactly what they pressed. Rams, hits on the other player, what the other one does and who wins count when the host says so.
+- In Apex Rush, Getaway, Express Lane, Sold Separately, Ricochet, Ace High, Buzz Off, Claim Jumpers, Loose Ends, Mixed Signals, Small Gods, Again, Spare Parts and Robbers and Robbers the joiner's machine runs the whole game a little ahead of the host's, so what they drive or fly, or their player, answers at once, and the host moves it with exactly what they pressed. Rams, hits on the other player, what the other one does and who wins count when the host says so.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
 - In Updraft the joiner's plane leaves at the moment they let go on their own screen, and their gusts count from when they blew them.
 - In Drop Quiz a buzz counts from when it was pressed on the joiner's own screen, so ping doesn't decide who was first.
@@ -785,6 +785,26 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 - **Arrow:** the green one on the floor in front of your robot shows which way it faces.
 - **The box:** floor saws come up every 13 seconds, and the pit in the middle opens for the last 50.
 
+**Robbers and Robbers (stealth):** you both picked the same mansion on the same night. Whoever has more loot in their car when the owner comes home, after 4 minutes, wins.
+
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Move | W A S D | Left stick |
+| Run (loud) | Left Shift | LT |
+| Take, crack the vault, pick a pocket (hold) | Space | A |
+| Shove | E | X |
+| Point | Mouse | Right stick |
+| Throw (hold to aim, let go) | Click or F | RT |
+| Ring a phone / turn on the lights where you point | 1 / 2 | LB / RB |
+| Tip off the guards | 3 | Y |
+
+- **The car:** yours is on your side of the house. Only what's in it counts. The sack holds 7, and slows you down as it fills. Paintings, the harp and the big clock take both arms.
+- **What you see:** only what your burglar could see. The rest is violet, with the guards' torches and the noise they make.
+- **Guards:** three walk, one sleeps in the hall. Tiptoeing is silent. Caught, you drop everything and get thrown out; anybody can pick it up.
+- **Tricks:** 3 things to throw (one more every 24 seconds), 2 phone calls, 2 light switches, and 1 tip-off that sends a guard to where the other one is.
+- **Shoving:** they drop their best piece. Next to a suit of armour, everybody hears it. From behind, you can pick their pocket instead.
+- **The vault:** its dial is in the hall, and cracking it is slow. Red beams guard the gold and the diamond, the most valuable thing here. It glitters through walls, so everybody knows who has it.
+
 **The Handoff (wildcard):** not one of the games on the TV, but there's a switch for it at the bottom left. It turns up by itself between two rounds. You meet on a foggy bridge to swap briefcases, and yours is full of gold or empty.
 
 | What you hand over | Points |
@@ -1257,6 +1277,7 @@ The arrows turn the cube too.
 | Big Air | Behind your bike | Most points for tricks after 2 minutes (level: next points) |
 | Draw the Line | One shared sheet of paper | Most sheets crossed in your own 60 seconds, then you swap |
 | Spare Parts | Chase camera or from the driver's booth | Wreck their robot, best of three (2.5 minutes a round; time-out: robot in better shape) |
+| Robbers and Robbers | A mansion without a roof, from above | More loot in your car when the owner comes home (4 minutes) |
 | The Handoff (wildcard) | From the side | Nobody has to lose: see above |
 
 ## Add a scenario
@@ -1264,7 +1285,7 @@ The arrows turn the cube too.
 2. Build the world in `BuildWorld()`, parenting everything under `transform` (auto-cleaned after the round).
    Make objects with `Make.Prim` and materials with `Make.Lit`. `GameObject.CreatePrimitive` on its own is pink in builds: Unity leaves out its material.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
-   for the mouse (offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand()` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff()` is Tightrope's, `Controls.LocalNinja()` Moonshadow's, `Controls.LocalSword()` Flesh Wound's, `Controls.Gears(playerIndex)` Redline's pedal and lever, `Controls.LocalBike()` Big Air's.
+   for the mouse (offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand()` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff()` is Tightrope's, `Controls.LocalThief()` Robbers and Robbers', `Controls.LocalNinja()` Moonshadow's, `Controls.LocalSword()` Flesh Wound's, `Controls.Gears(playerIndex)` Redline's pedal and lever, `Controls.LocalBike()` Big Air's.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs. For best of three, override `WinsNeeded` with 2: the game then makes a new scenario for each round and keeps count. If players choose something at the start, take it over from the last round in `Follow(last)`, as `SquareUp.cs` does.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`. (A wildcard, which turns up between two rounds, goes in `wildcard` there. It can override `Points` and `Verdict`.)
 6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu. For a hard mode, fill in `HardMode` and `HardRules` there (the skull then appears by itself) and check `Hard` once the round starts. The keys in `Controls` there are also the ones players can move, so list all of them.
@@ -1280,7 +1301,7 @@ sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` a
 
 Whenever what is sent changes (a new number in `HudData()`, another order), or the rules of Square Up, which both machines play out, add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs`, `EyeSpy.cs`, `SoldSeparately.cs`, `Pushover.cs`, `Again.cs`, `PostHaste.cs`, `PopEm.cs`, `MixedSignals.cs`, `BigAir.cs`, `DrawTheLine.cs`, `SpareParts.cs`, `Handoff.cs` and `SumoRing.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs`, `EyeSpy.cs`, `SoldSeparately.cs`, `Pushover.cs`, `Again.cs`, `PostHaste.cs`, `PopEm.cs`, `MixedSignals.cs`, `BigAir.cs`, `DrawTheLine.cs`, `SpareParts.cs`, `RobbersAndRobbers.cs`, `Handoff.cs` and `SumoRing.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
 `AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Updraft.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ApexRush.cs`, `Getaway.cs`, `ExpressLane.cs`, `SoldSeparately.cs`, `Ricochet.cs`, `AceHigh.cs`, `BuzzOff.cs`, `ClaimJumpers.cs`, `LooseEnds.cs`, `MixedSignals.cs`, `SmallGods.cs`, `Ripcord.cs`, `Again.cs` and `SpareParts.cs` send the whole game; the joiner's runs so far ahead that what they press reaches the host in time for the very step they pressed it in. What they share, and what another game would need for it, is in `Core/Net/Sim/Foresight.cs` and `Follow.cs`; the rest is in each one's `Sim/Online.cs`. A new game does best to start from `Ricochet.cs`. `PopEm.cs`, `KickTheCan.cs` and `DrawTheLine.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it. `PostHaste.cs` does too, but the joiner's own master is ahead by exactly what the host hasn't heard of yet: `Posts/Sim/Hands.cs`. In `BigAir.cs` the whole game is. `Pushover.cs` has too many coins for that: it sends a third of them each time, those that move first, and the joiner sees it all a moment later (`Push/Sim/Scene.cs`).
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
@@ -1521,6 +1542,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `SpareParts.cs` ties it to the match and loads favorites (`Core/Den/Profile.cs` keeps them). `ScrapView.cs` (cameras, what happens), `ScrapRobot.cs` (robots, dents and holes), `ScrapPlace.cs` (hall and workshop), `ScrapShop.cs` (makes the meshes), `ScrapFx.cs` (sparks, smoke, fire), `ScrapHud.cs`, `ScrapSounds.cs` and `ScrapAudio.cs` turn it into picture and sound. The drivers are the kids of the living room: `Core/Den/Sim/Stance.Booth.cs`
 - `Art/Scrap/` + `Resources/Scrap/` — its props and crowd, from the Model-Storage repository, its shaders and the menu's picture. [How to change them](Art/Scrap/README.md)
 - `Tools/ScrapPress/` — lets two bots fight and makes pictures of any moment without Unity: the top of `press.js` says how
+- `Scenarios/Robbers/` — Robbers and Robbers. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `House.cs` (rooms, walls, furniture, loot, phones, the guards' rounds), `Paths.cs` (how to get from one room to another), `Thief.cs` (what the two and the guards are up to), `Game.cs`, `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
+  `RobbersAndRobbers.cs` ties it to the match. `RobbersView.cs` (what there is to see, and who sees it), `RobbersEye.cs` (cameras, how far everybody sees), `RobbersBody.cs` (how they move), `RobbersMarks.cs` (rings, beams, the way a throw goes), `RobbersLook.cs` (models), `RobbersHud.cs` and `RobbersPaper.cs` (cut paper and lettering), `RobbersSounds.cs`, `RobbersMusic.cs` and `RobbersAudio.cs` turn it into picture and sound
+- `Art/Robbers/` + `Resources/Robbers/` — its house, people, loot, shaders and menu picture. [How to change them](Art/Robbers/README.md). `Mockups/RobbersAndRobbers/` is what it was modelled on
+- `Tools/RobbersPress/` — lets two bots rob the house and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/Handoff/` — The Handoff. `Sim/` is the game itself (no scene objects): `Rules.cs` (points, times, how often it comes, what they can say), `Deal.cs` (what both of them do), `Brain.cs` (bot, and what it remembers), `Scene.cs` (who stands where, the cases, the camera), `Online.cs`.
   `Handoff.cs` ties it to the match; `BridgeView.cs` (what happens), `BridgeLook.cs` (models, materials, fog), `BridgeHud.cs`, `BridgeSounds.cs` and `BridgeAudio.cs` turn it into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Bridge.cs` has their poses. Tested in `Tests/`.
 - `Art/Handoff/` + `Resources/Handoff/` — its bridge, briefcase, moth and pictures, made in Blender by script, and their shaders. [How to change them](Art/Handoff/README.md)
@@ -2174,6 +2199,17 @@ All in `Scenarios/Scrap/Sim/Rules.cs`:
 - `SawEvery`, `SawEnergy`, `PitLeft` — floor saws and pit
 
 The ready-made robots are `Presets` in `Build.cs`. After a change, run the test `AllAgainstAll`: it lets all of them fight each other and lists who wins.
+
+## Tune Robbers and Robbers
+All in `Scenarios/Robbers/Sim/Rules.cs`:
+- `Seconds`, `HurryLeft` — how long the night is
+- `Tiptoe`, `Run`, `RunLoud`, `Sack`, `Heavy` — how fast and how loud you are, and what the sack does to that
+- `Throws`, `Phones`, `Lights`, `Tips`, `Refill` — how many tricks there are. `ThrowLoud`, `RingLoud`, `LitLoud`: how far away guards notice
+- `Stroll`, `Hasten`, `Chase`, `Torch`, `SureNear`, `SureFar`, `Lose` — the guards. Easier: a slower `Chase`, or a larger `SureNear`
+- `ShoveAgain`, `Stumble`, `Safe`, `PocketFor` — what you can do to each other
+- `CrackFor`, `BeamOn`, `BeamRound` — the vault
+
+What everything is worth is in `Pieces` in `House.cs`. How good the bot is is in `Brain.cs`; `ItIsFairAndWorthPlaying` in `Tests/` lets it play itself.
 
 ## Tune The Handoff
 To try it at once: **Tools → 1v1 Arena → Next Round Is The Handoff** in Unity. Then all in `Scenarios/Handoff/Sim/Rules.cs`:

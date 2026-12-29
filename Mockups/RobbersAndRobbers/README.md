@@ -1,6 +1,6 @@
 # Robbers and Robbers
 
-Pictures of a game that doesn't exist yet, to settle on its look: two burglars who happen to rob the same mansion on the same night. **This look was picked.** Nothing is in the game so far.
+The pictures that settled the look of a game about two burglars who happen to rob the same mansion on the same night. **This look was picked**, and the game was built after it: `Assets/Scripts/Scenarios/Robbers/`. Its models are made from the ones here, see [Art/Robbers](../../Art/Robbers/README.md).
 
 - **`pictures/0-title`**: the name, and the two of them.
 - **`pictures/1-play`**: as you play it, here as red. You've thrown a vase into the living room, and a guard comes to look where blue is.

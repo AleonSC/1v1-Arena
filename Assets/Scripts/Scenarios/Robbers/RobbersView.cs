@@ -12,7 +12,7 @@ namespace Robbers
     {
         const int Folk = 2 + Rules.Guards;
 
-        /// <summary>A word over the house: CRASH! in a star, or something quieter.</summary>
+        /// <summary>A word over the house: CRASH! in a star, or something quieter. Hue 1: red in another star, 2: somebody says it.</summary>
         public sealed class Word { public string Text; public Vector3 At; public float T, Lasts, Size; public bool Star; public int Hue; }
         struct Pulse { public Vector2 At; public float T, Lasts, Far; public string Hue; }
         sealed class Bit { public Prop Prop; public Vector3 At, Vel, Spin; public Quaternion Turn; public float Left, Size; }
@@ -132,12 +132,12 @@ namespace Robbers
                 case Ev.Alarm: Eye.Shake(0.5f); Say("ALARM!", new Vector3(0f, 1f, 3.4f), 1.8f, 1.35f, true, 1); break;
                 case Ev.Ring: Loud(e.At, 1.4f, "amber"); Say("RING", V(e.At, 1.9f), 0.7f, 0.85f, false); break;
                 case Ev.Chime: Loud(e.At, 1.3f, "amber"); Say("bong", V(e.At, 2.5f), 0.9f, 0.95f, false); break;
-                case Ev.Click: Loud(e.At, 0.5f, "amber"); Say("click", V(e.At, 1.9f), 0.5f, 0.75f, false); break;
+                case Ev.Click: Loud(e.At, 0.5f, "amber"); if (e.Who != me) Say("click", V(e.At, 1.9f), 0.5f, 0.75f, false); break;
                 case Ev.Open: Loud(House.Dial, 1.8f, "amber"); Say("CLUNK!", new Vector3(0f, 2.3f, -2.7f), 1.3f, 1f, true); break;
                 case Ev.Drop: fell[e.N] = at[e.Who]; fall[e.N] = 0f; break;
                 case Ev.Bank: for (int i = 0; i < 4; i++) Throw("Coin", V(e.At, 0.6f), 1.4f, 1.5f, 0.6f); break;
                 case Ev.Pocket: if (mine || me < 0) Say("yoink", V(e.At, 2.2f), 0.9f, 0.9f, false); break;
-                case Ev.Tip: Say("psst! the " + House.RoomName((Room)Mathf.Clamp(e.N, 0, House.Rooms - 1)) + "!", V(e.At, 2.4f), 1.8f, 0.85f, true); Loud(e.At, 1.6f, "amber"); break;
+                case Ev.Tip: Say("Psst! The " + House.RoomName((Room)Mathf.Clamp(e.N, 0, House.Rooms - 1)) + "!", V(e.At, 2.4f), 1.8f, 0.85f, true, 2); Loud(e.At, 1.6f, "amber"); break;
             }
         }
 

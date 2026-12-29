@@ -178,6 +178,7 @@ namespace Robbers
         void Car(Game g, RobbersView view, int me)
         {
             int sack = g.Carried(me);
+            if (g.Time < 5f) RobbersPaper.Write("you", view.Eye.Spot(view.Head(me) + Vector3.up * 0.4f), 24, RobbersPaper.Paper, 0, 3.5f);
             if (g.Time > 9f && sack == 0) return;
             bool eager = sack >= 2500 || full < 4f || g.Left < Rules.HurryLeft || g.Load(me) >= Rules.Sack;
             if (g.Time > 9f && !eager) return;
@@ -198,6 +199,14 @@ namespace Robbers
                 float size = word.Size * grown;
                 if (!word.Star) { RobbersPaper.Write(word.Text, at + new Vector2(0f, -14f * word.T), Mathf.RoundToInt(30f * size), RobbersPaper.Thin(RobbersPaper.Amber, a), 0, 2f); continue; }
                 float wide = Mathf.Max(196f * size, RobbersPaper.Wide(word.Text, Mathf.Max(8, Mathf.RoundToInt(32f * size))) * 1.5f);
+                if (word.Hue == 2)
+                {
+                    float across = RobbersPaper.Wide(word.Text, 22) + 70f;
+                    at.x = Mathf.Clamp(at.x, across * 0.5f, UI.W - across * 0.5f);
+                    RobbersPaper.Cut("tag", at, across, 58f, RobbersPaper.Thin(RobbersPaper.Mint, a), 5f, -3f);
+                    RobbersPaper.Write(word.Text, at, 22, RobbersPaper.Thin(RobbersPaper.Ink, a), 0, 0f, -3f);
+                    continue;
+                }
                 float high = Mathf.Min(wide * 0.8f, 160f * size);
                 at = new Vector2(Mathf.Clamp(at.x, wide * 0.5f, UI.W - wide * 0.5f), Mathf.Max(high * 0.5f, at.y - high * 0.5f)); // over their heads
                 RobbersPaper.Cut(word.Hue == 1 ? "bang1" : "bang0", at, wide, high, RobbersPaper.Thin(RobbersPaper.Amber, a), 5f);

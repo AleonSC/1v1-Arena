@@ -27,7 +27,7 @@ exports.press = (here, name, args, reach) => {
       window.press = new Press(document.getElementById('c')); for (const t of scene.textures) press.image(t, await get(t), Number(t.split('.')[1]), t.endsWith('.point'));
       if (scene.font) { const f = new FontFace('Theirs', await get('font.ttf')); await f.load(); document.fonts.add(f); }
     }, shaders);
-    const how = { reach, eye: nums(flags.eye), to: nums(flags.to), fov: flags.fov && Number(flags.fov), globals: flags.set && JSON.parse(flags.set) }, all = await page.evaluate(() => scene.shots.map(s => s.name));
+    const how = { reach, shade: flags.shade && Number(flags.shade), eye: nums(flags.eye), to: nums(flags.to), fov: flags.fov && Number(flags.fov), globals: flags.set && JSON.parse(flags.set) }, all = await page.evaluate(() => scene.shots.map(s => s.name));
     for (let i = 0; i < all.length; i++) {
       const t0 = Date.now(), url = await page.evaluate(([i, how, showHud]) => {
         const shot = scene.shots[i]; press.shoot(scene, shot, bytes, shaders, how);

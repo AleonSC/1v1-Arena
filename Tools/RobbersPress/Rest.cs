@@ -10,7 +10,8 @@ public static class Make
     public static Light Sun(Transform parent, Color c, float strength, Vector3 euler) { var go = new GameObject("Sun"); go.transform.SetParent(parent, false); go.transform.localRotation = Quaternion.Euler(euler); return go.AddComponent<Light>(); }
     public static Camera Cam(Transform parent, string name, Color back) { var go = new GameObject(name); go.transform.SetParent(parent, false); var c = go.AddComponent<Camera>(); c.backgroundColor = back; go.AddComponent<PostFx>(); return c; }
 }
-public static class Controls { public static bool OnPad => false; public static string Say(string keys, string pad) => keys; }
+public static class Controls { public static bool OnPad => false; public static string Say(string keys, string pad) => keys; public static bool MusicPressed() => false; }
+public static class Sfx { public static bool MusicOff; public static float MusicVolume => 1f; }
 
 /// <summary>What the HUD draws, for hud() in page.js of ApexPress.</summary>
 public static class UI
@@ -60,6 +61,9 @@ static class Letters
 namespace UnityEngine
 {
     public sealed class Font : Object { }
+    public sealed class AudioClip : Object { public static AudioClip Create(string name, int n, int channels, int rate, bool stream) => new AudioClip(); public void SetData(float[] v, int at) { } }
+    public sealed class AudioSource : Behaviour { public AudioClip clip; public bool loop, playOnAwake; public float volume, spatialBlend; public void PlayScheduled(double when) { } }
+    public static class AudioSettings { public static double dspTime; }
     public sealed class GUIContent { public string text; public GUIContent(string t) { text = t; } }
     public enum TextClipping { Overflow, Clip }
     public sealed class GUIStyleState { public Color textColor; }
