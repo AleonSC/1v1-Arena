@@ -25,6 +25,7 @@ public class PostHaste : Scenario
             ("Dodge", "Push away from the direction of an attack to dodge it. Some attacks can only be dodged with specific movements."),
             ("Counter", "Hit right after a dodge or an aimed block to hurt more. Punch right after you block a kick: leg catch."),
             ("Fake out", "The gold bar is your fake out meter. Hold the fake out button and enter two attack inputs of any kind. Your character will fake out your opponent with the first attack and immediately pivot to the second."),
+            ("Test jabs", "Test your opponent's reflexes with jabs that don't do damage."),
         },
         Controls = new[]
         {
