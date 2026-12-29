@@ -7,7 +7,7 @@ namespace Loops
     /// Everything you see of the game, on every machine: the ship, everybody who is on it or has been, the film that runs backwards,
     /// and the end. It only looks at the game and never changes it.
     /// </summary>
-    public sealed class LoopsView
+    public sealed class LoopsView : Foresight.IPicture<Voyage>
     {
         const int Each = Rules.Selves + 1, All = Each * 2; // of either player: every self they had, and the one they are
 
@@ -31,6 +31,10 @@ namespace Loops
         Aboard thingsWas, thingsNow;
         float clock, woke = 99f, lamps = 1f, floats;
         int seed = int.MinValue, loop;
+        int latest; // the last step that the legs know of
+        bool follows;
+        readonly Foresight.Slip[] slide = new Foresight.Slip[All];
+        readonly Foresight.Spin[] twist = new Foresight.Spin[All];
         Voyage voyage;
 
         /// <summary>Counts up from when each of these last happened to each player: for the HUD.</summary>
@@ -79,6 +83,7 @@ namespace Loops
         public void Reset(Voyage v)
         {
             seed = v.Seed;
+            latest = v.Tick;
             ship.Reset(v);
             air.Reset(); tour.Jump();
             for (int p = 0; p < 2; p++) eyes[p].Jump();
@@ -97,6 +102,9 @@ namespace Loops
 
         static Moment Of(Self s, float ran) => new Moment { Here = true, At = s.At, Yaw = s.Yaw, Act = s.Act, Station = s.Act == Act.Hold ? s.Station : -1, Slot = s.Slot, Since = s.Time, Run = ran };
 
+        static Self One(Voyage v, int k) => k % Each < Live ? v.Past[k / Each][k % Each] : v.Live[k / Each];
+        static bool Here(Voyage v, int k) => k % Each == Live || k % Each < v.Loop - 1;
+
         /// <summary>After every step of the game.</summary>
         public void Tick(Voyage v)
         {
@@ -104,24 +112,72 @@ namespace Loops
             else { System.Array.Copy(now, was, All); thingsWas = thingsNow; Look(v, false); }
         }
 
-        void Look(Voyage v, bool fresh)
+        /// <summary>Instead of that, for whoever isn't the host: their game goes back and forth between two pictures.</summary>
+        public void Follow(Voyage before, Voyage v)
+        {
+            follows = true;
+            int steps = Mathf.Max(0, v.Tick - latest);
+            latest += steps;
+            bool fresh = v.Loop > loop;
+            if (fresh) Wake(v);
+            if (before.Loop != v.Loop) before = v; // there's nothing between two loops
+            for (int k = 0; k < All; k++)
+            {
+                if (!Here(v, k)) { was[k] = default; continue; }
+                Self a = One(before, k), b = One(v, k);
+                float far = Mathf.Min(0.5f, (b.At - a.At).magnitude);
+                if (now[k].Here) ran[k] += far * steps;
+                was[k] = Of(a, Mathf.Max(0f, ran[k] - far));
+                Began(ref was[k], now[k], a, fresh);
+            }
+            Look(v, fresh, false);
+            for (int k = 0; k < All; k++) if (was[k].Here && was[k].Act == now[k].Act) { was[k].Began = now[k].Began; was[k].Way = now[k].Way; }
+            thingsWas = Aboard.Of(before);
+        }
+
+        // See Foresight.IPicture. Those who don't exist yet are nowhere, before and after
+        static Vector3 Where(Voyage a, Voyage b, int k, float t, out Quaternion turn)
+        {
+            Self y = One(b, k), x = a.Loop == b.Loop ? One(a, k) : y;
+            turn = Quaternion.Euler(0f, Mathf.LerpAngle(x.Yaw, y.Yaw, t), 0f);
+            Vector2 at = (y.At - x.At).sqrMagnitude > 4f ? y.At : Vector2.Lerp(x.At, y.At, t);
+            return new Vector3(at.x, 0f, at.y);
+        }
+        void Foresight.IPicture<Voyage>.Mark(Voyage a, Voyage b, float t)
+        {
+            for (int k = 0; k < All; k++) { slide[k].Mark(Where(a, b, k, t, out var turn)); twist[k].Mark(turn); }
+        }
+        void Foresight.IPicture<Voyage>.Settle(Voyage a, Voyage b, float t)
+        {
+            for (int k = 0; k < All; k++) { slide[k].Settle(Where(a, b, k, t, out var turn), 3f); twist[k].Settle(turn); }
+        }
+        void Foresight.IPicture<Voyage>.Fade(float left)
+        {
+            for (int k = 0; k < All; k++) { slide[k].Fade(left); twist[k].Fade(left); }
+        }
+
+        /// <summary>Where they began with what they are at, and which way they were sent. old: how they were drawn last.</summary>
+        static void Began(ref Moment m, in Moment old, Self s, bool fresh)
+        {
+            if (!fresh && old.Here && old.Act == s.Act && old.Since <= m.Since + 0.05f) { m.Began = old.Began; m.Way = old.Way; }
+            else { m.Began = s.At; m.Way = s.Speed; }
+            if (m.Act == Act.Down && m.Since < 0.1f && s.Speed.sqrMagnitude > 1f) m.Way = s.Speed;
+        }
+
+        /// <summary>runs: how far they have come since the last look is counted here.</summary>
+        void Look(Voyage v, bool fresh, bool runs = true)
         {
             thingsNow = Aboard.Of(v);
-            for (int p = 0; p < 2; p++)
-                for (int i = 0; i < Each; i++)
-                {
-                    int k = p * Each + i;
-                    if (i < Live && i >= v.Loop - 1) { now[k] = default; continue; }
-                    var s = i < Live ? v.Past[p][i] : v.Live[p];
-                    var old = now[k];
-                    if (!fresh && old.Here) ran[k] += Mathf.Min(0.5f, (s.At - old.At).magnitude);
-                    var m = Of(s, ran[k]);
-                    // Where they began, and which way they were sent
-                    if (!fresh && old.Here && old.Act == s.Act && old.Since <= m.Since + 0.05f) { m.Began = old.Began; m.Way = old.Way; }
-                    else { m.Began = s.At; m.Way = s.Speed; }
-                    if (m.Act == Act.Down && m.Since < 0.1f && s.Speed.sqrMagnitude > 1f) m.Way = s.Speed;
-                    now[k] = m;
-                }
+            for (int k = 0; k < All; k++)
+            {
+                if (!Here(v, k)) { now[k] = default; continue; }
+                var s = One(v, k);
+                var old = now[k];
+                if (runs && !fresh && old.Here) ran[k] += Mathf.Min(0.5f, (s.At - old.At).magnitude);
+                var m = Of(s, ran[k]);
+                Began(ref m, old, s, fresh);
+                now[k] = m;
+            }
             if (v.Phase == Phase.Rewind) return;
             // Write it down. When time flies, or a message got lost, what's missing is made up
             int to = Mathf.Clamp(v.T, 0, Rules.Ticks), from = filmed;
@@ -149,7 +205,7 @@ namespace Loops
             {
                 case Ev.Shove: { float a = v.Live[who].Yaw * Mathf.Deg2Rad; Vector3 way = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)); air.Swish(at + Vector3.up * 1.1f + way * 0.3f, way, LoopsLook.Cream); break; }
                 case Ev.Hit: Went(0); Ambush[who] = e.N > 0 && e.N < v.Loop ? e.N : 0; if (Ambush[who] == 0) eyes[1 - who].Shake(0.4f); air.Bang(at + Vector3.up * 1.2f, LoopsLook.Gold, 0.5f); break;
-                case Ev.Fall: Went(3); break;
+                case Ev.Fall: Went(3); now[who * Each + Live].Began = e.At; break;
                 case Ev.Burn: Went(1); air.Puff(at + Vector3.up * 0.8f, 9, 0.16f, new Color(0.30f, 0.27f, 0.36f), 0.8f, 1.6f); air.Bang(at + Vector3.up * 0.9f, new Color(1f, 0.45f, 0.12f), 0.5f); break;
                 case Ev.Bump: Went(2); air.Bang(at + Vector3.up * 0.7f, LoopsLook.Gold, 0.5f); break;
                 case Ev.Grab: SinceGrab[who] = 0f; if (e.N >= 0 && Deck.KindOf(e.N) == Kind.Lever) air.Puff(ship.Handle(Deck.SideOf(e.N)), 3, 0.05f, LoopsLook.Cream, 0.4f); break;
@@ -201,6 +257,13 @@ namespace Loops
                 for (int b = 0; b < All; b++)
                 {
                     shown[b] = Moment.Mix(was[b], now[b], t);
+                    if (follows)
+                    {
+                        // Where the host's word has put them, they get to in a moment
+                        shown[b].At += new Vector2(slide[b].By.x, slide[b].By.z);
+                        Vector3 looks = twist[b].By * Quaternion.Euler(0f, shown[b].Yaw, 0f) * Vector3.forward;
+                        shown[b].Yaw = Mathf.Atan2(looks.x, looks.z) * Mathf.Rad2Deg;
+                    }
                     Vector2 go = was[b].Here && now[b].Here && (now[b].At - was[b].At).sqrMagnitude < 1f ? (now[b].At - was[b].At) / Rules.Frame : Vector2.zero;
                     fast[b] = Vector2.Lerp(fast[b], go, 1f - Mathf.Exp(-dt * 18f));
                 }
