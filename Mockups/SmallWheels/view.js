@@ -76,12 +76,10 @@ class Rider {
     if (r.state === 'down') this.root.quaternion.slerp(new T.Quaternion().setFromAxisAngle(up, -r.yaw * Math.PI / 180), ease(6, dt)); else this.root.quaternion.copy(turned);
     const D = Math.PI / 180, air = r.state === 'air', grind = r.state === 'grind', sit = r.crouch;
     this.squat = lerp(this.squat, r.state === 'ride' || grind ? .1 + sit * .85 : air ? .2 + (r.airTime < .16 ? -.3 : .15) : .2, ease(16, dt));
-    this.lean = lerp(this.lean, r.state === 'ride' ? -r.held.x * .3 : 0, ease(9, dt));
-    // A half turn is about the middle of hand and board
+    this.lean = lerp(this.lean, r.state === 'ride' ? -r.steer * .34 : air ? -r.drift * .07 : 0, ease(14, dt));
     const T0 = this.tilt; T0.rotation.set(0, 0, 0); T0.position.set(0, 0, 0);
-    const mid = .85, q = new T.Quaternion();
-    if (air) { q.setFromAxisAngle(up, -r.spin * D); T0.quaternion.copy(q); T0.position.set(0, mid, 0).sub(new T.Vector3(0, mid, 0).applyQuaternion(q)); }
-    else if (r.state === 'ride') { T0.rotation.set(r.onTwo ? .3 + Math.sin(time * 9) * .05 : 0, -r.swing * D, this.lean * .5); if (r.onTwo) T0.position.set(0, .13, 0); }
+    if (air) T0.rotation.z = this.lean * .7;
+    else if (r.state === 'ride') { T0.rotation.set(r.onTwo ? .3 + Math.sin(time * 9) * .05 : 0, 0, this.lean * .5); if (r.onTwo) T0.position.set(0, .13, 0); }
     else if (grind) { T0.rotation.y = !Park.Rails[r.rail].along ? 1.35 : 0; T0.rotation.z = Math.sin(time * 11) * .05; T0.position.y = -.05; }
 
     if (r.state === 'off') { const t = Rules.Off - r.downFor; T0.rotation.set(-t * 5, t * 2, t * 4); }
@@ -100,7 +98,7 @@ class Rider {
 
     if (r.state === 'down') {
       // The board shoots off, the hand lands on its side, shakes it off and runs after it on two fingers
-      const t = Rules.Down - r.downFor;
+      const t = (Rules.Down - r.downFor) * 1.7 / Rules.Down;
       if (!this.wasDown) { this.loose.at.set(0, .3, 0); this.loose.v.set(Art.rnd(-3, 3), 5, -3); }
       const l = this.loose; if (t < 1.1) { l.v.y -= 14 * dt; l.at.addScaledVector(l.v, dt); if (l.at.y < .05) { l.at.y = .05; l.v.multiplyScalar(.55); l.v.y *= -1; } l.spin += l.v.length() * dt * 3; } else { l.at.lerp(new T.Vector3(), ease(9, dt)); l.spin *= .8; }
       B.position.copy(l.at); B.rotation.set(l.spin * .6, l.spin * .4, l.spin);
@@ -129,7 +127,7 @@ class Eye {
     const want = flat > 1.5 ? Math.atan2(r.vel.x, r.vel.z) / D : r.state === 'down' ? this.yaw : r.yaw;
     if (!this.set) this.yaw = want;
     let d = (want - this.yaw) % 360; d = d > 180 ? d - 360 : d < -180 ? d + 360 : d;
-    this.yaw += d * ease(r.state === 'air' ? 3 : r.state === 'down' ? 0 : 4.4, dt);
+    this.yaw += d * ease(r.state === 'air' ? 5 : r.state === 'down' ? 0 : 7, dt);
     const over = Math.max(0, r.pos.y - Park.height(r.pos.x, r.pos.z)), speed = clamp(Math.hypot(flat, r.vel.y) / 14, 0, 1), air = r.state === 'air';
     this.far = lerp(this.far, air ? 6.2 + Math.min(2.4, over * .42) : 5.2 + speed * .8, ease(4, dt)); this.high = lerp(this.high, air ? 2.1 : 2.9, ease(5, dt));
     if (won) this.lap += 40 * dt;

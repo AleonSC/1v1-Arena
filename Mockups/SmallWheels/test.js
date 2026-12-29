@@ -12,10 +12,15 @@ let g = fly((r, i) => ({ ...idle, y: 0, kick: i === 5 }), -1, 180);
 assert.deepEqual(kinds(g), ['Kickflip', 'Air']);
 g = fly((r, i) => ({ x: 0, y: 0, kick: i === 5, shove: i === 9 }), -1, 180);
 assert(kinds(g).includes('Tre flip') && !kinds(g).includes('Kickflip'), 'both at once is a tre flip');
-// However long you hold a direction, the hand turns half way round once and never tips over
-g = fly(r => ({ x: 1, y: 1 }), -1, 180); assert(!kinds(g).includes('180'), 'steering since the ground is no half turn');
-let most = 0; g = fly((r, i) => { most = Math.max(most, Math.abs(r.spin)); return { x: i > 4 ? i % 40 < 20 ? 1 : -1 : 0, y: 1 }; }, -1, 75); assert(most <= 180, 'one half turn');
-g = fly((r, i) => ({ x: i > 4 && i < 9 ? 1 : 0, y: 0 }), -1, 180); assert(kinds(g).includes('180') && g.r[0].falls === 0);
+// Steering in the air shifts the landing a little and never turns the hand round
+const land = x => { const at = fly(() => ({ x, y: 0 }), -1, 70).r[0]; assert(at.falls === 0); return at; };
+assert(Math.abs(land(0).pos.z - 20) < .01 && land(1).pos.z < 18.5 && land(1).pos.z > 14, 'steering in the air');
+// One button on flat ground is an ollie and a kickflip, and it goes at once
+const flat = hold => { const g = new Game(), r = g.r[0]; Object.assign(r, { pos: V(14, 8, 20), yaw: 90, speed: 8, back: Park.Tops.find(t => t.id === 'bed'), far: 100 }); for (let i = 0; i < 90; i++) { g.step(hold(i), null); if (i === 11) assert(r.state === 'air'); } return g; };
+g = flat(i => ({ x: 0, y: 0, kick: i === 10 })); assert(kinds(g).includes('Kickflip') && g.r[0].falls === 0);
+flat(i => ({ x: 0, y: 0, jump: i >= 10 }));
+// An ollie just after the edge still counts
+g = new Game(); Object.assign(g.r[0], { pos: V(-47, 18.8, 15.4), yaw: 0, speed: 9 }); let up = 0; for (let i = 0; i < 40; i++) { g.step({ x: 0, y: 0, jump: g.r[0].state === 'air' }, null); up = Math.max(up, g.r[0].hopped); } assert(up);
 g = fly(r => ({ x: 0, y: 0, grab: r.state === 'air' }), -1, 120);
 assert(g.r[0].falls === 1 && g.r[0].score === 0, 'still holding on at the ground is a fall');
 g = new Game(); g.owner[spot('pillow')] = 1; g.add(0, 'Kickflip', 200, spot('pillow')); assert(g.r[0].pot === 400, "the rival's things count double");

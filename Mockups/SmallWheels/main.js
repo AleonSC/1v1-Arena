@@ -3,8 +3,8 @@
 const $ = id => document.getElementById(id), { Game, Brain, Rules, Spots, Park } = Sim, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const Moves = [ // what, key, another one, gamepad button
   ['left', 'KeyA', 'ArrowLeft'], ['right', 'KeyD', 'ArrowRight'], ['up', 'KeyW', 'ArrowUp'], ['down', 'KeyS', 'ArrowDown'],
-  ['jump', 'Space', 'Enter', 0], ['hop', 'KeyE', '', 5], ['push', 'ShiftLeft', 'ShiftRight', 7], ['kick', 'KeyF', '', 2], ['shove', 'KeyG', '', 3], ['grab', 'KeyH', '', 1], ['manual', 'KeyQ', '', 4], ['reset', 'KeyR', '', 8]];
-document.querySelector('#keys tbody').innerHTML = [['Steer', 'A D', 'Left stick'], ['Half turn (once a jump)', 'Tap A or D in the air', 'Flick the stick'], ['Faster', 'W', 'Stick up'], ['Brake', 'S', 'Stick down'], ['Crouch, let go to ollie', 'Hold Space', 'Hold A'], ['Quick ollie', 'E', 'RB'], ['Push harder', 'Hold Shift', 'Hold RT'], ['Kickflip', 'F', 'X'], ['Shove-it', 'G', 'Y'], ['Grab', 'Hold H', 'Hold B'], ['Manual', 'Hold Q', 'Hold LB'], ['Back to the checkpoint', 'R', 'Back'], ['Pause', 'Esc', '']]
+  ['jump', 'Space', 'Enter', 0], ['kick', 'KeyJ', 'KeyF', 2], ['shove', 'KeyK', 'KeyG', 3], ['grab', 'KeyL', 'KeyH', 1], ['manual', 'ShiftLeft', 'KeyQ', 4], ['reset', 'KeyR', '', 8]];
+document.querySelector('#keys tbody').innerHTML = [['Steer, on the ground or in the air', 'A D', 'Left stick'], ['Faster', 'W', 'Stick up'], ['Brake', 'S', 'Stick down'], ['Ollie', 'Space', 'A'], ['Kickflip', 'J or F', 'X'], ['Shove-it', 'K or G', 'Y'], ['Grab', 'Hold L or H', 'Hold B'], ['Manual', 'Hold Shift or Q', 'Hold LB'], ['Back to the checkpoint', 'R', 'Back'], ['Pause', 'Esc', '']]
   .map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
 
 // ------------------------------------------------------------ hands
@@ -83,13 +83,26 @@ function start(m) {
   $('hud').hidden = !m; $('pad').classList.toggle('on', m === 'solo'); show(m ? '' : 'menu');
 }
 function pause(only) { if (!mode || game.over) return; if (only && held) return; held = !held; show(held ? 'pause' : ''); down.clear(); if (held) $('go').focus(); }
+// The rules run 60 times a second and screens don't: what's drawn lies between the last two steps
+let last = [];
+const keep = r => ({ of: r, state: r.state, pos: { ...r.pos }, vel: { ...r.vel }, yaw: r.yaw, airTime: r.airTime, kick: r.kick, shove: r.shove, railAt: r.railAt });
+function between(t) {
+  const r = game.r.map((now, p) => {
+    const a = last[p]; if (!a || a.of !== now || a.state !== now.state || Math.hypot(a.pos.x - now.pos.x, a.pos.z - now.pos.z) > 1.5) return now;
+    const o = Object.create(now), mix = (x, y) => x + (y - x) * t, v = (x, y) => ({ x: mix(x.x, y.x), y: mix(x.y, y.y), z: mix(x.z, y.z) });
+    o.pos = v(a.pos, now.pos); o.vel = v(a.vel, now.vel); o.yaw = a.yaw + ((now.yaw - a.yaw) % 360 + 540) % 360 * t - 180 * t; o.railAt = mix(a.railAt, now.railAt);
+    for (const k of ['airTime', 'kick', 'shove']) if (now[k] >= a[k] && a[k] >= 0) o[k] = mix(a[k], now[k]);
+    return o;
+  });
+  return Object.create(game, { r: { value: r } });
+}
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.1, (now - before) / 1000 || 0); before = now;
   const run = !held && (mode || !still);
   if (run) {
     if (ready > 0) ready -= dt; else acc += dt;
-    for (let n = 0; acc >= Rules.Dt && n < 7; n++) { acc -= Rules.Dt; game.step(...[0, 1].map(p => brains[p] ? brains[p].think(game, p) : read())); hit.clear(); game.events.forEach(happen); game.events.length = 0; }
+    for (let n = 0; acc >= Rules.Dt && n < 7; n++) { acc -= Rules.Dt; last = game.r.map(keep); game.step(...[0, 1].map(p => brains[p] ? brains[p].think(game, p) : read())); hit.clear(); game.events.forEach(happen); game.events.length = 0; }
     if (!mode && game.over) start('');
     if (game.over && mode && (ending += dt) > 2.6 && $('end').hidden) {
       const w = game.winner, [a, b] = game.r.map(r => r.score.toLocaleString('en-US'));
@@ -98,7 +111,7 @@ function frame(now) {
     }
   }
   rolls.forEach((o, p) => { const r = game.r[p], on = mode && !held && views.includes(p) && (r.state === 'ride' || r.state === 'grind'); o.g.gain.setTargetAtTime(on ? .035 + r.speed * .004 : 0, ac.currentTime, .03); o.f.frequency.setTargetAtTime(r.state === 'grind' ? 3000 : 300 + r.speed * 60, ac.currentTime, .05); });
-  world.draw(game, run ? dt : 0, { eyes: views, orbit: !mode, won: game.over ? game.winner : -1 });
+  world.draw(between(held ? 1 : acc / Rules.Dt), run ? dt : 0, { eyes: views, orbit: !mode, won: game.over ? game.winner : -1 });
   if (mode) hud(dt);
 }
 async function boot() {

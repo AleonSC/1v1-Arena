@@ -51,7 +51,7 @@ td,th{padding:2px 12px}tr:nth-child(even){background:#ffe9a8}th{background:var(-
 <div id="hud" hidden>
   <div class="half p0"></div><div class="half p1"></div><div id="clock" class="fat"></div><div id="way"><i></i><i></i></div>
 </div>
-<div id="pad"><div class="stick"><i></i></div><div class="btns"><button data-k="kick">Kick</button><button data-k="shove">Shove</button><button data-k="grab">Grab</button><button data-k="manual">Manual</button><button data-k="push">Push</button><button data-k="jump">Ollie</button></div></div>
+<div id="pad"><div class="stick"><i></i></div><div class="btns"><button data-k="kick">Kick</button><button data-k="shove">Shove</button><button data-k="grab">Grab</button><button data-k="manual">Manual</button><button data-k="jump" style="grid-column:span 2">Ollie</button></div></div>
 <section class="card" id="menu"><canvas id="logo" width="1320" height="500" role="img" aria-label="Small Wheels"></canvas>
   <p class="pitch">Ride from the top of the bookcase to the rug without touching the floor. Reach the finish with more points than your rival.</p>
   <div class="row"><button class="big" id="solo">Play the bot</button><button id="watch">Watch bots</button><button id="how">Controls</button></div>
@@ -59,7 +59,7 @@ td,th{padding:2px 12px}tr:nth-child(even){background:#ffe9a8}th{background:var(-
 </section>
 <section class="card" id="keys" hidden>
   <table><thead><tr><th>Move</th><th>Keys</th><th>Gamepad</th></tr></thead><tbody></tbody></table>
-  <p>It rolls by itself. Crouch on the way up a ramp, let go at the top. In the air your hand stays over the board: the tricks are kickflips, shove-its, grabs and one half turn a jump. Kick and shove together make a tre flip. Let go of everything before you land. A manual after landing keeps the combo open. Everything pays for two jumps, so keep moving. Tricks off your rival's paint count double. The sooner you finish, the bigger the bonus, and your rival then has 30 seconds. If you never get there, you lose to somebody who does.</p>
+  <p>It rolls by itself. Steer in the air to line up the landing. Kickflips, shove-its and grabs pop the board by themselves, so one button is enough. An ollie on the way up a ramp waits for the top. Kick and shove together make a tre flip. Let go of a grab before you land. A manual after landing keeps the combo open. Everything pays for two jumps, so keep moving. Tricks off your rival's paint count double. The sooner you finish, the bigger the bonus, and your rival then has 30 seconds. If you never get there, you lose to somebody who does.</p>
   <button id="back">Back</button>
 </section>
 <section class="card" id="end" hidden><div class="fat" id="won" style="font-size:clamp(34px,8vw,84px)"></div><p class="pitch" id="sum"></p><div class="row"><button class="big" id="again">Again</button><button id="quit">Menu</button></div></section>

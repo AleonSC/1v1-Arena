@@ -12,7 +12,8 @@ The course is a race over the furniture, from the top of the bookcase down to th
 
 Riding, grinds, combos and ramming come from Big Air (`Assets/Scripts/Scenarios/Bmx/Sim`). What's new:
 
-- **No free rotation in the air**, unlike Big Air: the hand stays over the board. One half turn a jump, begun with a tap, finishes by itself.
+- **No rotation in the air**, unlike Big Air: the hand stays over the board. Steering in the air only shifts where you land.
+- **One button a trick**: a trick asked for on the ground pops the board as well. An ollie goes at once, and one pressed slightly early or late still counts.
 - **Kickflip and shove-it** run side by side. Both at once is a tre flip.
 - **Manual**: after a landing, two wheels keep the combo open for up to 1.8 seconds.
 - **Paint**, in place of the gold spot: a combo that counts sprays every spot it used in your colour. Tricks off your rival's colour count double, so whoever is behind has more to gain.
