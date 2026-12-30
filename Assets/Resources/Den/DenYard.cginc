@@ -1,5 +1,6 @@
 // Written by Art/Den/yard.py: the light in the backyard, for whatever moves about in it.
 #define YARD_LAMPS 8
+#define YARD_DOOR float4(4.730, -0.450, 1.050, 2.060) // the wall between the house and the yard, and the hole in it: from where to where along it, and how high
 #define YARD_GAIN 0.5625
 #define YARD_DARK half3(0.090, 0.081, 0.099)
 #define YARD_SKY half3(0.153, 0.144, 0.270)

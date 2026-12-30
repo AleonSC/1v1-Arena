@@ -185,7 +185,7 @@ public partial class GameManager
         farAt[p] = new Vector2(Mathf.Clamp(Next(), Floor.KitchenLeft, Floor.YardRight), Mathf.Clamp(Next(), Floor.HallEnd, Floor.YardFar)); farTurn[p] = Next(); g.Pace = Mathf.Clamp(Next(), 0f, 5f); farSteps[p] = Next();
         g.Seat = Whole(-1, Floor.Seats.Length - 1);
         if (g.Seat < 0 && (g.Down || g.Now == Doing.Rising)) g.Seat = 0;
-        g.Goal = (Use)Whole(0, (int)Use.Yard); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;
+        g.Goal = (Use)Whole(0, (int)Use.Parcel); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;
         if (!here) { g.At = farAt[p]; g.Turn = farTurn[p]; g.Steps = farSteps[p]; }
         foreach (var lamp in dimmers) lamp.Hear(p, Next(), Next());
         tapes[p] = Whole(0, 1 << 20);

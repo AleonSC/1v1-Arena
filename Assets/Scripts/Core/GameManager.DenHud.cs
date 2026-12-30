@@ -123,7 +123,6 @@ public partial class GameManager
             case Use.Catalogue: return "Shop by mail";
             case Use.Mail: return "Mail your order";
             case Use.Parcel: return "Get your package";
-            case Use.Yard: return Floor.InYard(party.Guests[p].At) ? "Go back inside" : "Go out to the yard";
             case Use.Door: return p == 0 ? "Leave" : "Go home";
             default: return "";
         }
@@ -141,12 +140,6 @@ public partial class GameManager
 
     void DrawRoom(float w, float h)
     {
-        if (den.Yard.Dark > 0f)
-        {
-            // Through the sliding door: see DenYard.
-            UI.Fill(new Rect(0f, 0f, w, h), new Color(0f, 0f, 0f, den.Yard.Dark));
-            if (den.Yard.Busy) { Pixel.Say(new Rect(0f, h / 2f - 30f, w, 60f), "Loading" + Dots(), 45, Color.white); return; }
-        }
         Pixel.Title(new Rect(34, 28, 600, 50), "1v1 ARENA", 45, TextAnchor.MiddleLeft);
 
         bool own = den.Own;
