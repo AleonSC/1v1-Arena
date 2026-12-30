@@ -61,7 +61,7 @@ const toLine = (T, x, z) => { let best = 1e9; for (let i = 1; i < T.length; i++)
 const slope = (a, b, ya, yb, k) => (x, z) => lerp(ya, yb, ((k ? z : x) - a) / (b - a));
 // id, name, x from and to, z from and to, how high, what lies on it, where to start again: x, z, yaw. In the order they are ridden
 const Tops = [
-  { id: 'case', name: 'bookcase', at: [-52, -42, -38, -8], y: 24, on: [{ name: 'comic', h: roll(-47, -22, .5, 2.4, Roll, 1), c: [-47, -22] }, { name: 'dictionary', h: kick(-47, -8, 0, 1, 3, Kick), c: [-47, -9.5] }], back: [-47, -35, 0] },
+  { id: 'case', name: 'bookcase', at: [-52, -42, -38, -8], y: 24, on: [{ name: 'comic', h: roll(-47, -28, .5, 2.4, Roll, 1), c: [-47, -28] }, { name: 'dictionary', h: kick(-47, -8, 0, 1, 3, Kick), c: [-47, -9.5] }], back: [-47, -35, 0] },
   { id: 'book1', name: 'books', at: [-51, -43, -3, 4], y: 22, back: [-47, -2, 0] },
   { id: 'book2', name: 'books', at: [-51, -43, 4, 10], y: 20.4 },
   { id: 'book3', name: 'books', at: [-51, -43, 10, 16], y: 18.8 },

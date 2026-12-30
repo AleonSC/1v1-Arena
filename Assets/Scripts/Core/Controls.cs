@@ -210,6 +210,18 @@ public struct BikeInput
     public bool Jump, Bars, Whip, Super, Pedal, Hop;
 }
 
+/// <summary>A hand on a fingerboard. All of it is held. See Controls.LocalWheels.</summary>
+public struct WheelsInput
+{
+    /// <summary>x = right, y = up. Each -1 to 1.</summary>
+    public Vector2 Move;
+    /// <summary>The tricks by themselves, half turns to the left and to the right, and back to the checkpoint.</summary>
+    public bool Jump, Kick, Heel, Shove, Left, Right, Grab, Manual, Reset;
+    /// <summary>Tricks are being flicked with the mouse, which has gone so many pixels since the last frame; or on a stick, which is there.</summary>
+    public bool Drag;
+    public Vector2 By, Tilt;
+}
+
 /// <summary>Somebody who takes photos with their phone. See Controls.LocalPhone.</summary>
 public struct PhoneInput
 {
@@ -331,6 +343,10 @@ public struct PointerEvent
 /// Hang Time uses Controls.LocalHang():
 ///   Space swing, A D steer, S drop faster, left click (or F) kick, right click (or E) yank, Left Shift dodge
 ///   Gamepad:  A swing, left stick steer and drop faster, X (or RT) kick, Y (or LT) yank, B (or RB) dodge
+///
+/// Small Wheels uses Controls.LocalWheels():
+///   W A S D, left click held and dragged flicks tricks, Space ollie, J kickflip, H heelflip, K shove-it, Q E rotate, right click (or L) grab, Left Shift manual, R checkpoint
+///   Gamepad:  left stick, right stick flicks tricks, A ollie, LB RB rotate, RT grab, B manual, Y checkpoint
 ///
 /// The fighting game uses Controls.Fight(player):
 ///   W A S D, F light, G heavy, H special, T throw (or J K L I), Left Shift (or Space) dash, Q weave
@@ -992,6 +1008,24 @@ public static class Controls
         return input;
     }
 
+    // ================================================================ fingerboard API
+
+    /// <summary>Nothing while the game is paused. Call once a frame.</summary>
+    public static WheelsInput LocalWheels()
+    {
+        var input = new WheelsInput();
+        if (frozen) return input;
+        PadWheels(ref input);
+        input.Move += KeyAxis();
+        input.Jump |= FpsKeyDown(FpsJump); input.Kick |= FpsKeyDown(WheelsKick); input.Heel |= FpsKeyDown(WheelsHeel); input.Shove |= FpsKeyDown(WheelsShove);
+        input.Left |= FpsKeyDown(HandBack); input.Right |= FpsKeyDown(HandNext); input.Grab |= FpsKeyDown(WheelsGrab) || AimMouseHeld();
+        input.Manual |= FpsKeyDown(BikePedal); input.Reset |= FpsKeyDown(WheelsReset);
+        input.Drag = MouseHeld();
+        input.By = MouseDelta();
+        input.Move = new Vector2(Mathf.Clamp(input.Move.x, -1f, 1f), Mathf.Clamp(input.Move.y, -1f, 1f));
+        return input;
+    }
+
     // ================================================================ phone API
 
     const float ZoomKeySpeed = 6f; // notches of the wheel in a second, for a key or a stick
@@ -1132,6 +1166,7 @@ public static class Controls
     static readonly Key[][] Letters = { new[] { Key.W }, new[] { Key.S }, new[] { Key.A }, new[] { Key.D } };
     static readonly Key[] BikeBars = { Key.F }, BikeWhip = { Key.G }, BikeSuper = { Key.H };
     static readonly Key[] BikePedal = { Key.LeftShift }, BikeHop = { Key.E };
+    static readonly Key[] WheelsKick = { Key.J }, WheelsHeel = { Key.H }, WheelsShove = { Key.K }, WheelsGrab = { Key.L }, WheelsReset = { Key.R };
     static readonly Key[][] Digits =
     {
         new[] { Key.Digit0 }, new[] { Key.Digit1 }, new[] { Key.Digit2 }, new[] { Key.Digit3 }, new[] { Key.Digit4 },
@@ -1593,6 +1628,19 @@ public static class Controls
         input.One |= p.leftShoulder.isPressed; input.Two |= p.buttonNorth.isPressed; input.Three |= p.buttonEast.isPressed; input.Four |= p.rightShoulder.isPressed;
     }
 
+    static void PadWheels(ref WheelsInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        input.Move += p.leftStick.ReadValue() + p.dpad.ReadValue();
+        input.Tilt = p.rightStick.ReadValue();
+        input.Jump |= p.buttonSouth.isPressed;
+        input.Left |= p.leftShoulder.isPressed; input.Right |= p.rightShoulder.isPressed;
+        input.Grab |= p.rightTrigger.isPressed;
+        input.Manual |= p.buttonEast.isPressed;
+        input.Reset |= p.buttonNorth.isPressed;
+    }
+
     static void PadHang(ref HangInput input)
     {
         var p = Pad();
@@ -1671,6 +1719,7 @@ public static class Controls
     static readonly KeyCode[][] Letters = { new[] { KeyCode.W }, new[] { KeyCode.S }, new[] { KeyCode.A }, new[] { KeyCode.D } };
     static readonly KeyCode[] BikeBars = { KeyCode.F }, BikeWhip = { KeyCode.G }, BikeSuper = { KeyCode.H };
     static readonly KeyCode[] BikePedal = { KeyCode.LeftShift }, BikeHop = { KeyCode.E };
+    static readonly KeyCode[] WheelsKick = { KeyCode.J }, WheelsHeel = { KeyCode.H }, WheelsShove = { KeyCode.K }, WheelsGrab = { KeyCode.L }, WheelsReset = { KeyCode.R };
     static readonly KeyCode[][] Digits =
     {
         new[] { KeyCode.Alpha0 }, new[] { KeyCode.Alpha1 }, new[] { KeyCode.Alpha2 }, new[] { KeyCode.Alpha3 }, new[] { KeyCode.Alpha4 },
@@ -1852,6 +1901,7 @@ public static class Controls
     static void PadThief(ref ThiefInput input) { }
     static void PadShopper(ref ShopperInput input) { }
     static void PadHang(ref HangInput input) { }
+    static void PadWheels(ref WheelsInput input) { }
     static void PadSword(ref SwordInput input) { }
     static void PadCube(ref CubeInput input) { }
     static void PadFists(ref FistInput input) { }

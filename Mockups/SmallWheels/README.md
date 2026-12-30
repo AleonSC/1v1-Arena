@@ -1,6 +1,6 @@
 # Small Wheels mockup
 
-A playable sketch of a one-on-one fingerboard game: two hands on tiny skateboards, on a parkour course made of things from a bedroom, all in graffiti style. Open `index.html` in a browser (it loads three.js and fonts from the web), against a bot.
+A playable sketch of a one-on-one fingerboard game: two hands on tiny skateboards, on a parkour course made of things from a bedroom, all in graffiti style. Open `index.html` in a browser (it loads three.js and fonts from the web), against a bot. It is now a game in Unity: `Assets/Scripts/Scenarios/SmallWheels.cs`. Its room and hands still come from here (`Art/Wheels/bake.js`).
 
 - `sim.js`: the rules and the bot, with no drawing. The numbers to tune are in `Rules`, the course is in `Tops`, `Rails` and `Way`.
 - `art.js`: everything sprayed (throw-ups, tags, splats), drawn on canvases.

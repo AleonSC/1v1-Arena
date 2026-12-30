@@ -257,9 +257,9 @@ class World {
     for (const [x, c] of [[2, '#17b26a'], [-7, '#e0439b'], [-16, '#c13cff']]) { const h = Park.height(x, -31) - .4; const t = shape(new T.CylinderGeometry(1.7, 1.7, h, 24), c, s); t.position.copy(V3(x, h / 2, -31)); const l = shape(new T.CylinderGeometry(1.74, 1.74, h * .45, 24), '#fff3dc', s); l.position.copy(V3(x, h / 2, -31)); }
     block(17.5, .7, -31, 16, 1.4, 10, '#7a4bd1', .05); block(17.5, 2.1, -31, 15, 1.4, 9.4, '#17b26a', -.04);
     // The gate at the end
-    can(22, .4, 13, '#e0439b', 'GUM', 1.05, -Math.PI / 2); can(22, .4, -4, '#ff8a1f', 'TANG', 1.05, -Math.PI / 2);
-    const [bc, bg] = Art.canvas(2048, 256); bg.fillStyle = '#ffe14a'; bg.fillRect(0, 0, 2048, 256); for (let i = 0; i < 64; i++) for (const y of [0, 224]) { bg.fillStyle = (i + y / 224) % 2 ? Ink : '#fff'; bg.fillRect(i * 32, y, 32, 32); } Art.piece(bg, 'FINISH', 1024, 128, 150, ['#ff5c7a', '#ff2d4a', Ink, '#fff'], 0, 0);
-    const banner = new T.Mesh(new T.PlaneGeometry(17, 2.2), new T.MeshBasicMaterial({ map: picture(bc) })); banner.position.copy(V3(21.9, 8, 4.5)); banner.rotation.y = -Math.PI / 2; s.add(banner); const back = new T.Mesh(new T.PlaneGeometry(17.4, 2.5), new T.MeshBasicMaterial({ color: Ink, side: T.DoubleSide })); back.position.copy(V3(22, 8, 4.5)); back.rotation.y = -Math.PI / 2; s.add(back);
+    can(22, 0, 16.1, '#e0439b', 'GUM', 1.1, -Math.PI / 2); can(22, 0, -16.1, '#ff8a1f', 'TANG', 1.1, -Math.PI / 2);
+    const [bc, bg] = Art.canvas(2816, 256); bg.fillStyle = '#ffe14a'; bg.fillRect(0, 0, 2816, 256); for (let i = 0; i < 88; i++) for (const y of [0, 224]) { bg.fillStyle = (i + y / 224) % 2 ? Ink : '#fff'; bg.fillRect(i * 32, y, 32, 32); } Art.piece(bg, 'FINISH', 1408, 128, 150, ['#ff5c7a', '#ff2d4a', Ink, '#fff'], 0, 0);
+    const banner = new T.Mesh(new T.PlaneGeometry(32.2, 2.93), new T.MeshBasicMaterial({ map: picture(bc) })); banner.position.copy(V3(21.9, 8, 0)); banner.rotation.y = -Math.PI / 2; s.add(banner); const back = new T.Mesh(new T.PlaneGeometry(32.6, 3.23), new T.MeshBasicMaterial({ color: Ink, side: T.DoubleSide })); back.position.copy(V3(22, 8, 0)); back.rotation.y = -Math.PI / 2; s.add(back);
     // Along the way
     can(-52, 16, 37.5, '#c6ff4d', 'LIME', .8, 2.2); can(-36, 16, 38, '#17b26a', 'MINT', .55, 2.8); can(8.4, 0, 21, '#ff8a1f', 'RUST', 1.2, 0); can(52, 7, -14.5, '#c13cff', 'PLUM', .75, -1.4); can(-25, 0, -9.4, '#ffd23f', 'YOLK', 1, 1);
     ball(1, '#fff', s, 16, 9.6, -38, 5, 2.4, 2.6); ball(1, '#ffc4dc', s, 26, 9.5, -38.4, 5, 2.3, 2.4);
