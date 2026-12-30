@@ -1,0 +1,12 @@
+Aisle 12
+Skee 14
+Target 10
+Prizes 14
+Claw 11
+Moles 6
+Behind 8
+Behind 22
+Inside 8
+Hockey 14
+Hoops 12
+Pinball 14

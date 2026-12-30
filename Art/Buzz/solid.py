@@ -1,4 +1,4 @@
-"""How far everything is from everywhere near the course: Assets/Resources/Buzz/Solid.bytes, which Sim/Solid.cs reads.
+"""How far everything is from everywhere near the course: Assets/Resources/Buzz/Solid.bytes, or the map's own,, which Sim/Solid.cs reads.
 
 python3 solid.py: all of it, in four processes. What can be flown through (twigs, dust) and what glows isn't in it.
 """
@@ -8,6 +8,7 @@ from mathutils.bvhtree import BVHTree
 
 CELL, BLOCK, FAR, REACH = 0.125, 8, 0.8, 4.6
 LOW = np.array([-3.0, -1.0, -1.0]); COUNT = np.array([95, 43, 31])   # in Unity's axes: x, z, y below
+if MAP: LOW = np.floor(LINE.min(0) - REACH - 0.5); COUNT = np.ceil(LINE.max(0) + REACH + 0.5 - LOW).astype(int)
 
 
 def main():
@@ -39,7 +40,7 @@ def main():
         z = np.load(os.path.join(WORK, f'solid_{i}.npz'))
         for q, d in zip(z['g'], z['d']): k += 1; index[(q[2] * n[1] + q[1]) * n[0] + q[0]] = k; data.append(d.tobytes())
     raw = struct.pack('<4f4i', *LOW[[0, 2, 1]], CELL, *n, k) + index.tobytes() + b''.join(data); z = zlib.compressobj(9, zlib.DEFLATED, -15); out = z.compress(raw) + z.flush()
-    open(os.path.join(OUT, 'Solid.bytes'), 'wb').write(out); print(k, 'blocks,', len(out) // 1024, 'KB', f'{time.time() - t:.0f}s')
+    open(os.path.join(OWN, 'Solid.bytes'), 'wb').write(out); print(k, 'blocks,', len(out) // 1024, 'KB', f'{time.time() - t:.0f}s')
 
 
 def piece(i):

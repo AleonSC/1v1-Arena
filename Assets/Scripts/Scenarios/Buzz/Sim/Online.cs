@@ -10,11 +10,13 @@ namespace Buzz.Sim
     public sealed class BuzzFollower : Follower<Race, Moment>
     {
         const int Mine = 1;
+        readonly Map map;
         readonly Solid house;
 
-        public BuzzFollower(Solid house, bool watching = false) : base(Rules.Dt, Stick.Taps, Race.Kept, true, watching) { this.house = house; }
+        /// <summary>The map is the one that the host's word is about: Map.Of(Word.Of(data).About).</summary>
+        public BuzzFollower(Map map, Solid house, bool watching = false) : base(Rules.Dt, Stick.Taps, Race.Kept, true, watching) { this.map = map; this.house = house; }
 
-        protected override Race New(int id, int about) => new Race(house) { Led = Watching ? 2 : Mine };
+        protected override Race New(int id, int about) => new Race(map, house) { Led = Watching ? 2 : Mine };
 
         protected override void Step(Race r, long mine)
         {
