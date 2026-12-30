@@ -696,8 +696,8 @@ public class ArcheryBow : MonoBehaviour
 {
     const float LimbPart = 0.34f, RestString = -0.17f, DrawLength = 0.4f;
 
-    readonly Transform[] limbs = new Transform[2], ends = new Transform[2], tips = new Transform[2], strings = new Transform[2], arms = new Transform[2];
-    Transform arrow, pullHand;
+    readonly Transform[] limbs = new Transform[2], ends = new Transform[2], tips = new Transform[2], strings = new Transform[2];
+    Transform arrow, pullHand, glove;
     float twang;
 
     /// <summary>Where the arrowhead is, in the world.</summary>
@@ -719,14 +719,11 @@ public class ArcheryBow : MonoBehaviour
             Part(Art.BowTip, ends[i], player, Make.HeldLayer).transform.localRotation = flip;
             strings[i] = Part(Art.BowString, transform, 0, Make.HeldLayer).transform;
         }
-        // Our own hands, close up. The rival sees the figure's arms reach for the same places instead.
+        // Our own hands, close up: they float, without arms. The rival sees the figure's arms reach for the same places instead.
         int mine = Make.PrivateLayer(player);
         pullHand = ArcheryDuel.Pivot(transform, Vector3.zero, "PullHand");
         Part(Art.BowHand, transform, player, mine);
-        Part(Art.BowHand, pullHand, player | 2, mine);
-        for (int i = 0; i < 2; i++) arms[i] = Part(Art.BowHand, i == 0 ? transform : pullHand, player | i * 2 | 4, mine).transform;
-        arms[0].localPosition = new Vector3(-0.053f, -0.072f, -0.052f);
-        arms[1].localPosition = new Vector3(0.063f, -0.031f, -0.108f);
+        glove = Part(Art.BowHand, transform, player | 2, mine).transform;
         // Both fists upright: one round the grip, the other hooked over the string.
         figure.Grips[0] = ArcheryDuel.Pivot(transform, new Vector3(0, -0.02f, -0.004f), "LeftGrip");
         figure.Grips[1] = ArcheryDuel.Pivot(pullHand, new Vector3(0, -0.012f, -0.006f), "RightGrip");
@@ -752,11 +749,6 @@ public class ArcheryBow : MonoBehaviour
         transform.localScale = Vector3.one * Mathf.Lerp(0.8f, 0.5f, e);
         transform.localRotation = Quaternion.Euler(0, 0, Mathf.Lerp(-58f, -14f, e));
 
-        // Both arms come in from below, however the bow is tilted.
-        var upright = Quaternion.Inverse(transform.localRotation);
-        arms[0].localRotation = upright * Quaternion.LookRotation(Vector3.Lerp(new Vector3(0.16f, 0.36f, 0.5f), new Vector3(0.22f, 0.36f, 0.75f), e));
-        arms[1].localRotation = upright * Quaternion.LookRotation(new Vector3(-0.5f, 0.42f, 0.7f));
-
         for (int i = 0; i < 2; i++)
         {
             float bend = (9f + draw * 13f + shiver * 1.5f) * (i == 0 ? -1f : 1f);
@@ -775,7 +767,10 @@ public class ArcheryBow : MonoBehaviour
         }
         bool show = hasArrow && nocked > 0.35f;
         if (arrow.gameObject.activeSelf != show) arrow.gameObject.SetActive(show);
-        arrow.localPosition = nock + new Vector3(0.03f, 0, 0) + new Vector3(0.1f, -0.3f, -0.1f) * reach;
+        var fetch = new Vector3(0.1f, -0.3f, -0.1f);
+        arrow.localPosition = nock + new Vector3(0.03f, 0, 0) + fetch * reach;
+        // Our right glove brings the arrow and stays with it. The figure lowers that arm until the string is pulled.
+        glove.localPosition = nock + fetch * (hasArrow ? reach : 1f);
         pullHand.localPosition = nock + new Vector3(0.14f, -0.34f, -0.1f) * Mathf.Max(reach, 1f - Mathf.Clamp01(draw * 6f));
     }
 }

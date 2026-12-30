@@ -29,7 +29,7 @@ public static class ArcheryArt
             case Art.BowLimb: BowLimb(s, false, Dye(which & 1)); break;
             case Art.BowTip: BowLimb(s, true, Dye(which & 1)); break;
             case Art.BowString: s.Use(Skin.Cloth, Linen, 0.4f).Bar(Vector3.back * 0.5f, Vector3.forward * 0.5f, 0.5f, 6, -1f, 0f); break;
-            case Art.BowHand: BowHand(s, Dye(which & 1), (which & 2) != 0, (which & 4) != 0); break;
+            case Art.BowHand: BowHand(s, Dye(which & 1), (which & 2) != 0); break;
             default: Arrow(s, Dye(which & 1)); break;
         }
     }
@@ -1266,8 +1266,8 @@ public static class ArcheryArt
         s.Pop();
     }
 
-    /// <summary>What the archer sees of their own hands. Origin: the middle of the grip, or the nock.</summary>
-    static void BowHand(Sculptor s, Color c, bool pulling, bool arm)
+    /// <summary>What the archer sees of themselves: two gloves that float, no arms. Origin: the middle of the grip, or the nock.</summary>
+    static void BowHand(Sculptor s, Color c, bool pulling)
     {
         var glove = Leather;
         void Finger(float r, params Vector3[] p)
@@ -1277,18 +1277,20 @@ public static class ArcheryArt
             rings[p.Length] = new Ring(p[p.Length - 1] + (p[p.Length - 1] - p[p.Length - 2]).normalized * r * 0.7f, r * 0.35f);
             s.Loft(8, rings);
         }
-        if (arm) // from the wrist back along -Z
+        // The glove's cuff, from the wrist back: a strap, a hem in the player's colour and a rounded end, as no arm comes out of it.
+        void Cuff(Vector3 wrist, Vector3 back)
         {
-            s.Push(new Vector3(0, 0, -0.25f), new Vector3(-90f, 0, 0));
-            s.Use(Skin.Cloth, Linen, 0.4f).Loft(16, new Ring(0, 0f, 0, 0.056f, 0.058f), new Ring(0, -0.1f, 0, 0.051f, 0.053f), new Ring(0, -0.245f, 0, 0.034f, 0.036f), new Ring(0, -0.255f, 0, 0.026f, 0.028f));
-            if (!pulling) FigureArt.Bracer(s);
-            else s.Use(Skin.Leather, DarkLeather, 0.5f).Loft(14, new Ring(0, -0.15f, 0, 0.05f, 0.052f), new Ring(0, -0.17f, 0, 0.053f, 0.055f), new Ring(0, -0.24f, 0, 0.038f, 0.04f));
-            s.Use(Skin.Cloth, c, 0.45f).Loft(16, new Ring(0, 0.22f, 0, 0.088f, 0.09f), new Ring(0, 0.08f, 0.004f, 0.08f, 0.083f), new Ring(0, -0.03f, 0, 0.068f, 0.07f), new Ring(0, -0.05f, 0, 0.071f, 0.073f), new Ring(0, -0.062f, 0, 0.06f, 0.062f)); // tunic sleeve
+            s.Push(wrist, Quaternion.FromToRotation(Vector3.up, back), Vector3.one);
+            s.Use(Skin.Leather, glove, 0.5f).Loft(20, new Ring(0, -0.01f, 0, 0.028f, 0.028f), new Ring(0, 0.02f, 0, 0.032f, 0.032f), new Ring(0, 0.044f, 0, 0.036f, 0.036f));
+            s.Use(Skin.Leather, DarkLeather, 0.5f).Loft(20, new Ring(0, -0.004f, 0, 0.029f, 0.029f), new Ring(0, 0f, 0, 0.0335f, 0.0335f), new Ring(0, 0.012f, 0, 0.035f, 0.035f), new Ring(0, 0.016f, 0, 0.031f, 0.031f));
+            s.Use(Skin.Cloth, Gold, 0.6f).Loft(20, new Ring(0, 0.03f, 0, 0.033f, 0.033f), new Ring(0, 0.032f, 0, 0.0375f, 0.0375f), new Ring(0, 0.037f, 0, 0.038f, 0.038f), new Ring(0, 0.039f, 0, 0.035f, 0.035f));
+            s.Use(Skin.Cloth, c, 0.45f).Loft(20, new Ring(0, 0.036f, 0, 0.035f, 0.035f), new Ring(0, 0.04f, 0, 0.0395f, 0.0395f), new Ring(0, 0.054f, 0, 0.0405f, 0.0405f), new Ring(0, 0.06f, 0, 0.037f, 0.037f));
+            s.Use(Skin.Leather, glove, 0.5f).Loft(20, new Ring(0, 0.054f, 0, 0.036f, 0.036f), new Ring(0, 0.062f, 0, 0.034f, 0.034f), new Ring(0, 0.07f, 0, 0.0285f, 0.0285f), new Ring(0, 0.076f, 0, 0.018f, 0.018f), new Ring(0, 0.078f, 0, 0.002f, 0.002f));
             s.Pop();
-            return;
         }
         if (!pulling)
         {
+            Cuff(new Vector3(-0.052f, -0.07f, -0.05f), new Vector3(-0.5f, -0.68f, -0.54f));
             s.Use(Skin.Leather, glove, 0.5f);
             s.Loft(14, new Ring(-0.052f, -0.07f, -0.05f, 0.028f, 0.03f), new Ring(-0.032f, -0.045f, -0.036f, 0.032f, 0.036f, 0.2f), new Ring(-0.012f, -0.012f, -0.028f, 0.028f, 0.034f, 0.3f), new Ring(-0.006f, 0.026f, -0.024f, 0.022f, 0.026f, 0.3f), new Ring(-0.004f, 0.042f, -0.022f, 0.01f, 0.012f));
             for (int i = 0; i < 4; i++) // round the front of the grip
@@ -1300,6 +1302,7 @@ public static class ArcheryArt
         }
         else
         {
+            Cuff(new Vector3(0.062f, -0.03f, -0.105f), new Vector3(0.36f, -0.4f, -0.84f));
             s.Use(Skin.Leather, glove, 0.5f);
             s.Loft(14, new Ring(0.062f, -0.03f, -0.105f, 0.028f, 0.024f), new Ring(0.05f, -0.018f, -0.075f, 0.036f, 0.026f, 0.2f), new Ring(0.036f, -0.006f, -0.045f, 0.038f, 0.022f, 0.3f), new Ring(0.026f, -0.002f, -0.022f, 0.032f, 0.016f, 0.3f));
             for (int i = 0; i < 4; i++) // hooked over the string, one above the arrow
