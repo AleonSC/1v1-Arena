@@ -143,8 +143,8 @@ namespace Rc.Sim
         }
         public Vector2 At(float along, float left = 0f) { At(along, left, out var at, out _); return at; }
 
-        /// <summary>Which of its points is closest, not further than `reach` steps from the one it was. That way a car stays on its own part of the track where another one is close, or crosses it.</summary>
-        public int Near(Vector2 p, int from, int reach = 22)
+        /// <summary>Which of its points is closest, not further than `reach` steps from the one it was. That way a car stays on its own part of the track where another one is close, or crosses it. With less, cutting the backyard's hairpin over the grass loses its place. With more, there are shortcuts.</summary>
+        public int Near(Vector2 p, int from, int reach = 60)
         {
             int best = from; float least = float.MaxValue;
             for (int k = -reach; k <= reach; k++)

@@ -276,8 +276,27 @@ namespace Rc.Tests
             var t = Track.Of(place);
             foreach (var b in t.Blocks) Assert.Greater(t.P.Min(p => (p - new Vector2(b.x, b.y)).magnitude) - b.z, t.Wide * 0.5f - 0.15f);
             foreach (var b in t.Batteries) Assert.Less(Mathf.Abs(b.y), t.Wide * 0.5f);
-            // It is as wide as it says wherever it doesn't cross itself
-            for (int i = 0; i < Track.Points; i++) Assert.Less(Mathf.Abs(t.Bend[i]) * t.Wide * 0.5f, 1.35f, "it folds over at " + i);
+        }
+
+        [Test]
+        public void CuttingACornerNeverLosesTheCarsPlace([ValueSource(nameof(places))] int place, [Values(-1.6f, -1.3f, -1f, 0.5f, 1f, 1.3f, 1.6f)] float side)
+        {
+            // The tightest corners fold over at their inner edge, where many points of the track are equally near
+            var t = Track.Of(place);
+            Vector2 was = t.At(0f, side * t.Wide * 0.5f);
+            int at = t.Near(was, 0), all = 0;
+            for (int i = 1; i <= Track.Points; i++)
+            {
+                Vector2 to = t.At(i * t.Step, side * t.Wide * 0.5f);
+                for (int k = 1; k <= 4; k++)
+                {
+                    int now = t.Near(Vector2.Lerp(was, to, k / 4f), at), by = (now - at + Track.Points * 3 / 2) % Track.Points - Track.Points / 2;
+                    at = now; all += by;
+                }
+                Assert.Less(Mathf.Abs(all - i), 75, "it is lost at " + i);
+                was = to;
+            }
+            Assert.AreEqual(Track.Points, all, 1);
         }
     }
 }
