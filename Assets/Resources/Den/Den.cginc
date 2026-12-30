@@ -542,7 +542,7 @@ half3 InAttic(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec
 half3 CellarAir(float3 p, half3 n)
 {
     half up = n.y * 0.5 + 0.5, well = smoothstep(CELLAR_STAIRS.w + 0.3, CELLAR_STAIRS.w - 0.3, p.z);
-    half3 lamp = lerp(lerp(CELLAR_LAMP_LOW, CELLAR_LAMP_HIGH, up), lerp(CELLAR_STAIRS_LOW, CELLAR_STAIRS_HIGH, up), well);
+    half3 lamp = lerp(lerp(CELLAR_LAMP_LOW, CELLAR_LAMP_HIGH, up), max(lerp(CELLAR_STAIRS_LOW, CELLAR_STAIRS_HIGH, up), lerp(CELLAR_LAMP_LOW, CELLAR_LAMP_HIGH, up) * 1.6), well);
     for (int i = 0; i < 4; i++) lamp += (i < 2 ? CELLAR_BULB : CELLAR_STAIRS_BULB) * (CELLAR_BULB_AT[i].w * From(CELLAR_BULB_AT[i].xyz, p, n, 0.12) * Beam(CELLAR_BULB_AT[i].xyz, p));
     return lamp * _DenLampOf[8].rgb * CELLAR_LOUD.x + (lerp(CELLAR_NIGHT_LOW, CELLAR_NIGHT_HIGH, up) + CELLAR_MOON * From(CELLAR_MOON_AT, p, n, 0.2) + CELLAR_FIRE * From(CELLAR_FIRE_AT, p, n, 0.1)) * (_DenRoomOf[6].x * CELLAR_LOUD.y);
 }
@@ -559,6 +559,8 @@ half3 Stored(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec,
     half4 air = _DenRoomOf[6];
     half3 lamp = UNITY_SAMPLE_TEX2D_SAMPLER(_DenBasementLamp, _DenLamps, uv).rgb, night = UNITY_SAMPLE_TEX2D_SAMPLER(_DenBasementNight, _DenLamps, uv).rgb;
     half3 light = baked > 0.5 ? (lamp * lamp * _DenLampOf[8].rgb * CELLAR_LOUD.x + night * night * (air.x * CELLAR_LOUD.y)) * TOP : CellarAir(p, n) + half3(0.085, 0.07, 0.06) * air.z;
+    // The near side of the stairs, and what's under them: only the picture that their near wall is missing from shows it, and no light got in there.
+    if (baked > 0.5 && plain.z < -0.5 && p.z < CELLAR_STAIRS.w) light = max(light, (CELLAR_LAMP_HIGH * _DenLampOf[8].rgb * CELLAR_LOUD.x + CELLAR_NIGHT_HIGH * (0.25 * air.x * CELLAR_LOUD.y)) * lerp(2.5, 6, saturate((p.y - CELLAR_FLOOR) / 2.4)) * smoothstep(0.5, -0.1, p.y));
     light = Eye(light, air.z, air.w);
     if (baked > 0.5)
     {
