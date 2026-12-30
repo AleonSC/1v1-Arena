@@ -471,6 +471,9 @@ public struct PointerEvent
 ///
 /// That table flips over: F, or X on a gamepad. Held, it goes on to the next game, and the next. The air hockey on its other side uses Controls.LocalMallet():
 ///   The mouse moves the mallet, or W A S D or the arrows. Gamepad: the left stick. The rest is as at pool
+/// The foosball after that uses Controls.LocalRods():
+///   A man goes where the mouse is, or W S (or the arrows) slide the rods. Hold left click (or Space) to draw back and let go to kick,
+///   hold right click (or Left Shift) to keep the ball under a foot. Gamepad: left stick, A (or RT), LT
 ///
 /// Those are the keys everybody starts with. A player can move them, for each game apart: see Use.
 ///
@@ -951,6 +954,16 @@ public static class Controls
     public static MalletInput LocalMallet()
     {
         var input = new MalletInput { Move = LocalWalk() };
+        input.HasMouse = LocalPointer(out input.Mouse, unused);
+        return input;
+    }
+
+    /// <summary>Foosball: which way the rods are pushed, or where the mouse is. Pull: draw back, and kick once it's let go. Pin: keep the ball under a foot.</summary>
+    public struct RodInput { public Vector2 Move, Mouse; public bool HasMouse, Pull, Click, Pin; }
+
+    public static RodInput LocalRods()
+    {
+        var input = new RodInput { Move = LocalWalk(), Pull = LocalHeld(Action) || PadFire(), Click = MouseHeld(), Pin = PadAim() || AimMouseHeld() || FpsKeyHeld(FpsSprint) };
         input.HasMouse = LocalPointer(out input.Mouse, unused);
         return input;
     }

@@ -3,7 +3,7 @@ using Den.Sim;
 using UnityEngine;
 
 /// <summary>
-/// The table in the garage flips over, and there's another game on its other side: how it's flipped, and the air hockey. What turns it is
+/// The table in the garage flips over, and there's another game on its other side: how it's flipped, and the air hockey. The foosball is in GameManager.DenFoosball.cs. What turns it is
 /// Den/Sim/Axle.cs, the hockey Den/Sim/TableHockey.cs and HockeyTable.cs, and what you see of both Den/DenGarage.cs. The pool is in GameManager.DenPool.cs.
 ///
 /// Online the room's owner turns the table, if everybody at it wants that. At air hockey everybody moves their own mallet, and the machine of
@@ -25,9 +25,9 @@ public partial class GameManager
     bool AtTheTable => PoolPlayer >= 0 && shot == DenRoom.Shot.Pool && over == Over.None && phase != Phase.Connecting;
 
     /// <summary>In another room, with another table.</summary>
-    void NewFlips() { party.Axle.Reset(); party.Hockey.Reset(); flipWaits = 9f; malletByMouse = false; }
+    void NewFlips() { party.Axle.Reset(); party.Hockey.Reset(); party.Foosball.Reset(); flipWaits = 9f; malletByMouse = rodByMouse = false; }
 
-    static string GameName(Tabletop game) => game == Tabletop.Hockey ? "Air hockey" : "Pool";
+    static string GameName(Tabletop game) => game == Tabletop.Hockey ? "Air hockey" : game == Tabletop.Foosball ? "Foosball" : "Pool";
 
     // ------------------------------------------------------------------ over it goes
 
@@ -63,6 +63,7 @@ public partial class GameManager
                 case Axle.Noise.Stop: Sfx.PlayLocal(Sound.Bolt, 0.35f * near, 0.8f); break;
                 case Axle.Noise.Clunk: Sfx.PlayLocal(Sound.Mallet, 0.65f * near, 0.55f); Sfx.PlayLocal(Sound.Bump, 0.45f * near, 0.7f); break;
             }
+        FoosballHeard(near);
         foreach (var n in party.Hockey.Noises)
         {
             if (n.What != TableHockey.Noise.Goal) { if (knocked < 0.07f) continue; knocked = 0f; }
@@ -122,6 +123,7 @@ public partial class GameManager
             MoveRow(w, ref y, pad ? "X" : "F", "Let go on the one you want");
             return true;
         }
+        if (party.Axle.Top == Tabletop.Foosball) { DrawFoosball(w, h, pad); return true; }
         if (party.Axle.Top != Tabletop.Hockey) return false;
         DrawHockey(w, h, pad);
         return true;

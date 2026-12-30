@@ -555,6 +555,7 @@ namespace Den
         {
             if (!party.Axle.Rests) return new Vector3(Floor.PoolX, 0.85f, Floor.PoolZ);
             if (party.Axle.Top == Tabletop.Hockey) { var at = party.Hockey.Game.Gone ? Vector2.zero : party.Hockey.Puck; return Pool.On(at.x, at.y); }
+            if (party.Axle.Top == Tabletop.Foosball) { var at = party.Foosball.Game.Gone ? Vector2.zero : party.Foosball.Ball; return Pool.On(at.x, at.y, TableFoosball.Low); }
             var table = party.Pool;
             int shooter = table.Shooter(party);
             if (table.Game.Moving) return table.Game.At[0].Gone ? Pool.On(0f, 0f) : table.Ball(0);
@@ -912,7 +913,7 @@ namespace Den
         Vector3 cueAt, cueLook; // where the camera was behind the cue when they shot
         float cueing = 0.42f;   // how fast it follows now
 
-        /// <summary>At the table in the garage, and at air hockey from their own end of it. At pool, the one who shoots: behind the cue, or from above, and up a little to see how it goes. The other one: from where they stand.</summary>
+        /// <summary>At the table in the garage, and at air hockey from their own end of it, at foosball from their side. At pool, the one who shoots: behind the cue, or from above, and up a little to see how it goes. The other one: from where they stand.</summary>
         void Cueing(Party party, float aspect, out Vector3 toAt, out Vector3 toLook, out float toFov)
         {
             if (!party.Axle.Rests)
@@ -927,6 +928,7 @@ namespace Den
                 if (PoolAbove) Lookout.Above(party.Pool, aspect, out toAt, out toLook, out toFov); else Lookout.Hockey(party.Guests[Me].Cue, aspect, out toAt, out toLook, out toFov);
                 return;
             }
+            if (party.Axle.Top == Tabletop.Foosball) { cueing = 0.30f; Lookout.Foosball(party.Guests[Me].Cue, PoolAbove, aspect, out toAt, out toLook, out toFov); return; }
             var table = party.Pool;
             bool mine = table.Shooter(party) == Me && !table.Idle;
             Lookout.Cue(table, PoolTilt, aspect, out toAt, out toLook, out toFov);
@@ -992,12 +994,12 @@ namespace Den
         }
 
         /// <summary>Where a pixel, from the bottom left, is on the pool table, in the game's own metres. It doesn't have to be on the cloth.</summary>
-        public bool OnTable(Vector2 pixel, out Vector2 at)
+        public bool OnTable(Vector2 pixel, out Vector2 at, float up = Pool.Ball)
         {
             Ray ray = cam.ScreenPointToRay(pixel);
             at = Vector2.zero;
             if (ray.direction.y > -0.05f) return false;
-            Vector3 p = ray.GetPoint((ray.origin.y - Pool.High - Pool.Ball) / -ray.direction.y);
+            Vector3 p = ray.GetPoint((ray.origin.y - Pool.High - up) / -ray.direction.y);
             at = Pool.Off(p);
             return true;
         }
