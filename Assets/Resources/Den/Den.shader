@@ -11,6 +11,7 @@ Shader "Arena/Den"
         _Still ("Part of the room: 3 the garage, 2 the yard, 1 baked, 0.6 what was hidden behind something, 0.3 the bedroom, 0.2 what stands in there, 0.15 what has been moved out of the baked room, 0 everything else", Float) = 0
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _Trim ("Second tint", Color) = (1, 1, 1, 1)
+        _Dye ("What can be painted another colour: 1 wallpaper, 2 trim and boards", Float) = 0
         _Glow ("Extra glow, and how strong lamps are", Color) = (0, 0, 0, 1)
         _Cell ("Texture size and place", Vector) = (1, 1, 0, 0)
     }
@@ -29,7 +30,7 @@ Shader "Arena/Den"
             sampler2D _Main, _Bumps;
             half4 _Look, _Tint, _Trim, _Glow;
             float4 _Cell;
-            float _Still;
+            float _Still, _Dye;
 
             struct appdata
             {
@@ -57,7 +58,7 @@ Shader "Arena/Den"
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 o.uv = float4(v.uv * _Cell.xy + _Cell.zw, v.uv1);
-                o.color = half4(Pick(v.color.rgb), v.color.a);
+                o.color = half4(Dyed(v.color.rgb, _Dye, _Still), v.color.a);
                 return o;
             }
 

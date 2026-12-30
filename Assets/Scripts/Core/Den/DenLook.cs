@@ -82,6 +82,19 @@ namespace Den
             Shader.SetGlobalVector(moved, new Vector4(gone, here));
         }
 
+        static readonly int dyes = Shader.PropertyToID("_DenDye");
+        static readonly Vector4[] dye = new Vector4[Den.Sim.Decor.Surfaces];
+        /// <summary>What colours the wallpaper, the trim and the boards have been painted: see Dyed in Den.cginc.</summary>
+        public static void Paint(Den.Sim.Decor all)
+        {
+            for (int i = 0; i < dye.Length; i++)
+            {
+                var c = Rgb(all.Paint[i] ?? 0);
+                dye[i] = new Vector4(c.r, c.g, c.b, all.Paint[i].HasValue ? 1f : 0f);
+            }
+            Shader.SetGlobalVectorArray(dyes, dye);
+        }
+
         static readonly int bed = Shader.PropertyToID("_DenBed"), stands = Shader.PropertyToID("_DenStands"), standAt = Shader.PropertyToID("_DenStandAt"), standHalf = Shader.PropertyToID("_DenStandHalf"), glowAt = Shader.PropertyToID("_DenGlowAt"), glows = Shader.PropertyToID("_DenGlows");
         static readonly Vector4[] none = new Vector4[Stands];
 
@@ -208,6 +221,7 @@ namespace Den
             if (name != "Mirror") Picture(m, "_Bumps", row.texture + "Bumps");
             m.SetVector("_Look", new Vector4(row.smooth, row.metal, row.sort, name == "Glow" ? 1f : name == "Shade" ? 2f : name == "Print" ? 3f : name == "Sky" ? 4f : 0f));
             m.SetFloat("_Still", room ? 1f : 0f);
+            m.SetFloat("_Dye", name == "Wallpaper" ? 1f : name == "Panel" ? 2f : 0f);
             m.SetColor("_Glow", new Color(0f, 0f, 0f, name == "Glow" ? 2.6f : name == "Sky" ? 0.75f : 1f));
             return all[name] = m;
         }
