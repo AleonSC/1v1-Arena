@@ -19,11 +19,12 @@ namespace Racing
         readonly Cockpit[] cockpits = new Cockpit[Race.Players];
         readonly float[,] gaps = new float[Race.Players, Race.CarCount];
         readonly bool[] shifted = new bool[Race.CarCount];
-        readonly Loop wind, crowd, rocket, music;
+        readonly Loop wind, crowd, rocket, music, building;
+        readonly AudioLowPassFilter muffle; // the music in slow motion
         readonly AudioSource[] shots = new AudioSource[14];
         int nextShot;
         float duck, cheer, rush, musicUp;
-        bool lastLap;
+        bool lastLap, tuned;
 
         static float Master => Time.timeScale > 0 ? Sfx.Volume : 0;
 
@@ -34,7 +35,12 @@ namespace Racing
             wind = new Loop(host, Noise.Wind);
             crowd = new Loop(host, Noise.Crowd);
             rocket = new Loop(host, Noise.Rocket);
-            music = new Loop(host, Noise.Music);
+            building = new Loop(host, Noise.Building);
+            var stage = new GameObject("Music"); // of its own, as a filter is for everything that is played there
+            stage.transform.SetParent(host.transform, false);
+            music = new Loop(stage, Noise.Music);
+            muffle = stage.AddComponent<AudioLowPassFilter>();
+            muffle.enabled = false;
             for (int i = 0; i < shots.Length; i++) shots[i] = Source(host, false);
             for (int i = 0; i < engines.Length; i++)
             {
@@ -84,9 +90,15 @@ namespace Racing
                 else source.Pause();
             }
 
-            public void Rewind()
+            public void Rewind(float to = 0)
             {
-                if (source.clip != null) source.time = 0;
+                if (source.clip != null) source.time = to;
+            }
+
+            /// <summary>Stays with a clock, for a recording that goes with a picture.</summary>
+            public void Keep(float with)
+            {
+                if (source.clip != null && source.isPlaying && Mathf.Abs(source.time - with) > 0.12f) source.time = Mathf.Clamp(with, 0, source.clip.length - 0.05f);
             }
         }
 
@@ -182,6 +194,12 @@ namespace Racing
             {
                 slide = grind = bumpy = burn = closed = deep = chosen = uses = beep = shield = 0;
                 System.Array.Clear(roulette, 0, roulette.Length);
+            }
+
+            public void Silence()
+            {
+                foreach (var all in new[] { pull, coast, tunnel }) foreach (var loop in all) loop.Set(0);
+                squeal.Set(0); scrape.Set(0); kerb.Set(0); turbo.Set(0); burner.Set(0); warp.Set(0);
             }
 
             /// <summary>Plays the two recordings on either side of the revs, sped up or down to meet at them.</summary>
@@ -319,11 +337,75 @@ namespace Racing
             music.Rewind();
         }
 
+        // ---- The intro ------------------------------------------------------------------------------------
+
+        /// <summary>What there is to hear before the countdown, from wherever the camera is: the circuit being built, quiet, and then everything.</summary>
+        /// <param name="dt">In slow motion, less than has really passed.</param>
+        public void Opening(Intro intro, RaceState state, CarView[] cars, Transform ear, float dt)
+        {
+            if (SoundBank.Collect() && dt > 0) dt = Mathf.Min(dt, 0.05f);
+            if (Controls.MusicPressed()) Sfx.MusicOff = !Sfx.MusicOff;
+            float master = Master, t = intro.Time, pace = Intro.Pace(t);
+            foreach (var c in cockpits) c?.Silence();
+            foreach (var e in intro.Heard)
+            {
+                bool player = e.car >= 0 && e.car < Race.Players;
+                switch (e.what)
+                {
+                    case Intro.Cue.Wider: Shot(Noise.Pulse, 0.26f); Shot(Noise.PhaseIn, 0.22f, 0, 0, 0.6f); break;
+                    case Intro.Cue.Gate: Shot(Noise.Portal, player ? 0.48f : 0.20f, e.pan); break;
+                    case Intro.Cue.Burst: Shot(Noise.WarpOut, player ? 0.66f : 0.38f, e.pan, 0, player ? 0.7f : 1.1f); break;
+                    case Intro.Cue.Land: Shot(Noise.Land, 0.85f * e.loud, e.pan, 0, 0.8f + 0.2f * pace); Shot(Noise.Land, 0.45f * e.loud, -e.pan, 0, 0.55f); break;
+                    case Intro.Cue.Music:
+                        Shot(Noise.Pulse, 0.45f);
+                        Shot(Noise.Launch, 0.32f, 0, 0, 0.7f);
+                        break;
+                }
+            }
+
+            building.Set(t < Intro.Low + 0.5f ? 0.85f * master : 0);
+            building.Keep(t);
+            // Some wind, and people a long way off. They wake up when the music does.
+            float quiet = Intro.Part(t, Intro.Low - 0.05f, Intro.Low + 0.15f), awake = Intro.Part(t, Intro.Music, Intro.Music + 0.5f);
+            wind.Set((0.09f - 0.04f * awake) * quiet * master, 0.75f);
+            crowd.Set((0.035f + 0.14f * awake) * quiet * master);
+            rocket.Set(0);
+            rush = duck = 0;
+            cheer = 0.5f;
+
+            for (int i = 0; i < engines.Length; i++)
+            {
+                Intro.Arrival a = intro.Cars[i];
+                shifted[i] = false;
+                if (dt > 0 && a.there) engines[i].Update(state.cars[i], false, t, i, dt);
+                Vector3 to = cars[i].Middle - ear.position;
+                float far = to.magnitude, pan = 0.7f * Vector3.Dot(to, ear.right) / Mathf.Max(far, 3f), near = a.there ? master / (1 + Mathf.Pow(far / 13f, 1.6f)) : 0;
+                others[i].Set(near * (0.05f + 0.28f * Mathf.Clamp01(a.speed / 40f)) * (i == intro.Me ? 1.4f : 1), engines[i].Revs / EngineSound.Revs[3] * (0.45f + 0.55f * pace), pan);
+                othersTyres[i].Set(near * 0.20f * state.cars[i].Slide, 0.8f + 0.3f * pace, pan);
+            }
+
+            float clear = t < Intro.Music + 2 ? 1 : Mathf.Clamp01((pace - 0.15f) / 0.8f);
+            muffle.enabled = clear < 0.99f;
+            muffle.cutoffFrequency = 500f + 17000f * clear * clear;
+            music.Set(t < Intro.Music ? 0 : MusicLoud * (0.72f + 0.28f * clear) * Sfx.MusicVolume * (Time.timeScale > 0 ? 1 : MusicPaused));
+            if (t < Intro.Music) tuned = false;
+            else if (!tuned && SoundBank.Get(Noise.Music) != null)
+            {
+                // Three and a half bars in, so that its tune begins with the first of the players.
+                music.Rewind(5.6f + t - Intro.Music);
+                tuned = true;
+                musicUp = 1;
+            }
+        }
+
         // ---- Every frame ----------------------------------------------------------------------------------
 
         /// <param name="shown">The players whose views are on this machine.</param>
-        public void Update(Track track, RaceState state, bool[] shown, float dt)
+        /// <param name="tune">Not before the intro: there the music comes in with a bang.</param>
+        public void Update(Track track, RaceState state, bool[] shown, float dt, bool tune = true)
         {
+            building.Set(0);
+            muffle.enabled = false;
             if (SoundBank.Collect() && dt > 0) dt = Mathf.Min(dt, 0.05f); // one a frame, as each takes a moment
             if (Controls.MusicPressed()) Sfx.MusicOff = !Sfx.MusicOff;
             float master = Master, time = Time.unscaledTime, fastest = 0, near = 0;
@@ -356,7 +438,7 @@ namespace Racing
 
             // The music steps back for the big moments, and picks up the pace on the last lap.
             duck = Mathf.MoveTowards(duck, 0, dt * 0.9f);
-            if (SoundBank.Get(Noise.Music) != null) musicUp = Mathf.MoveTowards(musicUp, 1, dt * 0.7f);
+            if (SoundBank.Get(Noise.Music) != null) musicUp = tune ? Mathf.MoveTowards(musicUp, 1, dt * 0.7f) : 0;
             music.Set(MusicLoud * musicUp * (1 - 0.6f * Mathf.Clamp01(duck)) * Sfx.MusicVolume * (Time.timeScale > 0 ? 1 : MusicPaused), lastLap ? 1.06f : 1f);
         }
 

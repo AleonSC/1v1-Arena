@@ -4,7 +4,7 @@ using System.IO;
 using UnityEngine;
 
 /// <summary>
-/// Runs the match: picks a scenario, explains it until everyone is ready, plays the round, awards the point,
+/// Runs the match: picks a scenario, explains it until everyone is ready, shows its intro if it has one, plays the round, awards the point,
 /// then moves on to a different scenario until someone reaches RoundsToWin. Some fights are best of three: see GameManager.Bouts.cs.
 /// Created automatically when you press Play (see Bootstrap below) — no scene setup needed.
 ///
@@ -122,7 +122,7 @@ public partial class GameManager : MonoBehaviour
     public bool Live => phase == Phase.Playing || phase == Phase.Result;
 
     /// <summary>Lobby: the living room with the line open, on both machines. Connecting: our own, while we're calling.</summary>
-    enum Phase : byte { Menu, Lobby, Connecting, /* the living room up to here */ FaceOff, Briefing, Countdown, Playing, /* between two rounds of the same game */ Interval, Result, MatchOver }
+    enum Phase : byte { Menu, Lobby, Connecting, /* the living room up to here */ FaceOff, Briefing, Intro, Countdown, Playing, /* between two rounds of the same game */ Interval, Result, MatchOver }
     Phase phase = Phase.Menu;
     float phaseTimer;
     int round;
@@ -293,6 +293,7 @@ public partial class GameManager : MonoBehaviour
         if (IsClient)
         {
             Time.timeScale = Paused ? 0f : 1f;
+            StepIntro();
             return;
         }
 
@@ -304,6 +305,7 @@ public partial class GameManager : MonoBehaviour
         hudTypeName = current != null ? current.GetType().FullName : "";
         hudTimeLeft = current != null ? current.TimeLeft : 0f;
         hudData = current != null ? current.HudData() : null;
+        StepIntro();
     }
 
     /// <summary>See Scenario.StartsIn.</summary>
@@ -319,6 +321,10 @@ public partial class GameManager : MonoBehaviour
 
             case Phase.Briefing:
                 TickBriefing();
+                break;
+
+            case Phase.Intro:
+                TickIntro();
                 break;
 
             case Phase.Countdown:
@@ -572,9 +578,9 @@ public partial class GameManager : MonoBehaviour
 
         if (InDen) { DrawDen(w, h); return; }
 
-        if (hudScenario != null && phase != Phase.Briefing && phase != Phase.MatchOver) hudScenario.DrawHud(hudData);
+        if (hudScenario != null && phase != Phase.Briefing && phase != Phase.Intro && phase != Phase.MatchOver) hudScenario.DrawHud(hudData);
         if (phase == Phase.Briefing) Pixel.Dim(w, h, 0.75f);
-        bool score = phase != Phase.Playing && phase != Phase.Countdown || hudScenario == null || hudScenario.ShowsScore;
+        bool score = phase != Phase.Intro && (phase != Phase.Playing && phase != Phase.Countdown || hudScenario == null || hudScenario.ShowsScore);
         if (phase != Phase.MatchOver && phase != Phase.FaceOff && score) DrawScoreboard(w);
         if (phase == Phase.Briefing || phase == Phase.Countdown && score || phase == Phase.Result) DrawSnacks(w);
 
@@ -582,6 +588,7 @@ public partial class GameManager : MonoBehaviour
         {
             case Phase.FaceOff: DrawFaceOff(w, h); break;
             case Phase.Briefing: DrawBriefing(); break;
+            case Phase.Intro: DrawIntro(w, h); break;
             case Phase.Countdown: DrawCountdown(w, h); break;
             case Phase.Playing: DrawGo(w, h); break;
             case Phase.Interval: DrawInterval(w, h); break;
@@ -593,6 +600,7 @@ public partial class GameManager : MonoBehaviour
         float fade = phase == Phase.Briefing ? Mathf.InverseLerp(0f, OpenSeconds, phaseTimer)
                    : phase == Phase.Countdown && (BetweenBouts || HasIntro) ? Mathf.InverseLerp(Counted - FadeSeconds, Counted, phaseTimer)
                    : phase == Phase.Result || phase == Phase.Interval ? Mathf.InverseLerp(FadeSeconds, 0f, phaseTimer) : 0f;
+        if (introCut > 0f) fade = Mathf.Max(fade, introCut / FadeSeconds);
         if (fade > 0f) UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, fade));
 
         if (menuOpen) DrawPauseMenu(w, h);

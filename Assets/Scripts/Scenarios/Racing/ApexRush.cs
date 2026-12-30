@@ -39,6 +39,7 @@ public class ApexRush : Scenario
     public override float TimeLimit => 240f;
     public override bool BuiltByJoiner => true;
     public override float ShadowDistance => 180f;
+    public override float IntroSeconds => Racing.Sim.Intro.Whole;
 
     static int last = -1;    // the circuit of the race before
     static ApexRush current; // whose sky it is
@@ -75,7 +76,7 @@ public class ApexRush : Scenario
         if (NetSession.Mode == NetSession.Role.Host) hands = new Hands(seed, Presses.Taps, track.Which);
         race.Computer[1] = Bot.Active;
         now.Take(race, 1, 0);
-        view.Update(now, 0);
+        view.Update(now, 0, -1);
     }
 
     void OnDestroy()
@@ -106,7 +107,7 @@ public class ApexRush : Scenario
             now.Take(follower);
         }
         else if (stream == null || !stream.Sample(now, dt)) return;
-        view.Update(now, dt);
+        view.Update(now, dt, IntroAt);
         base.Update();
     }
 
