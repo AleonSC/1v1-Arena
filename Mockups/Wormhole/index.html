@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Wormhole shipping</title>
+<meta name="claude:search" content="A mockup of paying for wormhole shipping in a 1990s mail-order catalogue game. Pick regular mail or the wormhole on the order form, seal the envelope, and send it through at the front door: the mail slot tears open into a swirling portal that lights up the living room, and the parcel pops straight out. Dark, warm living room film with a printed order form. Also known as instant delivery or portal mail prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Outfit:wght@500;600&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#1d0f0a;color:#f6efde;color-scheme:dark;font:500 17px/1.4 Outfit,system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+h1,h2,b.t,.go,output,.price{font-family:"Dela Gothic One",Outfit,sans-serif;font-weight:400;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+:focus-visible{outline:3px solid #ffe27a;outline-offset:3px}
+main{min-height:100%;display:grid;place-items:center;padding:20px 16px}
+/* the catalogue, open at the hat, and the order form */
+#order{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;width:100%;max-width:1020px;align-items:stretch}
+.page{background:#f6efde;color:#2a2320;padding:20px 22px;box-shadow:0 0 0 7px #b8322a,0 16px 40px #0009;display:flex;flex-direction:column;gap:16px}
+.page h2{background:#d02a22;color:#f6efde;text-align:center;padding:14px 8px;font-size:clamp(20px,3vw,28px)}
+.page img{display:block;width:100%;border:3px solid #2a2320}
+.page h3{font:400 24px/1.1 "Dela Gothic One",sans-serif;margin:0 0 6px}.page p{margin:0}
+.price{width:fit-content;color:#d02a22;font-size:40px;padding:14px 34px;margin:-4px 0 0 -14px;background:url(play/ring.png) center/100% 100% no-repeat}
+form{display:flex;flex-direction:column;gap:22px;margin:0}
+.paper{background:#fdf9ea;color:#2a2320;padding:20px 22px;box-shadow:0 16px 40px #0009;flex:1;display:flex;flex-direction:column}
+.paper h1{color:#24508c;font-size:clamp(24px,3.4vw,34px)}
+.line{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid #c7d3e2;padding:9px 4px;color:#1e2266}
+fieldset{border:0;padding:0;margin:18px 0 0;display:grid;gap:10px}legend{padding:0 4px 8px;font-weight:600}
+label{position:relative;display:grid;grid-template-columns:26px 1fr auto;gap:2px 12px;align-items:center;align-content:center;padding:11px 14px;min-height:62px;background:#ece4cf;cursor:pointer}
+label input{appearance:none;width:24px;height:24px;margin:0;border:2px solid #2a2320;background:#fff;display:grid;place-items:center;grid-row:span 2}
+label input:checked::after{content:"";width:22px;height:13px;margin:-7px 0 0 5px;border:solid #d02a22;border-width:0 0 5px 5px;transform:rotate(-48deg)}
+label b{font-weight:600;line-height:1.15}label small{grid-column:2;font-size:15px;color:#5e5447;line-height:1.2}label span{grid-column:3;grid-row:1/span 2;font-weight:600;text-align:right}
+label.worm{min-height:92px;background:#181040 url(play/worm.jpg) right center/auto 100% no-repeat;color:#fff}
+label.worm small{color:#d9d2ff}label.worm input{border-color:#fff;background:#0b0724}label.worm input:checked::after{border-color:#ffe27a}label.worm span{font:400 22px "Dela Gothic One",sans-serif;text-shadow:0 0 8px #1a0f4a,0 0 3px #1a0f4a}
+label:has(:focus-visible){outline:3px solid #2f6f9f;outline-offset:3px}label input:focus-visible{outline:0}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin:16px 4px 14px;font-size:28px}.total output{color:#d02a22;font-size:34px}
+.go{background:#d02a22;color:#f6efde;font-size:19px;padding:16px 10px;margin-top:auto}.go:hover{background:#ffe27a;color:#2a2320}
+.box{background:#2f6f9f;padding:10px}.box header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:8px}.box header img{height:44px}.box header output{font-size:28px;color:#fff}
+.cash{background:#cdbb98;height:92px;display:flex;align-items:center;justify-content:center;overflow:hidden}.cash img{flex:none;margin:0 -9px}.cash .bill{width:118px;margin:0 -26px}
+/* at the front door */
+#door{width:100%;display:grid;gap:14px;justify-items:center}
+.film{position:relative;width:min(100%,calc((100dvh - 110px)*16/9));min-width:min(100%,300px);aspect-ratio:16/9;background:#000;box-shadow:0 16px 50px #000a;overflow:hidden}
+video{display:block;width:100%;height:100%}
+#got{position:absolute;inset:auto 0 7%;text-align:center;font:400 clamp(26px,6.4vw,74px)/1 "Dela Gothic One",sans-serif;color:#fff;-webkit-text-stroke:.14em #1a0d08;paint-order:stroke fill;pointer-events:none}
+#toast{position:absolute;top:5%;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;background:#1a0d08e6;padding:10px 20px;text-align:center;line-height:1.25}#toast b.t{display:block;color:#ffe27a;font-size:clamp(17px,2.4vw,24px)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.bar button{background:#4b2418;padding:10px 20px}.bar button:hover{background:#6a3422}.bar #send{background:#ffe27a;color:#2a1608;font-weight:600;padding-inline:28px}.bar #send:hover{background:#fff0b0}
+/* the money goes in, and it's shut */
+#seal{position:fixed;inset:0;display:grid;place-items:center;background:#1d0f0ae0;overflow:hidden}
+#seal div{position:relative;width:min(470px,80vw);aspect-ratio:448/256;animation:rise .3s ease-out,off .25s 1.35s ease-in forwards}
+#seal div>*{position:absolute}#seal .env{inset:0;width:100%;height:100%}#seal .in{left:22%;width:56%;top:-55%;animation:into .5s .4s ease-in forwards}
+@keyframes rise{from{transform:translateY(80vh)}}@keyframes off{to{transform:translateY(-120vh)}}@keyframes into{to{top:18%}}
+@media(prefers-reduced-motion:reduce){#seal div,#seal .in{animation-duration:.01s}}
+@media(max-width:620px){#order{grid-template-columns:minmax(0,1fr)}.page{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start;padding:14px}.page h2{grid-column:1/-1}.price{font-size:26px;padding:10px 24px}.page p{font-size:15px}.page h3{font-size:20px}main{place-items:start center}}
+</style></head><body>
+<main>
+<section id="order">
+<div class="page"><h2>Head to toe</h2><img src="play/hat.jpg" alt="A kid in a brown cowboy hat"><div><h3>Cowboy Hat</h3><p>Yee, and we cannot stress this enough, haw.</p><div class="price">$12.95</div></div></div>
+<form id="form"><div class="paper"><h1>Order form</h1>
+<div class="line"><span>Cowboy Hat</span><span>$12.95</span></div>
+<fieldset><legend>Shipping</legend>
+<label><input type="radio" name="ship" id="mail" value="0"><b>Regular mail</b><small>Allow 3 rounds</small><span>Paid by Mom</span></label>
+<label class="worm"><input type="radio" name="ship" id="worm" value="200" checked><b>Wormhole</b><small>Here right away</small><span>$2.00</span></label>
+</fieldset>
+<div class="total"><b class="t">Total</b><output id="total"></output></div>
+<button class="go">Seal the envelope</button></div>
+<div class="box"><header><img src="play/savings.png" alt="Life savings"><output id="left"></output></header><div class="cash" id="cash" aria-hidden="true"></div></div></form>
+</section>
+<section id="door" hidden>
+<div class="film"><video id="film" src="play/film.mp4" poster="pictures/slot.jpg" preload="auto" playsinline></video><div id="toast" role="status" hidden></div><div id="got" hidden>COWBOY HAT!</div></div>
+<div class="bar"><button id="send">Send it through the wormhole</button><button id="ears" aria-pressed="true">Sound on</button><button id="back">Back to the order form</button></div>
+</section>
+</main>
+<div id="seal" hidden><div><img class="in" src="play/bill10.png" alt=""><img class="env" src="play/envelope.png" alt="Sealing the envelope"></div></div>
+<script>{
+const $=i=>document.getElementById(i),HAT=1295,SAVED=2135,OPENED=8.75,CATCH=4.8,usd=c=>'$'+(c/100).toFixed(2),film=$('film');
+const fee=()=>$('worm').checked?+$('worm').value:0;
+function sum(){let c=SAVED-HAT-fee();$('total').textContent=usd(HAT+fee());$('left').textContent=usd(c);
+ $('cash').innerHTML=[[2000,'bill20'],[1000,'bill10'],[500,'bill5'],[100,'bill1'],[25,'coin25'],[10,'coin10'],[5,'coin5'],[1,'coin1']].map(([v,n])=>{const k=Math.floor(c/v);c%=v;const bill=n[0]==='b';return Array.from({length:k},(_,i)=>`<img src="play/${n}.png" alt="" class="${bill?'bill':''}" ${bill?'':'width="40"'} style="transform:rotate(${(5*Math.sin(v+i*1.7)).toFixed(1)}deg)">`).join('')}).join('')}
+const toast=(a,b)=>{$('toast').hidden=!a;$('toast').innerHTML=a?`<b class="t">${a}</b>${b}`:''};
+function show(door){$('order').hidden=door;$('door').hidden=!door;$('got').hidden=true;toast()}
+function atDoor(){show(true);film.pause();film.currentTime=0;$('send').hidden=false;$('send').textContent='Send it through the wormhole';$('ears').hidden=!fee();
+ if(fee())$('send').focus();else{$('send').hidden=true;toast('It’s in the mail!','Allow 3 rounds for delivery')}}
+$('form').onchange=sum;
+$('form').onsubmit=e=>{e.preventDefault();$('seal').hidden=false;setTimeout(()=>{$('seal').hidden=true;atDoor()},matchMedia('(prefers-reduced-motion:reduce)').matches?500:1600)};
+$('send').onclick=()=>{$('send').hidden=true;$('got').hidden=true;toast();film.currentTime=0;film.play().catch(()=>{$('send').hidden=false})};
+$('ears').onclick=()=>{film.muted=!film.muted;$('ears').textContent=film.muted?'Sound off':'Sound on';$('ears').setAttribute('aria-pressed',!film.muted)};
+$('back').onclick=()=>{film.pause();show(false)};
+film.ontimeupdate=()=>{const t=film.currentTime;$('got').hidden=t<OPENED;if(t>CATCH+.2&&t<CATCH+2.4)toast('Package for you!','That was quick');else if(t>CATCH)toast()};
+film.onended=()=>{$('send').textContent='Watch it again';$('send').hidden=false};
+sum();
+}</script></body></html>
