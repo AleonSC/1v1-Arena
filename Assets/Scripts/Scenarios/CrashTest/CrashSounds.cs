@@ -13,6 +13,7 @@ namespace Crash
         Pulse, Heat, // the music
         Hum, Breath, Rail,
         Step1, Step2, Step3, Drag, Swing1, Swing2, Stab1, Stab2, Block1, Block2, Clash, Beat, Thunk, Crack, Swap, Clatter, Raise, Broken, Gasp, Bump, Grunt1, Grunt2, Fall, Heart, Buzzer, Tick,
+        Parry, Alarm, Rocket, Slam, Rammed,
         Count
     }
 
@@ -222,6 +223,27 @@ namespace Crash
                 // ---- The lab
                 case CrashNoise.Buzzer: // the test begins, or is over
                     return HeistSynth.One(0.95f, 0.7f, t => Drive((HeistSynth.Saw(233 * t) + HeistSynth.Saw(311 * t) + HeistSynth.Saw(235.5f * t)) * 0.9f) * Clamp01(t * 90) * Clamp01((0.95f - t) * 14));
+                case CrashNoise.Alarm: // two tones, up and down, from horns in the corners
+                    a = new Filter(1500, 1.1f);
+                    return HeistSynth.One(2.4f, 0.8f, t =>
+                    {
+                        float k = t % 0.6f, hz = k < 0.3f ? 620 : 465, e = Clamp01(k % 0.3f * 90) * Clamp01((0.3f - k % 0.3f) * 60);
+                        p += hz / Synth.Rate;
+                        a.Run(Drive((HeistSynth.Saw(p) + 0.6f * HeistSynth.Saw(p * 1.006f)) * 1.1f));
+                        return (a.Band * 1.2f + a.Low * 0.5f) * e * Clamp01((2.4f - t) * 10);
+                    });
+                case CrashNoise.Rocket: // what pushes the sled, and its runners on the rails
+                    a = new Filter(420, 0.8f); b = new Filter(3100, 2.4f);
+                    return HeistSynth.Round(1.5f, 0.4f, t => { float w = hiss.Next(); a.Run(w); b.Run(w * (0.6f + 0.4f * Sin(47 * t))); return Drive(a.Low * 2.4f + Sin(58 * t) * 0.5f + Sin(87 * t) * 0.3f) * 0.8f + b.Band * 0.55f; });
+                case CrashNoise.Slam: // a ton of it against the stops
+                    a = new Filter(260, 1); b = new Filter(2300, 1.2f);
+                    return HeistSynth.One(1.6f, 1f, t => { float w = hiss.Next(); a.Run(w); b.Run(w); return Drive(Sin(47 * t - 9 * t * t) * Exp(-t * 8) * 1.9f + a.Band * Exp(-t * 14) * 2.4f + b.Band * Exp(-t * 40) * 1.2f) + Ring(t, 187, 4.2f, 0.4f) * 0.7f; });
+                case CrashNoise.Rammed: // somebody was still standing there
+                    a = new Filter(420, 1.4f); b = new Filter(1700, 1.1f);
+                    return HeistSynth.One(1.1f, 1f, t => { float w = hiss.Next(); a.Run(w); b.Run(w); return Drive(Sin(61 * t - 20 * t * t) * Exp(-t * 11) * 2.1f + a.Band * Exp(-t * 17) * 2.4f + b.Band * Exp(-t * 48) * 1.3f) + Ring(t, 263, 12, 0.7f) * 0.4f; });
+                case CrashNoise.Parry: // a clean one, and the blade singing off to the side
+                    a = new Filter(4700, 2.2f);
+                    return HeistSynth.One(1.5f, 0.95f, t => { a.Tune(4700 - 2100 * Clamp01(t * 4), 2.2f); a.Run(hiss.Next()); return Ring(t, 2090, 3.6f, 0.28f) * 1.3f + Ring(t, 1395, 6, 0.4f) * 0.8f + a.Band * (Exp(-t * 60) * 2 + Clamp01((t - 0.03f) * 40) * Exp(-Math.Max(0, t - 0.03f) * 15) * 0.8f) + Sin(180 * t) * Exp(-t * 42) * 0.9f; });
                 case CrashNoise.Tick:
                     return HeistSynth.One(0.1f, 0.5f, t => Sin(1560 * t) * Exp(-t * 60));
             }

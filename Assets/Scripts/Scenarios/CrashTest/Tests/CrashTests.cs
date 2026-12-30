@@ -197,33 +197,156 @@ namespace Crash.Tests
             Assert.Less(sim.Fighters[1].Stamina, 1f);
         }
 
-        [Test]
-        public void AKnifeStopsAKnife()
+        /// <summary>The first one jabs at the chest; the other one stabs at that knife, so many steps later.</summary>
+        static CrashSim Parried(int late, out int before)
         {
-            var sim = FaceToFace(1.1f);
+            var sim = FaceToFace(1f);
             PointAt(sim, 0, sim.Poses[1].Middle((int)Part.Chest));
-            int before = sim.MomentCount;
+            before = sim.MomentCount;
             sim.Step(new Pad { Fire = true }, default, Dt);
-            Run(sim, 0.08f);
+            for (int i = 0; i < late; i++) sim.Step(default, default, Dt);
             PointAt(sim, 1, Vector3.Lerp(sim.Poses[0].Heel, sim.Poses[0].Tip, 0.7f));
             Assert.IsTrue(CrashSim.Under(sim.Fighters, sim.Poses, sim.Time, 1).Knife, "the ring is on the knife");
             sim.Step(default, new Pad { Fire = true }, Dt);
-            Run(sim, 0.4f);
-            Assert.IsTrue(Find(sim, Happening.Clash, out _, before) || Find(sim, Happening.Beat, out _, before), "the knives should have met");
+            return sim;
+        }
+
+        [Test]
+        public void AParryThrowsOnlyTheOneWhoJabbed([Values(3, 5, 7)] int late)
+        {
+            var sim = Parried(late, out int before);
+            Run(sim, 0.35f);
+            Assert.IsTrue(Find(sim, Happening.Parry, out var parry, before), Story(sim, before));
+            Assert.AreEqual(1, parry.Who);
+            Assert.AreEqual(1f, sim.Fighters[1].Vitals);
+            Assert.AreEqual(Stage.Recoil, sim.Fighters[0].Stage, "their knife is out of the way");
+            Assert.Greater(sim.Fighters[0].Broken, 0.2f, "and so is their shield");
+            Assert.AreEqual(Stage.Ready, sim.Fighters[1].Stage, "the other hand is back already");
+        }
+
+        [Test]
+        public void AfterAParryTheStabBackIsSure()
+        {
+            var sim = Parried(5, out int before);
+            for (int i = 0; i < 20 && !Find(sim, Happening.Parry, out _, before); i++) sim.Step(default, default, Dt);
+            Assert.IsTrue(Find(sim, Happening.Parry, out _, before), Story(sim, before));
+            // Whoever was parried does all they can.
+            var frantic = new Pad { Aim = true, Move = Away };
+            while (sim.Fighters[1].Stage != Stage.Ready) sim.Step(frantic, default, Dt);
+            for (int i = 0; i < 6; i++) sim.Step(frantic, default, Dt); // and the other needs a moment to point
+            PointAt(sim, 1, sim.Poses[0].Middle((int)Part.Chest));
+            bool fire = false;
+            sim.Step(frantic, new Pad { Fire = true, Move = In }, Dt);
+            for (int i = 0; i < 18; i++) { frantic.Fire = fire = !fire; sim.Step(frantic, new Pad { Move = In }, Dt); }
+            Assert.IsTrue(Find(sim, Happening.Stab, out var hit, before) && hit.Who == 0, Story(sim, before));
             Assert.AreEqual(1f, sim.Fighters[1].Vitals);
         }
 
         [Test]
-        public void ThreeStabsAreTheEndOfALimb()
+        public void KnivesAimedAtEachOtherClash()
+        {
+            var sim = FaceToFace(1f);
+            for (int i = 0; i < 12; i++) { PointAt(sim, i % 2, Vector3.Lerp(sim.Poses[1 - i % 2].Heel, sim.Poses[1 - i % 2].Tip, 0.7f)); sim.Step(default, default, Dt); }
+            for (int i = 0; i < 2; i++) Assert.IsTrue(CrashSim.Under(sim.Fighters, sim.Poses, sim.Time, i).Knife, "both rings are on a knife");
+            int before = sim.MomentCount;
+            var fire = new Pad { Fire = true };
+            sim.Step(fire, fire, Dt);
+            Run(sim, 0.5f);
+            Assert.IsTrue(Find(sim, Happening.Clash, out _, before), Story(sim, before));
+            Assert.IsFalse(Find(sim, Happening.Parry, out _, before));
+        }
+
+        [Test]
+        public void JabbingOnAndOnRunsOutOfBreath()
+        {
+            var sim = new CrashSim(1); // out of reach of each other
+            float Jab()
+            {
+                float t = 0f;
+                sim.Step(new Pad { Fire = true }, default, Dt);
+                while (sim.Fighters[0].Stage != Stage.Ready) { sim.Step(default, default, Dt); t += Dt; }
+                return t;
+            }
+            float first = Jab(), last = 0f;
+            for (int i = 0; i < 9; i++) last = Jab();
+            Assert.Less(sim.Fighters[0].Stamina, 0.15f);
+            Assert.Greater(last, first * 1.4f, "slower without breath");
+            Run(sim, 4f);
+            Assert.AreEqual(first, Jab(), 0.04f, "a rest puts that right");
+        }
+
+        /// <summary>One stab in the chest, with the button down for so long.</summary>
+        static CrashSim Stabbed(float held, out int before, Pad other = default)
+        {
+            var sim = FaceToFace(1f);
+            PointAt(sim, 0, sim.Poses[1].Middle((int)Part.Chest));
+            before = sim.MomentCount;
+            sim.Step(new Pad { Fire = true, Hold = true }, other, Dt);
+            Run(sim, held, new Pad { Hold = true }, other);
+            Run(sim, 0.4f, default, other);
+            return sim;
+        }
+
+        [Test]
+        public void AStabThatIsHeldBackHurtsMore()
+        {
+            float quick = 1f - Stabbed(0.05f, out _).Fighters[1].Vitals, half = 1f - Stabbed(0.35f, out _).Fighters[1].Vitals, full = 1f - Stabbed(1f, out _).Fighters[1].Vitals;
+            Assert.AreEqual(Rules.Vital[(int)Part.Chest], quick, 0.001f);
+            Assert.Greater(half, quick * 1.15f);
+            Assert.AreEqual(quick * (1f + Rules.HeavyHurt), full, 0.001f, "held for ever, it goes by itself");
+        }
+
+        [Test]
+        public void AHeavyStabBreaksMoreBreathOnAShield()
+        {
+            float Left(float held)
+            {
+                var guard = new Pad { Aim = true };
+                var sim = FaceToFace(1.05f);
+                Run(sim, 0.5f, default, guard);
+                PointAt(sim, 0, sim.Poses[1].Boss);
+                int before = sim.MomentCount;
+                sim.Step(new Pad { Fire = true, Hold = true }, guard, Dt);
+                Run(sim, held, new Pad { Hold = true }, guard);
+                for (int i = 0; i < 40 && !Find(sim, Happening.Block, out _, before); i++) sim.Step(default, guard, Dt);
+                Assert.IsTrue(Find(sim, Happening.Block, out _, before), Story(sim, before));
+                return sim.Fighters[1].Stamina;
+            }
+            Assert.Less(1f - Left(0.05f), 0.1f);
+            Assert.Greater(1f - Left(1f), 0.3f);
+        }
+
+        [Test]
+        public void AFeintLeavesTheHandFreeAgain([Values(0.05f, 0.3f)] float held)
+        {
+            var sim = FaceToFace(1f);
+            PointAt(sim, 0, sim.Poses[1].Middle((int)Part.Chest));
+            int before = sim.MomentCount;
+            sim.Step(new Pad { Fire = true, Hold = true }, default, Dt);
+            Run(sim, held, new Pad { Hold = true });
+            Run(sim, 0.2f, new Pad { Hold = true, Aim = true });
+            Assert.IsTrue(Find(sim, Happening.Feint, out var feint, before), Story(sim, before));
+            Assert.AreEqual(0, feint.Who);
+            Assert.AreEqual(1f, sim.Fighters[1].Vitals);
+            Assert.AreEqual(Stage.Ready, sim.Fighters[0].Stage);
+            Assert.Greater(sim.Fighters[0].Stamina, 1f - Rules.JabBreath);
+        }
+
+        [Test]
+        public void ThreeStabsAreTheEndOfALegAndFourOfAnArm()
         {
             for (int part = 3; part < 7; part++)
             {
                 var sim = FaceToFace(0.95f);
-                for (int n = 1; n <= 3; n++)
+                float each = Rules.IsArm(part) ? Rules.ArmHurt : Rules.LegHurt;
+                int stabs = Rules.IsArm(part) ? 4 : 3;
+                for (int n = 1; n <= stabs; n++)
                 {
                     Assert.Less(sim.Fighters[1].Hurt(part), 1f);
-                    Assert.AreEqual((n - 1) * Rules.LimbHurt, sim.Fighters[1].Hurt(part), 0.01f, Rules.PartNames[part]);
-                    sim.Fighters[0].At = new Vector2(-0.48f, 0f); sim.Fighters[1].At = new Vector2(0.48f, 0f);
+                    Assert.AreEqual((n - 1) * each, sim.Fighters[1].Hurt(part), 0.01f, Rules.PartNames[part]);
+                    // Away from the rails, and with their breath back.
+                    sim.Fighters[0].At = new Vector2(-0.48f, 1.2f); sim.Fighters[1].At = new Vector2(0.48f, 1.2f);
+                    sim.Fighters[0].Stamina = 1f;
                     Run(sim, 0.1f);
                     PointAt(sim, 0, sim.Poses[1].Middle(part));
                     sim.Step(new Pad { Fire = true }, default, Dt);
@@ -234,6 +357,101 @@ namespace Crash.Tests
                 Assert.AreEqual(Rules.IsLeg(part), f.HasShield, "a lost arm costs the shield");
                 Assert.AreEqual(part == (int)Part.ArmR ? -1 : 1, f.KnifeHand, "the knife changes hands");
             }
+        }
+
+        [Test]
+        public void AStabInTheLegMakesThemStumbleButNotAgainAndAgain()
+        {
+            var sim = FaceToFace(0.95f);
+            int trips = 0, before = sim.MomentCount;
+            for (int n = 0; n < 2; n++)
+            {
+                PointAt(sim, 0, sim.Poses[1].Middle((int)Part.LegR + n));
+                int since = sim.MomentCount;
+                sim.Step(new Pad { Fire = true }, new Pad { Aim = true }, Dt);
+                for (int i = 0; i < 24; i++) sim.Step(default, new Pad { Aim = true }, Dt);
+                Assert.IsTrue(Find(sim, Happening.Stab, out _, since), Story(sim, since));
+                if (!Find(sim, Happening.Stumble, out var trip, since)) continue;
+                trips++;
+                Assert.AreEqual(1, trip.Who);
+                Assert.Greater(sim.Fighters[1].Stumble, 0.2f);
+                Assert.Less(sim.Fighters[1].Guard, 0.5f, "the shield is down");
+                since = sim.MomentCount;
+                sim.Step(default, new Pad { Fire = true }, Dt);
+                Run(sim, 0.05f);
+                Assert.IsFalse(Find(sim, Happening.Jab, out _, since), "and so is the knife");
+                Run(sim, 0.7f);
+            }
+            Assert.AreEqual(1, trips, Story(sim, before));
+        }
+
+        /// <summary>Stands the first one there until the sled has come by for the first time.</summary>
+        static CrashSim AtTheSled(Vector2 at, out int hits, out bool alarm)
+        {
+            var sim = new CrashSim(1);
+            sim.Fighters[1].At = new Vector2(-3f, 3.4f);
+            sim.Fighters[0].At = at;
+            hits = 0; alarm = false;
+            int seen = sim.MomentCount;
+            while (sim.Time < Lab.SledFirst + 2f)
+            {
+                sim.Step(default, default, Dt);
+                for (; seen < sim.MomentCount; seen++)
+                {
+                    var m = sim.Moments[seen % CrashSim.Kept];
+                    alarm |= m.Kind == Happening.SledAlarm;
+                    if (m.Kind == Happening.SledHit) { hits++; Assert.AreEqual(0, m.Who); Assert.IsTrue(alarm, "it warns first"); }
+                }
+            }
+            return sim;
+        }
+
+        [Test]
+        public void TheSledHitsWhoeverIsOnTheRailsOnce([Values(-4f, 0f, 1.5f, 5f)] float x, [Values(-0.3f, 0f, 0.4f)] float y)
+        {
+            var sim = AtTheSled(new Vector2(x, y), out int hits, out _);
+            Assert.AreEqual(1, hits);
+            Assert.AreEqual(1f - Rules.SledHurt, sim.Fighters[0].Vitals, 0.001f);
+            Assert.Greater(Mathf.Abs(sim.Fighters[0].At.y), Lab.SledWide + 0.1f, "thrown off them");
+        }
+
+        [Test]
+        public void NextToTheRailsNothingHappens()
+        {
+            foreach (float y in new[] { -0.85f, 0.85f, 2f })
+            {
+                var sim = AtTheSled(new Vector2(0.8f, y), out int hits, out bool alarm);
+                Assert.IsTrue(alarm);
+                Assert.AreEqual(0, hits);
+                Assert.AreEqual(1f, sim.Fighters[0].Vitals);
+            }
+        }
+
+        [Test]
+        public void TheSledNeverJumpsAndNeverGoesThroughAGate()
+        {
+            float at = Lab.SledAt(0f), gate = Lab.Gates(0f);
+            Assert.AreEqual(0f, gate, 0.001f);
+            int runs = 0;
+            bool went = false;
+            for (float t = 0f; t < Rules.Seconds; t += Dt)
+            {
+                float now = Lab.SledAt(t), sunk = Lab.Gates(t);
+                Assert.Less(Mathf.Abs(now - at), 0.4f, $"at {t}");
+                Assert.Less(Mathf.Abs(sunk - gate), 0.12f, $"at {t}");
+                bool goes = Lab.SledGoes(t);
+                if (!goes) Assert.AreEqual(Lab.SledPark, Mathf.Abs(now), 0.01f, "it waits outside the barriers");
+                if (Mathf.Abs(now) < Lab.SledPark - 0.02f) Assert.Greater(sunk, 0.99f, $"the gates are down at {t}");
+                if (goes && !went) runs++;
+                at = now; gate = sunk; went = goes;
+            }
+            Assert.AreEqual(8, runs);
+        }
+
+        [Test]
+        public void TheJoinerGetsEverythingThatHappens()
+        {
+            Assert.Less(System.Enum.GetValues(typeof(Happening)).Length, 33, "CrashState sends the kind in five bits");
         }
 
         static float Pace(CrashSim sim, Pad pad, float seconds = 1f)

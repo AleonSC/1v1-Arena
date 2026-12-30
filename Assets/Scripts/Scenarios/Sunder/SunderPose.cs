@@ -171,7 +171,7 @@ namespace Sunder
                     var land = Duel.High(f) ? s.HeavyUp : Duel.Low(f) ? s.HeavyDown : s.Heavy;
                     var wound = land == s.HeavyDown ? s.Hunt : s.Wound;
                     turn = Facing(look, to, 0.8f);
-                    if (f.Dur == 0 && f.F < Rules.Tap && !f.Quick) { Copy(s.Back[f.Combo], p); feel.Quick = 0.8f; feel.Damp = 0.85f; feel.Legs = 1f; } // it may still be a light blow
+                    if (f.Dur == 0 && f.F < Duel.Tap(f) && !f.Quick) { Copy(s.Back[f.Combo], p); feel.Quick = 0.8f; feel.Damp = 0.85f; feel.Legs = 1f; } // it may still be a light blow
                     else if (f.Dur == 0)
                     {
                         Copy(wound, p);
