@@ -24,7 +24,11 @@ namespace Posts
         // Between two steps of the game, and what is left of a mistake that a joiner's machine has made
         readonly Pose[] was = { new Pose(), new Pose() }, now = { new Pose(), new Pose() }, shown = { new Pose(), new Pose() }, off = { new Pose(), new Pose() };
         bool still;
-        float clock;
+        float clock, film = -1f;
+
+        /// <summary>Seconds into the film before the round (PostsFilm), or below 0. Past its cut, it is seen as in a fight.</summary>
+        internal float Film => film < PostsFilm.Cut ? film : -1f;
+        internal Pose Shown(int who) => shown[who];
 
         public PostsMarks Marks => marks;
         public float Clock => clock;
@@ -88,9 +92,11 @@ namespace Posts
 
         // ---------------------------------------------------------------- one picture
 
-        /// <summary>t: how far from the last step to the next this picture is.</summary>
-        public void Draw(Game g, float t, bool started, float dt)
+        /// <summary>t: how far from the last step to the next this picture is. at: seconds into the film before the round, or below 0.</summary>
+        public void Draw(Game g, float t, bool started, float at, float dt)
         {
+            if (film >= 0f && film < PostsFilm.Cut && (at >= PostsFilm.Cut || started)) for (int p = 0; p < 2; p++) lenses[p].Struck(Vector3.zero, 1f); // the cut comes with a blow
+            film = at;
             float real = Time.timeScale > 0f ? Mathf.Min(0.1f, Time.unscaledDeltaTime) : 0f;
             clock += real;
             float moves = still ? 0f : dt, eases = 1f - Mathf.Exp(-real * 16f);
@@ -113,7 +119,7 @@ namespace Posts
             }
             marks.Tick(g, shown, moves);
             for (int p = 0; p < 2; p++) lenses[p].Tick(g, real);
-            audio.Draw(g, started, dt, real);
+            audio.Draw(g, started, film, dt, real);
         }
 
         /// <summary>The light, seen from where it is: how far away the first thing is.</summary>
@@ -182,6 +188,7 @@ namespace Posts
         public void Tick(Game g, float dt)
         {
             eye.Tick(g, cam.aspect, dt);
+            if (view.Film >= 0f) PostsFilm.Look(eye, view.Shown(0), view.Shown(1), view.Film, cam.aspect);
             mood *= Mathf.Exp(-(g.Stop > 0 ? 0f : 9f) * dt);
             float left = g.F[who].Health;
             low = Mathf.MoveTowards(low, left < 25f && !g.Over ? 1f - left / 25f : 0f, dt * 1.5f);
@@ -203,7 +210,8 @@ namespace Posts
             drawn.filterMode = picture.filterMode = FilterMode.Bilinear;
             shade.wrapMode = drawn.wrapMode = shape.wrapMode = picture.wrapMode = TextureWrapMode.Clamp;
 
-            var sun = new PostsSun(who, eye.Wide / eye.High);
+            float film = view.Film;
+            var sun = film >= 0f ? new PostsSun(PostsFilm.Light(film), eye.Wide / eye.High, PostsFilm.Disc) : new PostsSun(who, eye.Wide / eye.High);
             Matrix4x4 look = eye.View, onto = GL.GetGPUProjectionMatrix(eye.Projection, true) * look;
             if (first == null) { first = new CommandBuffer { name = "Post Haste" }; then = new CommandBuffer { name = "Post Haste, strokes" }; }
             first.Clear();
@@ -234,6 +242,7 @@ namespace Posts
             paint.SetVector("_PostsRight", eye.Right * eye.Wide);
             paint.SetVector("_PostsUp", eye.Up * eye.High);
             paint.SetVector("_PostsDisc", sun.Disc);
+            paint.SetFloat("_PostsRound", film >= 0f ? PostsFilm.Round(eye, film) : 0f);
             paint.SetVector("_PostsMood", new Vector4(mood, low));
             Graphics.Blit(source, picture, paint, 0);
 

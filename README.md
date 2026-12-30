@@ -666,7 +666,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **If you both only wait,** time flies.
 - **After loop 9** whoever got further wins.
 
-**Post Haste (over the shoulder):** two old masters on wooden posts in a lake, in ink on paper. They stand face to face, and nobody can take a step. Knock the other one into the water.
+**Post Haste (over the shoulder):** two old masters on wooden posts in a lake, in ink on paper. They stand face to face, and nobody can take a step. Knock the other one into the water. Every round opens with a short film instead of a 3-2-1: into both pairs of eyes, once around the two, and on the last drum it cuts to the fight.
 
 | | Left / right punch | Hook, then a punch | Kick, then a punch | Block | Dodge (hold) and hop | Fake out (hold) | Test jab (hold), then a punch |
 |---|---|---|---|---|---|---|---|
@@ -1859,7 +1859,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `Again.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into what a player wants. `LoopsView.cs` (what happens, and the film that runs backwards), `LoopsShip.cs` (doors, bridges, wheels), `LoopsBody.cs` (somebody, at any age), `Poses.cs` and `Figure.cs` (how they stand and bend), `LoopsAir.cs` (fire, dust, glows), `LoopsEye.cs` (cameras), `LoopsFilm.cs` (turns the picture into a painting), `LoopsLook.cs` (models and materials), `LoopsHud.cs`, `LoopsSounds.cs` and `LoopsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Loops/` + `Resources/Loops/` — its ship, suit, lines of ink, signs and baked light, made in Blender and Python by script, and their shaders. [How to change them](Art/Loops/README.md)
 - `Scenarios/Posts/` — Post Haste. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (blows, blocks, dodges), `Fighter.cs` (one of the two), `Stance.cs` (every pose, worked out: there are no animations), `Hands.cs` (what somebody pressed, and its way to the host), `Rules.cs` (every number to tune), `Brain.cs` (bot).
-  `PostHaste.cs` ties it to the match. `PostsView.cs` (the steps of the painting), `PostsBody.cs` (cloth, belts and beards), `PostsMarks.cs` (brush strokes, blots), `PostsShapes.cs` (models), `PostsNoise.cs` (the paper's grain), `PostsEye.cs` (camera and light), `PostsLook.cs` (colours, materials), `PostsHud.cs`, `PostsSounds.cs`, `PostsMusic.cs` and `PostsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+  `PostHaste.cs` ties it to the match. `PostsView.cs` (the steps of the painting), `PostsFilm.cs` (the camera of the film before every round), `PostsBody.cs` (cloth, belts and beards), `PostsMarks.cs` (brush strokes, blots), `PostsShapes.cs` (models), `PostsNoise.cs` (the paper's grain), `PostsEye.cs` (camera and light), `PostsLook.cs` (colours, materials), `PostsHud.cs`, `PostsSounds.cs`, `PostsMusic.cs` and `PostsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Posts/` + `Resources/Posts/` — its two masters and its menu picture, made by script, and the shaders that paint it. [How to change them](Art/Posts/README.md)
 - `Tools/PostsFrames/` — plays a fight up to any moment, for a look at it without Unity
 - `Scenarios/Sumo/` — how Sumo Ring looks. The rules are in `SumoRing.cs` (Unity's physics push two balls about) and `SumoGrapple.cs`. `Sim/` has no scene objects: `SumoState.cs` (all there is to see at one moment, sent to the joiner as it is) and `SumoFigure.cs` (every pose, worked out: there are no animations).
@@ -2555,6 +2555,8 @@ All in `Scenarios/Posts/Sim/Rules.cs`; where there are eight numbers, they are f
 - `Flick` — how far the stick has to go for a dodge
 
 In `Brain.cs`, the bot's skill sets how soon it sees a blow, how often it finds the right answer to it, and how it strings blows together.
+
+The film before every round is in `Scenarios/Posts/PostsFilm.cs`: `Leave`, `There`, `Around`, `Cut` and `Long` say when it leaves red's eyes, reaches blue's, starts to circle, cuts to the game and lets them go. They count in beats of the music. What is heard with it is `Rise` in `PostsSounds.cs`, and goes along when they change.
 
 ## Tune Pop 'Em
 All in `Scenarios/Fair/Sim/Rules.cs`:

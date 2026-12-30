@@ -97,6 +97,13 @@ public abstract class Scenario : MonoBehaviour
     /// <summary>`left`: seconds until the round starts. On both machines, right after DrawHud.</summary>
     public virtual void DrawCountdown(float left) { }
 
+    /// <summary>In seconds: a film of its own before every round, in place of the 3, 2, 1 and the "GO!". 0: it has none. See PostHaste.cs.</summary>
+    public virtual float Intro => 0f;
+    /// <summary>Seconds until the round starts, while the 3, 2, 1 or the film is on; 0 before and after. Set by GameManager on both machines, on the joiner's with every snapshot.</summary>
+    public float StartsIn { get; set; }
+    /// <summary>What is written over the film, right after DrawHud. `round`: which one it is, in capitals.</summary>
+    public virtual void DrawIntro(string round) { }
+
     /// <summary>
     /// Joiner only: a snapshot arrived with this HudData(). For scenarios that draw their own world on both
     /// machines instead of leaving it to the Mirror. Copy what you need: the array is reused.
