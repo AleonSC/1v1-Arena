@@ -1,8 +1,8 @@
 """The street in front of the house and everything else round it that's near enough to move past the window frame as you walk: neighbours, trees, lamps, and the cars and people that pass.
 
-    python3 street.py            -> Street.fbx and Street.txt  (a minute or two)
+    python3 street.py            -> Street.fbx and StreetPlan.txt  (a minute or two)
 
-Street.fbx has each model once, all of it one mesh, so that it's drawn in one go however many there are. Street.txt says what stands where: Core/Den/DenStreet.cs puts it there. Sim/Traffic.cs
+Street.fbx has each model once, all of it one mesh, so that it's drawn in one go however many there are. StreetPlan.txt says what stands where: Core/Den/DenStreet.cs puts it there. Sim/Traffic.cs
 has the traffic. What's further off than NEAR is only a picture: outside.py. Both build on the same lie of the land, land(), which Sim/Traffic.cs has too.
 
 What each corner tells Street.shader: the colour; first pair, what it's made of (KINDS) and how much of the sky it sees; second pair, on leaves where in the sprig it is, on people which limb
@@ -389,7 +389,7 @@ def build():
     for name, o in made_.items(): o.parent = root
     tris = {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in made_.items()}; print(tris); total = sum(tris[l.split()[0]] for l in lines if l[:4] != 'lamp'); print(len(lines), 'things,', total, 'triangles in all of it')
     kit.export('Street', [root] + list(made_.values())); path = os.path.join(OUT, 'Street.fbx'); print(path, os.path.getsize(path) >> 10, 'KB', f'{time.time() - t:.0f}s')
-    open(os.path.join(OUT, 'Street.txt'), 'w').write('# What stands where round the house. Written by Art/Den/street.py: model, x y z, turned how far, size, two colours, a number of its own, and "parked" or "yard" (seen from anywhere but there)\n' + '\n'.join(lines) + '\n')
+    open(os.path.join(OUT, 'StreetPlan.txt'), 'w').write('# What stands where round the house. Written by Art/Den/street.py: model, x y z, turned how far, size, two colours, a number of its own, and "parked" or "yard" (seen from anywhere but there)\n' + '\n'.join(lines) + '\n')
 
 
 if __name__ == '__main__': build()

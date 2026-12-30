@@ -13,7 +13,7 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 | A picture or pattern (`textures.py`) | `python3 textures.py Rug Posters` | seconds |
 | The pictures in the catalogue, the money or the stamp (`shop.py`) | `python3 shop.py photos`, then `python3 shop.py sheet` and `python3 shop.py bling`; for the food `python3 shop.py snacks` | photos: minutes, the others: seconds |
 | The menu on the TV: its sunset, or a game's pixel picture (`tv.py`) | `python3 tv.py sky`, `python3 tv.py covers` (needs the .NET SDK, not Blender) | seconds |
-| The street outside: houses, trees, cars and people (`street.py`) | `python3 street.py` -> `Street.fbx` and `Street.txt` | 10 seconds |
+| The street outside: houses, trees, cars and people (`street.py`) | `python3 street.py` -> `Street.fbx` and `StreetPlan.txt` | 10 seconds |
 | What's behind it: the sky, the hills and the town (`outside.py`) | `python3 outside.py` (a quick try into `work/`: `python3 outside.py 4 24`) | a few minutes on 4 cores |
 | The yard behind the sliding door (`yard.py`) | `python3 yard.py build`, `yard.py light 128` and `yard.py air` | 15 minutes on 4 cores |
 | The garage behind the kitchen (`garage.py`), or the table that flips over in it (`pooltable.py`) | `python3 garage.py build`, `garage.py lamp 160` and `garage.py night 160` (side by side), then `garage.py pack` and `garage.py air`. The balls, cues, puck, mallets, rods and beads: `python3 pooltable.py` | 30 minutes on 4 cores; seconds |
@@ -40,7 +40,7 @@ python3 light.py air       # the light on whoever walks about
 
 - `work/` (not in git) keeps `den.blend`, to open in Blender. Set `DEN_WORK` to put it elsewhere.
 - Every mesh is named `Part_Material`, and the game finds parts by that. `base.py` and `DenLook.cs` hold the same table of materials.
-- **Outside** is a street of its own, `street.py`. `Street.fbx` has every model once, and `Street.txt` says what stands where. `Den/DenStreet.cs` puts it there and has a camera that stands where the room's does. That one draws only what the doors and windows show, and `Yonder` in `Den.cginc` looks up in its picture. Its light is all in `Street.cginc` and `Street.shader`: nothing is baked. Whoever goes by is in `Den/Sim/Traffic.cs`: it follows from the time alone, so everybody in the room sees the same cars.
+- **Outside** is a street of its own, `street.py`. `Street.fbx` has every model once, and `StreetPlan.txt` says what stands where. `Den/DenStreet.cs` puts it there and has a camera that stands where the room's does. That one draws only what the doors and windows show, and `Yonder` in `Den.cginc` looks up in its picture. Its light is all in `Street.cginc` and `Street.shader`: nothing is baked. Whoever goes by is in `Den/Sim/Traffic.cs`: it follows from the time alone, so everybody in the room sees the same cars.
 - **Behind the street**, from 165 m on, is a picture that goes all the way round, `Outside.png` (`outside.py`). Its alpha is how much stays still: stars and the drive-in flicker where it's low. `street.py`, `outside.py` and `Traffic.cs` have the same `land()`: change one, and the others have to follow (the tests check that).
 - **To see the street without Unity**: `python3 streetlook.py door left yard` (or `all`) shows it by itself, and `python3 ingame.py street` through the doors. For somebody to be in it, first `DEN_WORK=... dotnet run --project Tools/StreetPoses -- SECONDS`.
   - The opening behind the porch is `Sky()` in `room.py`. After a change to only that, `python3 light.py sky` puts it into `Room.fbx` and the light can stay as it is.
