@@ -1,7 +1,7 @@
 // The match. The course is laid out in beats: every target, gap and turn has a fixed place, and the song plays from where you are.
-// Shooting well makes the song, and so your legs, faster. Both players run the same course through the same code; the rival's fingers are dice.
+// Shooting well makes the song, and so your legs, faster. A miss costs a bar of speed, and a miss on your last bar puts you on the floor. Both players run the same course through the same code; the rival's fingers are dice.
 'use strict';
-const OK = .13, PACE = 8.4, SLOW = .86, FAST = 1.26, FALL = 1.1, SIGMA = { easy: [.062, .06], normal: [.048, .03], hard: [.03, .012] };
+const OK = .13, PACE = 8.4, SLOW = .72, FAST = 1.26, BAR = (FAST - SLOW) / 5, FALL = 1.1, SIGMA = { easy: [.062, .06], normal: [.045, .024], hard: [.03, .012] };
 const DIRS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 const swing = b => { const i = Math.floor(b), f = b - i; return i + (f < .5 ? f * 1.32 : .66 + (f - .5) * .68); };
 
@@ -28,9 +28,9 @@ class Game {
   rand() { this.r = (this.r * 16807 + 11) % 2147483647; return this.r / 2147483647; }
   gauss() { return Math.sqrt(-2 * Math.log(this.rand() + 1e-9)) * Math.cos(TAU * this.rand()); }
   // lb: the song's beat within the part you're in. lock: standing still until the song gets that far
-  runner(me) { const r = { me, bot: !me || this.o.demo, leg: 0, phase: 'run', lb: -4, lock: 0, f: 1, ep: 0, pos: 0, vs: 0, ph: 0, shot: -9, kick: 0, fall: null, streak: 0, best: 0, shells: 6, cross: null, rings: [], ends: [], st: { perfect: 0, good: 0, late: 0, miss: 0 } }; r.notes = this.lay(r, 0); return r; }
+  runner(me) { const r = { me, bot: !me || this.o.demo, leg: 0, phase: 'run', lb: -4, lock: 0, f: 1, ep: 0, pos: 0, vs: 0, ph: 0, shot: -9, slip: -9, kick: 0, fall: null, streak: 0, best: 0, shells: 6, cross: null, rings: [], ends: [], st: { perfect: 0, good: 0, late: 0, miss: 0 } }; r.notes = this.lay(r, 0); return r; }
   spbOf(r) { return 60 / this.S.bpm[r.leg] / r.f; }
-  tier(r) { return clamp(Math.floor((r.f - SLOW) / (FAST - SLOW) * 5), 0, 4); }
+  tier(r) { return clamp(Math.floor((r.f - SLOW) / BAR + .001), 0, 4); }
   dice(r, n) { if (r.bot) { const [s, m] = SIGMA[r.me ? 'hard' : this.o.level]; n.err = this.rand() < m * (r.me ? 2.5 : 1) ? 9 : clamp(this.gauss() * s, -.12, .12); } return n; }
   lay(r, leg) { return this.course.legs[leg].n.map(n => this.dice(r, { ...n, kind: 'shot' })); }
   len(r) { return r.phase === 'run' ? this.course.N : r.phase === 'aim' ? 9 * this.S.half : r.end; }
@@ -50,7 +50,7 @@ class Game {
   judge(r, n, q, e = OK, late = true) {
     n.done = true; n.q = q; n.at = this.now; const w = q === 3 ? 'Perfect' : q === 2 ? 'Good' : q ? (late ? 'Late' : 'Early') : 'Miss'; r.st[['miss', 'late', 'good', 'perfect'][q]]++; r.streak = q > 1 ? r.streak + 1 : 0; r.best = Math.max(r.best, r.streak);
     if (n.kind === 'shot') {
-      if (!q) return this.trip(r, n); r.shot = this.now; r.kick = 1; r.f = clamp(r.f + [0, -.03, .006, .022][q], SLOW, FAST); this.on('hit', r, n, q); this.burst?.(r, n, q); this.say(r, w, q); if (r.me) this.shake = Math.max(this.shake, q === 3 ? 5 : 2);
+      if (!q) return this.miss(r, n); r.shot = this.now; r.kick = 1; r.f = clamp(r.f + [0, -.03, .006, .022][q], SLOW, FAST); this.on('hit', r, n, q); this.burst?.(r, n, q); this.say(r, w, q); if (r.me) this.shake = Math.max(this.shake, q === 3 ? 5 : 2);
     } else if (n.kind === 'aim') {
       const d = DIRS[n.d], k = [0, .6, .86, 1][q]; r.cross = q ? [r.cross[0] + d[0] * r.z * k, r.cross[1] + d[1] * r.z * k] : [r.cross[0] + (this.rand() - .5) * 2, r.cross[1] + (this.rand() - .5) * 2]; if (r.me) { this.say(r, w, q); this.on(q ? 'aim' : 'slip', r, n, q); }
     } else if (n.kind === 'fire') {
@@ -61,8 +61,11 @@ class Game {
       if (r.shells >= 6) { r.notes = []; r.phase = 'shut'; r.end = Math.ceil(r.lb + 1); if (r.me) this.on('shut'); }
     }
   }
+  miss(r, n) { // you stumble on, slower
+    if (!this.tier(r)) return this.trip(r, n); r.f = Math.max(SLOW, r.f - BAR); r.slip = this.now; if (r.me) { this.shake = 9; this.say(r, 'Miss', 0); } this.on('stumble', r);
+  }
   trip(r, n) { // flat on your face, right here. The song stops with you, and counts you back in when you're up
-    const from = r.lb, next = r.notes.find(q => !q.done && q.b > n.b)?.b ?? this.course.N, wall = this.course.legs[r.leg].o.find(o => o.b > n.b)?.b ?? 1e9; let to = Math.max(from, Math.min(from + .4, next - .35, wall - .95)); r.f = .94;
+    const from = r.lb, next = r.notes.find(q => !q.done && q.b > n.b)?.b ?? this.course.N, wall = this.course.legs[r.leg].o.find(o => o.b > n.b)?.b ?? 1e9; let to = Math.max(from, Math.min(from + .4, next - .35, wall - .95)); r.f = .95;
     r.fall = { t: this.now, d: FALL + 1.6 * this.spbOf(r), from, to, up: false }; for (const q of r.notes) if (!q.done && q.b < to + .2) { q.done = true; q.q = -1; q.at = this.now; } if (r.me) { this.shake = 14; this.say(r, 'Miss', 0); } this.on('trip', r);
   }
   say(r, w, q, sub) { if (r.me) this.words = [{ w, q, sub, t: this.now }]; }

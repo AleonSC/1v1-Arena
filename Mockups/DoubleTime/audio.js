@@ -75,6 +75,7 @@ class Band {
   stab(t, ms, d = .12, v = .12) { const g = this.g(t, v, .003, d, this.bus, .7), l = this.f('lowpass', 2600, 3, g); for (const m of ms) { this.o('sawtooth', hz(m), t, d + .05, l, -8); this.o('square', hz(m), t, d + .05, l, 8); } }
   // the pitch sinks to nothing in d seconds, then silence until play()
   halt(t, d = .6) { const n = 40, c = Float32Array.from({ length: n }, (_, i) => (i / (n - 1)) ** 2 * d / 2), g = this.fade.gain; this.free(); this.tape.delayTime.setValueCurveAtTime(c, t, d); g.setValueAtTime(1, t); g.setValueAtTime(1, t + d * .7); g.linearRampToValueAtTime(0, t + d); }
+  sag(t) { const n = 30, c = Float32Array.from({ length: n }, (_, i) => Math.sin(i / (n - 1) * Math.PI) ** 2 * .045); this.free(); this.tape.delayTime.setValueCurveAtTime(c, t, .5); this.fade.gain.setValueAtTime(1, t); } // a finger on the tape for a moment
   free() { for (const p of [this.tape.delayTime, this.fade.gain]) p.cancelScheduledValues(0); }
   play(t) { this.free(); this.tape.delayTime.setValueAtTime(0, t); this.fade.gain.setValueAtTime(1, t); }
   gun(t, v = .4, low = 90) { this.n(t, .2, this.f('lowpass', 3400, .7, this.g(t, v, .001, .12, this.sfx))); const o = this.o('sine', low * 2.4, t, .2, this.g(t, v * 1.1, .001, .13, this.sfx)); o.frequency.exponentialRampToValueAtTime(low * .5, t + .12); }

@@ -12,7 +12,7 @@ function still(look, what) {
   const up = () => me.notes.filter(n => !n.done), ok = () => {
     if (what === 'run') return me.lb > 9 && me.phase === 'run' && !me.fall && g.now - me.shot < .05 && me.vs > 7 && g.foe.pos - me.pos > 3 && g.foe.pos - me.pos < 24 && !C.hop(me.pos)[1];
     if (what === 'jump' || what === 'slide') { const h = C.hop(me.pos); return h[0] === what && h[1] > (what === 'jump' ? .02 : .55) && h[1] < (what === 'jump' ? .2 : .8) && me.pos < h[2].z && !me.fall; }
-    if (what === 'trip') { if (!held && me.lb > 9.2 && up()[0]?.t < t + .02) { g.judge(me, up()[0], 0); held = 1; } return held && t - me.fall.t > .52; }
+    if (what === 'trip') { if (!held && me.lb > 9.2 && up()[0]?.t < t + .02) { me.f = SLOW; g.judge(me, up()[0], 0); held = 1; } return held && t - me.fall.t > .52; }
     if (what === 'aim') return me.phase === 'aim' && me.notes.filter(n => n.done).length === 3 && up()[0]?.t - t < .2;
     return me.phase === 'reload' && me.shells >= 2 && me.shells < 6 && t - me.shot > .14 && up()[0]?.t - t > .1;
   };
@@ -35,7 +35,7 @@ function sound(what, r, n, q) {
   if (what === 'aim') { S.lead(band, t, n.m); band.click(t, .2); } if (what === 'slip') { band.click(t, .3, 500); S.lead(band, t, 50); }
   if (what === 'fire') { S.shot ? S.shot(band, t, .7) : band.gun(t, .8, 70); band.crash(t, q > 7 ? .35 : .16); if (q > 4) for (const m of S.aim.slice(3)) S.lead(band, t + .02, m); }
   if (what === 'shell') { band.click(t, .4, 1700); band.click(t + .05, .3, 2600); if (q === 3) band.click(t + .1, .4, 3100); } if (what === 'shut') { band.click(t, .6, 900); band.click(t + .07, .5, 2200); }
-  if (what === 'trip') { band.fall(t); fill4(game.now + .32); band.halt(t, .6); tape?.stop(t + .7); } if (what === 'up') { band.play(t + .05); step = Math.ceil(game.me.lb * 4); } if (what === 'dry') band.click(t, .3, 700); if (what === 'over') band.crash(t, .4);
+  if (what === 'stumble') { band.thud(t, .7); band.thud(t + .13, .45); band.sag(t); } if (what === 'trip') { band.fall(t); fill4(game.now + .32); band.halt(t, .6); tape?.stop(t + .7); } if (what === 'up') { band.play(t + .05); step = Math.ceil(game.me.lb * 4); } if (what === 'dry') band.click(t, .3, 700); if (what === 'over') band.crash(t, .4);
 }
 // the recording comes as text after the page; a click in front of it says where it really starts, as every browser adds a little silence
 let unpack; const unpacked = new Promise(r => unpack = r).then(async () => {
