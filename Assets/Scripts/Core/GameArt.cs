@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Moon Race's (Art/Lunar/README.md) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Say Cheese's (Art/Cosplay/see.html) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -114,6 +114,9 @@ public static class GameArt
         { typeof(RunItBack), new Entry { Tagline = "Film a run. Dare them to copy it", Draw = Copycats, Start = 0.5f } }, // moments of a real game
         { typeof(WishYouWereHere), new Entry { Tagline = "Steal the sea, one bucket at a time", Draw = Bathers, Start = 0.5f } }, // a poster by its own shaders
         { typeof(MoonRace), new Entry { Tagline = "One small step. Lots of tape", Draw = Astronomers, Start = 0.5f } }, // a moment of the game itself
+        { typeof(SplashPage), new Entry { Tagline = "A manga that hits back", Draw = Panels, Start = 1f } }, // drawn by itself
+        { typeof(PointedOut), new Entry { Tagline = "Find them in the crowd. Or be found", Draw = Pointers, Start = 0.6f } }, // moments of a real game
+        { typeof(SayCheese), new Entry { Tagline = "Same list, five thousand people, two phones", Draw = Photographers, Start = 1.2f } }, // its own hall
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1021,6 +1024,44 @@ public static class GameArt
         c.Box(0f, -170f + 340f * Mathf.Repeat(t * 0.13f, 1f), 900f, 2f, new Color(1f, 0.97f, 0.9f, 0.16f));
     }
 
+    static readonly Texture2D[] panels = new Texture2D[4];
+
+    /// <summary>Splash Page: face to face, a kick, the panels, and what they were for. Art/Splash/menu.py drew them.</summary>
+    static void Panels(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.055f, 0.051f, 0.063f));
+        for (int i = 0; i < panels.Length; i++) if (panels[i] == null) panels[i] = Resources.Load<Texture2D>("Splash/Menu" + i);
+        foreach (var p in panels) if (p == null) return;
+        // One after the other, as if somebody turned the pages
+        float at = Mathf.Repeat(t, 3.7f);
+        int which = at < 0.9f ? 0 : at < 1.8f ? 1 : at < 2.6f ? 2 : 3;
+        float since = at - (which == 0 ? 0f : which == 1 ? 0.9f : which == 2 ? 1.8f : 2.6f), hit = which == 1 || which == 3 ? Mathf.Exp(-since * 8f) : 0f;
+        c.Image(panels[which], new Shift(4f * hit * Sin(t * 60f), 2.5f * hit * Sin(t * 47f), 1.03f + 0.05f * hit + 0.02f * since));
+    }
+
+    static readonly Texture2D[] pointers = new Texture2D[4];
+
+    /// <summary>Pointed Out: a cursor over a crowd, and then what that looks like from in there, coming closer. Art/Pointed/menu.py drew them.</summary>
+    static void Pointers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.11f, 0.09f, 0.18f));
+        for (int i = 0; i < pointers.Length; i++) if (pointers[i] == null) pointers[i] = Resources.Load<Texture2D>("Pointed/Menu" + i);
+        foreach (var p in pointers) if (p == null) return;
+        const float shot = 1.8f;
+        float since = Mathf.Repeat(t, shot * 2f);
+        if (since < shot)
+        {
+            c.Image(pointers[0], new Shift(0f, 0f));
+            float go = Mathf.SmoothStep(0f, 1f, since / shot);
+            c.Image(pointers[3], new Shift(Mathf.Lerp(46f, -34f, go), Mathf.Lerp(-22f, 52f, go) - 9f * Sin(go * Mathf.PI)));
+            return;
+        }
+        since -= shot;
+        bool near = since > shot * 0.45f;
+        float shake = Mathf.Exp(-(near ? since - shot * 0.45f : since) * 9f);
+        c.Image(pointers[near ? 2 : 1], new Shift(2f * shake * Sin(t * 60f), 2f * shake * Sin(t * 47f), 1.03f + 0.04f * since / shot));
+    }
+
     static readonly Texture2D[] walkers = new Texture2D[3];
 
     /// <summary>The gorge, the rope with blue on it, and red. The rope sways, and they lean into each other.</summary>
@@ -1784,6 +1825,22 @@ public static class GameArt
         c.Image(spy[0], new Shift(0f, 0f, 1.06f + 0.02f * Sin(t * turn)));
         c.Image(spy[1], new Shift(-1.5f * Sin(t * turn), 2f + 2f * Sin(t * turn + 1.4f)));
         c.Image(spy[2], new Shift(-9f + 13f * Sin(t * turn + 0.6f), -4f + 8f * Sin(t * turn * 2f)));
+    }
+
+    static readonly Texture2D[] cheese = new Texture2D[3];
+
+    /// <summary>Say Cheese: a full hall, two of the people in it, and a phone that has found one. Every now and then it flashes. Art/Cosplay/see.html took them.</summary>
+    static void Photographers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.08f, 0.08f));
+        for (int i = 0; i < cheese.Length; i++) if (cheese[i] == null) cheese[i] = Resources.Load<Texture2D>("Cosplay/Menu" + i);
+        if (cheese[0] == null || cheese[1] == null || cheese[2] == null) return;
+        const float round = 3.6f, turn = Mathf.PI * 2f / round;
+        float since = Mathf.Repeat(t, round), flash = Mathf.Clamp01(1f - since / 0.3f), kick = Mathf.Clamp01(1f - since / 0.2f);
+        c.Image(cheese[0], new Shift(3f * Sin(t * turn), 0f, 1.10f + 0.02f * Sin(t * turn + 1f)));
+        c.Image(cheese[1], new Shift(-4f * Sin(t * turn), 2f - 5f * Mathf.Abs(Sin(t * turn * 2f)), 1.02f));
+        c.Image(cheese[2], new Shift(3f * Sin(t * turn + 0.8f), 3f * Sin(t * turn * 2f) + 5f * kick, 1f));
+        if (flash > 0f) c.Box(0f, 0f, 900f, 900f, new Color(1f, 0.98f, 0.92f, 0.7f * flash * flash));
     }
 
     static readonly Texture2D[] selves = new Texture2D[3];
