@@ -120,7 +120,7 @@ function shader(file, defines) {
     const name = entry('vertex'), sign = source.match(new RegExp('\\b' + name + '\\s*\\(([^)]*)\\)'))[1], struct = sign.match(/^\s*(\w+)\s+\w+\s*(,\s*uint\s+\w+\s*:\s*SV_InstanceID\s*)?$/);
     const fields = struct ? [...source.matchAll(new RegExp('struct\\s+' + struct[1] + '\\s*\\{([\\s\\S]*?)\\}\\s*;', 'g'))].pop()[1] : sign;
     const attributes = [...fields.matchAll(/:\s*(POSITION|NORMAL|COLOR|TEXCOORD\d)/g)].map(a => a[1]);
-    passes.push({ mode, cull: (last(/Cull\s+(\w+)/g) || ['Back'])[0], write: (last(/ZWrite\s+(\w+)/g) || ['On'])[0] === 'On', test: (last(/ZTest\s+(\w+)/g) || ['LEqual'])[0] !== 'Always', testBy: (last(/ZTest\s+\[(\w+)\]/g) || [null])[0], blend: last(/Blend\s+(\w+)\s+(\w+)/g) || null, unseen: !!last(/ColorMask\s+(0)/g), stencil: (s => s && Object.fromEntries(s[0].trim().split(/\s+/).reduce((a, w, i) => (i % 2 ? a[a.length - 1].push(w) : a.push([w]), a), [])))(last(/Stencil\s*\{([^}]*)\}/g)), queue, vert, frag, attributes, name: file });
+    passes.push({ mode, cull: (last(/Cull\s+(\w+)/g) || ['Back'])[0], write: (last(/ZWrite\s+(\w+)/g) || ['On'])[0] === 'On', test: (last(/ZTest\s+(\w+)/g) || ['LEqual'])[0] !== 'Always', testBy: (last(/ZTest\s+\[(\w+)\]/g) || [null])[0], blend: last(/Blend\s+(\w+)\s+(\w+)(?:\s*,\s*(\w+)\s+(\w+))?/g) || null, unseen: !!last(/ColorMask\s+(0)/g), stencil: (s => s && Object.fromEntries(s[0].trim().split(/\s+/).reduce((a, w, i) => (i % 2 ? a[a.length - 1].push(w) : a.push([w]), a), [])))(last(/Stencil\s*\{([^}]*)\}/g)), queue, vert, frag, attributes, name: file });
     void whole;
   }
   return passes;

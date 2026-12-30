@@ -57,11 +57,11 @@ static class Paper
         var sun = GameObject.All.First(g => g.name == "Sun" && g.activeInHierarchy).transform.forward;
         shots.Add(new
         {
-            name, about, width = eye.pixelWidth, height = eye.pixelHeight, film = eye.targetTexture?.name, screenWidth = Screen.width, screenHeight = Screen.height, eye = V(eye.transform.position), right = V(eye.transform.right), up = V(eye.transform.up), ahead = V(eye.transform.forward), fov = eye.fieldOfView, near = eye.nearClipPlane, far = eye.farClipPlane,
+            name, about, width = eye.pixelWidth, height = eye.pixelHeight, film = eye.targetTexture?.name, smooth = eye.targetTexture?.filterMode == FilterMode.Bilinear, screenWidth = Screen.width, screenHeight = Screen.height, eye = V(eye.transform.position), right = V(eye.transform.right), up = V(eye.transform.up), ahead = V(eye.transform.forward), fov = eye.fieldOfView, near = eye.nearClipPlane, far = eye.farClipPlane,
             sun = V(sun), back = new[] { eye.backgroundColor.r, eye.backgroundColor.g, eye.backgroundColor.b, eye.backgroundColor.a }, sky, things,
             globals = Shader.Globals.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()), images = Shader.GlobalTextures.ToDictionary(p => p.Key, p => Image(p.Value)),
             materials = materials.Select(m => new { shader = m.shader.name, queue = m.renderQueue, values = m.Values.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()), images = m.Textures.Where(p => p.Value is Texture3D || p.Value is Texture2D q && q.Pixels != null).ToDictionary(p => p.Key, p => Image(p.Value)) }).ToList(),
-            post = Graphics.Steps.Select(s => new { s.shader, from = s.from.name, to = s.to?.name, width = s.to?.width ?? Screen.width, height = s.to?.height ?? Screen.height, fromWidth = s.from.width, fromHeight = s.from.height, hdr = s.to != null && s.to.format == RenderTextureFormat.DefaultHDR, s.pass, s.values, textures = s.textures.ToDictionary(p => p.Key, p => p.Value is Texture2D q && q.Pixels != null ? Image(q) : p.Value.name) }).ToList(),
+            post = Graphics.Steps.Select(s => new { s.shader, from = s.from.name, to = s.to?.name, width = s.to?.width ?? Screen.width, height = s.to?.height ?? Screen.height, fromWidth = s.from.width, fromHeight = s.from.height, hdr = s.to != null && (s.to.format == RenderTextureFormat.DefaultHDR || s.to.format == RenderTextureFormat.ARGBHalf), s.pass, s.values, textures = s.textures.ToDictionary(p => p.Key, p => p.Value is Texture2D q && q.Pixels != null ? Image(q) : p.Value.name) }).ToList(),
             hud = UI.Drawn.ToList(),
         });
     }
