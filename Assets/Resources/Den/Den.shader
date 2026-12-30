@@ -110,7 +110,7 @@ Shader "Arena/Den"
                         half3 weave = lerp(1, Lin(tex.rgb) * 4.6, 0.3), bulb = i.color.rgb / max(max(i.color.r, max(i.color.g, i.color.b)), 0.01); // a dark shade glows too, in its own colour
                         return Out(weave * (bulb * half3(1.4, 0.88, 0.80) * on + i.color.rgb * ((_Still > 0.5 ? Baked(i.uv.zw, i.world, i.normal, 0, Here(i.world)) : AirLight(i.world, i.normal)) * 0.1 + 0.03)), 1);
                     }
-                    if (_Look.w > 3.5) return Out(Outside(_Main, i.world, normalize(i.normal), i.color, _Still) * _Glow.a, 1);
+                    if (_Look.w > 3.5) return Out(Outside(i.world, normalize(i.normal), i.color, _Still) * _Glow.a, 1);
                     clip(tex.a - 0.5);
                 }
                 // The textures are painted round mid grey, so that colours come out as they were picked.

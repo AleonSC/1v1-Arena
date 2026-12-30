@@ -47,6 +47,8 @@ namespace Den
         public readonly DenYard Yard;
         /// <summary>The garage, and the table in it: pool, or air hockey.</summary>
         public readonly DenGarage Garage;
+        /// <summary>The neighbourhood, and who goes by.</summary>
+        readonly DenStreet street;
         /// <summary>For the pool table's shot: whether that's from above, and how far up it is behind the cue otherwise.</summary>
         public bool PoolAbove;
         public float PoolTilt = 0.32f;
@@ -159,6 +161,8 @@ namespace Den
             house.transform.SetParent(root.transform, false);
             Yard = new DenYard(root.transform);
             Garage = new DenGarage(root.transform);
+            street = new DenStreet(root.transform);
+            street.Garage(Garage.Room);
             room = DenLook.Add("Room", house.transform, true);
             for (int i = 0; i < 2; i++)
             {
@@ -176,6 +180,8 @@ namespace Den
             treats = new DenTreats(root.transform);
             Shop = new DenShop(house.transform);
             Nest = new DenNest(house.transform);
+            street.Windows(Nest.Fittings);
+            street.Windows(Nest.Pieces);
             Arcade = new DenArcade(root.transform, Nest);
             Decor = new DenDecor(house.transform, room, Nest);
             Polaroid = new DenPolaroid(root.transform, Kitchen.Fridge);
@@ -220,7 +226,7 @@ namespace Den
             var c = Make.Cam(root.transform, view == 0 ? "Living room camera" : "Second living room camera", new Color(0.02f, 0.02f, 0.04f));
             c.nearClipPlane = 0.08f;
             c.farClipPlane = 60f; // the sky over the yard
-            c.cullingMask &= ~(1 << Make.PrivateLayer(view)); // see DenKid.Behind
+            c.cullingMask &= ~(1 << Make.PrivateLayer(view) | 1 << DenStreet.Layer); // see DenKid.Behind
             var fx = c.GetComponent<PostFx>();
             fx.Set(0.55f, 0.8f, 0.42f, 1.08f, 0.18f);
             fx.Occlusion = 0.35f;
@@ -230,7 +236,7 @@ namespace Den
         public bool Shown
         {
             get => here;
-            set { if (here != value) { here = value; root.SetActive(here && !covered); placed = false; Through(-1); } }
+            set { if (here != value) { here = value; root.SetActive(here && !covered); placed = false; Through(-1); if (!here) street.Drop(); } }
         }
 
         /// <summary>The cups on the board: what this player has won.</summary>
@@ -316,6 +322,8 @@ namespace Den
             float burns = 0.80f + 0.26f * Mathf.PerlinNoise(t * 5.3f, 2f) + 0.14f * Mathf.PerlinNoise(t * 13f, 7f);
             DenLook.Fire(burns);
             room.Glow("Fire", 3.1f * burns);
+            street.Step();
+            if (!covered) Outlook(party);
         }
 
         /// <summary>
@@ -488,6 +496,7 @@ namespace Den
             shutter.fieldOfView = Snap.Open(g.Lens);
             Yard.For(shutter);
             Garage.For(shutter, false);
+            street.Draw(shutter, 1f, party.Door, Film.Size * 2, Film.Size * 2);
             // Twice as large as it has to be, which makes for clean edges.
             RenderTexture large = RenderTexture.GetTemporary(Film.Size * 2, Film.Size * 2, 24, RenderTextureFormat.ARGB32), small = RenderTexture.GetTemporary(Film.Size, Film.Size, 0, RenderTextureFormat.ARGB32), before = RenderTexture.active;
             shutter.targetTexture = large;
@@ -509,14 +518,16 @@ namespace Den
             if (outside) Walls(false);
             Seen();
             Outdoors(seen);
+            if (here && !covered) Outlook(party);
             root.SetActive(here && !covered);
             return picture;
         }
 
         float own;
-        /// <summary>Whether what's outside looks the way it does from right there, through somebody's own eyes, or from up where the room's camera hangs: 1 or 0, or on the way. See Yonder in Den.cginc.</summary>
-        void Outdoors(float how) => Shader.SetGlobalFloat(ownEyes, Q.Ease(own = how));
-        static readonly int ownEyes = Shader.PropertyToID("_DenOwn");
+        /// <summary>Whether what's outside looks the way it does from right there, through somebody's own eyes, or from up where the room's camera hangs: 1 or 0, or on the way. See DenStreet.Draw.</summary>
+        void Outdoors(float how) => own = how;
+        /// <summary>Draws what the room's camera sees of the street.</summary>
+        void Outlook(Party party) => street.Draw(cam, Q.Ease(own), party.Door, cam.pixelWidth, cam.pixelHeight);
 
         /// <summary>Where the picture's frame is for whoever aims, in pixels from the top left.</summary>
         public Rect Frame()

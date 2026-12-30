@@ -7,7 +7,7 @@
     python3 garage.py air          the lamps for whatever moves  -> DenGarage.cginc
 
 Where everything stands is in Floor.cs (GarageThings), the table and its lamp in pooltable.py. Parts: 'Near' is the wall that the camera looks through, and the ceiling; 'Lamp' is what hangs over the table,
-which isn't there when you look down on that. 'Top...' is a game on that table: each of them is lit as if it were the one that's up, and 'Yoke' is what it hangs in (DenGarage.cs turns them). What's in the street comes from Outside.png: see Yonder in Den.cginc.
+which isn't there when you look down on that. 'Top...' is a game on that table: each of them is lit as if it were the one that's up, and 'Yoke' is what it hangs in (DenGarage.cs turns them). What's in the street is street.py's: see Yonder in Den.cginc.
 """
 import math, time
 from base import *
