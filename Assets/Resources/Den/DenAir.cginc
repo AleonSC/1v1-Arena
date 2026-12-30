@@ -1,27 +1,29 @@
 // Written by Art/Den/light.py: where the room's lamps are, and how strong they are on something in the middle of it.
-#define LAMPS_LOW float3(0.166, 0.036, 0.000)
-#define LAMPS_HIGH float3(0.279, 0.159, 0.080)
-#define FLOOR_LAMP float3(3.011, 2.009, 1.114)
-#define TABLE_LAMP float3(4.519, 2.858, 1.463)
-#define NOOK_LAMP float3(10.284, 7.097, 4.149)
-#define KITCHEN_LAMP float3(16.933, 10.071, 4.827)
-#define HALL_LAMP float3(9.528, 6.272, 3.047)
-#define BED_LAMP float3(30.993, 21.003, 10.841)
-#define NIGHT_LOW float3(0.037, 0.017, 0.024)
-#define NIGHT_HIGH float3(0.050, 0.043, 0.075)
-#define FIRE float3(2.840, 1.496, 0.862)
-#define LAVA float3(0.250, 0.086, 0.294)
-#define HOOD float3(0.334, 0.227, 0.064)
-#define SCREEN 12.919
-#define SCREEN_AIR 0.009
-#define SMALL 2.912
-#define PORCH_LAMP 10.721
+#define LAMPS_LOW float3(0.252, 0.070, 0.000)
+#define LAMPS_HIGH float3(0.417, 0.222, 0.106)
+#define FLOOR_LAMP float3(2.872, 1.941, 1.112)
+#define TABLE_LAMP float3(3.589, 2.310, 1.321)
+#define NOOK_LAMP float3(9.892, 7.020, 4.076)
+#define KITCHEN_LAMP float3(17.164, 10.100, 4.775)
+#define HALL_LAMP float3(8.434, 5.831, 2.992)
+#define BED_LAMP float3(30.110, 20.595, 10.706)
+#define FAN_LAMP float3(11.457, 7.644, 4.058)
+#define NIGHT_LOW float3(0.044, 0.020, 0.016)
+#define NIGHT_HIGH float3(0.075, 0.055, 0.080)
+#define FIRE float3(4.276, 2.227, 2.024)
+#define LAVA float3(0.241, 0.077, 0.256)
+#define HOOD float3(0.339, 0.237, 0.074)
+#define SCREEN 12.880
+#define SCREEN_AIR 0.010
+#define SMALL 2.901
+#define PORCH_LAMP 10.630
 #define FLOOR_LAMP_AT float3(4.320, 1.520, -1.120)
 #define TABLE_LAMP_AT float3(-0.120, 1.130, 0.620)
 #define NOOK_LAMP_AT float3(1.250, 1.900, -3.500)
 #define KITCHEN_LAMP_AT float3(-4.120, 2.280, -0.300)
 #define HALL_LAMP_AT float3(-1.400, 2.200, -4.600)
 #define BED_LAMP_AT float3(-3.760, 1.930, -4.360)
+#define FAN_LAMP_AT float3(0.460, 2.300, 0.100)
 #define BATH_LAMP_AT float3(0.990, 1.860, -5.340)
 #define HOOD_AT float3(-4.960, 1.490, -0.130)
 #define FRIDGE_AT float3(-4.680, 1.440, 1.220)
@@ -34,6 +36,7 @@
 #define SMALL_WAY float3(0.993, 0.000, -0.122)
 #define PORCH_AT float3(-2.300, 2.200, 3.250)
 #define DOOR float3(-2.300, 0.000, 2.500)
+#define TALL 2.850 // how high the living room and the kitchen are
 #define PORCH half3(1.0, 0.72, 0.42)
 #define NOOK float4(-0.500, 4.050, 2.400, -2.500) // the way into the nook: from where to where, how high, and at which z
 #define BETWEEN -3.165 // the wall to the kitchen: what has a smaller x is in there

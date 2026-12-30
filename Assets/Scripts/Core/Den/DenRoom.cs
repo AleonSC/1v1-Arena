@@ -67,7 +67,9 @@ namespace Den
         public int Me;
 
         Vector3 at, look, atSpeed, lookSpeed;
-        readonly float[] lamps = { 1f, 1f, 1f, 1f, 1f, 1f, 1f };
+        readonly float[] lamps = { 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f };
+        readonly Transform fan;
+        float fanTurn, fanPace; // in degrees, and in degrees a second
         float fov = 40f;
         readonly float[] menu = new float[2], noise = new float[2];
         bool placed;
@@ -164,6 +166,8 @@ namespace Den
             house = new GameObject("House");
             house.transform.SetParent(root.transform, false);
             Yard = new DenYard(root.transform);
+            fan = DenLook.Add("Fan", root.transform, false, DenLook.Standing).Joint("Fan", Vector3.zero);
+            fan.localPosition = Floor.Fan;
             Garage = new DenGarage(root.transform);
             Attic = new DenAttic(root.transform);
             street = new DenStreet(root.transform);
@@ -321,6 +325,11 @@ namespace Den
             closet.localRotation = Quaternion.Euler(0f, -Floor.ClosetTurn * Q.Ease(ajar), 0f);
 
             for (int i = 0; i < lamps.Length; i++) lamps[i] = Mathf.MoveTowards(lamps[i], light[i], dt * 5f);
+            // The fan goes with its light: the brighter that is, the faster. It takes its time to get going, and longer to come to rest.
+            float wind = light[(int)Lamp.Fan], pace = wind > 0f ? Mathf.Lerp(200f, 460f, wind) : 0f;
+            fanPace = Mathf.MoveTowards(fanPace, pace, dt * (pace > fanPace ? 230f : 120f));
+            fanTurn = Mathf.Repeat(fanTurn + fanPace * dt, 360f);
+            fan.localRotation = Quaternion.Euler(0f, fanTurn, 0f);
             Vector3 big = Glow(party, 0, t, dt), small = Glow(party, 1, t, dt);
             DenLook.Light(lamps, big, small, Mathf.Clamp01(party.Door * 1.4f));
             Nest.Step(t);
@@ -1079,7 +1088,7 @@ namespace Den
         }
 
         /// <summary>The same for a lamp's switch: it's on a wall, so from outside you only get to it in the picture of its own room.</summary>
-        public bool Sees(Lamp lamp, Vector3 p) => Sees(p) && (Own || lamp <= Lamp.Table || (lamp == Lamp.Hall ? AtHall : lamp == Lamp.Bed ? AtBedroom : lamp == Lamp.Garage ? AtGarage : lamp == Lamp.Nook ? view == View.Nook || view == View.Both : view == View.Kitchen));
+        public bool Sees(Lamp lamp, Vector3 p) => Sees(p) && (Own || lamp <= Lamp.Table || lamp == Lamp.Fan || (lamp == Lamp.Hall ? AtHall : lamp == Lamp.Bed ? AtBedroom : lamp == Lamp.Garage ? AtGarage : lamp == Lamp.Nook ? view == View.Nook || view == View.Both : view == View.Kitchen));
 
         /// <summary>What's under this pixel, from the bottom left, of the game on the table: a column of the rack, a square, a card. -1: nothing.</summary>
         public int Cell(Vector2 pixel, GameTable table)

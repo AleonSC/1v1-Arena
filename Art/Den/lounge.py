@@ -67,6 +67,63 @@ def Framed(name, w, h, col='#3a2417', mount='#f2ecdc'):
     m = Model('Framed'); m.box((0, 0.006, 0), (w + 0.10, 0.024, h + 0.10), 'Wood', col, bevel=0.007); m.box((0, -0.0055, 0), (w + 0.045, 0.004, h + 0.045), 'Paint', mount, bevel=0.001, seg=1); picture(m, name, (0, -0.0085, 0), w, h); return m
 
 
+# --- the game's name in neon, on the chimney. Every letter is strokes of glass on a height of 1: how wide it is, and where they go. Picked from Mockups/NeonSign.
+def arc(x, y, r, a, b, n=10): return [(x + r * math.cos(math.radians(a + (b - a) * i / n)), y + r * math.sin(math.radians(a + (b - a) * i / n))) for i in range(n + 1)]
+
+
+LETTERS = {
+    'T': (0.70, [[(0, 1), (0.70, 1)], [(0.35, 0.93), (0.35, 0)]]),
+    'H': (0.66, [[(0, 1), (0, 0)], [(0.66, 1), (0.66, 0)], [(0.07, 0.5), (0.59, 0.5)]]),
+    'A': (0.76, [[(0, 0), (0.36, 0.97), (0.38, 1), (0.40, 0.97), (0.76, 0)], [(0.20, 0.34), (0.56, 0.34)]]),
+    'D': (0.66, [[(0, 0), (0, 1), (0.30, 1)] + arc(0.30, 0.64, 0.36, 90, 0) + arc(0.30, 0.36, 0.36, 0, -90) + [(0.05, 0)]]),
+    'I': (0.0, [[(0, 1), (0, 0)]]),
+    'N': (0.68, [[(0, 0), (0, 1), (0.68, 0), (0.68, 1)]]),
+    "'": (0.02, [[(0.02, 1), (0, 0.76)]]),
+    'C': (0.64, [arc(0.34, 0.66, 0.34, 20, 180) + arc(0.34, 0.34, 0.34, 180, 340)]),
+    'O': (0.70, [arc(0.35, 0.65, 0.35, 85, 180) + arc(0.35, 0.35, 0.35, 180, 360) + arc(0.35, 0.65, 0.35, 0, 75)]),
+    'U': (0.66, [[(0, 1)] + arc(0.33, 0.33, 0.33, 180, 360) + [(0.66, 1)]]),
+}
+NAME = ('THAT', '#ff5a4a', (1.0, 0.30, 0.22)), ("DIDN'T", '#4ad0ff', (0.30, 0.75, 1.0)), ('COUNT', '#ff5a4a', (1.0, 0.30, 0.22))  # what it says, what colour, and what light that gives
+NAME_WIDE, NAME_LOW, NAME_GAP, OFF = 0.94, 1.625, 0.066, 0.045  # every line is that wide; how high up the lowest starts, what's between two, and how far off the bricks the glass is
+
+
+def lines():
+    """From the lowest line up: (words, colour, light, how high it starts, how tall its letters are)."""
+    y, out = NAME_LOW, []
+    for words, tone, glow in reversed(NAME): tall = NAME_WIDE / (sum(LETTERS[c][0] for c in words) + 0.24 * (len(words) - 1)); out.append((words, tone, glow, y, tall)); y += tall + NAME_GAP
+    return out
+
+
+def bent(s, r=0.018):
+    """Glass has no sharp corners."""
+    s = [Vector(p) for p in s]; out = [s[0]]
+    for a, b, c in zip(s, s[1:], s[2:]):
+        u, v = a - b, c - b
+        if min(u.length, v.length) < 1e-6 or u.angle(v) > math.radians(150): out.append(b); continue
+        p, q = b + u.normalized() * min(r, u.length / 2), b + v.normalized() * min(r, v.length / 2); out += [p * (1 - t) ** 2 + b * 2 * t * (1 - t) + q * t * t for t in (0, 0.25, 0.5, 0.75, 1)]
+    return out + [s[-1]]
+
+
+def Sign():
+    """The bricks are at y = 0, and z is the room's."""
+    m = Model('Sign'); r = 0.0125
+    for words, tone, _, y, tall in lines():
+        x = -NAME_WIDE / 2
+        for c in words:
+            wide, strokes = LETTERS[c]
+            for s in strokes:
+                s = bent([(x + a * tall, y + b * tall) for a, b in s]); m.tube([(a, -OFF, b) for a, b in s], r, 'Glow', tone, seg=8, alpha=0.0)
+                for a, b in (s[0], s[-1]): m.cyl((a, -OFF / 2, b), r * 1.25, OFF + 0.012, 'Plastic', INK, seg=10, rot=(90, 0, 0))
+            x += (wide + 0.24) * tall
+    m.tube([(0.42, -0.006, NAME_LOW), (0.432, -0.006, 1.47), (0.42, -0.006, 1.32)], 0.004, 'Plastic', INK, seg=6, smooth_path=4)
+    return m
+
+
+def neon(place):
+    """What the sign lights up, as nook.neon(). place: where it hangs."""
+    return [(place @ Vector((x, -0.30, y + tall / 2)), 1.5, 0.12, glow) for _, _, glow, y, tall in lines() for x in (-0.24, 0.24)]
+
+
 def Oval(W, D, tones):
     """A braided rug, in rings. W, D: from edge to edge."""
     m = Model('Rug'); n = len(tones); keep, m.place = m.place, scale(W / 2, D / 2, 1); z = 0.0145
