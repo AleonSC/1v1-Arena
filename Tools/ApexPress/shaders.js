@@ -36,7 +36,6 @@ v2f_img vert_img(float4 vertex : POSITION, float2 uv0 : TEXCOORD0) { v2f_img o; 
 #define V2F_SHADOW_CASTER float4 pos : SV_POSITION
 #define TRANSFER_SHADOW_CASTER_NORMALOFFSET(o) o.pos = UnityObjectToClipPos(v.vertex);
 #define SHADOW_CASTER_FRAGMENT(i) return 0.0;
-#define UNITY_INITIALIZE_OUTPUT(t, o) o = (t)0;
 #define UNITY_VERTEX_INPUT_INSTANCE_ID
 #define UNITY_SETUP_INSTANCE_ID(v)
 #define UNITY_INSTANCING_BUFFER_START(b)
