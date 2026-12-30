@@ -81,6 +81,8 @@ namespace Den.Sim
                 case Doing.Reading: case Doing.Closing: var book = Floor.Thing("Catalogue").At; Toward(new Vector3(book.x, Floor.KitchenTop, book.y) - eye, out yaw, out pitch); return true;
                 case Doing.Mailing: Toward(Floor.MailSlot - eye, out yaw, out pitch); return true;
                 case Doing.Fetching: if (g.Clock < Guest.LiftTime && g.At.y > Floor.Deep) pitch = 40f; return true;
+                case Doing.Climbing: yaw = g.Clock > Ladder.StepsOff ? 30f : 270f; pitch = g.Clock > Ladder.StepsOff ? 6f : -26f * (1f - Q.Ease(1.4f, 2.3f, g.Clock)); return true; // where they get to, and then what's there
+                case Doing.Descending: yaw = 270f; pitch = g.Clock > 0f ? 30f : 12f; return true;
                 case Doing.Pool: Toward(Pool.On(0, 0) - eye, out yaw, out pitch); return true;
                 case Doing.Arcade: Toward(Floor.ArcadeGlass - eye, out yaw, out pitch); return true;
                 default: return false;

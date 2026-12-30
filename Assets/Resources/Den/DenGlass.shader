@@ -33,6 +33,7 @@ Shader "Arena/DenGlass"
                 half away = 1 - dot(n, view);
                 half3 r = reflect(-view, n);
                 half3 c = view.x > 0 ? lerp(half3(0.05, 0.05, 0.03), half3(0.10, 0.08, 0.20), saturate(r.y * 2 + 0.5)) : Around(i.world, r, 1.5);
+                if (Upstairs(i.world)) c = AtticAround(i.world, r, 1);
                 return Out(c, 0.06 + 0.6 * away * away * away * away * away);
             }
             ENDCG

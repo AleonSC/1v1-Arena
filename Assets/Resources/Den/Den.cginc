@@ -26,6 +26,7 @@ float4 _DenBalls[28]; // heads, bodies and feet: middle and size. They keep the 
 half _DenHearth;        // how high the fire burns, about 1
 sampler2D _DenYardLight; // the light on everything that never moves out in the yard, by its second texture coordinates (Art/Den/yard.py)
 sampler2D _DenGarageLamp, _DenGarageNight; // and in the garage (Art/Den/garage.py): the lamps over the pool table's, and what's always on there
+sampler2D _DenAtticLight, _DenAtticAround; // the attic's, where the lamps are always on, and what it looks like all round (Art/Den/attic.py)
 float4 _DenPool[24];  // what lies on that table: x and z are where it touches it, y how far its shade reaches, and w how much it's there
 // The bedroom, whose walls can be moved, and what stands in it (DenLook.Bedroom): its left wall, its near one, and where its lamp hangs.
 float4 _DenBed;
@@ -49,6 +50,7 @@ sampler2D _DenBare; // the light behind them and in their shadows without them, 
 
 static const float TOP = 6; // the brightest light the pictures hold
 #define GARAGE_LOUD half2(2.5, 2.2) // how much brighter the garage's lamps, and what's always on in there, are than they were baked: see Homely
+#define ATTIC_LOUD 2.1 // and the attic's
 
 half3 Lin(half3 c)
 {
@@ -255,6 +257,7 @@ half Door(float3 lamp, float3 p)
 // And past the one between the kitchen and the garage.
 half Way(float3 lamp, float3 p)
 {
+    if (Upstairs(p) != Upstairs(lamp)) return 0; // the hatch lets hardly any of it through
     if (Garaged(p) == Garaged(lamp)) return 1;
     if ((p.x < GARAGE_DOOR.x) == (lamp.x < GARAGE_DOOR.x)) return 0; // it's in the bedroom
     return Gap((p + (lamp - p) * ((GARAGE_DOOR.x - p.x) / (lamp.x - p.x))).zy, float4(GARAGE_DOOR.yz, -1, GARAGE_DOOR.w));
@@ -388,7 +391,7 @@ float2 Ahead(float3 eye, float3 way)
 }
 
 // Which way you look out through p, in degrees. Seen from outside the room, you stand halfway between the camera and the window or the door, and no taller than you are:
-// from up where the camera hangs, all you'd get to see is lawn. Art/Den/look.py does the same sum. still: which model p is part of, as in Den.shader: 2 is what's behind the yard's fence, 3 what's under the garage's big door.
+// from up where the camera hangs, all you'd get to see is lawn. Art/Den/look.py does the same sum. still: which model p is part of, as in Den.shader: 2 is what's behind the yard's fence, 3 what's under the garage's big door, 4 the attic's window.
 float2 Yonder(float3 p, float still)
 {
     float3 eye = _WorldSpaceCameraPos, ray = p - eye;
@@ -408,10 +411,10 @@ float2 Yonder(float3 p, float still)
         return _DenOwn > 0 ? lerp(there, Ahead(float3(-2.4 - eye.x, eye.y, eye.z + 5), ray * float3(-1, 1, 1)), _DenOwn) : there;
     }
     bool garage = still > 2.5;
-    float3 gap = garage ? GARAGE_STREET : DOORWAY_AT;
+    float3 gap = still > 3.5 ? ATTIC_WINDOW : garage ? GARAGE_STREET : DOORWAY_AT;
     float3 at = eye + ray * ((gap.z - eye.z) / max(ray.z, 1e-3));
     float3 from = lerp(gap, eye, 0.5);
-    from.y = gap.y + (eye.y - 2.05) * 0.3;
+    from.y = gap.y + (eye.y - (still > 3.5 ? gap.y : 2.05)) * 0.3;
     float3 d = normalize(at - from);
     float2 way = float2(atan2(d.x, d.z), asin(d.y)) * 57.29578;
     if (garage) return way - float2(47, 0); // there's more to see down the street
@@ -492,6 +495,55 @@ half3 Parked(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec,
     return c + walks * diff * light * pow(1 - facing, 3) * 0.55;
 }
 
+// ---- The attic over it. Everything that's won stands under a lamp of its own
+
+half Lamp(float3 lamp, float3 way, float3 p, half3 n, float wide)
+{
+    float3 to = p - lamp;
+    half in_ = saturate((dot(to, way) * rsqrt(dot(to, to)) - wide) / (1 - wide) * 1.8);
+    return From(lamp, p, n, 0.05) * in_ * in_ * (3 - 2 * in_);
+}
+
+half3 AtticAir(float3 p, half3 n)
+{
+    half3 c = lerp(ATTIC_LOW, ATTIC_HIGH, n.y * 0.5 + 0.5) + ATTIC_BIG * Lamp(ATTIC_BIG_AT, ATTIC_BIG_TO, p, n, 0.9135) + ATTIC_SIGN * From(ATTIC_SIGN_AT, p, n, 0.2) + ATTIC_MOON * From(ATTIC_MOON_AT, p, n, 0.4);
+    for (int i = 0; i < 2; i++) c += ATTIC_LINE * From(ATTIC_LINE_AT[i], p, n, 0.6);
+    for (int k = 0; k < 8; k++) c += ATTIC_SPOT * Lamp(ATTIC_SPOT_AT[k], ATTIC_SPOT_TO[k], p, n, 0.8572);
+    return c;
+}
+
+// What a mirror up there shows: as Around, further up.
+half3 AtticAround(float3 p, float3 r, float lod)
+{
+    p = clamp(p, ATTIC_LO + 0.05, ATTIC_HI - 0.05);
+    float3 d = abs(r) < 1e-4 ? 1e-4 : r, t = max((ATTIC_LO - p) / d, (ATTIC_HI - p) / d);
+    r = normalize(p + d * min(min(t.x, t.y), t.z) - ATTIC_MIDDLE);
+    half3 c = tex2Dlod(_DenAtticAround, float4(atan2(r.x, r.z) * 0.15915494 + 0.5, asin(clamp(r.y, -1, 1)) * 0.31830989 + 0.5, 0, lod)).rgb;
+    return c * c * TOP;
+}
+
+half3 InAttic(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec, half smooth, half metal, float2 uv, half baked, half walks)
+{
+    half3 light = tex2D(_DenAtticLight, uv).rgb;
+    light = Eye(baked > 0.5 ? light * light * TOP : AtticAir(p, n), 0, ATTIC_LOUD);
+    if (baked > 0.5) light *= clamp(1 + dot(n - plain, normalize(float3(ATTIC_MIDDLE.x, ATTIC_FLOOR + 2.3, p.z) - p)) * 1.4, 0.2, 2);
+    light = light * Shade(p, plain) + Flash(p, n);
+    half3 bend = fwidth(plain);
+    smooth *= saturate(1.1 - dot(bend, bend) * 2);
+    half facing = saturate(dot(n, view)), rough = 1 - smooth;
+    half3 c = diff * light + AtticAround(p, reflect(-view, n), 0.5 + rough * 5) * ATTIC_LOUD * lerp(spec, saturate(smooth + metal), pow(1 - facing, 5)) / (1 + rough * rough * 3);
+    float3 at[4] = { ATTIC_BIG_AT, ATTIC_LINE_AT[0], ATTIC_LINE_AT[1], ATTIC_MOON_AT };
+    half3 burn[4] = { half3(1, 0.8, 0.55) * 1.4, half3(1, 0.66, 0.34), half3(1, 0.66, 0.34), half3(0.5, 0.4, 0.8) };
+    for (int i = 0; i < 4; i++)
+    {
+        float3 to = at[i] - p;
+        float far = length(to);
+        to /= far;
+        c += spec * burn[i] * (pow(saturate(dot(n, normalize(to + view))), 8 + 700 * smooth * smooth * smooth) * (0.15 + 4 * smooth * smooth) * saturate(dot(plain, to) * 4) * 2 / (0.5 + far));
+    }
+    return c + walks * diff * light * pow(1 - facing, 3) * 0.55;
+}
+
 // tint.a: 1 behind glass, 0 in the open air. tint.rgb: what the door's panes look like once it's open and there's a wall behind them.
 half3 Outside(sampler2D picture, float3 p, half3 n, half4 tint, float still)
 {
@@ -508,6 +560,6 @@ half3 Outside(sampler2D picture, float3 p, half3 n, half4 tint, float still)
     bool bed = InBed(p);
     if (!bed) c = lerp(tint.rgb * 0.05, c, saturate(abs(n.z) * 8 - 7));
     half away = 1 - saturate(dot(n, view));
-    return c * 0.92 + Around(p, reflect(-view, n), bed ? 7 : 1.5) * (0.04 + 0.6 * away * away * away * away * away); // the room, in the glass
+    return c * 0.92 + (still > 3.5 ? AtticAround(p, reflect(-view, n), 1) : Around(p, reflect(-view, n), bed ? 7 : 1.5)) * (0.04 + 0.6 * away * away * away * away * away); // the room, in the glass
 }
 #endif
