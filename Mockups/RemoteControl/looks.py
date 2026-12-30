@@ -83,18 +83,18 @@ def dirt(fine):
     ruts = sum(np.exp(-((o - q - .25 * np.sin(u * 40 + q * 5)) / .075) ** 2) for q in (-.55, -.12, .34)); z = -.10 * (1 - lawn) + .16 * np.exp(-((d - W) / .16) ** 2) * (1 + 1.3 * n1) + (1 - lawn) * (.05 * n1 + .035 * n2 - .035 * ruts) + lawn * .10 * n1
     bump = lambda a, l, q, h: h * soft(u, a, a + l) * (1 - soft(u, a + l + q, a + l + q + l * .8)) * (1 - lawn)
     z += bump(*paint.JUMP) + (1 - lawn) * .13 * np.maximum(0, np.sin((u - .60) * math.tau / .0165)) * soft(u, .60, .604) * (1 - soft(u, .682, .686))
-    mud = soft(np.hypot((gx + 6.6) / 1.25, (gy - .6) / .95) + .5 * n1, 1.0, .72) * (1 - lawn); z = z * (1 - .8 * mud) - .115 * mud
+    mud = soft(np.hypot((gx + 6.6) / 1.25, (gy - .6) / .95) + .5 * n1, 1.0, .72) * (1 - lawn); z = z * (1 - .8 * mud) - .20 * mud
     H = lambda x, y: float(z[int((y - Y[0]) / st), int((x - X[0]) / st)])
     c = np.array((.50, .31, .17)) * (1 + .5 * n1[..., None] + .5 * n2[..., None]) * (1 - .16 * ruts[..., None]); c = c + ((.24, .14, .08) - c) * soft(mud, .0, .4)[..., None]; c = c + (np.array((.20, .22, .07)) - c) * lawn[..., None] * .85
     ny, nx = gx.shape; I = np.arange(nx * ny).reshape(ny, nx); F = np.stack([I[:-1, :-1], I[:-1, 1:], I[1:, 1:], I[1:, :-1]], -1).reshape(-1, 4); mesh(np.stack([gx, gy, z], -1).reshape(-1, 3), F, mat(vertex=True, rough=.95), col=np.clip(c, 0, 1).reshape(-1, 3))
-    sheet(None, (-9, -4), (-1, 2.4), -.115, m=mat((.10, .065, .04), .03, 1))
+    sheet(None, (-9, -4), (-1, 2.4), -.17, m=mat((.10, .065, .04), .03, 1))
     r = np.random.default_rng(1); p = np.stack([r.uniform(X[0], X[1] - .1, int(620000 * fine)), r.uniform(Y[0], Y[1] - .1, int(620000 * fine))], -1); a, b = ((p[:, 1] - Y[0]) / st).astype(int), ((p[:, 0] - X[0]) / st).astype(int); keep = lawn[a, b] > r.uniform(.45, 1, len(p)); p, a, b = p[keep], a[keep], b[keep]
     patch = fbm(gx.shape, 2.2 / st, 12)[a, b]; col = np.array((.30, .44, .10)) * (1 + .9 * (patch[:, None] - .47)) + (r.random((len(p), 1)) < .10) * np.array((.24, .13, .03)); col = col * r.uniform(.75, 1.2, (len(p), 1)); hh = r.uniform(.12, .26, len(p)) * (.6 + .8 * patch)
     strands(np.c_[p, z[a, b] - .01], np.clip(col, 0, 1), hh, np.full(len(p), .034), r.normal(0, .06, (len(p), 2)) + (.03, .02), mat(vertex=True, rough=.6), True)
     q = r.uniform((-9, -6), (9, 6), (900, 2)); dq, sq, oq = t.near(q[:, 0], q[:, 1])
     for x, y in q[(dq < 1.05) & (np.abs(oq) > .35)][:260]: box(r.uniform(.03, .11, 3), mat((.42, .33, .25) if r.random() < .5 else (.55, .5, .44), .9), T((x, y, H(x, y) + .02)) @ R(r.uniform(0, 360)) @ R(r.uniform(0, 90), 'X'), .02)
     ground = lambda x, y, a=0: T((x, y, H(x, y))) @ R(a)
-    u1, u2 = .152, .078; box((1.75, 1.45, .07), mat((.70, .52, .32), .8), on(t, .110, 0, .30) @ R(-17, 'Y'), .01); [box((.10, 1.5, .09), mat((.55, .38, .22), .8), on(t, .110, 0, .31) @ R(-17, 'Y') @ T((e, 0, 0)), .01) for e in (-.6, 0, .6)]; box((.5, 1.3, .5), mat((.60, .42, .26), .8), on(t, .124, 0, .22), .02); buggy(on(t, u1, -.1, .98, 0, -13, 5), BLUE, 1, -8); truck(on(t, u2, .30, H(*t.at(u2, .30)[0]) + .04, 2, 0), RED, 2)
+    u1, u2 = .152, .060; box((1.75, 1.45, .07), mat((.70, .52, .32), .8), on(t, .101, 0, .42) @ R(-20, 'Y'), .01); [box((.10, 1.5, .09), mat((.55, .38, .22), .8), on(t, .101, 0, .43) @ R(-20, 'Y') @ T((e, 0, 0)), .01) for e in (-.6, 0, .6)]; box((.12, 1.3, .8), mat((.60, .42, .26), .8), on(t, .114, 0, .28), .02); buggy(on(t, u1, -.1, .98, 0, -13, 5), BLUE, 1, -8); truck(on(t, u2, .30, H(*t.at(u2, .30)[0]) + .04, 2, 0), RED, 2)
     # what was in the shed
     for x, y, a in ((2.75, -2.9, 0), (3.35, -3.15, 40), (-4.75, 1.95, 10), (-5.05, 2.5, 60), (.3, 2.0, 30)): borrow('Dump/Junk', 'Tyre', ground(x, y, a), .95)
     borrow('Dump/Junk', 'Tyre', ground(3.05, -3.0, 70) @ T((0, 0, .26)), .95); borrow('Dump/Junk', 'Ball', ground(-2.4, -1.15), .95); borrow('Dump/Junk', 'Boot', ground(8.2, -2.0, 200) @ T((0, .1, .0)), 1.5); borrow('Dump/Junk', 'Boot', ground(8.85, -1.7, 165), 1.5); borrow('Dump/Junk', 'Bucket', ground(-9.3, -2.2, 30), 1.4)
