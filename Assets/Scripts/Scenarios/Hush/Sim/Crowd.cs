@@ -23,14 +23,18 @@ namespace Hushed.Sim
         /// <summary>Which players they are looking at: 1, 2 or both.</summary>
         public int Sees;
 
+        /// <summary>How many shots by each player they have noticed and not forgotten yet, up to Rules.Enough.</summary>
+        public readonly int[] Noticed = new int[2];
+        public int Suspicion => Mathf.Max(Noticed[0], Noticed[1]);
+
         public bool Sighted(int player) => (Sees >> player & 1) != 0;
     }
 
     /// <summary>
     /// What everybody else does: walk down from the street, wait by the edge, stare at a phone, buy a paper, look round at a
-    /// noise, run from a shot. They are cover and witnesses at once.
+    /// noise, run from a shot. They are cover and witnesses at once. Whoever notices too many shots fetches a guard: see Crowd.Tell.cs.
     /// </summary>
-    public sealed class Crowd
+    public sealed partial class Crowd
     {
         public readonly Person[] All = new Person[Rules.People];
 
@@ -38,6 +42,8 @@ namespace Hushed.Sim
         {
             public readonly List<Vector2> Way = new List<Vector2>();
             public float Stay, Speed, Glance, GlanceTo, Face, MoodLeft, Back;
+            /// <summary>Seconds until they forget one of the shots.</summary>
+            public float Calm;
             public Vector2 Spot;       // what they look at while curious, or run from
             public bool Leaving, Phoner;
             public int Beat;
@@ -93,7 +99,7 @@ namespace Hushed.Sim
             for (int i = 0; i < All.Length; i++)
             {
                 var p = All[i];
-                if (p.Away || p.Mood >= Mood.Scared || (p.At - at).sqrMagnitude > reach * reach || !Station.Sight(p.At, at)) continue;
+                if (p.Away || p.Mood >= Mood.Telling || (p.At - at).sqrMagnitude > reach * reach || !Station.Sight(p.At, at)) continue;
                 p.Mood = Mood.Curious;
                 minds[i].Spot = at; minds[i].MoodLeft = seconds * Roll(0.8f, 1.2f);
             }
@@ -123,7 +129,7 @@ namespace Hushed.Sim
         public void Send(Person p, Vector2 to)
         {
             int i = System.Array.IndexOf(All, p);
-            if (p.Mood >= Mood.Scared) return;
+            if (p.Mood >= Mood.Telling) return;
             Station.Path(p.At, to + Geo.Heading(Roll(0f, 360f)) * 1.6f, minds[i].Way);
             minds[i].Stay = Roll(2f, 4f); minds[i].Face = Geo.YawOf(to - p.At);
         }
@@ -135,6 +141,7 @@ namespace Hushed.Sim
 
         public void Step(float dt)
         {
+            Report(dt);
             for (int i = 0; i < All.Length; i++)
             {
                 var p = All[i]; var m = minds[i];
@@ -147,7 +154,8 @@ namespace Hushed.Sim
                     else if (p.Up <= 0f) { p.Up = 0f; p.At = Stairs(p.End); Plan(p, m); }
                     continue;
                 }
-                if (p.Mood != Mood.Calm && p.Mood != Mood.Phone) { m.MoodLeft -= dt; if (m.MoodLeft <= 0f) p.Mood = Mood.Calm; }
+                if (p.Suspicion > 0 && p.Mood != Mood.Telling && (m.Calm -= dt) <= 0f) { m.Calm = Rules.CalmTime; for (int k = 0; k < 2; k++) p.Noticed[k] = Mathf.Max(0, p.Noticed[k] - 1); }
+                if (p.Mood != Mood.Calm && p.Mood != Mood.Phone && p.Mood != Mood.Telling) { m.MoodLeft -= dt; if (m.MoodLeft <= 0f) p.Mood = Mood.Calm; }
                 Move(p, m, dt);
                 Look(p, m, dt);
             }
@@ -159,6 +167,7 @@ namespace Hushed.Sim
             p.End = luck.Next(2) * 2 - 1; p.Up = 0.999f;
             p.Gone = p.Sits = false; p.Mood = Mood.Calm; p.Vel = Vector2.zero;
             p.At = Stairs(p.End); p.Yaw = p.Gaze = p.End > 0 ? 0f : 180f;
+            p.Noticed[0] = p.Noticed[1] = 0; // somebody else
             m.Leaving = false; m.Phoner = luck.NextDouble() < 0.4;
         }
 
@@ -166,7 +175,7 @@ namespace Hushed.Sim
         {
             if (p.Police)
             {
-                // Each has half the platform.
+                // Two of them for each half of the platform.
                 m.Beat += 2;
                 int half = m.Beat % 2 == 0 ? 1 : -1;
                 Station.Path(p.At, new Vector2(((m.Beat / 2) % 2 == 0 ? 1f : -1f) * Roll(4.4f, 5.2f), half * Roll(2f, 19f)), m.Way);
@@ -191,9 +200,9 @@ namespace Hushed.Sim
         void Move(Person p, Mind m, float dt)
         {
             if (p.Sits) { p.Vel = Vector2.zero; return; }
-            bool fast = p.Mood >= Mood.Scared;
+            bool fast = p.Mood >= Mood.Scared, busy = p.Mood == Mood.Telling;
             var want = Vector2.zero;
-            if (sim.LastTrainIn && !fast && m.Way.Count == 0 && Mathf.Abs(p.At.x - sim.TrainSide * 5.9f) > 0.7f)
+            if (sim.LastTrainIn && !fast && !busy && m.Way.Count == 0 && Mathf.Abs(p.At.x - sim.TrainSide * 5.9f) > 0.7f)
             {
                 // It's theirs: to the nearest door.
                 float door = Mathf.Round(p.At.y / 5f) * 5f + Roll(-0.8f, 0.8f);
@@ -211,11 +220,11 @@ namespace Hushed.Sim
                     // Step round whoever is in the way.
                     foreach (var o in All) if (o != p && !o.Away) Avoid(p, o.At, ref want);
                     foreach (var s in sim.Seats) Avoid(p, s.At, ref want);
-                    want = want.normalized * (fast ? 3.4f : m.Speed);
+                    want = want.normalized * (fast ? 3.4f : busy ? Rules.TellRun : m.Speed);
                 }
                 if (m.Way.Count == 0 && m.Leaving) { p.Up = 0.001f; p.End = p.At.y > 0f ? 1 : -1; p.Sees = 0; p.Yaw = p.Gaze = p.End > 0 ? 180f : 0f; return; }
             }
-            else if (m.Way.Count == 0 && p.Mood != Mood.Curious && !fast)
+            else if (m.Way.Count == 0 && p.Mood != Mood.Curious && !fast && !busy)
             {
                 m.Stay -= dt;
                 if (m.Stay <= 0f) Plan(p, m);
@@ -223,8 +232,8 @@ namespace Hushed.Sim
             else if (fast && m.Way.Count == 0 && p.Mood == Mood.Hurt) { m.Leaving = true; Station.Path(p.At, Stairs(p.At.y > 0f ? 1 : -1), m.Way); }
             p.Vel = Vector2.Lerp(p.Vel, want, 1f - Mathf.Exp(-7f * dt));
             p.At = Station.Settle(p.At + p.Vel * dt);
-            float face = p.Vel.sqrMagnitude > 0.09f ? Geo.YawOf(p.Vel) : p.Mood == Mood.Curious ? Geo.YawOf(m.Spot - p.At) : fast ? p.Yaw : m.Face;
-            p.Yaw = Geo.Towards(p.Yaw, face, (fast ? 520f : p.Mood == Mood.Curious ? 300f : 220f) * dt);
+            float face = p.Vel.sqrMagnitude > 0.09f ? Geo.YawOf(p.Vel) : p.Mood == Mood.Curious || busy ? Geo.YawOf(m.Spot - p.At) : fast ? p.Yaw : m.Face;
+            p.Yaw = Geo.Towards(p.Yaw, face, (fast ? 520f : p.Mood == Mood.Curious || busy ? 300f : 220f) * dt);
         }
 
         static void Avoid(Person p, Vector2 o, ref Vector2 want)
@@ -240,14 +249,20 @@ namespace Hushed.Sim
         {
             float to = p.Yaw;
             bool still = p.Vel.sqrMagnitude < 0.09f;
-            if (p.Mood == Mood.Calm || p.Mood == Mood.Phone) p.Mood = m.Phoner && still && !sim.Loud ? Mood.Phone : Mood.Calm;
-            if (p.Mood == Mood.Curious) to = Geo.YawOf(m.Spot - p.At);
+            if (p.Mood == Mood.Calm || p.Mood == Mood.Phone) p.Mood = m.Phoner && still && !sim.Loud && p.Suspicion == 0 ? Mood.Phone : Mood.Calm;
+            if (p.Mood == Mood.Curious || p.Mood == Mood.Telling && still) to = Geo.YawOf(m.Spot - p.At);
             else if (sim.Loud && p.Mood == Mood.Calm) to = Geo.YawOf(new Vector2(sim.TrainSide * 9f - p.At.x, 0f)); // everybody looks at a train
             else if (p.Mood == Mood.Calm)
             {
                 // Eyes wander, more so when there's nothing to do.
                 m.Glance -= dt;
-                if (m.Glance <= 0f) { m.Glance = Roll(1.2f, 4.5f); m.GlanceTo = luck.NextDouble() < 0.4 ? 0f : Roll(-75f, 75f) * (still ? 1f : 0.6f); }
+                if (m.Glance <= 0f && p.Suspicion > 0)
+                {
+                    // Something is going on: they look all over the place, and back to where it was.
+                    m.Glance = Roll(0.5f, 1.5f) / p.Suspicion + 0.2f;
+                    m.GlanceTo = luck.NextDouble() < 0.45 ? Mathf.Clamp(Geo.Wrap(Geo.YawOf(m.Spot - p.At) - p.Yaw), -85f, 85f) : Roll(-85f, 85f);
+                }
+                else if (m.Glance <= 0f) { m.Glance = Roll(1.2f, 4.5f); m.GlanceTo = luck.NextDouble() < 0.4 ? 0f : Roll(-75f, 75f) * (still ? 1f : 0.6f); }
                 to = p.Yaw + m.GlanceTo;
             }
             float off = Mathf.Clamp(Geo.Wrap(to - p.Yaw), -85f, 85f);
@@ -300,13 +315,13 @@ namespace Hushed.Sim
                 if (p.Away || sim.Loud) { p.Sees = 0; continue; }
                 if ((i + tick) % 3 != 0) continue; // everybody twenty times a second
                 p.Sees = 0;
-                float far = p.Mood == Mood.Phone ? Rules.PhoneFar : Rules.SeeFar;
+                float far = p.Mood == Mood.Phone ? Rules.PhoneFar : Rules.SeeFar + Rules.MoreFar * p.Suspicion, wide = Rules.SeeWide + Rules.MoreWide * p.Suspicion;
                 for (int s = 0; s < 2; s++)
                 {
                     var at = sim.Seats[s].At;
                     var to = at - p.At;
                     float d = to.sqrMagnitude;
-                    if (d > far * far || Mathf.Abs(Geo.Wrap(Geo.YawOf(to) - p.Gaze)) > Rules.SeeWide || !Station.Sight(p.At, at)) continue;
+                    if (d > far * far || Mathf.Abs(Geo.Wrap(Geo.YawOf(to) - p.Gaze)) > wide || !Station.Sight(p.At, at)) continue;
                     bool hidden = false;
                     foreach (var o in All)
                     {

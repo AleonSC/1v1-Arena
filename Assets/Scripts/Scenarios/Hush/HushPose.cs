@@ -273,6 +273,8 @@ namespace Hushed
             public Mood Mood;
             public Habit Habit;
             public bool Sits, Reads, Dozes;
+            /// <summary>Shows a guard where it was.</summary>
+            public bool Points;
             /// <summary>On the train: how it rocks them (right, ahead), and the loop their left hand holds on to.</summary>
             public Vector2 Rock;
             public Vector3 Loop;
@@ -331,6 +333,11 @@ namespace Hushed
                 Lean(Neck, 13f); Lean(Head, 17f); Lean(Chest, 4f);
                 Hand(1, 0.085f, 1.20f, 0.24f, 0.7f, 0.8f); Hold(1, new Vector3(-0.35f, 0.66f, 0.66f), new Vector3(-0.1f, 0.7f, -0.7f));
                 if (d.Own > 0.5f && d.Habit != Habit.Loop) { Hand(0, -0.075f, 1.17f, 0.24f, 0.7f, 0.8f); Hold(0, new Vector3(0.5f, 0.55f, 0.6f), new Vector3(0.3f, 0.7f, -0.7f)); }
+            }
+            else if (d.Points)
+            {
+                Hand(1, 0.20f, 1.36f, 0.50f, 0.5f, 0.6f); Hold(1, new Vector3(0f, -0.12f, 1f), new Vector3(-0.35f, -1f, 0f));
+                Lean(Chest, 3f, -10f); Lean(Head, 0f, 8f);
             }
             else if (d.Mood == Mood.Curious && !d.Sits) { Lean(Neck, -2f); Lean(Hips, 0f, d.Look * 0.12f); }
             if (d.Mood == Mood.Hurt)
@@ -402,6 +409,19 @@ namespace Hushed
                 Hand(0, -0.105f, 1.115f, 0.15f, 0.8f, 0.4f); Hold(0, new Vector3(0.8f, -0.25f, 0.1f), new Vector3(0.2f, 0f, -1f));
                 Lean(Spine, press ? 13f : 4f, 0f, press ? 4f : 2f); Lean(Chest, press ? 11f : 3f, -5f); Lean(Neck, press ? 4f : -3f); Lean(Head, press ? 7f : -2f);
                 if (press) { Hand(1, -0.03f, 1.13f, 0.19f, 0.6f, 0.5f); Hold(1, new Vector3(-0.9f, -0.1f, 0.1f), new Vector3(0f, 0f, -1f)); shift.y -= 0.05f; }
+            }
+            if (s.Act == Act.Cut && fallen <= 0f)
+            {
+                // From behind: a hand over their mouth, and the knife low in the back.
+                float t = s.T, on = Bend.Ease(0f, 0.2f, t), g = on * (1f - Bend.Ease(0.8f, 1.3f, t)), hush = on * (1f - Bend.Ease(0.55f, 1f, t)), stab = Bend.Ease(Rules.SneakTime - 0.14f, Rules.SneakTime + 0.02f, t);
+                Vector3 l = arms[0].At, r = arms[1].At;
+                Hand(0, Mathf.Lerp(l.x, -0.02f, hush), Mathf.Lerp(l.y, 1.50f, hush), Mathf.Lerp(l.z, 0.50f, hush), 0.7f, 0.5f);
+                Hold(0, new Vector3(0.95f, 0.1f, 0.25f), new Vector3(0.2f, 0f, -1f)); arms[0].Firm = hush;
+                Hand(1, Mathf.Lerp(r.x, 0.15f, g), Mathf.Lerp(r.y, 1.08f, g), Mathf.Lerp(r.z, Mathf.Lerp(0.02f, 0.32f, stab), g), 0.4f, 0.2f);
+                var blade = Bend.Even(new Vector3(-0.12f, 0.2f, 1f), Vector3.forward); var across = Bend.Even(Vector3.left - blade * Vector3.Dot(Vector3.left, blade), Vector3.left);
+                Hold(1, across, Vector3.Cross(across, blade)); arms[1].Firm = g;
+                Lean(Spine, 5f * g); Lean(Chest, 5f * g, (10f - 18f * stab) * g); Lean(Head, -3f * g, (18f * stab - 10f) * 0.8f * g);
+                quick = 32f;
             }
             Flinch(s.SinceHurt, 1f, ref quick);
             if (fallen > 0f) { if (caught) Surrender(fallen); else Fall(fallen, 1f); quick = 9f; }
