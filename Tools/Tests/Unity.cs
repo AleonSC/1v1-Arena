@@ -286,6 +286,7 @@ namespace UnityEngine
         public override bool Equals(object o) => o is Rect r && this == r;
         public override int GetHashCode() => HashCode.Combine(x, y, width, height);
         public bool Contains(Vector2 at) => at.x >= xMin && at.x < xMax && at.y >= yMin && at.y < yMax;
+        public bool Overlaps(Rect r) => r.xMax > xMin && r.xMin < xMax && r.yMax > yMin && r.yMin < yMax;
     }
 
     public struct Quaternion

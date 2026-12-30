@@ -1,6 +1,6 @@
 # Heist, a new HUD
 
-Three looks to pick from. Nothing in the game (`HeistHud.cs`) has changed. Each picture shows the same four moments: the thief cutting the glass, the thief in the lockdown, the guard hearing an alarm, and the guard on the cameras.
+Three looks that were made to pick from. **`3-panel` is the one in the game** (`HeistHud.cs`, `HeistPanel.cs`; `Tools/HeistFrames` draws it). There, signs hang below the score instead of from the top of the screen. Each picture shows the same four moments: the thief cutting the glass, the thief in the lockdown, the guard hearing an alarm, and the guard on the cameras.
 
 - **`1-labels`**: the museum's own signs. White labels, "You are here", and a pink "Temporarily removed" card for whatever has been stolen.
 - **`2-plan`**: the plan of the job, taped up and scribbled on. The thief has a blueprint, the guard has a sheet of paper and sticky notes.
