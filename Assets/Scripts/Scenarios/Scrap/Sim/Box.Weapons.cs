@@ -55,8 +55,8 @@ namespace Scrap.Sim
             }
             else if (fire && r.Wait <= 0f && r.Shot <= 0f)
             {
-                if (kind == Weapon.Flipper && r.Gas > 0.07f) { r.Shot = 0.22f; r.Wait = 1.3f; Tell(Happening.Flip, p, 0, r.World(r.Spec.Hub), Vector3.up, r.Gas); }
-                if (kind == Weapon.Hammer) { r.Shot = 0.42f; r.Wait = 1.0f; Tell(Happening.Swing, p, 0, r.World(r.Spec.Hub)); }
+                if (kind == Weapon.Flipper && r.Gas > 0.07f) { r.Shot = 0.22f; r.Wait = Rules.FlipWait; Tell(Happening.Flip, p, 0, r.World(r.Spec.Hub), Vector3.up, r.Gas); }
+                if (kind == Weapon.Hammer) { r.Shot = 0.42f; r.Wait = r.Ay.y > 0.3f ? Rules.SwingWait : 1f; Tell(Happening.Swing, p, 0, r.World(r.Spec.Hub)); }
             }
         }
 
@@ -82,10 +82,10 @@ namespace Scrap.Sim
         }
 
         /// <summary>The motor's twist on the weapon, and the weapon's on the robot.</summary>
-        static void Motor(Robot r, float change)
+        static void Motor(Robot r, float change, float share = 1f)
         {
             r.Rate += change;
-            r.Spin -= r.Twist(WeaponAxis(r) * (change * r.Spec.WeaponInertia));
+            r.Spin -= r.Twist(WeaponAxis(r) * (change * r.Spec.WeaponInertia * share));
         }
 
         void Work(int p, float h)
@@ -138,7 +138,7 @@ namespace Scrap.Sim
             float way = (s.Axis.x > 0.5f ? -1f : 1f) * (r.Reverse ? -1f : 1f), want = r.On ? s.Weapon.Rate * way * r.Juice : 0f;
             if (r.On)
             {
-                float most = s.Power * r.Juice / (s.WeaponInertia * Mathf.Max(Mathf.Abs(r.Rate), s.Weapon.Rate * 0.22f)) * h;
+                float most = s.Power * Rules.WindUp * r.Juice / (s.WeaponInertia * Mathf.Max(Mathf.Abs(r.Rate), s.Weapon.Rate * 0.22f)) * h;
                 Motor(r, Mathf.Clamp(want - r.Rate, -most, most));
             }
             else Motor(r, -r.Rate * 0.35f * h);
@@ -150,7 +150,7 @@ namespace Scrap.Sim
             Robot o = Robots[1 - p];
             Vector3 hub = r.World(s.Hub), axis = WeaponAxis(r), e1 = r.Az, e2 = Vector3.Cross(axis, e1);
             float near = o.Spec.Reach + s.Radius + 0.05f;
-            bool close = (o.At - hub).sqrMagnitude < near * near, edge = Mathf.Abs(hub.x) > Rules.Half - s.Radius || Mathf.Abs(hub.z) > Rules.Half - s.Radius || hub.y < s.Radius + s.HalfWidth;
+            bool close = r.Wait <= 0f && (o.At - hub).sqrMagnitude < near * near, edge = Mathf.Abs(hub.x) > Rules.Half - s.Radius || Mathf.Abs(hub.z) > Rules.Half - s.Radius || hub.y < s.Radius + s.HalfWidth;
             if (!close && !edge) return;
 
             // All round its rim: where is it deepest in something, of the spots that a tooth goes through in this step?
@@ -181,8 +181,9 @@ namespace Scrap.Sim
             }
             if (best < 0.0015f) return;
 
-            // How much of a tooth got hold. Too little, and it only scrapes along.
-            float bite = Mathf.Clamp01(best / 0.022f);
+            // Wound up, a whole tooth gets hold: that's a blow, and the spin is gone with it. If not, it only scrapes along.
+            bool blow = what < 3 && !o.Dead && Mathf.Abs(r.Rate) > s.Weapon.Rate * Rules.BlowAt;
+            float bite = blow ? 1f : Mathf.Clamp01(best / 0.022f) * (what < 3 ? 0.05f : 0.5f);
             Vector3 speed = ToolVel(r, spot), out_ = (spot - hub).normalized, along = Vector3.Cross(axis * Mathf.Sign(r.Rate), out_);
             Vector3 dir = (along * 0.92f + out_ * 0.39f).normalized;
             if (what == 3)
@@ -190,7 +191,7 @@ namespace Scrap.Sim
                 // The box doesn't give way, so all of it comes back.
                 Vector3 n = index == 0 ? Vector3.up : index == 1 ? new Vector3(-Mathf.Sign(spot.x), 0f, 0f) : new Vector3(0f, 0f, -Mathf.Sign(spot.z));
                 dir = (along * 0.6f - n * 0.8f).normalized;
-                bite *= 0.14f;
+                bite *= 0.05f;
             }
             float v = Vector3.Dot(speed, dir) - (what == 3 ? 0f : what == 2 ? Vector3.Dot(ToolVel(o, spot), dir) : Vector3.Dot(o.VelAt(spot), dir));
             if (v < 3f) return;
@@ -198,6 +199,8 @@ namespace Scrap.Sim
             float push = v / give * bite * (what == 1 ? 0.6f : 1f), energy = 0.5f * v * v / give * bite;
             PushTool(r, -dir * push, spot);
             if (what == 2) PushTool(o, dir * push, spot); else if (what < 2) o.Push(dir * push, spot);
+            int since = Moments.Count;
+            float before = o.Frame, loss = blow ? Loss(1 - p, spot, energy) * (what == 0 ? 1f : 0.65f) : 0f;
             if (energy > 700f || r.Hush <= 0f) { Tell(Happening.Strike, p, what, spot, dir, energy); r.Hush = 0.12f; }
             Wear(p, energy * (what == 2 ? 0.5f : what == 3 ? 0.25f : Rules.Recoil));
             switch (what)
@@ -206,6 +209,9 @@ namespace Scrap.Sim
                 case 1: Foot(1 - p, index, energy); Shake(1 - p, energy * 0.4f); break;
                 case 2: Wear(1 - p, energy * 0.5f); Shake(1 - p, energy * 0.25f); Shake(p, energy * 0.25f); break;
             }
+            if (!blow) return;
+            r.Wait = Rules.BlowWait;
+            Blow(1 - p, spot, dir, loss, since, before);
         }
 
         // ---------------------------------------------------------------- what swings
@@ -225,6 +231,7 @@ namespace Scrap.Sim
             if (r.Shot > 0f)
             {
                 r.Shot -= h;
+                if (r.Rate <= 0f) r.Grip = 0f; // the start of a shot: nobody thrown yet
                 // Gas that gets less with every shot, and less as the ram goes out.
                 Motor(r, s.Power * (0.4f + 0.6f * r.Gas) * (1f - 0.45f * r.Angle / FlipperMost) / s.WeaponInertia * h);
                 if (r.Shot <= 0f) r.Gas = Mathf.Max(0f, r.Gas - 0.065f);
@@ -266,43 +273,59 @@ namespace Scrap.Sim
             float push = v / (GiveTool(r, at, lift) + o.Give(at, lift));
             PushTool(r, -lift * push, at);
             o.Push(lift * push, at);
+            r.Grip += push * o.InvMass;
+            if (r.Grip > 2f && r.Grip - push * o.InvMass <= 2f) { o.Thrown = true; Blow(1 - p, at, lift, Rules.BlowToss, Moments.Count, o.Frame); }
         }
 
         void Hammer(int p, Robot r, Spec s, float h)
         {
             if (!r.Armed) return;
+            // On its feet it braces itself: all of the recoil would tip it over backwards, and the head would come down on nothing.
+            float share = r.Ay.y > 0.3f ? 0.12f : 1f;
             if (r.Shot > 0f)
             {
                 r.Shot -= h;
-                Motor(r, s.Power / s.WeaponInertia * h);
+                Motor(r, s.Power / s.WeaponInertia * h, share);
             }
-            else Motor(r, Mathf.Clamp(-5.5f - r.Rate, -120f * h, 120f * h));
+            else Motor(r, Mathf.Clamp(-5.5f - r.Rate, -120f * h, 120f * h), share);
             r.Angle += r.Rate * h;
             if (r.Angle > HammerMost || r.Angle < 0f)
             {
                 r.Angle = Mathf.Clamp(r.Angle, 0f, HammerMost);
-                if (r.Angle > 0f == r.Rate > 0f) Motor(r, -r.Rate);
+                if (r.Angle > 0f == r.Rate > 0f) Motor(r, -r.Rate, share);
                 if (r.Angle > 0f) r.Shot = 0f;
             }
             Vector3 arm = Arm(r, r.Angle), head = r.World(s.Hub + arm);
             if (r.Angle > 0.05f && Lever(r, head) && r.Ay.y > 0.3f) { if (r.Shot > 0f) Tell(Happening.Strike, p, 3, head, Vector3.up, 900f); r.Shot = 0f; }
             if (r.Shot <= 0f || r.Rate < 4f) return;
             Robot o = Robots[1 - p];
-            float deep = Probe(o, head, out int what, out int index);
+            // Its head is as wide as a hand, and the end of the arm counts too: what looks like a hit is one.
+            float deep = 0f;
+            int what = 0, index = 0;
+            Vector3 end = head;
+            for (int k = 0; k < 9 && deep <= 0f; k++)
+            {
+                head = end + r.Ax * (k % 3 == 0 ? 0f : k % 3 == 1 ? 0.13f : -0.13f) - (end - r.World(s.Hub)) * (0.18f * (k / 3));
+                deep = Probe(o, head, out what, out index);
+            }
             if (deep <= 0f) return;
             Vector3 speed = ToolVel(r, head) - o.VelAt(head);
             float v = speed.magnitude;
             Vector3 dir = speed / Mathf.Max(v, 0.01f);
             float give = GiveTool(r, head, dir) + o.Give(head, dir), push = v / give, energy = 0.5f * v * v / give;
-            PushTool(r, -dir * push * 1.1f, head);
+            PushTool(r, -dir * push * 0.35f, head); // braced, as above: it doesn't throw itself over
+            r.Rate = Mathf.Min(r.Rate, -3f);
             o.Push(dir * push * 1.1f, head);
             r.Shot = 0f;
+            int since = Moments.Count;
+            float before = o.Frame, loss = Loss(1 - p, head, energy * 2.4f) * Rules.BlowHammer * (what == 0 ? 1f : 0.65f);
             Tell(Happening.Strike, p, what, head, dir, energy * 2.4f);
             Wear(p, energy * 0.3f);
             // All of it goes through a spot as big as a coin.
             if (what == 1) Foot(1 - p, index, energy * 2.4f);
             else if (what == 2) Wear(1 - p, energy * 2f);
-            else Hurt(1 - p, o.Local(head), o.In(dir), energy * 8f, 0.45f);
+            else Hurt(1 - p, o.Local(head), o.In(dir), energy * 1.7f, 0.45f);
+            Blow(1 - p, head, dir, loss, since, before);
         }
 
         // ---------------------------------------------------------------- what holds on
@@ -324,10 +347,10 @@ namespace Scrap.Sim
             }
             r.Grip += h;
             Vector3 spot = o.World(r.Bite), mouth = r.World(Jaws(r));
-            if (!shut || r.Grip > 6f || (spot - mouth).sqrMagnitude > 0.09f || o.Dead)
+            if (!shut || r.Grip > 4.4f || (spot - mouth).sqrMagnitude > 0.09f || o.Dead)
             {
                 r.Biting = false;
-                r.Wait = 2.2f;
+                r.Wait = Rules.JawsWait;
                 Tell(Happening.Loose, p, 0, spot);
                 return;
             }
@@ -339,6 +362,7 @@ namespace Scrap.Sim
             Vector3 on = r.Bite - o.Spec.Normals[face] * (Vector3.Dot(o.Spec.Normals[face], r.Bite) - o.Spec.Offsets[face]);
             Hurt(1 - p, on, down, s.Power * r.Juice * Mathf.Clamp01(r.Grip * 1.5f) * h, 0.35f, false, true);
             if (Now(0.25f, h, r.Grip)) Tell(Happening.Cut, p, 2, o.World(on), r.Ay, s.Power * 0.25f);
+            if (Now(Rules.JawsEvery, h, r.Grip) && r.Grip > h * 2f) Blow(1 - p, o.World(on), -r.Ay, Rules.BlowJaws, Moments.Count, o.Frame); // crunch
         }
 
         /// <summary>Every so many seconds, by a clock.</summary>
@@ -363,7 +387,7 @@ namespace Scrap.Sim
                 float deep = Probe(o, at, out int w, out int x);
                 if (deep > best) { best = deep; what = w; index = x; spot = at; }
             }
-            if (best <= 0f) { r.Grip = 0f; return; }
+            if (best <= 0f) { r.Grip = Mathf.Max(0f, r.Grip - h); return; }
             r.Grip += h;
             float e = s.Power * r.Juice * Mathf.Clamp01(best / 0.02f) * h;
             Vector3 drag = (r.Ay * -0.5f + r.Az * 0.8f) * (170f * h);
@@ -372,6 +396,7 @@ namespace Scrap.Sim
             else if (what == 1) Foot(1 - p, index, e * 1.3f);
             else Wear(1 - p, e * 0.6f);
             Wear(p, e * 0.05f);
+            if (r.Grip > Rules.SawBites) { r.Grip = 0f; Blow(1 - p, spot, r.Az, Rules.BlowSaw, Moments.Count, o.Frame); }
             if (Now(0.1f, h, r.Grip)) Tell(Happening.Cut, p, 0, spot, (r.Ay + r.Az * 0.4f).normalized, s.Power * 0.1f);
         }
 
@@ -391,6 +416,8 @@ namespace Scrap.Sim
                 float e = s.Power * r.Juice * r.Rate * (1f - 0.45f * far / s.Radius) * h;
                 Hurt(1 - p, q, o.In(r.Az), e * o.Spec.Metal.Burn, 0f, false, true);
                 o.Heat = Mathf.Min(1.6f, o.Heat + e / 26000f);
+                r.Grip += h;
+                if (r.Grip > Rules.FlameBites) { r.Grip = 0f; Blow(1 - p, at, r.Az, Rules.BlowFlame, Moments.Count, o.Frame); } // melted through
                 if (Now(0.12f, h, r.Gas * 17f)) Tell(Happening.Cut, p, 1, at, r.Az, s.Power * 0.12f);
                 return;
             }

@@ -44,12 +44,7 @@ namespace Scrap.Sim
                 if (r.Bolts[face] > 0f && s.Build.Plate(face) > 0 && kick > 90f)
                 {
                     r.Bolts[face] -= (kick - 90f) / (Rules.Bolts * round) * (1f + 1.5f * (1f - left));
-                    if (r.Bolts[face] <= 0f)
-                    {
-                        r.Bolts[face] = 0f;
-                        for (int i = 0; i < across * along; i++) r.Wear[first + i] = 1f;
-                        Tell(Happening.Plate, p, face, r.World(s.CellAt(cell)), r.Out(s.Normals[face]), energy);
-                    }
+                    if (r.Bolts[face] <= 0f) Drop(p, face, cell, energy);
                 }
                 Shake(p, energy);
             }
@@ -122,10 +117,90 @@ namespace Scrap.Sim
             for (int i = 0; i < 5; i++) Break(p, i, each * (i == (int)Part.Brain ? 0.8f : 1f));
         }
 
+        // ---------------------------------------------------------------- blows
+
+        /// <summary>
+        /// The end of a hit that counts, once its joules have done what they do. It costs the frame this much (of 1) in all, counted from
+        /// what it was before, and something always comes off. since: how many moments there were before the hit.
+        /// </summary>
+        void Blow(int p, Vector3 spot, Vector3 dir, float loss, int since, float before)
+        {
+            var r = Robots[p];
+            if (r.Dead || before <= 0f) return;
+            Bend(p, (loss - (before - r.Frame)) * Rules.FrameHealth);
+            bool broke = false;
+            for (int i = Mathf.Max(since, Moments.Count - Moments.Kept); i < Moments.Count; i++) broke |= Moments[i].Who == p && Moments[i].Kind >= Happening.Hole && Moments[i].Kind <= Happening.Part;
+            if (!broke) Crack(p, r.Local(spot), r.In(dir));
+            Tell(Happening.Toll, p, 1, spot, dir, r.Sore);
+            r.Sore = r.Ache = 0f;
+        }
+
+        /// <summary>What so many joules take of the frame at this spot. More where the plate is gone.</summary>
+        float Loss(int p, Vector3 spot, float energy)
+        {
+            var r = Robots[p];
+            Vector3 at = r.Local(spot);
+            r.Spec.Depth(at, out int face);
+            float plate = (1f - r.Wear[r.Spec.Cell(face, at)]) * r.Build.Plate(face) / Rules.MostPlate;
+            return Rules.Blow * Mathf.Max(0.5f, Mathf.Sqrt(energy / Rules.BlowJoules)) * Mathf.Lerp(Rules.BlowOpen, Rules.BlowPlate, plate);
+        }
+
+        /// <summary>The two squares of armour nearest to a spot are torn off, and with less than half of it left, the rest of that plate. Where it is bare already, what's inside gets it as well.</summary>
+        void Crack(int p, Vector3 at, Vector3 way)
+        {
+            var r = Robots[p];
+            r.Spec.Depth(at, out int face);
+            if (r.Wear[r.Spec.Cell(face, at)] >= 1f || r.Build.Plate(face) == 0) Inside(p, at, way, Rules.PartHealth * 0.35f);
+            int torn = -1;
+            for (int n = 0; n < 2; n++)
+            {
+                int best = -1;
+                float near = float.MaxValue;
+                for (int c = 0; c < Rules.Cells; c++)
+                {
+                    int f = Spec.FaceOf(c);
+                    if (r.Wear[c] >= 1f || r.Build.Plate(f) == 0 || torn >= 0 && f != torn) continue;
+                    float d = (r.Spec.CellAt(c) - at).sqrMagnitude;
+                    if (d < near) { near = d; best = c; }
+                }
+                if (best < 0) break;
+                torn = Spec.FaceOf(best);
+                r.Wear[best] = r.Dent[best] = 1f;
+                Tell(Happening.Hole, p, best, r.World(r.Spec.CellAt(best)), r.Out(r.Spec.Normals[torn]), 9000f);
+            }
+            if (torn < 0) return;
+            Rules.Grid(torn, out int across, out int along);
+            int first = Rules.FirstCell(torn), left = 0;
+            for (int i = 0; i < across * along; i++) if (r.Wear[first + i] < 1f) left++;
+            if (left > 0 && left * 2 < across * along) Drop(p, torn, first + across * along / 2, 9000f);
+        }
+
+        /// <summary>A whole plate comes off.</summary>
+        void Drop(int p, int face, int cell, float energy)
+        {
+            var r = Robots[p];
+            Rules.Grid(face, out int across, out int along);
+            r.Bolts[face] = 0f;
+            for (int i = 0; i < across * along; i++) r.Wear[Rules.FirstCell(face) + i] = 1f;
+            Tell(Happening.Plate, p, face, r.World(r.Spec.CellAt(cell)), r.Out(r.Spec.Normals[face]), energy);
+        }
+
+        /// <summary>Once a frame: whatever isn't a blow is told when it has added up to something.</summary>
+        void Tally(int p)
+        {
+            var r = Robots[p];
+            if (r.Sore <= 0f) return;
+            r.Ache += Rules.Frame;
+            if (r.Dead || r.Ache < Rules.TollEvery || r.Sore < Rules.TollFrom) return;
+            Tell(Happening.Toll, p, 0, r.At, Vector3.up, r.Sore);
+            r.Sore = r.Ache = 0f;
+        }
+
         void Bend(int p, float energy)
         {
             var r = Robots[p];
-            if (r.Frame <= 0f) return;
+            if (r.Frame <= 0f || energy <= 0f) return;
+            r.Sore += Mathf.Min(r.Frame, energy / Rules.FrameHealth);
             r.Frame -= energy / Rules.FrameHealth;
             if (r.Frame > 0f) return;
             r.Frame = 0f;
