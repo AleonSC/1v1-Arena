@@ -27,6 +27,8 @@ void Move(appdata v, out float3 p, out float3 n)
     n = normalize(float3(dot(r0.xyz, v.normal), dot(r1.xyz, v.normal), dot(r2.xyz, v.normal)));
 }
 
+// The shadow pass wants only how he moves. AutoLight has no SHADOW_COORDS there, so none of this may be in it.
+#ifndef UNITY_PASS_SHADOWCASTER
 struct v2f
 {
     float4 pos : SV_POSITION;
@@ -122,3 +124,4 @@ float3 Dressed(v2f i, float shade)
     s.colour = c;
     return Lit(s, p, n, shade, open * open * 0.85 + 0.15) + glow * c;
 }
+#endif
