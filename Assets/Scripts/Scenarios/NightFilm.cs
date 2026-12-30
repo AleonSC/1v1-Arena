@@ -44,7 +44,24 @@ public sealed class NightFilm : MonoBehaviour
     readonly RenderTexture[] chain = new RenderTexture[6];
     Camera cam;
 
-    void Awake() => cam = GetComponent<Camera>();
+    static readonly System.Collections.Generic.List<NightFilm> running = new System.Collections.Generic.List<NightFilm>();
+
+    void Awake() { cam = GetComponent<Camera>(); running.Add(this); }
+    void OnDestroy() => running.Remove(this);
+
+    /// <summary>Where on a player's picture something in the graveyard is, from 0 to 1 with y down. False if it's behind them.</summary>
+    public static bool Spot(int player, Vector3 at, out Vector2 where)
+    {
+        where = default;
+        foreach (var f in running)
+        {
+            if (f == null || f.Player != player) continue;
+            var p = f.cam.WorldToViewportPoint(at);
+            where = new Vector2(p.x, 1f - p.y);
+            return p.z > 0.1f;
+        }
+        return false;
+    }
 
     /// <summary>False if this machine can't run it. Then there's the plain picture, and the words go straight on the screen.</summary>
     public static bool Works

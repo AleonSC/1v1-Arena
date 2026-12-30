@@ -46,6 +46,7 @@ public class NightTrap : MonoBehaviour
         if (Type == Kind.Bear)
         {
             BearModel(transform, out jawA, out jawB);
+            NightModels.Add(NightModels.Id.BearChain, transform, Vector3.zero, Color.white, 0.5f, 0.55f);
             shut = set ? 0f : 1f;
             PoseJaws();
         }
