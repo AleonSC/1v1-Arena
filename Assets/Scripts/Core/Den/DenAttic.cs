@@ -13,6 +13,8 @@ namespace Den
     {
         /// <summary>The hatch, for the outlines: its lid with the first part of the stairs, the other two, and its cord.</summary>
         public readonly Transform Lid, Cord;
+        /// <summary>What you see through its round window, for DenStreet.</summary>
+        public readonly Renderer Sky;
         readonly Transform knee, foot, shelf;
         readonly DenModel hatch;
         readonly List<Renderer> all = new List<Renderer>(), front = new List<Renderer>(), lid = new List<Renderer>(), stairs = new List<Renderer>(), seam = new List<Renderer>();
@@ -46,7 +48,7 @@ namespace Den
 
         public DenAttic(Transform root)
         {
-            foreach (var (part, _, r) in DenLook.Add("Attic", root, false, DenLook.Aloft).All) (part == "Front" ? front : all).Add(r);
+            foreach (var (part, _, r) in DenLook.Add("Attic", root, false, DenLook.Aloft).All) { (part == "Front" ? front : all).Add(r); if (part == "SkyAttic") Sky = r; }
             hatch = DenLook.Add("Hatch", root);
             foreach (var (part, _, r) in hatch.All) (part == "HatchB" || part == "HatchC" ? stairs : part == "Seam" ? seam : lid).Add(r);
             // They're made the way they are when it's open. These are the hinges then.

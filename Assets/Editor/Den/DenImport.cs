@@ -29,7 +29,7 @@ public class DenImport : AssetPostprocessor
         m.generateSecondaryUV = false; // the room brings its own light map coordinates
         m.meshCompression = ModelImporterMeshCompression.Off;
         string model = Path.GetFileNameWithoutExtension(assetPath);
-        m.isReadable = model == "Kid" || model == "Wear"; // DenSkin.cs makes them bend
+        m.isReadable = model == "Kid" || model == "Wear" || model == "Street"; // DenSkin.cs makes them bend, and DenStreet.cs turns them
         m.importBlendShapes = m.importCameras = m.importLights = m.importVisibility = m.importAnimation = false;
         m.animationType = ModelImporterAnimationType.None;
         m.materialImportMode = ModelImporterMaterialImportMode.None; // see DenLook
@@ -42,7 +42,7 @@ public class DenImport : AssetPostprocessor
         string name = Path.GetFileNameWithoutExtension(assetPath);
         bool baked = System.Array.IndexOf(Baked, name) >= 0, bumps = name.EndsWith("Bumps");
         t.textureType = bumps ? TextureImporterType.NormalMap : TextureImporterType.Default;
-        t.maxTextureSize = name == "Outside" ? 4096 : 2048;
+        t.maxTextureSize = name == "Outside" ? 8192 : 2048;
         t.npotScale = TextureImporterNPOTScale.None;
         t.alphaIsTransparency = name == "Prints" || name == "Shop"; // elsewhere it's smoothness
         t.filterMode = FilterMode.Bilinear;
@@ -69,7 +69,7 @@ public class DenImport : AssetPostprocessor
         else
         {
             if (!bumps) t.sRGBTexture = true;
-            t.wrapMode = name == "Outside" || name == "ArcadeAd" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            t.wrapMode = name == "ArcadeAd" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             t.mipmapEnabled = true;
             t.anisoLevel = 8;
             t.textureCompression = TextureImporterCompression.CompressedHQ;

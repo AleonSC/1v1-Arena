@@ -201,6 +201,18 @@ public struct DressInput
     public bool Light, Heavy, Guard, Dodge, Focus, Take;
 }
 
+/// <summary>A god with a galaxy. See Controls.LocalCrunch.</summary>
+public struct CrunchInput
+{
+    /// <summary>Length ≤ 1. Aim: the same on a gamepad's right stick.</summary>
+    public Vector2 Move, Aim;
+    /// <summary>Held down.</summary>
+    public bool Throw, Halo, Swift, White, Famine, Lead, Quake;
+    /// <summary>Where the mouse is (same units as Controls.Pointer), if there is one.</summary>
+    public bool HasMouse;
+    public Vector2 Mouse;
+}
+
 /// <summary>Somebody who shoots on the beat. See Controls.LocalSector.</summary>
 public struct SectorInput
 {
@@ -428,6 +440,10 @@ public struct PointerEvent
 ///   W A S D, left click (or J) light, right click (or K) heavy, Space guard and parry (with a direction: duck, weave, hop),
 ///   Left Shift dash and run, F focus, X take down
 ///   Gamepad:  left stick, X light, Y heavy, LB guard and parry, RT (or A) dash and run, LT focus, B (or Y and B) take down
+///
+/// Big Crunch uses Controls.LocalCrunch():
+///   W A S D, the mouse aims, left click (or Space) held and let go throws, Q E R F C V the six powers
+///   Gamepad:  left stick, right stick aims, RT (or A) held and let go throws, X Y B LB LT RB the six powers
 ///
 /// Double Time uses Controls.LocalSector():
 ///   Space (or left click, F) shoot, fire and load, W A S D or the arrows pull the sights
@@ -1149,6 +1165,24 @@ public static class Controls
         input.Dodge |= FpsKeyHeld(FpsSprint);
         input.Focus |= FpsKeyHeld(FpsFire);
         input.Take |= FpsKeyHeld(NinjaUse);
+        return input;
+    }
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static CrunchInput LocalCrunch()
+    {
+        var input = new CrunchInput();
+        if (frozen) return input;
+        PadCrunch(ref input);
+        input.Move = Vector2.ClampMagnitude(input.Move + KeyAxis(), 1f);
+        input.Throw |= MouseHeld() || KeyHeld(Action);
+        input.Halo |= FpsKeyHeld(FpsExtra);
+        input.Swift |= FpsKeyHeld(FpsAim);
+        input.White |= FpsKeyHeld(FpsReload);
+        input.Famine |= FpsKeyHeld(FpsFire);
+        input.Lead |= FpsKeyHeld(FpsDuck);
+        input.Quake |= FpsKeyHeld(DenView);
+        input.HasMouse = LocalPointer(out input.Mouse, unused);
         return input;
     }
 
@@ -1925,6 +1959,21 @@ public static class Controls
         input.Focus |= p.leftTrigger.isPressed;
     }
 
+    static void PadCrunch(ref CrunchInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        input.Move += p.leftStick.ReadValue() + p.dpad.ReadValue();
+        input.Aim = p.rightStick.ReadValue();
+        input.Throw |= p.rightTrigger.isPressed || p.buttonSouth.isPressed;
+        input.Halo |= p.buttonWest.isPressed;
+        input.Swift |= p.buttonNorth.isPressed;
+        input.White |= p.buttonEast.isPressed;
+        input.Famine |= p.leftShoulder.isPressed;
+        input.Lead |= p.leftTrigger.isPressed;
+        input.Quake |= p.rightShoulder.isPressed;
+    }
+
     static void PadSector(ref SectorInput input)
     {
         var p = Pad();
@@ -2204,6 +2253,7 @@ public static class Controls
     static void PadWheels(ref WheelsInput input) { }
     static void PadStand(ref StandInput input) { }
     static void PadDress(ref DressInput input) { }
+    static void PadCrunch(ref CrunchInput input) { }
     static void PadSector(ref SectorInput input) { }
     static void PadSword(ref SwordInput input) { }
     static void PadCube(ref CubeInput input) { }

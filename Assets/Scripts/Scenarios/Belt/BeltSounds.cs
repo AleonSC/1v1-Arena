@@ -103,7 +103,7 @@ namespace Belt
         /// <summary>A knock on something: how low, how long it rings.</summary>
         static float Knock(float t, float hz, float fades) => t < 0f ? 0f : (Sin(hz * t) + 0.5f * Sin(hz * 2.76 * t) * Exp(-t * fades) + 0.25f * Sin(hz * 5.4 * t) * Exp(-t * fades * 2)) * Exp(-t * fades) * Math.Min(1f, t * 2500f);
 
-        static float[] Make(Noise what)
+        internal static float[] Make(Noise what)
         {
             var rng = new System.Random((int)what * 77 + 3);
             float Hiss() => (float)rng.NextDouble() * 2f - 1f;

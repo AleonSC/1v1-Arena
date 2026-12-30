@@ -126,7 +126,7 @@ public class NetSession : MonoBehaviour
 
     /// <summary>
     /// Add one whenever two machines would take the same message differently: a new field, another order, a game that packs its
-    /// HudData in a new way, or other rules in a fight that both play out (Square Up). What can be counted needs no help: the list of games and the sizes of the messages are in Fingerprint.
+    /// HudData in a new way, or other rules in a fight that both play out (Square Up). What can be counted needs no help: the lists of games and tapes and the sizes of the messages are in Fingerprint.
     /// </summary>
     const int Format = 64;
 
@@ -136,7 +136,7 @@ public class NetSession : MonoBehaviour
 
     static ulong Fingerprint()
     {
-        string all = Format + "/" + InputSize + "/" + GameManager.PersonSize + "/" + GameManager.Games;
+        string all = Format + "/" + InputSize + "/" + GameManager.PersonSize + "/" + GameManager.Games + "/" + Den.DenTune.Count;
         ulong hash = 14695981039346656037; // FNV-1a
         foreach (char c in all) hash = unchecked((hash ^ c) * 1099511628211);
         return hash;

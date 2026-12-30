@@ -152,7 +152,7 @@ public partial class GameManager
         HearArcade(body, HearPool(body, least, -1), -1);
     }
 
-    public const int PersonSize = 60 + Outfit.Floats + RaceSize;
+    public const int PersonSize = 57 + GameSet.Floats + Outfit.Floats + RaceSize;
 
     /// <summary>Everything about a guest that the other machines have to know.</summary>
     float[] Person(int p)
@@ -166,7 +166,7 @@ public partial class GameManager
         party.Ladder.Tell(p, out float pulled, out float down); told.Add(pulled); told.Add(down);
         told.Add(tapes[p]);
         told.Add(FirstTo(p)); told.Add(Wildcards(p) ? 1f : 0f); told.Add(readyFor[p]);
-        for (int i = 0; i < Ballot.Parts; i++) told.Add(Ballot.Part(ballot.Picks[p], i));
+        ballot.Picks[p].Write(told);
         told.Add(g.Match); told.Add(g.Against); told.Add(g.View); told.Add(g.Red); told.Add(g.Blue); told.Add(g.Game);
         told.Add(g.Hover); told.Add(g.Put); told.Add(g.Pick);
         told.Add((float)g.Snack); told.Add((float)g.Fed);
@@ -202,7 +202,7 @@ public partial class GameManager
         party.Ladder.Hear(p, Next(), Next());
         tapes[p] = Whole(0, 1 << 20);
         firstTo[p] = Whole(MinWinScore, MaxWinScore); wildcardsOf[p] = Next() != 0f; readyFor[p] = Whole(0, Ballot.MostTerms);
-        ballot.Set(p, Ballot.Join(Next(), Next(), Next()));
+        ballot.Set(p, GameSet.Read(d, ref at));
         g.Match = Whole(0, 255); g.Against = Whole(-1, Party.Most - 1); g.View = Whole(-1, Party.Most - 1);
         g.Red = Whole(0, 99); g.Blue = Whole(0, 99); g.Game = Whole(-1, ScenarioTypes.Length - 1);
         g.Hover = Whole(0, GameTable.Far); g.Put = Whole(0, GameTable.Tokens); g.Pick = Whole(0, GameTable.Picks); // what they mean is up to the game: see GameTable

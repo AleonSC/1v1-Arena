@@ -33,7 +33,7 @@ public partial class GameManager
 
     /// <summary>How often each player has pressed the boombox's button. Together they say what's on.</summary>
     readonly int[] tapes = new int[Party.Most];
-    int Tape { get { int sum = 0; foreach (int n in tapes) sum += n; return sum % (DenTune.Count + 1); } }
+    int TapeOn { get { int sum = 0; foreach (int n in tapes) sum += n; return sum % (DenTune.Count + 1); } }
 
     bool InDen => phase <= Phase.Connecting;
     readonly bool[] homeward = new bool[Party.Most]; // they're on their way out
@@ -69,8 +69,8 @@ public partial class GameManager
     {
         ballot.Games = ScenarioTypes.Length;
         var left = PlayerPrefs.GetString(PicksKey, "").Split(',');
-        ulong picks = 0;
-        for (int i = 0; i < ScenarioTypes.Length; i++) if (Array.IndexOf(left, ScenarioTypes[i].Name) < 0) picks |= 1ul << i;
+        GameSet picks = default;
+        for (int i = 0; i < ScenarioTypes.Length; i++) if (Array.IndexOf(left, ScenarioTypes[i].Name) < 0) picks |= GameSet.Only(i);
         profile = Profile.Load(picks);
         ballot.Set(0, picks);
         profile.Nest.Open();
@@ -82,7 +82,7 @@ public partial class GameManager
     {
         profile.Picks = ballot.Picks[player];
         var left = new List<string>();
-        for (int i = 0; i < ScenarioTypes.Length; i++) if ((profile.Picks >> i & 1ul) == 0) left.Add(ScenarioTypes[i].Name);
+        for (int i = 0; i < ScenarioTypes.Length; i++) if (!profile.Picks.Has(i)) left.Add(ScenarioTypes[i].Name);
         PlayerPrefs.SetString(PicksKey, string.Join(",", left));
     }
 
@@ -94,7 +94,7 @@ public partial class GameManager
         {
             den = new DenRoom();
             music = new DenTune(gameObject);
-            tapes[0] = PlayerPrefs.GetInt("denTape", 0);
+            tapes[0] = OwnTape();
             LoadLamps();
             ownEyes = PlayerPrefs.GetInt("denEyes", 0) != 0;
             NewArcade();
@@ -188,11 +188,11 @@ public partial class GameManager
             if (p > 0 || away) party.Guests[p].Vanish();
         }
         if (away) { NewTable(); NewArcade(); NewPool(); theirs = null; theirTrophies = null; nestWas = null; Furnish(); }
-        if (away) { party.Yard.Forget(); party.Ladder.Forget(); LoadLamps(); tapes[0] = PlayerPrefs.GetInt("denTape", 0); }
+        if (away) { party.Yard.Forget(); party.Ladder.Forget(); LoadLamps(); tapes[0] = OwnTape(); }
         var me = party.Guests[0];
         me.Match = 0; me.Against = me.View = -1;
         ballot.Set(0, profile.Picks);
-        ballot.Set(1, 0ul);
+        ballot.Set(1, default);
     }
 
     void StartHosting()
@@ -203,7 +203,7 @@ public partial class GameManager
         if (!net.Status.StartsWith("Hosting")) { ReturnToMenu(net.Status); over = Over.Phone; return; }
         hostAddresses = NetSession.LocalAddresses();
         rival = invited = Rival.Online;
-        for (int p = 1; p < Party.Most; p++) ballot.Set(p, 0ul);
+        for (int p = 1; p < Party.Most; p++) ballot.Set(p, default);
         menuMessage = "";
         phase = Phase.Lobby;
     }
@@ -397,7 +397,7 @@ public partial class GameManager
         StepRehearsal(dt);
         TableHeard();
         if (Controls.MusicPressed() && !UI.Typing) Sfx.MusicOff = !Sfx.MusicOff;
-        music.Play(Tape < DenTune.Count ? Tape : -1, shot == DenRoom.Shot.Tv || shot == DenRoom.Shot.Arcade ? 0.55f : 1f, dt);
+        music.Play(TapeOn < DenTune.Count ? TapeOn : -1, shot == DenRoom.Shot.Tv || shot == DenRoom.Shot.Arcade ? 0.55f : 1f, dt);
         TvStep(dt);
     }
 
@@ -462,6 +462,7 @@ public partial class GameManager
         if (over == Over.Fridge) { FridgeKeys(Time.unscaledDeltaTime); return; }
         if (over == Over.Catalogue) { CatalogueKeys(Time.unscaledDeltaTime); return; }
         if (over == Over.Album) { AlbumKeys(Time.unscaledDeltaTime); return; }
+        if (over == Over.Tapes) { TapeKeys(Time.unscaledDeltaTime); return; }
         if (over == Over.Door) { DoorKeys(Time.unscaledDeltaTime); return; }
         if (over == Over.Arrange) { ArrangeKeys(Time.unscaledDeltaTime); return; }
         if (over == Over.Track) { TrackKeys(); return; }
@@ -522,6 +523,7 @@ public partial class GameManager
         if (over == Over.Shelf && dealing >= 0) { CloseList(); return; }
         if (over == Over.Catalogue) { if (sealedFor < 0f) CloseCatalogue(); return; }
         if (over == Over.Album) { if (opened != null) CloseUp(); else CloseAlbum(); return; }
+        if (over == Over.Tapes) { CloseTapes(); return; }
         if (over == Over.Door) { LeaveDoor(); return; }
         if (over == Over.Arrange) { if (held != null) PutBack(); else CloseArrange(); return; }
         if (over == Over.Track) { CloseTrack(); return; }
@@ -553,12 +555,7 @@ public partial class GameManager
             case Use.Camera: TakeCamera(p); break;
             case Use.Album: OpenAlbum(p); break;
             case Use.Lights: Flick(seat); break;
-            case Use.Boombox:
-                tapes[p]++;
-                if (!visiting) PlayerPrefs.SetInt("denTape", Tape);
-                Sfx.PlayLocal(Sound.Bolt, 0.4f, 1.5f);
-                Toast(DenTune.Names[Tape], Tape < DenTune.Count ? "On the boombox" : "The boombox", Pixel.Gold);
-                break;
+            case Use.Boombox: OpenTapes(p); break;
             case Use.Phone: Show(Over.Phone); break;
             case Use.Yard: party.Yard.Push(p, !party.Yard.Open); break;
             case Use.Attic: party.Ladder.Push(p, !party.Ladder.Open); break;
@@ -773,9 +770,9 @@ public partial class GameManager
                 if (!party.Guests[other].Linked) return $"Player {other + 1} is plugging in";
                 break;
         }
-        if (ballot.Two && Ballot.Count(ballot.Picks[ballot.Blue]) == 0) return $"Player {ballot.Blue + 1} hasn't picked a game";
-        if (Ballot.Count(ballot.Picks[ballot.Red]) == 0) return ballot.Two ? $"Player {ballot.Red + 1} hasn't picked a game" : "Pick at least one game";
-        int apart = Ballot.Count(ballot.Apart);
+        if (ballot.Two && ballot.Picks[ballot.Blue].Empty) return $"Player {ballot.Blue + 1} hasn't picked a game";
+        if (ballot.Picks[ballot.Red].Empty) return ballot.Two ? $"Player {ballot.Red + 1} hasn't picked a game" : "Pick at least one game";
+        int apart = ballot.Apart.Count;
         return apart > 0 ? $"{apart} game{(apart == 1 ? "" : "s")} apart: pick the same ones" : null;
     }
 
@@ -788,7 +785,7 @@ public partial class GameManager
     void Begin()
     {
         rotation.Clear();
-        for (int i = 0; i < ScenarioTypes.Length; i++) if ((ballot.Both >> i & 1ul) != 0) rotation.Add(ScenarioTypes[i]);
+        for (int i = 0; i < ScenarioTypes.Length; i++) if (ballot.Both.Has(i)) rotation.Add(ScenarioTypes[i]);
         deck.Clear();
         Bot.Active = rival == Rival.Bot;
         Bot.Skill = difficulty / 2f;
@@ -847,7 +844,7 @@ public partial class GameManager
         Unlocked(Me, profile);
     }
 
-    /// <summary>Saves a record, and says what's new in the wardrobe.</summary>
+    /// <summary>Saves a record, and says what's new in the wardrobe, on the shelf and for the boombox.</summary>
     void Unlocked(int p, Profile of)
     {
         if (of.Record.Save() == of.Before.Save()) return;
@@ -856,6 +853,7 @@ public partial class GameManager
             foreach (var (wear, i) in Locker.New(of.Before, of.Record)) Toast(Locker.All(wear)[i].Name, "New in the wardrobe: " + Locker.Titles[(int)wear].ToLower(), Tint(p));
             foreach (var cup in Locker.Cups) if (of.Record.Has(cup) && !of.Before.Has(cup)) Toast(cup.Name, "A cup for the shelf", Pixel.Gold);
             foreach (int wins in Trophies.Wins) if (of.Record.Online >= wins && of.Before.Online < wins) Toast("Something new in the attic", WinsOnline(wins) + ": it's over the garage", Pixel.Gold);
+            NewTapes(of);
             of.Before = Record.Load(of.Record.Save());
         }
         of.SaveRecord();
