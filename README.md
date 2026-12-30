@@ -1158,7 +1158,7 @@ At half its spin a blade wakes its beast. From then on Action calls its power by
 - **Where a piece goes:** the six middles never come off. Those with the colours of the piece in your hand light up: it goes where they meet, with its colours matching.
 - **Right** snaps in for good. **Wrong** stays loose; click it to take it out again.
 - **Thump the table** when it's charged: wrong pieces, the one in their hand and the last one they fitted all jump out.
-- **Hold on:** their fist goes up first. Press the same button before it lands and you lose nothing.
+- **Hold on:** their fist goes up first, for three quarters of a second. Press the same button before it lands and you lose nothing. Their meter turns red once they can thump. Press too early, with no thump of your own ready, and you can't hold on for a second.
 
 The arrows turn the cube too.
 
@@ -1464,9 +1464,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `RipView.cs` (camera, what happens), `RipBlade.cs`, `RipBeast.cs`, `RipKid.cs` (the players on their ledges; `Core/Den/Sim/Stance.Blader.cs` has their poses), `RipCut.cs` (whoever is cut in), `RipPuffs.cs` (dust, clouds), `RipGlow.cs` (sparks, light), `RipAir.cs` (sky), `RipLook.cs` (materials and colours), `RipPage.cs` (turns the picture into a drawing), `RipHud.cs`, `RipSounds.cs` and `RipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Ripcord/` + `Resources/Ripcord/` — its blades, launcher, beasts and both places, made in Blender by script, the words that slam across the picture, and its shaders. `Tools/RipPress/` plays a match for `press.py` there, which draws it without Unity. [How to change them](Art/Ripcord/README.md)
 - `Scenarios/CubeRage/` — Cube Rage. `Sim/` is the game itself (no scene objects): `Table.cs` (both sides, orders, thumps, how pieces fly), `Puzzle.cs` (which piece goes where, and how it can be turned), `Pointer.cs` (the cursor: what it is on, and what a click does), `Body.cs` (hands, heads and eyes), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (what is sent, and the joiner's own copy).
-  `CubeView.cs` (what happens), `CubeDesk.cs` (one player's side, their cube and camera), `CubeLook.cs` (models, materials), `CubeHud.cs`, `CubeSounds.cs` and `CubeAudio.cs` turn that into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Cube.cs` has their poses. Tested in `Tests/`.
+  `CubeView.cs` (what happens), `CubeDesk.cs` (one player's side, their cube and camera), `CubeLook.cs` (models, materials), `CubeHud.cs` (what is written over it) with `CubeInk.cs` (its stickers, plates and keys), `CubeSounds.cs` and `CubeAudio.cs` turn that into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Cube.cs` has their poses. Tested in `Tests/`.
 - `Art/CubeRage/` + `Resources/CubeRage/` — its classroom (from the Model-Storage repository), baked daylight, cubes and menu picture, made in Blender by script, and their shaders. [How to change them](Art/CubeRage/README.md)
 - `Tools/CubePoses/` — writes the players' poses down for those pictures
+- `Tools/CubeFrames/` — Cube Rage's HUD at a few moments, without Unity: `python3 frames.py`
 - `Scenarios/Chute/` — Golden Parachute. `Sim/` is the game itself (no scene objects): `ChuteSim.cs` (falling, lunging, tugging, buckles), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (what is sent, and the joiner's own copy).
   `ChuteView.cs` (what happens), `ChuteAir.cs` (sky, clouds, wind), `ChuteProps.cs` (what floats about), `ChuteLook.cs` (models, materials), `ChuteHud.cs`, `ChuteSounds.cs` and `ChuteAudio.cs` turn that into picture and sound. The divers are the kids of the living room: `Core/Den/Sim/Stance.Fall.cs` has their poses. Tested in `Tests/`.
 - `Art/Chute/` + `Resources/Chute/` — its models, land and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Chute/README.md)
@@ -1793,7 +1794,8 @@ All in `Scenarios/CubeRage/Sim/Rules.cs`:
 - `Seconds` — the time limit
 - `Lift`, `Impact`, `Free` — when the cubes are up, when they hit the table, and when you can start
 - `FirstCharge`, `Charge` — seconds until the first thump, and until each one after it
-- `WindUp` — how long a fist is up: the time to hold on
+- `WindUp` — how long a fist is up: the time to hold on. Online, `Grace` is how much longer the host waits at the most to hear whether the joiner did
+- `TooEarly` — how long somebody who pressed too early can't hold on
 - `Recover`, `Shaken` — how long hands are of no use after a thump
 - `Near`, `Far`, `Narrow`, `Wide`, `Apart` — where pieces land
 
