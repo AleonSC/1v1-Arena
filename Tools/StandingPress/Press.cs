@@ -90,10 +90,22 @@ static class Pictures
             return;
         }
 
+        StandingFilm film = null;
+        float shown = 0f;
         foreach (string w in args.Skip(6))
         {
             var part = w.Split(':');
             string name = w.Replace(':', '-');
+            if (part[0] == "film")
+            {
+                if (film == null) { for (int i = 0; i < 180; i++) { Time.deltaTime = Rules.Frame; view.Draw(g, hands, 1f, false, Rules.Frame); } film = new StandingFilm(view, me); film.Draw(0f, 0f); }
+                for (float to = float.Parse(part[1]); shown < to - 0.001f; shown += Rules.Frame) { Time.deltaTime = Rules.Frame; Time.time = Time.unscaledTime = Time.time + Rules.Frame; film.Draw(Rules.Frame, shown + Rules.Frame); if (Environment.GetEnvironmentVariable("STANDING_HEAR") != null) foreach (var s in film.Sounds) Console.WriteLine($"{shown:F2} {s.Noise} {s.Loud:F2} x{s.Pitch:F2} {s.At}"); film.Sounds.Clear(); }
+                UI.Drawn.Clear();
+                film.Over();
+                Paper.Shoot(view.Camera, name, $"the intro at {shown:F1} s");
+                continue;
+            }
+            if (film != null) { film.End(); film = null; view.Reset(g, false); }
             if (part[0] == "kit")
             {
                 if (hands != null && all is Kit own) hands.Kit = own;

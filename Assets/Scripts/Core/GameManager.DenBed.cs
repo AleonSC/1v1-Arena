@@ -12,11 +12,11 @@ using UnityEngine;
 public partial class GameManager
 {
     Nest theirs;        // of the room we're visiting
-    ulong theirsOff;    // and which lamps are off in there, a bit for each piece
+    BedLamps theirLamps; // and how the lamps in there are set
     byte[] nestWas;     // how we last heard of it
 
     Nest Bedroom => visiting && theirs != null ? theirs : profile.Nest;
-    ulong LampsOff => visiting ? theirsOff : profile.LampsOff;
+    BedLamps LampsIn => visiting && theirs != null ? theirLamps : profile.Lamps;
     /// <summary>Somebody who plays here may change it.</summary>
     bool OurBedroom => !visiting;
 
@@ -32,7 +32,7 @@ public partial class GameManager
 
     void ShowNest()
     {
-        if (den != null) den.Nest.Build(Bedroom, held != null ? carried : null, whyNot == null, LampsOff);
+        if (den != null) den.Nest.Build(Bedroom, held != null ? carried : null, whyNot == null, LampsIn);
     }
 
     // ------------------------------------------------------------------ out of the parcel
@@ -372,12 +372,12 @@ public partial class GameManager
     // ------------------------------------------------------------------ on the line
 
     /// <summary>What the bedroom looks like, for whoever visits: as long whatever is in it.</summary>
-    static int NestSize => Nest.Size + 8;
+    static int NestSize => Nest.Size + BedLamps.Size;
 
     void TellNest(System.IO.BinaryWriter w)
     {
         profile.Nest.Write(w);
-        w.Write(profile.LampsOff);
+        profile.Lamps.Write(w);
     }
 
     void HearNest(System.IO.BinaryReader r)
@@ -387,7 +387,7 @@ public partial class GameManager
         nestWas = now;
         var body = new System.IO.BinaryReader(new System.IO.MemoryStream(now));
         theirs = Nest.Read(body);
-        theirsOff = body.ReadUInt64();
+        theirLamps = BedLamps.Read(body);
         if (visiting) Furnish();
     }
 }

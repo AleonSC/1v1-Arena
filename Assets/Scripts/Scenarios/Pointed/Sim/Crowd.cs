@@ -15,6 +15,8 @@ namespace Pointed.Sim
         /// <summary>How tall, next to a figure of two metres. Where in their step or their sway they are, how fast they stroll, and whether they have an arm up.</summary>
         public float Size, Mood, Pace;
         public bool Waves;
+        /// <summary>How far they keep from the pointer (0: they don't dare to move), how fast they walk off, how long until they do, and how far to the side of straight away from it, in radians.</summary>
+        public float Shy, Leave, Startle, Slant;
         /// <summary>The corners of the round they walk, over and over, and how far it is to each. Null: they stand.</summary>
         public Vector2[] Way;
         public float[] Far;
@@ -104,6 +106,17 @@ namespace Pointed.Sim
             }
             var nearly = Wanted.Nearly();
             for (int i = 0; i < Lookalikes.Length; i++) All[Lookalikes[i] = i * (All.Count / Lookalikes.Length) + dice.Next(All.Count / Lookalikes.Length)].Look = nearly[i % nearly.Length];
+
+            // Who minds the pointer, and how much. Not from the dice: those have to throw the same hall as ever
+            for (int i = 0; i < All.Count; i++)
+            {
+                uint h = (uint)(seed * 31 + i + 1) * 2654435761u;
+                h = (h ^ h >> 15) * 0x85EBCA6Bu; h ^= h >> 13;
+                if (h % 100 < Rules.Rooted) continue;
+                float a = (h >> 8 & 255) / 255f, b = (h >> 16 & 255) / 255f, c = (h >> 24) / 255f;
+                All[i].Shy = Rules.Shy * (0.7f + 0.45f * a); All[i].Leave = Rules.Leave * (0.8f + 0.4f * b);
+                All[i].Startle = Rules.Startle * (0.15f + 0.85f * c); All[i].Slant = ((h >> 4 & 255) / 255f - 0.5f) * 1.3f;
+            }
 
             for (int n = 0, tries = 0; n < Tickets.Length;)
             {

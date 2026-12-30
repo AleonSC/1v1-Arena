@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Half Light</title>
+<meta name="claude:search" content="A playable mockup of a two-player light cycle race in a half pipe that closes into tunnels, up to 1000 mph. PlayStation 1 style graphics with a smooth glow layer underneath. Below it are screenshots of the same race in five other art styles.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..125,400..800&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{color-scheme:dark;margin:0;background:#220d30;color:#f6ecff;font:400 17px/1.5 Saira,system-ui,sans-serif;overflow-x:clip}
+#stage{position:relative;background:#05060f;height:min(82vh,56.25vw)}
+@media(max-width:700px){#stage{height:min(74vh,125vw)}}
+#stage:fullscreen{height:100vh}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.in{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:14px}
+button{font:600 16px/1 Saira,system-ui,sans-serif;color:#f6ecff;background:#43205a;border:0;border-radius:4px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{background:#5a2d78}button:focus-visible{outline:3px solid #1fd9ff;outline-offset:2px}
+button.go{background:#1fd9ff;color:#06202a}button.go:hover{background:#7aeaff}
+.keys{margin:0 0 0 auto;color:#d3b9e6}
+kbd{font:600 14px Saira,sans-serif;border:1px solid #8a63a6;border-radius:3px;padding:1px 6px;color:#fff}
+h1,h2{font-stretch:125%;font-weight:750;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,52px)}h2{font-size:clamp(28px,3.4vw,40px)}h3{font-size:22px;font-stretch:112%;line-height:1.2;margin:0}
+.top{padding-block:clamp(18px,2.4vw,34px) clamp(28px,4vw,56px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px 48px}
+.top p{margin:0;max-width:60ch}.top ul{margin:0;padding-left:1.1em}
+.looks{background:#f3e4d3;color:#2a1233;padding-block:clamp(28px,4vw,60px)}
+.looks>div>p{margin:8px 0 26px}
+figure{margin:0 0 clamp(26px,3.4vw,46px)}
+figure div{display:grid;grid-template-columns:1.62fr 1fr;gap:6px}
+figure div>*{width:100%;height:100%;object-fit:cover;display:block;aspect-ratio:auto}
+@media(max-width:640px){figure div{grid-template-columns:1fr}.keys{margin:0}}
+figcaption{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;padding-top:10px}
+</style></head><body>
+<div id="stage"><canvas id="c" tabindex="0" aria-label="Half Light, a light cycle race"></canvas></div>
+<div class="in"><div class="bar">
+<button id="race" class="go">Race</button><button id="skip">Skip to 930 mph</button><button id="glow">Glow: on</button><button id="snd">Sound: on</button><button id="full">Full screen</button>
+<p class="keys"><kbd>A</kbd> <kbd>D</kbd> steer, <kbd>S</kbd> brake, <kbd>R</kbd> restart. On a phone, hold left or right.</p>
+</div>
+<div class="top"><h1>Half Light</h1><ul>
+<li>The light under the track is your speedometer: blue, violet, pink, then white at 1000 mph.</li>
+<li>Near 1000 the PS1 pixels fall away and only the glow is left.</li>
+<li>Ride close to your rival's light wall to go faster. Touch it and you lose speed.</li>
+<li>In tunnels, use the roof to get round the red gates.</li></ul></div></div>
+<div class="looks"><div class="in"><h2>Other styles</h2><p>Same race, five other looks. Screenshots only.</p><div id="looks"></div></div></div>
+<script src="three.min.js"></script><script src="track.js"></script><script src="bike.js"></script><script src="game.js"></script><script src="world.js"></script><script src="view.js"></script><script src="hud.js"></script><script src="sound.js"></script><script src="main.js"></script>
+</body></html>

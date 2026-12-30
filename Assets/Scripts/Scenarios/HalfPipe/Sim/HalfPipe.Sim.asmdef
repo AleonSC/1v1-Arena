@@ -1,0 +1,6 @@
+{
+    "name": "HalfPipe.Sim",
+    "rootNamespace": "HalfPipe.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}

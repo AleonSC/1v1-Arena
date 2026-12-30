@@ -9,6 +9,8 @@ namespace Standing.Sim
 
         // ---- a round
         public const float Hp = 100f;
+        /// <summary>The intro before the first round. Each of them can skip it, and has more time for their kit then.</summary>
+        public const float Film = 18f;
         /// <summary>To choose a kit: in the first round, and in the ones after it.</summary>
         public const float KitFirst = 45f, KitNext = 20f;
         /// <summary>Both can look, but not move yet.</summary>

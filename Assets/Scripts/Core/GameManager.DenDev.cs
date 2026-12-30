@@ -8,6 +8,7 @@ using UnityEngine;
 /// The lobby's dev mode: F2 in the living room, in Unity's editor or a development build, while nobody is there over the network. Fly round, click on a prop and drag it, put more of them there or take
 /// them away. In the editor it's saved in Assets/Resources/Den/Lobby.txt, which is what everybody's lobby looks like from then on. A development build keeps it for itself.
 ///
+/// PAINT gives the wallpaper, the trim and the boards another colour (Decor.Paint, and Dyed in Den.cginc).
 /// Whatever is in Assets/Resources/LobbyProps can be put there too. What a layout means for whoever walks there is in Den/Sim/Decor.cs and Floor.Arrange, what it looks like in Den/DenDecor.cs.
 /// The bedroom is everybody's own to arrange: see GameManager.DenBed.cs.
 /// </summary>
@@ -358,7 +359,7 @@ public partial class GameManager
 
     // ------------------------------------------------------------------ over the picture
 
-    static Rect DevList => new Rect(34f, 150f, 330f, 790f);
+    static Rect DevList => new Rect(34f, 150f, 434f, 790f);
     Rect DevPanel => Chosen == null ? default : new Rect(UI.W - 384f, 150f, 350f, Chosen.Own ? 372f : 312f);
     /// <summary>Next to the menu's button, or where the DEV button is in the room.</summary>
     static Rect DevButton => new Rect(34f, 88f, 150f, 44f);
@@ -366,7 +367,8 @@ public partial class GameManager
     /// <summary>There's a button or a window there, so a click isn't for the room.</summary>
     bool DevCovers(Vector2 at) => at.y < 142f || at.y > 1080f - 116f || Pixel.Grow(DevList, 12f).Contains(at) || Chosen != null && Pixel.Grow(DevPanel, 12f).Contains(at);
 
-    static readonly string[] DevTabs = { "LOBBY", "SHOP", "YOURS" };
+    static readonly string[] DevTabs = { "LOBBY", "SHOP", "YOURS", "PAINT" };
+    const int PaintTab = 3;
     readonly List<Decoration> devOffer = new List<Decoration>();
 
     void DrawDev(float w, float h)
@@ -404,6 +406,7 @@ public partial class GameManager
         Pixel.Window(r);
         for (int i = 0; i < DevTabs.Length; i++)
             if (Pixel.Button(new Rect(r.x + 14f + i * 102f, r.y + 14f, 98f, 40f), DevTabs[i], 28, false, i == devTab)) { devTab = i; devPage = 0; }
+        if (devTab == PaintTab) { DrawDevPaint(new Rect(r.x + 20f, r.y + 76f, r.width - 40f, r.height - 96f)); return; }
         devOffer.Clear();
         foreach (var p in Props.All) if ((p.Own ? 0 : p.Name.StartsWith(Props.Added) ? 2 : 1) == devTab) devOffer.Add(p);
         if (devOffer.Count == 0) UI.PixelText(new Rect(r.x + 24f, r.y + 76f, r.width - 48f, 400f), "Put your own models (.fbx, .obj, .blend or prefabs) into\nAssets / Resources / LobbyProps\nand start the game again.", 34, Color.white);
@@ -426,6 +429,71 @@ public partial class GameManager
         if (Pixel.Button(foot, "<", 28)) devPage = (devPage + pages - 1) % pages;
         UI.Pixels(new Rect(r.x, foot.y, r.width, foot.height), $"{devPage + 1} / {pages}", 28, Pixel.Mist);
         if (Pixel.Button(new Rect(r.xMax - 74f, foot.y, 60f, 40f), ">", 28)) devPage = (devPage + 1) % pages;
+    }
+
+    static readonly string[] DevSurfaces = { "WALLPAPER", "TRIM", "WOOD BOARDS" };
+    static readonly uint[] DevPaints =
+    {
+        0xf2ecdc, 0xd9cdb0, 0xb9b4a8, 0x8a8f94, 0x4a4f5a, 0x26262b,
+        0xe8b7a0, 0xd98c4a, 0xb8432f, 0x7a2f2a, 0xe0a93a, 0x6b4326,
+        0xa9b89a, 0x5f7f5a, 0x2f5a45, 0x9fc4c9, 0x3f7f8c, 0x24508a,
+        0x1f2c4f, 0xb7a6d6, 0x5a3f7a, 0xe6a8b8, 0xc24a72, 0xffffff,
+    };
+    int devSurface;
+    Vector3 devTone; // the sliders: hue, how strong, how light. A grey has no hue to go back to, so they remember it
+
+    static uint DevHex(Vector3 tone)
+    {
+        Color32 c = Color.HSVToRGB(tone.x, tone.y, tone.z);
+        return (uint)(c.r << 16 | c.g << 8 | c.b);
+    }
+
+    void DevPaint(uint? colour)
+    {
+        if (lobby.Paint[devSurface] == colour) return;
+        lobby.Paint[devSurface] = colour;
+        DenLook.Paint(lobby);
+        devSettles = 0.4f;
+    }
+
+    /// <summary>What colour the walls are.</summary>
+    void DrawDevPaint(Rect r)
+    {
+        float y = r.y;
+        for (int i = 0; i < DevSurfaces.Length; i++, y += 58f)
+        {
+            if (Pixel.Button(new Rect(r.x, y, r.width - 70f, 46f), DevSurfaces[i], 28, false, i == devSurface)) devSurface = i;
+            var chip = new Rect(r.xMax - 54f, y + 2f, 48f, 42f);
+            UI.Fill(chip, DenLook.Rgb(lobby.Paint[i] ?? Decor.Built[i]));
+            Pixel.Ring(chip, 0f, 3f, Color.white);
+        }
+        uint now = lobby.Paint[devSurface] ?? Decor.Built[devSurface];
+        y += 14f;
+        const int across = 6;
+        float wide = r.width / across;
+        for (int i = 0; i < DevPaints.Length; i++)
+        {
+            var chip = new Rect(r.x + i % across * wide + 5f, y + i / across * 52f, wide - 10f, 42f);
+            bool hit = UI.Hit(chip, out bool hot);
+            UI.Fill(chip, DenLook.Rgb(DevPaints[i]));
+            Pixel.Ring(chip, 0f, 3f, hot || DevPaints[i] == now ? Pixel.Gold : Pixel.Ink);
+            if (hit) { DevPaint(DevPaints[i]); now = DevPaints[i]; }
+        }
+        y += (DevPaints.Length + across - 1) / across * 52f + 14f;
+        if (DevHex(devTone) != now) { var c = DenLook.Rgb(now); Color.RGBToHSV(c, out devTone.x, out devTone.y, out devTone.z); }
+        bool turned = false;
+        void Tune(string label, ref float value, Color c)
+        {
+            UI.Pixels(new Rect(r.x, y, 110f, 44f), label, 28, Color.white, TextAnchor.MiddleLeft);
+            turned |= UI.Slider(new Rect(r.x + 110f, y, r.width - 110f, 44f), ref value, c, 0.02f);
+            y += 52f;
+        }
+        Tune("HUE", ref devTone.x, Color.HSVToRGB(devTone.x, 1f, 1f));
+        Tune("COLOR", ref devTone.y, Color.HSVToRGB(devTone.x, devTone.y, 1f));
+        Tune("LIGHT", ref devTone.z, Color.HSVToRGB(0f, 0f, devTone.z));
+        if (turned) { now = DevHex(devTone); DevPaint(now); }
+        UI.Pixels(new Rect(r.x, y + 8f, 150f, 46f), "#" + now.ToString("X6"), 28, Pixel.Mist, TextAnchor.MiddleLeft);
+        if (lobby.Paint[devSurface].HasValue && Pixel.Button(new Rect(r.xMax - 246f, y + 8f, 240f, 46f), "AS IT WAS BUILT", 28)) DevPaint(null);
     }
 
     /// <summary>The chosen one, and what can be done with it.</summary>

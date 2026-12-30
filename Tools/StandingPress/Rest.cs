@@ -47,8 +47,9 @@ namespace Standing
     {
         public static Letters Plain, Stencil;
         public static float Wide(string text, int size, bool big = false) => (big ? Stencil : Plain).Wide(text, size);
-        public static void Write(Rect r, string text, int size, Color c, TextAnchor align = TextAnchor.MiddleCenter, bool big = false, float shade = 0.75f)
+        public static void Write(Rect r, string text, int size, Color c, TextAnchor align = TextAnchor.MiddleCenter, bool big = false, float shade = 0.75f, float grown = 1f)
         {
+            size = Mathf.RoundToInt(size * grown);
             if (shade > 0f) UI.Label(new Rect(r.x + 1.5f, r.y + 2.5f, r.width, r.height), text, size, new Color(0.04f, 0.03f, 0.02f, shade * c.a), align, big ? "2" : "");
             UI.Label(r, text, size, c, align, big ? "2" : "");
         }

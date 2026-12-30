@@ -121,6 +121,8 @@ namespace Pointed.Sim
         /// <summary>Until it is down, and at whom; and how much longer it is an hourglass.</summary>
         public float Stab, Glass;
         public int Target = Nobody;
+        /// <summary>Where that visitor was when they were clicked on.</summary>
+        public Vector2 Spot;
         /// <summary>Roughly where the last ticket was, and for how much longer they are told.</summary>
         public Vector2 Hint;
         public float Hinted;
@@ -156,7 +158,7 @@ namespace Pointed.Sim
             t.Do(ref Copied); t.Do(ref Target); t.Do(ref Pointer);
             Copied = Mathf.Clamp(Copied, 0, Nobody); Target = Mathf.Clamp(Target, 0, Nobody);
             t.Open();
-            t.Rare(ref Work); t.Rare(ref Wear); t.Rare(ref Wait); t.Rare(ref Stab); t.Rare(ref Glass); t.Rare(ref Hint); t.Rare(ref Hinted);
+            t.Rare(ref Work); t.Rare(ref Wear); t.Rare(ref Wait); t.Rare(ref Stab); t.Rare(ref Glass); t.Rare(ref Hint); t.Rare(ref Hinted); t.Rare(ref Spot);
             t.Close();
             for (int i = 0; i < 2; i++)
             {
@@ -258,18 +260,29 @@ namespace Pointed.Sim
             return -1;
         }
 
+        /// <summary>Where a visitor is, once they have made room for the pointer. On the screen they take a moment to get there: see PointView.cs.</summary>
+        public Vector2 Where(int who)
+        {
+            var v = Crowd.All[who];
+            var at = v.At(Time);
+            if (Glass > 0f || v.Shy <= 0f) return at;
+            var way = at - Pointer;
+            float far = way.magnitude;
+            return far >= v.Shy || far < 0.01f ? at : Hall.Out(Pointer + way * (v.Shy / far), Rules.Wide);
+        }
+
         /// <summary>Whom they would copy now, or Nobody: the nearest, best of all right in front.</summary>
         public int Nearest()
         {
             var ahead = new Vector2(Mathf.Sin(Yaw * Mathf.Deg2Rad), Mathf.Cos(Yaw * Mathf.Deg2Rad));
-            const float reach = Rules.CopyReach + Rules.CopyAhead;
+            const float reach = Rules.CopyReach + Rules.CopyAhead, wide = reach + Rules.Shy * 1.2f;
             int best = Nobody;
             float least = Rules.CopyReach;
             for (int i = 0; i < Crowd.All.Count; i++)
             {
                 var v = Crowd.All[i];
-                if (v.Way == null && (Mathf.Abs(v.X * 0.01f - At.x) > reach || Mathf.Abs(v.Z * 0.01f - At.y) > reach)) continue;
-                var way = v.At(Time) - At;
+                if (v.Way == null && (Mathf.Abs(v.X * 0.01f - At.x) > wide || Mathf.Abs(v.Z * 0.01f - At.y) > wide)) continue;
+                var way = Where(i) - At;
                 float far = way.magnitude;
                 if (far > reach) continue;
                 far -= far > 0.01f ? Rules.CopyAhead * Vector2.Dot(way / far, ahead) : 0f;
@@ -287,14 +300,14 @@ namespace Pointed.Sim
             if (Glass > 0f) { if ((Glass -= dt) > 0f) return; Glass = 0f; Tell(Ev.Ready, Seeks); }
             if (Stab > 0f)
             {
-                to = Target == Hider ? At : Target < Crowd.All.Count ? Crowd.All[Target].At(Time) : Pointer;
-                if ((Stab -= dt) <= 0f) { Stab = 0f; Pointer = to; Landed(); return; }
+                to = Target == Hider ? At : Target < Crowd.All.Count ? Spot : Pointer;
+                if ((Stab -= dt) <= 0f) { Stab = 0f; Pointer = to; Spot = Vector2.zero; Landed(); return; }
             }
             else if (s.Click && !was.Click && (s.Who == Hider || s.Who < Crowd.All.Count))
             {
                 // On their own screen it was the hider. Online that was a moment ago: it has to be about right
                 Target = s.Who == Hider && (At - s.Hand).magnitude > Rules.Sure ? Nobody : s.Who;
-                Stab = Rules.Stab;
+                Stab = Rules.Stab; Spot = s.Hand;
                 Tell(Ev.Stab, Seeks, Target, s.Hand);
             }
             Pointer += (to - Pointer) * (1f - Mathf.Exp(-Rules.Follow * dt));

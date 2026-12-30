@@ -3,7 +3,7 @@ name: Tests
 # The rules of the games, without Unity: see "Tests" in README.md.
 on:
   push:
-    paths: ['Assets/Scripts/**', 'Assets/Resources/Dump/**', 'Assets/Resources/Buzz/**.bytes', 'Assets/Resources/Spy/*.bytes', 'Assets/Resources/Cosplay/*.bytes', 'Assets/Resources/Belt/*.bytes', 'Assets/Resources/Quiz/Questions.txt', 'Assets/Resources/Den/*.txt', 'Art/**.json', 'Tools/Tests/**', '.github/workflows/tests.yml']
+    paths: ['Assets/Scripts/**', 'Assets/Resources/Dump/**', 'Assets/Resources/Buzz/**.bytes', 'Assets/Resources/Spy/*.bytes', 'Assets/Resources/Cosplay/*.bytes', 'Assets/Resources/Belt/*.bytes', 'Assets/Resources/Quiz/Questions.txt', 'Assets/Resources/Den/*.txt', 'Assets/Resources/Den/Den.cginc', 'Art/**.json', 'Art/Den/base.py', 'Art/Den/room.py', 'Tools/Tests/**', '.github/workflows/tests.yml']
   workflow_dispatch:
 
 permissions:
@@ -32,7 +32,10 @@ jobs:
             /Assets/Resources/Belt/*.bytes
             /Assets/Resources/Quiz/Questions.txt
             /Assets/Resources/Den/*.txt
+            /Assets/Resources/Den/Den.cginc
             /Art/**/*.json
+            /Art/Den/base.py
+            /Art/Den/room.py
             /Tools/
       - uses: actions/setup-dotnet@v4
         with:

@@ -50,6 +50,7 @@ namespace Standing
         float clock, ash, boom, shake, punch, punchSpeed, high, side, back, open, roll, scoped, yaw, pitch;
         bool snap = true;
 
+        internal Transform Root => root;
         public readonly Camera Camera;
         /// <summary>Whose eyes these are.</summary>
         public int Me { get; private set; }
@@ -61,6 +62,8 @@ namespace Standing
         public readonly bool[] Stepped = new bool[2];
         /// <summary>What was last picked in the kit: 0 to 5 a gun, from 6 on a gadget.</summary>
         public int Shows;
+        /// <summary>The intro, while it plays: then that says who is to be seen, and from where.</summary>
+        internal StandingFilm Film;
         /// <summary>Looks from here to there instead, for the menu's picture (Tools/StandingPress).</summary>
         public (Vector3 From, Vector3 To, float Open)? Eye;
 
@@ -89,14 +92,21 @@ namespace Standing
             foreach (var c in clones) c.Pose.Destroy();
         }
 
-        public void Reset(Duel g)
+        /// <param name="clean">Nothing smokes any more, and the walls are whole again.</param>
+        public void Reset(Duel g, bool clean = true)
         {
-            puffs.Clear();
-            for (int i = 0; i < 2; i++) { poses[i].Reset(); slip[i] = default; lift[i] = flash[i] = 0f; height[i] = g.P[i].At.y; stood[i] = false; steps[i] = Mathf.FloorToInt(g.P[i].Walked + 0.5f); }
+            if (clean) puffs.Clear();
+            for (int i = 0; i < 2; i++) { poses[i].Reset(); flash[i] = 0f; Stand(g, i); }
             boom = shake = punch = punchSpeed = scoped = 0f;
             snap = true;
             Before(g);
         }
+
+        /// <summary>They are somewhere else all of a sudden.</summary>
+        void Stand(Duel g, int i) { slip[i] = default; lift[i] = 0f; height[i] = g.P[i].At.y; stood[i] = false; steps[i] = Mathf.FloorToInt(g.P[i].Walked + 0.5f); }
+
+        /// <summary>The intro goes on with another shot.</summary>
+        internal void Cut(Duel g) { for (int i = 0; i < 2; i++) { poses[i].Cut(g.P[i].Aim, g.P[i].Fast); Stand(g, i); } }
 
         // ---------------------------------------------------------------- between two steps
 
@@ -155,12 +165,7 @@ namespace Standing
                 punchSpeed += gun.Kick * (Scoped ? 5f : 9f); shake = Mathf.Min(1f, shake + gun.Kick * 5f);
             }
             if (id == GunId.Crossbow) return; // the bolt flies by itself
-            lamps[e.Who] = from; flash[e.Who] = mine ? 13f : 17f;
-            if (!(mine && Scoped))
-            {
-                for (int i = 0; i < 3; i++) puffs.Glow(StandingPuffs.New(from, Vector3.zero, V(3.2f, 1.9f, 0.8f), 0.05f + i * 0.012f, 0.16f + i * 0.16f, 0.42f + i * 0.1f, 0.9f));
-                puffs.Smoke(StandingPuffs.New(from, V(Any, 0.5f, Any), V(0.33f, 0.31f, 0.29f), 0.7f, 0.12f, 0.9f, 0.2f));
-            }
+            Blaze(e.Who, from, mine ? 13f : 17f, !(mine && Scoped));
             for (int i = 0; i < gun.Pellets; i++)
             {
                 var d = gun.Pellets > 1 ? Duel.Stray(way, e.F, e.Who, shot, i) : way;
@@ -171,6 +176,74 @@ namespace Standing
                 if (body || what == null) continue;
                 if (!blank) puffs.Hole(to, n, Random.Range(0.1f, 0.15f));
                 Dust(to, n, id == GunId.Sniper ? 2 : 1);
+            }
+        }
+
+        /// <summary>What comes out of a barrel.</summary>
+        void Blaze(int who, Vector3 from, float bright, bool seen)
+        {
+            lamps[who] = from; flash[who] = bright;
+            if (!seen) return;
+            for (int i = 0; i < 3; i++) puffs.Glow(StandingPuffs.New(from, Vector3.zero, V(3.2f, 1.9f, 0.8f), 0.05f + i * 0.012f, 0.16f + i * 0.16f, 0.42f + i * 0.1f, 0.9f));
+            puffs.Smoke(StandingPuffs.New(from, V(Any, 0.5f, Any), V(0.33f, 0.31f, 0.29f), 0.7f, 0.12f, 0.9f, 0.2f));
+        }
+
+        // ---- what happens in the intro
+
+        internal void FilmShot(int who, Vector3 to, Vector3 n)
+        {
+            var from = poses[who].Muzzle;
+            poses[who].Fired = 0.9f;
+            Blaze(who, from, who == Me ? 13f : 17f, true);
+            puffs.Tracer(from, to, 0.11f);
+            puffs.Hole(to, n, 0.12f);
+            Dust(to, n, 2);
+        }
+
+        /// <summary>Earth that is thrown up where a bullet struck right in front of the camera.</summary>
+        internal void FilmDust(Vector3 p, Vector3 n)
+        {
+            Dust(p, n, 1);
+            for (int i = 0; i < 35; i++)
+            {
+                float v = 1f + Random.value * 4f;
+                var q = StandingPuffs.New(p + V(Any * 0.3f, Any * 0.2f, Any * 0.2f), n * v + V(Any * 2.6f, Any, Any * 2.2f), i % 2 > 0 ? V(0.17f, 0.135f, 0.1f) : V(0.27f, 0.22f, 0.165f), Random.Range(0.5f, 1.6f), 0.08f, Random.Range(0.35f, 1.05f), 0.55f);
+                q.Drag = 3.4f; q.Fall = 1.5f; q.Spin = Any;
+                puffs.Smoke(q);
+            }
+        }
+
+        /// <summary>Not a grenade but something much larger.</summary>
+        internal void FilmShell(Vector3 p)
+        {
+            for (int k = 0; k < 3; k++) Explode(p + V(Any, k * 1.6f, Any), k == 0);
+            for (int i = 0; i < 26; i++)
+            {
+                var q = StandingPuffs.New(V(p.x + Any * 1.5f, 0.5f, p.z + Any * 1.5f), V(Any * 3f, 5f + Random.value * 11f, Any * 3f), i % 2 > 0 ? V(0.1f, 0.085f, 0.07f) : V(0.24f, 0.2f, 0.155f), Random.Range(2.5f, 4.5f), 1f, 4.5f, 0.8f);
+                q.Drag = 1.6f; q.Spin = Any;
+                puffs.Smoke(q);
+            }
+        }
+
+        /// <summary>The sun in somebody's scope.</summary>
+        internal void FilmGlint(int who)
+        {
+            foreach (var (size, k, tall) in new[] { (0.62f, 1.2f, 1f), (0.16f, 5f, 1f), (2.6f, 1.6f, 0.035f) })
+            {
+                var q = StandingPuffs.New(poses[who].Sight, Vector3.zero, V(2.4f, 2f, 1.5f) * k, 0.45f, size * 0.5f, size, 0.8f);
+                q.Fade = 0.1f; q.Turn = 0f; q.Tall = tall; q.Drag = 0f;
+                puffs.Glow(q);
+            }
+        }
+
+        /// <summary>Ash is falling already where the camera is all of a sudden.</summary>
+        internal void FilmAsh(Vector3 c)
+        {
+            for (int i = 0; i < 70; i++)
+            {
+                var q = StandingPuffs.New(c + V(Any * 16f, Any * 7f, Any * 16f), V(0.5f + Any * 0.4f, -0.45f, -0.2f + Any * 0.4f), V(0.2f, 0.19f, 0.18f), 3.6f, 0.035f, 0.03f, 0.8f);
+                q.Age = Random.value * 3f; q.Fade = 0.5f; q.Drag = 0f;
+                puffs.Smoke(q);
             }
         }
 
@@ -201,7 +274,7 @@ namespace Standing
             }
         }
 
-        void Explode(Vector3 p)
+        void Explode(Vector3 p, bool burns = true)
         {
             boom = 320f; lamps[2] = p + Vector3.up;
             for (int i = 0; i < 9; i++) { var q = StandingPuffs.New(p + V(Any * 0.8f, 0.3f + Any * 0.5f, Any * 0.8f), V(Any * 6f, 2f + Random.value * 4f, Any * 6f), V(4f, 1.9f, 0.55f), Random.Range(0.2f, 0.42f), 0.8f, 3.1f, 0.95f); q.Drag = 3f; puffs.Glow(q); }
@@ -212,7 +285,7 @@ namespace Standing
                 q.Drag = 2.4f; q.Spin = Any;
                 puffs.Smoke(q);
             }
-            puffs.Hole(V(p.x, Mathf.Max(0f, p.y - 0.16f), p.z), Vector3.up, 3.6f, true);
+            if (burns) puffs.Hole(V(p.x, Mathf.Max(0f, p.y - 0.16f), p.z), Vector3.up, 3.6f, true);
         }
 
         void Burst(Vector3 p)
@@ -235,7 +308,8 @@ namespace Standing
             for (int i = 0; i < 2; i++) Place(i, g.P[i], blend, dt);
 
             int hide = -1;
-            if (choosing && ready && hands != null) { Showcase(hands, dt); hide = 1 - Me; }
+            if (Film != null) Film.Look(Camera);
+            else if (choosing && ready && hands != null) { Showcase(hands, dt); hide = 1 - Me; }
             else if (choosing || !ready) Overlook();
             else hide = Shoot(g, hands, blend, dt);
             if (Eye is (Vector3 from, Vector3 to, float wide)) { Camera.fieldOfView = wide; Camera.transform.position = from; Camera.transform.rotation = Quaternion.LookRotation(to - from); }
@@ -248,8 +322,9 @@ namespace Standing
                 if (choosing && ready && hands != null && i == Me) poses[i].Draw(doll, doll.At, doll.Yaw, 0f, dt, clock);
                 else if (hands != null && i == Me && !p.Dead && !choosing) poses[i].Draw(p, at[i], hands.Yaw, hands.Pitch, dt, clock);
                 else poses[i].Draw(p, at[i], Mathf.LerpAngle(was[i].Yaw, p.Yaw, blend), Mathf.Lerp(was[i].Pitch, p.Pitch, blend), dt, clock);
-                poses[i].Show(i != hide);
+                poses[i].Show(Film != null ? Film.Seen[i] : i != hide);
             }
+            Film?.Happen();
             Clones(g, blend, dt);
             Things(g, blend);
             Aim(g, hands);
@@ -511,7 +586,7 @@ namespace Standing
             Lamp(2, lamps[2], 34f, Blast, boom);
             for (int i = 0; i < 2; i++)
                 if (i * 2 < fires.Count) Lamp(Fires + i, fires[i * 2] + Vector3.up, 13f, Fire, 13f + 3f * Mathf.Sin(clock * 17f + fires[i * 2].x) + 2f * Mathf.Sin(clock * 31f));
-            Shader.SetGlobalVector(Now, new Vector4(clock, 0f, 0f, 0f));
+            Shader.SetGlobalVector(Now, new Vector4(clock, Film != null ? Film.Bright - 1f : 0f, 0f, 0f));
             Shader.SetGlobalVectorArray("_StandingLamps", lamps);
             Shader.SetGlobalVectorArray("_StandingGlows", glows);
         }

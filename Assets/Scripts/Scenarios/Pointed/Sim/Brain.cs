@@ -20,8 +20,8 @@ namespace Pointed.Sim
         readonly int[] far = new int[Side * Side];
         readonly Queue<int> queue = new Queue<int>();
         int ticket = -1, wanted;
-        float plan, yaw, pitch, stop, think, brave, stuck, lazy;
-        bool begun, bolt;
+        float plan, yaw, pitch, stop, think, brave, stuck, lazy, startle;
+        bool begun, bolt, asked, along;
         Vector2 last;
 
         // Seeking
@@ -147,8 +147,14 @@ namespace Pointed.Sim
             // Under the pointer: those who stand still are one of many
             if (danger < Of(1.6f, 3.2f) && !worn && stop <= 0f && brave <= 0f) { if (Any() < Of(0.55f, 0.9f)) stop = Any(0.8f, 1.8f); else brave = Any(1f, 2f); }
 
+            // Those next to them step away from it: so do they, unless they forget, or there is a ticket to wait for
+            if (danger < Rules.Shy + 0.6f && !worn && (startle += dt) > 0.4f) { if (!asked) { asked = true; along = Any() < Of(0.4f, 0.9f); } }
+            else if (danger > Rules.Shy + 0.6f) { startle = 0f; asked = along = false; }
+
             var move = Vector2.zero;
-            if (g.Beside() == ticket) stop = Mathf.Max(stop, 0f); // and wait for it
+            bool aside = along && danger < Rules.Shy && g.Beside() != ticket;
+            if (aside) move = danger > 0.05f ? (g.At - g.Pointer) / danger : Vector2.up;
+            else if (g.Beside() == ticket) stop = Mathf.Max(stop, 0f); // and wait for it
             else if (stop <= 0f)
             {
                 while (path.Count > 0 && (path[0] - g.At).magnitude < 0.5f) path.RemoveAt(0);
@@ -197,10 +203,10 @@ namespace Pointed.Sim
             if (free_ && calm <= 0f)
             {
                 float off = (g.At - hand).magnitude;
-                // What there is to notice: somebody who goes where nobody goes, runs, or stands by themselves
-                float odd = (g.Speed > 2.6f ? 3.2f : g.Speed > 0.3f ? 1f : 0.42f) * (g.Wear > 0f ? 0.05f : 1f), wide = Of(3.2f, 4.6f);
+                // What there is to notice: somebody who goes where nobody goes, runs, or stays where most step aside
+                float odd = (g.Speed > 2.6f ? 3.2f : off < Rules.Shy ? g.Speed > 0.3f ? 0.72f : 0.6f : g.Speed > 0.3f ? 1f : 0.42f) * (g.Wear > 0f ? 0.05f : 1f), wide = Of(3.2f, 4.6f);
                 bool near = off < wide;
-                if (near) sure += dt * odd * Of(0.62f, 0.62f, 0.39f) * (1.25f - off / wide); else sure = Mathf.Max(0f, sure - dt * 0.35f);
+                if (near) sure += dt * odd * Of(0.8f, 0.64f, 0.4f) * (1.25f - off / wide); else sure = Mathf.Max(0f, sure - dt * 0.35f);
                 if (g.Wear > 0f) sure = Mathf.Max(0f, sure - dt * 0.6f);
                 if (sure > 0.55f) { knows = true; lead = g.At; suspect = Match.Hider; look = Mathf.Max(look, 0.5f); }
                 else if (suspect == Match.Hider) { suspect = Match.Nobody; knows = false; look = 0f; }
