@@ -424,7 +424,7 @@ public partial class GameManager
             }
             Pixel.Badge(new Rect(side.x, side.y, side.height, side.height), p, 26);
             words.x += side.height;
-            UI.Pixels(words, $"{(p == Me ? "You: " : "")}{Ballot.Count(ballot.Picks[p])} picked", 36, Color.white, TextAnchor.MiddleLeft);
+            UI.Pixels(words, $"{(p == Me ? "You: " : "")}{ballot.Picks[p].Count} picked", 36, Color.white, TextAnchor.MiddleLeft);
             if (!Mine(p)) continue;
             int only = 1 << p;
             float x = side.xMax - 6f;
@@ -436,7 +436,7 @@ public partial class GameManager
                 return hit;
             }
             if (ballot.Two && Small("SAME AS " + (ballot.Other(p) + 1), 146f)) { ballot.Copy(p); SavePicks(p); }
-            if (Small("NONE", 82f)) { ballot.Set(p, 0ul); SavePicks(p); }
+            if (Small("NONE", 82f)) { ballot.Set(p, default); SavePicks(p); }
             if (Small("ALL", 66f)) { ballot.Set(p, ballot.All); SavePicks(p); }
         }
     }
@@ -523,9 +523,9 @@ public partial class GameManager
                 for (int p = 0; p < Party.Most; p++)
                 {
                     if ((hit >> p & 1) == 0) continue;
-                    if (tvListed == 0ul) { ForgetSearch(p); break; }
-                    ulong had = ballot.Picks[p];
-                    if (i >= 0) ballot.Flip(p, i); else ballot.Set(p, (tvListed & ~had) == 0ul ? had & ~tvListed : had | tvListed);
+                    if (tvListed.Empty) { ForgetSearch(p); break; }
+                    var had = ballot.Picks[p];
+                    if (i >= 0) ballot.Flip(p, i); else ballot.Set(p, tvListed.Without(had).Empty ? had.Without(tvListed) : had | tvListed);
                     SavePicks(p);
                 }
             }
@@ -746,10 +746,10 @@ public partial class GameManager
         string why = WhyNot();
         var says_ = new Rect(goal.xMax + 31, r.y, r.width - left - 290f - 62f, r.height);
         Pixel.Window(says_);
-        int n = Ballot.Count(ballot.Both);
+        int n = ballot.Both.Count;
         string says = why ?? (ballot.Two ? WhoIsReady() : "Ready!"), more_ = null;
         if (why == null) more_ = $"{(n == ScenarioTypes.Length ? "All games" : n == 1 ? OnlyGame() : n + " games")}: {Den.Sim.Catalogue.Money(Den.Sim.Savings.Prize(n, ScenarioTypes.Length))} to win";
-        else if (ballot.Two && ballot.Apart != 0) more_ = "Blinking games have one vote";
+        else if (ballot.Two && !ballot.Apart.Empty) more_ = "Blinking games have one vote";
         float room = says_.width - 48f;
         var line1 = new Rect(says_.x + 24, says_.y + (more_ == null ? 38 : 14), room, 56);
         UI.Pixels(line1, says, Mathf.Min(47, Mathf.FloorToInt(47f * room / UI.MeasurePixels(says, 47))), Color.white, TextAnchor.MiddleLeft);
@@ -762,7 +762,7 @@ public partial class GameManager
 
     string OnlyGame()
     {
-        for (int i = 0; i < ScenarioTypes.Length; i++) if ((ballot.Both >> i & 1ul) != 0) return GameName(ScenarioTypes[i]);
+        for (int i = 0; i < ScenarioTypes.Length; i++) if (ballot.Both.Has(i)) return GameName(ScenarioTypes[i]);
         return "";
     }
 }
