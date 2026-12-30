@@ -31,7 +31,7 @@ namespace Den
 
         static readonly Dictionary<string, Material> still = new Dictionary<string, Material>(), moving = new Dictionary<string, Material>();
         static Shader solid, screen, glass;
-        static readonly int lampsAt = Shader.PropertyToID("_DenLamp"), airs = Shader.PropertyToID("_DenRoom"), roomLamps = Shader.PropertyToID("_DenRoomLamp"), porchAt = Shader.PropertyToID("_DenPorch"), tv = Shader.PropertyToID("_DenTv"), tv2 = Shader.PropertyToID("_DenTv2"), count = Shader.PropertyToID("_DenCount"), balls = Shader.PropertyToID("_DenBalls"), boxes = Shader.PropertyToID("_DenBox");
+        static readonly int lampsAt = Shader.PropertyToID("_DenLampOf"), airs = Shader.PropertyToID("_DenRoomOf"), roomLamps = Shader.PropertyToID("_DenRoomLampOf"), porchAt = Shader.PropertyToID("_DenPorch"), tv = Shader.PropertyToID("_DenTv"), tv2 = Shader.PropertyToID("_DenTv2"), count = Shader.PropertyToID("_DenCount"), balls = Shader.PropertyToID("_DenBalls"), boxes = Shader.PropertyToID("_DenBox");
 
         static Shader Load(string name)
         {
@@ -151,7 +151,12 @@ namespace Den
         /// <summary>How many lamps there are to switch: Den.Sim.Lamp says which. The first two share the living room, and each of the others has a room to itself.</summary>
         public const int Lamps = 7;
         const float Tall = 0.6f; // how much of the living room's light is the floor lamp's
-        static readonly Vector4[] bulbs = new Vector4[Lamps], rooms = new Vector4[Lamps - 1], roomLight = new Vector4[Lamps - 1];
+        /// <summary>
+        /// How many the shaders have room for (Den.cginc). Unity keeps a global array as long as it was the first time it was set, until the editor is started again: when a lamp was
+        /// added to arrays that just fitted, it stayed dark there, whatever its switch did. If this ever has to grow, give the three arrays new names.
+        /// </summary>
+        const int Room = 16;
+        static readonly Vector4[] bulbs = new Vector4[Room], rooms = new Vector4[Room], roomLight = new Vector4[Room];
         static readonly float[] same = new float[Lamps];
 
         /// <summary>How bright each of the lamps is, 0 to 1, what light the big TV and the small one give, and the porch.</summary>

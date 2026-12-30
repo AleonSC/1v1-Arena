@@ -6,20 +6,23 @@ namespace Den.Sim
     public enum Lamp { Floor, Table, Nook, Kitchen, Hall, Bed, Garage }
 
     /// <summary>
-    /// A lamp's switch: every one of them has its own. A tap turns it on or off, holding it slides it down, and the next time up again.
+    /// A lamp's switch: every one of them has its own. A click turns it on or off, always as bright as it was set, and how bright that is goes in steps, on a bar.
     /// Each player has their own latest setting, with a number that says whose is newer: whoever touched it last has it their way, on every machine.
     /// </summary>
     public sealed class Dimmer
     {
+        /// <summary>How many steps the bar has. The first is as dark as it gets without being off.</summary>
+        public const int Steps = 10;
         /// <summary>Cosy is how the room looks in its Blender picture (Art/Den/look.py room).</summary>
-        public const float Least = 0.1f, Cosy = 0.5f, Wait = 0.28f, Pace = 0.45f;
+        public const float Least = 1f / Steps, Cosy = 0.5f;
         const int Most = 1 << 20;
+
+        /// <summary>How bright a step is, and which step that is.</summary>
+        public static float Bright(int step) => Math.Max(1, Math.Min(Steps, step)) / (float)Steps;
+        public static int Step(float level) => Math.Max(1, Math.Min(Steps, (int)Math.Round(level * Steps)));
 
         struct Setting { public int Touch; public float Level; public bool On; }
         readonly Setting[] of = new Setting[Party.Most];
-        readonly float[] held = new float[Party.Most]; // for how long, or -1
-        readonly float[] way = new float[Party.Most];  // which way it slides, or 0
-        bool rise;
 
         public Dimmer() { for (int p = 0; p < of.Length; p++) Forget(p); }
 
@@ -32,40 +35,23 @@ namespace Den.Sim
                 return now;
             }
         }
+        /// <summary>How bright it is whenever it's on.</summary>
         public float Level => Now.Level;
         public bool On => Now.On;
         /// <summary>How bright the lamps are: 0 to 1.</summary>
         public float Light => On ? Level : 0f;
-        public bool Sliding(int p) => way[p] != 0f;
 
         void Touch(int p, float level, bool on) => of[p] = new Setting { Touch = Math.Min(Most, Now.Touch + 1), Level = level, On = on };
 
-        /// <summary>A hand on the switch. What it does depends on how long it stays there.</summary>
-        public void Press(int p) { held[p] = 0f; way[p] = 0f; }
+        /// <summary>On or off, at once.</summary>
+        public void Flip(int p) => Touch(p, Level, !On);
 
-        /// <summary>Every frame. down: they still hold it. True when they're done with it.</summary>
-        public bool Step(int p, bool down, float dt)
+        /// <summary>How bright, 1 to Steps. That turns it on as well, to see what it's like. False if it was like that already.</summary>
+        public bool Set(int p, int step)
         {
-            if (held[p] < 0f) return false;
-            if (!down)
-            {
-                if (way[p] == 0f) Touch(p, Level, !On);
-                held[p] = -1f; way[p] = 0f;
-                return true;
-            }
-            held[p] += dt;
-            if (held[p] < Wait) return false;
-            if (way[p] == 0f)
-            {
-                if (!On) { Touch(p, Least, true); rise = true; } // from dark there's only up
-                else Touch(p, Level, true);
-                if (Level <= Least + 0.01f) rise = true;
-                else if (Level >= 0.99f) rise = false;
-                way[p] = rise ? 1f : -1f;
-                rise = !rise;
-            }
-            of[p].Level = Math.Max(Least, Math.Min(1f, of[p].Level + way[p] * Pace * dt));
-            return false;
+            if (On && Level == Bright(step)) return false;
+            Touch(p, Bright(step), true);
+            return true;
         }
 
         /// <summary>A new evening at home, with the lamps the way they were left.</summary>
@@ -78,7 +64,7 @@ namespace Den.Sim
         /// <summary>Someone has gone, but the light stays as it is: from now on it's how Player 1 has it.</summary>
         public void Leave(int p) { of[0] = Now; Forget(p); }
 
-        void Forget(int p) { of[p] = new Setting { Level = Cosy, On = true }; held[p] = -1f; way[p] = 0f; }
+        void Forget(int p) { of[p] = new Setting { Level = Cosy, On = true }; }
 
         /// <summary>A player's own setting in two numbers for the other machine: below zero is off.</summary>
         public void Tell(int p, out float touch, out float level) { touch = of[p].Touch; level = of[p].On ? of[p].Level : -of[p].Level; }

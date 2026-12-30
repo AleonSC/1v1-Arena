@@ -37,7 +37,7 @@ def lamps(mood, more=1):
         m = mix(off, cosy, v * 2) if v < 0.5 else mix(cosy, full, v * 2 - 1); return m
     v = [{'off': 0, 'cosy': 0.5, 'full': 1}[mood]] * len(LAMPS) if isinstance(mood, str) else mood; bulbs = [[*(at(q)[7:] * at(q)[0] * e * more), at(q)[5] * min(1, q * 20)] for q in v]
     rooms = [at(0.6 * v[0] + 0.4 * v[1])] + [at(q) for q in v[2:]]; light = [[0.6 * a + 0.4 * b for a, b in zip(*bulbs[:2])]] + bulbs[2:]
-    return {'_DenLamp': bulbs, '_DenRoom': [[m[1] * e, m[2] * e, m[3], m[4]] for m in rooms], '_DenRoomLamp': [[*l[:3], (0.25 * m[1] + 0.75 * m[0]) * e * m[6]] for l, m in zip(light, rooms)], '_DenPorch': 0.0}
+    return {'_DenLampOf': bulbs, '_DenRoomOf': [[m[1] * e, m[2] * e, m[3], m[4]] for m in rooms], '_DenRoomLampOf': [[*l[:3], (0.25 * m[1] + 0.75 * m[0]) * e * m[6]] for l, m in zip(light, rooms)], '_DenPorch': 0.0}
 
 
 HATS = {i['model']: n for n, i in enumerate(people.ITEMS['Hat'])}
