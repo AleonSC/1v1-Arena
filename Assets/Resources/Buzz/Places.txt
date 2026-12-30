@@ -1,0 +1,12 @@
+Presents 6
+Tunnel 4
+Couch 10
+Clock 14
+Heights 18
+Mantel 10
+Dollhouse 9
+Wall 10
+Cupboard 7
+Counter 16
+Duct 14
+Tree 16

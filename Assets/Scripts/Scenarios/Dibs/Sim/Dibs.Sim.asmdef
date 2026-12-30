@@ -1,0 +1,6 @@
+{
+    "name": "Dibs.Sim",
+    "rootNamespace": "Dibs.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}

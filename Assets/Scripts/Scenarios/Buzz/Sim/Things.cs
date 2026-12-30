@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace Buzz.Sim
 {
-    /// <summary>What moves about the house.</summary>
-    public enum Kind { Train, Pendulum, Wheel, Paw, Toast, Fan, Bauble, Drip }
+    /// <summary>What moves about: in the house, and after Drip in the other maps.</summary>
+    public enum Kind { Train, Pendulum, Wheel, Paw, Toast, Fan, Bauble, Drip, Mower, Tyre, Washing, Bee, Sail, Ball, Mole, Puck, Basket, Steel, Flipper, Saw, Press, Door, Creeper, Dice, Hook }
 
     /// <summary>One solid piece of something that moves, as it is right now: a rod with round ends, a box or a flat disc.</summary>
     public struct Thing
@@ -86,7 +86,7 @@ namespace Buzz.Sim
     }
 
     /// <summary>
-    /// Where everything that moves is at any moment. All of it goes by the clock alone, but for the cat. The models are put in the same
+    /// Where everything that moves in the house is at any moment. All of it goes by the clock alone, but for the cat. The models are put in the same
     /// places by BuzzView, so change these numbers and the picture follows.
     /// </summary>
     public static class Things
@@ -124,30 +124,14 @@ namespace Buzz.Sim
         public static float PendulumAngle(float t) => PendulumSwing * Mathf.Sin(t * 2f * Mathf.PI / PendulumEvery);
         public static float WheelAngle(float t) => Mathf.Repeat(t * WheelTurn, 360f);
 
-        // The cat.
+        // The cat: round x = 19.3 it draws back to one side, and strikes in an arc over to where they fly.
         public static readonly Vector3 Shoulder = new Vector3(19.6f, 0.85f, 14.6f);
-        public const float PawBig = 0.40f, CatSees = 6.6f;
-        /// <summary>How far along the course the paw strikes.</summary>
-        public static readonly float PawS = Course.Near(new Vector3(19.4f, 0.8f, 7f), Course.Start(Area.Couch) + 9f, 8f);
-
-        /// <summary>The middle of the paw.</summary>
-        public static Vector3 Paw(in Cat cat)
+        public const float PawBig = 0.40f;
+        public static readonly Reach Paws = new Reach
         {
-            var rest = new Vector3(19.0f, 0.40f, 12.9f);
-            if (!cat.Busy) return rest;
-            float t = cat.T, side = cat.Side;
-            var ready = new Vector3(19.3f - side * 1.9f, 0.62f, 8.6f);
-            var end = new Vector3(19.3f + side * 2.0f, 0.44f, 7.4f);
-            if (t < Cat.Strike) return Vector3.Lerp(rest, ready, Smooth(t / (Cat.Strike * 0.8f)));
-            if (t < Cat.Through)
-            {
-                float k = Smooth((t - Cat.Strike) / (Cat.Through - Cat.Strike));
-                var p = Vector3.Lerp(ready, end, k);
-                p.z -= 1.5f * Mathf.Sin(k * Mathf.PI); // in an arc, over to where they fly
-                return p;
-            }
-            return Vector3.Lerp(end, rest, Smooth((t - Cat.Through) / (Cat.Over - Cat.Through)));
-        }
+            Shoulder = Shoulder, Rest = new Vector3(19.0f, 0.40f, 12.9f), Big = PawBig, Arm = 0.30f, S = House.Way.Near(new Vector3(19.4f, 0.8f, 7f), House.Way.Start((int)Area.Couch) + 9f, 8f),
+            Ready = new Vector3(19.3f, 0.62f, 8.6f), Aside = new Vector3(1.9f, 0f, 0f), End = new Vector3(19.3f, 0.44f, 7.4f), Beyond = new Vector3(2.0f, 0f, 0f), Bulge = new Vector3(0f, 0f, -1.5f),
+        };
 
         // The kitchen.
         public static readonly Vector3 Toaster = new Vector3(81.0f, 10.70f, 36.3f), Spout = new Vector3(87.2f, 11.85f, 24.6f);
@@ -182,9 +166,9 @@ namespace Buzz.Sim
         /// <summary>Where it hangs from, and which way it swings.</summary>
         public static Vector3 Hook(int i, out Vector3 swing)
         {
-            float s = Course.Start(Area.Tree) + hung[i].into;
-            Course.Across(s, out swing, out _);
-            return Course.At(s) + swing * hung[i].right + Vector3.up * Thread;
+            float s = House.Way.Start((int)Area.Tree) + hung[i].into;
+            House.Way.Across(s, out swing, out _);
+            return House.Way.At(s) + swing * hung[i].right + Vector3.up * Thread;
         }
         public static float BaubleAngle(int i, float t) => 19f * Mathf.Sin(t * (2.05f + 0.13f * i) + i * 2.1f);
         public static Vector3 BaubleAt(int i, float t)
@@ -194,7 +178,6 @@ namespace Buzz.Sim
             return hook + (swing * Mathf.Sin(a) + Vector3.down * Mathf.Cos(a)) * Thread;
         }
 
-        static float Smooth(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
         const float Rad = Mathf.PI / 180f;
 
         /// <summary>Adds every piece that could be within reach of p at that moment.</summary>
@@ -235,12 +218,7 @@ namespace Buzz.Sim
                 }
             }
 
-            if (cat.Busy && p.y < 2.5f && (p - Shoulder).sqrMagnitude < 150f)
-            {
-                var now = Paw(cat); var soon = cat; soon.T += 0.01f;
-                list.Add(new Thing { Kind = Kind.Paw, A = Vector3.Lerp(now, Shoulder, 0.18f), B = now, Half = new Vector3(PawBig, 0f, 0f), Going = (Paw(soon) - now) * 100f });
-                list.Add(new Thing { Kind = Kind.Paw, A = Shoulder, B = now, Half = new Vector3(0.30f, 0f, 0f), Going = (Paw(soon) - now) * 50f });
-            }
+            if (p.y < 2.5f) Paws.Near(p, cat, list);
 
             if ((p - Toaster).sqrMagnitude < 25f)
             {
