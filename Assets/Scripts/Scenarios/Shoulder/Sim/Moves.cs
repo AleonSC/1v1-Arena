@@ -144,6 +144,7 @@ namespace Shoulder.Sim
             }
             p.At += p.Speed * dt;
             p.At.y = Mathf.Max(0f, p.At.y);
+            p.At.x = Mathf.Clamp(p.At.x, -8f - X, 8f - X); // this side of the barriers
             if (Mathf.Abs(p.At.x) < Truck.Half + 0.3f && p.At.z > Truck.Back) p.At.x = (p.At.x < 0f ? -1f : 1f) * (Truck.Half + 0.3f);
         }
     }

@@ -52,10 +52,10 @@ static class Paper
             int block = -1;
             if (r.Own != null && (block = blocks.IndexOf(r.Own)) < 0) { block = blocks.Count; blocks.Add(r.Own); }
             var b = mesh.bounds;
-            things.Add(new { name = r.gameObject.name, r.gameObject.layer, mesh = Keep(mesh), material = Of(r.sharedMaterial), block, at = r is TrailRenderer ? M(Matrix4x4.identity) : M(r.transform.localToWorldMatrix), casts = r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On, takes = r.receiveShadows, middle = V(r is TrailRenderer ? b.center : r.transform.TransformPoint(b.center)), size = b.size.magnitude * 0.5f * (r is TrailRenderer ? 1f : Grown(r.transform.localToWorldMatrix)) });
+            things.Add(new { name = r.gameObject.name, r.gameObject.layer, mesh = Keep(mesh), material = Of(r.sharedMaterial), block, at = r is TrailRenderer ? M(Matrix4x4.identity) : M(r.transform.localToWorldMatrix), pictures = r.OwnTextures?.ToDictionary(p => p.Key, p => Image(p.Value)), casts = r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On, takes = r.receiveShadows, middle = V(r is TrailRenderer ? b.center : r.transform.TransformPoint(b.center)), size = b.size.magnitude * 0.5f * (r is TrailRenderer ? 1f : Grown(r.transform.localToWorldMatrix)) });
         }
         Graphics.Steps.Clear();
-        if (painter != null || eye.GetComponent<PostFx>().enabled) GameObject.Say(painter ?? eye.GetComponent<PostFx>(), "OnRenderImage", new RenderTexture { name = "picture", width = eye.pixelWidth, height = eye.pixelHeight, format = RenderTextureFormat.DefaultHDR }, null);
+        if (painter != null || eye.GetComponent<PostFx>()?.enabled == true) GameObject.Say(painter ?? eye.GetComponent<PostFx>(), "OnRenderImage", new RenderTexture { name = "picture", width = eye.pixelWidth, height = eye.pixelHeight, format = RenderTextureFormat.DefaultHDR }, null);
         int sky = RenderSettings.skybox == null ? -1 : Of(RenderSettings.skybox);
         foreach (var p in Shader.GlobalTextures) Image(p.Value);
         var sun = GameObject.All.First(g => g.name == "Sun" && g.activeInHierarchy).transform.forward;
@@ -74,6 +74,7 @@ static class Paper
     /// <summary>Under which name page.js knows it.</summary>
     public static string Image(Texture t)
     {
+        if (t is RenderTexture) return t.name; // a shot before this one made it
         if (t is Texture3D deep)
         {
             if (textures.TryGetValue((t, deep.Version), out string known)) return known;

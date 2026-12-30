@@ -143,7 +143,8 @@ namespace UnityEngine
         public ReflectionProbeUsage reflectionProbeUsage;
         public Material sharedMaterial;
         public Dictionary<string, float[]> Own;
-        public void SetPropertyBlock(MaterialPropertyBlock b) => Own = b.Values.ToDictionary(p => p.Key, p => (float[])p.Value.Clone());
+        public Dictionary<string, Texture> OwnTextures;
+        public void SetPropertyBlock(MaterialPropertyBlock b) { Own = b.Values.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()); OwnTextures = b.Textures.Count > 0 ? new Dictionary<string, Texture>(b.Textures) : null; }
         /// <summary>Good enough for things that are not turned.</summary>
         public Bounds bounds { get { var b = GetComponent<MeshFilter>().sharedMesh.bounds; b.center += transform.position; return b; } }
     }
@@ -197,6 +198,7 @@ namespace UnityEngine
         public int antiAliasing;
         public bool useMipMap;
         public RenderTexture() { }
+        public RenderTexture(int w, int h, int depth, RenderTextureFormat f) { width = w; height = h; format = f; }
         public RenderTexture(int w, int h, int depth, RenderTextureFormat f, RenderTextureReadWrite way) { width = w; height = h; format = f; }
         public void Release() { }
         public static RenderTexture GetTemporary(int w, int h, int depth = 0, RenderTextureFormat f = RenderTextureFormat.Default, RenderTextureReadWrite way = RenderTextureReadWrite.Default) => new RenderTexture { width = w, height = h, format = f, name = "t" + count++ };
@@ -238,7 +240,9 @@ namespace UnityEngine
         public void SetFloat(string name, float v) => Values[name] = new[] { v };
         public void SetFloat(int id, float v) => SetFloat(Shader.Name(id), v);
         public void SetVectorArray(int id, Vector4[] v) => Values[Shader.Name(id)] = Shader.Flat(v);
-        public void Clear() => Values.Clear();
+        public readonly Dictionary<string, Texture> Textures = new Dictionary<string, Texture>();
+        public void SetTexture(int id, Texture t) => Textures[Shader.Name(id)] = t;
+        public void Clear() { Values.Clear(); Textures.Clear(); }
     }
     public sealed class Material : Object
     {
@@ -272,7 +276,9 @@ namespace UnityEngine
         public DepthTextureMode depthTextureMode;
         public CameraClearFlags clearFlags;
         public Color backgroundColor;
-        public bool allowHDR, allowMSAA;
+        public bool allowHDR, allowMSAA, useOcclusionCulling;
+        /// <summary>A picture that one camera makes for the others isn't made here: the tool shoots it itself (Paper.Shoot).</summary>
+        public void Render() { }
         public float depth;
         public RenderingPath renderingPath;
         public RenderTexture targetTexture;

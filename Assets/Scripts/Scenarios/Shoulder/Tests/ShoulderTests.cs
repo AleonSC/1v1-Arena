@@ -26,6 +26,13 @@ namespace Shoulder.Tests
         static Stick Look(Fighter p, Vector3 at) { Stick k = Stick.Idle(p); for (int i = 0; i < 6; i++) { p.Yaw = k.Yaw; p.Pitch = k.Pitch; var d = at - p.Camera(out _); k.Yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; k.Pitch = Mathf.Asin(d.normalized.y) * Mathf.Rad2Deg; } return k; }
 
         [Test]
+        public void BothFilmsComeAsOften()
+        {
+            int rain = Enumerable.Range(1, 2000).Count(seed => New(seed).Rain);
+            Assert.That(rain, Is.InRange(900, 1100));
+        }
+
+        [Test]
         public void EveryRowLeavesAWayThrough()
         {
             for (int seed = 1; seed < 200; seed++)

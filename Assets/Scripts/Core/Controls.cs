@@ -378,6 +378,10 @@ public struct PointerEvent
 ///   R reload, F punch, Q and E gadgets, 1 2 3 or the wheel weapons
 ///   Gamepad:  left stick (pressed: sprint), right stick looks (pressed: dive), A jump, B slide and crouch, X reload, Y next weapon,
 ///             RT fire, LT aim, LB and RB gadgets, d-pad up punch
+/// Hard Shoulder uses it too:
+///   W A S D steer, climb and walk, left click fire, right click clipboard or aim, Space dodge and roll, Q bandage, E gas, F charge,
+///   C lie flat, crouch and jump off, Left Shift run, R reload, V punch, 1 2 3 or the wheel weapons
+///
 /// Double Time uses Controls.LocalSector():
 ///   Space (or left click, F) shoot, fire and load, W A S D or the arrows pull the sights
 ///   Gamepad:  A (or X, RT) shoot, fire and load, d-pad or left stick pull the sights

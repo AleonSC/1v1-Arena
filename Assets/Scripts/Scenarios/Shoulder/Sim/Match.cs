@@ -71,6 +71,8 @@ namespace Shoulder.Sim
         public Fighter Hero => P[Driver];
         public Fighter Killer => P[1 - Driver];
         public readonly Road Road;
+        /// <summary>Which film it is: neon in the rain, or a summer evening. As likely as each other, and the same on both machines.</summary>
+        public readonly bool Rain;
 
         public const int Kept = 32;
         public Moments<Event> Moments { get; } = new Moments<Event>(Kept);
@@ -105,6 +107,7 @@ namespace Shoulder.Sim
         {
             Driver = driver;
             Road = new Road(seed);
+            Rain = new Foresight.Dice(seed * 17 + 5).Next(2) == 1;
             var h = Hero; var k = Killer;
             h.Drives = true;
             k.Place = Place.Truck; k.Z = Truck.Tail; k.S = seed % 2 == 0 ? -0.4f : 0.4f; k.Gas = 1; k.Charges = 1;
