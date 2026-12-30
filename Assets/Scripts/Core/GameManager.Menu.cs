@@ -46,7 +46,7 @@ public partial class GameManager
             changed = true;
         }
         if (Toggle(ref line, "Glow effects", PostFx.On)) { PostFx.On = !PostFx.On; changed = true; }
-        if (Toggle(ref line, "Film flicker", NightFilm.Flicker)) { NightFilm.Flicker = !NightFilm.Flicker; changed = true; } // Until Sunrise
+        if (Toggle(ref line, "Film flicker", NightFilm.Flicker)) { NightFilm.Flicker = !NightFilm.Flicker; changed = true; } // Until Sunrise, Tin Bull
         if (changed) SaveSettings();
     }
 

@@ -1,0 +1,13 @@
+{
+    "name": "Bull.Tests",
+    "rootNamespace": "Bull.Tests",
+    "references": ["Bull.Sim", "Foresight", "Foresight.Tests"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "BULL_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "BULL_TESTS" }
+    ]
+}

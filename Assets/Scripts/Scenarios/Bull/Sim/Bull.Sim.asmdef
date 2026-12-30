@@ -1,0 +1,6 @@
+{
+    "name": "Bull.Sim",
+    "rootNamespace": "Bull.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}
