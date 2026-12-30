@@ -1014,23 +1014,27 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 - **Incinerator:** a banana in the tray counts for whoever presses, so guard yours. The peel comes back out, and is slippery.
 - In the last minute every banana is marked. Time-out: whoever has burnt more wins.
 
-**Hush (over the shoulder):** a packed station, a silenced pistol under your coat, and your rival somewhere in the crowd. Hit them three times, or get them noticed. If you're both still standing when the last train comes, you both board it: a packed carriage, small hidden cuts, and nobody looks up until the next stop.
+**Hush (over the shoulder):** a packed station, a silenced pistol under your coat, and your rival somewhere in the crowd. Hit them three times, knife them from behind, or get them noticed. If you're both still standing when the last train comes, you both board it: a packed carriage, small hidden cuts, and nobody looks up until the next stop.
 
 | | Keyboard, mouse | Gamepad |
 |---|---|---|
 | Move | W A S D | Left stick |
 | Look | Mouse | Right stick |
-| Shoot / cut | Click (or F) | RT |
+| Shoot / quiet kill / cut | Click (or F) | RT |
 | Steady the pistol / block | Hold Right-click (or E) | Hold LT |
 | Hurry / slip aside | Left Shift or Space | A |
 | Press on a wound | Hold R | Hold X |
 
-- **Attention:** shooting, running, aiming or bleeding where people can see it fills your bar. Full, and the police have you. It empties while you blend in.
+- **Finding them:** nothing points at your rival, except for a moment after they shoot, run or are hit. Look for the scarf.
+- **Aiming:** stand still, steady the pistol and wait for the ring to close: the shot goes where the dot is. Moving or from the hip, it strays.
+- **Shots:** only people right beside you notice. One makes them curious (**?**): they look around more, and further. Two make them suspicious. After the third they fetch a guard (**!**) and show them where it was. Leave the area, and nobody finds you; stay, and the guard does. People forget a shot after 13 seconds.
+- **Quiet kill:** stroll up right behind your rival while nobody close by is looking, and click. They hear the blade, and live if they turn round or run at once.
+- **Attention:** running, aiming or bleeding where people can see it fills your bar. Full, and the guards have you. It empties while you blend in.
 - **Trains:** while one roars through (about 3 seconds), nobody notices a shot. The boards count down to it.
 - **The crowd:** good cover, but hitting one of them fills almost half your bar.
 - **Turning heads:** shoot a lamp or a window near your rival, and everybody around looks at them.
 - **Wounds:** a hit leaves a trail of blood until you stand still and press on it for 2 seconds, which also mends some of it. After each hit your coat's lining stops further shots for a moment.
-- **Knives:** tap for small cuts, up to three in a row. Blocking stops them but costs breath: out of breath, a block gives way and you're open. Block at the last moment to turn the knife aside, or slip out of reach. The lights go out in tunnels.
+- **Knives:** your wounds come with you on to the train, though nobody gets on with less than a quarter of their health. Tap for small cuts, up to three in a row. Blocking stops them but costs breath: out of breath, a block gives way and you're open. Block at the last moment to turn the knife aside, or slip out of reach. The lights go out in tunnels.
 - Time-out: whoever has more health at the next stop wins.
 
 **Ace High (3D dogfight):** Player 1 flies the red plane, Player 2 the blue one. Shoot your rival down three times.
@@ -1280,7 +1284,7 @@ The arrows turn the cube too.
 | Drop Quiz | One screen for both | Your rival's four bolts come out first, and down they go (no time limit) |
 | Taken | Third person, then first person | Alien: drag the farmer to your ship. Farmer: last until morning, or steal the ship (3 minutes) |
 | Small Town | First person, one of you tiny | Tiny one: find 10 gems. Giant: burn them (3 minutes; time-out: giant) |
-| Hush | Over the shoulder | Put your rival down, or get them noticed (100 seconds, the second half with knives; time-out: most health) |
+| Hush | Over the shoulder | Put your rival down, loudly or quietly, or get them noticed (100 seconds, the second half with knives; time-out: most health) |
 | Moonshadow | Third person | Kill the other ninja, first to two rounds (3 minutes each; time-out: most health) |
 | Flesh Wound | From the side | Put your rival down with a sword, twice (90 seconds a bout; time-out: least blood lost) |
 | Redline | Behind your car | First over the line, twice |
@@ -1481,7 +1485,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/SmallTown/` — Small Town. `Sim/` is the game itself (no scene objects, 60 steps a second): `Town.cs` (houses, cracks, cars, where gems can lie, what hides you), `Layout.cs` (writes that out for Blender), `Paths.cs` (finding the way), `TownSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `SmallTown.cs` ties it to the match and swaps the roles. `TownState.cs` is one moment of it, from the simulation or the network; `TownView.cs` (town, cameras, what happens), `TownPeople.cs` (the tiny one and the giant), `TownGear.cs` (the laser, its beam, and what's to be seen in the magnifying glass), `TownLook.cs` (models, materials), `TownHud.cs`, `TownSounds.cs` and `TownAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/SmallTown/` + `Resources/SmallTown/` — its town, things, laser and magnifying glass, room and menu picture, made in Blender by script, and their shaders. [How to change them](Art/SmallTown/README.md)
-- `Scenarios/Hush/` — Hush. `Sim/` is the game itself (no scene objects, 60 steps a second): `HushSim.cs` (the platform: pistols, attention, trains), `HushSim.Train.cs` (the knife fight), `Crowd.cs` (fifty people with somewhere to go, and what they notice), `Station.cs` (the floor plan), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+- `Scenarios/Hush/` — Hush. `Sim/` is the game itself (no scene objects, 60 steps a second): `HushSim.cs` (the platform: pistols, attention, trains), `HushSim.Quiet.cs` (the knife from behind), `HushSim.Train.cs` (the knife fight), `Crowd.cs` (eighty people with somewhere to go, and what they see), `Crowd.Tell.cs` (what they make of shots, and who fetches a guard), `Station.cs` (the floor plan), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `HushState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `HushView.cs` (what happens), `HushEye.cs` (cameras), `HushStage.cs` (station, trains, light), `HushPeople.cs`, `HushRiders.cs` (who does what on the train) and `HushPose.cs` (everybody), `HushLook.cs` (models, materials), `HushFx.cs` (smoke, sparks, blood), `HushHud.cs`, `HushAudio.cs` and `HushSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Hush/` + `Resources/Hush/` — its station, train, people and baked light, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Hush/README.md)
 - `Scenarios/Moonshadow/` — Moonshadow. `Sim/` is the game itself (no scene objects, 60 steps a second): `MoonSim.cs` (rounds, being seen and heard), `Ninja.cs`, `Moves.cs` (parkour), `Fight.cs`, `Tools.cs` (abilities and what is thrown), `Village.cs` (what villages are built from) and `VillageStream.cs`, `VillageLake.cs`, `VillageGorge.cs`, `VillageTemple.cs`, `VillageTown.cs` (every house, lantern and prop), `World.cs` (what can be stood on, seen and cut through), `Nav.cs` and `Brain.cs` (bot; it only goes by what it can see and hear), `Rules.cs` (every number to tune).
@@ -1848,7 +1852,10 @@ All in `Scenarios/Hush/Sim/Rules.cs`:
 - `People`, `Police` — how packed it is, and how many of them count for more
 - `ReadyStill` to `MostStray` — how far shots stray, from standing and steady to running
 - `Bullet`, `Lining`, `PressTime`, `Mend` — what a hit costs, how long the next one doesn't count, and what pressing on a wound does
-- `SeenShot` to `BumpCost`, `Forget` — what people notice, and how fast they forget it
+- `ShotNear` to `Found` — how close people notice a shot, how many are enough, how long they remember, and how far one has to get from the guard they fetch
+- `SeenHurry` to `BumpCost`, `Forget` — what else people notice, and how fast they forget it
+- `SneakReach` to `SneakAfterRun` — the quiet kill
+- `AtLeast` — the least health anybody gets on the train with
 - `FirstTrain`, `TrainEvery`, `LoudFrom`, `LoudTo` — when trains come, and how long they hide the noise
 - `CutHurt`, `CutTime`, `Flurry`, `ParryWindow`, `StaggerTime` and the costs in breath (`CutCost`, `BlockCost`, `SlipCost`) — the knife fight
 

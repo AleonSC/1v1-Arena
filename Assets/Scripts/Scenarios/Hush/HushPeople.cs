@@ -167,7 +167,7 @@ namespace Hushed
                 bool phone = p.Mood == Mood.Phone;
                 var d = new HushPose.Doing
                 {
-                    Way = o.Body.Way, Speed = o.Body.Speed, Far = o.Body.Far, Look = Geo.Wrap(p.Gaze - p.Yaw), Time = s.Time, Own = o.Own, Mood = p.Mood, Habit = o.Habit, Sits = p.Sits, Reads = i < Rules.Sitters && o.Paper != null,
+                    Way = o.Body.Way, Speed = o.Body.Speed, Far = o.Body.Far, Look = Geo.Wrap(p.Gaze - p.Yaw), Time = s.Time, Own = o.Own, Mood = p.Mood, Habit = o.Habit, Sits = p.Sits, Reads = p.Sits && o.Paper != null, Points = p.Mood == Mood.Telling && speed < 0.4f && (i < Rules.Sitters || i >= Rules.Sitters + Rules.Police),
                     // Stairs go up towards the middle of the platform.
                     Climb = p.Up > 0f ? Station.StairsSteep * (Mathf.Abs(Geo.Wrap(p.Yaw - (p.FarEnd ? 180f : 0f))) < 90f ? 1f : -1f) : 0f,
                 };
@@ -178,7 +178,7 @@ namespace Hushed
                 if (o.Case != null) Trail(o, p, dt);
                 if (o.Paper != null && i < Rules.Sitters)
                 {
-                    o.Paper.Show(o.Reading = !phone && p.Mood < Mood.Scared);
+                    o.Paper.Show(o.Reading = !phone && p.Sits && p.Mood < Mood.Telling);
                     if (o.Reading) Read(o);
                 }
                 else if (o.Reading) o.Paper.Show(o.Reading = false); // left over from the train
@@ -193,10 +193,10 @@ namespace Hushed
             o.Body.Model.Show(false); o.Case?.Show(false); o.Paper?.Show(false); o.Phone?.Show(false);
         }
 
-        /// <summary>A suitcase: beside whoever stands, behind whoever walks. Dropped when they run.</summary>
+        /// <summary>A suitcase: beside whoever stands, behind whoever walks. Dropped when they run, or have something to tell.</summary>
         static void Trail(One o, in Folk p, float dt)
         {
-            if (p.Mood >= Mood.Scared) return;
+            if (p.Mood >= Mood.Telling) return;
             o.Case.Show(true);
             float roll = Mathf.Clamp01(o.Body.Speed / 0.5f);
             var at = o.Body.Root.TransformPoint(Vector3.Lerp(new Vector3(0.31f, 0f, 0.12f), new Vector3(0.26f, 0.02f, -0.78f), roll) * o.Body.Pose.Size);
