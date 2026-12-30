@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Foresight;
 using UnityEngine;
 
 namespace Sunder.Sim
@@ -7,17 +8,25 @@ namespace Sunder.Sim
     /// The whole fight, without anything on screen: 60 steps a second, driven only by the buttons (Btn) each player holds.
     /// The same buttons always give the same fight, which is what online play leans on. The numbers are in Rules.
     /// </summary>
-    public sealed partial class Duel
+    public sealed partial class Duel : ITold<Event>
     {
         public const int Bolts = 16;
 
         public readonly Fighter[] P = { new Fighter(), new Fighter() };
         public readonly Bolt[] Bolt = new Bolt[Bolts];
+        /// <summary>What has just happened, for the host. And the latest of all that ever did, which are sent.</summary>
         public readonly List<Event> Events = new List<Event>();
+        public const int Kept = 24;
+        public Moments<Event> Moments { get; } = new Moments<Event>(Kept);
+        /// <summary>The joiner's own copy of the fight: nobody is knocked out in it until the host has said so.</summary>
+        public bool Led;
+        /// <summary>Time is up: from now on nobody's buttons do anything.</summary>
+        public bool Done;
         /// <summary>Which columns still stand, one bit each, and how worn each is by beams.</summary>
         public int Standing = Basin.All;
         public readonly int[] Worn = new int[Basin.Count];
-        public int Tick;
+        int tick;
+        public int Tick => tick;
         /// <summary>Who has the stage to themselves (going up a form, or starting a finale) while everything else waits, or -1.</summary>
         public int Star = -1;
         /// <summary>Beams locked against each other: for how long, and where they meet, -1 (at Player 1) to 1.</summary>
@@ -44,7 +53,11 @@ namespace Sunder.Sim
         }
 
         public float Gap => (P[1].Pos - P[0].Pos).magnitude;
-        void Say(Ev kind, int who, Vector3 at) => Events.Add(new Event { Kind = kind, Who = who, At = at });
+        void Say(Ev kind, int who, Vector3 at)
+        {
+            var e = new Event { Kind = kind, Who = who, Step = tick, At = at };
+            Events.Add(e); Moments.Add(e);
+        }
         static float Hurts(int i, Fighter f) => Rules.Natures[i].Hurts * Rules.FormHurts[f.Form];
         public static float Quick(int i, Fighter f) => Rules.Natures[i].Speed * Rules.FormSpeed[f.Form];
         static Vector3 Unit(Vector3 v, Vector3 otherwise) { float m = v.magnitude; return m > 1e-4f ? v / m : otherwise; }
@@ -52,9 +65,16 @@ namespace Sunder.Sim
 
         // ---------------------------------------------------------------- one step
 
+        public void Step(in Hold a, in Hold b)
+        {
+            bool live = !Done && !Over;
+            P[0].Stick = live ? a.Stick : Vector2.zero; P[1].Stick = live ? b.Stick : Vector2.zero;
+            Step(live ? a.Buttons : 0, live ? b.Buttons : 0);
+        }
+
         public void Step(int a, int b)
         {
-            Tick++;
+            tick++;
             Read(P[0], a, Stop > 0); Read(P[1], b, Stop > 0);
             if (Stop > 0) { Stop--; return; }
             if (Star >= 0)
@@ -63,7 +83,7 @@ namespace Sunder.Sim
                 return;
             }
             if (Locked) Wrestle();
-            int first = Tick & 1, second = 1 - first; // turn and turn about, so that neither is always the quicker
+            int first = tick & 1, second = 1 - first; // turn and turn about, so that neither is always the quicker
             Mind(first); Mind(second);
             Act(first); if (Star >= 0) return;
             Act(second); if (Star >= 0) return;
@@ -73,7 +93,7 @@ namespace Sunder.Sim
             Fly();
             Beams();
             Finales();
-            for (int i = 0; i < 2; i++) if (P[i].Hp <= 0f && !Over) Finish(i);
+            for (int i = 0; i < 2; i++) if (P[i].Hp <= 0f && !Over && !Led) Finish(i);
         }
 
         /// <summary>Remembers the last button pressed for a moment, so that pressing a little early counts. still: nothing moves, so it waits as well.</summary>
@@ -133,15 +153,18 @@ namespace Sunder.Sim
         static Vector2 Tilt(Fighter f) => f.Stick.sqrMagnitude > 0f ? f.Stick
             : new Vector2((Down(f, Btn.R) ? 1f : 0f) - (Down(f, Btn.L) ? 1f : 0f), (Down(f, Btn.U) ? 1f : 0f) - (Down(f, Btn.D) ? 1f : 0f));
 
-        /// <summary>Which way they want to go, as seen from behind the fighter: at the other one, sideways, up and down.</summary>
-        Vector3 Wish(int i, bool climb = true)
+        /// <summary>Which way they want to go, as seen from behind the fighter: straight at the other one, whatever the height, or level back, sideways, up and down.</summary>
+        Vector3 Wish(int i)
         {
             var f = P[i];
-            Vector3 ahead = f.Face, right = new Vector3(ahead.z, 0f, -ahead.x);
             var tilt = Tilt(f);
-            float y = climb ? (Down(f, Btn.Rise) ? 1f : 0f) - (Down(f, Btn.Sink) ? 1f : 0f) : 0f;
+            Vector3 right = new Vector3(f.Face.z, 0f, -f.Face.x), ahead = tilt.y > 0f ? Unit(P[1 - i].Pos - f.Pos, f.Face) : f.Face;
+            float y = (Down(f, Btn.Rise) ? 1f : 0f) - (Down(f, Btn.Sink) ? 1f : 0f);
             return Vector3.ClampMagnitude(right * tilt.x + ahead * tilt.y + Vector3.up * y, 1f);
         }
+
+        /// <summary>0 to 1: how far it makes sense to turn to someone who is over there. Straight above or below, any small step would spin it round.</summary>
+        public static float Steady(Vector3 to) => 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(Rules.Steep, Rules.Steepest, Mathf.Abs(to.y) / Mathf.Max(0.1f, Flat(to).magnitude)));
 
         /// <summary>At the other one, or nowhere in particular.</summary>
         static bool Ahead(Fighter f) => (f.Held & Btn.Move) == Btn.U || (f.Held & Btn.Move) == 0 && f.Stick.sqrMagnitude < 0.09f || f.Stick.y > 1.2f * Mathf.Abs(f.Stick.x) && (f.Held & (Btn.U | Btn.Rise | Btn.Sink)) == Btn.U;
@@ -161,8 +184,9 @@ namespace Sunder.Sim
         void Look(int i, Vector3 to)
         {
             var f = P[i];
+            float most = Rules.TurnMost * Steady(to);
             float by = Mathf.DeltaAngle(Mathf.Atan2(f.Face.x, f.Face.z) * Mathf.Rad2Deg, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
-            by = Mathf.Clamp(by * Rules.Turn, -Rules.TurnMost, Rules.TurnMost);
+            by = Mathf.Clamp(by * Rules.Turn, -most, most);
             f.Face = Unit(Turned(f.Face, by), f.Face);
             if (f.Free) f.Vel = Turned(f.Vel, by * Mathf.Min(1f, Mathf.Abs(Tilt(f).x)));
         }
@@ -206,7 +230,7 @@ namespace Sunder.Sim
         {
             Fighter f = P[i], o = P[1 - i];
             Vector3 to = o.Pos - f.Pos, flat = Flat(to);
-            if (!f.Helpless && !f.Hidden && f.St != St.Beam && f.St != St.Clash && flat.sqrMagnitude > 0.2f) Look(i, flat);
+            if (!f.Helpless && !f.Hidden && f.St != St.Beam && f.St != St.Clash && flat.sqrMagnitude > 0.2f) Look(i, to);
             switch (f.St)
             {
                 case St.Fly: case St.Dash: case St.Guard: case St.Gather: case St.Sense: Choose(i); break;
@@ -227,9 +251,9 @@ namespace Sunder.Sim
                 case St.Smash:
                     if (f.Dur == 0) // winding up
                     {
-                        f.Charge = Mathf.Clamp01((f.F - Rules.Tap) / (float)Rules.SmashHold);
+                        f.Charge = Mathf.Clamp01((f.F - Tap(f)) / (float)Rules.SmashHold);
                         if (Press(f, Btn.Dash)) { if (f.F > Rules.Together || !Assault(i)) Leave(i); break; }
-                        if (!f.Quick && f.F < Rules.Tap) { if (!Down(f, Btn.Strike)) Light(i, f.Combo, f.F); break; }
+                        if (!f.Quick && f.F < Tap(f)) { if (!Down(f, Btn.Strike)) Light(i, f.Combo, f.F); break; }
                         if (!Down(f, Btn.Strike) || f.Charge >= 1f || f.Quick) { f.Dur = 1; f.F = 0; Say(Ev.Smash, i, f.Heart); }
                         break;
                     }
@@ -316,6 +340,9 @@ namespace Sunder.Sim
             if (power) { if (f.St != St.Gather) f.Go(St.Gather); Gather(i); return; }
             if (f.St != St.Fly) f.Go(St.Fly);
         }
+
+        /// <summary>How long Strike may be down for a light blow. In the middle of a combo it takes a longer hold to mean a smash.</summary>
+        public static int Tap(Fighter f) => f.Combo > 0 ? Rules.TapOn : Rules.Tap;
 
         /// <summary>Strike is down: a light blow if it is let go of soon, or else a smash.</summary>
         void Wind(int i, int n)
@@ -418,7 +445,7 @@ namespace Sunder.Sim
             Fighter f = P[i], o = P[1 - i];
             if (f.F == Rules.ChaseHide)
             {
-                f.Pos = Ambush(f, o);
+                f.Pos = Ambush(f, o); f.Leaps++;
                 f.Vel = Vector3.zero;
                 f.Face = Unit(Flat(o.Pos - f.Pos), f.Face);
                 Say(Ev.Appear, i, f.Heart);
@@ -455,7 +482,7 @@ namespace Sunder.Sim
             o.Vel = Unit(f.Pos - o.Pos, o.Face) * 9f;
             o.Go(St.Flung); o.Way = o.Vel.normalized; o.Fumble = 0;
             f.Go(St.Chase); f.F = Rules.ChaseHide - 3; f.Combo = Route.Ahead; f.Safe = 8;
-            f.Pos = Inside(o.Pos + way * 2f);
+            f.Pos = Inside(o.Pos + way * 2f); f.Leaps++;
             f.Vel = Vector3.zero;
             f.Next = 0;
         }
@@ -469,7 +496,7 @@ namespace Sunder.Sim
             if (f.Energy < Rules.SlipCost) return false;
             Spend(i, Rules.SlipCost);
             Say(Ev.Counter, i, f.Heart);
-            f.Pos = Back(o);
+            f.Pos = Back(o); f.Leaps++;
             f.Vel = Vector3.zero;
             f.Face = Unit(Flat(o.Pos - f.Pos), f.Face);
             f.Go(St.Fly); f.Safe = 10;
@@ -511,14 +538,17 @@ namespace Sunder.Sim
             {
                 case St.Fly:
                     var go = Wish(i);
-                    Push(f, go * Rules.FlySpeed * quick, go.sqrMagnitude > 0.01f ? Rules.FlyPush : Rules.FlyStop);
+                    var fly = go * Rules.FlySpeed * quick;
+                    if (Tilt(f).y > 0f) // pulls up in front of them, and doesn't push them along
+                    {
+                        float into = Vector3.Dot(fly, to) - Mathf.Max(0f, (Gap - Rules.DashStop) * 11f + Vector3.Dot(o.Vel, to));
+                        if (into > 0f) fly -= to * into;
+                    }
+                    Push(f, fly, go.sqrMagnitude > 0.01f ? Rules.FlyPush : Rules.FlyStop);
                     break;
                 case St.Guard: case St.Sense: Push(f, Wish(i) * Rules.FlySpeed * 0.4f, Rules.FlyPush); break;
                 case St.Dash:
-                    var tilt = Tilt(f);
-                    var wish = Wish(i);
-                    if (tilt.y > 0f) wish += (to - f.Face) * (tilt.y / Mathf.Max(1f, tilt.magnitude)); // straight at the other one, whatever the height
-                    wish = Unit(wish, to);
+                    var wish = Unit(Wish(i), to);
                     float fast = Rules.DashSpeed * quick;
                     if (Vector3.Dot(wish, to) > 0.7f) fast = Mathf.Clamp(((o.Pos - f.Pos).magnitude - Rules.DashStop) * 11f + Vector3.Dot(o.Vel, to), 0f, fast); // pulls up in front of them
                     Push(f, wish * fast, fast < f.Vel.magnitude ? Rules.DashPush * 1.8f : Rules.DashPush);
@@ -531,7 +561,7 @@ namespace Sunder.Sim
                     Push(f, to * after, 0.3f);
                     break;
                 case St.Strike: case St.Smash:
-                    if (f.St == St.Smash && f.Dur == 0) { if (f.F >= Rules.Tap) Push(f, Wish(i) * Rules.FlySpeed * 0.3f, 0.12f); break; }
+                    if (f.St == St.Smash && f.Dur == 0) { if (f.F >= Tap(f)) Push(f, Wish(i) * Rules.FlySpeed * 0.3f, 0.12f); break; }
                     float gap = (o.Pos - f.Pos).magnitude, lunge = f.St == St.Smash ? Rules.SmashLunge : 16f;
                     bool still = f.F <= (f.St == St.Smash ? Rules.SmashAt : Rules.StrikeAt[f.Combo]) && !o.Hidden && gap < (f.St == St.Smash ? 14f : 6f);
                     Push(f, still ? gap > Rules.Close ? to * Mathf.Min(lunge * quick, (gap - Rules.Close) * 24f) : Vector3.zero : Wish(i) * (Rules.FlySpeed * quick * Loose(f)), still ? 0.6f : 0.25f);
@@ -601,7 +631,7 @@ namespace Sunder.Sim
                 f.Pos = kept;
             }
             // Skimming the water.
-            if (f.Pos.y < 1.6f && speed > 20f && Tick % 4 == 0) Say(Ev.Splash, i, new Vector3(f.Pos.x, 0f, f.Pos.z));
+            if (f.Pos.y < 1.6f && speed > 20f && tick % 4 == 0) Say(Ev.Splash, i, new Vector3(f.Pos.x, 0f, f.Pos.z));
         }
 
         static void Push(Fighter f, Vector3 to, float how) => f.Vel += (to - f.Vel) * how;
@@ -627,22 +657,16 @@ namespace Sunder.Sim
 
         // ---------------------------------------------------------------- sent online
 
-        public static readonly int Size = Measure();
-        readonly Tape tape = new Tape();
-
-        static int Measure() { var d = new Duel(); d.Pass(d.tape.Start(new float[4096], 0, true)); return d.tape.At; }
-
-        public void Save(float[] to, int at) => Pass(tape.Start(to, at, true));
-        public void Load(float[] from, int at) => Pass(tape.Start(from, at, false));
-
-        void Pass(Tape t)
+        /// <summary>Reads or writes all of it, in the same order.</summary>
+        public void Sync(Tape t)
         {
-            foreach (var f in P) f.Pass(t);
-            for (int i = 0; i < Bolts; i++) { t.Do(ref Bolt[i].Pos); t.Do(ref Bolt[i].Vel); t.Do(ref Bolt[i].Owner); t.Do(ref Bolt[i].Left); t.Do(ref Bolt[i].Damage); t.Do(ref Bolt[i].Big); }
+            t.Do(ref tick);
+            foreach (var f in P) f.Sync(t);
+            for (int i = 0; i < Bolts; i++) Bolt[i].Sync(t);
             for (int i = 0; i < Worn.Length; i++) t.Do(ref Worn[i]);
-            t.Do(ref Standing); t.Do(ref Tick); t.Do(ref Star); t.Do(ref Locked); t.Do(ref LockT); t.Do(ref LockV);
-            t.Do(ref Zone); t.Do(ref ZoneT); t.Do(ref ZoneAt); t.Do(ref Winner); t.Do(ref Stop); t.Do(ref Volley);
-            foreach (var f in P) { t.Do(ref f.Stick.x); t.Do(ref f.Stick.y); }
+            t.Do(ref Standing); t.Do(ref Star); t.Do(ref Locked); t.Do(ref LockT); t.Do(ref LockV);
+            t.Do(ref Zone); t.Do(ref ZoneT); t.Do(ref ZoneAt); t.Do(ref Winner); t.Do(ref Done); t.Do(ref Stop); t.Do(ref Volley);
+            Moments.Sync(t);
         }
     }
 }
