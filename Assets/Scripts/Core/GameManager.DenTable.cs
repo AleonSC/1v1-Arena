@@ -301,7 +301,7 @@ public partial class GameManager
         var g = party.Guests[Me];
         nookButton = kitchenButton = closetButton = garageButton = default;
         if (den.AtKitchen && Mathf.Abs(den.Yaw) <= 50f && g.Now == Doing.Free && Way(ref garageButton, new Vector3(Floor.GarageWall, Floor.GarageWayTall, Floor.GarageWay), "GARAGE", 84f)) ToGarage(g);
-        if (den.AtNook || den.AtYard || Mathf.Abs(den.Yaw) > 50f || g.At.y < -Floor.Deep || Floor.InKitchen(g.At) || g.Now != Doing.Free && g.Now != Doing.Greeting && g.Now != Doing.Walking || g.Now == Doing.Walking && (g.Goal == Use.Shelf || g.Goal == Use.Fridge || g.Goal == Use.Wardrobe)) return;
+        if (den.AtNook || den.AtYard || den.AtAttic || Mathf.Abs(den.Yaw) > 50f || g.At.y < -Floor.Deep || Floor.InKitchen(g.At) || g.Now != Doing.Free && g.Now != Doing.Greeting && g.Now != Doing.Walking || g.Now == Doing.Walking && (g.Goal == Use.Shelf || g.Goal == Use.Fridge || g.Goal == Use.Wardrobe)) return;
         bool Way(ref Rect button, Vector3 to, string what, float up)
         {
             if (!den.Find(to, out var at)) return false;

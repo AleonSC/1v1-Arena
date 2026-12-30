@@ -73,7 +73,7 @@ namespace Den.Sim
         /// <summary>What's written under a picture until somebody writes something better. who: a bit for everyone in it.</summary>
         public static string Caption(int who, Lens lens, Vector2 at)
         {
-            string where = Floor.InGarage(at) ? "garage" : Floor.InKitchen(at) ? "kitchen" : Floor.InNook(at) ? "game nook" : Floor.InBedroom(at) ? "bedroom" : Floor.InHall(at) ? "hallway" : null, names = "";
+            string where = Floor.InAttic(at) ? "attic" : Floor.InGarage(at) ? "garage" : Floor.InKitchen(at) ? "kitchen" : Floor.InNook(at) ? "game nook" : Floor.InBedroom(at) ? "bedroom" : Floor.InHall(at) ? "hallway" : null, names = "";
             int n = 0, all = 0;
             for (int p = 0; p < Party.Most; p++) if ((who >> p & 1) != 0) all++;
             if (all == 0) return where == null ? "Home" : "The " + where;

@@ -11,7 +11,7 @@ using UnityEngine;
 ///
 /// There are two TVs, each with a console for two. Offline you play against the bot. Online there can be four people in the room,
 /// with one match at each TV and the rest looking on, or in the nook with the board games: see GameManager.Lobby.cs and
-/// GameManager.DenTable.cs. The arcade cabinet, which they can buy for the bedroom, is in GameManager.DenArcade.cs, the way out to the yard in Den/DenYard.cs, the kitchen in GameManager.DenKitchen.cs, the table in the garage in GameManager.DenPool.cs, GameManager.DenFlip.cs and GameManager.DenFoosball.cs, the instant camera in GameManager.DenPolaroid.cs, the lamps and the bar that dims them in GameManager.DenDim.cs, and crouching and the emotes in GameManager.DenEmote.cs.
+/// GameManager.DenTable.cs. The arcade cabinet, which they can buy for the bedroom, is in GameManager.DenArcade.cs, the way out to the yard in Den/DenYard.cs, the kitchen in GameManager.DenKitchen.cs, the attic in GameManager.DenAttic.cs, the table in the garage in GameManager.DenPool.cs, GameManager.DenFlip.cs and GameManager.DenFoosball.cs, the instant camera in GameManager.DenPolaroid.cs, the lamps and the bar that dims them in GameManager.DenDim.cs, and crouching and the emotes in GameManager.DenEmote.cs.
 /// </summary>
 public partial class GameManager
 {
@@ -163,6 +163,8 @@ public partial class GameManager
         rival = Rival.Online;
         for (int p = 0; p < Party.Most; p++) { homeward[p] = false; tapes[p] = 0; readyFor[p] = 0; foreach (var d in dimmers) d.Hear(p, 0f, Dimmer.Cosy); } // it's the host's light until we touch it
         party.Yard.Forget();
+        party.Ladder.Forget();
+        theirTrophies = null;
         ballot.Set(me, profile.Picks);
         left = -1;
         NewTable();
@@ -185,8 +187,8 @@ public partial class GameManager
             if (p > 0) { if (!away) Gone(p); else tapes[p] = 0; }
             if (p > 0 || away) party.Guests[p].Vanish();
         }
-        if (away) { NewTable(); NewArcade(); NewPool(); theirs = null; nestWas = null; Furnish(); }
-        if (away) { party.Yard.Forget(); LoadLamps(); tapes[0] = OwnTape(); }
+        if (away) { NewTable(); NewArcade(); NewPool(); theirs = null; theirTrophies = null; nestWas = null; Furnish(); }
+        if (away) { party.Yard.Forget(); party.Ladder.Forget(); LoadLamps(); tapes[0] = OwnTape(); }
         var me = party.Guests[0];
         me.Match = 0; me.Against = me.View = -1;
         ballot.Set(0, profile.Picks);
@@ -386,9 +388,11 @@ public partial class GameManager
         den.Trophies(profile.Record);
         den.Shop.Savings(profile.Savings.Cents);
         TuneTvs(dt);
+        ShowAttic(dt);
         Outline();
         for (int i = 0; i < lampLight.Length; i++) lampLight[i] = dimmers[i].Light;
         den.Step(party, shot, tvAt, shot == DenRoom.Shot.Table ? TableEyes : shot == DenRoom.Shot.Shelf ? chooser : shot == DenRoom.Shot.Fridge ? cook : shot == DenRoom.Shot.Arcade ? party.Player : shot == DenRoom.Shot.Pool ? Me : dresser, seer, lampLight, dt);
+        HeardAttic();
         StepCamera(dt);
         StepRehearsal(dt);
         TableHeard();
@@ -515,6 +519,7 @@ public partial class GameManager
         if (UI.Typing) { UI.StopTyping(); return; }
         if (dimming >= 0) { dimming = -1; return; }
         if (tvSpeller >= 0) { tvSpeller = -1; return; }
+        if (lugged >= 0 && over == Over.None) { lugged = -1; return; }
         if (over == Over.Shelf && dealing >= 0) { CloseList(); return; }
         if (over == Over.Catalogue) { if (sealedFor < 0f) CloseCatalogue(); return; }
         if (over == Over.Album) { if (opened != null) CloseUp(); else CloseAlbum(); return; }
@@ -544,7 +549,7 @@ public partial class GameManager
             case Use.Arcade: if (!party.AtArcade(g)) g.Go(what); break;
             case Use.Pool: if (PoolTable.Free(party, g) >= 0) g.Go(what); break;
             case Use.Catalogue: if (!party.Reading(g)) g.Go(what); break;
-            case Use.Mail: case Use.Parcel: g.Go(what); break;
+            case Use.Mail: case Use.Parcel: case Use.Climb: g.Go(what); break;
             case Use.Shelf: OpenShelf(p); break;
             case Use.Fridge: OpenFridge(p); break;
             case Use.Camera: TakeCamera(p); break;
@@ -553,6 +558,8 @@ public partial class GameManager
             case Use.Boombox: OpenTapes(p); break;
             case Use.Phone: Show(Over.Phone); break;
             case Use.Yard: party.Yard.Push(p, !party.Yard.Open); break;
+            case Use.Attic: party.Ladder.Push(p, !party.Ladder.Open); break;
+            case Use.Trophy: AtTrophy(seat); break;
             case Use.Door:
                 if (p > 0) g.Go(what);
                 else Show(Over.Menu);
@@ -609,9 +616,9 @@ public partial class GameManager
             return true;
         }
         for (int i = 0; i < Floor.Seats.Length; i++) if (!party.Taken(i, g) && Nearer(Use.Seat, i)) { pointed = Use.Seat; pointedSeat = i; }
-        foreach (var s in Floor.Spots) if (!(s.What == Use.Arcade && (!Floor.HasArcade || party.AtArcade(g)) || s.What == Use.Pool && PoolTable.Free(party, g) < 0 || s.What == Use.Fridge && party.AtFridge(g) || s.What == Use.Catalogue && party.Reading(g) || s.What == Use.Camera && party.Snapping(g)) && (s.What == Use.Lights ? (int)s.Lamp : -1) is var which && Nearer(s.What, which)) { pointed = Really(s.What, Me); pointedSeat = which; }
+        foreach (var s in Floor.Spots) if (!(s.What == Use.Arcade && (!Floor.HasArcade || party.AtArcade(g)) || s.What == Use.Pool && PoolTable.Free(party, g) < 0 || s.What == Use.Fridge && party.AtFridge(g) || s.What == Use.Catalogue && party.Reading(g) || s.What == Use.Camera && party.Snapping(g) || Elsewhere(s, g)) && (s.What == Use.Lights ? (int)s.Lamp : s.What == Use.Trophy ? s.Nth : -1) is var which && Nearer(s.What, which)) { pointed = Really(s.What, Me); pointedSeat = which; }
         // The sliding door is a large one: anywhere on the half that moves will do. From the other rooms there's a wall in between.
-        if (pointed == Use.None && !(Floor.InNook(g.At) || Floor.InKitchen(g.At) || Floor.InHall(g.At) || Floor.InBedroom(g.At) || Floor.InGarage(g.At)) && DenYard.Under(den.Through(pixel), party, out var glass) && den.Sees(glass)) { pointed = Use.Yard; pointedSeat = -1; }
+        if (pointed == Use.None && !(Floor.InNook(g.At) || Floor.InKitchen(g.At) || Floor.InHall(g.At) || Floor.InBedroom(g.At) || Floor.InGarage(g.At) || Floor.InAttic(g.At)) && DenYard.Under(den.Through(pixel), party, out var glass) && den.Sees(glass)) { pointed = Use.Yard; pointedSeat = -1; }
         if (pointed == Use.None && den.AtBedroom || pointed == Use.None && own && Floor.InBedroom(g.At)) pointedToy = den.Nest.Under(den.Through(pixel), Usable);
 
         bool click = false;
@@ -638,19 +645,22 @@ public partial class GameManager
         if (pointed == Use.None && own) return;
         if (pointed == Use.None) { g.Set(Doing.Free); g.Seat = -1; clickTo = Floor.Clear(floor); clickFor = 9f; return; }
         // Whatever isn't walked to by itself is reached on foot first.
-        if (pointed == Use.Seat || pointed == Use.Wardrobe || pointed == Use.Arcade || pointed == Use.Pool || pointed == Use.Catalogue) { g.Set(Doing.Free); Do(Me, pointed, pointedSeat); return; }
+        if (pointed == Use.Seat || pointed == Use.Wardrobe || pointed == Use.Arcade || pointed == Use.Pool || pointed == Use.Catalogue || pointed == Use.Climb) { g.Set(Doing.Free); Do(Me, pointed, pointedSeat); return; }
         if (pointed == Use.Shelf) { ToShelf(g); return; }
         if (pointed == Use.Fridge) { ToFridge(g); return; }
         foreach (var s in Floor.Spots)
         {
-            if (Really(s.What, Me) != pointed || pointed == Use.Yard && Floor.InYard(s.From) != Floor.InYard(g.At)) continue; // the sliding door from the side they're on
-            g.Set(Doing.Free); g.Seat = -1; clickTo = s.From; clickFor = 9f; clickUse = pointed;
+            if (Really(s.What, Me) != pointed || pointed == Use.Yard && Floor.InYard(s.From) != Floor.InYard(g.At) || Elsewhere(s, g) || pointed == Use.Trophy && s.Nth != pointedSeat) continue; // the sliding door from the side they're on
+            g.Set(Doing.Free); g.Seat = -1; clickTo = s.From; clickFor = 9f; clickUse = pointed; clickSeat = pointedSeat;
             return;
         }
     }
 
+    /// <summary>The attic and the garage under it each have their own things, and the hatch is either to be opened, or to be shut or climbed.</summary>
+    static bool Elsewhere(in Spot s, Guest g) => Floor.InAttic(s.From) != Floor.InAttic(g.At) || s.What == Use.Attic && s.Nth != (party.Ladder.Open ? 1 : 0) || s.What == Use.Climb && !party.Ladder.Open && !Floor.InAttic(g.At);
+
     readonly List<PointerEvent> clicks = new List<PointerEvent>();
-    Use clickUse;
+    Use clickUse; int clickSeat;
     int pointedToy = -1, clickToy = -1; // pieces in the bedroom
     Rect arrangeButton;
 
@@ -671,16 +681,16 @@ public partial class GameManager
         if (way.magnitude < (clickUse == Use.None ? 0.10f : 0.35f))
         {
             clickFor = 0f;
-            if (clickUse != Use.None) Do(Me, clickUse, -1);
+            if (clickUse != Use.None) Do(Me, clickUse, clickUse == Use.Trophy ? clickSeat : -1);
             return Vector2.zero;
         }
         party.Yard.For(Me, g.At, clickTo);
-        Vector2 next = Floor.Way(g.At, clickTo); // round what's in between
+        Vector2 next = Floor.Way(g.At, clickTo, party.Ladder.Blocks); // round what's in between
         return next == clickTo ? way.normalized * Mathf.Clamp(way.magnitude * 3f, 0.35f, 1f) : (next - g.At).normalized;
     }
 
     /// <summary>Where a thing's label goes, and where to click it.</summary>
-    static Vector3 Handle(Use what, int seat)
+    Vector3 Handle(Use what, int seat)
     {
         switch (what)
         {
@@ -700,6 +710,9 @@ public partial class GameManager
             case Use.Catalogue: return new Vector3(Floor.Thing("Catalogue").At.x, Floor.KitchenTop + 0.06f, Floor.Thing("Catalogue").At.y);
             case Use.Mail: return Floor.MailSlot;
             case Use.Yard: return new Vector3(Floor.YardWall, 1.03f, Floor.YardZ - Floor.YardWide / 2f + 0.05f + party.Yard.Off); // its grip
+            case Use.Attic: return den.Attic.Cord.localPosition + Vector3.down * 0.60f;
+            case Use.Climb: return Floor.InAttic(party.Guests[Me].At) ? new Vector3((Floor.LoftLeft + Floor.LoftRight) / 2f, Floor.AtticUp + 0.15f, Floor.LoftZ) : Ladder.Rung(3);
+            case Use.Trophy: return Floor.StandAt(seat) + Vector3.up * (seat == Floor.Stands - 1 ? 0.80f : 0.18f);
             default: return new Vector3(Floor.DoorX, 1.25f, 2.5f);
         }
     }
@@ -732,9 +745,13 @@ public partial class GameManager
         if (Passed(Doing.Linked, 0f) && was == Doing.Unpacking) Sfx.PlayLocal(Sound.Ding, 0.45f, 1f + 0.25f * Mathf.Max(0, party.Port(g)));
         if (Passed(Doing.Packing, 0f)) Sfx.PlayLocal(Sound.Empty, 0.6f, 1.1f);
         MailHeard(p, Passed);
+        if (g.Climbs && g.Now == was && StairAt(g.Clock) != StairAt(clock)) Sfx.PlayLocal(Sound.Land, 0.22f * ByHatch, 1.15f + 0.1f * (StairAt(g.Clock) % 2));
         const float stride = 0.51f;
         if (g.Pace > 0.3f && (int)(g.Steps / stride) != (int)(steps / stride)) Sfx.PlayLocal(Sound.Land, 0.10f, 1.5f + 0.2f * ((int)(g.Steps / stride) % 2));
     }
+
+    /// <summary>Which of the stairs to the attic they're on by then.</summary>
+    static int StairAt(float clock) => Mathf.FloorToInt(Mathf.Clamp01((clock - Ladder.StepsOn) / (Ladder.StepsOff - Ladder.StepsOn)) * Ladder.Rungs);
 
     // ------------------------------------------------------------------ the match
 
@@ -819,7 +836,7 @@ public partial class GameManager
             {
                 party.Guests[Make.Seats[side]].Mood = side == champ ? 3.5f : -2.5f;
                 if (!Plays(side)) continue;
-                profile.Record.Match(side == champ, Bot.Active && difficulty == 2, Online);
+                profile.Record.Match(side == champ, Bot.Active && difficulty == 2, Online && !Bot.Active);
                 PaidOut(side, side == champ, profile);
             }
         }
@@ -835,6 +852,7 @@ public partial class GameManager
         {
             foreach (var (wear, i) in Locker.New(of.Before, of.Record)) Toast(Locker.All(wear)[i].Name, "New in the wardrobe: " + Locker.Titles[(int)wear].ToLower(), Tint(p));
             foreach (var cup in Locker.Cups) if (of.Record.Has(cup) && !of.Before.Has(cup)) Toast(cup.Name, "A cup for the shelf", Pixel.Gold);
+            foreach (int wins in Trophies.Wins) if (of.Record.Online >= wins && of.Before.Online < wins) Toast("Something new in the attic", WinsOnline(wins) + ": it's over the garage", Pixel.Gold);
             NewTapes(of);
             of.Before = Record.Load(of.Record.Save());
         }

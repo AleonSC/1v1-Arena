@@ -65,6 +65,7 @@ namespace Den.Tests
                 Assert.IsFalse(Floor.Blocked(s.From, Floor.Body - 0.02f), s.What + " can't be stood at");
                 var p = new Party();
                 var g = p.Guests[0];
+                if (s.What == Use.Climb || s.What == Use.Attic && s.Nth == 1) p.Ladder.Push(0, true); // the hatch is open for those
                 g.At = s.From; g.Set(Doing.Free);
                 Assert.AreEqual(s.What, g.Near(p, out _), "nothing else should be nearer");
             }

@@ -10,7 +10,7 @@ using UnityEngine;
 public class DenImport : AssetPostprocessor
 {
     const string Folder = "Assets/Resources/Den/";
-    static readonly string[] Baked = { "Lamps", "Lamps1", "Lamps2", "Night", "Extra", "Around", "Bare", "YardLight", "GarageLamp", "GarageNight" };
+    static readonly string[] Baked = { "Lamps", "Lamps1", "Lamps2", "Night", "Extra", "Around", "Bare", "YardLight", "GarageLamp", "GarageNight", "AtticLight", "AtticAround" };
 
     bool Ours => assetPath.StartsWith(Folder);
 
@@ -58,11 +58,11 @@ public class DenImport : AssetPostprocessor
         }
         else if (baked)
         {
-            // Numbers rather than colours. Only the panorama is ever wanted blurred.
+            // Numbers rather than colours. Only the panoramas are ever wanted blurred.
             t.sRGBTexture = false;
             t.alphaSource = TextureImporterAlphaSource.None;
-            t.wrapMode = name == "Around" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
-            t.mipmapEnabled = name == "Around";
+            t.wrapMode = name.EndsWith("Around") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            t.mipmapEnabled = name.EndsWith("Around");
             t.anisoLevel = 0;
             t.textureCompression = TextureImporterCompression.CompressedHQ;
         }
