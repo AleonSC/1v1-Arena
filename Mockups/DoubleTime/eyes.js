@@ -140,8 +140,16 @@ Game.prototype.road = function (c, V) { // everything that stands along the way,
   if (!this.over || !this.over.win) put(fz, () => this.rival(c, V, fz));
   if (me.fall) { const u = (now - me.fall.t) / me.fall.d; if (u < .9) { const z = .9 + ease(clamp(u / .5)) * 1.7, y = Math.abs(Math.sin(clamp(u / .55) * Math.PI * 2)) * (1 - u) * .9; put(z, () => V.stand(c, -.5 + u * .7, z, .0095, () => { const S = L.you; c.translate(0, -10); c.rotate(-u * 9 * (1 - u) - .15); S.pass = 0; if (S.hat) S.hat(c, S, { hat: 0 }); }, y)); } }
   Q.sort((a, b) => b[0] - a[0]); for (const [, f] of Q) f();
-  // the ring that closes on the beat
-  if (!this.over && !me.fall) { let k = 0; for (const n of me.notes) if (!n.done && n.kind === 'shot' && k < 2) { const u = (n.t - now) / (this.spb * 1.6); if (u > 1) break; const z = this.where(me, n), q = V.p(this.side(me, n), n.h * .0125, z), R = V.k(z) * (.56 + Math.max(0, u) * 1.05); c.globalAlpha = k++ ? .35 : 1; line(c, disc(q[0], q[1], R), U.edge, 10); line(c, disc(q[0], q[1], R), u < .12 ? U.note : U.word, 4.5); c.globalAlpha = 1; } }
+  // when to shoot, at the target itself: a ring closes, and on the beat it meets the band
+  if (!this.over && !me.fall) { const next = me.notes.filter(n => !n.done && n.kind === 'shot' && n.t - now < this.spb * 2.6).slice(0, 3); for (let k = next.length - 1; k >= 0; k--) { const n = next[k], z = this.where(me, n), q = V.p(this.side(me, n), n.h * .0125, z); this.timing(c, q[0], q[1], Math.max(V.k(z) * .76, 46), (n.t - now) / this.spb, k); } }
+};
+// s: beats until it has to be hit. k: 0 is the next one, 1 and 2 come after it
+Game.prototype.timing = function (c, x, y, R, s, k = 0) {
+  const U = this.L.ui, hot = U.note === U.ink ? U.rival : U.note, now = k === 0 && Math.abs(s * this.spb) < .06, u = clamp(s / 1.6), r = R * (1 + u * 1.75), w = [1, .62, .5][k], a = [1, .55, .3][k] * clamp((2.6 - s) * 2.5); c.save(); c.globalAlpha = a;
+  line(c, disc(x, y, R), U.edge, 21 * w); line(c, disc(x, y, R), now ? hot : U.word, 12 * w); // the band
+  if (now) { c.globalAlpha = a * .45; fill(c, disc(x, y, R), hot); c.globalAlpha = a; }
+  if (s > 0 && u < 1) { line(c, disc(x, y, r), U.edge, 17 * w); line(c, disc(x, y, r), hot, 10 * w); if (!k) for (let i = 0; i < 4; i++) at(c, [x, y], i * TAU / 4 + TAU / 8, () => { const p = poly([[r - 6, 0], [r + 17, -15], [r + 17, 15]]); line(c, p, U.edge, 8); fill(c, p, hot); }); }
+  c.restore();
 };
 // a target's place on the road never changes: this is how far it is from you now
 Game.prototype.where = function (r, n) { const C = this.course; return C.from[r.leg] + n.b * C.mpb[r.leg] + AIMZ - this.me.pos; };
@@ -181,7 +189,7 @@ Game.prototype.sights = function (c, V, nar) {
   const { L, me, now } = this, U = L.ui, { x: cx, y: cy, r: R } = this.ring(V, nar), s = me.show, hot = U.note === U.ink ? U.rival : U.note, q = this.still ? 1 : .3; s[0] += (me.cross[0] - s[0]) * q; s[1] += (me.cross[1] - s[1]) * q; const far = Math.hypot(...s), x = cx + (s[0] + Math.sin(now * 2.7) * far * .03) * R / 10, y = cy + (s[1] + Math.cos(now * 3.3) * far * .03) * R / 10;
   if (me.hole) { const cr = new Path2D(); for (let i = 0; i < 9; i++) { const a = i * .74, l = 16 + rnd(i) * 26; cr.moveTo(Math.cos(a) * 6, Math.sin(a) * 6); cr.lineTo(Math.cos(a + .2) * l * .6, Math.sin(a + .2) * l * .6); cr.lineTo(Math.cos(a) * l, Math.sin(a) * l); } move(c, cx + me.hole[0] * R / 10, cy + me.hole[1] * R / 10, () => { line(c, cr, U.edge === U.paper ? U.ink : U.paper, 3); fill(c, disc(0, 0, 13), U.paper); fill(c, disc(0, 0, 9.5), U.ink); }); return; }
   const n = me.notes.find(a => !a.done), rr = 36, hair = svg('M-58 0H-20M58 0H20M0-58V-20M0 58V20'); move(c, x, y, () => { for (const [col, w] of [[U.ink, 11], [U.paper, 5]]) { line(c, hair, col, w); line(c, disc(0, 0, rr), col, w); } fill(c, disc(0, 0, 4), U.rival); });
-  if (n) { const u = clamp((n.t - now) / (this.spb * this.S.half * 1.5)); if (u < 1) { line(c, disc(x, y, rr + u * 110), U.ink, 9); line(c, disc(x, y, rr + u * 110), hot, 5); } if (n.kind === 'aim') { const d = DIRS[n.d], g = 98 + this.G.pulse * 6; move(c, x + d[0] * g, y + d[1] * g, () => { line(c, ARROW, U.ink, 9); fill(c, ARROW, hot); }, 1, 1, ANG[n.d]); } }
+  if (n) { const u = clamp((n.t - now) / (this.spb * this.S.half * 1.5)); this.timing(c, x, y, 62, (n.t - now) / (this.spb * this.S.half)); if (n.kind === 'aim') { const d = DIRS[n.d], g = 118 + this.G.pulse * 6; move(c, x + d[0] * g, y + d[1] * g, () => { line(c, ARROW, U.ink, 9); fill(c, ARROW, hot); }, 1, 1, ANG[n.d]); } }
 };
 Game.prototype.cylinder = function (c, V, nar) { // held up in front of your face, one shell a beat from your left hand
   const { L, me, now } = this, U = L.ui, W = V.W, [a, b, ed, sh, sh2] = L.cyl, up = ease(clamp(this.beat / .8)), out = me.phase === 'shut' ? ease(clamp((now - me.shot - .16) / .3)) : 0, R = nar ? 150 : 178, cx = W * (nar ? .47 : .47), cy = 368 + (1 - up) * 560 + out * 600, kick = me.phase === 'shut' ? Math.exp(-(now - me.shot) * 7) : 0; me.rot ??= 0; me.rot += (me.shells * TAU / 6 - me.rot) * (this.still ? 1 : .3); const S = L.you; if (L.cells) return L.cells(c, this, { R, cx, cy, kick, nar });

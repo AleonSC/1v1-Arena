@@ -6,6 +6,7 @@ Open `index.html` in a browser. Space or click shoots, the arrows (or W A S D) a
 
 - **The course has fixed places** for every target, gap, beam and bend, and the song is laid out along it. The band plays whatever is written where you are, so running faster is a faster song.
 - **Shoot on the beat.** Perfect shots speed you up, late ones slow you down.
+- **When to shoot** shows at the target itself: a ring closes and meets the band on the beat. The strip at the bottom says the same.
 - **Miss** and you stumble: you lose one of your five bars of speed, and the song slows down with you. Miss on your last bar and you fall flat on the spot. The music grinds to a halt, and two clicks count you back in where you got up.
 - **Two bullseyes**, after the first and the second leg: pull the sights in on the beat, then fire. The closer to the middle, the faster you set off again.
 - **Reload** after each: one shell a beat, a perfect one puts in two, a miss drops it.
