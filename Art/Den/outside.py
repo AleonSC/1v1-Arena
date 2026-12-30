@@ -1,12 +1,11 @@
-"""What's outside the living room: the street in front of the door and the town below the window, on a summer evening in the nineties.
+"""What's far away from the house: the sky, the hills and the town below, on a summer evening in the nineties. The street itself is street.py's.
 
-    python3 outside.py            -> Outside.png  (about 20 minutes on 4 cores)
+    python3 outside.py            -> Outside.png  (a few minutes on 4 cores)
     python3 outside.py 4 24       a quick one, a quarter of the size and with 24 samples, into work/
     python3 outside.py 1 32 -30 0 only what lies between these two directions, into work/
 
-One picture, all the way round from the left of the front door to behind the window, as seen from EYE. Den.shader looks up
-in it what lies in the direction you look, so the street stays put behind the door while the room's camera moves.
-Its alpha says what flickers there: neighbours' televisions, fireflies, stars, the drive-in.
+One picture, all the way round, as seen from EYE, with nothing in it that's nearer than NEAR: that is all there to walk past, see street.py.
+Street.shader puts it at the back of what the street's camera sees. Its alpha says what flickers there: stars, the drive-in.
 
 Places are (x, z, y) as on the floor plan: x to the right, z out of the front door, y up. Directions are degrees clockwise from z.
 """
@@ -15,8 +14,10 @@ from base import *
 import bake
 
 EYE = (-1.07, -1.25, 1.2)              # x, z, height: where you'd stand to see most of it through the open door
-AROUND, UP = (-85.0, 170.0), (-24.0, 60.0)  # what the picture covers. Den.cginc and base.py have the same
-SIZE = (4096, 1344)
+AROUND, UP = (-180.0, 180.0), (-10.0, 62.0)  # what the picture covers. Street.cginc and base.py have the same
+SIZE = (5760, 1152)
+NEAR = 165.0                           # what's closer than this is in street.py
+HIGH = 17.0                            # nothing out there stands higher than this
 FINE = SIZE[0] / (AROUND[1] - AROUND[0])  # dots to a degree
 STREET = -16.0                         # which way the street runs that starts across from the door
 SUN, MOON = -4.0, (81.0, 6.4)          # where the sun went down, and where the moon is
@@ -107,8 +108,8 @@ def stars(shape, thick):
     """Their light, and nothing else."""
     from scipy.ndimage import gaussian_filter
     h, w = shape; r = np.random.default_rng(12); k = w / (AROUND[1] - AROUND[0]) / FINE; out = np.zeros((h, w, 3))
-    for n in range(1800):
-        az, el = r.uniform(-85, 170), 32 - r.random() ** 1.3 * 27 if n < 1100 else math.degrees(math.asin(r.uniform(math.sin(D(32)), math.sin(D(UP[1])))))
+    for n in range(2600):
+        az, el = r.uniform(-180, 180), 32 - r.random() ** 1.3 * 27 if n < 1600 else math.degrees(math.asin(r.uniform(math.sin(D(32)), math.sin(D(UP[1])))))
         x, y = (az - AROUND[0]) / (AROUND[1] - AROUND[0]) * w, (el - UP[0]) / (UP[1] - UP[0]) * h; i, j = int(x), int(y)
         off = abs((az - SUN + 180) % 360 - 180); fade = ease(7, 24, el + 8 * ease(30, 95, off)) * (0.2 + 0.8 * ease(25, 95, off))
         if not (0 <= i < w and 0 <= j < h) or math.hypot(az - MOON[0], el - MOON[1]) < 1.8: continue
@@ -366,7 +367,7 @@ def ribbon(name, points, half, mat, col, up=0.03, off=0.0, lines=2):
 
 def ground():
     """The land itself, finer close by."""
-    az, far = np.linspace(-110, 195, 306), np.concatenate([[1.0], np.geomspace(3, 5200, 190)]); a, r = np.meshgrid(np.radians(az), far); x, z = EYE[0] + np.sin(a) * r, EYE[1] + np.cos(a) * r; y = land(x, z)
+    az, far = np.linspace(-180, 180, 361), np.geomspace(NEAR * 0.7, 5200, 120); a, r = np.meshgrid(np.radians(az), far); x, z = EYE[0] + np.sin(a) * r, EYE[1] + np.cos(a) * r; y = land(x, z)
     hills = ease(2300, 5000, r) * (95 + 90 * grain(np.degrees(a) * 0.045 + 30, r * 0 + 3.5, 21, 5) + 45 * np.exp(-((np.degrees(a) - 62) / 16) ** 2)); y = y + hills
     n = len(az); v = np.stack([-x, -z, y], -1).reshape(-1, 3); f = [(j * n + i, (j + 1) * n + i, (j + 1) * n + i + 1, j * n + i + 1) for j in range(len(far) - 1) for i in range(n - 1)]
     k = ease(90, 500, r)[:-1, :-1].reshape(-1, 1); tone = np.array(rgb('#4a6a34')) * (1 - k) + np.array(rgb('#2f3d33')) * k
@@ -388,100 +389,52 @@ sparks = []  # small lights too far off, or too small, to render: (place, colour
 
 
 def scene():
+    """Everything further off than NEAR."""
     r = random.Random(8); kit.clear(); made.clear(); sparks.clear(); kit.material = stuff
     ground()
-    lamp_, pole, pines = Lamp(), borrowed('Road', 'Pole'), [borrowed('Road', 'Pine%d' % i) for i in range(3)]
-    for p in pines + [pole]:
-        for me in made[id(p)][1]: me.materials.clear(); me.materials.append(stuff('Leaves' if p in pines else 'Coat'))
-    trees = [tree(i, tall, wide, 9000, tones) for i, (tall, wide, tones) in enumerate(((8.5, 3.0, ('#2f4a22', '#3d5c2a', '#4a6a2c')), (10.5, 3.8, ('#26401f', '#325026', '#3f5e2b')), (7.0, 2.6, ('#48612a', '#5a6f2e', '#3c5526')), (9.5, 2.9, ('#5a3a2a', '#6b402c', '#4e3527'))))]
-    cars = {n: borrowed('Cars', a, c) for n, a, c in (('saloon', 'Saloon', '#8a2f2a'), ('blue', 'Saloon', '#3d5c80'), ('van', 'Van', '#c9bda2'), ('green', 'Saloon', '#3f5a44'))}
+    gone = lambda x, z, more=0.0: math.hypot(x - EYE[0], z - EYE[1]) < NEAR + more  # nearer than that: street.py's
+    pines = [borrowed('Road', 'Pine%d' % i) for i in range(3)]
+    for p in pines:
+        for me in made[id(p)][1]: me.materials.clear(); me.materials.append(stuff('Leaves'))
+    trees = [tree(i, tall, wide, 9000, tones) for i, (tall, wide, tones) in enumerate(((8.5, 3.0, ('#2f4a22', '#3d5c2a', '#4a6a2c')), (10.5, 3.8, ('#26401f', '#325026', '#3f5e2b')), (7.0, 2.6, ('#48612a', '#5a6f2e', '#3c5526'))))]
+    def road(points, half=3.45, tone='#3c3d42', up=0.1):
+        points = [p for p in points if not gone(*p, -14)]
+        for i in range(0, len(points) - 1, 40): ribbon('road', points[i:i + 41], half, 'Tar', tone, up)
 
-    # The street in front runs from the left down into the town, the other one starts across from the door and climbs the hill.
-    front = [(x, 16.4) for x in np.concatenate([np.arange(-160, 60, 4.0), np.arange(60, 700, 8.0)])]; hill = [by_street(s, 0) for s in np.arange(-2.0, 420, 4.0)]
-    for way_, name in ((hill, 'hill'), (front, 'front')):
-        ribbon(name + 'walk', way_, 6.0 if name == 'front' else 5.6, 'Tar', '#8d877c', 0.05); ribbon(name + 'grass', way_, 4.6, 'Lawn', '#4a6a34', 0.075); ribbon(name + 'kerb', way_, 3.65, 'Tar', '#9b958a', 0.09); ribbon(name, way_, 3.45, 'Tar', '#3c3d42', 0.10 if name == 'front' else 0.105)
-    for s in np.arange(6, 380, 6.0): ribbon('dash', [by_street(s, 0), by_street(s + 2.8, 0)], 0.075, 'Tar', '#d8b64a', 0.125)
-    ribbon('stop', [by_street(4.3, -0.1), by_street(4.3, 3.2)], 0.2, 'Tar', '#d8d4c8', 0.125); ribbon('join', [by_street(-4, 0), by_street(4, 0)], 3.4, 'Tar', '#3c3d42', 0.112)
-
-    # The neighbours up the hill, both sides, and those across the street.
-    looks = [House(1, 9.2, 8, 2, '#7f95a8', '#33343c', door='#a23a2e'), House(2, 9.8, 7.6, 1, '#b99f70', '#4a332a', garage=1, porch=False), House(3, 8.6, 8.6, 2, '#a8563f', '#2f2c30', front=True), House(4, 10.0, 8, 2, '#9aa88a', '#40332e', garage=-1, door='#2f4a6a'),
-             House(5, 9.0, 8, 2, '#d2c6aa', '#3b2f2c', door='#3a5a3a'), House(6, 8.8, 8.4, 2, '#77698f', '#2c2b33', front=True, door='#d6a53a')]
-    order = [4, 0, 2, 3, 5, 1, 0, 4, 2, 5, 3, 0]
-    for i in range(12):
-        for q in (-1, 1):
-            s = 13.5 + i * 17.0 + (4 if q > 0 else 0); x, z = by_street(s, q * 15.2); place(looks[order[(i + (5 if q > 0 else 0)) % 12]], x, z, STREET + (90 if q < 0 else -90))
-            if i < 9:
-                x, z = by_street(s + 8.6, q * 10.6); place(trees[(i * 3 + q) % 4], x, z, r.uniform(0, 360), size=r.uniform(0.8, 1.1))
-            x, z = by_street(s + r.uniform(-3, 3), q * 27); place(trees[(i + 1) % 3], x, z, r.uniform(0, 360), size=r.uniform(1.0, 1.45))
-            if i % 2 == (q > 0): x, z = by_street(s + 6, q * 24); place(pines[i % 3], x, z, r.uniform(0, 360), size=r.uniform(0.9, 1.3))
-            x, z = by_street(s, q * 8); a, b = by_street(s, q * 10.4); ribbon('path', [(x, z), (a, b)] if q > 0 else [(a, b), (x, z)], 0.6, 'Tar', '#8d877c', 0.05)
-            if i < 6: x, z = by_street(s + (1.6 if q < 0 else -1.6), q * 11.9); light('POINT', on(x, z, 2.5), 16, '#ffc27a', 0.1)
-    for i, x in enumerate((-46, -64, -84, 26, )): place(looks[(i + 2) % 6], x, 31.5 if x < 0 else 32.5, 180)
-    for x, z, k in ((-38, 26, 1.1), (-55, 27, 1.0), (-30, 44, 1.3), (20.8, 27.5, 0.95), (36.5, 27, 1.0)): place(trees[int(k * 10) % 3], x, z, k * 700, size=k)
-    for i in range(11):
-        q = -1 if i % 2 == 0 else 1; s = 21 + i * 23.0; x, z = by_street(s, q * 4.25); place(lamp_, x, z, STREET + (90 if q < 0 else -90))
-        x, z = by_street(s, q * 2.3); light('POINT', on(x, z, 6.75), 2600, SODIUM, 0.16); sparks.append((on(x, z, 6.9), SODIUM, 1.0, 1.25, 0))
-    for x in (-62, -24, 14, 48, 84, 122, 162, 204, 248, 294, 342): place(lamp_, x, 11.9, 0); light('POINT', on(x, 13.9, 6.75), 2600, SODIUM, 0.16); sparks.append((on(x, 13.9, 6.9), SODIUM, 1.0, 1.25, 0))
-    # Wires, from pole to pole.
-    line = [(by_street(-3 + i * 34.0, 5.2), STREET) for i in range(9)] ; down = [((x, 21.3), 90) for x in (-97.5, -63.5, -29.5, 4.5, 38.5, 72.5, 106.5, 140.5, 174.5, 208.5)]
-    wires = Model('wires')
-    for posts in (line, down):
-        for (x, z), a in posts: place(pole, x, z, a)
-        for ((x0, z0), a), ((x1, z1), _) in zip(posts, posts[1:]):
-            for off, h in ((-0.8, 8.35), (0.0, 8.5), (0.8, 8.35), (0.1, 6.6)):
-                ox, oz = math.cos(D(a)) * off, -math.sin(D(a)) * off; p, q = on(x0, z0, h), on(x1, z1, h); wires.tube([p.lerp(q, t) + spot(ox, oz, -0.75 * 4 * t * (1 - t)) for t in np.linspace(0, 1, 9)], 0.016 if h > 7 else 0.03, 'Coat', '#15151a', seg=4)
-    put(wires, Matrix.Identity(4))
-    for name, s, q, a in (('van', 15.5, 2.45, 0), ('saloon', 33, -2.45, 180), ('green', 52, 2.45, 0), ('blue', 74, -2.45, 180), ('saloon', 96, 2.45, 0)): x, z = by_street(s, q); place(cars[name], x, z, STREET + a, 0.11)
-    for name, x, z, a in (('blue', 24, 13.9, 90), ('green', 62, 18.9, -90), ('van', 92, 13.9, 90), ('saloon', 34, 18.9, -90)): place(cars[name], x, z, a, 0.11)
-
-    # Our own yard: the path to the street, and what got left on the lawn.
-    path = [(-2.3 - 2.7 * ease(4.4, 11, z), z) for z in np.linspace(2.5, 11.6, 12)]
-    for i, (x, z) in enumerate(path): m = Model('slab'); m.box((0, 0, 0), (1.12, 0.7, 0.08), 'Tar', shade('#9a9387', 0.9 + 0.05 * (i * 5 % 4)), bevel=0.02); place(m, x, z, -12 * math.sin(math.pi * i / 11) + r.uniform(-3, 3), 0.02)
-    place(Mailbox(), -3.95, 10.4, 180); f = Flamingo(); place(f, -5.5, 8.7, 60); place(f, -6.1, 9.7, 118, size=0.92); x, z = -4.45, 6.6; put(Bike(), Matrix.Translation(on(x, z, 0.06)) @ turn(z=-105) @ turn(x=83))
-    flowers = Model('flowers'); tufts = [tree(60 + i, 0.30, 0.17, 420, ('#37552a', '#48682f')) for i in range(3)]
-    for i, z0 in enumerate(np.linspace(3.2, 10.6, 44)):
-        for side in (-1, 1):
-            x, z = -2.3 - 2.7 * float(ease(4.4, 11, z0)) + side * r.uniform(0.70, 0.92), z0 + r.uniform(-0.06, 0.06); place(tufts[i % 3], x, z, i * 50, size=r.uniform(0.8, 1.15)); tone = r.choice(['#ffd24a', '#ff7a9c', '#fff2e0', '#d86aff'])
-            for _ in range(5): flowers.ball(on(x + r.uniform(-0.13, 0.13), z + r.uniform(-0.13, 0.13), r.uniform(0.17, 0.33)), 0.023, 'Coat', tone, seg=6)
-    put(flowers, Matrix.Identity(4)); light('POINT', spot(-2.3, 3.4, 2.2), 150, '#ffc88a', 0.08)
-    # Beside the house: a white fence, bushes, a swing on the big tree, and next door.
-    fence = Model('fence')
-    for (x0, z0), (x1, z1) in (((13.5, 9.8), (13.5, -30.0)), ((3.4, 9.8), (13.5, 9.8))):
-        n = int(math.hypot(x1 - x0, z1 - z0) / 0.145); a = math.degrees(math.atan2(x1 - x0, z1 - z0))
-        for i in range(n + 1):
-            t = i / n; x, z = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t; q = Matrix.Translation(on(x, z)) @ turn(z=-a); post = i % 14 == 0; tall = 1.08 if post else 0.92
-            fence.place = q; fence.box((0, 0, tall / 2), (0.1 if post else 0.022, 0.1 if post else 0.082, tall), 'Coat', '#e8e2d4')
-            if not post: fence.cyl((0, 0, tall + 0.03), 0.058, 0.06, 'Coat', '#e8e2d4', r2=0.0, seg=4, rot=(0, 0, 45))
-            if i < n: [fence.box((0.03, -0.0725, h), (0.03, 0.16, 0.07), 'Coat', '#e0d9ca') for h in (0.25, 0.7)]
-        fence.place = Matrix.Identity(4)
-    put(fence, Matrix.Identity(4))
-    big = tree(11, 11.0, 4.6, 22000, ('#2c4721', '#385627', '#456329')); place(big, 11.6, -4.6, 40)
-    swing = Model('swing'); x, z = 9.5, -3.4; p = on(x, z); swing.tube([p + Vector((0, 0, 1.15)), p + Vector((0.05, 0, 4.6))], 0.018, 'Coat', '#b09a6a', seg=5); swing.ring(p + Vector((0, 0, 0.82)), 0.27, 0.10, 'Coat', '#1c1c20', rot=(90, 0, 65), seg=24, sides=10); put(swing, Matrix.Identity(4))
-    place(House(9, 9.6, 8.4, 2, '#cdbb8e', '#3d2f2b', door='#2f5a4a', lights=0.85), 27.5, -13.5, -68); light('POINT', on(22.6, -11.5, 2.3), 26, '#ffc27a', 0.1); place(trees[1], 21.5, -4.6, 10, size=0.62); place(pines[1], 34, -22, 0, size=1.1)
-    bush = [tree(30 + i, 1.7, 0.95, 2600, t) for i, t in enumerate((('#2f4c26', '#3c5a2b'), ('#46602c', '#587032')))]
-    for i in range(17): place(bush[i % 2], 14.4 + r.uniform(-0.3, 0.5), 9 - i * 1.35, i * 77, -0.35, r.uniform(0.62, 0.95))
-
-    for x, z, k in ((17, -27, 0.9), (30, -44, 1.2), (12, -48, 1.1), (44, -38, 1.0), (-15.5, 6.0, 0.95), (-24, 1, 1.15)): place(trees[int(k * 20) % 3], x, z, k * 900, size=k)
-    ribbon('drive', [(-9.6, z) for z in np.linspace(1.0, 13.2, 7)], 1.5, 'Tar', '#7d7970', 0.06); place(cars['green'], -9.6, 6.2, 180, 0.07)
+    # The street in front runs on both ways, and the other one over the hill.
+    road([(x, 16.4) for x in np.arange(-900, -140, 12.0)]); road([(x, 16.4) for x in np.arange(140, 1000, 8.0)]); road([by_street(s, 0) for s in np.arange(140, 420, 5.0)])
+    for x in np.concatenate([np.arange(-820, -150, 36.0), np.arange(158, 370, 36.0)]): sparks.append((on(x, 13.9, 6.9), SODIUM, 1.0, 1.25, 0))
+    for i in range(6): s = 159 + i * 23.0; sparks.append((on(*by_street(s, 2.3 * (-1) ** i), 6.9), SODIUM, 1.0, 1.25, 0))
 
     # The town below. Streets both ways, houses along them, trees in the yards.
     huts = [Hut(i) for i in range(14)]
-    def free(x, z): return x + 0.27 * max(z - 20, 0) > 52 and not (x < 75 and z < 24) and not (math.hypot(x, z) < 430 and 18 < math.degrees(math.atan2(x - EYE[0], z - EYE[1])) < 35)  # that's where the window shows the skyline
+    def free(x, z): return x + 0.27 * max(z - 20, 0) > 52 and not gone(x, z) and not (math.hypot(x, z) < 430 and 18 < math.degrees(math.atan2(x - EYE[0], z - EYE[1])) < 35)  # that's where the window shows the skyline
     for z0 in (-330, -262, -194, -126, -58, 16.4, 84, 152, 220, 288, 356, 424, 492, 560):
-        if z0 != 16.4: ribbon('road', [(x, z0) for x in np.arange(max(58, 66 - 0.27 * max(z0 - 20, 0)), 1000, 12.0)], 3.4, 'Tar', '#45464c', 0.12)
+        if z0 != 16.4: road([(x, z0) for x in np.arange(max(58, 66 - 0.27 * max(z0 - 20, 0)), 1000, 12.0)], 3.4, '#45464c', 0.12)
         for x in np.arange(58, 780, 15.5):
             for s in (-1, 1):
-                if r.random() < 0.88 and abs((x - 70) % 93 - 0) > 9 and free(x, z0) and (z0 != 16.4 or x > 100): place(huts[r.randrange(14)], x + r.uniform(-1, 1), z0 + s * (13 + r.uniform(0, 2)), 0 if s < 0 else 180)
+                if r.random() < 0.88 and abs((x - 70) % 93 - 0) > 9 and free(x, z0): place(huts[r.randrange(14)], x + r.uniform(-1, 1), z0 + s * (13 + r.uniform(0, 2)), 0 if s < 0 else 180)
                 if r.random() < 0.8 and free(x, z0): place(trees[r.randrange(3)], x + 7.5 + r.uniform(-2, 2), z0 + s * r.uniform(8, 26), r.uniform(0, 360), size=r.uniform(0.7, 1.15))
         for x in np.arange(74, 1500, 31.0):
             if not free(x, z0) or z0 == 16.4 and x < 370: continue
-            if x < 260 and abs(z0) < 240: light('POINT', on(x, z0, 6.5), 2600, SODIUM, 0.2)
+            if x < 300 and abs(z0) < 240: light('POINT', on(x, z0, 6.5), 2600, SODIUM, 0.2)
             sparks.append((on(x, z0 + 2.5, 7.0), SODIUM, 1.0, 1.0, 0))
-    for x0 in np.arange(70, 1000, 93.0): ribbon('road', [(x0, z) for z in np.arange(-420, 640, 12.0)], 3.4, 'Tar', '#45464c', 0.11); [sparks.append((on(x0 + 3, z, 7.0), SODIUM, 0.8, 1.0, 0)) for z in np.arange(-410, 640, 38.0) if free(x0, z)]
+    for x0 in np.arange(70, 1000, 93.0):
+        for zs in (np.arange(-420, 0, 12.0), np.arange(0, 640, 12.0)): road([(x0, z) for z in zs], 3.4, '#45464c', 0.11)
+        [sparks.append((on(x0 + 3, z, 7.0), SODIUM, 0.8, 1.0, 0)) for z in np.arange(-410, 640, 38.0) if free(x0, z)]
     for _ in range(1500):  # further off, only their lights are left
         a, d = r.uniform(20, 172), r.uniform(780, 2700); x, z = way(a, d); c, k = r.choice([(SODIUM, 1), ('#ffd9a0', .7), ('#ffe9cf', .6), ('#ffc27a', .8), ('#bfd8ff', .4)]); sparks.append((on(x, z, r.uniform(3, 10)), c, k * r.uniform(0.3, 1.0), 0.9, 0))
     for _ in range(420):
         a, d = r.uniform(20, 172), r.uniform(330, 1500); x, z = way(a, d); place(trees[r.randrange(3)], x, z, r.uniform(0, 360), size=r.uniform(0.9, 1.6))
+    # The other side, where the town ends: woods, and a farm here and there.
+    for _ in range(1300):
+        a, d = r.uniform(172, 380), NEAR * (1 + 7 * r.random() ** 2.2); x, z = way(a, d)
+        if abs(z - 16.4) > 12 and abs(float(along(x, z)[1])) > 12: place(pines[r.randrange(3)] if r.random() < 0.45 else trees[r.randrange(3)], x, z, r.uniform(0, 360), size=r.uniform(0.9, 1.5))
+    for _ in range(70):
+        a, d = r.uniform(172, 335), NEAR + 40 + 1100 * r.random(); x, z = way(a, d)
+        if abs(z - 16.4) < 25: continue
+        if r.random() < 0.6: place(huts[r.randrange(14)], x, z, a + r.choice((0, 90, 180)) + r.uniform(-15, 15))
+        sparks.append((on(x, z, r.uniform(3, 8)), r.choice([SODIUM, '#ffd9a0', '#ffc27a']), r.uniform(0.4, 0.9), 0.9, 0))
     # What stands out down there: offices, the church, the water tower, a mast, and the drive-in, where the film has just begun.
     for i in range(46):
         a = r.gauss(27.5, 3.4) if i < 32 else r.gauss(58, 2.6); d = r.uniform(1150, 1500); x, z = way(a, d); mid = math.exp(-((a - 27.5) / 2.8) ** 2) if i < 32 else 0.35 * math.exp(-((a - 58) / 2) ** 2)
@@ -489,13 +442,10 @@ def scene():
         if h > 85: m.box((0, 0, h + 4), (w * 0.5, w * 0.5, 9), 'Tower', '#4a4e66'); m.cyl((0, 0, h + 17), 0.7, 20, 'Coat', '#33343c', seg=5); sparks.append((on(x, z, h + 28), '#ff3a2a', 1.6, 1.3, 0))
         place(m, x, z, a + r.uniform(-8, 8))
     x, z = way(88, 205); place(WaterTower(), x, z, 88 + 180); p = on(x, z, 31); [light('SPOT', on(*way(88 + s, 178), 1.5), 26000, '#fff0d8', 34, p) for s in (-4, 4)]; sparks.append((on(x, z, 38.4), '#ff3a2a', 1.8, 1.7, 0))
-    x, z = way(69, 150); place(Church(), x, z, 69 + 158); light('SPOT', on(*way(67, 122), 1.5), 9000, '#ffe6bd', 40, on(x, z, 13))
+    x, z = way(69, 196); place(Church(), x, z, 69 + 158); light('SPOT', on(*way(67, 168), 1.5), 9000, '#ffe6bd', 40, on(x, z, 13))
     x, z = way(102, 400); m = Model('drivein'); m.box((0, 0, 11), (31, 0.8, 15), 'Coat', '#2b2d36'); m.quad([(-14.6, -0.45, 4.4), (14.6, -0.45, 4.4), (14.6, -0.45, 17.6), (-14.6, -0.45, 17.6)], 'Alive', '#a9c4ff', alpha=0.62); m.quad([(-14.6, -0.47, 4.4), (14.6, -0.47, 4.4), (14.6, -0.47, 8.4), (-14.6, -0.47, 7.0)], 'Alive', '#ff9a62', alpha=0.42)
     [m.box((s * 11, 1.5, 3), (0.8, 3, 14), 'Coat', '#2b2d36') for s in (-1, 1)]; place(m, x, z, 102 + 180, 3)
     x, z = way(44, 620); m = Model('mast'); [m.tube([(math.cos(a) * 3, math.sin(a) * 3, -5), (0, 0, 74)], 0.3, 'Coat', '#5a4a52', seg=4) for a in (0, 2.09, 4.19)]; place(m, x, z); [sparks.append((on(x, z, h), '#ff3a2a', 1.5, 1.5, 0)) for h in (74, 50, 26)]
-    # Fireflies over the lawn.
-    for _ in range(11): a, d = r.uniform(-31, -5), r.uniform(6.5, 11.5); x, z = way(a, d); sparks.append((on(x, z, r.uniform(0.2, 1.5)), '#eaff70', 0.5, 0.9, 1))
-    for _ in range(15): a, d = r.uniform(42, 128), r.uniform(9, 13); x, z = way(a, d); sparks.append((on(x, z, r.uniform(0.2, 1.5)), '#eaff70', 0.5, 0.9, 1))
     light('SUN', spot(*way(MOON[0], 50), 40), 0.22, '#b8c8ff', 1.0, spot(0, 0, 0)); light('SUN', spot(*way(SUN, 50), 9), 0.16, '#ff9a6a', 14, spot(0, 0, 0))
 
 
@@ -537,9 +487,10 @@ def picture_(part=1, samples=64, *only):
     from scipy.ndimage import gaussian_filter
     t = time.time(); AROUND = only or AROUND; w, h = round(FINE * (AROUND[1] - AROUND[0])) // part, SIZE[1] // part; scene(); sc = bake.cycles(samples); sc.cycles.use_light_tree = True; sc.cycles.use_denoising = True; sc.cycles.sample_clamp_indirect = 2.0; world(); print(f'{len(bpy.data.objects)} things, {time.time() - t:.0f}s', flush=True)
     cam = bpy.data.objects.new('eye', bpy.data.cameras.new('eye')); sc.collection.objects.link(cam); sc.camera = cam; c = cam.data; mid = (AROUND[0] + AROUND[1]) / 2; half = math.radians(AROUND[1] - AROUND[0]) / 2
-    c.type, c.panorama_type, c.clip_end = 'PANO', 'EQUIRECTANGULAR', 9000; c.longitude_min, c.longitude_max, c.latitude_min, c.latitude_max = -half, half, math.radians(UP[0]), math.radians(UP[1])
+    c.type, c.panorama_type, c.clip_end = 'PANO', 'EQUIRECTANGULAR', 9000; c.longitude_min, c.longitude_max, c.latitude_min, c.latitude_max = -half, half, math.radians(UP[0]), math.radians(HIGH)
     cam.location, cam.rotation_euler = spot(*EYE), (math.radians(90), 0, math.radians(180 - mid))
-    a = shoot('outside', (w, h), samples); print(f'drawn, {time.time() - t:.0f}s', flush=True)
+    low = round(h * (HIGH - UP[0]) / (UP[1] - UP[0])); rest = lambda a: np.concatenate([a, np.zeros((h - low, w, 4), a.dtype)])  # above that there's only sky
+    a = rest(shoot('outside', (w, low), samples)); print(f'drawn, {time.time() - t:.0f}s', flush=True)
     # Once more with nothing but what flickers, to know where that is.
     for l in bpy.data.lights: l.energy = 0
     sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0
@@ -549,7 +500,7 @@ def picture_(part=1, samples=64, *only):
                 if n.type == 'EMISSION':
                     for x in list(n.inputs['Strength'].links): m.node_tree.links.remove(x)
                     n.inputs['Strength'].default_value = 0
-    b = shoot('alive', (w, h), max(16, samples // 4)); print(f'what flickers, {time.time() - t:.0f}s', flush=True)
+    b = rest(shoot('alive', (w, low), max(16, samples // 4))); print(f'what flickers, {time.time() - t:.0f}s', flush=True)
     az, el = grid(w, h); sky, thick = heaven(az, el); sky = moon(az, el, sky, thick); star = stars((h, w), thick); cover = a[..., 3:]; small = lights_((w, h), cover)
     alive = b[..., :3] + small[1] + star * (1 - cover); c = a[..., :3] + sky * (1 - cover) + star * (1 - cover) + small[0] + small[1]
     shine = np.maximum(c - 0.75, 0); k = w / (AROUND[1] - AROUND[0]) / FINE; c = c + sum(gaussian_filter(shine, (s * k, s * k, 0)) * g for s, g in ((5, 0.20), (22, 0.14), (70, 0.08)))
