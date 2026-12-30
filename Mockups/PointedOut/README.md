@@ -11,9 +11,9 @@ Open `index.html` in a browser: both sides at once, or either one against a simp
 | `3-hider-copied` | Wearing somebody else's look, the pointer right overhead |
 | `4-seeker-wrong`, `5-hider-wrong` | After a wrong click the pointer is an hourglass, on both sides |
 
-**Asked for:** the picture's style, Small Town's rules, a hider as big as everybody else, the giant pointer and its shadow, copying a visitor's look to wear for a short while.
+**Asked for:** the picture's style, first person for the hider, Small Town's rules, a hider as big as everybody else, the giant pointer and its shadow, copying a visitor's look to wear for a short while. Your own sleeves show whose look you have on.
 
-**Suggested, all open to change:** seeing the hider from behind (V in the page: first person), golden tickets in place of the gems, a look lasts 8 seconds and then takes 20 to come back, the hourglass after a wrong click (4 seconds), lookalikes with one thing wrong, people stepping aside when somebody shoves through.
+**Suggested, all open to change:** golden tickets in place of the gems, a look lasts 8 seconds and then takes 20 to come back, the hourglass after a wrong click (4 seconds), lookalikes with one thing wrong, people stepping aside when somebody shoves through.
 
 - `game.js` has the rules and the bots (numbers at the top), `people.js` the visitors, `hall.js` the hall and the pointer, `view.js` draws, `palette.js` has the 55 colours, `main.js` is the page.
 - `node shot.js pictures` takes the pictures again.

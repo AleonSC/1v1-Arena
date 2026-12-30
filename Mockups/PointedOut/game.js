@@ -92,7 +92,7 @@ function moveHider(dt) {
     if (danger < 5 && h.copy) wear(); if (!h.copy || !h.wear && G.rnd() < dt * .15) copy();
     const open = G.tickets.filter(t => !t.gone && t !== h.skip).sort((a, b2) => len(a, h) - len(b2, h))[0];
     if (open && (danger > 2 || h.wear || G.cur.wait)) { const a = Math.atan2(open.x - h.x, open.z - h.z) + (h.dodge || 0); mx = Math.sin(a); mz = Math.cos(a); if (len(open, h) < .7) mx = mz = 0; }
-    const look = danger < 16 ? Math.atan2(G.cur.x - h.x, G.cur.z - h.z) : Math.atan2(mx, mz) || h.yaw; h.yaw = mixAngle(h.yaw, look, dt * 1.1); h.pitch += ((danger < 16 ? .12 : .02) - h.pitch) * dt;
+    const look = danger < 16 ? Math.atan2(G.cur.x - h.x, G.cur.z - h.z) : Math.atan2(mx, mz) || h.yaw; h.yaw = mixAngle(h.yaw, look, dt * 1.1); h.pitch += ((danger < 16 ? .24 : .05) - h.pitch) * dt;
   }
   const l = Math.hypot(mx, mz), was = { x: h.x, z: h.z };
   if (l > .01) { const v = (fast ? R.run : R.walk) * dt; h.x += mx / l * v; h.z += mz / l * v; h.rot = mixAngle(h.rot, Math.atan2(mx, mz), Math.min(1, dt * 11)); h.phase += v * 3.2; h.amp += ((fast ? .95 : .7) - h.amp) * dt * 9; } else h.amp *= 1 - Math.min(1, dt * 9);
@@ -129,8 +129,7 @@ function pointer() {
   return { tip: new THREE.Vector3(k.x, k.lift, k.z), ax: ax.multiplyScalar(B), ay: ay.multiplyScalar(B), an, glass: k.wait > 0, light: Y.clone().addScaledVector(f, -.34).normalize() };
 }
 function hiderEye() {
-  const h = G.h, back = G.first ? -.15 : 3.5, side = G.first ? 0 : .55;
-  return new THREE.Vector3(h.x - Math.sin(h.yaw) * back - Math.cos(h.yaw) * side, G.first ? 1.62 : 2.95 - h.pitch * 1.7, h.z - Math.cos(h.yaw) * back + Math.sin(h.yaw) * side);
+  const h = G.h; return new THREE.Vector3(h.x + Math.sin(h.yaw) * .1, 1.62 + Math.abs(Math.cos(h.phase)) * h.amp * .05, h.z + Math.cos(h.yaw) * .1);
 }
 function step(dt) {
   G.time += dt; if (!G.over) { G.left -= dt; if (G.left <= 0) { G.left = 0; G.over = 'time'; ui.end(); } moveHider(dt); }

@@ -35,8 +35,8 @@
   }
   function draw() {
     const both = G.mode === 'both', h = G.h, eye = hiderEye(), dir = { x: Math.sin(h.yaw), z: Math.cos(h.yaw) };
-    const inWay = p => { if (p === h) return !!G.first; const dx = p.x - eye.x, dz = p.z - eye.z, f = dx * dir.x + dz * dir.z, s = Math.abs(dx * dir.z - dz * dir.x); return f < (G.first ? .5 : 3.6) && f > -1 && s < .62 + (G.first ? 0 : .12); };
-    handOver(G.people, G.mode === 'seeker' ? null : eye, inWay); drawShadows();
+    const inWay = p => { return p === h || (p.x - eye.x) * dir.x + (p.z - eye.z) * dir.z < .45; };
+    handOver(G.people, G.mode === 'seeker' ? null : eye, inWay, h); drawShadows();
     if (G.mode !== 'hider') { drawSeeker(sx, G.at, G.zoom); overSeeker(); }
     if (G.mode !== 'seeker') drawHider(hx, eye, h.yaw, h.pitch, pointer(), G.tickets, G.fear, G.time);
     hud();
@@ -55,8 +55,8 @@
   addEventListener('pointermove', ev => { if (G.mode === 'hider' && (document.pointerLockElement === hide || hide.drag)) { G.h.yaw -= ev.movementX * .003; G.h.pitch = Math.max(-.5, Math.min(1.1, G.h.pitch - ev.movementY * .003)); } });
   const name = k => ({ ArrowUp: 'w', ArrowDown: 's', ArrowLeft: 'a', ArrowRight: 'd' })[k] || k.toLowerCase();
   addEventListener('keydown', ev => {
-    const k = name(ev.key); if (ev.ctrlKey || ev.metaKey || !['w', 'a', 's', 'd', 'e', 'q', 'v', 'shift'].includes(k)) return; if (ev.target.tagName !== 'BUTTON') ev.preventDefault();
-    keys[k] = true; if (G.mode === 'seeker') return; input.hider = G.time || .01; if (k === 'e') copy(); if (k === 'q') wear(); if (k === 'v') G.first = !G.first;
+    const k = name(ev.key); if (ev.ctrlKey || ev.metaKey || !['w', 'a', 's', 'd', 'e', 'q', 'shift'].includes(k)) return; if (ev.target.tagName !== 'BUTTON') ev.preventDefault();
+    keys[k] = true; if (G.mode === 'seeker') return; input.hider = G.time || .01; if (k === 'e') copy(); if (k === 'q') wear();
   });
   addEventListener('keyup', ev => { keys[name(ev.key)] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
   for (const b2 of all('nav button')) b2.onclick = () => setMode(b2.dataset.mode);

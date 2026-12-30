@@ -8,26 +8,29 @@ const U3 = { // shared by everything that is drawn
   uVP: { value: new THREE.Matrix4() }, uSunVP: { value: new THREE.Matrix4() }, uShadow: { value: null }, uPal: { value: RGB.flat() }, uSun: { value: SUN }, uDoom: { value: SUN },
   uCam: { value: new THREE.Vector3() }, uHider: { value: 0 }, uArrow: { value: null }, uTip: { value: new THREE.Vector3() }, uAx: { value: new THREE.Vector3() }, uAy: { value: new THREE.Vector3() }, uAn: { value: new THREE.Vector3() }, uShade: { value: 1 }, uGlass: { value: 0 }, uPlain: { value: 0 },
 };
-const STATIC_V = `${COMMON} in vec3 position, normal; in float col; uniform mat4 uModel, uVP; uniform vec3 uPal[55]; out vec3 vW, vN, vC; out float vGlow;
-void main() { vec4 w = uModel * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(uModel) * normal); vGlow = step(99.5, col); vC = uPal[int(col - 100. * vGlow + .5)]; gl_Position = uVP * w; }`;
-const CROWD_V = `${COMMON} in vec3 position, normal; in vec2 info; in vec4 iPos, iAn, iC0, iC1; uniform mat4 uVP; uniform vec3 uPal[55], uCam; uniform float uSkip; out vec3 vW, vN, vC; out float vGlow;
+const STATIC_V = `${COMMON} in vec3 position, normal; in float col; uniform mat4 uModel, uVP; uniform vec3 uPal[55]; out vec3 vW, vN, vC; out float vGlow, vOwn;
+void main() { vec4 w = uModel * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(uModel) * normal); vOwn = 0.; vGlow = step(99.5, col); vC = uPal[int(col - 100. * vGlow + .5)]; gl_Position = uVP * w; }`;
+const CROWD_V = `${COMMON} in vec3 position, normal; in vec2 info; in vec4 iPos, iAn, iC0, iC1; uniform mat4 uVP; uniform vec3 uPal[55], uCam; uniform float uSkip; out vec3 vW, vN, vC; out float vGlow, vOwn;
 vec2 turn(vec2 v, float a) { float s = sin(a), c = cos(a); return vec2(v.x * c - v.y * s, v.x * s + v.y * c); }
 void main() {
   int part = int(info.x + .5), slot = int(info.y + .5);
   vec3 p = position / 30., n = normal; float swing = sin(iAn.x) * iAn.y, a = 0., y0 = .82;
   if (part == 2) a = swing; else if (part == 3) a = -swing;
   else if (part == 4) { a = -swing * .8; y0 = 1.4; } else if (part == 5) { a = swing * .8 + iAn.z; y0 = 1.4; }
+  bool mine = iAn.z > 5.; if (mine) a = (part == 4 ? -1. : 1.) * swing * .12 - 1.72 - (iAn.z - 9.) * .7;
+  if (mine) { float c = sign(p.x) * .267; p.x = c * 1.15 + (p.x - c) * .7; p.z *= .7; }
   if (part > 1) { p.y -= y0; p.yz = turn(p.yz, a); n.yz = turn(n.yz, a); p.y += y0; }
+  if (mine) { p.z += .3; p.y += (iAn.z - 9.) * .62 - .13; } vOwn = mine ? 1. : 0.;
   p.y += abs(cos(iAn.x)) * iAn.y * .07;
   p *= iPos.w; p.xz = turn(p.xz, -iPos.z); n.xz = turn(n.xz, -iPos.z);
   vW = p + vec3(iPos.x, iAn.w, iPos.y); vN = n; vGlow = 0.;
   float id = slot < 4 ? iC0[slot] : slot < 8 ? iC1[slot - 4] : slot == 8 ? 1. : 20.;
-  vec3 cube = floor(position - normal * .5 + .001); float h = fract(sin(dot(cube, vec3(12.99, 78.2, 37.7)) + info.x) * 43758.5);
-  vC = uPal[int(id + .5)] * (.95 + .1 * h);
+  vC = uPal[int(id + .5)];
   gl_Position = uVP * vec4(vW, 1.);
+  if (mine && part < 4) gl_Position = vec4(2., 2., 2., 1.);
   if (uSkip > 0. && distance(uCam.xz, iPos.xy) < uSkip) gl_Position = vec4(2., 2., 2., 1.);
 }`;
-const FRAG = `${COMMON} in vec3 vW, vN, vC; in float vGlow; out vec4 o;
+const FRAG = `${COMMON} in vec3 vW, vN, vC; in float vGlow, vOwn; out vec4 o;
 uniform sampler2D uShadow, uArrow; uniform mat4 uSunVP; uniform vec3 uSun, uDoom, uCam, uTip, uAx, uAy, uAn; uniform float uBias, uHider, uShade, uGlass, uPlain;
 float sun(vec3 n) {
   vec4 q = uSunVP * vec4(vW + n * (.07 + .05 * uHider) + uSun * uBias * uHider, 1.); vec3 p = q.xyz * .5 + .5; if (any(lessThan(p.xy, vec2(0.))) || any(greaterThan(p.xy, vec2(1.)))) return 1.;
@@ -47,7 +50,7 @@ float doom() {
 void main() {
   vec3 n = normalize(vN), c = vC; float up = n.y * .5 + .5;
   if (uPlain > .5) { float l = max(0., dot(n, normalize(vec3(.6, .6, .7)))); o = vec4(c * mix(.62, 1.1, l), 1.); return; }
-  float nl = max(0., dot(n, uSun)), lit = smoothstep(.02, .5, nl) * sun(n);
+  float nl = max(0., dot(n, uSun)), lit = smoothstep(.02, .5, nl) * (vOwn > .5 ? .8 : sun(n)); // their own arms are too near for the shadow map
   if (uHider < .5) {
     vec3 day = c * mix(vec3(.52, .52, .64) * (.72 + .4 * up), vec3(1.1, 1.07, 1.02), lit);
     o = vec4(mix(day, c * 1.05, vGlow), 1.); return;
@@ -111,6 +114,7 @@ function setUp() {
   V.screen = new THREE.Scene(); const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), V.post); quad.frustumCulled = false; V.screen.add(quad);
   const sun = new THREE.OrthographicCamera(-58, 58, 58, -58, 1, 160); sun.position.copy(SUN).multiplyScalar(80); sun.lookAt(0, 0, 0); sun.updateMatrixWorld(); U3.uSunVP.value.multiplyMatrices(sun.projectionMatrix, sun.matrixWorldInverse);
 }
+const ARMS = 9; // in place of how high somebody's arm is: draw only their arms, held out, and up or down with their eyes
 const INST = [['iPos', 4], ['iAn', 4], ['iC0', 4], ['iC1', 4]];
 function room(geo, n) { for (const [name, size] of INST) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(name, a); } geo.instanceCount = 0; }
 function put(geo, i, p) {
@@ -122,12 +126,14 @@ function put(geo, i, p) {
 function filled(geo, n) { geo.instanceCount = n; for (const [name] of INST) geo.attributes[name].needsUpdate = true; }
 
 /** People have to be handed over once a frame. */
-function handOver(people, eye, hidden) {
+function handOver(people, eye, hidden, me) {
   const n = {}, m = {}; for (const k of KIND) n[k] = m[k] = 0;
   for (const p of people) {
     const k = p.look.kind, g = V.crowd[k]; put(g.far.geometry, n[k]++, p);
     if (eye && m[k] < MAXNEAR && Math.hypot(p.x - eye.x, p.z - eye.z) < NEAR && !(hidden && hidden(p))) put(g.near.geometry, m[k]++, p);
   }
+  // Of the one looking, only the arms: they show whose look they have on.
+  if (eye && me) { const k = me.look.kind, i = Math.min(m[k], MAXNEAR - 1); put(V.crowd[k].near.geometry, i, { ...me, rot: me.yaw, arm: ARMS + me.pitch }); m[k] = i + 1; }
   for (const k of KIND) { filled(V.crowd[k].far.geometry, n[k]); filled(V.crowd[k].near.geometry, m[k]); }
 }
 function each(f) { for (const o of V.scene.children) f(o); }
