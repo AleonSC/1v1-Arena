@@ -1,14 +1,14 @@
 """The figures, each on the bones of the game's own, and pictures of one: python3 look.py farmer/bedtime writes work/farmer-bedtime-front.png,
--face.png and -back.png, printed as the game prints it. farmer/today and alien/today are the ones in the game now."""
+-face.png and -back.png, printed as the game prints it. farmer/today and alien/today are the ones it had before."""
 from sculpt import *
-import stand, press, farmers, aliens
+import stand, press, farmers, aliens, before
 from PIL import Image
 
 
 def parts(name):
-    """A figure's body and hands, lit; `today` is the one in the game."""
+    """A figure's body and hands, lit; `today` is the one the game had."""
     who, what = name.split('/')
-    if what == 'today': return light(getattr(people, who)()), light(getattr(people, who + '_hands')())
+    if what == 'today': return light(getattr(before, who)()), light(getattr(people, who + '_hands')())
     return (light(getattr(farmers, what)()), light(farmers.hands())) if who == 'farmer' else (light(getattr(aliens, what)()), light(aliens.hands(what)))
 
 

@@ -16,7 +16,6 @@ if __name__ == '__main__':
     kit.OUT = made
     for name in pair:
         who, what = name.split('/')
-        if what == 'today': continue
         f = os.path.join(made, who.capitalize() + '.fbx')
         if os.path.islink(f): os.remove(f)
         kit.clear(); root = bpy.data.objects.new(who.capitalize(), None); bpy.context.scene.collection.objects.link(root); obs = [root]
