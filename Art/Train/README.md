@@ -21,8 +21,10 @@ pip install bpy==5.3.1 numpy scipy pillow moderngl fonttools
 - Every mesh is named `Part_Material`. `TrainInk.cs` has three tones for each material: lit, half lit and in shade. There are no textures.
 - Every material has a number, its row in `TrainInk.cs`. The shaders know some of them by it (`Train.cginc`): add new ones at the end.
 - Lines are drawn where one material, or one thing, ends and another begins.
-- Shade is baked into the corners: a vertex colour is already darker where little light gets, and its alpha says whether the sun does. The sun in `base.py` and `Sun` in `TrainLook.cs` must agree.
-- Red and blue share one body. `faces_apart` and the hats in `gunman.py` tell them apart, and `Dyed` takes the player's colour.
+- Shade is baked into the corners of the train and the desert: a vertex colour is already darker where little light gets, and its alpha says whether the sun does. The sun in `base.py` and `Sun` in `TrainLook.cs` must agree.
+- Red and blue each have a body, on the same skeleton: `GunmanRed` and `GunmanBlue`. `BUILD` in `gunman.py` says how broad and thick each of them is, `tailor.py` cuts their cloth, and `Dyed` takes the player's colour. Dark `Cloth` and `Leather` are printed purple, light ones cream and tan.
+- The skirts of their coats are cloth: `TrainCoat.cs`, and `skirts()` in `tailor.py` for the cards. Its `thigh` and `shin` are how thick the legs are.
+- After changing how they look, print the cards, posters and the menu's picture again: they show the same two.
 - `TrainPose.cs` works out every bone and counts on their lengths: change the skeleton in `gunman.py` and the numbers there together.
 - The tunnel is cut open for the camera beside the train: `CutAt` in `TrainLook.cs` goes with the `Slice` in `desert.py`.
 - `moment.json` is how the two stand on the cards and their posters.

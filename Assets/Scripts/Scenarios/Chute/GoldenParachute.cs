@@ -7,8 +7,10 @@ using UnityEngine;
 /// when it opens wins; the other one lands anyway.
 ///
 /// The game itself is in Sim/ (no scene objects, 60 steps a second); everything on screen is in ChuteView. Between them goes a
-/// ChuteState, which is also what online play sends, so the joiner draws the sky itself. The models are made in Blender: see
-/// Art/Chute.
+/// ChuteState. The models are made in Blender: see Art/Chute.
+///
+/// Online the whole game is sent, and the joiner's machine runs its own a little ahead of it, so that both of them are equally quick:
+/// see Sim/Online.cs.
 /// </summary>
 public class GoldenParachute : Scenario
 {
@@ -43,26 +45,34 @@ public class GoldenParachute : Scenario
 
     ChuteSim sim; // null for the joiner
     Brain brain;
-    ChuteStream stream;
+    Foresight.Hands line; // the host's, for what the joiner does
+    ChuteFollower follower; // the joiner's, and of whoever watches
+    ChuteScreen screen;
     ChuteView view;
-    readonly ChuteState now = new ChuteState(), before = new ChuteState(), after = new ChuteState(); // the last two: the last two steps
+    ChuteState now = new ChuteState();
+    readonly ChuteState before = new ChuteState(), after = new ChuteState(); // the last two: the last two steps
     readonly Pad[] pads = new Pad[2];
     readonly bool[] held = new bool[2];
-    readonly float[] scratch = ChuteState.Scratch;
-    float[] sent;
-    float leftover, clock;
+    float leftover;
+    int stride;
     bool stepped; // since the hands were last read
 
     public override void BuildWorld()
     {
         view = new ChuteView(transform);
-        if (NetSession.Mode == NetSession.Role.Client) { stream = new ChuteStream(); return; }
+        if (NetSession.Mode == NetSession.Role.Client)
+        {
+            screen = new ChuteScreen();
+            follower = new ChuteFollower(NetSession.Watching) { Picture = screen };
+            return;
+        }
 
         int seed = Random.Range(1, 1000000);
         sim = new ChuteSim(seed);
+        if (NetSession.Mode == NetSession.Role.Host) line = new Foresight.Hands(seed, Pad.Taps);
         if (Bot.Active) brain = new Brain(sim, 1, Bot.Skill, seed + 1);
         Freeze();
-        now.Take(sim, clock, 0f);
+        now.Take(sim);
         view.Update(now, 0f);
     }
 
@@ -72,8 +82,8 @@ public class GoldenParachute : Scenario
         Resources.UnloadUnusedAssets();
     }
 
-    /// <summary>Nothing moves but the clock.</summary>
-    void Freeze() { before.Take(sim, clock, Time.timeScale); after.Take(sim, clock, Time.timeScale); }
+    void Freeze() { before.Take(sim); after.Take(sim); }
+    bool Going => IsPlaying || HasResult;
 
     protected override void Update()
     {
@@ -82,33 +92,43 @@ public class GoldenParachute : Scenario
         float dt = Mathf.Min(Time.deltaTime, 0.1f);
         if (sim != null)
         {
-            if (IsPlaying || HasResult) Run(dt); else { clock += dt; Freeze(); }
+            if (Going) Run(dt); else Freeze();
             now.Blend(before, after, leftover / Dt);
         }
-        else if (!stream.Sample(now, dt)) return;
+        else
+        {
+            Read(1);
+            follower.Run(dt, NetSession.Watching ? 0 : pads[1].Pack());
+            pads[1].Grab = false; // it remembers that by itself
+            if (!follower.Ready) return;
+            now = screen.Show(follower);
+        }
         view.Update(now, dt);
         base.Update();
     }
 
+    void Read(int i)
+    {
+        var f = Controls.Fps(i);
+        bool grab = f.Fire || f.Extra;
+        // A tap since the last step still counts.
+        pads[i] = new Pad { Move = f.Move, Dive = f.JumpHeld || f.Crouch || f.Aim, Grab = grab && !held[i] || !stepped && pads[i].Grab };
+        held[i] = grab;
+    }
+
     void Run(float dt)
     {
-        for (int i = 0; i < 2; i++)
-        {
-            var f = Controls.Fps(i);
-            bool grab = f.Fire || f.Extra;
-            // A tap since the last step still counts.
-            pads[i] = new Pad { Move = f.Move, Dive = f.JumpHeld || f.Crouch || f.Aim, Grab = grab && !held[i] || !stepped && pads[i].Grab };
-            held[i] = grab;
-        }
+        for (int i = 0; i < 2; i++) Read(i);
         stepped = false;
+        stride = Mathf.Max(1, Mathf.CeilToInt(dt / Dt - 0.001f));
         for (leftover += dt; leftover >= Dt; leftover -= Dt)
         {
             stepped = true;
-            clock += Dt;
             if (brain != null) pads[1] = brain.Think(Dt);
-            before.Take(sim, clock - Dt, Time.timeScale);
+            else if (line != null) pads[1] = Pad.Unpack(line.For(sim.Tick + 1, sim.Divers[1].Pushed.Still.Pack()));
+            before.Take(sim);
             sim.Step(pads[0], pads[1], Dt);
-            after.Take(sim, clock, Time.timeScale);
+            after.Take(sim);
             pads[0].Grab = pads[1].Grab = false;
         }
     }
@@ -119,10 +139,12 @@ public class GoldenParachute : Scenario
         if (sim != null && (sim.Phase == Phase.Land && sim.PhaseTime > ChuteView.Watch || sim.Phase == Phase.Done)) DeclareWinner(sim.Winner);
     }
 
+    public override float[] JoinerData() => follower?.Send();
+    public override void JoinerSent(float[] data) { if (sim != null) line?.Hear(data, sim.Tick); }
     static readonly float[] alone = new float[1];
     /// <summary>Only somebody online needs to be told.</summary>
-    public override float[] HudData() => sim == null || NetSession.Mode != NetSession.Role.Host ? alone : sent = after.Write(sent, scratch);
-    public override void Mirrored(float[] data) => stream?.Add(data);
+    public override float[] HudData() => line == null ? alone : line.Write(sim, Going ? Time.timeScale : 0f, Mathf.Max(0f, leftover), stride);
+    public override void Mirrored(float[] data) => follower?.Receive(data);
 
     public override void DrawHud(float[] data) => view?.DrawHud(now);
 }

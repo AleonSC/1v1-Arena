@@ -1,6 +1,6 @@
 {
     "name": "Chute.Sim",
     "rootNamespace": "Chute.Sim",
-    "references": [],
+    "references": ["Foresight"],
     "autoReferenced": true
 }
