@@ -79,7 +79,7 @@ namespace Push.Sim
                 if (ram && tilt && !walled && !held && (you.Ready(Act.Gate) < 0.8f || you.Ready(Act.Magnet) < 0.8f || danger < -0.3f) && Luck(By(0f, 0.9f))) { Do(Act.Tilt); then = Act.Ram; }
                 else if (ram && (!walled || Luck(By(0.6f, 0f))) && (close || full > By(0.1f, 0.4f)) && Luck(By(0.55f, guarded ? 0.5f : 1f))) Do(Act.Ram);
                 else if (tilt && (!held || Luck(By(0.4f, 0f))) && Luck(danger > 0.35f ? 0.5f : By(0.12f, 0.03f))) Do(Act.Tilt);
-                else if (me.Ready(Act.Big) >= 1f && me.Tray >= Rules.BigCost + 6 && !held && Luck(walled ? By(0.3f, 0.95f) : me.Tray > 26 ? 0.4f : 0.06f)) Do(Act.Big);
+                else if (me.Ready(Act.Big) >= 1f && me.Tray >= Rules.BigCost + 6 && !held && Luck(walled ? By(0.3f, 0.95f) : me.Tray > 52 ? 0.4f : 0.06f)) Do(Act.Big);
                 else if (skill < 0.5f && me.Ready(Act.Gate) >= 1f && danger > 0.2f && Luck(0.1f)) Do(Act.Gate);
             }
 

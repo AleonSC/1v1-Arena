@@ -180,7 +180,28 @@ namespace Push.Sim
             Pile.D[k].Going = new Vector3(Any(-0.35f, 0.35f), Rules.ShotUp + Any(-0.3f, 0.3f), way * (Rules.ShotSpeed + Any(-0.8f, 0.8f)));
             Pile.D[k].Spin = Pile.D[k].Axis * Any(-14f, 14f);
             Say(Ev.Shot, p, at);
+            for (int n = CoinsOnTable; n > Rules.Full; n -= Rules.FullStep) Spill(p);
             return true;
+        }
+
+        /// <summary>The table is full: the coin that lies loosest at a player's own edge slides off it.</summary>
+        void Spill(int p)
+        {
+            float way = Way(p), most = 0f;
+            int k = -1;
+            for (int i = 1; i < Pile.Count; i++)
+            {
+                ref var d = ref Pile.D[i];
+                float far = -way * d.At.z, going = way * d.Going.z;
+                // Not those on their way out already, nor those just shot in
+                if (!d.On || d.R > 1f || d.At.y < 0f || far > Rules.HalfLong || going < -1f || going > 3f) continue;
+                // On top of others it gets away more easily
+                float loose = far + d.At.y;
+                if (loose > most) { most = loose; k = i; }
+            }
+            if (k < 0) return;
+            Pile.D[k].Going = new Vector3(0f, 1f, -way * Rules.SpillSpeed);
+            Pile.Wake(k);
         }
 
         /// <summary>False if it isn't ready.</summary>

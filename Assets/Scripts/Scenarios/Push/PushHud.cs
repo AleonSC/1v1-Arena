@@ -218,7 +218,7 @@ namespace Push
             UI.Panel(box, low ? Color.Lerp(Back, UI.Alpha(UI.Danger, 0.85f), empty ? UI.Pulse(14f) : 0.4f) : Back);
             float pop = 1f + 0.16f * bump[p];
             Icon(0, new Rect(box.x + 4f, box.y + 14f, 60f, 60f), Color.white);
-            UI.Text(new Rect(box.x + 56f, box.y, 66f, box.height), ((int)me.Tray).ToString(), Mathf.RoundToInt(38f * pop), low ? Color.white : PushLook.Gold, TextAnchor.MiddleCenter, true, 3);
+            UI.Text(new Rect(box.x + 56f, box.y, 66f, box.height), ((int)me.Tray).ToString(), Mathf.RoundToInt((me.Tray < 100f ? 38f : 31f) * pop), low ? Color.white : PushLook.Gold, TextAnchor.MiddleCenter, true, 3);
             Cap(cap, KeyOf(p, Act.Shoot), Color.white);
             UI.Text(name, Names[0], 17, Color.white, TextAnchor.MiddleCenter, true, 2);
             if (view.Haul[p] > 0 && view.SinceCaught[p] < 1.1f)
