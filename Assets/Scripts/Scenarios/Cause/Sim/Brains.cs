@@ -49,6 +49,9 @@ namespace TrafficStop.Sim
         int target = -1, asked = -1, beat = -1;
         bool wasFire, knows, stall;
 
+        /// <summary>Seconds more that everything takes it: no person's hands are as quick as a computer's.</summary>
+        float Slow => By(0.65f, 0.6f);
+
         public DriverBrain(StopSim sim, float skill, int seed) : base(sim, skill, seed) { }
 
         // Nobody in a seat turns all the way round: from the back seat to the door it's past the windscreen.
@@ -68,7 +71,7 @@ namespace TrafficStop.Sim
         {
             var d = sim.Driver;
             Look(ref pad, Car.EyeAt(d.Yaw), d.Yaw, d.Pitch, StopSim.Place(target), By(190f, 380f), By(2.5f, 0.8f), dt);
-            if (d.Doing != Job.None) { pad.Fire = d.Which == target; if (d.Progress > 0.9f) rest = Roll(0.05f, By(0.45f, 0.15f)); return; }
+            if (d.Doing != Job.None) { pad.Fire = d.Which == target; if (d.Progress > 0.9f) rest = Roll(0.05f, By(0.45f, 0.15f)) + Slow; return; }
             pad.Fire = rest <= 0f && d.Aim == target && !wasFire;
         }
 
@@ -127,7 +130,7 @@ namespace TrafficStop.Sim
             danger = risky ? danger + dt : 0f;
             watched = sim.Watching > 0.4f ? watched + dt : 0f;
 
-            bool hide = danger > By(0.55f, 0.16f), start = calm > (sim.Blind ? By(0.45f, 0.10f) : By(0.8f, 0.30f));
+            bool hide = danger > By(0.55f, 0.16f) + Slow * 0.5f, start = calm > (sim.Blind ? By(0.45f, 0.10f) : By(0.8f, 0.30f)) + Slow;
             // Nothing new when they're about to look up again.
             if (sim.Trouble == Nuisance.Car && !d.Holding && d.Doing == Job.None && sim.TroubleFor > By(0.9f, 0.5f)) start = false;
             if (more && target >= 0 && (!hide && (start || d.Doing != Job.None) || open && danger > 0.9f && danger < 2f)) Work(ref pad, dt);

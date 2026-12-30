@@ -497,15 +497,15 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 | Ask again, harder | R | X |
 | Bend down | C | B |
 
-1. **Before the stop (45 seconds):** ten pieces lie about in the open. The driver stuffs them into 16 hiding spots, two or three to a spot, and learns their story. The officer brings a dog, a crowbar or a headset.
+1. **Before the stop (45 seconds):** eight pieces lie about in the open. The driver stuffs them into 16 hiding spots, two or three to a spot, and learns their story. The officer brings a dog, a crowbar or a headset.
 2. **The stop (2½ minutes):** the officer asks five questions and runs the papers. The driver answers, stalls, and gets every piece back out and over the railing while the officer can't look. The far window opens with the first question.
 
-- **The driver wins** once all ten are in the river, or when time runs out. **The officer wins** by seeing it, by finding a piece, or with five answers and the papers: then they keep the car.
+- **The driver wins** once all eight are in the river, or when time runs out. **The officer wins** by seeing it, by finding a piece, or with five answers and the papers: then they keep the car.
 - **Distractions** have signs a moment before: headlights far down the bridge, static, a gust of wind, a click from the cruiser. Cars and trucks blind the officer; a call, a lost hat and a stuck siren keep them busy.
 - **Slamming the roof** takes 3 seconds off an answer and makes the driver drop what they're holding. **Asking again** mixes up the answers and ends the stalling. Both need time to recharge.
 - **A wrong answer, or none,** gets the officer a look: open one thing, two with the crowbar. The dog says which part of the car smells. The headset makes calls shorter and switches the siren off from anywhere. Full suspicion gets them a look too.
 - **As a look begins** there's a moment to get rid of what you're holding. After that, press on the heartbeat: whoever loses their nerve flinches, and the officer sees how close they are.
-- **Being seen** with a piece fills the officer's eye, and full means caught. In your lap it hardly shows. Noises and splashes make them suspicious.
+- **Being seen** with a piece fills the officer's eye, and full means caught. In your lap it hardly shows. Their torch lights what they can see. Noises make them suspicious, splashes a little, and it cools while they see nothing. Nobody hears what's thrown during "Look over there!"
 
 **Loose Ends (first person):** you're both cleaning up a space station, without any weight. Do more jobs *right* than your rival. Nobody says whether you did, until Mission Control inspects.
 
@@ -1276,7 +1276,7 @@ The arrows turn the cube too.
 | Getaway | Behind your car | Robber: grab 4 bags and get out of the city. Cop: wreck or arrest them first (3 minutes) |
 | Claim Jumpers | Third person | First to 50 ore in the silo (3 minutes; time-out: most ore, then most on the line) |
 | Express Lane | Third person | Get everything on your list, then through a register (3 minutes; time-out: most things in the cart) |
-| Probable Cause | First person | Driver: get 10 pieces of contraband off a bridge unseen. Officer: catch them at it, or finish your questions (about 3 minutes) |
+| Probable Cause | First person | Driver: get 8 pieces of contraband off a bridge unseen. Officer: catch them at it, or finish your questions (about 3 minutes) |
 | Loose Ends | First person | Most jobs done right when Mission Control inspects, minus the wrong ones (3 minutes) |
 | Ricochet | Over the shoulder | Hit your rival five times, or catch what they throw (90 seconds; time-out: most lights, level: next hit) |
 | Small Gods | First person | First to launch a rocket off your planet (4 minutes; time-out: whoever's people got further) |
@@ -2007,15 +2007,15 @@ All in `Scenarios/Cause/Sim/Rules.cs`:
 - `Pieces` — how much there is; each needs a place in `Car.Loose`
 - `Holds` in `Car.Spots` — how many go into a hiding spot; each needs a place in `CauseWagon.others`
 - `TakeTime`, `OutAgain`, `ThrowTime` — how fast the driver's hands are
-- `Seen…`, `SureTime`, `Cone`, `SightRange`, `GlimpseWorth` — how plain a piece is to see, how long until the officer is sure, and what a glimpse is worth
+- `Seen…`, `SureTime`, `SureFades`, `Cone`, `SightRange`, `GlimpseWorth` — how plain a piece is to see, how long until the officer is sure and how fast they forget, how wide they see (the torch follows), and what a glimpse is worth
 - `Questions`, `AnswerTime`, `StallTime`, `PapersAfter`, `PapersTime` — the talk
 - `SlapWait`, `SlapShaves`, `PressWait`, `LookTheres`, `LookAwayTime` — both players' tricks
-- `NoiseWorth`, `HonkWorth`, `SplashWorth` — what makes the officer suspicious
+- `NoiseWorth`, `HonkWorth`, `SplashWorth`, `SuspicionCools` — what makes the officer suspicious, and how fast that passes
 - `FirstTrouble`, `TroubleLeast`, `TroubleMost`, `Warning`, `CarBlinds`, `TruckBlinds`, `CallLength` — how often something comes up, how early there are signs of it, and how long it takes
 - `LooksWith`, `SearchEasy`, `SearchHard`, `Askew`, `Decoys` — a look after a lie
 - `BeatSlow`, `BeatFast`, `BeatWindow`, `NerveHit`, `NerveMiss` — the driver's heart
 
-Questions, answers and excuses are at the bottom of the same file. How long each spot takes, how loud it is and how much fits is in `Car.cs`; if you move one, the car has to be made again: see `Art/Cause/README.md`. In `Brains.cs`, the `By(easy, hard)` pairs set how good the bots are.
+Questions, answers and excuses are at the bottom of the same file. How long each spot takes, how loud it is and how much fits is in `Car.cs`; if you move one, the car has to be made again: see `Art/Cause/README.md`. In `Brains.cs`, the `By(easy, hard)` pairs set how good the bots are; `Slow` is how much slower than a computer the driver's hands are.
 
 **To change how a hand moves,** find what it's doing in `DriverHand` or `OfficerHand` in `CausePose.cs`. Each line returns a `Want`: where the hand goes, which way the fingers and the back of the hand point, one of the `Grasp` shapes, and how fast it gets there. To see it without Unity, use `Tools/CauseFrames` (see the top of its `Frames.cs`).
 

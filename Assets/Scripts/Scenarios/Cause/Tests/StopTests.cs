@@ -178,14 +178,46 @@ namespace TrafficStop.Tests
             sim.Officer.At = AtWindow;
             Throw(sim); Run(sim, Rules.FallTime);
             Assert.IsTrue(Happened(sim, Happening.Splash, 1));
-            Assert.AreEqual(Rules.StartSuspicion + Rules.SplashWorth, sim.Suspicion, 0.001f);
+            float cooled = Rules.SuspicionCools * (Rules.FallTime + Rules.ThrowTime + 0.3f);
+            Assert.That(sim.Suspicion, Is.InRange(Rules.StartSuspicion + Rules.SplashWorth - cooled, Rules.StartSuspicion + Rules.SplashWorth));
             sim = Caught();
             sim.Inside[Car.Visor] = 1; sim.Gone--;
             sim.Officer.At = AtWindow;
             sim.Start(Nuisance.Radio);
             Throw(sim); Run(sim, Rules.FallTime);
             Assert.IsTrue(Happened(sim, Happening.Splash, 0));
-            Assert.AreEqual(Rules.StartSuspicion, sim.Suspicion, 0.001f);
+            Assert.LessOrEqual(sim.Suspicion, Rules.StartSuspicion);
+        }
+
+        [Test]
+        public void NobodyHearsWhatIsThrownWhileTheyLookElsewhere()
+        {
+            var sim = Caught();
+            sim.Inside[Car.Visor] = 1; sim.Gone--;
+            sim.Officer.At = AtWindow;
+            sim.Since += 2f;
+            Face(sim, Car.FarWindow);
+            sim.Tick(new Pad { Jump = true }, default, Dt);
+            Throw(sim);
+            Assert.AreEqual(1, sim.Falling);
+            Run(sim, Rules.FallTime);
+            Assert.AreEqual(0f, sim.Officer.LookAway, "they're looking again by the time it lands");
+            Assert.IsTrue(Happened(sim, Happening.Splash, 0));
+            Assert.IsFalse(Happened(sim, Happening.Splash, 1));
+        }
+
+        [Test]
+        public void SuspicionCoolsOnlyWhileTheySeeNothing()
+        {
+            var sim = Stopped(Car.Radio);
+            sim.Suspicion = 0.5f;
+            Run(sim, 5f);
+            Assert.AreEqual(0.5f - 5f * Rules.SuspicionCools, sim.Suspicion, 0.002f);
+            sim = Caught(); sim.Driver.Low = 1f;
+            sim.Suspicion = 0.5f;
+            Watch(sim, AtWindow, Car.Lap);
+            Run(sim, 1f, new Pad { Crouch = true });
+            Assert.Greater(sim.Suspicion, 0.5f);
         }
 
         // ---------------------------------------------------------------- the officer's eyes
@@ -292,7 +324,7 @@ namespace TrafficStop.Tests
             float was = sim.Suspicion;
             sim.Tick(Say(sim, true), default, Dt);
             Assert.IsTrue(Happened(sim, Happening.Right));
-            Assert.AreEqual(was, sim.Suspicion);
+            Assert.LessOrEqual(sim.Suspicion, was);
             Run(sim, Rules.WriteTime + 0.1f);
             Assert.AreEqual(1, sim.Answered);
             Assert.AreEqual(Step.Ask, sim.Step);
@@ -732,7 +764,9 @@ namespace TrafficStop.Tests
             Assert.IsTrue(games.All(g => g.Outcome != 0), "unfinished");
             int driver = games.Count(g => g.Outcome == 2);
             Assert.That(driver, Is.InRange(160 * 30 / 100, 160 * 70 / 100));
-            foreach (var how in new[] { Ending.RedHanded, Ending.Found, Ending.Impounded, Ending.AllGone }) Assert.IsTrue(games.Any(g => g.Ending == how), how.ToString());
+            // Being caught with it in hand is rare, and takes an officer who looks closely.
+            var all = games.Concat(Enumerable.Range(1, 120).Select(i => Bots(i, 1f, 1f))).ToArray();
+            foreach (var how in new[] { Ending.RedHanded, Ending.Found, Ending.Impounded, Ending.AllGone }) Assert.IsTrue(all.Any(g => g.Ending == how), how.ToString());
         }
 
         [Test]
