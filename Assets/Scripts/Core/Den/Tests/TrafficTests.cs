@@ -110,7 +110,7 @@ namespace Den.Tests
         [Test]
         public void WhatStandsThereStandsOnTheGround()
         {
-            var lines = File.ReadAllLines(Path.Combine(Application.dataPath, "Resources", "Den", "Street.txt")).Where(l => l.Length > 0 && l[0] != '#').Select(l => l.Split(' ')).ToList();
+            var lines = File.ReadAllLines(Path.Combine(Application.dataPath, "Resources", "Den", "StreetPlan.txt")).Where(l => l.Length > 0 && l[0] != '#').Select(l => l.Split(' ')).ToList();
             float N(string s) => float.Parse(s, CultureInfo.InvariantCulture);
             Assert.IsTrue(lines.Any(l => l[0] == "Land"), "the ground itself");
             Assert.GreaterOrEqual(lines.Count(l => l[0] == "lamp"), 8);

@@ -7,7 +7,7 @@ namespace Hang
     /// </summary>
     public sealed class HangPose
     {
-        /// <summary>The order of the bones, in Hang.bytes as well.</summary>
+        /// <summary>The order of the bones, in Models.bytes as well.</summary>
         public const int Hips = 0, Spine = 1, Chest = 2, Neck = 3, Head = 4, ArmL = 5, ForeL = 6, HandL = 7, ArmR = 8, ForeR = 9, HandR = 10, ThighL = 11, ShinL = 12, FootL = 13, ThighR = 14, ShinR = 15, FootR = 16, Bones = 17;
 
         public readonly Vector3 Bend;

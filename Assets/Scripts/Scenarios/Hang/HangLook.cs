@@ -20,7 +20,7 @@ namespace Hang
         public int[] Triangles;
     }
 
-    /// <summary>The models of Hang Time, from Resources/Hang/Hang.bytes, and what they are drawn with. Art/Hang/pack.py builds that and says what is in it.</summary>
+    /// <summary>The models of Hang Time, from Resources/Hang/Models.bytes, and what they are drawn with. Art/Hang/pack.py builds that and says what is in it.</summary>
     public static class HangLook
     {
         /// <summary>The Magpie's red and The Gumshoe's blue: the only colours in town. Line: of what they hang from.</summary>
@@ -44,7 +44,7 @@ namespace Hang
         static void Load()
         {
             if (all.Count > 0 && people[0].Mesh != null) return;
-            var b = Resources.Load<TextAsset>("Hang/Hang").bytes;
+            var b = Resources.Load<TextAsset>("Hang/Models").bytes;
             int at = 0;
             int Int() { at += 4; return BitConverter.ToInt32(b, at - 4); }
             float Float() { at += 4; return BitConverter.ToSingle(b, at - 4); }

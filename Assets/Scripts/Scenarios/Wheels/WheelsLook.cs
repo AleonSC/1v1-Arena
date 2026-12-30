@@ -88,7 +88,7 @@ namespace Wheels
         {
             if (all != null && all[0].Mesh != null) return;
             all = new List<WheelsShape>();
-            var b = Resources.Load<TextAsset>("Wheels/Wheels").bytes;
+            var b = Resources.Load<TextAsset>("Wheels/Models").bytes;
             int at = 0;
             int Int() { at += 4; return BitConverter.ToInt32(b, at - 4); }
             float Float() { at += 4; return BitConverter.ToSingle(b, at - 4); }

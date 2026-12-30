@@ -122,11 +122,11 @@ namespace Den
         static bool Leaves(string model) => model.StartsWith("Tree") || model.StartsWith("Far") || model.StartsWith("Bush") || model.StartsWith("Pine") || model == "Flowers" || model == "Boards";
         Thing New(string model) => meshes.TryGetValue(model, out var m) ? new Thing(root.transform, model, m, Leaves(model) ? leafy : solid) : null;
 
-        /// <summary>Puts everything where Street.txt has it.</summary>
+        /// <summary>Puts everything where StreetPlan.txt has it.</summary>
         void Stand()
         {
-            var list = Resources.Load<TextAsset>("Den/Street");
-            if (list == null) { Debug.LogError("Missing list: Resources/Den/Street.txt"); return; }
+            var list = Resources.Load<TextAsset>("Den/StreetPlan");
+            if (list == null) { Debug.LogError("Missing list: Resources/Den/StreetPlan.txt"); return; }
             float N(string s) => float.Parse(s, CultureInfo.InvariantCulture);
             Color C(string s) => DenLook.Rgb(uint.Parse(s, NumberStyles.HexNumber, CultureInfo.InvariantCulture));
             foreach (string row in list.text.Split('\n'))
