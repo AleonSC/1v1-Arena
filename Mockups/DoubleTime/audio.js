@@ -1,4 +1,4 @@
-// All the sound is made here, nothing is a recording. A song is five little parts per bar, one sixteenth at a time.
+// Five of the songs are made here, note by note; the sixth is a recording (see Tape). A made song is five little parts per bar, one sixteenth at a time.
 'use strict';
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -81,6 +81,29 @@ class Band {
   click(t, v = .3, f = 2100) { this.n(t, .05, this.f('bandpass', f, 5, this.g(t, v * 2.4, .001, .03, this.sfx))); this.o('square', f * .4, t, .04, this.g(t, v * .25, .001, .025, this.sfx)); }
   thud(t, v) { const o = this.o('sine', 170, t, .2, this.g(t, v, .002, .15, this.sfx)); o.frequency.exponentialRampToValueAtTime(48, t + .1); this.n(t, .06, this.f('lowpass', 900, .6, this.g(t, v * .7, .001, .05, this.sfx))); }
   fall(t) { [.1, .24, .34, .5].forEach((d, i) => this.thud(t + d, [.8, .5, .55, .3][i])); const g = this.g(t, .1, .01, .4, this.sfx), o = this.o('sawtooth', 420, t, .45, this.f('lowpass', 1500, 2, g)); o.frequency.exponentialRampToValueAtTime(90, t + .4); this.n(t + .12, .4, this.f('bandpass', 900, .8, this.g(t + .12, .2, .05, .3, this.sfx))); }
+}
+
+// A recording that follows your legs without changing its pitch. It plays on by itself; once every sixteenth, between two
+// hits, it skips or repeats a few milliseconds where the two ends fit together best, so the next hit lands on the beat.
+class Tape {
+  constructor(B, S) {
+    this.B = B; this.S = S; this.p = 60 / S.tempo; this.now = null; const x = S.buf, a = x.getChannelData(0), b = x.getChannelData(1), n = this.n = Math.round(x.sampleRate / 8000), m = this.m = new Float32Array(x.length / n | 0); this.r = x.sampleRate / n;
+    for (let i = 0; i < m.length; i++) { let q = 0; for (let k = 0; k < n; k++) q += a[i * n + k] + b[i * n + k]; m[i] = q; }
+    this.tone = B.c.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.Q.value = .4; this.tone.frequency.value = 18000; this.vol = B.c.createGain(); this.vol.gain.value = 1.15; this.tone.connect(this.vol).connect(B.bus);
+  }
+  grain(t, at, x) { // carry on from second `at` of the recording at moment t
+    const c = this.B.c, t0 = Math.max(c.currentTime, t - x), s = c.createBufferSource(), g = c.createGain(); s.buffer = this.S.buf; s.connect(g).connect(this.tone); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1, t); s.start(t0, Math.max(0, at - (t - t0)));
+    if (this.now) this.end(t0, t); this.now = { t, at, s, g };
+  }
+  end(t0, t) { const { s, g } = this.now; g.gain.setValueAtTime(1, t0); g.gain.linearRampToValueAtTime(0, t); s.stop(t + .01); this.now = null; }
+  // the best place to go on within 8 ms of b, coming from a
+  fit(a, b) { const { m, r } = this, L = r * .024 | 0, i = Math.round(a * r) - (L >> 1), R = Math.round(r * .008); let best = -9, d = 0; for (let o = -R; o <= R; o++) { const j = Math.round(b * r) + o - (L >> 1); let xy = 0, xx = 1e-6, yy = 1e-6; for (let k = 0; k < L; k++) { const u = m[i + k] || 0, v = m[j + k] || 0; xy += u * v; xx += u * u; yy += v * v; } const q = xy / Math.sqrt(xx * yy) - Math.abs(o) / R * .12; if (q > best) { best = q; d = o; } } return b + d / r; }
+  // beat b of the song falls on moment t, and the next sixteenth comes d seconds later
+  step(t, b, d, bright) {
+    this.tone.frequency.setTargetAtTime(350 * Math.pow(52, bright), t, .12); const at = this.S.sec(b), here = this.now ? this.now.at + t - this.now.t : -9; if (Math.abs(here - at) > .09) return this.grain(t, at, .005);
+    const end = at + this.p / 4, miss = end - (here + d); if (Math.abs(miss) < .002) return; const u = d * .55; this.grain(t + u, this.fit(here + u, here + u + miss), .014);
+  }
+  stop(t) { if (this.now) this.end(t, t + .02); }
 }
 
 // step: 0..15 in the bar. m: 'run' | 'aim' | 'reload' | 'count'. k: how fast you're going, 0..4. More speed, more band.
@@ -196,6 +219,21 @@ const SONGS = {
       if (s === 0 || s === 6 || (s === 11 && k > 1)) B.reese(t, r + (s === 11 ? 12 : 0), s ? .2 : .42, .34);
       if (k > 1 && (s === 3 || s === 10)) B.stab(t, this.ch[bar % 8], .09, .04);
       if (k > 3 && s === 0 && bar % 4 === 0) B.crash(t, .2);
+    }
+  },
+  // "Sector 7 Loop", a recording. The targets stand on the hits you hear in it. Beats are counted from the start of the whole song
+  sector: {
+    bpm: [98, 102, 108], half: 1, tempo: 108, aim: [60, 63, 67, 72, 75, 79, 84],
+    chart: [[[[8, 60, 1], [12, 65, 1]], [[0, 60, 1], [4, 63, 1], [8, 60, 1]], [[0, 63, 1], [4, 59, 1], [8, 66, 1], [12, 66, 1], [14, 66, 1]], [[0, 63, 1], [4, 61, 1], [8, 62, 1]], [[0, 78, 1], [4, 72, 1], [8, 72, 1], [12, 72, 1]], [[0, 60, 1], [4, 72, 1], [6, 63, 1], [8, 72, 1]], [[0, 81, 1], [4, 81, 1], [8, 74, 1], [12, 74, 1], [14, 66, 1]], [[0, 71, 1], [4, 71, 1], [8, 74, 1]]],
+      [[[8, 60, 1], [12, 64, 1], [14, 60, 1]], [[0, 72, 1], [4, 60, 1], [6, 67, 1], [8, 72, 1]], [[0, 59, 1], [4, 66, 1], [8, 71, 1], [10, 66, 1], [12, 59, 1]], [[0, 66, 1], [2, 66, 1], [4, 71, 1], [8, 74, 1]], [[0, 71, 1], [4, 79, 1], [6, 72, 1], [8, 72, 1], [12, 72, 1]], [[0, 72, 1], [2, 60, 1], [4, 72, 1], [8, 72, 1]], [[0, 78, 1], [4, 78, 1], [8, 71, 1], [10, 59, 1], [12, 78, 1]], [[0, 71, 1], [4, 87, 1], [6, 66, 1], [8, 71, 1]]],
+      [[[8, 75, 1], [12, 75, 1], [14, 60, 1]], [[0, 75, 1], [2, 67, 1], [4, 72, 1], [6, 60, 1], [8, 74, 1]], [[0, 74, 1], [3, 67, 1], [6, 74, 1], [8, 74, 1], [12, 62, 1], [14, 74, 1]], [[0, 62, 1], [4, 67, 1], [6, 74, 1], [8, 62, 1]], [[0, 60, 1], [2, 65, 1], [4, 68, 1], [6, 77, 1], [8, 77, 1], [10, 65, 1], [12, 75, 1]], [[0, 68, 1], [2, 75, 1], [4, 68, 1], [7, 79, 1]], [[0, 87, 1], [3, 67, 1], [6, 77, 1], [9, 67, 1], [12, 79, 1], [14, 67, 1]], [[0, 67, 1], [2, 75, 1], [5, 67, 1], [8, 79, 1]]]],
+    sec: b => .25 + (b < 100 ? b - 11 : b - 97) * 60 / 108,
+    // which part of the song belongs to where you are
+    part: (m, leg, b) => m === 'run' ? [16, 144, 208][leg] + b : m === 'aim' ? [176, 183][leg] + b : m === 'end' ? 240 + b : [136, 200][leg] + b % 8,
+    lead: (B, t, m) => B.stab(t, [m + 12], .09, .07), step() { },
+    shot(B, t, v) { // the rail rifle: a crack, a falling charge and a thump
+      B.n(t, .1, B.f('highpass', 2600, .7, B.g(t, v * .8, .001, .045, B.sfx))); for (const [type, a, b, k] of [['sawtooth', 2100, 110, .3], ['square', 1050, 70, .16]]) { const o = B.o(type, a, t, .2, B.f('lowpass', 4200, 2, B.g(t, v * k, .001, .13, B.sfx))); o.frequency.exponentialRampToValueAtTime(b, t + .13); }
+      const o = B.o('sine', 170, t, .24, B.g(t, v * 1.1, .001, .17, B.sfx)); o.frequency.exponentialRampToValueAtTime(42, t + .13);
     }
   }
 };

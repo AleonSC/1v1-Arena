@@ -1,14 +1,14 @@
 'use strict';
 const $ = id => document.getElementById(id), view = $('view'), cx = view.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const kept = (() => { try { return JSON.parse(localStorage.doubletime || '{}'); } catch { return {}; } })();
-const keep = () => { try { localStorage.doubletime = JSON.stringify({ look: cur, level: $('level').value, vol: $('vol').value, off: $('off').value }); } catch { } };
-let cur = LOOKS[kept.look] ? kept.look : 'jazz', game, band, ac, playing = false, t0 = 0, est = 0, lastP = 0, step = 0, epoch = 0, lastLen = 0, ended = false, seed = 5;
+const kept = (() => { try { return JSON.parse(localStorage.doubletime2 || '{}'); } catch { return {}; } })();
+const keep = () => { try { localStorage.doubletime2 = JSON.stringify({ look: cur, level: $('level').value, vol: $('vol').value, off: $('off').value }); } catch { } };
+let tape = null, cur = LOOKS[kept.look] ? kept.look : 'sector', game, band, ac, playing = false, t0 = 0, est = 0, lastP = 0, step = 0, epoch = 0, lastLen = 0, ended = false, seed = 5;
 for (const k of ['level', 'vol', 'off']) if (kept[k] != null) $(k).value = kept[k];
 
 // a match that plays itself, stopped at a good moment
 function still(look, what) {
-  const g = new Game(look, { demo: true, seed: { jazz: 11, metal: 23, mariachi: 7, orchestra: 31, jungle: 5 }[look] }), me = g.me; g.still = true; let t = 0, held = 0, C = g.course;
+  const g = new Game(look, { demo: true, seed: { jazz: 11, metal: 23, mariachi: 7, orchestra: 31, jungle: 5, sector: 9 }[look] }), me = g.me; g.still = true; let t = 0, held = 0, C = g.course;
   const up = () => me.notes.filter(n => !n.done), ok = () => {
     if (what === 'run') return me.lb > 9 && me.phase === 'run' && !me.fall && g.now - me.shot < .05 && me.vs > 7 && g.foe.pos - me.pos > 3 && g.foe.pos - me.pos < 24 && !C.hop(me.pos)[1];
     if (what === 'jump' || what === 'slide') { const h = C.hop(me.pos); return h[0] === what && h[1] > (what === 'jump' ? .02 : .55) && h[1] < (what === 'jump' ? .2 : .8) && me.pos < h[2].z && !me.fall; }
@@ -30,15 +30,21 @@ function choose(k) { cur = k; keep(); dress(); scrollTo({ top: 0, behavior: calm
 
 function sound(what, r, n, q) {
   if (!playing) return; const t = ac.currentTime + .002, S = game.S;
-  if (!r?.me && what !== 'dry' && what !== 'shut') { if (what === 'hit') band.gun(t, .035, 120); return; }
-  if (what === 'hit') { band.gun(t, q === 3 ? .34 : .24); S.lead(band, q > 1 ? t : t, n.m - (q === 1 ? 1 : 0)); }
+  if (!r?.me && what !== 'dry' && what !== 'shut') { if (what === 'hit') (S.shot ? S.shot(band, t, .04) : band.gun(t, .035, 120)); return; }
+  if (what === 'hit') { if (S.shot) S.shot(band, t, q === 3 ? .34 : .24); else { band.gun(t, q === 3 ? .34 : .24); S.lead(band, t, n.m - (q === 1 ? 1 : 0)); } }
   if (what === 'aim') { S.lead(band, t, n.m); band.click(t, .2); } if (what === 'slip') { band.click(t, .3, 500); S.lead(band, t, 50); }
-  if (what === 'fire') { band.gun(t, .8, 70); band.crash(t, q > 7 ? .35 : .16); if (q > 4) for (const m of S.aim.slice(3)) S.lead(band, t + .02, m); }
+  if (what === 'fire') { S.shot ? S.shot(band, t, .7) : band.gun(t, .8, 70); band.crash(t, q > 7 ? .35 : .16); if (q > 4) for (const m of S.aim.slice(3)) S.lead(band, t + .02, m); }
   if (what === 'shell') { band.click(t, .4, 1700); band.click(t + .05, .3, 2600); if (q === 3) band.click(t + .1, .4, 3100); } if (what === 'shut') { band.click(t, .6, 900); band.click(t + .07, .5, 2200); }
-  if (what === 'trip') { band.fall(t); fill4(game.now + .32); band.halt(t, .6); } if (what === 'up') { band.play(t + .05); step = Math.ceil(game.me.lb * 4); } if (what === 'dry') band.click(t, .3, 700); if (what === 'over') band.crash(t, .4);
+  if (what === 'trip') { band.fall(t); fill4(game.now + .32); band.halt(t, .6); tape?.stop(t + .7); } if (what === 'up') { band.play(t + .05); step = Math.ceil(game.me.lb * 4); } if (what === 'dry') band.click(t, .3, 700); if (what === 'over') band.crash(t, .4);
 }
+// the recording comes as text after the page; a click in front of it says where it really starts, as every browser adds a little silence
+let unpack; const unpacked = new Promise(r => unpack = r).then(async () => {
+  const S = SONGS.sector, b = atob(S.tape), u = new Uint8Array(b.length); S.tape = null; for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+  const x = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(u.buffer), d = x.getChannelData(0); let k = 0; for (let i = 0; i < 48000 * .22; i++) if (Math.abs(d[i]) > Math.abs(d[k])) k = i; const late = k / 48000 - .1, sec = S.sec; S.sec = b => sec(b) + late; S.buf = x;
+}).catch(e => console.warn(e));
 async function play() {
-  ac ??= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); band ??= new Band(ac); volume(); await ac.resume();
+  ac ??= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); band ??= new Band(ac); volume(); await ac.resume(); const S = LOOKS[cur].song; if (S.part && !S.buf) { $('play').textContent = 'Loading the song'; await unpacked; $('play').textContent = 'Play with sound'; if (!S.buf) $('keys').textContent = 'This browser couldn\'t read the song, so you play without it'; }
+  tape?.stop(ac.currentTime); tape = S.buf ? new Tape(band, S) : null;
   playing = true; $('menu').hidden = $('end').hidden = true; $('quit').hidden = false; game = new Game(cur, { level: $('level').value, seed: 1 + Math.random() * 1e6 | 0, on: sound }); 
   t0 = est = ac.currentTime + .25; lastP = performance.now() / 1000; est = ac.currentTime; step = -16; epoch = 0; ended = false; lastLen = game.course.N; band.play(ac.currentTime); document.activeElement?.blur();
 }
@@ -49,21 +55,25 @@ const beatTime = b => game.now + (game.course.at(b) - game.me.lb) * game.spbOf(g
 function playStep(k, T) {
   const S = game.S, me = game.me, N = game.course.N, bars = game.course.bars; let ph = me.phase, b = k / 4, leg = me.leg; if (ph === 'shut') ph = 'reload'; const L = game.len(me);
   if (b >= L) { b -= L; ph = { run: 'aim', aim: 'reload', reload: 'run' }[ph]; if (ph === 'run') leg++; if (me.phase === 'run' && leg === 2) return; } const s = ((Math.round(b * 4) % 16) + 16) % 16, bar = Math.floor(b / 4 + 1e-6);
+  if (tape && !(ph === 'run' && me.lock > 0 && b < me.lock - .01)) tape.step(T, game.S.part(ph, Math.min(leg, 2), b), game.spbOf(me) / 4, clamp((me.f - SLOW) / .2, .25, 1));
   if (ph === 'run' && (b < 0 || me.lock !== null && me.phase === 'run' && b < me.lock - .01)) { if (s % 4 === 0) { band.click(T, .55, b < -3.5 ? 2300 : 1700); band.hat(T, .2, .05); } return; }
-  const B = Math.max(0, bar) + (leg * bars); S.step(band, B - B % 8 + (Math.max(0, bar) % 8), s, T, ph, game.tier(me)); if (ph !== 'run') return;
+  const B = Math.max(0, bar) + (leg * bars); S.step(band, B - B % 8 + (Math.max(0, bar) % 8), s, T, ph, game.tier(me)); if (ph !== 'run' || S.part) return;
   const mine = game.course.targets(leg, bar); for (const [q, n] of S.tune[bar % 8]) if (q === s && !mine.some(x => x[0] === q && x[1] === n)) band.pluck(T, n, .15, .6, .3);
 }
 function fill4(until) { while (beatTime(step / 4) < until) { const t = beatTime(step / 4); if (t > game.now - .02) playStep(step, Math.max(ac.currentTime, t + t0)); step++; } }
 function schedule() {
-  const me = game.me; if (game.over) { if (!ended) { ended = true; const t = ac.currentTime; for (let i = 0; i < 4; i++) game.S.step(band, 0, 0, t + i * .02, 'aim', 0); } return; }
+  const me = game.me; if (game.over) { if (!ended) { ended = true; const t = ac.currentTime; if (tape) return tape.grain(t + .03, game.S.sec(game.S.part('end', 2, 0)), .02); for (let i = 0; i < 4; i++) game.S.step(band, 0, 0, t + i * .02, 'aim', 0); } return; }
   if (me.ep !== epoch) { epoch = me.ep; if (me.lock === null || me.phase === 'run' && me.lock === 0 && !me.fall && me.lb >= 0) step = Math.max(Math.ceil(me.lb * 4 - .5), step - Math.round(lastLen * 4)); } lastLen = game.len(me); if (game.hush) return;
   const ahead = ac.currentTime + .12 - t0; while (beatTime(step / 4) < ahead) { const t = beatTime(step / 4) + t0; if (t > ac.currentTime - .03) playStep(step, Math.max(ac.currentTime, t)); step++; }
 }
 function clock() { const p = performance.now() / 1000, c = ac.currentTime; est += p - lastP; lastP = p; const d = c - est; est += Math.abs(d) > .06 ? d : d * .08; return est - t0 - Math.min(.25, ac.outputLatency || ac.baseLatency || 0); }
 function hit(key) { if (playing && !game.over) { game.off = $('off').value / 1000; game.press(0, key, clock() - game.off); } }
 
+let sharp = 1, pace = 16, seen = 0, lastF = 0;
 function frame() {
-  const r = view.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d); if (view.width !== w || view.height !== h) { view.width = w; view.height = h; }
+  // too slow for this device? then fewer pixels
+  const p = performance.now(); if (p - lastF < 200) { pace += (p - lastF - pace) * .05; if (++seen > 50 && pace > 23 && sharp > .7) { sharp *= .8; seen = 0; } } lastF = p;
+  const r = view.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1) * sharp, w = Math.round(r.width * d), h = Math.round(r.height * d); if (view.width !== w || view.height !== h) { view.width = w; view.height = h; }
   if (playing) { schedule(); const n = clock(); if (n > game.now) game.update(n); const me = game.me; $('pad').hidden = !(touch && me.phase === 'aim' && !me.hole); if (game.over && n > game.over.t + 1.7 && $('end').hidden) finish(); }
   else if (!calm) { const n = performance.now() / 1000 - game.base; if (n - game.now > .5) game.base += n - game.now; else game.update(n); if (game.over && n > game.over.t + 3) demo(); }
   const k = h / H; cx.setTransform(k, 0, 0, k, 0, 0); game.draw(cx, w / k); requestAnimationFrame(frame);
@@ -84,5 +94,5 @@ $('looks').innerHTML = Object.entries(LOOKS).map(([k, L]) => `<button data-k="${
 for (const b of $('looks').children) b.onclick = () => choose(b.dataset.k);
 demo(); requestAnimationFrame(frame);
 const cards = () => { for (const b of $('looks').children) paint(b.firstChild, b.dataset.k, 'run'); dress(); }; cards();
-const FONTS = ['400 40px "Archivo Black"', '400 40px "New Rocker"', '400 40px "Ranchers"', 'italic 900 40px "Playfair Display"', '400 40px "Dela Gothic One"'];
-Promise.all([...FONTS.map(f => document.fonts.load(f, 'Aa¡+')), document.fonts.load('40px "Noto Music"', '\u{1D11E}\u{1D122}\u{1D191}\u{1D192}')]).then(cards, () => { });
+const FONTS = ['400 40px "Archivo Black"', '400 40px "New Rocker"', '400 40px "Ranchers"', 'italic 900 40px "Playfair Display"', '400 40px "Dela Gothic One"', '800 40px "Tektur"'];
+Promise.all([...FONTS.map(f => document.fonts.load(f, 'Aa¡+')), document.fonts.load('40px "Noto Music"', '\u{1D11E}\u{1D122}\u{1D191}\u{1D192}'), document.fonts.load('40px "Dela Gothic One"', LOOKS.sector.signs.join('') + '第七区')]).then(cards, () => { });

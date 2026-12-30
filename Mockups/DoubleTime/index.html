@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Double Time</title>
-<meta name="claude:search" content="Double Time is a playable mock-up of a one-on-one rhythm shooting race. You run a course through your own eyes, jump gaps, slide under beams and shoot fixed targets on the beat against a computer rival. The song speeds up with you and stops when you trip. You pull your sights in on the beat for a bullseye, and reload on the beat. Five looks to switch between, each with its own music: bebop, thrash metal, mariachi, orchestra and jungle. A first-person rhythm shooter, on rails.">
+<meta name="claude:search" content="Double Time is a playable mock-up of a one-on-one rhythm shooting race. You run a course through your own eyes, jump gaps, slide under beams and shoot fixed targets on the beat against a computer rival. The song speeds up with you and stops when you trip. You pull your sights in on the beat for a bullseye, and reload on the beat. Six looks to switch between, each with its own music: a neon cyberpunk city with a recorded track, bebop, thrash metal, mariachi, orchestra and jungle. A first-person rhythm shooter, on rails.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@450;700&family=Dela+Gothic+One&family=New+Rocker&family=Noto+Music&family=Playfair+Display:ital,wght@1,900&family=Ranchers&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@450;700&family=Dela+Gothic+One&family=New+Rocker&family=Noto+Music&family=Playfair+Display:ital,wght@1,900&family=Ranchers&family=Tektur:wght@800&display=swap">
 <style>
 *{box-sizing:border-box;min-width:0}
 :root{color-scheme:light;--bg:#1f55b5;--ink:#f3e6cb;--hot:#e2452a;--face:"Archivo Black",Impact,sans-serif}
@@ -27,7 +27,7 @@ button{cursor:pointer;border:0}
 #pad{position:absolute;inset:auto 8px 74px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 #pad button{height:64px;background:rgba(16,12,16,.86);color:#fff;border-radius:6px;font-size:26px}
 main{max-width:1320px;margin:auto;padding:24px max(16px,3vw) 40px;display:grid;gap:30px}
-#looks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+#looks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 #looks button{background:#100c10;color:#fff;padding:0;text-align:left;display:flex;flex-direction:column;overflow:hidden;border:4px solid #100c10;border-radius:4px}
 #looks button[aria-pressed=true]{border-color:var(--ink);outline:4px solid var(--hot)}
 #looks canvas{width:100%;display:block;aspect-ratio:16/10}
@@ -50,7 +50,7 @@ output{min-width:62px;font-variant-numeric:tabular-nums}
 <div id="pad" hidden><button data-d="left" aria-label="Left">◀</button><button data-d="up" aria-label="Up">▲</button><button data-d="down" aria-label="Down">▼</button><button data-d="right" aria-label="Right">▶</button></div>
 <button id="quit" hidden>Quit</button></div>
 <main>
-<section><h2>Five looks, five kinds of music</h2><div id="looks"></div></section>
+<section><h2>Six looks, six kinds of music</h2><div id="looks"></div></section>
 <section><h2>A round in this look</h2><div id="steps">
 <figure><canvas data-w="run"></canvas><figcaption>Shoot on the beat. Every perfect one makes you run faster, and the song speeds up with you.</figcaption></figure>
 <figure><canvas data-w="jump"></canvas><figcaption>Jump gaps, slide under beams and take the bends on the way to the next target.</figcaption></figure>
@@ -61,5 +61,5 @@ output{min-width:62px;font-variant-numeric:tabular-nums}
 <label for="vol">Volume <input type="range" id="vol" min="0" max="100" value="80"></label>
 <label for="off">Always early or late? <input type="range" id="off" min="-150" max="150" step="5" value="0"><output id="offv" for="off">0 ms</output></label></section>
 </main>
-<script src="audio.js"></script><script src="rig.js"></script><script src="looks1.js"></script><script src="looks2.js"></script><script src="game.js"></script><script src="draw.js"></script><script src="eyes.js"></script><script src="main.js"></script>
+<script src="audio.js"></script><script src="rig.js"></script><script src="looks1.js"></script><script src="looks2.js"></script><script src="game.js"></script><script src="draw.js"></script><script src="eyes.js"></script><script src="sector.js"></script><script src="main.js"></script><script src="track.js" async onload="unpack()" onerror="unpack()"></script>
 </body></html>

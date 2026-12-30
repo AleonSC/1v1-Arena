@@ -11,12 +11,13 @@ Open `index.html` in a browser. Space or click shoots, the arrows (or W A S D) a
 - **Reload** after each: one shell a beat, a perfect one puts in two, a miss drops it.
 - First over the line wins, after about a minute. The rival runs the same course on the road next to yours.
 
-Five looks, each with its own music, gun and words for your speed: `jazz` (Bebop), `metal` (Thrash), `mariachi`, `orchestra` (Mountain King) and `jungle`. Six moments of each are in `pictures`.
+Six looks, each with its own music, gun and words for your speed: `sector` (Sector 7), `jazz` (Bebop), `metal` (Thrash), `mariachi`, `orchestra` (Mountain King) and `jungle`. Six moments of each are in `pictures`.
 
-Ideas that are open to change: the names, that the gun is an instrument, the jumps and slides (they happen by themselves), two shells for a perfect one, the flying start, three legs.
+Ideas that are open to change: the names, that the gun is an instrument (not in Sector 7), the jumps and slides (they happen by themselves), two shells for a perfect one, the flying start, three legs.
 
-- `audio.js` makes all the sound and holds the songs. *In the Hall of the Mountain King* is by Edvard Grieg (1875); the other tunes were written for this.
+- **Sector 7** is a neon city in the rain for a recorded track, "Sector 7 Loop" (made with Suno). The gun is a rail rifle, and energy cells float around its drum and snap in on the beat. `sector.js` is the look and `track.js` the parts of the song that the course uses, evened out to exactly 108 beats a minute. The three legs run over beats 16, 144 and 208 of the song, the bullseyes over the quiet part from 176, the reloads over the build-ups at 136 and 200, and the targets stand on hits you hear. `Tape` in `audio.js` plays it faster or slower without changing its pitch.
+- `audio.js` makes all the other sound and holds the songs. *In the Hall of the Mountain King* is by Edvard Grieg (1875); the other tunes were written for this.
 - `game.js` has the course and the rules, `eyes.js` the first-person view, `looks1.js` and `looks2.js` the colours, clothes and targets, `rig.js` the figures, `draw.js` what's written on the screen, `main.js` the page.
-- `node sim.js` plays 1200 matches without a picture and says how long they last and who wins. `node shot.js` takes the pictures again (needs Playwright).
+- `node sim.js` plays 1440 matches without a picture and says how long they last and who wins. `node shot.js` takes the pictures again (needs Playwright).
 
-The fonts come from Google Fonts while you're online: Archivo, Archivo Black, New Rocker, Ranchers, Playfair Display, Dela Gothic One, Noto Music.
+The fonts come from Google Fonts while you're online: Archivo, Archivo Black, New Rocker, Ranchers, Playfair Display, Dela Gothic One, Noto Music, Tektur.

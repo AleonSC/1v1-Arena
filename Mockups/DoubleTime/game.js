@@ -14,7 +14,7 @@ class Course {
     this.head = [0]; this.high = [0]; this.kick = S.bpm[0]; for (let s = 1; s < this.len + 140; s++) { let e = 1; for (const f of this.from) e = Math.min(e, clamp((Math.abs(s - f) - 9) / 16)); e = ease(e); const h = this.head[s - 1]; this.head.push(h + e * (.034 * Math.sin(s / 15 + this.kick) + .016 * Math.sin(s / 6.3) - h * .012)); this.high.push(e * (.95 * Math.sin(s / 11.5) + .5 * Math.sin(s / 27 + 2))); }
   }
   at(b) { return this.S.swing ? swing(b) : b; }
-  targets(leg, bar) { return this.S.tune[bar % 8].filter(([s, , l]) => l <= leg + 1 && !(bar % 2 && s >= 10) && !(bar === 0 && s < 6) && !(bar === this.bars - 1 && s > 8)); }
+  targets(leg, bar) { return (this.S.chart ? this.S.chart[leg][bar] : this.S.tune[bar % 8]).filter(([s, , l]) => l <= leg + 1 && !(bar % 2 && s >= 10) && !(bar === 0 && s < 6) && !(bar === this.bars - 1 && s > 8)); }
   look(a, s) { s = clamp(s, 0, a.length - 2); const i = s | 0; return lerp(a[i], a[i + 1], s - i); }
   // off the ground over a gap, down low under a beam
   hop(s) { for (const b of this.blocks) { const u = Math.abs(s - b.z) / b.w; if (u < 1.25) return [b.type, b.type === 'jump' ? 1 - u * u : ease(clamp((1.25 - u) / .55)), b]; } return ['', 0]; }
