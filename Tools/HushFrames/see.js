@@ -11,12 +11,12 @@ uniform vec4 lamps[16]; uniform float power; uniform vec4 train;
 vec4 Globes(vec3 p) { vec3 way = vec3(0, 0.02, 0); for (int i = 0; i < 16; i++) { vec3 to = lamps[i].xyz - p; float k = inversesqrt(dot(to, to) + 0.5); way += to * (k * k * k * k); } return vec4(normalize(way), 1); }`;
 const vs = common + `
 layout(location=0) in vec3 vertex; layout(location=1) in vec3 normal; layout(location=2) in vec4 uvs; layout(location=3) in vec4 col; layout(location=4) in vec4 ids; layout(location=5) in vec4 weights;
-uniform mat4 view, model, bones[17]; uniform bool skinned; uniform vec4 look; uniform vec3 tints[6]; uniform float player, mine, ride;
-out vec3 world, nor; out vec4 uv, color; out float skin, scarf;
+uniform mat4 view, model, bones[17]; uniform bool skinned, painted; uniform vec4 look; uniform vec3 tints[6]; uniform float player, mine, ride;
+out vec3 world, nor, tint; out vec4 uv, color; out float skin, scarf;
 void main() {
   mat4 m = skinned ? bones[int(ids.x)] * weights.x + bones[int(ids.y)] * weights.y + bones[int(ids.z)] * weights.z + bones[int(ids.w)] * weights.w : model;
-  world = (m * vec4(vertex, 1)).xyz; nor = mat3(m) * normal; uv = uvs; color = vec4(Pick(col.rgb), col.a); skin = 0.; scarf = 0.;
-  if (look.z > 1.5) { int slot = clamp(int(uvs.x), 0, 5); if (slot > 0) color.rgb *= Pick(tints[slot]); skin = slot == 4 ? 1. : 0.; scarf = slot == 5 && player > 0.5 && (ride > 0.5 || abs(player - mine) < 0.5) ? 1. : 0.; }
+  world = (m * vec4(vertex, 1)).xyz; nor = mat3(m) * normal; uv = uvs; color = vec4(Pick(col.rgb), col.a); skin = 0.; scarf = 0.; tint = vec3(1);
+  if (look.z > 1.5) { int slot = clamp(int(painted ? uvs.z : uvs.x), 0, 5); if (slot > 0) tint = Pick(tints[slot]); if (!painted) color.rgb *= tint; skin = slot == 4 ? 1. : 0.; scarf = slot == 5 && player > 0.5 && (ride > 0.5 || abs(player - mine) < 0.5) ? 1. : 0.; }
   gl_Position = view * vec4(world, 1);
 }`;
 const cginc = fs.readFileSync(path.join(root, 'Assets/Resources/Hush/Hushed.cginc'), 'utf8');
@@ -28,8 +28,8 @@ const fsrc = common + `
 #define saturate(x) clamp(x, 0., 1.)
 #define lerp mix
 #define TOP 6.
-in vec3 world, nor; in vec4 uv, color; in float skin, scarf; out vec4 o;
-uniform vec4 look, tintGlow; uniform float still, ride; uniform vec3 eye; uniform bool glass; uniform mat4 turned;
+in vec3 world, nor, tint; in vec4 uv, color; in float skin, scarf; out vec4 o;
+uniform vec4 look, tintGlow; uniform float still, ride; uniform vec3 eye; uniform bool glass, painted; uniform mat4 turned;
 uniform sampler2D main_, bumps, light_, trainLight, air, around_, trainAround;
 vec3 Read(sampler2D m, vec2 u) { vec3 c = texture(m, u).rgb; return c * c * TOP; }
 vec3 Flash(vec3 p, vec3 n) { return vec3(0); }
@@ -51,6 +51,12 @@ vec3 Around(vec3 p, vec3 r, float lod, bool inside) {
   r = normalize(p + d * min(min(t.x, t.y), t.z) - e); vec2 u = vec2(atan(r.x, r.z) * 0.15915494 + 0.5, asin(clamp(r.y, -1., 1.)) * 0.31830989 + 0.5);
   vec3 c = inside ? textureLod(trainAround, u, lod).rgb : textureLod(around_, u, lod).rgb; return c * c * TOP * (inside ? power : 1.2);
 }
+vec3 Bumped(vec3 p, vec3 n, vec2 u) {
+  vec3 b = texture(bumps, u).rgb * 2. - 1., dx = dFdx(p), dy = dFdy(p); vec2 ux = dFdx(u), uy = dFdy(u);
+  vec3 a = cross(dy, n), c = cross(n, dx), t = a * ux.x + c * uy.x, s = a * ux.y + c * uy.y; float k = max(dot(t, t), dot(s, s));
+  if (k < 1e-12) return n;
+  k = inversesqrt(k) * (dot(dx, a) < 0. ? -1. : 1.); return normalize(t * k * b.x + s * k * b.y + n * b.z);
+}
 vec4 Out(vec3 c, float a) { c = min(c, 6.); return vec4(max(1.055 * pow(c, vec3(0.416666667)) - 0.055, 0.), a); }
 void main() {
   vec3 view = normalize(eye - world), n = normalize(nor);
@@ -58,7 +64,9 @@ void main() {
   if (glass) { if (dot(n, view) < 0.) n = -n; float edge = pow(1. - saturate(dot(n, view)), 4.); vec3 g = Around(world, reflect(-view, n), 1.2, ride > 0.5) * (0.10 + 0.6 * edge) + vec3(0.004, 0.007, 0.008); o = Out(Night(g, Bright(g), far, Gloom(), 0.), 0.16 + 0.4 * edge); return; }
   if (look.w > 2.5) { o = Out(Night(color.rgb * 0.4, 0., far, Gloom(), 0.), 1.); return; } if (look.w > 1.5) { o = Out(color.rgb * (0.02 + 2.6 * power), 1.); return; } if (look.w > 0.5) { o = Out(color.rgb * 2.3, 1.); return; }
   vec3 plain = n; if (dot(plain, view) < -0.1) plain = -plain; float metal, smooth_; vec3 paint; bool body = look.z > 1.5, station = still > 0.5 && still < 1.5, carriage = still > 1.5; n = plain;
-  if (body) { metal = step(0.5, color.a); smooth_ = saturate((color.a - 0.51 * metal) / 0.48); paint = color.rgb; }
+  vec3 worn = color.rgb;
+  if (body) { metal = step(0.5, color.a); smooth_ = saturate((color.a - 0.51 * metal) / 0.48); paint = worn;
+    if (painted) { vec4 t = texture(main_, uv.xy); worn *= mix(vec3(1), tint, t.a); paint = worn * Pick(t.rgb); n = Bumped(world, plain, uv.xy); } }
   else { vec4 t = texture(main_, uv.xy); paint = look.z > 0.5 ? Pick(t.rgb) : Pick(t.rgb) * 4.6 * color.rgb; metal = look.y; smooth_ = saturate(look.x * (look.z > 0.5 ? 1. : 0.55 + 0.9 * t.a)); }
   paint = min(paint, 0.95); vec3 spec = mix(vec3(0.04), paint, metal), diff = paint * (0.96 - 0.96 * metal);
   bool inside = carriage || ride > 0.5; vec4 from = inside ? vec4(normalize(vec3(-0.4 * world.x, 1.2, 0)), 1) : Globes(world); vec3 l;
@@ -74,7 +82,7 @@ void main() {
     vec3 seen = mat3(turned) * n;
     float edge = smoothstep(0.2, 0.7, 1. - facing) * saturate((seen.y - seen.x) * 1.4) * clamp(1.3 - far / 16., 0.2, 1.) * how;
     c = GammaToLinearSpace(saturate(LinearToGammaSpace(c) + vec3(0.26, 0.5, 0.66) * edge));
-    vec3 own = GammaToLinearSpace(LinearToGammaSpace(color.rgb) * (0.55 + 0.45 * saturate(lit)));
+    vec3 own = GammaToLinearSpace(LinearToGammaSpace(worn) * (0.55 + 0.45 * saturate(lit)));
     c = lerp(c, own * 1.2, scarf);
   }
   o = Out(c, 1.);
@@ -90,6 +98,10 @@ async function page_(vs, fs_, W, H) {
   for (const [n, f] of [['light_', 'Light'], ['trainLight', 'TrainLight'], ['air', 'Air'], ['around_', 'Around'], ['trainAround', 'TrainAround']]) gl.uniform1i(U(n), await texture('Hush/' + f, true));
   // The same table as in HushLook.cs.
   const looks = { Wall: ['Hush/Tile', .72, 0], Floor: ['Hush/Tile', .74, 0], Dots: ['Hush/Dots', .35, 0], Steel: ['Heist/Metal', .55, .85], Metal: ['Heist/Metal', .68, .9], Concrete: ['Heist/Concrete', .2, 0], Plaster: ['Heist/Plaster', .18, 0], Wood: ['Heist/Wood', .55, 0], Leather: ['Heist/Leather', .45, 0], Fabric: ['Heist/Fabric', .08, 0], Paint: ['Heist/Smooth', .6, 0], Picture: ['Hush/Posters', .55, 0, 1], Suit: ['Heist/Smooth', .5, 0, 2], Glow: ['Heist/Smooth', .5, 0, 0, 1], Night: ['Heist/Smooth', 0, 0, 0, 3], Glass: ['Heist/Smooth', 0, 0] };
+  // Everybody's own pictures, each pair bound to the two last places when its owner is drawn.
+  const own = {};
+  async function picture(file) { const i = new Image(); i.src = 'res/' + file + '.png'; try { await i.decode(); } catch { return null; } const b = await createImageBitmap(i, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'flipY' }), t = gl.createTexture(); gl.activeTexture(gl.TEXTURE31); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.generateMipmap(gl.TEXTURE_2D); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); return t; }
+  for (const n of 'Agent Shadow Overcoat Lady Puffer Hoodie Trench Beret Suit Denim Police'.split(' ')) { const c = await picture('Hush/People/' + n); if (c) own[n] = [c, await picture('Hush/People/' + n + 'Bumps')]; }
   const meshes = {};
   for (const [name, parts] of Object.entries(table)) meshes[name] = await Promise.all(parts.map(async p => {
     const d = await (await fetch('work/' + p.file)).arrayBuffer(), a = gl.createVertexArray(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW);
@@ -101,7 +113,9 @@ async function page_(vs, fs_, W, H) {
   function draw(name, model, { still = 0, train = false, bones = null, tints = white, glass = false, player = 0 } = {}) {
     gl.uniform1f(U('player'), player);
     gl.uniform1i(U('skinned'), bones ? 1 : 0); if (bones) gl.uniformMatrix4fv(U('bones'), false, bones); else gl.uniformMatrix4fv(U('model'), false, model); gl.uniform3fv(U('tints'), tints);
-    for (const m of meshes[name]) { if ((m.mat === 'Glass') !== glass) continue; const k = looks[m.mat]; gl.uniform1i(U('main_'), bound[k[0]]); gl.uniform4f(U('look'), k[1], k[2], k[3] || 0, k[4] === 1 && train ? 2 : k[4] || 0); gl.uniform1f(U('still'), m.name.startsWith('Out') ? 0 : still); gl.uniform1i(U('glass'), glass ? 1 : 0); gl.bindVertexArray(m.a); gl.drawArrays(gl.TRIANGLES, 0, m.count); }
+    for (const m of meshes[name]) { if ((m.mat === 'Glass') !== glass) continue; const k = looks[m.mat], mine_ = m.mat === 'Suit' && own[name];
+      if (mine_) { gl.activeTexture(gl.TEXTURE30); gl.bindTexture(gl.TEXTURE_2D, mine_[0]); gl.activeTexture(gl.TEXTURE31); gl.bindTexture(gl.TEXTURE_2D, mine_[1]); gl.uniform1i(U('bumps'), 31); }
+      gl.uniform1i(U('painted'), mine_ ? 1 : 0); gl.uniform1i(U('main_'), mine_ ? 30 : bound[k[0]]); gl.uniform4f(U('look'), k[1], k[2], k[3] || 0, k[4] === 1 && train ? 2 : k[4] || 0); gl.uniform1f(U('still'), m.name.startsWith('Out') ? 0 : still); gl.uniform1i(U('glass'), glass ? 1 : 0); gl.bindVertexArray(m.a); gl.drawArrays(gl.TRIANGLES, 0, m.count); }
   }
   const at = (x, y, z, sx = 1, sz = 1) => [sx, 0, 0, 0, 0, 1, 0, 0, 0, 0, sz, 0, x, y, z, 1];
   const L = []; for (const z of [-13.3, -7.9, -2.6, 2.6, 7.9, 13.3]) for (const s of [-1, 1]) L.push(s * 4.9, 2.85, z, 1); for (const z of [-18.6, -4.6, 4.6, 18.6]) L.push(0, 2.85, z, 1); gl.uniform4fv(U('lamps'), L);

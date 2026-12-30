@@ -188,7 +188,7 @@ def hush(name):
         o = [x for x in new if x.type == 'MESH'][0]; a = [x for x in new if x.type == 'ARMATURE'][0]; me = o.data; w = np.array(o.matrix_world)
         v = np.array([x.co for x in me.vertices]) @ w[:3, :3].T + w[:3, 3]; me.calc_loop_triangles()
         tri = np.array([t.vertices for t in me.loop_triangles]); lo = np.array([t.loops[0] for t in me.loop_triangles])
-        slot = np.array([int(me.uv_layers[0].data[i].uv[0]) for i in lo]); col = np.array([me.color_attributes['Col'].data[i].color_srgb[:3] for i in lo])
+        slot = np.array([int(me.uv_layers[-1].data[i].uv[0]) for i in lo]); col = np.array([me.color_attributes['Col'].data[i].color_srgb[:3] for i in lo])
         sm = np.array([me.polygons[t.polygon_index].use_smooth for t in me.loop_triangles])
         names = [b.name for b in a.data.bones]; W = np.zeros((len(v), len(names))); gi = {g.index: names.index(g.name) for g in o.vertex_groups if g.name in names}
         for x in me.vertices:

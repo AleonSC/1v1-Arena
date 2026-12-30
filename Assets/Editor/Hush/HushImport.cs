@@ -16,7 +16,7 @@ public class HushImport : AssetPostprocessor
     bool Rigged => System.Array.IndexOf(People, Path.GetFileNameWithoutExtension(assetPath)) >= 0;
 
     // Raise this after changing anything below: Unity then imports the files again.
-    public override uint GetVersion() => 1;
+    public override uint GetVersion() => 2;
 
     void OnPreprocessModel()
     {
@@ -50,6 +50,7 @@ public class HushImport : AssetPostprocessor
         var t = (TextureImporter)assetImporter;
         string name = Path.GetFileNameWithoutExtension(assetPath);
         bool baked = System.Array.IndexOf(Baked, name) >= 0, bumps = name.EndsWith("Bumps"), menu = name.StartsWith("Menu"), letters = name == "Board";
+        bool somebody = assetPath.StartsWith(Folder + "People/"); // their own pictures, laid out once: nothing repeats
         t.textureType = bumps ? TextureImporterType.NormalMap : TextureImporterType.Default;
         t.maxTextureSize = 2048;
         t.npotScale = TextureImporterNPOTScale.None;
@@ -58,7 +59,7 @@ public class HushImport : AssetPostprocessor
         // Numbers rather than colours. Only the panoramas are ever wanted blurred.
         t.sRGBTexture = !baked && !bumps && !letters;
         t.alphaSource = baked || letters ? TextureImporterAlphaSource.None : TextureImporterAlphaSource.FromInput; // it's smoothness, but for the menu's
-        t.wrapMode = baked || menu || letters || name == "Posters" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+        t.wrapMode = baked || menu || letters || somebody || name == "Posters" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
         t.mipmapEnabled = !baked || name.EndsWith("Around");
         t.anisoLevel = baked || menu ? 0 : 8;
         t.textureCompression = name == "Air" || letters ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ;
