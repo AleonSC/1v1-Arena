@@ -196,11 +196,11 @@ namespace Den
         /// <summary>This camera is up there, or looks in from outside, where the near gable is missing. looks: that's what its picture is of.</summary>
         public static bool Up(Camera c, bool looks) => looks || Floor.Upstairs(c.transform.position);
 
-        /// <summary>Before it looks. below: it's in the garage. garage: that is drawn.</summary>
+        /// <summary>Before it looks. below: it would see through the open hatch, from the garage or from the kitchen through its door. garage: that is drawn.</summary>
         public void For(Camera c, bool up, bool below, bool garage)
         {
             DenLook.Attic(up);
-            bool seen = up || below && Ajar;
+            bool seen = up || below && garage && Ajar;
             Show(all, seen);
             Show(front, seen && !(up && c.transform.position.z < Floor.GarageNear));
             Show(lid, up || garage);
