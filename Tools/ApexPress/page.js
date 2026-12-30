@@ -154,6 +154,15 @@ class Press {
     g.bindFramebuffer(g.FRAMEBUFFER, this.depth.fb); g.viewport(0, 0, w, h); g.depthMask(true); g.clear(g.DEPTH_BUFFER_BIT);
     for (const t of solid) if (seen(t)) put(t, 'ShadowCaster');
     images.press_Shade = this.shade.tex; images._CameraDepthTexture = this.depth.tex;
+    if (shot.map) { // a picture from somewhere else, one shader for everything: numbers, white where there is nothing
+      const q = shot.map, m = this.maps = this.maps || {}, o = m[q.image] = m[q.image] || (() => {
+        const o = this.target(q.size, q.size, true); g.bindTexture(g.TEXTURE_2D, o.tex); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA32F, q.size, q.size, 0, g.RGBA, g.FLOAT, null); for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, g.NEAREST);
+        const r = g.createRenderbuffer(); g.bindRenderbuffer(g.RENDERBUFFER, r); g.renderbufferStorage(g.RENDERBUFFER, g.DEPTH_COMPONENT32F, q.size, q.size); g.bindFramebuffer(g.FRAMEBUFFER, o.fb); g.framebufferRenderbuffer(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.RENDERBUFFER, r); return o;
+      })(), pass = shaders[q.shader].passes[0], from = M.mul(M.lens(q.fov, 1, q.near, q.far), M.look(q.eye, q.right, q.up, q.ahead));
+      g.bindFramebuffer(g.FRAMEBUFFER, o.fb); g.viewport(0, 0, q.size, q.size); g.depthMask(true); g.colorMask(true, true, true, true); g.clearColor(1, 1, 1, 1); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
+      for (const t of solid) if (!(q.without & 1 << t.layer)) { this.use(pass, [{ unity_MatrixVP: from }, place(t.at), globals, unity], {}); this.draw(mesh(t), pass); }
+      images[q.image] = o.tex; g.viewport(0, 0, w, h);
+    }
 
     g.bindFramebuffer(g.FRAMEBUFFER, this.fine.fb); g.depthMask(true); { const [r = 0, gr = 0, b = 0, a = 1] = shot.back || []; g.clearColor(r, gr, b, shot.film ? a : 1); } g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
     for (const t of solid) if (seen(t)) put(t, 'Lit', t.takes ? null : { press_ShadeSize: [0, 0, 1, 1] });
