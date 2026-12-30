@@ -116,6 +116,7 @@ public partial class GameManager
             case Use.Seat: return Floor.Seats[seat].Kind == Rest.Couch ? Floor.Seats[seat].Tv < 0 ? "Sit on the bench" : "Sit on the couch" : Floor.Seats[seat].Kind == Rest.Beanbag ? "Flop into the bean bag" : "Sit on the floor";
             case Use.Wardrobe: return "Get changed";
             case Use.Arcade: return "Play Vector Sector";
+            case Use.Pool when party.Axle.Top == Tabletop.Hockey: return PoolTable.At(party, 0) < 0 && PoolTable.At(party, 1) < 0 ? "Play air hockey" : "Join the air hockey";
             case Use.Pool: return party.Pool.Alone || PoolTable.At(party, 0) < 0 && PoolTable.At(party, 1) < 0 ? "Play pool" : "Play the next game of pool";
             case Use.Phone: return "Phone a friend: play online";
             case Use.Boombox: return "Turn the tape over";
