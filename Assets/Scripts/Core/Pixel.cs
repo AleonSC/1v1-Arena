@@ -265,6 +265,18 @@ public static class Pixel
         for (int i = 0; i < 7; i++) UI.Fill(new Rect(x + i * dot, y + (i < 3 ? i + 2f : 6f - i) * dot, dot + 0.5f, dot * 2f), c);
     }
 
+    /// <summary>How complex a game is: three bars like those for a signal, on a dark ground, of which 1 to 3 are lit. tier: 0 to 2. r is as wide as it's high.</summary>
+    public static void Bars(Rect r, int tier)
+    {
+        UI.Fill(r, Ink);
+        float dot = r.height / 14f; // each bar is 3 wide, with 1 between them, and they're 3, 6 and 10 high
+        for (int i = 0; i < 3; i++)
+        {
+            float high = (i == 0 ? 3f : i == 1 ? 6f : 10f) * dot;
+            UI.Fill(new Rect(r.x + (1.5f + i * 4f) * dot, r.yMax - 2f * dot - high, 3f * dot, high), i <= tier ? Color.white : Hue(0x6b5a9c));
+        }
+    }
+
     /// <summary>An exclamation mark, 9 squares high: the font's own sits to one side.</summary>
     public static void Bang(Vector2 centre, float height, Color c)
     {
