@@ -39,6 +39,7 @@ namespace Hushed
         float after, draught;
         bool started, riding;
 
+        static readonly int mine = Shader.PropertyToID("_HushMine");
         static bool Linear => QualitySettings.activeColorSpace == ColorSpace.Linear;
 
         public HushView(Transform root)
@@ -50,7 +51,7 @@ namespace Hushed
             {
                 people[i] = new HushPerson(i == 0 ? "Agent" : "Shadow", root);
                 foreach (var r in people[i].Model.Renderers) if (r is SkinnedMeshRenderer skin) skin.updateWhenOffscreen = true;
-                people[i].Model.Tint(new Color32(0x24, 0x25, 0x2b, 255), new Color32(0x19, 0x1a, 0x1f, 255), i == 0 ? new Color32(0x17, 0x11, 0x0e, 255) : new Color32(0x2a, 0x16, 0x10, 255), i == 0 ? new Color32(0xe0, 0xae, 0x8a, 255) : new Color32(0xe8, 0xbc, 0x9c, 255), Make.PlayerColors[i], 0f);
+                people[i].Model.Tint(new Color32(0x24, 0x25, 0x2b, 255), new Color32(0x19, 0x1a, 0x1f, 255), i == 0 ? new Color32(0x17, 0x11, 0x0e, 255) : new Color32(0x2a, 0x16, 0x10, 255), i == 0 ? new Color32(0xe0, 0xae, 0x8a, 255) : new Color32(0xe8, 0xbc, 0x9c, 255), Make.PlayerColors[i], 0f, i + 1);
                 guns[i] = people[i].Give("Gun", HushPerson.Held.Gun); guns[i].Show(false);
                 knives[i] = people[i].Give("Knife", HushPerson.Held.Knife); knives[i].Show(false);
 
@@ -59,11 +60,16 @@ namespace Hushed
                 cam.nearClipPlane = 0.06f;
                 cam.farClipPlane = 80f;
                 cam.gameObject.AddComponent<PlayerView>().Player = i;
-                cam.gameObject.AddComponent<HushLens>().Before = () => crowd.Clear(eyes[player].At, people[player].Root.position, riding);
+                cam.gameObject.AddComponent<HushLens>().Before = () =>
+                {
+                    Shader.SetGlobalFloat(mine, player + 1); // whose own scarf stands out: see Hushed.shader
+                    crowd.Clear(eyes[player].At, people[player].Root.position, riding);
+                };
                 var post = posts[i] = cam.GetComponent<PostFx>();
-                post.Set(Linear ? 0.7f : 0.42f, Linear ? 0.9f : 0.95f, 0.34f, 1.06f, 0.2f);
+                // Last train at night: the colours are in the shaders (Night in Hushed.cginc), the lamps' glow and the dark edges here.
+                post.Set(Linear ? 1.2f : 0.75f, Linear ? 0.75f : 0.85f, 0.55f, 1.06f, 0.1f);
                 post.Occlusion = 0.5f;
-                post.Grain = Linear ? 0.08f : 0.3f;
+                post.Grain = Linear ? 0.5f : 0.6f;
             }
             audio = new HushAudio(root.gameObject);
             hud = new HushHud(Seen, crowd.Head);

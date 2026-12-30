@@ -29,7 +29,8 @@ Shader "Arena/HushGlass"
                 half edge = pow(1 - saturate(dot(n, view)), 4);
                 bool inside = _HushMood.y > 0.5;
                 half3 c = Around(i.world, reflect(-view, n), 1.2, inside) * (0.10 + 0.6 * edge);
-                return Out(c + half3(0.004, 0.007, 0.008), 0.16 + 0.4 * edge);
+                c = Night(c + half3(0.004, 0.007, 0.008), Bright(c), distance(_WorldSpaceCameraPos, i.world), Gloom(), 0);
+                return Out(c, 0.16 + 0.4 * edge);
             }
             ENDCG
         }
