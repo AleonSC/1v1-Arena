@@ -226,9 +226,14 @@ namespace Scrap.Sim
                 bumped = 0.12f;
                 float e = 0.5f * worst * worst * s.Mass * 0.5f;
                 Tell(Happening.Bump, who, 2, where, Vector3.up, e);
+                int since = Moments.Count;
+                float before = r.Frame;
                 Shake(who, e * 110f); // nothing inside likes being dropped
                 Bend(who, e * 5f);
+                if (r.Thrown && worst > Rules.FallFrom) Blow(who, where, Vector3.up, Mathf.Min(0.15f, worst * Rules.BlowFall), since, before);
+                r.Thrown = false;
             }
+            else if (r.Thrown && standing > 1 && Mathf.Abs(r.Vel.y) < 0.3f) r.Thrown = false; // down again, softly
         }
 
         void Walls(int who, float h)
@@ -289,9 +294,17 @@ namespace Scrap.Sim
                 float e = 0.5f * worst * worst / (r.Give(where, way) + o.Give(where, way));
                 bool spike = r.Build.Weapon == Weapon.Ram && r.Armed && spot >= r.Spec.Solid, hard = o.Build.Weapon == Weapon.Ram && o.Armed && face == (int)Face.Front;
                 Tell(Happening.Bump, p, 0, where, -way, e * (spike ? 3f : 1f));
+                int since = Moments.Count;
+                float before = o.Frame;
                 // A point goes in where a flat plate only knocks.
                 Hurt(1 - p, o.Local(where), o.In(-way), e * (spike ? r.Spec.Power : hard ? 0.3f : 1.3f), spike ? 0.4f : 0f, !spike);
                 Hurt(p, r.Local(where), r.In(way), e * (hard ? o.Spec.Power * 0.8f : spike ? 0.2f : 1.3f), 0f, !hard);
+                if (!spike || worst < Rules.RamFrom || r.Wait > 0f || Vector3.Dot(r.Vel, -way) < 1f) continue; // it's the one with the ram who has to do the running
+                r.Wait = Rules.RamWait;
+                // A good run at them sends them off, and stops the one who made it.
+                Vector3 off = new Vector3(-way.x, 0.25f, -way.z) * (worst * 0.45f * o.Spec.Mass);
+                o.Push(off, where); r.Push(-off * 0.6f, r.At);
+                Blow(1 - p, where, -way, Mathf.Min(0.2f, worst * Rules.BlowRam), since, before);
             }
         }
 

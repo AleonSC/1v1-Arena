@@ -165,6 +165,51 @@ namespace Scrap.Tests
             Assert.Greater(o.Wear.Sum() + 1f - o.Frame, 0.3f);
         }
 
+        /// <summary>Wound up, or with a run at it, every weapon lands blows: each costs a good piece of the frame and breaks something.</summary>
+        [Test]
+        public void ABlowBreaksSomething([ValueSource(nameof(Ready))] Build b)
+        {
+            int blows = 0;
+            for (int seed = 1; seed <= 5; seed++)
+            {
+                var box = Fight(b, Known(b.Weapon == Weapon.Saw ? Weapon.Disc : Weapon.Saw), seed);
+                Brain one = new Brain(seed, 0.9f), two = new Brain(seed + 50, 0.3f);
+                while (box.Phase == Phase.Fight)
+                {
+                    int seen = box.Moments.Count;
+                    bool broke = false;
+                    float frame = box.Robots[1].Frame;
+                    box.Step(one.Think(box, 0), two.Think(box, 1));
+                    Assert.LessOrEqual(box.Moments.Count - seen, box.Moments.Kept, "more happened in a step than is told");
+                    for (; seen < box.Moments.Count; seen++)
+                    {
+                        var e = box.Moments[seen];
+                        if (e.Who == 1 && e.Kind >= Happening.Hole && e.Kind <= Happening.Part) broke = true;
+                        if (e.Kind != Happening.Toll || e.What != 1 || e.Who != 1) continue;
+                        blows++;
+                        Assert.Greater(e.Power, Mathf.Min(frame, 0.035f) - 0.001f);
+                        Assert.IsTrue(broke, "nothing broke");
+                    }
+                }
+            }
+            TestContext.WriteLine($"{b.Weapon}: {blows / 5f:0.0} blows a fight");
+            Assert.GreaterOrEqual(blows, 5);
+        }
+
+        /// <summary>A weapon that has only just been switched on scrapes; it takes nothing worth telling.</summary>
+        [TestCase(Weapon.Disc)] [TestCase(Weapon.Drum)] [TestCase(Weapon.Bar)] [TestCase(Weapon.Shell)]
+        public void WithoutWindingUpItOnlyScrapes(Weapon w)
+        {
+            var box = Fight(Known(w), Known(Weapon.Ram));
+            Robot r = box.Robots[0], o = box.Robots[1];
+            for (int i = 0; i < 240; i++)
+            {
+                r.Rate = Mathf.Clamp(r.Rate, -r.Spec.Weapon.Rate * 0.35f, r.Spec.Weapon.Rate * 0.35f);
+                box.Step(new Pad { Go = 1f, Fire = i == 0 }, default);
+            }
+            Assert.Greater(o.Frame, 0.9f);
+        }
+
         /// <summary>What one gets, the other gets too.</summary>
         [Test]
         public void HitsThrowBothBack()
@@ -180,7 +225,7 @@ namespace Scrap.Tests
                 for (; seen < box.Moments.Count; seen++) hit |= box.Moments[seen].Kind == Happening.Strike && box.Moments[seen].Power > 2000f;
                 if (!hit) continue;
                 Assert.Greater(o.Vel.magnitude, 0.5f);
-                Assert.Less(r.Vel.magnitude, r.Spec.TopSpeed * 0.9f);
+                Assert.Less(Vector3.Dot(r.Vel, r.Az), r.Spec.TopSpeed * 0.9f);
                 return;
             }
             Assert.Fail("it never hit");
@@ -222,7 +267,7 @@ namespace Scrap.Tests
             for (int i = 0; i < 420; i++) box.Step(new Pad { Fire = i == 0 }, default);
             var o = box.Robots[1];
             int seen = box.Moments.Count;
-            for (int i = 0, after = 0; i < 300 && after < 3; i++)
+            for (int i = 0, after = 0; i < 300 && after < 1; i++) // after that it has been thrown round
             {
                 box.Step(new Pad { Go = 1f }, default);
                 for (; seen < box.Moments.Count; seen++) if (box.Moments[seen].Kind == Happening.Strike && box.Moments[seen].What == 0) after++;

@@ -45,7 +45,6 @@ v2f_img vert_img(float4 vertex : POSITION, float2 uv0 : TEXCOORD0) { v2f_img o; 
 #define UNITY_ACCESS_INSTANCED_PROP(b, n) n
 float3 UnpackNormal(float4 c) { return c.xyz * 2.0 - 1.0; }
 float3 GammaToLinearSpace(float3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
-float3 LinearToGammaSpace(float3 c) { return max(1.055 * pow(max(c, 0.0), 0.416666667) - 0.055, 0.0); }
 `;
 const LIGHT = `
 #ifndef PRESS_LIGHT
