@@ -54,13 +54,15 @@ namespace Den
             Bedroom(Den.Sim.Plan.Start, none, none, 0);
             Glows(none, none);
             Moved(room0, room0, 0, room0, room0, 0);
-            Garage(false); Pool(pool); Stow(heap, heap, 0);
+            Garage(false); Attic(false); Pool(pool); Stow(heap, heap, 0);
         }
 
-        static readonly int garage = Shader.PropertyToID("_DenGarage"), poolAt = Shader.PropertyToID("_DenPool");
+        static readonly int garage = Shader.PropertyToID("_DenGarage"), attic = Shader.PropertyToID("_DenAttic"), poolAt = Shader.PropertyToID("_DenPool");
         static readonly Vector4[] pool = new Vector4[OnTable];
         /// <summary>Whether the next picture is one of the garage (see DenDoor.cginc).</summary>
         public static void Garage(bool looks) => Shader.SetGlobalFloat(garage, looks ? 1f : 0f);
+        /// <summary>And of the attic over it. Then the other one has to be told so too.</summary>
+        public static void Attic(bool looks) => Shader.SetGlobalFloat(attic, looks ? 1f : 0f);
         /// <summary>The most things on the table in the garage that leave a shade there. Den.cginc has the same.</summary>
         public const int OnTable = 24;
         /// <summary>What lies on the table in the garage, so many at most: x and z are where it touches that, y is how far its shade reaches, and w is 1 if it's there.</summary>
@@ -73,8 +75,8 @@ namespace Den
         /// <summary>What stands on the basement's floor, in the same numbers as for Bedroom.</summary>
         public static void Stow(Vector4[] at, Vector4[] half, int n) { Shader.SetGlobalVectorArray(stowAt, at); Shader.SetGlobalVectorArray(stowHalf, half); Shader.SetGlobalFloat(stowed, n); }
 
-        /// <summary>The light that was baked: the house's, the yard's, the garage's and the basement's.</summary>
-        static readonly string[] Baked = { "Lamps", "Lamps1", "Lamps2", "Night", "Extra", "Around", "Bare", "YardLight", "GarageLamp", "GarageNight", "BasementLamp", "BasementNight" };
+        /// <summary>The light that was baked: the house's, the yard's, the garage's, the attic's and the basement's.</summary>
+        static readonly string[] Baked = { "Lamps", "Lamps1", "Lamps2", "Night", "Extra", "Around", "Bare", "YardLight", "GarageLamp", "GarageNight", "AtticLight", "AtticAround", "BasementLamp", "BasementNight" };
 
         static readonly int fire = Shader.PropertyToID("_DenHearth");
         /// <summary>How high the fire burns right now, about 1.</summary>
@@ -246,8 +248,19 @@ namespace Den
         public const float Outdoors = 2f;
         /// <summary>The garage, which has one too.</summary>
         public const float Parked = 3f;
-        /// <summary>The basement, and so has that.</summary>
-        public const float Buried = 4f;
+        /// <summary>And so does the attic.</summary>
+        public const float Aloft = 4f;
+        /// <summary>And the basement.</summary>
+        public const float Buried = 5f;
+
+        /// <summary>Solid gold, whatever it was before. Its shade is in the renderer's own colour: see DenKid.Gild.</summary>
+        public static Material Gold()
+        {
+            if (moving.TryGetValue("Gold", out var m) && m != null) return m;
+            m = new Material(Get("Steel", false)) { name = "Gold", hideFlags = HideFlags.DontUnloadUnusedAsset };
+            m.SetVector("_Look", new Vector4(0.62f, 0.85f, 0f, -1f));
+            return moving["Gold"] = m;
+        }
 
         static Material pane;
         /// <summary>Glass that you see through: the sliding door's.</summary>

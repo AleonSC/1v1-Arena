@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Den.Sim
 {
-    public enum Doing : byte { Away, Entering, Greeting, Free, Walking, Sitting, Seated, Unpacking, Linked, Packing, Rising, Dressing, Arcade, Pool, Snacking, Reading, Closing, Mailing, Fetching, Unboxing, Leaving }
+    public enum Doing : byte { Away, Entering, Greeting, Free, Walking, Sitting, Seated, Unpacking, Linked, Packing, Rising, Dressing, Arcade, Pool, Snacking, Reading, Closing, Mailing, Fetching, Unboxing, Climbing, Descending, Leaving }
 
     /// <summary>
     /// One kid in the room. Whoever plays them steps them; other machines only show what they're told. Everything their body
@@ -90,6 +90,12 @@ namespace Den.Sim
         public int Red, Blue, Game = -1;
 
         public bool Here => Now != Doing.Away;
+        /// <summary>On the stairs to the attic, either way, or at the end of them while they wait for the hatch.</summary>
+        public bool Climbs => Now == Doing.Climbing || Now == Doing.Descending;
+        /// <summary>In the attic, or on their way up there: that's what they get to see.</summary>
+        public bool Aloft => Now == Doing.Climbing ? Clock > Ladder.ClimbTime * 0.62f : Now == Doing.Descending ? Clock < Ladder.ClimbTime * 0.38f : Floor.InAttic(At);
+        /// <summary>Where they really are: the middle of their feet, on the floor, up in the attic, down in the basement or on the stairs.</summary>
+        public Vector3 Feet => Climbs && Clock > 0f ? Ladder.OnStairs(Now == Doing.Climbing ? Clock : Ladder.ClimbTime - Clock) : Floor.InAttic(At) ? Floor.Real(At) : Floor.World(At, Floor.Ground(At.x, At.y, 0.12f));
         public bool Down => Now >= Doing.Sitting && Now <= Doing.Packing;
         public bool Linked => Now == Doing.Linked;
         /// <summary>The TV they sit at, or -1.</summary>
@@ -215,10 +221,11 @@ namespace Den.Sim
             }
             foreach (var s in Floor.Spots)
             {
-                if (Floor.Below(s.From) != Floor.Below(At) || Floor.InGarage(s.From) != Floor.InGarage(At) || Floor.InYard(s.From) != Floor.InYard(At)) continue; // the walls between those and the house are thin ones
+                if (Floor.Below(s.From) != Floor.Below(At) || Floor.InGarage(s.From) != Floor.InGarage(At) || Floor.InYard(s.From) != Floor.InYard(At) || Floor.InAttic(s.From) != Floor.InAttic(At)) continue; // the walls between those and the house are thin ones
+                if (s.What == Use.Attic && s.Nth != (all.Ladder.Open ? 1 : 0) || s.What == Use.Climb && !all.Ladder.Open && Floor.InGarage(At)) continue; // it's either to be opened or to be climbed
                 if (s.What == Use.Wardrobe && all.Dressing(this) || s.What == Use.Arcade && all.AtArcade(this) || s.What == Use.Pool && PoolTable.Free(all, this) < 0 || s.What == Use.Fridge && all.AtFridge(this) || s.What == Use.Catalogue && all.Reading(this) || s.What == Use.Camera && all.Snapping(this)) continue; // there's one mirror, and one player at a time
                 float d = s.Far(At) / s.Reach;
-                if (d < least) { least = d; best = s.What; seat = s.What == Use.Lights ? (int)s.Lamp : -1; }
+                if (d < least) { least = d; best = s.What; seat = s.What == Use.Lights ? (int)s.Lamp : s.What == Use.Trophy ? s.Nth : -1; }
             }
             return best;
         }
@@ -228,7 +235,7 @@ namespace Den.Sim
         {
             Goal = what;
             waited = 0f;
-            patience = Floor.Below(At) ? 24f : Floor.InYard(At) || Floor.InGarage(At) || what == Use.Pool || what == Use.Seat && Floor.InGarage(Floor.Seats[seat].At) ? 17f : 9f;
+            patience = Floor.Below(At) ? 24f : Floor.InYard(At) || Floor.InAttic(At) || Floor.InGarage(At) || what == Use.Pool || what == Use.Seat && Floor.InGarage(Floor.Seats[seat].At) ? 17f : 9f;
             Seat = what == Use.Seat ? seat : -1;
             if (what == Use.Arcade && !Floor.HasArcade) what = Goal = Use.None;
             Set(what == Use.Mail ? Doing.Mailing : what == Use.Parcel ? Doing.Fetching : Doing.Walking);
@@ -259,7 +266,13 @@ namespace Den.Sim
         /// <summary>On to a place that isn't in sight, maybe: round what's in between. True once they're there.</summary>
         bool Head(Vector2 to, float dt, Party all)
         {
-            Vector2 next = Floor.Way(At, to), was = At;
+            bool aloft = Floor.InAttic(At);
+            if (aloft != Floor.InAttic(to)) // the stairs come first
+            {
+                if (Head(aloft ? Floor.LoftTop : Floor.LoftFoot, dt, all)) Set(aloft ? Doing.Descending : Doing.Climbing);
+                return false;
+            }
+            Vector2 next = Floor.Way(At, to, all.Ladder.Blocks), was = At;
             all.Yard.For(all.Number(this), At, to); all.Cellar.For(all.Number(this), At, to);
             bool there = Walk(next, dt, false, Sprints ? Speed * SprintPace : Speed, next != to) && next == to;
             At = all.Stops(was, At);
@@ -433,6 +446,34 @@ namespace Den.Sim
                     Turn = Toward(Turn, Floor.UnboxTurn, 300f * dt);
                     if (Clock > UnboxTime) Set(Doing.Free);
                     break;
+                case Doing.Climbing:
+                case Doing.Descending: // the clock only runs once the stairs are down, and nobody else is on them
+                {
+                    bool up = Now == Doing.Climbing;
+                    Pace = 0f;
+                    if (Clock <= dt)
+                    {
+                        Vector2 from = up ? Floor.LoftFoot : Floor.LoftTop;
+                        At = Vector2.MoveTowards(At, from, Speed * 0.5f * dt);
+                        Turn = Toward(Turn, 270f, 420f * dt);
+                        all.Ladder.Push(all.Number(this), true);
+                        bool ready = all.Ladder.Ready && !all.OnStairs(this) && (At - from).magnitude < 0.03f && Mathf.Abs(Mathf.DeltaAngle(Turn, 270f)) < 6f;
+                        if (!ready) Clock = 0f;
+                        if (!ready && Off(stick, dt)) break;
+                        if (!ready) break;
+                    }
+                    waited = 0f;
+                    if (Clock >= Ladder.ClimbTime)
+                    {
+                        At = up ? Floor.LoftTop : Floor.LoftFoot;
+                        if (Goal != Use.None) { int seat = Seat; Go(Goal, seat); } else Set(Doing.Free); // on to wherever they were headed
+                        break;
+                    }
+                    Vector3 now = Feet;
+                    At = new Vector2(now.x, now.z);
+                    Turn = Toward(Turn, up && Clock > Ladder.StepsOff ? 30f : 270f, (up && Clock > Ladder.StepsOff ? 240f : 420f) * dt); // on into the room
+                    break;
+                }
                 case Doing.Leaving:
                     if (At.y < Floor.Deep && (all.Door < 0.95f || all.Entering)) { Pace = 0f; Turn = Toward(Turn, Facing(Floor.Porch - At), 420f * dt); break; } // it opens towards them, and whoever comes in goes first
                     if (Walk(Floor.Porch, dt, true)) Vanish();
@@ -483,13 +524,14 @@ namespace Den.Sim
             }
             foreach (var p in Floor.Spots)
             {
-                if (p.What != Goal) continue;
+                if (p.What != Goal || Goal == Use.Climb && Floor.InAttic(p.From) != Floor.InAttic(At)) continue;
                 if (Goal == Use.Pool)
                 {
                     int side = PoolTable.Free(all, this);
                     if (side < 0) { Set(Doing.Free); return; } // there are two already
                     if (!Head(Floor.PoolSide(At), dt, all) && Clock < patience && new Placed { At = p.At, Half = new Vector2(Floor.PoolHalf, Floor.PoolDeep) }.Off(At) > 0.42f) return;
                     Cue = side; Steady = false;
+                    all.Ladder.Push(all.Number(this), false); // it's in the way of the cue
                     Set(Doing.Pool);
                     return;
                 }
@@ -498,6 +540,7 @@ namespace Den.Sim
                 else if (Goal == Use.Arcade) Set(all.AtArcade(this) ? Doing.Free : Doing.Arcade); // or someone was quicker
                 else if (Goal == Use.Catalogue) Set(all.Reading(this) ? Doing.Free : Doing.Reading);
                 else if (Goal == Use.Door) Set(Doing.Leaving);
+                else if (Goal == Use.Climb) { Goal = Use.None; Set(Floor.InAttic(At) ? Doing.Descending : Doing.Climbing); }
                 else Set(Doing.Free);
                 return;
             }

@@ -16,7 +16,7 @@ namespace Den
         public bool Covered { set { if (covered != value) { covered = value; root.SetActive(here && !covered); } } }
         bool here = true, covered;
         /// <summary>What the room's own picture shows: one of the rooms, or all of it from further away.</summary>
-        enum View { Room, Nook, Kitchen, Garage, Hall, Bedroom, Yard, Cellar, Stairs, Both }
+        enum View { Room, Nook, Kitchen, Garage, Hall, Bedroom, Yard, Attic, Cellar, Stairs, Both }
 
         readonly GameObject root, house; // the house is everything indoors but the people
         readonly DenModel room;
@@ -51,6 +51,8 @@ namespace Den
         public readonly DenBasement Basement;
         /// <summary>What that is, a bit for each piece: see Storeroom.Of.</summary>
         public ulong Stock;
+        /// <summary>The attic over it, the hatch to that, and the trophies.</summary>
+        public readonly DenAttic Attic;
         /// <summary>The neighbourhood, and who goes by.</summary>
         readonly DenStreet street;
         /// <summary>For the pool table's shot: whether that's from above, and how far up it is behind the cue otherwise.</summary>
@@ -99,6 +101,8 @@ namespace Den
         /// <summary>It's of the basement, or of the stairs down there.</summary>
         public bool AtCellar => view == View.Cellar;
         public bool AtStairs => view == View.Stairs;
+        /// <summary>It's of the attic.</summary>
+        public bool AtAttic => view == View.Attic;
 
         /// <summary>Turns the room for whoever looks at it, and with it all the others: a way on the screen is the same one in all of them. x, y: see Controls.LocalSwing.</summary>
         public void Swing(Vector2 by)
@@ -169,8 +173,10 @@ namespace Den
             Yard = new DenYard(root.transform);
             Garage = new DenGarage(root.transform);
             Basement = new DenBasement(root.transform);
+            Attic = new DenAttic(root.transform);
             street = new DenStreet(root.transform);
             street.Garage(Garage.Room);
+            street.Attic(Attic.Sky);
             room = DenLook.Add("Room", house.transform, true);
             for (int i = 0; i < 2; i++)
             {
@@ -309,6 +315,7 @@ namespace Den
                 if (g.Here) Kids[p].Balls(balls, bodies++ * DenKid.BallCount);
             }
             Garage.Step(party, Kids, shot == Shot.Pool ? Me : -1, dt);
+            Attic.Step(party, Kids[Me], dt);
             Shop.Step(party, Kids, dt);
             Polaroid.Step(party, Kids, party.Holder == Seer && Own, dt);
             DenLook.Shade(balls, bodies * DenKid.BallCount);
@@ -342,7 +349,7 @@ namespace Den
         /// </summary>
         public void Outline(int line, Use what, int seat, int toy)
         {
-            var all = outline.Show(line, toy >= 0 ? 1000 + toy : what == Use.None ? -1 : what == Use.Seat ? 100 + seat : what == Use.Lights ? 90 + seat : (int)what);
+            var all = outline.Show(line, toy >= 0 ? 1000 + toy : what == Use.None ? -1 : what == Use.Seat ? 100 + seat : what == Use.Lights ? 90 + seat : what == Use.Trophy ? 200 + seat * 20 + Attic.Kind(seat) : (int)what);
             if (all == null) return;
 
             void Whole(Renderer r) => all.Add(new DenOutline.Piece { Of = r, Half = new Vector4(1e6f, 1e6f, 1e6f), Into = Matrix4x4.identity });
@@ -399,6 +406,9 @@ namespace Den
                 case Use.Door: case Use.Mail: case Use.Parcel: Under(door); break;
                 case Use.Yard: Under(Yard.Leaf); break;
                 case Use.Cellar: Under(Basement.Leaf); break;
+                case Use.Attic: Under(Attic.Cord); if (!Attic.Ajar) Under(Attic.Lid); break;
+                case Use.Climb: Under(Attic.Lid); break; // with the stairs that hang from it
+                case Use.Trophy: Under(Attic.At(seat)); break;
             }
         }
 
@@ -436,7 +446,8 @@ namespace Den
         {
             Guest g = party.Guests[p], other = party.Next(g);
             if (g.Lens != Lens.None) return Kids[p].Face + Gaze.To(g.Yaw, selfies[p] ? -g.Pitch : g.Pitch) * 3f;
-            if (p == Seer) return Floor.World(g.At, Kids[p].Face.y) + gazes[p].Way * 3f;
+            Vector3 feet = g.Feet;
+            if (p == Seer) return new Vector3(feet.x, Kids[p].Face.y, feet.z) + gazes[p].Way * 3f;
             foreach (var o in party.Guests)
                 if (o != g && (o.Now == Doing.Entering && party.Door > 0.5f || o.Now == Doing.Greeting)) return Kids[party.Number(o)].Face; // hello!
             if (posing[p]) return Kids[party.Holder].Face; // say cheese
@@ -463,7 +474,7 @@ namespace Den
                     return new Vector3(g.At.x, 0f, g.At.y) + (g.Clock < Guest.OpenedAt - 0.2f ? to * 0.38f + Vector3.up * 0.15f : to * 3f + Vector3.up * 1.2f);
                 default:
                     Vector3 ahead = Quaternion.Euler(0f, g.Turn, 0f) * Vector3.forward;
-                    return friend && (face - Floor.World(g.At, face.y)).magnitude < 1.6f ? face : Floor.World(g.At, 1.05f + (Floor.Below(g.At) ? Floor.Step(g.At.x, g.At.y) : 0f)) + ahead * 3f;
+                    return friend && other.Aloft == g.Aloft && Floor.Below(other.At) == Floor.Below(g.At) && (face - new Vector3(feet.x, face.y, feet.z)).magnitude < 1.6f ? face : feet + new Vector3(0f, 1.05f, 0f) + ahead * 3f;
             }
         }
 
@@ -505,7 +516,7 @@ namespace Den
             Polaroid.Taking(true, from);
             shutter.transform.SetPositionAndRotation(from, Quaternion.LookRotation(way));
             shutter.fieldOfView = Snap.Open(g.Lens);
-            Look(shutter, DenBasement.Of.House, false, party);
+            Before(shutter, View.Room, party);
             for (int q = 0; q < Kids.Length; q++) Kids[q].Shown = party.Guests[q].Here && !Basement.Hides(party.Guests[q].At) && !(q == p && g.Lens == Lens.Eye);
             street.Draw(shutter, 1f, party.Door, Film.Size * 2, Film.Size * 2);
             // Twice as large as it has to be, which makes for clean edges.
@@ -619,7 +630,7 @@ namespace Den
             for (int p = 0; p < where.Length; p++)
             {
                 var g = party.Guests[p];
-                where[p] = g.Here ? Which(g.At, where[p]) : View.Room;
+                where[p] = !g.Here ? View.Room : g.Aloft ? View.Attic : g.Climbs ? View.Garage : Which(g.At, where[p]);
                 nook |= where[p] == View.Nook;
                 if (g.Here && p == Me) ours = where[p];
             }
@@ -857,6 +868,13 @@ namespace Den
                 if (Yaw != 0f || rise != 0f) Lookout.OnStairs(ref toAt, ref toLook, ref toFov, aspect, who, mates, Mates(party, View.Stairs), Yaw, rise);
                 toAt = Lookout.Down(toAt); toLook = Lookout.Down(toLook);
             }
+            else if (AtAttic)
+            {
+                // From where its near gable is missing.
+                Vector3 feet = party.Guests[Me].Feet;
+                Lookout.Attic(aspect, new Vector2(feet.x, feet.z), out toAt, out toLook, out toFov);
+                if (Yaw != 0f || rise != 0f) Lookout.Attic(ref toAt, ref toLook, ref toFov, aspect, mates, Mates(party, View.Attic), Yaw, rise);
+            }
             else if (AtYard)
             {
                 // Over the near fence, leaning after you. The same picture as Art/Den/yard.py look.
@@ -868,7 +886,7 @@ namespace Den
                 // From where the fourth wall would be, leaning after whoever walks about.
                 Vector2 mid = Vector2.zero;
                 int n = 0;
-                foreach (var g in party.Guests) if (g.Here && !Floor.InYard(g.At) && !Floor.InGarage(g.At) && !Floor.Below(g.At)) { mid += new Vector2(Mathf.Clamp(g.At.x, -3.6f, 3.9f), Mathf.Clamp(g.At.y, -2f, 2f)); n++; }
+                foreach (var g in party.Guests) if (g.Here && !Floor.InYard(g.At) && !Floor.InGarage(g.At) && !Floor.InAttic(g.At) && !Floor.Below(g.At)) { mid += new Vector2(Mathf.Clamp(g.At.x, -3.6f, 3.9f), Mathf.Clamp(g.At.y, -2f, 2f)); n++; }
                 if (n > 0) mid /= n;
                 float wide = Mathf.Tan(34.3f * Mathf.Deg2Rad); // what's to be seen from side to side stays the same on narrow windows
                 toFov = Mathf.Clamp(2f * Mathf.Atan(wide / aspect) * Mathf.Rad2Deg, 30f, 62f);
@@ -1004,22 +1022,26 @@ namespace Den
         int Mates(Party party, View room)
         {
             int few = 0;
-            for (int p = 0; p < Kids.Length; p++) if (party.Guests[p].Here && p == Me && where[p] == room) mates[few++] = Flat(party.Guests[p].At);
+            for (int p = 0; p < Kids.Length; p++) if (party.Guests[p].Here && p == Me && where[p] == room) { var feet = party.Guests[p].Feet; mates[few++] = new Vector2(feet.x, feet.z); }
             return few;
         }
 
         bool garaged; // the camera's picture is one of the garage
         /// <summary>What's outside of the house is only there if the camera can see it.</summary>
-        void Seen(Party party) => garaged = Look(cam, Own ? DenBasement.Of.House : side == View.Cellar ? DenBasement.Of.Cellar : side == View.Stairs ? DenBasement.Of.Stairs : DenBasement.Of.House, side == View.Garage && !Own, party);
+        void Seen(Party party) => garaged = Before(cam, Own ? View.Room : side, party);
 
-        /// <summary>The same for any camera. Returns whether its picture is one of the garage.</summary>
-        bool Look(Camera c, DenBasement.Of of, bool parks, Party party)
+        /// <summary>Before a camera looks. of: what its picture is of, if it's from outside. Returns whether that's the garage.</summary>
+        bool Before(Camera c, View of, Party party)
         {
-            Basement.For(c, of, party, walled);
+            Basement.For(c, of == View.Cellar ? DenBasement.Of.Cellar : of == View.Stairs ? DenBasement.Of.Stairs : DenBasement.Of.House, party, walled);
             if (house.activeSelf == Basement.Alone) house.SetActive(!Basement.Alone);
             Yard.For(c, Basement.Alone);
-            // From the top of the stairs, with the door open, the garage's own door may be in sight.
-            return Garage.For(c, parks, of != DenBasement.Of.House || Basement.Alone || DenBasement.Holds(c.transform.position) && c.transform.position.y < 0.1f);
+            // From the top of the basement's stairs, with the door open, the garage's own door may be in sight.
+            Vector3 eye = c.transform.position;
+            bool never = of == View.Cellar || of == View.Stairs || Basement.Alone || DenBasement.Holds(eye) && eye.y < 0.1f;
+            bool up = DenAttic.Up(c, of == View.Attic), parked = Garage.For(c, of == View.Garage, up, Attic.Ajar, never);
+            Attic.For(c, up, of != View.Garage, Garage.Drawn);
+            return parked;
         }
 
         static bool Within(Vector3 at) => at.z > Lookout.Shut || DenBasement.Holds(at) || Floor.InYard(new Vector2(at.x, at.z)) || at.z > -Floor.Deep - Floor.NookDeep && at.y < Floor.NookTall && at.x > Floor.NookLeft && at.x < Floor.NookRight
@@ -1094,9 +1116,11 @@ namespace Den
             if (!Own && (AtCellar || AtStairs) && !DenBasement.Holds(eye)) return under && Floor.OnStairs(Floor.OnPlan(p)) == AtStairs; // from outside, where a wall is missing
             if (under || DenBasement.Holds(eye)) return Floor.Sees(eye, p);
             if (Floor.InYard(new Vector2(eye.x, eye.z))) return Floor.Sees(eye, p);
+            bool up = Floor.Upstairs(p);
+            if (side == View.Attic && !Own) return up; // from outside, where its gable is missing
             bool inside = Floor.InGarage(new Vector2(eye.x, eye.z)), parked = Floor.InGarage(new Vector2(p.x, p.z));
             if (inside) return Floor.Sees(eye, p);
-            if (garaged) return parked; // from outside, where its wall is missing
+            if (garaged) return parked && !up; // from outside, where its wall is missing
             if (parked) return Floor.ThroughGarageDoor(eye, p, out _) && Floor.Sees(eye, p);
             if (Floor.InYard(new Vector2(p.x, p.z)) && !Floor.ThroughYardDoor(eye, p, out p)) return false;
             return !Own && !AtHall && !AtBedroom && !(view == View.Kitchen && walled) || Floor.Sees(eye, p);
@@ -1201,7 +1225,9 @@ namespace Den
             }
             if (AtCellar || AtStairs) return Basement.Under(ray, out floor);
             if (ray.direction.y > -0.01f) return tv >= 0;
-            Vector3 p = ray.GetPoint(ray.origin.y / -ray.direction.y);
+            bool up = side == View.Attic;
+            Vector3 p = ray.GetPoint((ray.origin.y - (up ? Floor.AtticUp : 0f)) / -ray.direction.y);
+            if (up) { floor = Floor.OnPlan(p.x, p.z); return true; }
             floor = new Vector2(p.x, p.z);
             if (!Own && AtBedroom && (p.z > Floor.BedFar || !Floor.Sees(cam.transform.position, p))) floor = new Vector2(Mathf.Clamp(p.x, Floor.BedLeft, Floor.BedRight), Mathf.Clamp(p.z, Floor.BedNear, Floor.BedFar)); // that was the wall
             return true;

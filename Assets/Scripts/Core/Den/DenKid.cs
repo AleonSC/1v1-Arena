@@ -236,7 +236,7 @@ namespace Den
             bool bag = g.Seat >= 0 && Floor.Seats[g.Seat].Kind == Rest.Beanbag;
             if (bag) high = 1f - 0.45f * down;
             if (g.Seat >= 0 && Floor.Seats[g.Seat].Kind == Rest.Bar) high = 1f; // up there it hangs down behind them
-            Root.localPosition = Floor.World(g.At, Floor.Ground(g.At.x, g.At.y, 0.12f) * (bag ? 1f - down : 1f)); // on the rug, not in it
+            Root.localPosition = bag ? new Vector3(g.At.x, Floor.Ground(g.At.x, g.At.y, 0.12f) * (1f - down), g.At.y) : g.Feet; // on the rug, not in it
             Pose();
             blades.localRotation = Quaternion.Euler(0f, t * (140f + 500f * g.Pace) % 360f, 0f);
             cape.localScale = new Vector3(1f, high, 1f);
@@ -249,6 +249,29 @@ namespace Den
                     float step = Mathf.Repeat(g.Steps / 1.02f + side * 0.5f, 1f);
                     body.Glow(side == 0 ? "FootLightsL" : "FootLightsR", g.Pace > 0.2f ? (step < 0.2f ? 4f : 0.5f) : 0.8f + 0.4f * Mathf.Sin(t * 2f + side * 3f));
                 }
+        }
+
+        static readonly Color Golden = new Color(0.93f, 0.68f, 0.22f);
+
+        /// <summary>A statue of somebody who's dressed like this, all of it in gold, standing there and showing off their muscles.</summary>
+        public void Gild(in Outfit o, Vector3 at)
+        {
+            Dress(o);
+            foreach (var model in new[] { body, wear })
+                foreach (var (_, made, r) in model.All)
+                {
+                    r.sharedMaterial = DenLook.Gold();
+                    model.Paint(r, Golden, Golden);
+                    if (made == "Print") r.enabled = false; // that's no more than colour
+                }
+            var g = new Guest { Emote = Emote.Flex, Act = 1.12f, Shown = 1f };
+            g.Set(Doing.Free);
+            g.Emote = Emote.Flex; g.Act = 1.12f; g.Shown = 1f;
+            Stance.Flows = false;
+            Stance.Take(g, 0f, 0f, Vector3.forward * 9f);
+            Root.localPosition = at;
+            Root.localRotation = Quaternion.identity;
+            Pose();
         }
 
         /// <summary>Somebody at the table in Cube Rage, standing where Root is.</summary>

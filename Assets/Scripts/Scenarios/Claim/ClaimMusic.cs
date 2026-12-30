@@ -100,7 +100,7 @@ namespace Claim
             }
         }
 
-        static float[][] Make()
+        internal static float[][] Make()
         {
             float[] calm = new float[Length], fierce = new float[Length];
             // Strings: every note three times, a hair apart

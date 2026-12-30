@@ -107,7 +107,7 @@ namespace Neon
         }
 
         /// <summary>The chords, and one low note under each that breathes.</summary>
-        static float[] Wide()
+        internal static float[] Wide()
         {
             var o = new float[Length];
             for (int b = 0; b < Bars; b++)
@@ -122,7 +122,7 @@ namespace Neon
         }
 
         /// <summary>Bass and drums.</summary>
-        static float[] Drive()
+        internal static float[] Drive()
         {
             var o = new float[Length];
             for (int b = 0; b < Bars; b++)
@@ -142,7 +142,7 @@ namespace Neon
         }
 
         /// <summary>A run of sixteenths up and down the chord, and a tune over it.</summary>
-        static float[] High()
+        internal static float[] High()
         {
             var o = new float[Length];
             for (int b = 0; b < Bars; b++)

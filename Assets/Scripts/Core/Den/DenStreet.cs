@@ -149,7 +149,9 @@ namespace Den
         public void Windows(DenModel pieces) { foreach (var (_, made, r) in pieces.All) if (made == "Pane") panes.Add(r); }
         /// <summary>And what you see through the garage's big door: it isn't drawn while nobody can see in there.</summary>
         public void Garage(DenModel room) { foreach (var (part, _, r) in room.All) if (part == "Sky") garage = r; }
-        Renderer garage;
+        /// <summary>And through the attic's round window.</summary>
+        public void Attic(Renderer sky) => attic = sky;
+        Renderer garage, attic;
 
         /// <summary>One frame: everybody goes on.</summary>
         public void Step()
@@ -192,7 +194,8 @@ namespace Den
             Vector3 at = of.transform.position, low = at;
             Quaternion turn = of.transform.rotation;
             bool outdoors = Floor.InYard(new Vector2(at.x, at.z));
-            if (!outdoors) low.y = Mathf.Lerp(Mathf.Min(at.y, 1.15f + (at.y - 2.05f) * 0.3f), at.y, own);
+            bool aloft = at.y > Floor.AtticUp; // up there the camera hangs no higher than the window
+            if (!outdoors && !aloft) low.y = Mathf.Lerp(Mathf.Min(at.y, 1.15f + (at.y - 2.05f) * 0.3f), at.y, own);
             float up = Mathf.Tan(of.fieldOfView * 0.5f * Mathf.Deg2Rad), across = up * wide / tall;
             GeometryUtility.CalculateFrustumPlanes(of, sides);
             least = Vector2.positiveInfinity; most = Vector2.negativeInfinity;
@@ -201,6 +204,7 @@ namespace Den
             bool open = door > 0f;
             Look(low, turn, new Vector3(Floor.DoorX - Floor.DoorWide / 2f, open ? 0f : 1.5f, Floor.Deep), new Vector3(Floor.DoorX + Floor.DoorWide / 2f, open ? Floor.DoorTall : 1.92f, Floor.Deep + 0.05f));
             if (garage != null && garage.enabled) Look(low, turn, new Vector3(-9.27f, 0f, 2.7f), new Vector3(-6.53f, 2.14f, 2.7f));
+            if (attic != null && attic.enabled) Look(low, turn, new Vector3(Floor.AtticMid - 0.48f, Floor.AtticUp + 1.24f, Floor.GarageFar), new Vector3(Floor.AtticMid + 0.48f, Floor.AtticUp + 2.20f, Floor.GarageFar + 0.02f)); // WINDOW in Art/Den/attic.py
             foreach (var r in panes) if (r != null && r.enabled && r.gameObject.activeInHierarchy) { var b = r.bounds; Look(low, turn, b.min, b.max); }
             // What's over the yard's fence is seen the way the camera looks, so that opening isn't any lower (see Outside in Den.cginc).
             bool beyond = outdoors || Look(at, turn, new Vector3(Floor.YardWall, 0f, Floor.YardZ - Floor.YardWide / 2f), new Vector3(Floor.YardWall, Floor.YardTall, Floor.YardZ + Floor.YardWide / 2f));

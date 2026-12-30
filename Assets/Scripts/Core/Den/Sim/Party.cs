@@ -17,6 +17,8 @@ namespace Den.Sim
         public readonly Slider Yard = new Slider();
         /// <summary>The door to the basement.</summary>
         public readonly CellarDoor Cellar = new CellarDoor();
+        /// <summary>The hatch to the attic, with the stairs on it.</summary>
+        public readonly Ladder Ladder = new Ladder();
         /// <summary>Who has the first and the second port of the big TV's console, then of the small one's. -1: nobody.</summary>
         public readonly int[] Ports = { -1, -1, -1, -1 };
 
@@ -126,10 +128,18 @@ namespace Den.Sim
             return p;
         }
 
-        /// <summary>All three doors: the front one, which opens by itself, the sliding one, and the one to the basement.</summary>
+        /// <summary>Somebody else is on the stairs to the attic, or gets there first: only one at a time.</summary>
+        public bool OnStairs(Guest but)
+        {
+            foreach (var g in Guests) if (g == but) { but = null; } else if (g.Here && g.Climbs && (g.Clock > 0f || but != null)) return true;
+            return false;
+        }
+
+        /// <summary>All the doors: the front one, which opens by itself, the sliding one, the one to the basement, and the hatch.</summary>
         public void StepDoor(float dt)
         {
             Yard.Step(Guests, dt); Cellar.Step(Guests, dt);
+            Ladder.Step(Guests, dt);
             bool open = false;
             foreach (var g in Guests) open |= g.WantsDoor;
             float next = Mathf.MoveTowards(Door, open ? 1f : 0f, dt / (open ? 0.55f : 0.8f));
@@ -145,12 +155,13 @@ namespace Den.Sim
         /// <summary>Somebody is on their way in.</summary>
         public bool Entering { get { foreach (var g in Guests) if (g.Now == Doing.Entering) return true; return false; } }
 
-        /// <summary>Where a step from one place to another ends, if the door to the yard or the one to the basement is shut.</summary>
-        public Vector2 Stops(Vector2 from, Vector2 to) => Cellar.Stops(from, Yard.Stops(from, to));
+        /// <summary>Where a step from one place to another ends, if the door to the yard or the one to the basement is shut, or the stairs to the attic are in the way.</summary>
+        public Vector2 Stops(Vector2 from, Vector2 to) => Ladder.Stops(from, Cellar.Stops(from, Yard.Stops(from, to)));
 
-        /// <summary>Out of the front door's way for as long as it isn't shut: round its end, a step at a time.</summary>
+        /// <summary>Out of the front door's way for as long as it isn't shut: round its end, a step at a time. The same for the stairs to the attic, on their way down.</summary>
         public Vector2 Aside(Vector2 p, float dt)
         {
+            if (Ladder.Blocks && Floor.InGarage(p)) return Ladder.Aside(p, dt);
             bool open = Door > 0f;
             foreach (var g in Guests) open |= g.WantsDoor;
             p = Cellar.Aside(p, dt);

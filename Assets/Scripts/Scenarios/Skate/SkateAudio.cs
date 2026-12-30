@@ -30,10 +30,10 @@ namespace Skate
         }
 
         // Semitones from the A above middle C: root, third, fifth and octave of each chord; and its bass, from the low A.
-        static readonly int[][] notes = { new[] { -7, -4, 0, 5 }, new[] { -11, -7, -4, 1 }, new[] { -4, 0, 3, 8 }, new[] { -9, -5, -2, 3 } };
-        static readonly int[] basses = { 5, 1, -4, 3 };
-        static readonly int[] tune = { 0, 2, 1, 2, 3, 2, 1, 2 }, high = { 2, 3, 1, 3, 2, 3, 3, 1 };
-        const int PerChord = 8;
+        internal static readonly int[][] notes = { new[] { -7, -4, 0, 5 }, new[] { -11, -7, -4, 1 }, new[] { -4, 0, 3, 8 }, new[] { -9, -5, -2, 3 } };
+        internal static readonly int[] basses = { 5, 1, -4, 3 };
+        internal static readonly int[] tune = { 0, 2, 1, 2, 3, 2, 1, 2 }, high = { 2, 3, 1, 3, 2, 3, 3, 1 };
+        internal const int PerChord = 8;
 
         readonly Loop[] chords = new Loop[4], glide = new Loop[2];
         readonly Loop wind, crowd;
