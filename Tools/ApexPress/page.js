@@ -144,7 +144,7 @@ class Press {
     const seen = t => t.size > 9000 || planes.every(p => V.dot(p, t.middle) + p[3] > -t.size), mesh = t => this.uploaded[t.mesh] || (this.uploaded[t.mesh] = this.mesh(bytes, scene.meshes[t.mesh]));
     const theirs = m => { if (!m.own) { m.own = Object.create(images); for (const k in m.images) m.own[k] = this.pictures[m.images[k]]; } return m.own; };
     const put = (t, mode, extra) => { const sh = shaders[t.m.shader], block = t.block >= 0 ? scene.blocks[t.block] : null; for (const p of sh.passes) if (p.mode === mode || mode === 'Lit' && p.mode !== 'ShadowCaster') { this.use(p, [extra, place(t.at), block, t.m.values, globals, unity, sh.defaults], theirs(t.m)); this.draw(mesh(t), p); } };
-    const solid = things.filter(t => t.queue <= 2500);
+    const solid = things.filter(t => t.queue <= 2500).sort((a, b) => a.queue - b.queue);
 
     // Shadows only make it dark: what is in the shade is read as a picture, so nothing may be written to it later.
     const nothing = { ...images, press_Shade: null, _CameraDepthTexture: null }; void nothing;
@@ -183,11 +183,11 @@ function tinted(name, r, g, b, a) {
 
 /** Roughly what the HUD puts over it. */
 function hud(c, shot, scale) {
-  for (const [what, x, y, w, h, r, g, b, a, size, align, line, text] of shot.hud) {
+  for (const [what, x, y, w, h, r, g, b, a, size, align, line, text, second] of shot.hud) {
     if (what === 'image' || what === 'label') { // with a matrix in place of the outline
       c.save(); c.scale(scale, scale); c.transform(...line);
       if (what === 'image') c.drawImage(tinted(size, r, g, b, a), x, y, w, h);
-      else { c.font = `${size}px Theirs`; c.textAlign = ['left', 'center', 'right'][align % 3]; c.textBaseline = 'middle'; c.fillStyle = `rgba(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0},${a})`; c.fillText(text, x + w * (align % 3) / 2, y + h / 2); }
+      else { c.font = `${size}px ${second ? 'Second' : 'Theirs'}`; c.textAlign = ['left', 'center', 'right'][align % 3]; c.textBaseline = 'middle'; c.fillStyle = `rgba(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0},${a})`; c.fillText(text, x + w * (align % 3) / 2, y + h / 2); }
       c.restore(); continue;
     }
     const color = o => `rgba(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0},${o})`; c.save(); c.scale(scale, scale); c.fillStyle = color(a);

@@ -8,6 +8,8 @@ using UnityEngine;
 
 static class Paper
 {
+    /// <summary>How many times larger than its mesh it is drawn.</summary>
+    static float Grown(Matrix4x4 m) { float Long(Vector3 v) => m.MultiplyVector(v).magnitude; return Mathf.Max(Long(Vector3.right), Mathf.Max(Long(Vector3.up), Long(Vector3.forward))); }
     static BinaryWriter bytes;
     static readonly Dictionary<string, object> meshes = new Dictionary<string, object>();
     static readonly List<object> shots = new List<object>();
@@ -45,7 +47,7 @@ static class Paper
             int block = -1;
             if (r.Own != null && (block = blocks.IndexOf(r.Own)) < 0) { block = blocks.Count; blocks.Add(r.Own); }
             var b = mesh.bounds;
-            things.Add(new { name = r.gameObject.name, mesh = Keep(mesh), material = Of(r.sharedMaterial), block, at = r is TrailRenderer ? M(Matrix4x4.identity) : M(r.transform.localToWorldMatrix), casts = r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On, takes = r.receiveShadows, middle = V(r is TrailRenderer ? b.center : r.transform.TransformPoint(b.center)), size = b.size.magnitude * 0.5f });
+            things.Add(new { name = r.gameObject.name, mesh = Keep(mesh), material = Of(r.sharedMaterial), block, at = r is TrailRenderer ? M(Matrix4x4.identity) : M(r.transform.localToWorldMatrix), casts = r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On, takes = r.receiveShadows, middle = V(r is TrailRenderer ? b.center : r.transform.TransformPoint(b.center)), size = b.size.magnitude * 0.5f * (r is TrailRenderer ? 1f : Grown(r.transform.localToWorldMatrix)) });
         }
         Graphics.Steps.Clear();
         GameObject.Say(painter ?? eye.GetComponent<PostFx>(), "OnRenderImage", new RenderTexture { name = "picture", width = eye.pixelWidth, height = eye.pixelHeight, format = RenderTextureFormat.DefaultHDR }, null);
