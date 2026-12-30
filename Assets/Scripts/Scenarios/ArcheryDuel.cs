@@ -719,7 +719,7 @@ public class ArcheryBow : MonoBehaviour
             Part(Art.BowTip, ends[i], player, Make.HeldLayer).transform.localRotation = flip;
             strings[i] = Part(Art.BowString, transform, 0, Make.HeldLayer).transform;
         }
-        // Our own hands, close up: they float, without arms. The rival sees the figure's arms reach for the same places instead.
+        // Our own hands, close up: they float, without arms. The rival sees the figure's hands in the same places instead.
         int mine = Make.PrivateLayer(player);
         pullHand = ArcheryDuel.Pivot(transform, Vector3.zero, "PullHand");
         Part(Art.BowHand, transform, player, mine);
@@ -769,7 +769,7 @@ public class ArcheryBow : MonoBehaviour
         if (arrow.gameObject.activeSelf != show) arrow.gameObject.SetActive(show);
         var fetch = new Vector3(0.1f, -0.3f, -0.1f);
         arrow.localPosition = nock + new Vector3(0.03f, 0, 0) + fetch * reach;
-        // Our right glove brings the arrow and stays with it. The figure lowers that arm until the string is pulled.
+        // Our right glove brings the arrow and stays with it. The figure lowers that hand until the string is pulled.
         glove.localPosition = nock + fetch * (hasArrow ? reach : 1f);
         pullHand.localPosition = nock + new Vector3(0.14f, -0.34f, -0.1f) * Mathf.Max(reach, 1f - Mathf.Clamp01(draw * 6f));
     }

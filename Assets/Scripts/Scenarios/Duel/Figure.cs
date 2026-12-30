@@ -3,6 +3,7 @@ using UnityEngine;
 /// <summary>
 /// A person (or robot) in the sniper and archery duels, put together from stiff parts that this class moves:
 /// legs that walk and crouch by themselves, a body that folds, and arms that swing or hold something.
+/// In the archery duel there are no arms to see: the hands float where the arms would have them.
 /// Origin: between the feet. The parts are sculpted by FigureArt.
 /// </summary>
 public class Figure : MonoBehaviour
@@ -44,12 +45,13 @@ public class Figure : MonoBehaviour
     public static Figure Build(Transform body, Costume costume, int player, int owner = -1)
     {
         var f = body.gameObject.AddComponent<Figure>();
+        bool floats = costume == Costume.Archer || costume == Costume.Squire;
         Transform Add(Transform parent, Part part, Vector3 at, bool left = false)
         {
             var t = new GameObject(part.ToString()).transform;
             t.SetParent(parent, false);
             t.localPosition = at;
-            Show(t, Art.Limb, Code(costume, part, player, left), owner);
+            if (!floats || part != Part.UpperArm && part != Part.Forearm) Show(t, Art.Limb, Code(costume, part, player, left), owner);
             return t;
         }
         f.Upper = new GameObject("Upper").transform;

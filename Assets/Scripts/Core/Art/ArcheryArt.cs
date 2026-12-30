@@ -1277,15 +1277,10 @@ public static class ArcheryArt
             rings[p.Length] = new Ring(p[p.Length - 1] + (p[p.Length - 1] - p[p.Length - 2]).normalized * r * 0.7f, r * 0.35f);
             s.Loft(8, rings);
         }
-        // The glove's cuff, from the wrist back: a strap, a hem in the player's colour and a rounded end, as no arm comes out of it.
         void Cuff(Vector3 wrist, Vector3 back)
         {
             s.Push(wrist, Quaternion.FromToRotation(Vector3.up, back), Vector3.one);
-            s.Use(Skin.Leather, glove, 0.5f).Loft(20, new Ring(0, -0.01f, 0, 0.028f, 0.028f), new Ring(0, 0.02f, 0, 0.032f, 0.032f), new Ring(0, 0.044f, 0, 0.036f, 0.036f));
-            s.Use(Skin.Leather, DarkLeather, 0.5f).Loft(20, new Ring(0, -0.004f, 0, 0.029f, 0.029f), new Ring(0, 0f, 0, 0.0335f, 0.0335f), new Ring(0, 0.012f, 0, 0.035f, 0.035f), new Ring(0, 0.016f, 0, 0.031f, 0.031f));
-            s.Use(Skin.Cloth, Gold, 0.6f).Loft(20, new Ring(0, 0.03f, 0, 0.033f, 0.033f), new Ring(0, 0.032f, 0, 0.0375f, 0.0375f), new Ring(0, 0.037f, 0, 0.038f, 0.038f), new Ring(0, 0.039f, 0, 0.035f, 0.035f));
-            s.Use(Skin.Cloth, c, 0.45f).Loft(20, new Ring(0, 0.036f, 0, 0.035f, 0.035f), new Ring(0, 0.04f, 0, 0.0395f, 0.0395f), new Ring(0, 0.054f, 0, 0.0405f, 0.0405f), new Ring(0, 0.06f, 0, 0.037f, 0.037f));
-            s.Use(Skin.Leather, glove, 0.5f).Loft(20, new Ring(0, 0.054f, 0, 0.036f, 0.036f), new Ring(0, 0.062f, 0, 0.034f, 0.034f), new Ring(0, 0.07f, 0, 0.0285f, 0.0285f), new Ring(0, 0.076f, 0, 0.018f, 0.018f), new Ring(0, 0.078f, 0, 0.002f, 0.002f));
+            FigureArt.Cuff(s, glove, c);
             s.Pop();
         }
         if (!pulling)
