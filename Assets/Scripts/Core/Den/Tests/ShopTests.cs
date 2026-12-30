@@ -42,7 +42,7 @@ namespace Den.Tests
                     if (i.Need != Need.Buy) { Assert.AreEqual(0, i.Price, i.Name); continue; }
                     sold.Add(i.Name);
                     Assert.Greater(i.Price, 0, i.Name); Assert.IsNotEmpty(i.Blurb, i.Name);
-                    Assert.That(i.Weeks, Is.InRange(1, 6), i.Name);
+                    Assert.AreEqual(1, i.Weeks, i.Name + ": clothes come after one match");
                     Assert.AreEqual(-1, i.Name.IndexOfAny(new[] { '|', ';', '=' }), i.Name + " can't be saved");
                 }
             for (int i = 0; i < Furniture.Sold; i++)
@@ -51,7 +51,7 @@ namespace Den.Tests
                 sold.Add(item.Name);
                 Assert.AreSame(item, Catalogue.Of(item.Name)); Assert.IsFalse(Catalogue.Find(item.Name, out _, out _), item.Name + " isn't something to wear");
                 Assert.That(item.Price, Is.InRange(1, Savings.Most), item.Name); Assert.IsNotEmpty(item.Blurb, item.Name);
-                Assert.That(item.Weeks, Is.InRange(1, 6), item.Name);
+                Assert.That(item.Weeks, Is.InRange(2, 3), item.Name);
                 Assert.AreEqual(-1, item.Name.IndexOfAny(new[] { '|', ';', '=' }), item.Name + " can't be saved");
                 Assert.AreEqual(item.Name, Catalogue.Name(Catalogue.Homely + i), "or the photos are wrong");
             }
@@ -59,7 +59,7 @@ namespace Den.Tests
             {
                 sold.Add(d.Name);
                 Assert.IsFalse(Catalogue.Find(d.Name, out _, out _), d.Name + " isn't something to wear");
-                Assert.AreEqual(d.Price, Catalogue.Of(d.Name).Price); Assert.AreEqual(d.Weeks, Catalogue.Of(d.Name).Weeks); Assert.IsNotEmpty(Catalogue.Of(d.Name).Blurb);
+                Assert.AreEqual(d.Price, Catalogue.Of(d.Name).Price); Assert.AreEqual(d.Weeks, Catalogue.Of(d.Name).Weeks); Assert.AreEqual(1, d.Weeks, d.Name + " comes after one match"); Assert.IsNotEmpty(Catalogue.Of(d.Name).Blurb);
                 Assert.AreEqual(-1, d.Name.IndexOfAny(new[] { '|', ';', '=' }), d.Name + " can't be saved");
             }
             CollectionAssert.AreEquivalent(sold, shown);
@@ -91,10 +91,10 @@ namespace Den.Tests
             Assert.IsFalse(s.Tick(Pants, has), "the envelope is shut");
             s.Unseal(); Assert.AreEqual(Savings.Start, s.Cents, "all of it comes back out");
             s.Seal();
-            Assert.IsTrue(s.Mail()); Assert.AreEqual(3, s.Coming(Pants)); Assert.AreEqual(135, s.Cents);
+            Assert.IsTrue(s.Mail()); Assert.AreEqual(1, s.Coming(Pants)); Assert.AreEqual(135, s.Cents);
             s.Earn(9999);
             Assert.IsFalse(s.Tick(Pants, has), "it's in the mail");
-            Assert.AreEqual(0, s.Week()); Assert.AreEqual(0, s.Week()); Assert.IsNull(s.Open(has), "it isn't here yet");
+            Assert.IsNull(s.Open(has), "it isn't here yet");
             Assert.AreEqual(1, s.Week()); Assert.AreEqual(1, s.Waiting);
             Assert.AreEqual(0, s.Week(), "it only comes once"); Assert.AreEqual(1, s.Waiting, "and waits until it's fetched");
             Assert.IsFalse(has.Has(Catalogue.Of(Pants)), "it's still in its box");
@@ -130,19 +130,37 @@ namespace Den.Tests
         }
 
         [Test]
-        public void ThePrizeGrowsWithTheGamesThatAreOn()
+        public void ThePrizeGrowsWithTheGamesThatAreOnAndTheLengthOfTheMatch()
         {
-            for (int on = 1, before = 0; on <= 55; on++)
-            {
-                int prize = Savings.Prize(on, 55);
-                Assert.GreaterOrEqual(prize, before, on + " games"); Assert.AreEqual(0, prize % 25, "whole quarters");
-                before = prize;
-            }
-            Assert.AreEqual(425, Savings.Prize(1, 55)); Assert.AreEqual(Catalogue.Of(Pants).Price, Savings.Prize(55, 55), "a match with everything on is a pair of pants");
-            Assert.Greater(Savings.Prize(28, 55), 9 * Savings.Round, "the winner always ends up with a good deal more");
+            foreach (int toWin in new[] { 10, 15, 20, 25 })
+                for (int on = 1, before = 0; on <= 55; on++)
+                {
+                    int prize = Savings.Prize(on, 55, toWin);
+                    Assert.GreaterOrEqual(prize, before, $"{on} games, first to {toWin}"); Assert.AreEqual(0, prize % 25, "whole quarters");
+                    before = prize;
+                }
+            Assert.AreEqual(50, Savings.Prize(1, 55, 10)); Assert.AreEqual(200, Savings.Prize(55, 55, 10)); Assert.AreEqual(500, Savings.Prize(55, 55, 25));
+            Assert.AreEqual(200, Savings.Allowance(10)); Assert.AreEqual(500, Savings.Allowance(25));
             var s = new Savings();
-            s.Week(); Assert.AreEqual(Savings.Start, s.Cents, "nobody's paid for losing");
+            s.Week(); Assert.AreEqual(Savings.Start, s.Cents, "the mail costs and pays nothing");
             s.Earn(Savings.Most); Assert.AreEqual(Savings.Most, s.Cents);
+        }
+
+        [Test]
+        public void ALittleMoneyIsALot()
+        {
+            int won = 10 * Savings.Round + Savings.Allowance(10) + Savings.Prize(55, 55, 10), lost = 7 * Savings.Round + Savings.Allowance(10);
+            Assert.AreEqual(500, won); Assert.AreEqual(270, lost);
+            Assert.GreaterOrEqual(Catalogue.Of(Pants).Price, 4 * won, "pants take saving up for");
+            foreach (var d in Kitchen.Menu) Assert.LessOrEqual(d.Price, won, d.Name + ": a match's winnings buy any snack");
+            Assert.LessOrEqual(Kitchen.Menu.Min(d => d.Price), lost, "and whoever loses can still treat themselves");
+        }
+
+        [Test]
+        public void WhatWasInTheMailFromBeforeDoesNotTakeLongerThanItWouldNow()
+        {
+            var s = Savings.Load("1|500|0||Cabin Bed=6;" + Pants + "=5;X-Ray Specs=0");
+            Assert.AreEqual(Catalogue.Of("Cabin Bed").Weeks, s.Coming("Cabin Bed")); Assert.AreEqual(1, s.Coming(Pants)); Assert.AreEqual(0, s.Coming("X-Ray Specs"));
         }
 
         [Test]

@@ -208,7 +208,7 @@ namespace Den.Sim
                 I("Wizard Hat", "WizardHat", need: Need.Win, game: "WizardDuel"), I("Viking Helmet", "Viking", need: Need.Win, game: "CastleSiege"), I("Top Hat", "TopHat", need: Need.Win, game: "Masquerade"),
                 I("Bunny Ears", "BunnyEars", need: Need.Win, game: "AceHigh"), I("Halo", "Halo", need: Need.Streak, count: 5), I("Crown", "Crown", need: Need.Win, count: 3, game: "CrownClimb"),
                 I("Fedora", "Fedora", 0x4A4038, 0x1E1A1C, need: Need.Trust),
-                Buy(1295, 3, "Yee, and we cannot stress this enough, haw.", I("Cowboy Hat", "Cowboy", 0x8A5A34, 0x3A2418)), Buy(495, 2, "Goes in one ear and out the other. Completely painless!", I("Arrow Through the Head", "Arrow")),
+                Buy(1295, 1, "Yee, and we cannot stress this enough, haw.", I("Cowboy Hat", "Cowboy", 0x8A5A34, 0x3A2418)), Buy(495, 1, "Goes in one ear and out the other. Completely painless!", I("Arrow Through the Head", "Arrow")),
                 // Masks: a whole head each, over whatever hair, face and brows they have. See Mask.cs.
                 I("Paper Bag", "MaskBag"), I("Jack-o'-Lantern", "MaskPumpkin", need: Need.Win, game: "UntilSunrise"), I("Rubber Horse", "MaskHorse", need: Need.Win, game: "ClaimJumpers"),
                 I("Shark", "MaskShark", need: Need.Win, count: 3, game: "Broadside"), I("TV Head", "MaskTelly", need: Need.Win, game: "DropQuiz"), I("Gorilla", "MaskGorilla", need: Need.Win, count: 3, game: "DumpsterDive"),
@@ -219,7 +219,7 @@ namespace Den.Sim
             {
                 I("Nothing", null), I("Round Glasses", "Glasses", 0x26262A), I("3D Glasses", "Glasses3D", need: Need.Rounds, count: 2), I("Red Nose", "Nose", 0xD8352A, need: Need.Played, count: 5), I("Shades", "Shades", 0x141416, need: Need.Matches, count: 3),
                 I("Monocle", "Monocle", need: Need.Win, game: Record.Chess), I("Mustache", "Mustache", need: Need.Win, game: "Heist"), I("Spy Shades", "Shades", 0xC79A3A, need: Need.Trust, count: 3),
-                Buy(295, 2, "See bones! See through walls! (Does not do either.)", I("X-Ray Specs", "XRay")), Buy(395, 2, "The eyes really roll. So will your mom's.", I("Googly Glasses", "Googly", 0x26262A)),
+                Buy(295, 1, "See bones! See through walls! (Does not do either.)", I("X-Ray Specs", "XRay")), Buy(395, 1, "The eyes really roll. So will your mom's.", I("Googly Glasses", "Googly", 0x26262A)),
             },
             new[] // Hair
             {
@@ -230,7 +230,7 @@ namespace Den.Sim
             {
                 I("Brown", null, 0x5A3820), I("Black", null, 0x1E1A1C), I("Blond", null, 0xD9A84E), I("Ginger", null, 0xB4521E), I("Dark Brown", null, 0x35211A), I("Frosted Tips", null, 0xF4DA84, 0x3E2A1C, need: Need.Rounds, count: 4),
                 I("Electric Blue", null, 0x2A6FE0, need: Need.Rounds, count: 8), I("Hot Pink", null, 0xE8459A, need: Need.Rounds, count: 14), I("Slime Green", null, 0x62C22E, need: Need.Rounds, count: 25),
-                Buy(350, 2, "One tub. One bath towel, ruined forever.", I("Grape Hair Goo", null, 0x6A2FA8)), Buy(350, 2, "Smells like cherry. Do not eat the cherry.", I("Cherry Hair Goo", null, 0xB0182E)),
+                Buy(350, 1, "One tub. One bath towel, ruined forever.", I("Grape Hair Goo", null, 0x6A2FA8)), Buy(350, 1, "Smells like cherry. Do not eat the cherry.", I("Cherry Hair Goo", null, 0xB0182E)),
             },
             new[] // Top
             {
@@ -239,31 +239,31 @@ namespace Den.Sim
                 I("Jazz Windbreaker", "Jacket", 0xFFFFFF, 0x6A3FA0, "Jazz", 0, Need.Rounds, 8), I("Slime Hoodie", "Hoodie", 0x74C63A, 0x26262A, null, 3, Need.Win, 1, "ZombieSurvival"), I("Alien Tee", "Tee", 0x3B2A66, 0x3B2A66, null, 4, Need.Win, 2, "DeadAir"),
                 I("Varsity Jacket", "Jacket", 0x24498C, 0xF0B429, "Varsity", 5, Need.Matches, 5), I("Dial-Up Tee", "Tee", 0x2C6FB0, 0xF2EEE4, null, 6, Need.Online), I("Champion Hoodie", "Hoodie", 0x1E1E22, 0xE0A82E, null, 7, Need.Hard),
                 I("Solid Gold", "Jacket", 0xE2B03A, 0xF7E6A8, "Shiny", 0, Need.Matches, 15), I("Best Friends Tee", "Tee", 0xF6C6D8, 0xE4528F, null, 8, Need.Trust, 2), I("Detective Jacket", "Jacket", 0xB99A68, 0x7A5C38, null, 0, Need.Trust, 5),
-                Buy(995, 3, "No two alike. You get whichever is on top.", I("Tie-Dye Tee", "Tee", 0xFFFFFF, 0xF2EEE4, "TieDye")), Buy(1495, 3, "Grandma-approved. That's the warning.", I("Ugly Sweater", "Hoodie", 0xFFFFFF, 0x9E2A2A, "Knit")),
-                Buy(2950, 4, "Makes you 0% faster and 100% louder.", I("Pit Crew Jacket", "Jacket", 0xF2EEE4, 0x1E1E22, "Checker")), Buy(1695, 3, "Nobody will ever find you in the laundry pile.", I("Camo Hoodie", "Hoodie", 0xFFFFFF, 0x2E3420, "Camo")),
-                Buy(2250, 4, "So shiny you can check your hair in it.", I("Satin Jacket", "Jacket", 0xE4528F, 0x1FB8A8, "Shiny")), Buy(3495, 5, "No leopards were even asked.", I("Fake Fur Coat", "Jacket", 0xFFFFFF, 0x2A1A12, "Leopard")),
+                Buy(995, 1, "No two alike. You get whichever is on top.", I("Tie-Dye Tee", "Tee", 0xFFFFFF, 0xF2EEE4, "TieDye")), Buy(1495, 1, "Grandma-approved. That's the warning.", I("Ugly Sweater", "Hoodie", 0xFFFFFF, 0x9E2A2A, "Knit")),
+                Buy(2950, 1, "Makes you 0% faster and 100% louder.", I("Pit Crew Jacket", "Jacket", 0xF2EEE4, 0x1E1E22, "Checker")), Buy(1695, 1, "Nobody will ever find you in the laundry pile.", I("Camo Hoodie", "Hoodie", 0xFFFFFF, 0x2E3420, "Camo")),
+                Buy(2250, 1, "So shiny you can check your hair in it.", I("Satin Jacket", "Jacket", 0xE4528F, 0x1FB8A8, "Shiny")), Buy(3495, 1, "No leopards were even asked.", I("Fake Fur Coat", "Jacket", 0xFFFFFF, 0x2A1A12, "Leopard")),
             },
             new[] // Legs
             {
                 I("Blue Jeans", "Long", 0x44699E, 0x44699E, "Denim"), I("Black Jeans", "Long", 0x2B2C33, 0x2B2C33, "Denim"), I("Cargo Shorts", "Short", 0xA98F62, 0xA98F62), I("Track Pants", "Long", 0x22262F, 0xF2EEE4), I("Jean Shorts", "Short", 0x6F97C9, 0x6F97C9, "Denim"),
                 I("Acid Wash", "Long", 0xB9CFE4, 0xB9CFE4, "Denim", 0, Need.Games, 5), I("Jazz Pants", "Long", 0xFFFFFF, 0x6A3FA0, "Jazz", 0, Need.Rounds, 10), I("Gold Pants", "Long", 0xE2B03A, 0xF7E6A8, "Shiny", 0, Need.Matches, 20),
-                Buy(2000, 3, "Our best seller! Room for you and a friend in each leg.", I("Wide-Leg Jeans", "Wide", 0x3C5A8C, 0x3C5A8C, "Denim")), Buy(995, 3, "For bed. For breakfast. For the bus, if you're brave.", I("Pajama Pants", "Long", 0xB4302C, 0x22262F, "Tartan")),
-                Buy(2495, 4, "Go swish. Do not use as a parachute.", I("Parachute Pants", "Wide", 0x6A3FA0, 0xF0B429, "Shiny")), Buy(1595, 3, "Your legs? Gone. Vanished. Where are they?", I("Camo Pants", "Long", 0xFFFFFF, 0x2E3420, "Camo")),
-                Buy(1395, 3, "Fierce from the waist down.", I("Leopard Pants", "Long", 0xFFFFFF, 0x2A1A12, "Leopard")), Buy(895, 3, "Groovy to the knee.", I("Tie-Dye Shorts", "Short", 0xFFFFFF, 0xF2EEE4, "TieDye")),
+                Buy(2000, 1, "Our best seller! Room for you and a friend in each leg.", I("Wide-Leg Jeans", "Wide", 0x3C5A8C, 0x3C5A8C, "Denim")), Buy(995, 1, "For bed. For breakfast. For the bus, if you're brave.", I("Pajama Pants", "Long", 0xB4302C, 0x22262F, "Tartan")),
+                Buy(2495, 1, "Go swish. Do not use as a parachute.", I("Parachute Pants", "Wide", 0x6A3FA0, 0xF0B429, "Shiny")), Buy(1595, 1, "Your legs? Gone. Vanished. Where are they?", I("Camo Pants", "Long", 0xFFFFFF, 0x2E3420, "Camo")),
+                Buy(1395, 1, "Fierce from the waist down.", I("Leopard Pants", "Long", 0xFFFFFF, 0x2A1A12, "Leopard")), Buy(895, 1, "Groovy to the knee.", I("Tie-Dye Shorts", "Short", 0xFFFFFF, 0xF2EEE4, "TieDye")),
             },
             new[] // Shoes
             {
                 I("White Kicks", "Shoe", 0xF2EEE4, 0x2C4A7C), I("Red High-Tops", "Shoe", 0xC23A30, 0xF2EEE4), I("Black Skates", "Shoe", 0x26262A, 0xF2EEE4), I("Neon Runners", "Shoe", 0x1FB8A8, 0xE4528F, need: Need.Games, count: 4),
                 I("Light-Ups", "Shoe", 0xF2EEE4, 0xFF3A2A, need: Need.Rounds, count: 15, bright: true), I("Gold Kicks", "Shoe", 0xE2B03A, 0xF7E6A8, "Shiny", need: Need.Streak, count: 8),
-                Buy(1600, 3, "Radical! Tubular! Other words!", I("Checkerboard Slip-Ons", "Shoe", 0xF2EEE4, 0x1E1E22, "Slips")), Buy(2495, 4, "Seen from space. Heard from the kitchen.", I("Pink Light-Ups", "Shoe", 0xFF7FB8, 0x46E0FF, bright: true)),
+                Buy(1600, 1, "Radical! Tubular! Other words!", I("Checkerboard Slip-Ons", "Shoe", 0xF2EEE4, 0x1E1E22, "Slips")), Buy(2495, 1, "Seen from space. Heard from the kitchen.", I("Pink Light-Ups", "Shoe", 0xFF7FB8, 0x46E0FF, bright: true)),
             },
             new[] // Back
             {
                 I("Nothing", null), I("Backpack", "Backpack", 0x6A3FA0, 0xF0B429, need: Need.Played, count: 3), I("Cape", "Cape", 0xC0392F, need: Need.Matches, count: 4), I("Skateboard", "Board", need: Need.Win, game: "ApexRush"),
                 I("Guitar", "Axe", need: Need.Rounds, count: 12), I("Wings", "Wings", need: Need.Win, game: "AirHockey"), I("Teddy", "Cub", need: Need.Games, count: 12),
                 I("Briefcase", "Briefcase", 0x5A3420, 0xD8A83C, need: Need.Trust, count: 4),
-                Buy(4500, 5, "Real* rocket pack!   *not a real rocket pack", I("Rocket Pack", "Rocket", 0xC8CCD2, 0xD8352A)), Buy(1595, 3, "Invite it in. It has to be invited.", I("Vampire Cape", "Cape", 0x1E1A22)),
-                Buy(1895, 3, "Now with a pocket for your other pocket.", I("Neon Backpack", "Backpack", 0xFF4FC0, 0xC8F03A)),
+                Buy(4500, 1, "Real* rocket pack!   *not a real rocket pack", I("Rocket Pack", "Rocket", 0xC8CCD2, 0xD8352A)), Buy(1595, 1, "Invite it in. It has to be invited.", I("Vampire Cape", "Cape", 0x1E1A22)),
+                Buy(1895, 1, "Now with a pocket for your other pocket.", I("Neon Backpack", "Backpack", 0xFF4FC0, 0xC8F03A)),
             },
             new[] // Pad
             {
@@ -271,7 +271,7 @@ namespace Den.Sim
                 I("Gold", "Pad", 0xE2B03A, 0xC0392F, "Shiny", need: Need.Matches, count: 10), I("Glowstick", "Pad", 0x34F0C0, 0xFF4FC0, need: Need.Online, count: 3, bright: true),
                 Long(I("Extension Cord", "Pad", 0x2B2C33, 0xE8792A, need: Need.Played, count: 2), 4, 0xE8691A), Long(I("The Fifty-Footer", "Pad", 0xD9CFB4, 0x8A5A34, need: Need.Rounds, count: 18), 9, 0xD9CFB4),
                 Long(I("From Next Door", "Pad", 0x2F6B4F, 0xF0B429, need: Need.Matches, count: 7), 16, 0x3FBF5A), I("Pinky Promise", "Pad", 0xFF7FB8, 0xFFE27A, need: Need.Trust, count: 6, bright: true),
-                Buy(1995, 3, "Moo. Fits all consoles in this room.", I("Cow Controller", "Pad", 0xF6F2EA, 0x1E1A1C, "Cow")),
+                Buy(1995, 1, "Moo. Fits all consoles in this room.", I("Cow Controller", "Pad", 0xF6F2EA, 0x1E1A1C, "Cow")),
             },
             new[] // Skin
             {
@@ -286,15 +286,15 @@ namespace Den.Sim
                 I("Nothing", null), I("Puka Shells", "Puka"), I("Yin-Yang Cord", "YinYang"), I("Dog Tags", "DogTags", need: Need.Rounds, count: 6), I("Whistle", "Whistle", 0xC0392F, need: Need.Win, game: "KickTheCan"),
                 I("Shark Tooth", "Tooth", need: Need.Games, count: 7), I("Bow Tie", "BowTie", 0xC0392F, 0xF2EEE4, need: Need.Win, count: 3, game: "Masquerade"), I("First Place Medal", "Medal", need: Need.Matches, count: 6),
                 I("Dollar Chain", "Dollar", need: Need.Win, count: 3, game: "Heist"), I("Bandana", "Bandana", 0xB4302C, 0xF2EEE4, need: Need.Win, game: "Getaway"), I("Half a Heart", "Heart", need: Need.Trust, count: 7),
-                Buy(195, 2, "Tastes like summer, string and neck.", I("Candy Necklace", "Candy")), Buy(2495, 4, "Always right! Twice a day!", I("Giant Clock", "Clock", 0xC23A30)),
-                Buy(695, 2, "Aloha from our warehouse in Ohio.", I("Flower Lei", "Lei")),
+                Buy(195, 1, "Tastes like summer, string and neck.", I("Candy Necklace", "Candy")), Buy(2495, 1, "Always right! Twice a day!", I("Giant Clock", "Clock", 0xC23A30)),
+                Buy(695, 1, "Aloha from our warehouse in Ohio.", I("Flower Lei", "Lei")),
             },
             new[] // Wrist
             {
                 I("Nothing", null), I("Digital Watch", "Digital"), I("Friendship Bracelet", "Friendship"), I("Sweatbands", "Sweatband", 0xF2EEE4, 0xC0392F, need: Need.Played, count: 4), I("Slap Bracelet", "Slap", need: Need.Rounds, count: 9),
                 I("Pop Watch", "Pop", need: Need.Games, count: 6), I("Gold Watch", "Gold", need: Need.Matches, count: 8), I("Spiked Cuff", "Spikes", need: Need.Win, game: "FleshWound"), I("Glow Bracelets", "Glow", need: Need.Online, count: 2),
-                Buy(1995, 3, "Math class will never see it coming.", I("Calculator Watch", "Calculator")), Buy(295, 2, "Seven of them! Stretchy! Squeaky!", I("Jelly Bracelets", "Jelly")),
-                Buy(3495, 5, "Laser not included. We asked.", I("Spy Watch", "Spy")),
+                Buy(1995, 1, "Math class will never see it coming.", I("Calculator Watch", "Calculator")), Buy(295, 1, "Seven of them! Stretchy! Squeaky!", I("Jelly Bracelets", "Jelly")),
+                Buy(3495, 1, "Laser not included. We asked.", I("Spy Watch", "Spy")),
             },
         };
 

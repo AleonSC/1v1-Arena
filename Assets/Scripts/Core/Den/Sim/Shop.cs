@@ -80,16 +80,19 @@ namespace Den.Sim
     }
 
     /// <summary>
-    /// Somebody's life savings, and what they've sent off for. Every round they win pays a little, whoever wins the match, and the winner of
-    /// the match gets a prize on top. Every round is also a week in the mail. An order takes three steps: things go on the form, the money goes into the envelope, and that goes through the mail slot.
+    /// Somebody's life savings, and what they've sent off for. It's a kid's money, so a little is a lot: every round they win pays a dime, whoever wins the match, finishing
+    /// one brings their allowance, and the winner gets a prize on top. Every match is also a week in the mail. An order takes three steps: things go on the form, the money goes into the envelope, and that goes through the mail slot.
     /// </summary>
     public sealed class Savings
     {
         /// <summary>In cents: what a kid starts with, what a round pays whoever wins it, and as much as fits in the shoebox.</summary>
-        public const int Start = 2135, Round = 50, Most = 99999;
+        public const int Start = 2135, Round = 10, Most = 99999;
 
-        /// <summary>What winning a match pays: more, the more games it was played with. With all of them on it buys a pair of $20 pants. In whole quarters.</summary>
-        public static int Prize(int on, int all) => all <= 0 ? 0 : (400 + 1600 * Math.Max(0, Math.Min(on, all)) / all + 12) / 25 * 25;
+        /// <summary>What finishing a match brings whoever won a round of it: $2 for first to 10, and more for a longer one.</summary>
+        public static int Allowance(int toWin) => 20 * toWin;
+
+        /// <summary>What winning a match pays on top: more, the more games it was played with and the longer it was. 50 cents to $2 for first to 10. In whole quarters.</summary>
+        public static int Prize(int on, int all, int toWin) => all <= 0 ? 0 : ((50 + 150 * Math.Max(0, Math.Min(on, all)) / all) * toWin / 10 + 12) / 25 * 25;
 
         public int Cents = Start;
         /// <summary>What's on the order form.</summary>
@@ -151,7 +154,7 @@ namespace Den.Sim
 
         public void Earn(int cents) => Cents = Math.Min(Most, Cents + cents);
 
-        /// <summary>A round is over, and the mail moves. How many parcels came.</summary>
+        /// <summary>A match is over, and the mail moves. How many parcels came.</summary>
         public int Week()
         {
             int came = 0;
@@ -207,7 +210,7 @@ namespace Den.Sim
                 int cut = entry.IndexOf('=');
                 if (cut <= 0 || !int.TryParse(entry.Substring(cut + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int weeks)) continue;
                 string n = entry.Substring(0, cut);
-                if (Catalogue.Of(n) != null && s.Coming(n) < 0 && !s.Order.Contains(n)) s.Post.Add((n, Math.Min(weeks, 9)));
+                if (Catalogue.Of(n) != null && s.Coming(n) < 0 && !s.Order.Contains(n)) s.Post.Add((n, Math.Min(weeks, Catalogue.Of(n).Weeks))); // never longer than it takes now: it used to be counted in rounds
             }
             return s;
         }

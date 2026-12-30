@@ -71,7 +71,7 @@ public partial class GameManager
                 foreach (string n in s.Order) weeks = Mathf.Max(weeks, Catalogue.Of(n).Weeks);
                 s.Mail();
                 profile.SaveSavings();
-                Toast("It's in the mail!", $"Allow {Rounds(weeks)} for delivery", Tint(p));
+                Toast("It's in the mail!", $"Allow {Matches(weeks)} for delivery", Tint(p));
             }
         }
         if (passed(Doing.Fetching, Guest.LiftedAt)) Sfx.PlayLocal(Sound.Pickup, 0.4f, 0.8f);
@@ -124,11 +124,11 @@ public partial class GameManager
 
     // ------------------------------------------------------------------ money
 
-    /// <summary>A round is over. Winning it pays a little, and for everybody a week goes by in the mail.</summary>
+    /// <summary>A round is over. Winning it pays a little.</summary>
     void Paid(int side, Profile of)
     {
-        of.Savings.Week();
-        if (gains[side] > 0) Pay(side, of, Savings.Round * gains[side]);
+        if (gains[side] <= 0) return;
+        Pay(side, of, Savings.Round * gains[side]);
         of.SaveSavings();
     }
 
@@ -138,16 +138,20 @@ public partial class GameManager
         made[side] += cents;
     }
 
-    int Prize => Savings.Prize(gamesOn, ScenarioTypes.Length);
+    int Prize => Savings.Prize(gamesOn, ScenarioTypes.Length, RoundsToWin);
+    int Allowance => Savings.Allowance(RoundsToWin);
 
-    /// <summary>The match is over: the winner gets the prize, and the other one keeps what their rounds have paid.</summary>
+    /// <summary>The match is over, and a week goes by in the mail. Whoever won a round of it gets their allowance, and the winner the prize on top.</summary>
     void PaidOut(int side, bool won, Profile of)
     {
+        of.Savings.Week();
+        bool earned = made[side] > 0;
+        if (earned) Pay(side, of, Allowance);
         if (won) Pay(side, of, Prize);
         of.SaveSavings();
         int p = Make.Seats[side];
         Sfx.PlayLocal(Sound.Coins, 0.6f, won ? 1f : 0.85f);
-        Toast($"+{Catalogue.Money(made[side])}  ·  {Catalogue.Money(of.Savings.Cents)} saved", won ? $"The prize is {Catalogue.Money(Prize)}, the rest is from your rounds" : made[side] > 0 ? "For the rounds you won" : "You have to win a round to earn", Tint(p));
+        Toast($"+{Catalogue.Money(made[side])}  ·  {Catalogue.Money(of.Savings.Cents)} saved", won ? $"{Catalogue.Money(Allowance)} allowance + {Catalogue.Money(Prize)} prize + rounds" : earned ? $"{Catalogue.Money(Allowance)} allowance + rounds" : "Win a round to get your allowance", Tint(p));
     }
 
     // ------------------------------------------------------------------ the pages
@@ -255,7 +259,7 @@ public partial class GameManager
         Sfx.PlayLocal(Sound.Bump, 0.5f);
     }
 
-    static string Rounds(int weeks) => weeks == 1 ? "1 round" : weeks + " rounds";
+    static string Matches(int weeks) => weeks == 1 ? "1 match" : weeks + " matches";
 
     /// <summary>How many of it are in the reader's fridge.</summary>
     int Snacks(string name) => profile.Fridge.Of(Catalogue.Snack(name));
@@ -448,7 +452,7 @@ public partial class GameManager
             UI.NoteText(new Rect(words.x, words.y + 44f, words.width, 92f), item.Blurb, 20, Newsink);
             var price = new Rect(words.x, words.yMax - 90f, words.width, 50f);
             Headline(price, Catalogue.Money(item.Price), 42, has || weeks >= 0 ? Faded : Marker);
-            UI.Note(new Rect(words.x, words.yMax - 28f, words.width, 26f), has ? Furniture.Find(name) >= 0 ? "In your bedroom" : "In your wardrobe" : weeks == 0 ? "Go and get it!" : weeks > 0 ? weeks == 1 ? "1 more round" : $"{weeks} more rounds" : $"Allow {Rounds(item.Weeks)} for delivery" + (Snacks(name) > 0 ? $", {Snacks(name)} in the fridge" : ""), 18, Faded);
+            UI.Note(new Rect(words.x, words.yMax - 28f, words.width, 26f), has ? Furniture.Find(name) >= 0 ? "In your bedroom" : "In your wardrobe" : weeks == 0 ? "Go and get it!" : weeks > 0 ? weeks == 1 ? "1 more match" : $"{weeks} more matches" : $"Allow {Matches(item.Weeks)} for delivery" + (Snacks(name) > 0 ? $", {Snacks(name)} in the fridge" : ""), 18, Faded);
             if (ordered) PrintTurned(new Rect(price.x - 34f, price.y - 21f, Mathf.Min(words.width + 40f, UI.MeasureTitle(Catalogue.Money(item.Price), 42) + 68f), 90f), -2f, 1664f, 1818f, 384f, 230f);
         }
     }
@@ -479,7 +483,7 @@ public partial class GameManager
         UI.NoteText(new Rect(words.x, words.y + 84f, words.width, 220f), item.Blurb, 28, Newsink);
         var price = new Rect(words.x, words.y + 350f, words.width, 100f);
         Headline(price, Catalogue.Money(item.Price), 84, has || weeks >= 0 ? Faded : Marker);
-        UI.Note(new Rect(words.x, price.yMax + 10f, words.width, 40f), has ? "In your bedroom" : weeks == 0 ? "Go and get it!" : weeks > 0 ? weeks == 1 ? "1 more round" : $"{weeks} more rounds" : $"Allow {Rounds(item.Weeks)} for delivery", 28, Newsink);
+        UI.Note(new Rect(words.x, price.yMax + 10f, words.width, 40f), has ? "In your bedroom" : weeks == 0 ? "Go and get it!" : weeks > 0 ? weeks == 1 ? "1 more match" : $"{weeks} more matches" : $"Allow {Matches(item.Weeks)} for delivery", 28, Newsink);
         if (ordered) PrintTurned(new Rect(price.x - 34f, price.y - 10f, Mathf.Min(words.width + 40f, UI.MeasureTitle(Catalogue.Money(item.Price), 84) + 68f), 120f), -2f, 1664f, 1818f, 384f, 230f);
         if (has || weeks < 0) return;
         var band = new Rect(words.x, words.yMax - 60f, words.width, 60f);

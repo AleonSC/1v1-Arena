@@ -258,7 +258,7 @@ if __name__ == '__main__':
     if what == 'lobby': stage.shot(home(), (1600, 900), (0.45, 2.35, -5.75), (0.25, 0.65, 0.6), 42, own=0.0).save(os.path.join(WORK, 'game-lobby.png'))
     if what == 'lamps':
         views = ((0.3, 1.55, -2.2), (2.6, 0.95, 1.2), 72), ((-2.3, 1.5, 2.0), (1.0, 1.0, -3.0), 72), ((3.4, 1.75, -2.55), (-0.2, 1.05, -3.9), 78), ((-4.75, 1.6, -2.2), (-3.5, 1.05, 1.9), 72), ((-1.40, 1.55, -6.6), (-1.55, 1.15, -2.4), 72)
-        sheet([stage.shot([], (640, 420), *v, near=True, mood=[0.5 * (n == i) for n in range(8)] if i < 8 else 'cosy') for i in (8, 0, 1, 7, 2, 3, 4, 5, 6) for v in views], len(views)).save(os.path.join(WORK, 'game-lamps.png'))
+        sheet([stage.shot([], (640, 420), *v, near=True, mood=[0.5 * (n == i) for n in range(9)] if i < 9 else 'cosy') for i in (9, 0, 1, 7, 2, 3, 4, 5, 6) for v in views], len(views)).save(os.path.join(WORK, 'game-lamps.png'))
     if what == 'paint':
         stage.dye = [[0] * 4 if c == '-' else [*(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)), 1] for c in (sys.argv[2:] + ['-'] * 3)[:3]]
         views = ((0.45, 2.35, -5.75), (0.25, 0.65, 0.6), 42), ((-2.3, 1.5, 2.0), (1.0, 1.0, -3.0), 72), ((-1.40, 1.55, -6.6), (-1.55, 1.15, -2.4), 72), ((-3.4, 1.55, -1.7), (-6.5, 1.1, -1.8), 60)
