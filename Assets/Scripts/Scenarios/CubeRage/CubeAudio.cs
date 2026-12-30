@@ -69,6 +69,7 @@ namespace Cubes
                 // Whoever it is meant for hears it best.
                 case Happening.FistUp: Shot(CubeNoise.Fist, viewer == p ? 0.5f : 0.95f, 0f, 1f, 0f); break;
                 case Happening.Braced: Shot(CubeNoise.Brace, 0.7f * near); break;
+                case Happening.Early: if (viewer == p) Shot(CubeNoise.Refuse, 0.55f); break;
                 case Happening.Thump: Shot(CubeNoise.Thump, 1f); Shot(CubeNoise.Rattle, 0.5f); duck = Mathf.Max(duck, 0.6f); break;
                 case Happening.Held: Shot(CubeNoise.Held, 0.6f * near, 0f, 1f, 0f); break;
                 case Happening.Shaken: Shot(CubeNoise.Shaken, 0.6f); break;

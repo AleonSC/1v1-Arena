@@ -361,7 +361,7 @@ namespace UnityEngine
     public sealed class Event { public static Event current = new Event(); public EventType type = EventType.Repaint, rawType; public Vector2 mousePosition = new Vector2(-1f, -1f), delta; public KeyCode keyCode; public char character; public int button; public bool control, command, shift; public void Use() { } public EventType GetTypeForControl(int id) => type; }
     public enum TextClipping { Overflow, Clip }
     public enum FontStyle { Normal, Bold, Italic }
-    public sealed class RectOffset { public RectOffset(int a, int b, int c, int d) { } }
+    public sealed class RectOffset { public readonly int left, right, top, bottom; public RectOffset(int a, int b, int c, int d) { left = a; right = b; top = c; bottom = d; } }
     public sealed class GUIStyleState { public Color textColor; public Texture2D background; }
     public sealed class GUIContent { public static readonly GUIContent none = new GUIContent(""); public readonly string text; public GUIContent(string t) => text = t; }
     public sealed class GUIStyle
@@ -374,7 +374,17 @@ namespace UnityEngine
         /// <summary>Unity leaves a little room around it as well.</summary>
         public Vector2 CalcSize(GUIContent c) => new Vector2((font != null ? font.Wide(c.text) : c.text.Length * 0.5f) * fontSize + 6f, fontSize);
         public float CalcHeight(GUIContent c, float w) => fontSize;
-        public void Draw(Rect r, bool a, bool b, bool c, bool d) { }
+        /// <summary>The corners as they are, and what's between them stretched.</summary>
+        public void Draw(Rect r, bool a, bool b, bool c, bool d)
+        {
+            var t = normal.background;
+            if (t == null || border == null) return;
+            float[] x = { r.x, r.x + border.left, r.xMax - border.right, r.xMax }, y = { r.y, r.y + border.top, r.yMax - border.bottom, r.yMax };
+            float[] u = { 0f, (float)border.left / t.width, 1f - (float)border.right / t.width, 1f }, v = { 1f, 1f - (float)border.top / t.height, (float)border.bottom / t.height, 0f };
+            if (x[1] > x[2]) x[1] = x[2] = r.center.x;
+            if (y[1] > y[2]) y[1] = y[2] = r.center.y;
+            for (int i = 0; i < 3; i++) for (int k = 0; k < 3; k++) GUI.DrawTextureWithTexCoords(new Rect(x[i], y[k], x[i + 1] - x[i], y[k + 1] - y[k]), t, new Rect(u[i], v[k + 1], u[i + 1] - u[i], v[k] - v[k + 1]));
+        }
     }
     public sealed class GUISkin { public GUIStyle label = new GUIStyle(), textField = new GUIStyle(); public GUISettings settings = new GUISettings(); }
     public sealed class GUISettings { public Color cursorColor, selectionColor; }
@@ -399,7 +409,7 @@ namespace UnityEngine
         public static void FocusControl(string name) { }
     }
     public enum FocusType { Passive, Keyboard }
-    public static class GUIUtility { public static int hotControl, keyboardControl; public static string systemCopyBuffer; public static int GetControlID(FocusType f) => 1; public static int GetControlID(FocusType f, Rect r) => 1; public static T GetStateObject<T>() where T : class => null; public static void RotateAroundPivot(float a, Vector2 p) { } }
+    public static class GUIUtility { public static int hotControl, keyboardControl; public static string systemCopyBuffer; public static int GetControlID(FocusType f) => 1; public static int GetControlID(FocusType f, Rect r) => 1; public static T GetStateObject<T>() where T : class => null; public static void RotateAroundPivot(float a, Vector2 p) => GUI.matrix = Matrix4x4.Translate(p) * Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0f, 0f, a), Vector3.one) * Matrix4x4.Translate(-p) * GUI.matrix; }
 }
 
 namespace UnityEngine.Rendering

@@ -21,7 +21,7 @@ namespace Scrap.Tests
         protected override Vector3 Looks(Box g, int who) => new Vector3(g.Robots[who].Row, g.Robots[who].Done ? 1f : 0f, 0f);
         protected override bool Over(Box g) => g.Phase == Phase.Over;
         protected override (string kind, int who) What(in Moment e) => (e.Kind.ToString(), e.Who);
-        protected override string[] Counted => new[] { "Ready", "Flip", "Plate", "Wheel", "Part", "Out" };
+        protected override string[] Counted => new[] { "Ready", "Flip", "Plate", "Wheel", "Part", "Out", "Toll" };
         protected override string Ends => "Won";
         protected override float Longest => 260f;
         // Two robots that lie on each other go where both are driven.

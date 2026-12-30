@@ -69,6 +69,10 @@ namespace Scrap.Sim
         public readonly float[] Wear = new float[Rules.Cells], Dent = new float[Rules.Cells];
         public readonly float[] Feet = new float[6], Parts = new float[5], Bolts = new float[6];
         public float Frame, WeaponLeft, Heat, Fire;
+        /// <summary>What the frame has lost since that was last told, and for how long that has been.</summary>
+        public float Sore, Ache;
+        /// <summary>A flipper has thrown it, and it hasn't come down yet.</summary>
+        public bool Thrown;
         /// <summary>How long it hasn't been able to move, and what is left of the ten seconds.</summary>
         public float Stuck, Count;
         /// <summary>Joules it has taken, for who wins on time.</summary>
@@ -90,9 +94,9 @@ namespace Scrap.Sim
             for (int i = 0; i < 6; i++) { Feet[i] = i < Spec.Drive.Feet ? 1f : 0f; Bolts[i] = 1f; }
             for (int i = 0; i < 5; i++) Parts[i] = 1f;
             Frame = WeaponLeft = Gas = 1f;
-            Heat = Fire = Stuck = Taken = Angle = Rate = Wait = Grip = Shot = Hush = 0f;
+            Heat = Fire = Stuck = Taken = Angle = Rate = Wait = Grip = Shot = Hush = Sore = Ache = 0f;
             Count = Rules.CountSeconds;
-            On = Reverse = Held = Biting = Dead = WasFire = WasAlt = false;
+            On = Reverse = Held = Biting = Dead = WasFire = WasAlt = Thrown = false;
             Vel = Spin = Vector3.zero;
             RollLeft = RollRight = RollSide = 0f;
         }
@@ -160,11 +164,11 @@ namespace Scrap.Sim
             if (!fighting) return;
             t.Do(ref Vel); t.Do(ref Spin);
             t.Do(ref Angle); t.Do(ref Rate);
-            int flags = (On ? 1 : 0) | (Reverse ? 2 : 0) | (Biting ? 4 : 0) | (Dead ? 8 : 0) | (WasFire ? 16 : 0) | (WasAlt ? 32 : 0) | (Held ? 64 : 0);
+            int flags = (On ? 1 : 0) | (Reverse ? 2 : 0) | (Biting ? 4 : 0) | (Dead ? 8 : 0) | (WasFire ? 16 : 0) | (WasAlt ? 32 : 0) | (Held ? 64 : 0) | (Thrown ? 128 : 0);
             t.Do(ref flags);
-            On = (flags & 1) != 0; Reverse = (flags & 2) != 0; Biting = (flags & 4) != 0; Dead = (flags & 8) != 0; WasFire = (flags & 16) != 0; WasAlt = (flags & 32) != 0; Held = (flags & 64) != 0;
+            On = (flags & 1) != 0; Reverse = (flags & 2) != 0; Biting = (flags & 4) != 0; Dead = (flags & 8) != 0; WasFire = (flags & 16) != 0; WasAlt = (flags & 32) != 0; Held = (flags & 64) != 0; Thrown = (flags & 128) != 0;
             t.Open();
-            t.Rare(ref Wait); t.Rare(ref Grip); t.Rare(ref Shot); t.Rare(ref Hush); t.Rare(ref Heat); t.Rare(ref Fire); t.Rare(ref Stuck); t.Rare(ref Bite);
+            t.Rare(ref Wait); t.Rare(ref Grip); t.Rare(ref Shot); t.Rare(ref Hush); t.Rare(ref Heat); t.Rare(ref Fire); t.Rare(ref Stuck); t.Rare(ref Bite); t.Rare(ref Sore); t.Rare(ref Ache);
             t.Close();
             t.Do(ref Gas); t.Do(ref Count); t.Do(ref Taken); t.Do(ref Frame); t.Do(ref WeaponLeft);
             t.Do(ref Standing); t.Do(ref RollLeft); t.Do(ref RollRight); t.Do(ref RollSide);

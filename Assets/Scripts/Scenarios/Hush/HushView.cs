@@ -141,9 +141,9 @@ namespace Hushed
             }
             else p.Pose.Gunman(seat, Geo.Wrap(seat.Yaw - yaw), p.Way, p.Speed, p.Far, s.Time, fallen, s.How == How.Caught, dt);
             p.Apply();
-            bool armed = !s.Riding && fallen <= 0f && (seat.Ready > 0.06f || seat.SinceShot < 0.75f || seat.Reload > 0f);
+            bool sneaks = !s.Riding && fallen <= 0f && seat.Act == Act.Cut, armed = !s.Riding && fallen <= 0f && !sneaks && (seat.Ready > 0.06f || seat.SinceShot < 0.75f || seat.Reload > 0f);
             guns[i].Show(armed);
-            knives[i].Show(s.Riding && s.RideT > 0.45f && (s.Going || fallen <= 0f && after < 0.75f));
+            knives[i].Show(sneaks && seat.T < 1.2f || s.Riding && s.RideT > 0.45f && (s.Going || fallen <= 0f && after < 0.75f));
             fx.Shadow(p.Root.position, 0.46f, 0.7f);
 
             // Whoever bleeds leaves a trail.
@@ -164,7 +164,7 @@ namespace Hushed
         float Facing(HushState s, int i, float dt)
         {
             var seat = s.Seats[i];
-            bool busy = s.Riding || !s.Going || seat.Ready > 0.05f || seat.SinceShot < 0.9f || seat.Reload > 0f || seat.Pressed > 0f;
+            bool busy = s.Riding || !s.Going || seat.Ready > 0.05f || seat.SinceShot < 0.9f || seat.Reload > 0f || seat.Pressed > 0f || seat.Act == Act.Cut;
             float want = seat.Yaw, off = Geo.Wrap(seat.Yaw - face[i]);
             if (!busy) { if (seat.Vel.sqrMagnitude > 0.16f) want = Geo.YawOf(seat.Vel); else if (Mathf.Abs(off) < 55f) want = face[i]; }
             if (float.IsNaN(face[i]) || dt <= 0f || s.Riding) return face[i] = seat.Yaw;
@@ -218,6 +218,7 @@ namespace Hushed
                     break;
                 case Happening.TrainComing: case Happening.LastTrain: break;
                 // Nothing anybody would look up for: a few drops, a wink of steel.
+                case Happening.Cut when !s.Riding: fx.Bleed(m.At, m.Way, 18, 1.4f); Shake(who, 0.5f); Shake(1 - who, 0.1f); fx.Blood(Geo.Up(s.Seats[who].At, 0f), 0.12f); break;
                 case Happening.Cut: fx.Bleed(m.At, m.Way, 6, 1.1f); Shake(who, 0.16f); Shake(1 - who, 0.03f); eyes[who].Roll += s.Seats[1 - who].Left ? 2f : -2f; Splash(s, who); break;
                 case Happening.Blocked: fx.Sparks(m.At, Vector3.up * 0.3f, 5, 1.6f); fx.Flash(m.At, 0.14f); Shake(who, 0.06f); break;
                 case Happening.Broken: fx.Sparks(m.At, Vector3.up * 0.3f, 8, 2f); fx.Flash(m.At, 0.2f); Shake(who, 0.18f); eyes[who].Kick += 1.5f; break;
