@@ -1218,11 +1218,39 @@ namespace Den.Tests
         }
 
         [Test]
+        public void LampsStopAtSixtyPercentAndRoomLightsDont()
+        {
+            foreach (Lamp lamp in System.Enum.GetValues(typeof(Lamp)))
+            {
+                float most = lamp == Lamp.Floor || lamp == Lamp.Table ? 0.6f : 1f;
+                var d = new Dimmer(Dimmer.TopOf(lamp));
+                d.Set(0, 99);
+                Assert.AreEqual(most, d.Light, 1e-4f, lamp + " on the bar");
+                Assert.IsFalse(d.Set(0, 99), "it's like that already");
+                d.Load(0.9f);
+                Assert.AreEqual(Mathf.Min(most, 0.9f), d.Light, 1e-4f, lamp + " as it was saved before");
+                d.Hear(1, 5f, 1f);
+                Assert.AreEqual(most, d.Light, 1e-4f, lamp + " from the other machine");
+                d.Hear(1, 6f, -1f); d.Flip(0);
+                Assert.AreEqual(most, d.Light, 1e-4f, lamp + " switched on again");
+            }
+            var l = new BedLamps();
+            foreach (string name in new[] { "Desk Lamp", "Mega Lava Lamp", "Neon Sign", "String Lights" })
+            {
+                int piece = Furniture.Find(name);
+                float most = name.EndsWith("Lamp") ? 0.6f : 1f;
+                Assert.AreEqual(most, l.Light(piece), 1e-4f, name);
+                l.Set(piece, 99);
+                Assert.AreEqual(most, l.Light(piece), 1e-4f, name);
+            }
+        }
+
+        [Test]
         public void EveryLampInTheBedroomKeepsItsOwnBrightness()
         {
             int desk = Furniture.Find("Desk Lamp"), neon = Furniture.Find("Neon Sign"), lava = Furniture.Find("Mega Lava Lamp");
             var l = new BedLamps();
-            Assert.AreEqual(1f, l.Light(desk), "as bright as they come out of the parcel");
+            Assert.AreEqual(0.6f, l.Light(desk), 1e-4f, "as bright as they come out of the parcel");
             Assert.IsTrue(l.Set(desk, 4));
             Assert.IsFalse(l.Set(desk, 4));
             l.Set(neon, 7); l.Flip(neon); l.Flip(lava);
@@ -1232,7 +1260,7 @@ namespace Den.Tests
                 Assert.AreEqual(0f, now.Light(neon));
                 Assert.AreEqual(7, now.Step(neon), "off, but it knows how bright it was");
                 Assert.IsFalse(now.On(lava));
-                Assert.AreEqual(Dimmer.Steps, now.Step(lava));
+                Assert.AreEqual(Dimmer.LampTop, now.Step(lava));
             }
             Same(l);
             Same(BedLamps.Load(l.SaveOff(), l.SaveSteps()));
@@ -1243,8 +1271,8 @@ namespace Den.Tests
             Same(BedLamps.Read(new System.IO.BinaryReader(s)));
             // What was saved before they could be dimmed, and what makes no sense.
             var old = BedLamps.Load("Desk Lamp", "");
-            Assert.IsFalse(old.On(desk)); Assert.AreEqual(Dimmer.Steps, old.Step(desk));
-            Assert.AreEqual(1f, BedLamps.Load(";Nothing", "=;Desk Lamp=;Desk Lamp=99;Nothing=3;x").Light(desk));
+            Assert.IsFalse(old.On(desk)); Assert.AreEqual(Dimmer.LampTop, old.Step(desk));
+            Assert.AreEqual(0.6f, BedLamps.Load(";Nothing", "=;Desk Lamp=;Desk Lamp=99;Nothing=3;x").Light(desk), 1e-4f);
         }
 
         [Test]

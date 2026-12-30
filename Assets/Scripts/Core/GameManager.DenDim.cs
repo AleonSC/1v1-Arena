@@ -53,6 +53,7 @@ public partial class GameManager
     void KeepLamp(int lamp) { if (!visiting) PlayerPrefs.SetFloat("denLamp" + (Lamp)lamp, dimmers[lamp].Level); }
 
     int StepOf(int lamp) => lamp < BedLamp ? Dimmer.Step(dimmers[lamp].Level) : LampsIn.Step(lamp - BedLamp);
+    static int TopOf(int lamp) => lamp < BedLamp ? Dimmer.TopOf((Lamp)lamp) : BedLamps.Top(lamp - BedLamp);
     bool IsOn(int lamp) => lamp < BedLamp ? dimmers[lamp].On : LampsIn.On(lamp - BedLamp);
 
     static Vector3 ToyHandle(Put put) => new Vector3(put.At.x, put.Up + Mathf.Min(put.Of.High, 0.9f) * 0.6f, put.At.y);
@@ -123,15 +124,15 @@ public partial class GameManager
             }
         }
         else if (!Controls.LocalPointerHeld()) dimDrags = false;
-        if (dimDrags && dimCells.width > 0f) SetLamp(lamp, Mathf.FloorToInt((mouse.x - dimCells.x) / dimCells.width * Dimmer.Steps) + 1);
+        if (dimDrags && dimCells.width > 0f) SetLamp(lamp, Mathf.FloorToInt((mouse.x - dimCells.x) / dimCells.width * TopOf(lamp)) + 1);
         return true;
     }
 
-    /// <summary>How bright a lamp is, in as many steps as there are. open: it's our bar, to click on.</summary>
+    /// <summary>How bright a lamp is, in as many steps as it has. open: it's our bar, to click on.</summary>
     void DrawDim(int lamp, Vector2 at, bool open, float alpha)
     {
         bool on = IsOn(lamp);
-        int step = StepOf(lamp);
+        int step = StepOf(lamp), top = TopOf(lamp);
         string name = lamp < BedLamp ? LampNames[lamp] : Furniture.All[lamp - BedLamp].Name, how = Controls.OnPad ? "Left / right: change  ·  LT: done" : "Click a step  ·  Right click: done";
         float wide = UI.MeasurePixels(name + " 100%", 28) + 40f, high = open ? 122f : 74f;
         if (open) wide = Mathf.Max(360f, wide, UI.MeasurePixels(how, 28) + 40f);
@@ -143,8 +144,8 @@ public partial class GameManager
         if (open) { dimBox = box; dimCells = cells; }
         Pixel.Box(box, alpha);
         UI.Pixels(new Rect(box.x, box.y + 7f, box.width, 32f), name + (on ? $" {step * 100 / Dimmer.Steps}%" : " off"), 28, UI.Alpha(Color.white, alpha));
-        float each = cells.width / Dimmer.Steps;
-        for (int i = 0; i < Dimmer.Steps; i++)
+        float each = cells.width / top;
+        for (int i = 0; i < top; i++)
         {
             var cell = new Rect(cells.x + i * each + 2f, cells.y, each - 4f, cells.height);
             UI.Fill(cell, UI.Alpha(Color.white, alpha));
