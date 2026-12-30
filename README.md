@@ -647,7 +647,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 On a gamepad you can block and dodge at the same time. On keys the same four do both, so let go of Space to block.
 
 - **The flash:** the arm or leg that is about to hit lights up, with a ting. Gold is a jab, a kick or a knee. Green means a duck gets under it: a hook has a swirl round the fist, a superman punch and a clinch have a star. Purple is an uppercut, so lean.
-- **Dodge:** you stay out of the way as long as you push, and can sway from side to side. A quick flick works too. Don't stay there: hooks and kicks catch a lean, and a kick hurts more when you duck. You can punch out of it.
+- **Dodge:** you stay out of the way as long as you push, and can sway from side to side. A quick flick works too. Don't stay there: hooks and kicks catch a lean, and a kick hurts more when you duck. Down and to a side is still a duck. You can punch out of it.
 - **Jabs** are quick and go straight: lean to a side, or duck.
 - **Jab combo:** when a jab lands, the next two come faster, as long as each one lands. Take turns with your hands for the quickest one. The third leaves you open for a moment, so it's their turn. Hit by the first? Block at once and you catch the second.
 - **Hooks** swing all the way round. Leaning doesn't help, only ducking does.
@@ -657,7 +657,7 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 - **Leg catch:** block a kick downwards and punch right away with the hand on the side it came from: right punch if it came in on your right. You have their leg, and for nearly a second they can't do a thing. The other hand only jabs.
 - **Shin kicks** come in low: hop over them (dodge up), or lift the foot they go for. Whoever is ducking gets it in the face. A kick that hits nothing spins you half around, wide open: long enough for a jab or a hook.
 - **Lift a foot:** dodge up and to a side (Space + W + A, or W + D). Your body goes that way and the other foot stays up as long as you push: up and left lifts the right one. Go away from the side the kick comes from; the other way is no help. Roll from side to side to change feet. You can punch out of it, but punches still get you.
-- **Block:** just push, there's nothing to hold. Towards where it comes from (left, right, or down for kicks and uppercuts) almost nothing gets through, the wrong way half of it does. Up covers you against all the others, but a fifth gets through. You can't punch while you block.
+- **Block:** just push, there's nothing to hold. Towards where it comes from (left, right, or down for kicks and uppercuts) almost nothing gets through, the wrong way half of it does. Down and to a side counts as down. Up covers you against all the others, but a fifth gets through. You can't punch while you block.
 - **Counter:** hit right after a dodge or an aimed block and it hurts half as much again.
 - **Fake out:** landing a blow, dodging one and blocking one fill the gold bar under your health. Once it's full, hold fake out while a blow of yours is on its way and press another attack: that one comes instead, a little quicker than usual. The hook or the kick button is enough then, and it comes from your other side. That empties the bar.
 - **Test jab:** it flashes and starts like a real jab, but you take it back. It's free, so see what they do.
