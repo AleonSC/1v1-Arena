@@ -141,7 +141,7 @@ namespace Den.Tests
         [Test]
         public void EveryRoomIsOneRoom()
         {
-            var places = new[] { (new Vector2(-1.4f, 0f), 0), (new Vector2(-0.24f, -3.2f), 1), (Floor.FridgeStand, 2), (new Vector2(-3.5f, -2.3f), 2), (new Vector2(-1.4f, -4f), 3), (new Vector2(-1.4f, -6.5f), 3), (Floor.ClosetStand, 4), (new Vector2(-2.2f, -5f), 4) };
+            var places = new[] { (new Vector2(-1.4f, 0f), 0), (new Vector2(-0.24f, -3.2f), 1), (Floor.FridgeStand, 2), (new Vector2(-4.2f, -2.2f), 2), (new Vector2(-6f, 0.9f), 0), (new Vector2(-1.4f, -4f), 3), (new Vector2(-1.4f, -6.5f), 3), (Floor.ClosetStand, 4), (new Vector2(-2.2f, -5f), 4) };
             foreach (var (at, room) in places)
             {
                 Assert.IsFalse(Floor.Blocked(at, 0.1f), $"{at}");
