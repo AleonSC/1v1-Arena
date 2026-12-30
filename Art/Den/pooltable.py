@@ -1,6 +1,6 @@
-"""The table in the garage that flips over: pool on one side, air hockey on the other. The lamp over it, and what moves about on it: balls, cues, a puck and the mallets.
+"""The table in the garage that flips over: pool, air hockey, foosball. The lamp over it, and what moves about on it: balls, cues, a puck, the mallets, and the rods with their men.
 
-The game goes by the same numbers: Pool.cs, Puck.cs and Axle.cs. The table stands on z = 0 in the middle of itself, its long side along x. It hangs on an axle between two feet,
+The game goes by the same numbers: Pool.cs, TableHockey.cs, TableFoosball.cs and Axle.cs. The table stands on z = 0 in the middle of itself, its long side along x. It hangs on an axle between two feet,
 and a half of it is a game with the upper half of the frame round it: any two of them fit back to back.
 
     python3 pooltable.py      Pool.fbx: whatever moves about on it. The table and the lamp are part of the garage: see garage.py.
@@ -16,6 +16,10 @@ MID = HIGH - 0.15        # the axle: what's above it is a half
 AX = OUTX + 0.045        # where the posts are, at either end
 INX, INY, GOAL = HL + CUSHION, HW + CUSHION, 0.18  # inside the rails, and half as wide as hockey's goals
 PUCK, MALLET = 0.038, 0.049
+PITCH, SIDES, FGOAL, FBALL = 0.93, 0.46, 0.115, 0.021   # foosball: half the pitch, half a goal, the ball
+LOW, ROD, LEG, APART = HIGH - 0.100, HIGH + 0.014, 0.106, 0.232  # how high the pitch and the rods are, how far a foot is below them, and from one rod to the next
+RODS = {1: (-3.5, 0.0, 0.16), 2: (-2.5, 0.42, 0.23), 5: (-0.5, 0.17, 0.10), 3: (1.5, 0.28, 0.16)}  # of whoever has their goal at the left, by how many men are on them: where, how far apart they are, and how far it slides
+TEAM = '#2f6fd6', '#d03a30'
 WOOD, DARK = '#5a371f', '#3a2417'
 HOLES = [(sx * CORNER[0], sy * CORNER[1], CORNER[2]) for sx in (-1, 1) for sy in (-1, 1)] + [(0, sy * MIDDLE[1], MIDDLE[2]) for sy in (-1, 1)]
 
@@ -115,6 +119,60 @@ def HockeyTop(ice='#6b8191', red='#a81c17', blue='#12307c'):
     m.add(bm, 'Paint', '#46545e', smooth=0); return m
 
 
+
+def FoosballTop(felt='#2c7440', chalk='#cfdccb', wall='#958f7c'):
+    from props import rounded
+    m = Model('FoosballTop'); z, top = LOW + 0.0006, HIGH + 0.034; frame(m)
+    m.box((0, 0, LOW - 0.010), (2 * INX, 2 * INY, 0.020), 'Felt', felt)
+    for s in (-1, 1):
+        m.box((0, s * (SIDES + INY) / 2, (LOW + top) / 2), (2 * INX, INY - SIDES, top - LOW), 'Paint', wall, bevel=0.003)
+        for t in (-1, 1): m.box((s * (PITCH + INX) / 2, t * (FGOAL + SIDES) / 2, (LOW + top) / 2), (INX - PITCH, SIDES - FGOAL, top - LOW), 'Paint', wall, bevel=0.003)
+        m.box((s * (PITCH + INX) / 2, 0, (LOW + 0.066 + top) / 2), (INX - PITCH, 2 * FGOAL + 0.004, top - LOW - 0.066), 'Paint', wall, bevel=0.003)
+        # The goal: black inside, with a frame round it in the colour of whoever has to keep it.
+        m.box((s * (PITCH + 0.050), 0, LOW + 0.001), (0.098, 2 * FGOAL, 0.003), 'Paint', '#08080a'); m.box((s * (PITCH + 0.100), 0, LOW + 0.034), (0.004, 2 * FGOAL, 0.066), 'Paint', '#08080a'); col = TEAM[s > 0]
+        m.box((s * (PITCH - 0.001), 0, LOW + 0.071), (0.006, 2 * FGOAL + 0.024, 0.011), 'Gloss', col, bevel=0.0015); [m.box((s * (PITCH - 0.001), t * (FGOAL + 0.006), LOW + 0.033), (0.006, 0.012, 0.066), 'Gloss', col, bevel=0.0015) for t in (-1, 1)]
+    def line(x0, x1, y0, y1): m.quad([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], 'Felt', chalk)
+    def ring(x, r, w, a0=0.0, a1=360.0, n=72):
+        q = [math.radians(a0 + (a1 - a0) * i / n) for i in range(n + 1)]; bm = bmesh.new(); A, B = [[bm.verts.new((x + k * math.cos(a), k * math.sin(a), z)) for a in q] for k in (r - w / 2, r + w / 2)]
+        for i in range(n): bm.faces.new((A[i], B[i], B[i + 1], A[i + 1]))
+        bm.normal_update(); m.add(bm, 'Felt', chalk, smooth=0)
+    line(-0.003, 0.003, -SIDES, SIDES); ring(0, 0.15, 0.006); m.cyl((0, 0, z), 0.010, 0.0012, 'Felt', chalk, seg=24)
+    for s in (-1, 1):
+        a, b = sorted((s * (PITCH - 0.215), s * (PITCH - 0.221))); line(a, b, -0.25, 0.25); [line(min(s * PITCH, s * (PITCH - 0.215)), max(s * PITCH, s * (PITCH - 0.215)), t * 0.247 - 0.003, t * 0.247 + 0.003) for t in (-1, 1)]; ring(s * (PITCH - 0.215), 0.075, 0.006, 90 if s > 0 else -90, 270 if s > 0 else 90, 36)
+    for n, (at, _, _) in RODS.items():  # what stays where it is: the men and the handles go to and fro on it
+        for s in (-1, 1):
+            x = s * -at * APART; m.cyl((x, 0, ROD), 0.0062, 2 * OUTY + 0.012, 'Steel', '#c9ced2', rot=(90, 0, 0), seg=14)
+            for t in (-1, 1): m.cyl((x, t * (OUTY + 0.002), ROD), 0.0165, 0.010, 'Rubber', '#241f1c', rot=(90, 0, 0), seg=20, bevel=0.002); m.cyl((x, t * (SIDES - 0.001), ROD), 0.0150, 0.006, 'Rubber', '#241f1c', rot=(90, 0, 0), seg=20)
+    for s in (-1, 1):  # what the beads are on that count the goals
+        m.cyl((s * (OUTX - 0.047), 0, HIGH + 0.070), 0.0030, 0.33, 'Steel', '#c9ced2', rot=(90, 0, 0), seg=10); [m.cyl((s * (OUTX - 0.047), t * 0.165, HIGH + 0.058), 0.0060, 0.032, 'Steel', '#c9ced2', seg=12, bevel=0.0015) for t in (-1, 1)]
+    return m
+
+
+def Rod(n, col):
+    """One of whoever stands at y below 0, in the middle of itself: its men look along x."""
+    m = Model('Rod'); _, apart, slides = RODS[n]; q = OUTY + 0.016 + slides; dark = shade(col, 0.72)
+    m.cyl((0, (apart * (n - 1) / 2 + 0.022 - q) / 2, 0), 0.0076, q + apart * (n - 1) / 2 + 0.022, 'Steel', '#c9ced2', rot=(90, 0, 0), seg=16)
+    m.lathe([(0, 0), (0.0120, 0), (0.0150, 0.004), (0.0138, 0.022), (0.0150, 0.044), (0.0142, 0.066), (0.0165, 0.080), (0.0130, 0.086), (0, 0.086)], 'Rubber', '#1c1b1d', c=(0, -q, 0), rot=(90, 0, 0), seg=22)
+    m.cyl((0, -q - 0.083, 0), 0.0168, 0.007, 'Gloss', col, rot=(90, 0, 0), seg=22, bevel=0.002)
+    for k in range(n):
+        y = (k - (n - 1) / 2) * apart; keep, m.place = m.place, m.place @ move(0, y, 0)
+        m.box((0, 0, 0.004), (0.030, 0.044, 0.050), 'Gloss', col, bevel=0.009); m.box((0, 0, -0.026), (0.026, 0.038, 0.018), 'Gloss', '#efe9da', bevel=0.006)
+        for t in (-1, 1): m.box((0.001, t * 0.0245, 0.004), (0.016, 0.009, 0.036), 'Gloss', dark, bevel=0.004)
+        m.ball((0.001, 0, 0.046), 0.0165, 'Gloss', '#e2ab7f', seg=18); m.ball((-0.0035, 0, 0.0505), 0.0160, 'Gloss', '#3a2417', seg=16)
+        m.box((0, 0, -0.060), (0.017, 0.028, 0.056), 'Gloss', '#e2ab7f', bevel=0.005); m.box((0, 0, -0.077), (0.019, 0.030, 0.018), 'Gloss', col, bevel=0.004); m.box((0.001, 0, -LEG + 0.010), (0.026, 0.038, 0.020), 'Gloss', '#17171a', bevel=0.004); m.place = keep
+    return m
+
+
+def Kicked():
+    """The ball they play with: cork, with a few dark patches that show how it rolls."""
+    m = Model('Kicked'); m.ball((0, 0, 0), FBALL, 'Gloss', '#f1ead6', seg=28)
+    for q in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)): dot(m, Vector(q), 0.0058, '#26262b', FBALL)
+    return m
+
+
+def Bead(col): m = Model('Bead'); m.lathe([(0.0032, -0.0085), (0.0105, -0.0065), (0.0125, 0), (0.0105, 0.0065), (0.0032, 0.0085)], 'Gloss', col, rot=(90, 0, 0), seg=20, caps=False); return m
+
+
 def Feet():
     """What the axle hangs between. They stay where they are."""
     m = Model('Feet')
@@ -165,9 +223,9 @@ def Ball(n):
     return m
 
 
-def dot(m, way, r, col):
-    """A round spot on the ball, as bent as it is."""
-    a = math.asin(r / BALL); q = Vector((0, 0, 1)).rotation_difference(way).to_matrix().to_4x4(); up = BALL + 0.00012; bm = bmesh.new(); top = bm.verts.new((0, 0, up)); rows = [[bm.verts.new((up * math.sin(a * j / 3) * math.cos(i * math.tau / 24), up * math.sin(a * j / 3) * math.sin(i * math.tau / 24), up * math.cos(a * j / 3))) for i in range(24)] for j in (1, 2, 3)]
+def dot(m, way, r, col, size=BALL):
+    """A round spot on a ball, as bent as it is."""
+    a = math.asin(r / size); q = Vector((0, 0, 1)).rotation_difference(way).to_matrix().to_4x4(); up = size + 0.00012; bm = bmesh.new(); top = bm.verts.new((0, 0, up)); rows = [[bm.verts.new((up * math.sin(a * j / 3) * math.cos(i * math.tau / 24), up * math.sin(a * j / 3) * math.sin(i * math.tau / 24), up * math.cos(a * j / 3))) for i in range(24)] for j in (1, 2, 3)]
     for i in range(24):
         bm.faces.new((top, rows[0][i], rows[0][(i + 1) % 24]))
         for a_, b in zip(rows, rows[1:]): bm.faces.new((a_[i], b[i], b[(i + 1) % 24], a_[(i + 1) % 24]))
@@ -191,9 +249,11 @@ def Mallet(col):
 
 
 def Pool():
-    """Each in a part of its own, in the middle of itself: the puck and the mallets on the ice. A cue's tip is at the middle, and it points where a model looks."""
+    """Each in a part of its own, in the middle of itself: the puck and the mallets on the ice, a rod where its men hang. A cue's tip is at the middle, and it points where a model looks."""
     m = Model('Pool'); m.merge(Puck(), Matrix.Identity(4), part='Puck')
     for k, col in enumerate(('#2f6fd6', '#f0b429')): m.merge(Mallet(col), Matrix.Identity(4), part=f'Mallet{k}')
+    for k, col in enumerate(TEAM): [m.merge(Rod(n, col), Matrix.Identity(4), part=f'Rod{k}{n}') for n in RODS]; [m.merge(Bead(col), Matrix.Identity(4), part=f'Bead{k}{i}') for i in range(5)]
+    m.merge(Kicked(), Matrix.Identity(4), part='Kicked')
     for n in range(16): m.merge(Ball(n), Matrix.Identity(4), part=f'Ball{n}')
     for k, col in enumerate(('#7a2f2a', '#24508a')): c = Model('Cue'); cue(c, (0, LONG, 0), (0, 0, 0), col); m.merge(c, Matrix.Identity(4), part=f'Cue{k}')
     return m
