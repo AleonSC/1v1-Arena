@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last two standing: the intro</title>
+<meta name="claude:search" content="An 18 second intro cutscene for a two-player war game, drawn live in the browser in 3D: a ruined street, two soldiers, a sniper shot and the title. Press Play the intro, skip it, or drag along the eight shots. A cinematic, opening film or storyboard in dark rust and khaki.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:"Saira Condensed";font-weight:500;src:url(../LastTwoStanding/fonts/SairaCondensed-500.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Saira Condensed";font-weight:700;src:url(../LastTwoStanding/fonts/SairaCondensed-700.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Saira Stencil One";font-weight:400;src:url(../LastTwoStanding/fonts/SairaStencilOne.woff2) format("woff2");font-display:swap}
+:root{--ink:#e9dfcd;--dim:#b3a68f;--bg:#15110d;--slab:#1f1a14;--line:#4a3f32;--red:#c8452c;--rust:#8f3320;--khaki:#c0a874;--head:"Saira Stencil One",Impact,Haettenschweiler,"Arial Narrow Bold",sans-serif;--body:"Saira Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;--strip:calc(92px + env(safe-area-inset-bottom))}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);color-scheme:dark;font:500 18px/1.3 var(--body);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:700 18px/1.2 var(--body);white-space:nowrap;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--khaki);outline-offset:2px}
+#stage{position:fixed;inset:0 0 var(--strip) 0;overflow:hidden;background:#000}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+#grade{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 42%,rgba(12,8,5,.62) 100%)}
+.bar{position:absolute;left:0;right:0;background:#000;height:0}#bar-a{top:0}#bar-b{bottom:0}
+#black{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+#scope{--r:min(calc(var(--pic)*.47),46vw);position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at center,transparent 0 var(--r),#050403 calc(var(--r) + 2px))}#scope::before,#scope::after{content:"";position:absolute;background:rgba(5,4,3,.9)}#scope::before{left:50%;top:0;bottom:0;width:2px;margin-left:-1px}#scope::after{top:50%;left:0;right:0;height:2px;margin-top:-1px}
+#title{position:absolute;inset:var(--bar) 0;display:flex;justify-content:center;align-items:flex-start;padding-top:min(3.2vw,4vh);pointer-events:none;margin:0;font:400 clamp(40px,9.6vw,190px)/.9 var(--head);color:var(--ink);gap:.28em;white-space:nowrap}
+#title span{display:block}
+#skip{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:10px;padding:0 12px;min-height:44px;font-weight:500;color:var(--dim);text-shadow:0 1px 3px #000}#skip:hover{color:var(--ink)}
+#dip{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}#dip.go{animation:dip .45s ease-out}@keyframes dip{from{opacity:1}to{opacity:0}}
+#gate{position:absolute;inset:0;display:grid;place-items:center;background:rgba(14,10,7,.38)}
+.go{background:var(--rust);color:#fff3e4;padding:0 26px;min-height:54px;font-size:21px}.go:hover{background:var(--red)}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;padding:24px;background:var(--bg);z-index:5}#load p{margin:0;color:var(--dim)}.track{width:min(420px,80vw);height:6px;background:#2d251c}.track div{height:100%;width:0;background:var(--red)}
+#strip{position:fixed;left:0;right:0;bottom:0;height:var(--strip);padding:0 14px env(safe-area-inset-bottom);background:var(--bg);display:grid;grid-template-rows:40px 1fr;border-top:1px solid var(--line)}
+#line{position:relative;cursor:pointer;touch-action:none}
+#cells{position:absolute;inset:6px 0 0;display:flex;gap:2px}.cell{flex:1 1 0;min-width:0;background:var(--slab);border-top:4px solid var(--line);padding:3px 8px;font-size:16px;line-height:1.5;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cell b{margin-right:6px;font-weight:700}.cell.on{background:#3a2318;color:var(--ink)}
+#done{position:absolute;left:0;top:6px;height:4px;width:0;background:var(--red);pointer-events:none}#head{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--ink);pointer-events:none}
+#keys{display:flex;align-items:center;gap:4px}#keys button{min-height:44px;padding:0 12px}#keys button:hover{color:var(--khaki)}#play{min-width:68px}#time{margin-left:auto;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (max-width:760px){.cell{padding:3px 0;text-align:center}.cell span{display:none}.cell b{margin:0}#keys{gap:0}#keys button{padding:0 7px;font-size:16px}#play{min-width:48px}#time{font-size:15px}#strip{padding-left:8px;padding-right:8px}}
+@media (max-aspect-ratio:9/10){#title{flex-direction:column;align-items:center;justify-content:flex-start;gap:0;font-size:17vw}}
+@media (prefers-reduced-motion:reduce){#dip.go{animation:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+ <canvas id="c" aria-label="The cutscene"></canvas><div id="grade"></div>
+ <div id="scope" hidden></div>
+ <div class="bar" id="bar-a"></div><div class="bar" id="bar-b"></div>
+ <h1 id="title" hidden><span id="title-a">Last two</span><span id="title-b">standing</span></h1>
+ <div id="black"></div><div id="dip"></div>
+ <button id="skip" hidden>Skip: click or space</button>
+ <div id="gate" hidden><button class="go" id="go">Play the intro</button></div>
+</div>
+<div id="strip">
+ <div id="line" role="slider" tabindex="0" aria-label="Time in the cutscene" aria-valuemin="0" aria-valuenow="0"><div id="cells"></div><div id="done"></div><div id="head"></div></div>
+ <div id="keys"><button id="play">Play</button><button id="again">Replay</button><button id="prev" aria-label="Shot before">Shot &minus;</button><button id="next" aria-label="Next shot">Shot +</button><button id="mute" aria-pressed="false">Sound on</button><span id="time"></span></div>
+</div>
+<div id="load"><p id="load-say">Bringing in the street and both soldiers.</p><div class="track"><div id="bar"></div></div><noscript>This needs JavaScript.</noscript></div>
+<script src="../LastTwoStanding/three.min.js"></script><script src="../LastTwoStanding/art_data.js"></script>
+<script src="../LastTwoStanding/map.js"></script><script src="../LastTwoStanding/sim.js"></script><script src="../LastTwoStanding/soldier.js"></script><script src="../LastTwoStanding/view.js"></script><script src="../LastTwoStanding/sound.js"></script>
+<script src="film.js"></script><script src="player.js"></script>
+</body>
+</html>

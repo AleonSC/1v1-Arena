@@ -74,5 +74,7 @@ Shotgun
 LooseBall
 ShortCircuit
 HangTime
+LastTwoStanding
 DoubleTime
+FloorModel
 Handoff

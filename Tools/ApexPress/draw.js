@@ -14,7 +14,7 @@ exports.press = (here, name, args, reach) => {
   return (async () => {
     if (!fs.existsSync(path.join(here, `bin/Release/net8.0/${name}.dll`)) || !flags.quick) execFileSync('dotnet', ['build', '-c', 'Release', '-v', 'q', '--nologo'], { cwd: here, stdio: ['ignore', 'ignore', 'inherit'] });
     console.log(execFileSync('dotnet', [path.join(here, `bin/Release/net8.0/${name}.dll`), first, folder, ...more]).toString().trim());
-    const scene = JSON.parse(fs.readFileSync(path.join(folder, 'scene.json'))), names = new Set(['ArenaPost']); for (const s of scene.shots) { for (const m of s.materials) names.add(m.shader); for (const b of s.post) if (b.shader) names.add(b.shader); }
+    const scene = JSON.parse(fs.readFileSync(path.join(folder, 'scene.json'))), names = new Set(['ArenaPost']); for (const s of scene.shots) { for (const m of s.materials) names.add(m.shader); for (const b of s.post) if (b.shader) names.add(b.shader); if (s.map) names.add(s.map.shader); }
     const shaders = {}; for (const n of names) shaders[n] = { passes: shader(n, scene.keywords), defaults: defaults(n) };
     const server = http.createServer((q, r) => { const f = q.url === '/' ? null : path.join(folder, path.basename(q.url)); if (!f) { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<canvas id=c></canvas>'); } fs.createReadStream(f).on('error', () => { r.writeHead(404); r.end(); }).pipe(r); }).listen(0, '127.0.0.1');
     await new Promise(r => server.on('listening', r));

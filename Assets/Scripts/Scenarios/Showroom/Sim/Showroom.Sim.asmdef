@@ -1,0 +1,6 @@
+{
+    "name": "Showroom.Sim",
+    "rootNamespace": "Showroom.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}

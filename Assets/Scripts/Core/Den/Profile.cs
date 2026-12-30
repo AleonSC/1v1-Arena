@@ -21,6 +21,8 @@ namespace Den
         public readonly Pet[] Pets = new Pet[2];
         /// <summary>Their favorite robot in Spare Parts, or nothing: see Build.Text there.</summary>
         public string Robot;
+        /// <summary>What they last took with them in Last Two Standing, or 0: see Kit.Number there.</summary>
+        public int Kit;
         /// <summary>The keys they've moved, for each game apart. See GameManager.Keys.cs.</summary>
         public Keymaps Keys;
 
@@ -39,6 +41,7 @@ namespace Den
             for (int i = 0; i < p.Pets.Length; i++) p.Pets[i] = Pet.Load(PlayerPrefs.GetString(Key("Pet" + i), ""), i == 1);
             p.Keys = Keymaps.Load(PlayerPrefs.GetString(Key("Keys"), ""));
             p.Robot = PlayerPrefs.GetString(Key("Robot"), "");
+            p.Kit = PlayerPrefs.GetInt(Key("Kit"), 0);
             return p;
         }
 
@@ -49,6 +52,7 @@ namespace Den
         public void SavePets() { for (int i = 0; i < Pets.Length; i++) if (Pets[i] != null) PlayerPrefs.SetString(Key("Pet" + i), Pets[i].Save()); PlayerPrefs.Save(); }
 
         public void SaveRobot() { PlayerPrefs.SetString(Key("Robot"), Robot); PlayerPrefs.Save(); }
+        public void SaveKit() { PlayerPrefs.SetInt(Key("Kit"), Kit); PlayerPrefs.Save(); }
         public void SaveKeys() { PlayerPrefs.SetString(Key("Keys"), Keys.Save()); PlayerPrefs.Save(); }
 
         public void SaveNest()

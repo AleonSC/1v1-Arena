@@ -1,0 +1,46 @@
+<!doctype html><meta charset="utf-8"><title>Floor Model</title>
+<style>
+@font-face{font-family:Capra;src:url(fonts/Caprasimo-Regular.ttf)}@font-face{font-family:Fed;src:url(fonts/Federo-Regular.ttf)}@font-face{font-family:Lime;src:url(fonts/Limelight-Regular.ttf)}@font-face{font-family:Hank;src:url(fonts/HankenGrotesk.ttf);font-weight:100 900}
+*{box-sizing:border-box;margin:0}body{width:1920px;height:1080px;overflow:hidden;position:relative;background:#fff}
+#pic{position:absolute;inset:0;width:1920px;height:1080px}.a{position:absolute}svg{position:absolute;inset:0}
+/* 1 */
+.manual{font-family:Hank;color:#111}.box{position:absolute;background:#fff;border:4px solid #111;border-radius:14px}.big{font-weight:800;line-height:1}
+.badge{position:absolute;width:76px;height:76px;border-radius:50%;display:grid;place-items:center}
+/* 2 */
+.inlay{font-family:Lime;color:#f0cf86}.frame{position:absolute;inset:0;border:46px solid #1d120c;box-shadow:inset 0 0 0 3px #d8ab55,inset 0 0 0 9px #1d120c,inset 0 0 0 11px #d8ab55}
+.plate{position:absolute;background:linear-gradient(160deg,#f6dc9b,#c8963f 45%,#eecb7e 70%,#a87a2f);color:#2a170b;box-shadow:0 2px 5px #0009,inset 0 0 0 2px #7d5a20,inset 0 0 0 5px #f3d891}
+/* 3 */
+.catalogue{font-family:Hank;color:#fbeecb}.cap{position:absolute;font-size:21px;line-height:1.28;font-weight:500;text-shadow:0 1px 4px #000,0 0 14px #000}.cap b{font-family:Capra;font-weight:400;font-size:29px;display:block}.let{position:absolute;width:46px;height:46px;border-radius:50%;background:#fbeecb;color:#3a1a0b;font:400 28px Capra;display:grid;place-items:center}
+/* 4 */
+.glass{font-family:Fed;color:#ffe9a8}.pane{position:absolute;border:7px solid #15171c;box-shadow:0 0 0 1px #4a505c,inset 0 0 0 1px #4a505c;display:grid;place-items:center}
+</style><body><script>
+const look=new URLSearchParams(location.search).get('look'),work=new URLSearchParams(location.search).get('work');
+const img=(n,s)=>`<img src="file://${work}/${n}.png" style="${s}">`;
+const tick='<path d="M20 40 L34 54 L58 24" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>',cross='<path d="M22 22 L54 54 M54 22 L22 54" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>';
+const badge=(x,y,ok)=>`<svg style="left:${x}px;top:${y}px" width="76" height="76"><circle cx="38" cy="38" r="35" fill="#111" stroke="#fff" stroke-width="5"/>${ok?tick:cross}</svg>`;
+const H={
+manual:()=>`${img('1-manual','position:absolute;inset:0;width:1920px')}<div class="manual">
+<svg width="1920" height="1080"><g fill="none" stroke="#0b5cc4" stroke-width="7" stroke-dasharray="3 17" stroke-linecap="round"><path d="M1012 742 C 900 690, 560 500, 322 372"/></g><path d="M294 356 l46 -4 l-22 40 z" fill="#0b5cc4"/>
+<path d="M1060 330 q-8 -86 66 -92 q80 0 82 60 q2 56 -62 62 l-26 34 l-4 -34 q-44 -4 -56 -30z" fill="#fff" stroke="#111" stroke-width="5"/><text x="1134" y="320" text-anchor="middle" font-family="Hank" font-weight="800" font-size="62">?</text></svg>
+<div class="box" style="left:44px;top:842px;width:440px;height:194px"></div><div class="a big" style="left:72px;top:860px;font-size:150px">4</div>
+<div class="a" style="left:190px;top:872px;font-weight:800;font-size:46px;letter-spacing:-.5px">Floor Model</div><div class="a" style="left:192px;top:938px;font-size:31px;font-weight:600">11 m to the exit</div><div class="a" style="left:192px;top:980px;font-size:31px;font-weight:600">1:42 left</div>
+<div class="box" style="left:1262px;top:722px;width:300px;height:314px;overflow:hidden">${img('panel-walk','position:absolute;left:-48px;top:-22px;width:390px')}</div>${badge(1236,696,0)}
+<div class="box" style="left:1580px;top:722px;width:300px;height:314px;overflow:hidden">${img('panel-still','position:absolute;left:-48px;top:-22px;width:390px')}</div>${badge(1554,696,1)}
+</div>`,
+inlay:()=>`${img('2-inlay','position:absolute;left:46px;top:46px;width:1828px;height:988px;object-fit:cover;object-position:bottom')}<div class="inlay"><div class="frame"></div>
+<svg width="1920" height="1080">${[...Array(118)].map((_,i)=>`<path d="M${22+i*16} 18h8v5h-8zM${30+i*16} 23h8v5h-8zM${22+i*16} 1052h8v5h-8zM${30+i*16} 1057h8v5h-8z" fill="#d8ab55"/>`).join('')}${[...Array(63)].map((_,i)=>`<path d="M18 ${36+i*16}h5v8h-5zM23 ${44+i*16}h5v8h-5zM1892 ${36+i*16}h5v8h-5zM1897 ${44+i*16}h5v8h-5z" fill="#d8ab55"/>`).join('')}</svg>
+<div class="plate" style="left:735px;top:26px;width:450px;height:78px;clip-path:polygon(6% 0,94% 0,100% 50%,94% 100%,6% 100%,0 50%);display:grid;place-items:center;font-size:44px">Floor Model</div>
+<div class="plate" style="left:92px;top:956px;height:62px;padding:0 28px;display:grid;place-items:center;font-size:33px">11 m to the exit</div>
+<div class="plate" style="right:92px;top:956px;height:62px;padding:0 28px;display:grid;place-items:center;font-size:33px">1:42 left</div></div>`,
+catalogue:()=>`${img('3-catalogue','position:absolute;inset:0;width:1920px')}<div class="catalogue">
+<svg width="1920" height="1080"><path d="M0 0H1920V1080H0Z M34 34V1046H1886V34Z" fill="#f4e6c6" fill-rule="evenodd"/></svg>
+<div class="a" style="left:640px;top:40px;width:640px;text-align:center;font:400 84px/1 Capra;color:#f6b73c;text-shadow:0 3px 0 #7a2a0c">Floor Model</div>
+<div class="let" style="left:1076px;top:792px">A</div><div class="cap" style="left:1136px;top:796px;width:300px"><b>Wingback chair</b>Wide-wale corduroy. Moves beautifully. This is you.</div>
+<div class="let" style="left:1076px;top:142px">B</div><div class="cap" style="left:1136px;top:146px;width:520px"><b>Night guard</b>Remembers where everything goes.</div>
+<div class="let" style="left:196px;top:166px">C</div><div class="cap" style="left:256px;top:170px;width:170px"><b>Exit, 11 m</b>1:42 left.</div>
+<svg width="1920" height="1080"><g transform="translate(236 880)"><path d="${[...Array(36)].map((_,i)=>{const a=i*Math.PI/18,r=i%2?84:102;return(i?'L':'M')+(r*Math.cos(a)).toFixed(1)+' '+(r*Math.sin(a)).toFixed(1)}).join('')}Z" fill="#d9391c"/><text text-anchor="middle" y="-14" font-family="Capra" font-size="33" fill="#fbeecb">1 missing</text><text text-anchor="middle" y="28" font-family="Capra" font-size="38" fill="#f6b73c">$89.95</text></g></svg></div>`,
+glass:()=>`${img('4-glass','position:absolute;inset:0;width:1920px')}<div class="glass"><div class="a" style="inset:0;border:16px solid #15171c;box-shadow:inset 0 0 0 2px #4a505c"></div>
+<div class="pane" style="left:690px;top:9px;width:540px;height:98px;border-radius:0 0 90px 90px;background:radial-gradient(ellipse at 50% 20%,#ffcf5a,#e38a12 60%,#a5520a);color:#2a1204;font-size:56px;padding-bottom:8px">Floor Model</div>
+<div class="pane" style="left:9px;bottom:9px;width:360px;height:84px;border-radius:0 60px 0 0;background:linear-gradient(120deg,#0b7a43,#0a4f33);font-size:34px">11 m to the exit</div>
+<div class="pane" style="right:9px;bottom:9px;width:270px;height:84px;border-radius:60px 0 0 0;background:linear-gradient(120deg,#9c2333,#64122c);font-size:34px">1:42 left</div></div>`};
+document.body.innerHTML=H[look]();</script>
