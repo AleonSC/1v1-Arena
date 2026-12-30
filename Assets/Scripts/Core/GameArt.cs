@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Double Time's (Art/Sector/menu.py), Say Cheese's (Art/Cosplay/see.html), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Double Time's (Art/Sector/menu.py), Say Cheese's (Art/Cosplay/see.html), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py), Floor Model's (Art/Showroom/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -122,6 +122,7 @@ public static class GameArt
         { typeof(ShortCircuit), new Entry { Tagline = "Small cars. Large egos. Mind the cat", Draw = RemoteRacers, Start = 0.4f } }, // a moment of a real race
         { typeof(HangTime), new Entry { Tagline = "Keep swinging. It's a long way down", Draw = Swingers, Start = 0.4f } }, // drawn by its own shaders
         { typeof(DoubleTime), new Entry { Tagline = "Shoot on the beat, or get zapped", Draw = Marksman, Start = 0.6f } }, // a moment of a real run
+        { typeof(FloorModel), new Entry { Tagline = "Act natural. You're a chair", Draw = Furniture, Start = 0.1f } }, // drawn by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1555,6 +1556,21 @@ public static class GameArt
             float fall = Mathf.Repeat(t * (1.7f + 0.6f * Odd(i, 1f)) + Odd(i, 2f), 1f), x = -190f + 380f * Odd(i, 3f) - 22f * fall, y = -150f + 300f * fall;
             c.Box(x, y, 0.7f, 15f, new Color(1f, 1f, 0.95f, 0.20f));
         }
+    }
+
+    static readonly Texture2D[] furniture = new Texture2D[3];
+
+    /// <summary>Floor Model: an armchair tiptoes to the exit, and is only an armchair whenever the light comes round. Art/Showroom/menu.py drew it.</summary>
+    static void Furniture(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.11f, 0.07f, 0.05f));
+        for (int i = 0; i < furniture.Length; i++) if (furniture[i] == null) furniture[i] = Resources.Load<Texture2D>("Showroom/Menu" + i);
+        foreach (var p in furniture) if (p == null) return;
+        const float walk = 1.6f, still = 1.4f;
+        float since = Mathf.Repeat(t, walk + still), big = 1.03f + 0.02f * Mathf.Min(1f, since / walk);
+        bool stands = since > walk;
+        float jump = stands ? Mathf.Exp(-(since - walk) * 10f) : 0f;
+        c.Image(furniture[stands ? 2 : (int)(since / 0.2f) % 2], new Shift(0f, -2.5f * jump, big + 0.02f * jump));
     }
 
     static readonly Texture2D[] buzzing = new Texture2D[3];

@@ -17,6 +17,10 @@ static class Paper
     static readonly Dictionary<(Texture, int), string> textures = new Dictionary<(Texture, int), string>();
     static string folder;
 
+    /// <summary>For a view that has a picture made from somewhere else first, all of it with one shader: how far things are from a lamp. page.js draws it; the shader knows it by its name.</summary>
+    public sealed class Aside { public string image, shader; public int size, without; public float fov, near, far; public Vector3 eye; public Quaternion turn; }
+    public static Aside Map;
+
     public static void Begin(string into)
     {
         Directory.CreateDirectory(folder = into);
@@ -48,7 +52,7 @@ static class Paper
             int block = -1;
             if (r.Own != null && (block = blocks.IndexOf(r.Own)) < 0) { block = blocks.Count; blocks.Add(r.Own); }
             var b = mesh.bounds;
-            things.Add(new { name = r.gameObject.name, mesh = Keep(mesh), material = Of(r.sharedMaterial), block, at = r is TrailRenderer ? M(Matrix4x4.identity) : M(r.transform.localToWorldMatrix), casts = r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On, takes = r.receiveShadows, middle = V(r is TrailRenderer ? b.center : r.transform.TransformPoint(b.center)), size = b.size.magnitude * 0.5f * (r is TrailRenderer ? 1f : Grown(r.transform.localToWorldMatrix)) });
+            things.Add(new { name = r.gameObject.name, r.gameObject.layer, mesh = Keep(mesh), material = Of(r.sharedMaterial), block, at = r is TrailRenderer ? M(Matrix4x4.identity) : M(r.transform.localToWorldMatrix), casts = r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On, takes = r.receiveShadows, middle = V(r is TrailRenderer ? b.center : r.transform.TransformPoint(b.center)), size = b.size.magnitude * 0.5f * (r is TrailRenderer ? 1f : Grown(r.transform.localToWorldMatrix)) });
         }
         Graphics.Steps.Clear();
         GameObject.Say(painter ?? eye.GetComponent<PostFx>(), "OnRenderImage", new RenderTexture { name = "picture", width = eye.pixelWidth, height = eye.pixelHeight, format = RenderTextureFormat.DefaultHDR }, null);
@@ -63,6 +67,7 @@ static class Paper
             materials = materials.Select(m => new { shader = m.shader.name, queue = m.renderQueue, values = m.Values.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()), images = m.Textures.Where(p => p.Value is Texture3D || p.Value is Texture2D q && q.Pixels != null).ToDictionary(p => p.Key, p => Image(p.Value)) }).ToList(),
             post = Graphics.Steps.Select(s => new { s.shader, from = s.from.name, to = s.to?.name, width = s.to?.width ?? Screen.width, height = s.to?.height ?? Screen.height, fromWidth = s.from.width, fromHeight = s.from.height, hdr = s.to != null && s.to.format == RenderTextureFormat.DefaultHDR, s.pass, s.values, textures = s.textures.ToDictionary(p => p.Key, p => p.Value is Texture2D q && q.Pixels != null ? Image(q) : p.Value.name) }).ToList(),
             hud = UI.Drawn.ToList(),
+            map = Map == null ? null : new { Map.image, Map.shader, Map.size, Map.without, Map.fov, Map.near, Map.far, eye = V(Map.eye), right = V(Map.turn * Vector3.right), up = V(Map.turn * Vector3.up), ahead = V(Map.turn * Vector3.forward) },
         });
     }
 
