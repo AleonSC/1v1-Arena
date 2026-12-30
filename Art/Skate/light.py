@@ -83,9 +83,15 @@ def cull(objects):
             if not ok[i]: continue
             d = Vector(p[i]) - m
             if cast(m, d, d.length)[0] is None: keep[i] = True; break
-    i = 0
+    i, out = 0, []
     for o in objects:
         me = o.data; k = keep[i:i + len(me.polygons)]; i += len(k)
+        if not k.all():  # by itself: on top of what stays it would keep every light off that
+            bm = bmesh.new(); bm.from_mesh(me)
+            bmesh.ops.delete(bm, geom=[f for f, ok in zip(bm.faces, k) if ok], context='FACES')
+            rest = bpy.data.meshes.new(me.name); bm.to_mesh(rest); bm.free()
+            for x in me.materials: rest.materials.append(x)
+            out.append((o.name, rest))
         bm = bmesh.new(); bm.from_mesh(me)
         gone = [f for f, ok in zip(bm.faces, k) if not ok]
         normals = np.empty(len(me.loops) * 3, np.float32); me.corner_normals.foreach_get('vector', normals)
@@ -94,7 +100,7 @@ def cull(objects):
         for x in me.materials: new.materials.append(x)
         new.normals_split_custom_set(normals.reshape(-1, 3, 3)[k].reshape(-1, 3))
         o.data = new
-    return int((~keep).sum()), int(keep.sum())
+    return int((~keep).sum()), int(keep.sum()), out
 
 
 def sizes(v, f):
@@ -200,8 +206,7 @@ def build():
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg); me.name = o.name; o.modifiers.clear(); o.data = me
     print(f'{sum(len(o.data.polygons) for o in made)} triangles, {time.time() - t:.0f}s', flush=True)
     # The town's own shadow has to stay right, so whatever gets thrown out still stands in the way of the light.
-    whole = [(o.name, o.data.copy()) for o in made]
-    gone, left = cull(made)
+    gone, left, hidden = cull(made)
     print(f'{gone} out of sight, {left} left in {len(made)} meshes, {time.time() - t:.0f}s', flush=True)
     for o in list(made):
         if not len(o.data.polygons): made.remove(o); bpy.data.objects.remove(o)
@@ -218,9 +223,9 @@ def build():
     for o in made: o.parent = root
     kit.OUT = OWN; kit.export('Canal', [root] + made)
     print('Canal.fbx', os.path.getsize(os.path.join(OWN, 'Canal.fbx')) >> 10, f'KB, {time.time() - t:.0f}s', flush=True)
-    for name, me in whole:  # stand-ins for the light only
+    for name, me in hidden:  # stand-ins for the light only
         if name.split('_')[-1] in DARK: continue
-        o = bpy.data.objects.new('Whole_' + name, me); bpy.context.scene.collection.objects.link(o)
+        o = bpy.data.objects.new('Hidden_' + name, me); bpy.context.scene.collection.objects.link(o)
     sc = bpy.context.scene
     import json
     sc['lamps'] = json.dumps([[*p, k] for p, k in canal.lamps]); sc['bulbs'] = json.dumps([[*p, *rgb(c)] for p, c in canal.bulbs])
@@ -246,9 +251,6 @@ def begin(samples):
     for o in bpy.data.objects:
         n = o.name.split('.')[0]
         if n.endswith('_Glow') or n.endswith('_Ice') or n.endswith('_Twig'): o.hide_render = True
-        elif n.startswith('Whole_'): pass
-        elif o.type == 'MESH':  # only baked onto: the whole things cast the shadows
-            for k in ('visible_diffuse', 'visible_glossy', 'visible_transmission', 'visible_shadow', 'visible_volume_scatter'): setattr(o, k, False)
     # Everything dull; only windows shine.
     for m in bpy.data.materials:
         if not m.use_nodes: continue
