@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -111,6 +111,8 @@ public static class GameArt
         { typeof(RabbitHole), new Entry { Tagline = "Down, down, down. Mind the furniture", Draw = Tumblers, Start = 0.5f } }, // drawn by its own shaders
         { typeof(RobbersAndRobbers), new Entry { Tagline = "Same mansion, same night, two sacks", Draw = Burglars, Start = 0.5f } }, // painted by its own shaders
         { typeof(LaserTag), new Entry { Tagline = "Tag them. Break their tower. Mind your battery", Draw = Taggers, Start = 0.35f } }, // drawn by its own shaders
+        { typeof(RunItBack), new Entry { Tagline = "Film a run. Dare them to copy it", Draw = Copycats, Start = 0.5f } }, // moments of a real game
+        { typeof(WishYouWereHere), new Entry { Tagline = "Steal the sea, one bucket at a time", Draw = Bathers, Start = 0.5f } }, // a poster by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -931,6 +933,23 @@ public static class GameArt
         }
     }
 
+    static Texture2D bathers;
+
+    /// <summary>Red carts a bathtub home while blue makes off with a goldfish bowl. It bobs as they run, and water flies out.</summary>
+    static void Bathers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.96f, 0.62f, 0.22f));
+        if (bathers == null) bathers = Resources.Load<Texture2D>("Beach/Menu");
+        var at = new Shift(2f * Sin(t * 0.9f), 2.2f * Mathf.Abs(Sin(t * 5f)), 1.05f, 0f, 0f);
+        if (bathers != null) c.Image(bathers, at);
+        for (int k = 0; k < 12; k++)
+        {
+            float life = Mathf.Repeat(t * (0.8f + 0.5f * Odd(k, 1f)) + Odd(k, 2f), 1f), side = k % 2 == 0 ? -0.20f : 0.24f;
+            var spot = at.Of(Scene.Size * (side + 0.10f * Odd(k, 3f) * (0.3f + life)), Scene.Size * (0.04f - 0.55f * life + 0.75f * life * life));
+            c.Dot(spot.x, spot.y, 3.2f * (1f - 0.5f * life) * Mathf.Clamp01((1f - life) * 5f), new Color(0.72f, 0.95f, 0.92f, 0.9f));
+        }
+    }
+
     static Texture2D burglars;
 
     /// <summary>Red shoves blue, whose sack goes everywhere, and a guard has noticed. It jolts with every shove, and the loot glitters.</summary>
@@ -964,6 +983,24 @@ public static class GameArt
         var at = new Shift(1.6f * hit * Sin(t * 60f), 0.8f * hit * Sin(t * 47f), 1.03f + 0.015f * Sin(t * 0.7f));
         c.Image(taggers[0], at);
         if (t >= 0.3f) c.Image(taggers[1 + who], at, Ramp(0.55f, 0.12f, since));
+    }
+
+    static readonly Texture2D[] copycats = new Texture2D[3];
+
+    /// <summary>Run It Back: three moves from the tape, with a jump and a line of noise at every cut. Art/Tapes/menu.py drew them.</summary>
+    static void Copycats(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.16f, 0.12f, 0.25f));
+        for (int i = 0; i < copycats.Length; i++) if (copycats[i] == null) copycats[i] = Resources.Load<Texture2D>("Tapes/Menu" + i);
+        if (copycats[0] == null || copycats[1] == null || copycats[2] == null) return;
+        const float shot = 2.2f;
+        float since = Mathf.Repeat(t, shot), cut = t < shot ? 0f : Mathf.Max(0f, 1f - since / 0.22f);
+        int now = Mathf.FloorToInt(t / shot) % 3;
+        var at = new Shift(10f * cut * Sin(t * 90f), 26f * cut * cut, 1.02f + 0.03f * since / shot);
+        c.Image(copycats[now], at);
+        // Where the tape was cut, and now and then where it's worn
+        if (cut > 0f) for (int i = 0; i < 5; i++) c.Box(0f, -150f + 300f * Mathf.Repeat(i * 0.37f + t * 1.9f, 1f), 900f, 3f + i % 3 * 3f, new Color(1f, 0.97f, 0.9f, 0.5f * cut));
+        c.Box(0f, -170f + 340f * Mathf.Repeat(t * 0.13f, 1f), 900f, 2f, new Color(1f, 0.97f, 0.9f, 0.16f));
     }
 
     static readonly Texture2D[] walkers = new Texture2D[3];

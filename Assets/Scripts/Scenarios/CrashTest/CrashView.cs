@@ -43,6 +43,10 @@ namespace Crash
         readonly CrashModel[] plugs = new CrashModel[18];
         readonly Dropped[] plugFalls = new Dropped[18];
         readonly float[] drip = new float[2];
+        readonly CrashModel sled;
+        readonly CrashModel[] gates = new CrashModel[2], beacons = new CrashModel[4];
+        readonly Light[] alarms = new Light[2];
+        float spray;
         readonly CrashAudio audio;
         readonly CrashHud hud;
         int heard = -1, nextPlug;
@@ -84,6 +88,16 @@ namespace Crash
                 plugs[i].Root.localScale = Vector3.one * Random.Range(0.8f, 1.7f);
                 plugs[i].Shown = false;
                 plugFalls[i] = new Dropped(plugs[i].Root, 0.008f, Random.rotation);
+            }
+            // The sled, and what's at either end of its rails.
+            sled = CrashLook.Add("Sled", root, new Vector3(-Lab.SledPark, 0f, 0f), 90f);
+            for (int i = 0; i < 2; i++)
+            {
+                float side = i == 0 ? -1f : 1f;
+                gates[i] = CrashLook.Add("Gate", root, new Vector3(side * Lab.Wide, 0f, 0f), -90f * side);
+                for (int k = 0; k < 2; k++) beacons[i * 2 + k] = CrashLook.Add("Beacon", root, new Vector3(side * (Lab.Wide + 0.45f), 0f, k == 0 ? -0.87f : 0.87f));
+                alarms[i] = Make.Lamp(root, new Vector3(side * (Lab.Wide + 0.1f), 1.3f, 0f), new Color(1f, 0.12f, 0.05f), 5f, 0f);
+                alarms[i].enabled = false;
             }
             for (int i = 0; i < 2; i++)
             {
@@ -132,6 +146,7 @@ namespace Crash
             }
             float moving = dt * (s.Pace > 0f ? 1f : 0f);
             Sway(s, moving);
+            Sled(s, moving);
             for (int i = 0; i < 2; i++)
             {
                 people[i].Update(s.Fighters[i], s.Poses[i], moving);
@@ -183,7 +198,7 @@ namespace Crash
             // A jab throws the head a long way forward; the view goes along with most of it.
             e.Cam.transform.localPosition = p.Eye - Geo.Heading(f.Yaw) * (0.12f * Mathf.Clamp01(f.Lunge) * (1f - Mathf.Clamp01(f.Fall * 2f)));
             e.Cam.transform.localRotation = turn;
-            e.Cam.fieldOfView = Mathf.Lerp(e.Cam.fieldOfView, Fov + (f.Sprinting ? 5f : 0f) - 2f * Mathf.Max(0f, f.Lunge), 1f - Mathf.Exp(-9f * dt));
+            e.Cam.fieldOfView = Mathf.Lerp(e.Cam.fieldOfView, Fov + (f.Sprinting ? 5f : 0f) - 2f * Mathf.Max(0f, f.Lunge) - (f.Stage == Stage.Charge ? 4f * f.Charge : 0f), 1f - Mathf.Exp(-9f * dt));
             float weak = Mathf.InverseLerp(0.45f, 0.1f, f.Vitals);
             e.Post.Saturation = Mathf.Lerp(1.05f, 0.45f, weak);
             e.Post.Vignette = 0.3f + 0.25f * weak;
@@ -228,6 +243,30 @@ namespace Crash
                 var tip = m < 1e-4f ? Quaternion.identity : Quaternion.AngleAxis(m * Mathf.Rad2Deg, new Vector3(d.Lean.y, 0f, -d.Lean.x) / m);
                 d.Sway.localRotation = Quaternion.Inverse(d.Foot.localRotation) * tip * d.Foot.localRotation;
             }
+        }
+
+        /// <summary>Everything about it follows from the time: see Lab.</summary>
+        void Sled(CrashState s, float dt)
+        {
+            float at = Lab.SledAt(s.Time), down = Lab.Gates(s.Time);
+            bool goes = Lab.SledGoes(s.Time) && s.Outcome == 0, comes = Lab.SledComes(s.Time) && s.Outcome == 0;
+            sled.Root.localPosition = new Vector3(at, 0f, 0f);
+            sled.Lamps(comes ? 1.7f : 0.2f);
+            // The lamps turn, so each of them comes and goes.
+            float beat = comes ? Mathf.Pow(0.5f + 0.5f * Mathf.Sin(s.Time * 15f), 2f) : 0f;
+            for (int i = 0; i < 2; i++)
+            {
+                gates[i].Root.localPosition = new Vector3(i == 0 ? -Lab.Wide : Lab.Wide, -0.63f * down, 0f);
+                for (int k = 0; k < 2; k++) beacons[i * 2 + k].Lamps(comes ? 0.25f + 2.2f * (k == 0 ? beat : 1f - beat) : 0.12f);
+                alarms[i].enabled = comes;
+                alarms[i].intensity = 0.5f + 1.3f * beat;
+            }
+            if (!goes || dt <= 0f || (spray -= dt) > 0f) return;
+            spray = 0.03f;
+            float way = Mathf.Sign(at - Lab.SledAt(s.Time - 0.02f));
+            for (int k = -1; k <= 1; k += 2) Fx.Sparks(root, new Vector3(at - way * Lab.SledLong, 0.05f, k * 0.36f), Spark, 3, 2.4f, 0.03f, 0.4f);
+            // The whole floor feels it, most of all next to it.
+            for (int i = 0; i < 2; i++) Shake(i, 0.16f / (1f + (s.Fighters[i].At - new Vector2(at, 0f)).sqrMagnitude * 0.5f));
         }
 
         // ---------------------------------------------------------------- things that happen
@@ -281,6 +320,26 @@ namespace Crash
                     Fx.Sparks(root, m.At, Spark, 9, 2.2f, 0.022f, 0.3f);
                     Fx.Flash(root, m.At - m.Way * 0.1f, new Color(1f, 0.8f, 0.5f), 1.6f, 1.1f, 0.12f);
                     Shake(m.Who, 0.32f); Shake(1 - m.Who, 0.3f);
+                    break;
+                case Happening.Parry:
+                    Fx.Sparks(root, m.At, Spark, 26, 3.4f, 0.027f, 0.45f);
+                    Fx.Flash(root, m.At, new Color(1f, 0.92f, 0.7f), 2.8f, 2.4f, 0.18f);
+                    eyes[1 - m.Who].Kick += 5f;
+                    Shake(m.Who, 0.25f); Shake(1 - m.Who, 0.6f);
+                    break;
+                case Happening.Stumble:
+                    eyes[m.Who].Kick += 7f;
+                    Shake(m.Who, 0.4f);
+                    break;
+                case Happening.SledHit:
+                    Fx.Burst(root, m.At, Red, 18, 2.6f, 0.013f, 0.6f, 10f, false, m.Way * 2.5f);
+                    Fx.Stain(root, new Vector3(m.At.x, 0.004f, m.At.z), Red, 0.07f, 40f);
+                    eyes[m.Who].Kick -= 16f;
+                    Shake(m.Who, 1.1f); Shake(1 - m.Who, 0.3f);
+                    break;
+                case Happening.SledStop:
+                    Fx.Sparks(root, m.At, Spark, 22, 3.2f, 0.03f, 0.5f);
+                    for (int i = 0; i < 2; i++) Shake(i, 0.3f);
                     break;
                 case Happening.Clash: case Happening.Beat:
                     Fx.Sparks(root, m.At, Spark, m.Kind == Happening.Clash ? 18 : 10, 2.8f, 0.024f, 0.35f);
