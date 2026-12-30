@@ -201,9 +201,9 @@ namespace Train
                 int n = i * 12;
                 var p = poses[i];
                 void Stick(Bone a, Bone b, bool whole, float thick) { shapes[n++] = Four(p.From[(int)a], thick); shapes[n++] = Four(whole ? p.To[(int)b] : p.From[(int)b], 0f); }
-                Stick(Bone.Hips, Bone.Neck, false, 0.135f); Stick(Bone.Head, Bone.Head, true, 0.125f);
-                Stick(Bone.LegL, Bone.LegL, true, 0.085f); Stick(Bone.ShinL, Bone.FootL, true, 0.06f);
-                Stick(Bone.LegR, Bone.LegR, true, 0.085f); Stick(Bone.ShinR, Bone.FootR, true, 0.06f);
+                Stick(Bone.Hips, Bone.Neck, false, 0.17f); Stick(Bone.Head, Bone.Head, true, 0.15f);
+                Stick(Bone.LegL, Bone.LegL, true, 0.10f); Stick(Bone.ShinL, Bone.FootL, true, 0.08f);
+                Stick(Bone.LegR, Bone.LegR, true, 0.10f); Stick(Bone.ShinR, Bone.FootR, true, 0.08f);
             }
             flare.w = Mathf.Max(0f, flare.w - dt * 7f);
             TrainLook.Set(clock, ride, filming, under, flare, shapes);

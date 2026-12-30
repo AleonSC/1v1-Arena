@@ -35,7 +35,7 @@ namespace Crash
             }
             any = true;
             was.Flinch = f.Flinch; was.HasShield = f.HasShield; was.KnifeHand = f.KnifeHand;
-            was.ArmR = f.ArmR; was.ArmL = f.ArmL; was.LegR = f.LegR; was.LegL = f.LegL; was.Stage = f.Stage; was.Fall = f.Fall;
+            was.ArmR = f.ArmR; was.ArmL = f.ArmL; was.LegR = f.LegR; was.LegL = f.LegL; was.Stage = f.Stage; was.Fall = f.Fall; was.Stumble = f.Stumble;
             time += dt;
             float left = over > 0f ? 1f - Mathf.SmoothStep(0f, 1f, time / over) : 0f;
             for (int i = 0; i < Points; i++) shown[i] = now[i] + off[i] * left;
@@ -43,11 +43,11 @@ namespace Crash
         }
 
         bool Jumped(Fighter f) =>
-            f.Flinch > was.Flinch + 0.05f || f.HasShield != was.HasShield || f.KnifeHand != was.KnifeHand
+            f.Flinch > was.Flinch + 0.05f || f.Stumble > was.Stumble + 0.05f || f.HasShield != was.HasShield || f.KnifeHand != was.KnifeHand
             || f.ArmR >= 1f != was.ArmR >= 1f || f.ArmL >= 1f != was.ArmL >= 1f || f.LegR >= 1f != was.LegR >= 1f || f.LegL >= 1f != was.LegL >= 1f
             || f.Fall > 0f != was.Fall > 0f
             // The end of the fight breaks off a jab half way.
-            || f.Stage == Stage.Ready && (was.Stage == Stage.Thrust || was.Stage == Stage.Hold || was.Stage == Stage.Windup);
+            || f.Stage == Stage.Ready && (was.Stage == Stage.Thrust || was.Stage == Stage.Hold || was.Stage == Stage.Windup || was.Stage == Stage.Charge);
 
         static void Read(Pose p, Vector3[] to)
         {

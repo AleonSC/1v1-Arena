@@ -81,8 +81,8 @@ namespace Scrap.Sim
             // Wind it up first.
             bool spins = r.Spec.Weapon.Spins && r.WeaponWorks;
             float wound = spins ? Mathf.Abs(r.Rate) / r.Spec.Weapon.Rate : 1f;
-            bool shy = spins && wound < 0.45f && far < 2.4f && back <= 0f && dice.NextDouble() < 0.05 * skill;
-            if (shy) back = Any(0.4f, 0.9f);
+            bool shy = spins && wound < 0.7f && far < 2.4f && back <= 0f && dice.NextDouble() < 0.10 * skill;
+            if (shy) back = Any(0.5f, 1.0f);
 
             Vector3 ahead = new Vector3(r.Az.x, 0f, r.Az.z).normalized;
             float err = Mathf.Atan2(Vector3.Dot(Vector3.Cross(ahead, aim), Vector3.up), Vector3.Dot(ahead, aim));

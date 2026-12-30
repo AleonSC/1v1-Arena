@@ -25,7 +25,7 @@ class Look:
         """A little picture so many pixels high, cut to its own edges."""
         k = (name, tall)
         if k not in self.kept:
-            S = Shot(name, tall); face = name in ('red', 'blue'); rgb, a, own = self.small(S); ys, xs = np.where(S.id > 0); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+            S = Shot(name, tall); face = name in ('red', 'blue'); rgb, a, own = self.small(S); ys, xs = np.where(S.id > 0); p = 0 if face else int(4 * S.H / tall); y0, y1, x0, x1 = max(0, ys.min() - p), min(S.H, ys.max() + 1 + p), max(0, xs.min() - p), min(S.W, xs.max() + 1 + p)  # with room for the line round it
             if face: m = int(.05 * S.H); y0 = max(0, y0 - m); hx = int(S.spots['head'][0]); half = int((y1 - y0) * .60); x0, x1 = max(0, hx - half), min(S.W, hx + half)
             s = tall * u / (S.H if face else max(y1 - y0, (x1 - x0) * .86)) * (S.H / (y1 - y0) if face else 1); q = [rgb[y0:y1, x0:x1, i] for i in range(3)] + [a[y0:y1, x0:x1]]; w, h = max(1, int((x1 - x0) * s)), max(1, int((y1 - y0) * s)); q = [grown(v, w, h, Image.LANCZOS if s < 1 else Image.BICUBIC).clip(0, 1) for v in q]
             self.kept[k] = np.dstack(q[:3]), q[3], own

@@ -1,4 +1,4 @@
-"""Quick pictures while modelling: python3 look.py out.png <view> [samples] [width]. Views: pieces, dummy, tester, head, room, room2, window"""
+"""Quick pictures while modelling: python3 look.py out.png <view> [samples] [width]. Views: pieces, sled, dummy, tester, head, room, room2, window"""
 import sys, time
 from base import *
 import pieces
@@ -26,6 +26,10 @@ if view == 'pieces':
     objs += put(pieces.LimpR(), at((-0.2, 0, 0.1), (0, 0, 70)), RED) + put(pieces.LimpL(), at((-0.2, 0, -0.35), (0, 0, 110)), RED)
     kit.bpy.context.view_layer.update()
     kit.picture(out, objs, (1500, 800), view=(0.0, -1, 0.25), samples=samples, far=3.2, lens=60, world=0.7)
+elif view == 'sled':
+    objs = put(pieces.Sled(), at((0, 0, 0), (0, 0, 90))) + put(pieces.Gate(), at((1.4, 0, 0), (0, 0, -90))) + put(pieces.Beacon(), at((1.53, -0.85, 0))) + put(pieces.Beacon(), at((1.53, 0.85, 0)))
+    kit.bpy.context.view_layer.update()
+    kit.picture(out, objs, (1300, 800), view=(0.7, -1, 0.45), samples=samples, far=4.6, lens=50, world=0.7)
 elif view == 'dummy':
     objs = put(pieces.Dummy(), None, SKIN) + put(pieces.Stand()) + put(pieces.Dummy(), at((1.0, 0, 0), (0, 0, 150)), SKIN) + put(pieces.Carriage(), at((1.0, 0, 0), (0, 0, 150)))
     objs += put(pieces.Dummy(), at((-1.0, 0, 0), (0, 0, -70)), SKIN) + put(pieces.Stand(), at((-1.0, 0, 0), (0, 0, -70)))
@@ -42,10 +46,14 @@ else:
     put(lab.Lab())
     for x, z, yaw, ride in DUMMIES:
         put(pieces.Dummy(), at((-x, -z, 0), (0, 0, -yaw)), SKIN); put(pieces.Carriage() if ride else pieces.Stand(), at((-x, -z, 0), (0, 0, -yaw)))
+    put(pieces.Sled(), at((-SLED_PARK, 0, 0), (0, 0, 90)))
+    for s in (-1, 1):
+        put(pieces.Gate(), at((s * WIDE, 0, 0), (0, 0, -90 * s)))
+        for y in (-1, 1): put(pieces.Beacon(), at((s * (WIDE + 0.45), y * (GATE / 2 + 0.12), 0)))
     sc = bpy.context.scene
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam)
     cam.data.sensor_fit = 'VERTICAL'
-    eye, aim, fov = {'room': ((5.6, 1.2, 1.62), (-2, -0.6, 1.1), 66), 'room2': ((-5.6, -2.6, 1.62), (3, 1.5, 1.0), 66), 'window': ((1.5, -3.0, 1.62), (0, 6, 1.5), 66)}[view]
+    eye, aim, fov = {'room': ((5.6, 1.2, 1.62), (-2, -0.6, 1.1), 66), 'room2': ((-5.6, -2.6, 1.62), (3, 1.5, 1.0), 66), 'window': ((1.5, -3.0, 1.62), (0, 6, 1.5), 66), 'rails': ((3.4, 1.7, 1.62), (-6.4, -0.3, 0.5), 66)}[view]
     cam.location = eye; cam.data.angle = math.radians(fov)
     cam.rotation_euler = (Vector(aim) - Vector(eye)).to_track_quat('-Z', 'Y').to_euler()
     print(f'built {time.time() - t:.1f}s', flush=True)

@@ -78,7 +78,7 @@ namespace Chute
                 Marks(s, v, p);
                 Height(s, new Rect(v.x + 30f, 250f, 26f, 600f), p);
                 Straps(s, v, p);
-                if (s.Grabber >= 0) Tug(s, v, p); else Moves(s, new Rect(v.xMax - 26f - 214f, UI.H - 92f, 214f, 50f), p);
+                if (s.Grabber >= 0) Tug(s, v, p); else Moves(s, new Rect(v.xMax - 26f - 290f, UI.H - 92f, 290f, 50f), p);
                 if (o.NewsLeft > 0f) UI.Text(new Rect(v.x, 262f, v.width, 52f), o.News, 40, UI.Alpha(o.NewsColor, Mathf.Clamp01(o.NewsLeft * 4f)), TextAnchor.MiddleCenter, true, 2);
             }
             // From the sky to the field in the blink of an eye.
@@ -208,7 +208,9 @@ namespace Chute
             bool ready = t >= 0.999f;
             UI.Panel(r, Ink);
             UI.Text(new Rect(r.x + 16f, r.y + 10f, 90f, 30f), has ? "ROLL" : "LUNGE", 20, ready ? Color.white : UI.Muted, TextAnchor.MiddleLeft, true, 1);
-            UI.Bar(new Rect(r.x + 100f, r.y + 19f, r.width - 116f, 12f), t, ready ? (has ? Green : Gold) : Color.Lerp(Gold, Ink, 0.5f));
+            string key = Controls.Say("Click", "RT");
+            UI.Text(new Rect(r.x + 98f, r.y + 10f, 72f, 30f), key, UI.Fits(key, 72f, 20), ready ? Gold : UI.Muted, TextAnchor.MiddleCenter, true, 1);
+            UI.Bar(new Rect(r.x + 180f, r.y + 19f, r.width - 196f, 12f), t, ready ? (has ? Green : Gold) : Color.Lerp(Gold, Ink, 0.5f));
         }
     }
 }

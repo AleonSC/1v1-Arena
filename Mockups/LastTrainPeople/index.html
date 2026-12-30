@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Last Train gunslingers</title>
+<meta name="claude:search" content="Mockups of three new pairs of gunslingers for Last Train, a train-roof gunfight game printed like a western show bill. Pick a look, drag to turn the red and the blue one round, and see them in four moments of a match, next to how they look now.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sancreek&family=Bevan&family=Rokkitt:wght@400;600&display=swap">
+<style>
+:root{--paper:#f6e6bd;--ink:#1f1b3a;--red:#d8321f;--teal:#1f8a92;--gold:#f5c65c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:var(--paper);color:var(--ink);font:18px/1.4 Rokkitt,Rockwell,Georgia,serif;overflow-x:clip}
+.in{max-width:1080px;margin:auto;padding:0 16px}
+header{background:var(--red);color:var(--paper);padding:20px 0 18px}
+h1{font:400 clamp(32px,6vw,52px)/1.05 Sancreek,Bevan,serif;margin:0}
+header p{margin:6px 0 0}
+nav{position:sticky;top:0;z-index:2;background:var(--ink)}
+nav .in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-top:8px;padding-bottom:8px}
+button{font:400 15px/1.15 Bevan,serif;color:var(--ink);background:var(--paper);border:3px solid var(--paper);min-height:48px;padding:6px 4px;cursor:pointer}
+button[aria-pressed=true]{background:var(--gold);border-color:var(--red)}
+button:focus-visible,input:focus-visible,.track:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+main.in{padding-top:20px;padding-bottom:40px}
+h2{font:400 26px/1.1 Bevan,serif;margin:0 0 4px}
+#say{margin:0 0 14px;max-width:62ch;min-height:2.8em}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:760px;margin:auto;touch-action:pan-y;cursor:grab;user-select:none}
+.two div{aspect-ratio:400/584;background-size:400% 400%}
+label{display:flex;gap:12px;align-items:center;max-width:760px;margin:8px auto 28px}
+input{flex:1;height:44px;accent-color:var(--red)}
+.track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory}
+figure{margin:0;flex:0 0 min(100%,860px);scroll-snap-align:start}
+figure img,#faces{display:block;width:100%;height:auto}
+figcaption{padding:6px 0}
+#faces{max-width:760px;margin:0 auto 28px}
+.steps{display:flex;gap:8px;margin:4px 0 0}.steps button{background:var(--ink);color:var(--paper);border-color:var(--ink);min-width:112px}
+</style></head><body>
+<header><div class="in"><h1>Last Train: three new pairs</h1><p>Real match moments, drawn with the game's own print. They keep the same skeleton, so the moves stay as they are.</p></div></header>
+<nav aria-label="Look"><div class="in" id="tabs"></div></nav>
+<main class="in">
+<h2 id="name"></h2><p id="say"></p>
+<div class="two" id="two"><div role="img" id="p0"></div><div role="img" id="p1"></div></div>
+<label for="spin">Turn them <input type="range" id="spin" min="0" max="15" value="1"></label>
+<img id="faces" width="1400" height="700" alt="">
+<h2>In a match</h2>
+<div class="track" id="track" tabindex="0" aria-label="Moments of a match"></div>
+<div class="steps"><button id="prev">Previous</button><button id="next">Next</button></div>
+</main>
+<script>{
+const looks=[
+['now','Now','As it is today','One body for both players. Plain back, thin legs, purple nearly everywhere.'],
+['tailored','1. Tailored','Tailored','The same two men, better made: coat with yoke, lapels and seams, red in chaps, blue in pale trousers and tan boots.'],
+['outlaws','2. Outlaws','Two outlaws','Two different people. Red is a big bearded trapper in a bearskin, blue a lean bandit in a caped duster. You can tell them apart by outline alone.'],
+['heroes','3. Heroes','Show-bill heroes','Drawn larger than life: huge shoulders, hats, gauntlets and boots, with gold trim.']];
+const shots=[['pick','Picking your moves'],['duck','Duck beats shoot'],['shot','A hit, and the hat flies off'],['end','The winner']];
+const $=i=>document.getElementById(i),pic=n=>`pictures/${n}.webp`;let look='outlaws',at=1;
+$('tabs').innerHTML=looks.map(l=>`<button id="look-${l[0]}">${l[1]}</button>`).join('');
+$('track').innerHTML=shots.map(s=>`<figure><img id="g-${s[0]}" width="1600" height="900" alt="${s[1]}"><figcaption>${s[1]}</figcaption></figure>`).join('');
+const spin=()=>{for(const w of[0,1]){const i=w?(16-at)%16:at;$('p'+w).style.backgroundPosition=`${i%4*100/3}% ${(i>>2)*100/3}%`}$('spin').value=at};
+const show=n=>{look=n;const l=looks.find(l=>l[0]===n);$('name').textContent=l[2];$('say').textContent=l[3];
+for(const w of[0,1]){$('p'+w).style.backgroundImage=`url(${pic(`turn-${n}-${w}`)})`;$('p'+w).ariaLabel=`${w?'Blue':'Red'}, ${l[2]}`}
+$('faces').src=pic('faces-'+n);$('faces').alt=`Both faces, ${l[2]}`;for(const s of shots)$('g-'+s[0]).src=pic(`game-${n}-${s[0]}`);
+for(const k of looks)$('look-'+k[0]).setAttribute('aria-pressed',k[0]===n)};
+const names={now:'now',tailored:'tailored',outlaws:'outlaws',heroes:'heroes'},fromHash=()=>show(names[location.hash.slice(1)]||'outlaws');
+for(const l of looks)$('look-'+l[0]).onclick=()=>{show(l[0]);history.replaceState(null,'','#'+l[0])};
+addEventListener('hashchange',fromHash);
+$('spin').oninput=e=>{at=+e.target.value;spin()};
+let from=null;const two=$('two');
+two.onpointerdown=e=>{from=[e.clientX,at];two.setPointerCapture(e.pointerId)};
+two.onpointermove=e=>{if(from){at=(((from[1]+Math.round((e.clientX-from[0])/26))%16)+16)%16;spin()}};
+two.onpointerup=two.onpointercancel=()=>from=null;
+const go=d=>{const t=$('track');t.scrollBy({left:d*(t.firstElementChild.offsetWidth+12),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+$('track').onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(e.key==='ArrowRight'?1:-1)}};
+fromHash();spin();
+}</script></body></html>

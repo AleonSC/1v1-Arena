@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Sunder;
 using Sunder.Sim;
 using UnityEngine;
@@ -9,8 +8,8 @@ using InputQueue = Fighting.InputQueue;
 /// Sunder/Sim (numbers in Rules.cs), how it looks in Sunder/SunderView.cs, and the models come from Art/Sunder. This fits it
 /// into the arena.
 ///
-/// Online it works like Saber Duel, without the Mirror: the host sends the state of the fight, and the joiner plays on from
-/// it by itself until the next one arrives.
+/// Online the host sends the whole fight, and the joiner's runs ahead of it, by just enough for what they press to arrive in time:
+/// see Sunder/Sim/Online.cs and Core/Net/Sim/Foresight.cs.
 /// </summary>
 public class Skysunder : Scenario
 {
@@ -50,10 +49,8 @@ public class Skysunder : Scenario
     public override bool UsesMouse => true;
 
     const float Frame = Rules.Frame;
-    const int Kept = 12, Each = 5, Header = 4 + Kept * Each; // events sent along each time, in case a snapshot gets lost
-    const int Ahead = 5; // joiner: how many frames it may play on by itself
-
-    static int rounds;
+    /// <summary>Which of the two sits at this machine, when it is the joiner's.</summary>
+    const int Joined = 1;
 
     Duel sim;
     SunderView view;
@@ -61,26 +58,25 @@ public class Skysunder : Scenario
     SunderMusic music;
     Brain brain;
     readonly InputQueue[] input = { new InputQueue(), new InputQueue() };
-    bool open, joiner, met;
-    float acc, scale = 1f;
-    int id, happened, hostTick;
-    readonly List<Sunder.Sim.Event> recent = new List<Sunder.Sim.Event>();
-    readonly float[] packet = new float[Header + Duel.Size];
+    Foresight.Hands line; // the host's, for what the joiner does
+    SunderFollower follower; // the joiner's, and of whoever watches
+    bool open;
+    float acc;
+    int happened, stride;
 
     // ---------------------------------------------------------------- flow
 
     public override void BuildWorld()
     {
-        id = ++rounds;
         sim = new Duel();
+        if (NetSession.Mode == NetSession.Role.Host) line = new Foresight.Hands(Random.Range(1, 1000000), Hold.Taps, wide: true);
         view = new SunderView(transform);
         view.Reset();
         hud = new SunderHud();
         music = new SunderMusic(view.Eye(0).gameObject);
-        joiner = NetSession.Mode == NetSession.Role.Client;
         if (Bot.Active) brain = new Brain(Bot.Skill, Random.Range(1, 1000000));
         view.Tick(sim);
-        Show(1f);
+        Show(1f, 0f);
     }
 
     void OnDestroy()
@@ -100,51 +96,71 @@ public class Skysunder : Scenario
     {
         if (view == null) return;
         Controls.Flying = true; // every frame: the round before this one switches them off as it goes
-        if (!joiner && open) for (int p = 0; p < 2; p++) input[p].Read(p);
+        bool joiner = NetSession.Mode == NetSession.Role.Client;
+        if (open) for (int p = joiner ? Joined : 0; p < 2; p++) input[p].Read(p);
         for (int p = 0; p < 2; p++) if (Controls.FightQuiet(p)) hud.Quiet[p] = !hud.Quiet[p];
         base.Update();
 
-        float dt = Mathf.Min(0.1f, Time.deltaTime) * (joiner ? scale : 1f);
+        float dt = Mathf.Min(0.1f, Time.deltaTime);
+        if (joiner && Follow(dt)) return;
         if (Mathf.Abs(dt - Frame) < 0.0012f) dt = Frame; // lock to 60 Hz displays: no dropped or doubled frames
         acc += dt;
         int n = 0;
-        while (acc >= Frame - 0.00001f && n++ < 6) { acc -= Frame; Advance(); }
+        stride = Mathf.Max(1, Mathf.CeilToInt(dt / Frame - 0.001f));
+        while (acc >= Frame - 0.00001f && n++ < 6) { acc -= Frame; if (joiner) view.Tick(sim); else Advance(); }
         if (n >= 6) acc = 0f;
-        Show(dt);
+        Show(dt, acc / Frame);
     }
 
     /// <summary>The clock waits while someone has the stage.</summary>
     protected override void Tick() { if (sim.Star >= 0) TimeLeft += Time.deltaTime; }
 
-    void Advance()
+    /// <summary>What the hands at this machine do in the next step.</summary>
+    Hold Take(int p) => new Hold(input[p].Take(), Controls.FightStick(p));
+
+    /// <summary>One frame of the joiner's, or of whoever watches. False before the fight: then they only stand there.</summary>
+    bool Follow(float dt)
     {
-        if (open && !(joiner && sim.Tick - hostTick >= Ahead))
+        if (follower == null) return false;
+        follower.Run(dt, new Hold(input[Joined].Now, Controls.FightStick(Joined)).Pack());
+        if (!follower.Ready) return false;
+        if (sim != follower.Sim)
         {
-            if (joiner) sim.Step(sim.P[0].Held, sim.P[1].Held);
-            else
-            {
-                int a = input[0].Take(), b = brain != null ? brain.Think(sim, 1) : input[1].Take();
-                bool live = IsPlaying; // time may have run out with both still standing
-                for (int p = 0; p < 2; p++) sim.P[p].Stick = live ? Controls.FightStick(p) : Vector2.zero;
-                sim.Step(live ? a : 0, live ? b : 0);
-            }
+            sim = follower.Sim;
+            happened = follower.EventCount;
+            view.Reset(); hud.Reset();
+            open = false;
         }
-        view.Tick(sim);
-        if (!joiner)
-            foreach (var e in sim.Events)
-            {
-                view.Happen(sim, e);
-                recent.Add(e);
-                if (recent.Count > Kept) recent.RemoveAt(0);
-                happened++;
-            }
-        sim.Events.Clear(); // the joiner hears of them from the host
-        if (sim.Over && !joiner) DeclareWinner(sim.Winner);
+        if (!open)
+        {
+            if (sim.Tick == 0 && follower.Pace <= 0f) return false;
+            open = true;
+            input[Joined].Reset(Joined);
+        }
+        int most = follower.Events.Length;
+        for (happened = Mathf.Max(happened, follower.EventCount - most); happened < follower.EventCount; happened++) view.Happen(sim, follower.Events[happened % most]);
+        Show(dt * follower.Pace, follower.Blend);
+        return true;
     }
 
-    void Show(float dt)
+    void Advance()
     {
-        view.Draw(sim, Mathf.Clamp01(acc / Frame), dt);
+        if (open)
+        {
+            Hold a = Take(0), b = brain != null ? new Hold(brain.Think(sim, 1)) : line != null ? Hold.Unpack(line.For(sim.Tick + 1, sim.P[1].Hands.Pack())) : Take(1);
+            sim.Done = !IsPlaying; // time may have run out with both still standing
+            sim.Step(a, b);
+        }
+        view.Tick(sim);
+        foreach (var e in sim.Events) view.Happen(sim, e);
+        sim.Events.Clear();
+        if (sim.Over) DeclareWinner(sim.Winner);
+    }
+
+    /// <summary>t: how far it is from the last step to the next.</summary>
+    void Show(float dt, float t)
+    {
+        view.Draw(sim, Mathf.Clamp01(t), dt);
         hud.Tick(sim, dt);
         music.Draw(Mathf.Clamp01((sim.P[0].Form + sim.P[1].Form) / 5f), !open || sim.Over, dt);
     }
@@ -157,51 +173,14 @@ public class Skysunder : Scenario
 
     // ---------------------------------------------------------------- online
 
-    public override float[] HudData()
+    public override float[] JoinerData() => follower?.Send();
+    public override void JoinerSent(float[] data) => line?.Hear(data, sim.Tick);
+    public override float[] HudData() => line?.Write(sim, open ? Time.timeScale : 0f, Mathf.Max(0f, acc), stride);
+
+    public override void Mirrored(float[] data)
     {
-        if (NetSession.Mode != NetSession.Role.Host || sim == null) return null;
-        packet[0] = id;
-        packet[1] = open ? 1f : 0f;
-        packet[2] = Time.timeScale;
-        packet[3] = happened;
-        for (int i = 0; i < Kept; i++)
-        {
-            bool on = i < recent.Count;
-            var e = on ? recent[i] : default;
-            int at = 4 + i * Each;
-            packet[at] = on ? (float)e.Kind : -1f;
-            packet[at + 1] = e.Who; packet[at + 2] = e.At.x; packet[at + 3] = e.At.y; packet[at + 4] = e.At.z;
-        }
-        sim.Save(packet, Header);
-        return packet;
-    }
-
-    public override void Mirrored(float[] d)
-    {
-        if (d == null || d.Length < packet.Length || view == null) return;
-        joiner = true;
-        bool fresh = !met || id != (int)d[0]; // the first we hear of it
-        met = true;
-        if (fresh) { id = (int)d[0]; happened = (int)d[3]; view.Reset(); hud.Reset(); }
-        open = d[1] != 0f;
-        scale = d[2];
-        int before = sim.Tick;
-        sim.Load(d, Header);
-        hostTick = sim.Tick;
-
-        // What happened since the last one, oldest first.
-        int all = (int)d[3], count = 0;
-        while (count < Kept && d[4 + count * Each] >= 0f) count++;
-        for (int i = 0; i < count; i++)
-        {
-            int at = 4 + i * Each;
-            if (all - count + i >= happened) view.Happen(sim, new Sunder.Sim.Event { Kind = (Ev)(int)d[at], Who = (int)d[at + 1], At = new Vector3(d[at + 2], d[at + 3], d[at + 4]) }, false);
-        }
-        happened = all;
-
-        // Back to where this machine had already got to.
-        for (int ahead = Mathf.Clamp(before - hostTick, 0, Ahead); ahead > 0 && open && !fresh; ahead--) sim.Step(sim.P[0].Held, sim.P[1].Held);
-        sim.Events.Clear();
+        if (data == null || view == null) return;
+        (follower = follower ?? new SunderFollower(NetSession.Watching, () => Take(Joined)) { Picture = view, Stepped = view.Tick }).Receive(data);
     }
 
     // ---------------------------------------------------------------- on screen

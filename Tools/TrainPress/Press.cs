@@ -117,7 +117,7 @@ public static class Press
         }
         // Whose it is, for the picture on the menu: TrainPerson puts one of each of these there, one person after the other.
         var whose = new Dictionary<Transform, int>(); int last = -1;
-        foreach (var k in root.kids) { if (k.name == "Gunman") last++; if (k.name is "Gunman" or "Colt" or "HatRed" or "HatBlue" or "Bullet" or "Coat") whose[k] = last; }
+        foreach (var k in root.kids) { bool body = k.name.StartsWith("Gunman"); if (body) last++; if (body || k.name is "Colt" or "HatRed" or "HatBlue" or "Bullet" or "Coat") whose[k] = last; }
         string Whose(Transform t) { for (; t != null; t = t.parent) if (whose.TryGetValue(t, out int who)) return " _Who=" + who; return ""; }
         foreach (var r in root.gameObject.GetComponentsInChildren<Renderer>())
         {

@@ -34,6 +34,11 @@ namespace Sunder
         /// <summary>Where the rules have it, how far off that it is drawn, and how fast it goes: all for each step. drift: how fast it went a moment ago.</summary>
         Vector3 ruled, off, pace, drift;
         float clock, shiver, shiverWas;
+        /// <summary>How far it leans into a blow so that the blow gets there, and as of the last step.</summary>
+        Vector3 lunge;
+        /// <summary>How close the middles of the two have to be for a limb to touch the other one's body: the blows of a combo, a smash, and the one after a chase.</summary>
+        static readonly float[][] Touch = { new[] { 0.80f, 0.60f, 0.62f, 0.82f, 0.94f, 0.55f, 0.72f }, new[] { 0.87f, 1.11f, 1.57f, 1.43f, 1.02f, 1.32f, 1.05f } };
+        int leaps;
         bool fresh = true;
         int form = -1;
         float paint; // which form's paints it wears, with halves on the way up
@@ -119,10 +124,12 @@ namespace Sunder
             System.Array.Copy(now, was, now.Length);
             turnWas = turnNow; posWas = posNow; shiverWas = shiver;
             // Nobody but the one with the stage moves while it is taken. A blow stops both for a moment, but not quite: a picture that stands still looks stuck.
-            bool stopped = d.Stop > 0, waits = d.Star >= 0 && d.Star != who, jump = fresh || f.Hidden || f.St == St.Chase && f.F == Rules.ChaseHide || (f.Pos - ruled).sqrMagnitude > 9f;
-            if (jump) { ruled = f.Pos; off = pace = drift = Vector3.zero; }
+            bool stopped = d.Stop > 0, waits = d.Star >= 0 && d.Star != who, jump = fresh || f.Hidden || f.St == St.Chase && f.F == Rules.ChaseHide || f.Leaps != leaps || (f.Pos - ruled).sqrMagnitude > 9f;
+            leaps = f.Leaps;
+            if (jump) { lunge = Vector3.zero; ruled = f.Pos; off = pace = drift = Vector3.zero; }
             else if (!waits && !(stopped && f.Pos == ruled)) Follow(f.Pos);
-            posNow = ruled + off;
+            Lunge(d);
+            posNow = ruled + off + lunge;
             if (stopped && f.Helpless) { float shake = 0.045f * Mathf.Min(1f, d.Stop / 6f) * (d.Tick % 2 == 0 ? 1f : -1f); posNow += turnNow * new Vector3(shake, 0f, shake * 0.5f); }
 
             float step = jump ? 1f : waits ? 0f : stopped ? 0.12f : 1f;
@@ -151,6 +158,20 @@ namespace Sunder
             if (ruled.y + off.y < 0f) { off.y = -ruled.y; pace.y = Mathf.Max(0f, pace.y); } // not into the ground
             drift = Vector3.Lerp(drift, pace, 0.13f);
         }
+
+        /// <summary>The rules only ask how far apart they are. For the eye the fist has to land.</summary>
+        void Lunge(Duel d)
+        {
+            Fighter f = d.P[who], o = d.P[1 - who];
+            int blow = f.St == St.Strike ? f.Combo : f.St == St.Smash && f.Dur != 0 ? 5 : f.St == St.Chase ? 6 : -1;
+            float at = blow < 0 ? 0f : blow < 5 ? Rules.StrikeAt[blow] : blow == 5 ? Rules.SmashAt : Rules.ChaseHit, gap = d.Gap;
+            bool lands = blow >= 0 && f.F >= at - 3 && f.F <= at + 1 && !o.Hidden && gap < Rules.SmashReach;
+            var to = lands ? (o.Pos - f.Pos) * (Mathf.Clamp(gap - Touch[who][blow], 0f, 1.2f) / Mathf.Max(0.1f, gap)) : Vector3.zero;
+            lunge = Vector3.Lerp(lunge, to, lands ? 0.45f : 0.14f);
+        }
+
+        /// <summary>The host has put it somewhere else. It stays where it is seen to be, and makes up for that in the next few steps.</summary>
+        public void Corrected(Vector3 by) { ruled += by; off -= by; }
 
         /// <summary>Some of the way to the pose it wants, from the hips outwards.</summary>
         void Reach(SunderPose.Feel feel, Quaternion turn, float step)

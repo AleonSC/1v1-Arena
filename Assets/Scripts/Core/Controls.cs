@@ -91,6 +91,8 @@ public struct HandInput
     public bool Cancel, Weapon, View;
     /// <summary>1: next tool, -1: the one before. Digit: a number key pressed this frame, or -1. Z X C V B count on from 10.</summary>
     public int Step, Digit;
+    /// <summary>The d-pad, pressed this frame: 1 to the right, -1 to the left. Only for a game that asks LocalHand() for it.</summary>
+    public int Cross;
     /// <summary>More than 0: closer.</summary>
     public float Zoom;
 }
@@ -226,6 +228,7 @@ public struct PointerEvent
 ///   The mouse, right click cancel, Q / E tools, 1 to 0 and Z X C V B pick a tool, F next weapon,
 ///   W A S D (or drag with the middle button) and the wheel move the view, Space switches it
 ///   Gamepad:  left stick cursor, A click, B cancel, LB / RB tools, X next weapon, right stick and triggers view, Y switch it
+///   Castle Siege has its tools on tabs: Q / E (LB / RB) open the next one, 1 to 4 (d-pad left / right) pick a tool on it
 ///
 /// Tightrope uses Controls.LocalStaff():
 ///   W S walk, A D lean, left click (or Z) swing left, right click (or C) swing right, Q block left, E block right
@@ -712,12 +715,12 @@ public static class Controls
 
     // ================================================================ hand API
 
-    /// <summary>Nothing while the game is paused.</summary>
-    public static HandInput LocalHand()
+    /// <summary>Nothing while the game is paused. cross: the d-pad picks things (see HandInput.Cross) instead of moving the cursor.</summary>
+    public static HandInput LocalHand(bool cross = false)
     {
         var input = new HandInput { Digit = -1 };
         if (frozen) return input;
-        PadHand(ref input);
+        PadHand(ref input, cross);
         input.HasMouse = LocalPointer(out input.Mouse, unused);
         input.Hold |= MouseHeld();
         input.Cancel |= CancelMousePressed();
@@ -1341,12 +1344,14 @@ public static class Controls
         return new GearInput { Gas = p.rightTrigger.ReadValue() > 0.35f || p.buttonSouth.isPressed || p.buttonSouth.wasPressedThisFrame, Up = lever > 0.45f, Down = lever < -0.45f };
     }
 
-    static void PadHand(ref HandInput input)
+    static void PadHand(ref HandInput input, bool cross)
     {
         var p = Pad();
         if (p == null) return;
         var stick = p.leftStick.ReadValue();
-        input.Nudge += stick * stick.magnitude + p.dpad.ReadValue() * 0.4f; // softer near the centre
+        input.Nudge += stick * stick.magnitude; // softer near the centre
+        if (cross) input.Cross += (p.dpad.right.wasPressedThisFrame ? 1 : 0) - (p.dpad.left.wasPressedThisFrame ? 1 : 0);
+        else input.Nudge += p.dpad.ReadValue() * 0.4f;
         input.Pan += p.rightStick.ReadValue();
         input.Zoom += (p.rightTrigger.ReadValue() - p.leftTrigger.ReadValue()) * 8f * Time.unscaledDeltaTime;
         input.Hold |= p.buttonSouth.isPressed;
@@ -1643,7 +1648,7 @@ public static class Controls
     static DriveInput PadDrive() => default;
     static SkateInput PadSkate() => default;
     static GearInput PadGears() => default;
-    static void PadHand(ref HandInput input) { }
+    static void PadHand(ref HandInput input, bool cross) { }
     static void PadStaff(ref StaffInput input) { }
     static void PadNinja(ref NinjaInput input) { }
     static void PadThief(ref ThiefInput input) { }

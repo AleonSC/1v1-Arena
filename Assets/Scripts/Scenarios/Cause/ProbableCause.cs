@@ -35,6 +35,7 @@ public class ProbableCause : Scenario
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
     public override float ShadowDistance => 32f;
+    public override bool ShowsClock => false; // it's between the police lights: see CauseHud
 
     const float Dt = 1f / 60f;
 

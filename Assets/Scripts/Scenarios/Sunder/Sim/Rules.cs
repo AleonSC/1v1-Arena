@@ -47,6 +47,8 @@ namespace Sunder.Sim
         public const float DashStop = 1.6f, DashThere = 2.4f;
         /// <summary>How fast a fighter turns to face the other one: how much of what is left, and at most how many degrees.</summary>
         public const float Turn = 0.5f, TurnMost = 22f;
+        /// <summary>So many times as high above (or below) as it is far away: from the first on it turns less, from the second on not at all.</summary>
+        public const float Steep = 1.5f, Steepest = 3.5f;
         /// <summary>How long a button pressed too early is kept for. The time that a blow holds everything still doesn't count.</summary>
         public const int Early = 12;
         /// <summary>Two buttons pressed within so many frames of each other are pressed together.</summary>
@@ -61,9 +63,9 @@ namespace Sunder.Sim
         public const int Combo = 5;
         public static readonly int[] StrikeAt = { 6, 6, 7, 7, 10 }, StrikeNext = { 13, 13, 14, 15, 99 }, StrikeEnd = { 20, 20, 22, 23, 34 };
         public static readonly float[] StrikeDamage = { 13f, 13f, 15f, 16f, 30f };
-        /// <summary>Strike let go of within this many frames is a light blow. Held for longer it winds up a smash.</summary>
-        public const int Tap = 8;
-        public const int StrikeStun = 21, SmashAt = 9, SmashEnd = 36, SmashHold = 46, ParryWindow = 8, ParryStun = 36, BreakStun = 66;
+        /// <summary>Strike let go of within this many frames is a light blow. Held for longer it winds up a smash. TapOn: the same after the first blow of a combo.</summary>
+        public const int Tap = 12, TapOn = 16;
+        public const int StrikeStun = 21, SmashAt = 9, SmashEnd = 36, SmashHold = 42, ParryWindow = 8, ParryStun = 36, BreakStun = 66;
         public const float SmashDamage = 42f, SmashMore = 46f, SmashLunge = 44f, SmashReach = 3.6f, FlingSpeed = 38f, FlingMore = 16f;
 
         // ---- the chase after a smash, and the way out of it
