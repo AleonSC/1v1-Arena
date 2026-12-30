@@ -161,6 +161,7 @@ public partial class GameManager
         visiting = true;
         rival = Rival.Online;
         for (int p = 0; p < Party.Most; p++) { homeward[p] = false; tapes[p] = 0; readyFor[p] = 0; foreach (var d in dimmers) d.Hear(p, 0f, Dimmer.Cosy); } // it's the host's light until we touch it
+        party.Yard.Forget();
         ballot.Set(me, profile.Picks);
         left = -1;
         NewTable();
@@ -184,7 +185,7 @@ public partial class GameManager
             if (p > 0 || away) party.Guests[p].Vanish();
         }
         if (away) { NewTable(); NewArcade(); NewPool(); theirs = null; nestWas = null; Furnish(); }
-        if (away) { LoadLamps(); tapes[0] = PlayerPrefs.GetInt("denTape", 0); }
+        if (away) { party.Yard.Forget(); LoadLamps(); tapes[0] = PlayerPrefs.GetInt("denTape", 0); }
         var me = party.Guests[0];
         me.Match = 0; me.Against = me.View = -1;
         ballot.Set(0, profile.Picks);
@@ -364,8 +365,8 @@ public partial class GameManager
         if (doorWas <= 0f && party.Door > 0f) Sfx.PlayLocal(Sound.Creak, 0.5f, 1.15f);
         if (doorWas > 0f && party.Door <= 0f) Sfx.PlayLocal(Sound.Mallet, 0.35f, 0.7f);
         doorWas = party.Door;
-        if (yardWas != den.Yard.Opens) Sfx.PlayLocal(Sound.Shove, 0.28f, den.Yard.Opens ? 1.5f : 1.15f); // the sliding one
-        yardWas = den.Yard.Opens;
+        if (yardWas != party.Yard.Opens) Sfx.PlayLocal(Sound.Shove, 0.28f, party.Yard.Opens ? 1.5f : 1.15f); // the sliding one
+        yardWas = party.Yard.Opens;
 
         Dimmed(dt);
         Bell(dt);
@@ -550,6 +551,7 @@ public partial class GameManager
                 Toast(DenTune.Names[Tape], Tape < DenTune.Count ? "On the boombox" : "The boombox", Pixel.Gold);
                 break;
             case Use.Phone: Show(Over.Phone); break;
+            case Use.Yard: party.Yard.Push(p, !party.Yard.Open); break;
             case Use.Door:
                 if (p > 0) g.Go(what);
                 else Show(Over.Menu);
@@ -615,6 +617,8 @@ public partial class GameManager
         }
         for (int i = 0; i < Floor.Seats.Length; i++) if (!party.Taken(i, g) && Nearer(Use.Seat, i)) { pointed = Use.Seat; pointedSeat = i; }
         foreach (var s in Floor.Spots) if (!(s.What == Use.Arcade && (!Floor.HasArcade || party.AtArcade(g)) || s.What == Use.Pool && PoolTable.Free(party, g) < 0 || s.What == Use.Fridge && party.AtFridge(g) || s.What == Use.Catalogue && party.Reading(g) || s.What == Use.Camera && party.Snapping(g)) && (s.What == Use.Lights ? (int)s.Lamp : -1) is var which && Nearer(s.What, which)) { pointed = Really(s.What, Me); pointedSeat = which; }
+        // The sliding door is a large one: anywhere on the half that moves will do. From the other rooms there's a wall in between.
+        if (pointed == Use.None && !(Floor.InNook(g.At) || Floor.InKitchen(g.At) || Floor.InHall(g.At) || Floor.InBedroom(g.At) || Floor.InGarage(g.At)) && DenYard.Under(den.Through(pixel), party, out var glass) && den.Sees(glass)) { pointed = Use.Yard; pointedSeat = -1; }
         if (pointed == Use.None && den.AtBedroom || pointed == Use.None && own && Floor.InBedroom(g.At)) pointedToy = den.Nest.Under(den.Through(pixel), Usable);
 
         bool click = false;
@@ -641,7 +645,7 @@ public partial class GameManager
         if (pointed == Use.Fridge) { ToFridge(g); return; }
         foreach (var s in Floor.Spots)
         {
-            if (Really(s.What, Me) != pointed || pointed == Use.Lights && (int)s.Lamp != pointedSeat) continue;
+            if (Really(s.What, Me) != pointed || pointed == Use.Lights && (int)s.Lamp != pointedSeat || pointed == Use.Yard && Floor.InYard(s.From) != Floor.InYard(g.At)) continue; // that one from the side they're on
             g.Set(Doing.Free); g.Seat = -1; clickTo = s.From; clickFor = 9f; clickUse = pointed; clickLamp = pointedSeat;
             return;
         }
@@ -672,6 +676,7 @@ public partial class GameManager
             if (clickUse != Use.None) Do(Me, clickUse, clickUse == Use.Lights ? clickLamp : -1);
             return Vector2.zero;
         }
+        party.Yard.For(Me, g.At, clickTo);
         Vector2 next = Floor.Way(g.At, clickTo); // round what's in between
         return next == clickTo ? way.normalized * Mathf.Clamp(way.magnitude * 3f, 0.35f, 1f) : (next - g.At).normalized;
     }
@@ -696,6 +701,7 @@ public partial class GameManager
             case Use.Pool: return Pool.On(0f, 0f, 0.05f);
             case Use.Catalogue: return new Vector3(Floor.Thing("Catalogue").At.x, Floor.KitchenTop + 0.06f, Floor.Thing("Catalogue").At.y);
             case Use.Mail: return Floor.MailSlot;
+            case Use.Yard: return new Vector3(Floor.YardWall, 1.03f, Floor.YardZ - Floor.YardWide / 2f + 0.05f + party.Yard.Off); // its grip
             default: return new Vector3(Floor.DoorX, 1.25f, 2.5f);
         }
     }
