@@ -85,7 +85,7 @@ public partial class GameManager : MonoBehaviour
         typeof(BigAir),
         typeof(DrawTheLine), typeof(SpareParts), typeof(RabbitHole),
         typeof(RobbersAndRobbers), typeof(LaserTag), typeof(RunItBack), typeof(WishYouWereHere),
-        typeof(MoonRace),
+        typeof(MoonRace), typeof(SplashPage),
         typeof(PointedOut),
     };
     /// <summary>What turns up between two of them now and then. It isn't on the TV.</summary>
