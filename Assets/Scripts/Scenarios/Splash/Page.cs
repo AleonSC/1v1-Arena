@@ -375,7 +375,7 @@ namespace Splash
         }
 
         /// <summary>Something has happened.</summary>
-        public void Happen(Game g, in Event e)
+        public void Happen(Game g, in Sim.Event e)
         {
             int i = Mathf.Clamp(e.Who, 0, 1);
             Fighter p = g.P[i]; Vector2 at = Spot(p); float x = at.x, y = at.y; int d = p.Face;
