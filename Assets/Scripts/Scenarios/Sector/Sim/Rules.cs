@@ -24,6 +24,8 @@ namespace Sector.Sim
         public const float Dry = 0.03f;
         /// <summary>How many metres ahead a target is when it has to be shot.</summary>
         public const float Range = 6.4f;
+        /// <summary>And how many when one that got away zaps them: still in front of their eyes.</summary>
+        public const float Arc = 2.2f;
         /// <summary>Seconds a stun takes, and how fast they are after it.</summary>
         public const float Stun = 1.1f, Again = 0.95f;
 

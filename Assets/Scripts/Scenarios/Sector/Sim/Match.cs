@@ -379,7 +379,7 @@ namespace Sector.Sim
         void Pass(int who, ref Runner r)
         {
             int n = (r.Angry & 63) - 1;
-            if (r.Phase != Phase.Run || r.Stunned || r.At < Course.Place(r.Leg, Course.Marks[r.Leg][Mathf.Min(n, Course.Marks[r.Leg].Length - 1)].Beat) + Rules.Range) return;
+            if (r.Phase != Phase.Run || r.Stunned || r.At < Course.Place(r.Leg, Course.Marks[r.Leg][Mathf.Min(n, Course.Marks[r.Leg].Length - 1)].Beat) + Rules.Range - Rules.Arc) return;
             Course.Hop(r.At, out float up, out float low);
             if (up > 0f || low > 0f) return;
             r.Angry >>= 6;

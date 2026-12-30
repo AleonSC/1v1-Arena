@@ -74,8 +74,8 @@ namespace Sector.Tests
         {
             var g = new Match(1); var f = new Finger { Off = (m, n) => n == 1 ? 9f : 0f };
             Play(g, () => f.Think(g, 0), () => g.P[0].Angry != 0);
-            float speed = 0f, there = g.Course.Place(0, g.Course.Marks[0][1].Beat) + Rules.Range;
-            Assert.Less(g.P[0].At, there - 3f);
+            float speed = 0f, there = g.Course.Place(0, g.Course.Marks[0][1].Beat) + Rules.Range - Rules.Arc;
+            Assert.Less(g.P[0].At, there - 2f);
             var all = Play(g, () => { speed = g.P[0].Speed; return f.Think(g, 0); }, () => g.P[0].Charge > 0);
             Assert.That(g.P[0].At, Is.InRange(there - 0.2f, there + 0.2f));
             Assert.AreEqual(speed - Rules.Bar, g.P[0].Speed, 1e-4f);
