@@ -252,7 +252,7 @@ namespace Den
             if (!Shown) return;
             outline.Step(dt);
             Watch(party);
-            Yard.Step(party, dt);
+            Yard.Step(party);
             Open(party, shot == Shot.Room ? seer : -1);
             if (Flown.HasValue) Fly(Flown.Value.at, Quaternion.LookRotation(Gaze.To(Flown.Value.yaw, Flown.Value.pitch)));
             else if (!Own) Aim(party, shot, tv, whom, dt);
@@ -379,6 +379,7 @@ namespace Den
                 case Use.Camera: Under(Polaroid.Held); break;
                 case Use.Album: Under(Polaroid.Book); break;
                 case Use.Door: case Use.Mail: case Use.Parcel: Under(door); break;
+                case Use.Yard: Under(Yard.Leaf); break;
             }
         }
 
