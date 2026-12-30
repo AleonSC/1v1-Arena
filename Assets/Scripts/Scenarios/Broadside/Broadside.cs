@@ -42,6 +42,7 @@ public class Broadside : Scenario
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
     public override float ShadowDistance => 70f;
+    public override bool ShowsClock => false; // it has its own: see ShipHud
 
     const float Dt = 1f / 60f;
     /// <summary>How long everyone watches a ship go down before the round is called.</summary>
@@ -71,7 +72,7 @@ public class Broadside : Scenario
         view.Update(now, 0f);
     }
 
-    void OnDestroy() => Resources.UnloadUnusedAssets();
+    void OnDestroy() { ShipPens.Forget(); Resources.UnloadUnusedAssets(); }
 
     protected override void Update()
     {

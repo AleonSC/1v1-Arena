@@ -37,6 +37,8 @@ namespace Scrap
         /// <summary>Whose machine this is: 0, 1, -1 if both play on it, -2 if nobody does.</summary>
         readonly int viewer;
 
+        /// <summary>1 right after a blow: the picture jumps in at it.</summary>
+        float punch;
         float time, lively, shake, house = 1f, litterLeft;
         Vector3 eye, look, way;
         float lens = 45f;
@@ -373,7 +375,8 @@ namespace Scrap
             shake = Mathf.MoveTowards(shake, 0f, dt * 2.4f);
             float much = shake * shake * 0.075f, t = time * 41f;
             Vector3 off = new Vector3(Mathf.Sin(t) + Mathf.Sin(t * 1.7f), Mathf.Sin(t * 1.3f) + Mathf.Sin(t * 2.1f), 0f) * much;
-            camera.fieldOfView = lens;
+            punch = Mathf.MoveTowards(punch, 0f, dt * 4f);
+            camera.fieldOfView = lens * (1f - 0.17f * punch * punch);
             camera.transform.localPosition = eye + off;
             camera.transform.localRotation = Quaternion.LookRotation(look + off * 0.4f - eye, Vector3.up);
         }
@@ -403,7 +406,7 @@ namespace Scrap
                     fx.Light(p + w * 0.12f, new Color(1f, 0.78f, 0.5f), 0.15f + 1.3f * hard, 0.10f + 0.14f * hard);
                     if (hard > 0.45f)
                     {
-                        fx.Add(ScrapFx.Ring, p, Vector3.zero, pale, 0.35f + 0.6f * hard, 0.22f, 0f, 0f, w.normalized);
+                        fx.Add(ScrapFx.Ring, p, Vector3.zero, new Color(pale.r, pale.g, pale.b, 0.5f), 0.25f + 0.35f * hard, 0.18f, 0f, 0f, w.normalized);
                         fx.Puff(p, w * 1.2f, new Color(0.30f, 0.30f, 0.32f, 0.30f), 0.16f, 0.9f, 3);
                         for (int i = 0; i < 1 + 4 * hard; i++)
                         {
@@ -423,6 +426,20 @@ namespace Scrap
                     if (e.What < 2) fx.Sparks(p, w + Vector3.up * 0.3f, (int)(14 * hard), 2.4f * hard + 0.6f, pale, 0.003f);
                     else fx.Puff(p, Vector3.up * 0.3f, new Color(0.35f, 0.34f, 0.32f, 0.22f * hard), 0.2f, 0.8f, 2);
                     Shake(p, hard * 0.45f);
+                    break;
+                }
+                case Happening.Toll:
+                {
+                    if (e.What != 1) break;
+                    float hard = Mathf.Clamp01(0.35f + e.Power * 4f);
+                    var own = SparksOf(box.Robots[who].Build.Metal);
+                    fx.Sparks(p, w + Vector3.up * 0.5f, (int)(20 + 50 * hard), 5f + 5f * hard, own);
+                    fx.Add(ScrapFx.Flash, p, Vector3.zero, pale, 0.16f + 0.20f * hard, 0.06f); // small and short: what comes off has to be seen
+                    fx.Light(p + Vector3.up * 0.2f, new Color(1f, 0.8f, 0.55f), 0.4f + 0.5f * hard, 0.12f);
+                    punch = Mathf.Max(punch, hard);
+                    Shake(p, 0.5f + 0.5f * hard);
+                    flinch[who] = 1f;
+                    lively = Mathf.Min(1f, lively + 0.5f);
                     break;
                 }
                 case Happening.Cut:

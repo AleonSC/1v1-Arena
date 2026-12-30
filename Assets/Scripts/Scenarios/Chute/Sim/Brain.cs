@@ -5,7 +5,7 @@ namespace Chute.Sim
     /// <summary>Plays Golden Parachute with the same buttons as a player, and sees no more than what is on the screen.</summary>
     public sealed class Brain
     {
-        readonly ChuteSim sim;
+        ChuteSim sim;
         readonly int who;
         readonly float skill;
         readonly System.Random dice;
@@ -22,6 +22,9 @@ namespace Chute.Sim
             dice = new System.Random(seed);
         }
 
+        /// <summary>On another machine's copy of the game: that one may be replaced.</summary>
+        public Pad Think(ChuteSim on, float dt) { sim = on; return Think(dt); }
+
         public Pad Think(float dt)
         {
             Diver me = sim.Divers[who], foe = sim.Divers[1 - who];
@@ -32,6 +35,7 @@ namespace Chute.Sim
             if (me.Now == Doing.Tug)
             {
                 // Tugs as fast as a thumb does, and drags the other towards what is coming up.
+                grabIn = -1f; // too late to roll
                 if ((tugIn -= dt) <= 0f) { tugIn = 1f / By(3.8f, 6.8f) * (0.75f + 0.5f * Chance); pad.Grab = true; }
                 pad.Move = Steer(me, wish);
                 return pad;

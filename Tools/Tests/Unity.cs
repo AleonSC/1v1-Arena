@@ -255,6 +255,10 @@ namespace UnityEngine
     {
         public int x, y;
         public Vector2Int(int x, int y) { this.x = x; this.y = y; }
+        public static bool operator ==(Vector2Int a, Vector2Int b) => a.x == b.x && a.y == b.y;
+        public static bool operator !=(Vector2Int a, Vector2Int b) => !(a == b);
+        public override bool Equals(object o) => o is Vector2Int v && this == v;
+        public override int GetHashCode() => x * 397 ^ y;
     }
 
     public struct Vector3Int
@@ -286,6 +290,7 @@ namespace UnityEngine
         public override bool Equals(object o) => o is Rect r && this == r;
         public override int GetHashCode() => HashCode.Combine(x, y, width, height);
         public bool Contains(Vector2 at) => at.x >= xMin && at.x < xMax && at.y >= yMin && at.y < yMax;
+        public bool Overlaps(Rect r) => r.xMax > xMin && r.xMin < xMax && r.yMax > yMin && r.yMin < yMax;
     }
 
     public struct Quaternion

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What Updraft writes over its picture, without Unity: the game's own FoldHud and rules at a few moments. Run by frames.py. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Root>$(MSBuildThisFileDirectory)../../</Root>
+    <Core>$(Root)Assets/Scripts/Core/</Core>
+    <Fold>$(Root)Assets/Scripts/Scenarios/Updraft/</Fold>
+    <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="*.cs;$(Root)Tools/NightFrames/Stand.cs;$(Root)Tools/Tests/Unity.cs" />
+    <Compile Include="$(Core)UI.cs;$(Core)Pixel.cs" />
+    <Compile Include="$(Fold)Sim/*.cs;$(Fold)FoldHud.cs;$(Fold)FoldPens.cs;$(Fold)FoldSketch.cs" />
+    <!-- Unity.cs uses it. -->
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+
+</Project>

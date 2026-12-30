@@ -1,7 +1,7 @@
 {
     "name": "Lair.Tests",
     "rootNamespace": "",
-    "references": ["Lair.Sim"],
+    "references": ["Lair.Sim", "Foresight", "Foresight.Tests"],
     "includePlatforms": ["Editor"],
     "overrideReferences": true,
     "precompiledReferences": ["nunit.framework.dll"],

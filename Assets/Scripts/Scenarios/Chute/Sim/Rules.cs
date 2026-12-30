@@ -1,3 +1,4 @@
+using Foresight;
 using UnityEngine;
 
 namespace Chute.Sim
@@ -31,8 +32,11 @@ namespace Chute.Sim
         public const float LungeFrom = 14f, LungeSpeed = 27f, LungeTime = 0.5f, LungeEvery = 1.7f, LungeHit = 1.7f;
         public const float Overshoot = 0.35f;     // a lunge into nothing: hands empty this long
         public const float Shoved = 0.7f;         // both without it: a lunge at each other
+        public const float FirstLunge = 3f;       // not straight out of the plane: they're still side by side, and whoever shoved first would get the parachute
         public const float RollTime = 0.55f, RollSpeed = 19f, RollEvery = 2.3f;
+        public const float RollSoon = 0.6f;       // whoever has just got it can roll after this. Not at once: they're still clicking, and would waste it
         public const float Whiff = 1.0f;          // lunged at somebody who rolled away
+        public const float RollLate = 0.35f;      // online: a roll the joiner made in time counts even if it gets here this late
 
         // The buckles.
         public const int Buckles = 4;
@@ -41,7 +45,7 @@ namespace Chute.Sim
         // Both have hold of it.
         public const float TugTime = 3.8f, TugReady = 0.8f; // all of it, and how much of that is to see what is going on: tugs don't count yet
         public const float Pull = 0.06f, PullEvery = 0.07f; // what one tug is worth, and how quick they count
-        public const float Surprise = 0.2f, PerBuckle = 0.2f; // where it starts: the one who grabs is ahead, every buckle takes that back
+        public const float Surprise = 0.12f, PerBuckle = 0.12f; // where it starts: the one who grabs is two tugs ahead, every buckle takes that back
         public const float TugFall = 56f, TugGlide = 11f, TugArm = 0.62f, TugSpin = 210f;
         public const float Kicked = 0.9f;         // the loser of it is out this long
         public const float Safe = 0.9f;           // and nobody touches the winner that long
@@ -76,6 +80,18 @@ namespace Chute.Sim
         public bool Dive;
         /// <summary>Pressed since the last step: lunge, roll or tug.</summary>
         public bool Grab;
+        /// <summary>The joiner's machine says so: they had it, and nobody had hold of them, when they pressed that. See ChuteSim.Slipped.</summary>
+        public bool InTime;
+
+        /// <summary>What counts even if it was only pressed for a moment.</summary>
+        public const long Taps = 1 << 1 | 1 << 2;
+
+        void Go(ref Press p) { p.Do(ref Dive); p.Do(ref Grab); p.Do(ref InTime); p.Do(ref Move, 8); }
+        /// <summary>In one number, for the line.</summary>
+        public long Pack() { var p = Press.Packing(); Go(ref p); return p.All; }
+        public static Pad Unpack(long all) { var p = Press.Unpacking(all); var pad = new Pad(); pad.Go(ref p); return pad; }
+        /// <summary>The same held down, but nothing pressed anew.</summary>
+        public Pad Still => new Pad { Move = Move, Dive = Dive };
     }
 
     public enum Happening
@@ -115,5 +131,18 @@ namespace Chute.Sim
         Count
     }
 
-    public struct Moment { public Happening Kind; public int Who, What; public Vector3 At; }
+    public struct Moment : IMoment
+    {
+        public Happening Kind;
+        public int Who, What;
+        public Vector3 At;
+
+        public void Sync(Tape t)
+        {
+            int all = (int)Kind | Who << 5 | What << 7;
+            t.Do(ref all);
+            Kind = (Happening)Mathf.Min(all & 31, (int)Happening.Count - 1); Who = all >> 5 & 3; What = all >> 7 & 15;
+            t.Do(ref At);
+        }
+    }
 }

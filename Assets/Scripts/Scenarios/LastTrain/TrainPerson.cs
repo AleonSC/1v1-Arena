@@ -13,7 +13,7 @@ namespace Train
         readonly Transform[] bones = new Transform[TrainPose.Bones];
         readonly Vector3[] from = new Vector3[TrainPose.Bones];
         readonly Quaternion[] rest = new Quaternion[TrainPose.Bones]; // from the bone's directions to its own turn
-        readonly TrainCoat coat = new TrainCoat();
+        readonly TrainCoat coat;
         readonly Mesh cloth;
         readonly Renderer skirts;
         readonly bool whole = true;
@@ -24,7 +24,7 @@ namespace Train
 
         public TrainPerson(int who, Transform parent)
         {
-            root = TrainLook.Add("Gunman", parent, TrainLook.Goes.Self, who, true);
+            root = TrainLook.Add(who == 0 ? "GunmanRed" : "GunmanBlue", parent, TrainLook.Goes.Self, who, true);
             gun = TrainLook.Add("Colt", parent, TrainLook.Goes.Self);
             cylinder = TrainLook.Joint(gun, "Cylinder", new Vector3(0f, 0.057f, 0.07f));
             hammer = TrainLook.Joint(gun, "Hammer", new Vector3(0f, 0.066f, -0.004f));
@@ -37,6 +37,7 @@ namespace Train
             if (whole) Learn();
             skins = root.GetComponentsInChildren<Renderer>();
             foreach (var r in skins) if (r is SkinnedMeshRenderer s) { s.updateWhenOffscreen = true; s.quality = SkinQuality.Bone4; }
+            coat = new TrainCoat(who);
             cloth = new Mesh { name = "Coat", vertices = coat.Spots, normals = coat.Flat, colors = TrainCoat.Colors(), triangles = TrainCoat.Triangles() };
             cloth.MarkDynamic();
             skirts = TrainLook.Shape("Coat", parent, cloth, TrainLook.Solid(TrainLook.Coat(who), TrainLook.Goes.Self, true));

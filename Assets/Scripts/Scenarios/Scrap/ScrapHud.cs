@@ -70,6 +70,45 @@ namespace Scrap
 
         public void Point(bool on, Vector2 at) { pointing = on; mouse = at; }
 
+        /// <summary>What a hit has cost somebody, where it landed.</summary>
+        struct Bill { public Vector3 At; public string Much, Lost; public Color Tint; public float Age, Size, Aside; }
+        readonly Bill[] bills = new Bill[6];
+        int nextBill;
+        /// <summary>The worst thing somebody has just lost, how bad that is, and for how long it is news.</summary>
+        readonly string[] lost = new string[2];
+        readonly int[] worst = new int[2];
+        readonly float[] news = new float[2];
+        static readonly string[] faces = { "FRONT", "BACK", "LEFT", "RIGHT", "TOP", "BELLY" }, insides = { "BATTERY DEAD", "BRAIN DEAD", "LEFT MOTOR DEAD", "RIGHT MOTOR DEAD", "WEAPON MOTOR DEAD" };
+
+        void Lose(int p, int bad, string what) { if (news[p] > 0f && worst[p] > bad) return; lost[p] = what; worst[p] = bad; news[p] = 0.15f; }
+
+        void Charge(int p, in Moment e)
+        {
+            bool blow = e.What == 1;
+            int much = Mathf.Max(1, Mathf.RoundToInt(e.Power * 100f));
+            bills[nextBill++ % bills.Length] = new Bill
+            {
+                At = e.At + Vector3.up * 0.35f, Much = "-" + much + "%", Lost = blow && news[p] > 0f ? lost[p] : null, Tint = viewer == p ? Bad : Amber,
+                Size = blow ? Mathf.Lerp(62f, 104f, Mathf.InverseLerp(0.05f, 0.2f, e.Power)) : 36f, Age = 0f, Aside = p == 0 ? -130f : 130f, // both can be hit at once
+            };
+            if (blow) news[p] = 0f;
+        }
+
+        void Bills(ScrapView view)
+        {
+            foreach (var b in bills)
+            {
+                float lasts = b.Lost != null ? 1.5f : 1.1f;
+                if (b.Much == null || b.Age >= lasts) continue;
+                Vector3 v = view.Camera.WorldToViewportPoint(b.At);
+                if (v.z < 0.2f) continue;
+                float k = K, a = Mathf.Clamp01((lasts - b.Age) * 4f), big = 1f + 0.9f * Mathf.Exp(-b.Age * 16f), high = b.Size * 1.3f * k;
+                float x = Mathf.Clamp(v.x * UI.W + b.Aside * k, 190f * k, UI.W - 190f * k), y = Mathf.Clamp((1f - v.y) * UI.H - (40f + 70f * (1f - Mathf.Exp(-b.Age * 3f))) * k, 170f * k, UI.H - 330f * k);
+                UI.Title(new Rect(x - 250f * k, y - high * 0.5f, 500f * k, high), b.Much, Px(b.Size * big, k), UI.Alpha(Color.Lerp(b.Tint, Color.white, Mathf.Exp(-b.Age * 9f)), a));
+                if (b.Lost != null) UI.Text(new Rect(x - 250f * k, y + high * 0.42f, 500f * k, 40f * k), b.Lost, Px(30f, k), UI.Alpha(White, a * Mathf.Clamp01(b.Age * 12f)), TextAnchor.MiddleCenter, true, 3);
+            }
+        }
+
         // ---------------------------------------------------------------- what happens
 
         public void Shout(string s, Color c, float lasts, string more = null) { shout = s; under = more; shoutColor = c; shoutLeft = shoutFor = lasts; }
@@ -84,6 +123,11 @@ namespace Scrap
                 case Happening.Choice: changed[p] = 1f; break;
                 case Happening.Begin: Shout("FIGHT!", Amber, 1.1f); count = -1; break;
                 case Happening.Strike: if (e.What != 3) hurt[1 - p] = Mathf.Max(hurt[1 - p], Mathf.Clamp01(e.Power / 6000f)); break;
+                case Happening.Toll: Charge(p, e); if (e.What == 1) hurt[p] = 1f; break;
+                case Happening.Hole: Lose(p, 0, "PANEL TORN OFF"); break;
+                case Happening.Plate: Lose(p, 1, faces[Mathf.Clamp(e.What, 0, 5)] + " PLATE GONE"); break;
+                case Happening.Part: Lose(p, 2, insides[Mathf.Clamp(e.What, 0, 4)]); break;
+                case Happening.Wheel: Lose(p, 3, box.Robots[p].Build.Drive switch { Drive.Tracks => "TRACK GONE", Drive.Legs => "LEG GONE", Drive.Hover => "FAN GONE", _ => "WHEEL GONE" }); break;
                 case Happening.Disarmed: Shout("DISARMED!", own, 1.4f, Make.PlayerName(p).ToUpper() + " LOST THEIR WEAPON"); break;
                 case Happening.Fire: Shout("ON FIRE!", new Color(1f, 0.5f, 0.15f), 1.1f); break;
                 case Happening.Pit: Shout("THE PIT IS OPEN", Amber, 1.8f, "MIND THE MIDDLE"); break;
@@ -99,9 +143,10 @@ namespace Scrap
             time += dt;
             shoutLeft = Mathf.Max(0f, shoutLeft - dt);
             counted += dt;
+            for (int i = 0; i < bills.Length; i++) bills[i].Age += dt;
             for (int p = 0; p < 2; p++)
             {
-                saidLeft[p] = Mathf.Max(0f, saidLeft[p] - dt);
+                saidLeft[p] = Mathf.Max(0f, saidLeft[p] - dt); news[p] = Mathf.Max(0f, news[p] - dt);
                 heavy[p] = Mathf.MoveTowards(heavy[p], 0f, dt * 1.6f); changed[p] = Mathf.MoveTowards(changed[p], 0f, dt * 4f); hurt[p] = Mathf.MoveTowards(hurt[p], 0f, dt * 2.5f);
                 frame[p] = Mathf.MoveTowards(frame[p], box.Robots[p].Frame, dt * 0.35f);
             }
@@ -116,6 +161,7 @@ namespace Scrap
                 return;
             }
             if (box.Phase >= Phase.Fight) for (int p = 0; p < 2; p++) Left(box, p);
+            if (box.Phase == Phase.Fight) Bills(view);
             if (box.Phase == Phase.Set) Names(box);
             if (box.Phase == Phase.Fight) { Counting(box, view); if (open) Hints(box); }
             if (box.Phase == Phase.Over && box.Age > 0.5f) Over(box);
@@ -287,11 +333,16 @@ namespace Scrap
             }
             var spec = r.Spec;
             var gauge = new Rect(cx, q.y + 102f * k, cw, 34f * k);
-            float now = spec.Weapon.Spins ? Mathf.Clamp01(Mathf.Abs(r.Rate) / spec.Weapon.Rate) : r.Build.Weapon == Weapon.Flipper || r.Build.Weapon == Weapon.Flame ? r.Gas : r.Build.Weapon == Weapon.Ram ? 1f : 1f - Mathf.Clamp01(r.Wait / 1.3f);
-            string say = !r.Armed ? "NO WEAPON" : !r.WeaponWorks ? "WEAPON DEAD" : spec.Weapon.Spins ? $"{Mathf.Abs(r.Rate) * spec.Radius * 3.6f:0} km/h" + (r.Reverse ? "  (reversed)" : "") : r.Build.Weapon == Weapon.Flipper || r.Build.Weapon == Weapon.Flame ? $"GAS {r.Gas * 100f:0}%" : spec.Weapon.Name.ToUpper();
+            float now = spec.Weapon.Spins ? Mathf.Clamp01(Mathf.Abs(r.Rate) / spec.Weapon.Rate) : r.Build.Weapon == Weapon.Flipper || r.Build.Weapon == Weapon.Flame ? r.Gas : 1f - Mathf.Clamp01(r.Wait / (r.Build.Weapon == Weapon.Ram ? Rules.RamWait : r.Build.Weapon == Weapon.Crusher ? Rules.JawsWait : r.Build.Weapon == Weapon.Hammer ? Rules.SwingWait : r.Build.Weapon == Weapon.Flipper ? Rules.FlipWait : 1f));
+            // Until it bites again after a blow, it doesn't look ready either.
+            if (spec.Weapon.Spins && r.Wait > 0f) now = Mathf.Min(now, Rules.BlowAt * Mathf.Clamp01(1f - r.Wait / Rules.BlowWait));
+            // Wound up far enough for a blow.
+            bool ready = spec.Weapon.Spins && r.WeaponWorks && now > Rules.BlowAt && r.Wait <= 0f;
+            string say = !r.Armed ? "NO WEAPON" : !r.WeaponWorks ? "WEAPON DEAD" : spec.Weapon.Spins ? $"{Mathf.Abs(r.Rate) * spec.Radius * 3.6f:0} km/h" + (ready ? now > 0.9f ? "   FULL POWER" : "   HIT READY" : r.On ? "   WINDING UP" : "") : r.Build.Weapon == Weapon.Flipper || r.Build.Weapon == Weapon.Flame ? $"GAS {r.Gas * 100f:0}%" : spec.Weapon.Name.ToUpper();
             UI.Panel(gauge, new Color(1f, 1f, 1f, 0.09f), true);
             if (r.WeaponWorks) { float l = gauge.width * now; UI.Panel(new Rect(right ? gauge.xMax - l : gauge.x, gauge.y, Mathf.Max(8f, l), gauge.height), UI.Alpha(Color.Lerp(new Color(0.40f, 0.42f, 0.48f), Amber, now), 0.85f), true); }
-            UI.Text(gauge, say, Px(18f, k), r.WeaponWorks ? White : Bad, TextAnchor.MiddleCenter, true, 1);
+            if (r.WeaponWorks && spec.Weapon.Spins) UI.Fill(new Rect((right ? gauge.xMax - gauge.width * Rules.BlowAt : gauge.x + gauge.width * Rules.BlowAt) - 1f, gauge.y, 2f, gauge.height), UI.Alpha(White, 0.7f));
+            UI.Text(gauge, say, UI.Fits(say, gauge.width - 12f * k, Px(18f, k)), r.WeaponWorks ? White : Bad, TextAnchor.MiddleCenter, true, 1);
             if (r.Fire > 0f) UI.Text(new Rect(q.x, q.y - 34f * k, q.width, 30f * k), "BURNING", Px(24f, k), UI.Alpha(new Color(1f, 0.5f, 0.12f), 0.5f + 0.5f * UI.Pulse(12f)), align, true, 2);
             else if (r.Upside && r.Standing == 0 && !r.Dead && Plays(p) && r.Build.Extra == Extra.Righter) Cap(right ? q.xMax - 300f * k : q.x, q.y - 42f * k, Controls.Say("[Right click] / [E]", "[LT]"), "Back on your feet", k, 1f);
         }
