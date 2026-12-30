@@ -33,7 +33,7 @@ BEYOND = {n for n, _, home, *_ in (l.split(' | ') for l in open(os.path.join(kit
 KIND = {'Glow': 1, 'Shade': 2, 'Print': 3, 'Sky': 4}
 ROUND = (('Head', 0.19, 0.17), ('Chest', 0.14, 0.15), ('Hips', 0, 0.14), ('ThighL', -0.2, 0.08), ('ThighR', -0.2, 0.08), ('FootL', -0.02, 0.09), ('FootR', -0.02, 0.09))  # DenKid.Balls
 MOODS = {'off': (0, 0.20, 0.55, 0.9, 0.62, 0.3, 0.6, (1.6, 0.95, 0.5)), 'cosy': (0.08, 0.11, 0.5, 1.1, 0.6, 0.5, 0.7, (1.5, 1, 0.62)), 'full': (0.25, 0.30, 0.8, 0.35, 0.95, 0.85, 0.8, (1.05, 1, 0.95))}  # DenLook.Off, Cosy, Full
-LAMPS = ('Floor', 'Table', 'Nook', 'Kitchen', 'Hall', 'Bed', 'Garage', 'Cellar')  # Sim/Dimmer.cs: Lamp
+LAMPS = ('Floor', 'Table', 'Nook', 'Kitchen', 'Hall', 'Bed', 'Garage', 'Fan', 'Cellar')  # Sim/Dimmer.cs: Lamp
 
 
 def lamps(mood, more=1):
@@ -42,7 +42,7 @@ def lamps(mood, more=1):
     def at(v):  # lamps, night, TV, fall, gain, bulbs, mirrors, colour
         m = mix(off, cosy, v * 2) if v < 0.5 else mix(cosy, full, v * 2 - 1); return m
     v = [{'off': 0, 'cosy': 0.5, 'full': 1}[mood]] * len(LAMPS) if isinstance(mood, str) else mood; bulbs = [[*(at(q)[7:] * at(q)[0] * e * more), at(q)[5] * min(1, q * 20)] for q in v]
-    rooms = [at(0.6 * v[0] + 0.4 * v[1])] + [at(q) for q in v[2:]]; light = [[0.6 * a + 0.4 * b for a, b in zip(*bulbs[:2])]] + bulbs[2:]
+    rooms = [at(max(0.6 * v[0] + 0.4 * v[1], 0.85 * v[7]))] + [at(q) for q in (*v[2:7], v[8])]; light = [[0.65 * (0.6 * a + 0.4 * b) + 0.35 * c for a, b, c in zip(*bulbs[:2], bulbs[7])]] + bulbs[2:7] + bulbs[8:]
     return {'_DenLampOf': bulbs, '_DenRoomOf': [[m[1] * e, m[2] * e, m[3], m[4]] for m in rooms], '_DenRoomLampOf': [[*l[:3], (0.25 * m[1] + 0.75 * m[0]) * e * m[6]] for l, m in zip(light, rooms)], '_DenPorch': 0.0}
 
 
@@ -104,7 +104,9 @@ class Stage(game.Stage):
 
     def furnish(self):
         """The living room, as it was baked."""
-        if self.room is None: self.room = [(n.rsplit('_', 1), self.mesh(lit(me, own))) for n, me, own in game.fetch('Den/Room.fbx') if not n.startswith('Under') and 'Rest_' not in n]
+        if self.room is None:
+            self.room = [(n.rsplit('_', 1), self.mesh(lit(me, own))) for n, me, own in game.fetch('Den/Room.fbx') if not n.startswith('Under') and 'Rest_' not in n]
+            x, z, y = PLAN['fan']; self.fan = [(n.rsplit('_', 1)[1], self.mesh(game.flat(me, Matrix.Translation(spot(x, z, y)) @ turn(z=20) @ own))) for n, me, own in game.fetch('Den/Fan.fbx')]
         return self.room
 
     def garden(self):
@@ -179,6 +181,7 @@ class Stage(game.Stage):
             else:
                 for piece, v in store.items():
                     if piece.replace(' ', '') == part: self.thing(moved(v[4], C[0] + v[6], v[5], v[7], -v[3]), mat, mesh, still=0.2)
+        for mat, mesh in self.fan if room else (): self.thing(base, mat, mesh, still=0.2)
         beyond = at_[0] > (RIGHT + PLAN['yard'][0]) / 2; panes = []
         for (part, mat), mesh, still in self.garden() if yard and below in (None, 'house') else ():
             if part == 'YardNear' and beyond and at_[2] < PLAN['yard'][2]: continue
@@ -255,7 +258,7 @@ if __name__ == '__main__':
     if what == 'lobby': stage.shot(home(), (1600, 900), (0.45, 2.35, -5.75), (0.25, 0.65, 0.6), 42, own=0.0).save(os.path.join(WORK, 'game-lobby.png'))
     if what == 'lamps':
         views = ((0.3, 1.55, -2.2), (2.6, 0.95, 1.2), 72), ((-2.3, 1.5, 2.0), (1.0, 1.0, -3.0), 72), ((3.4, 1.75, -2.55), (-0.2, 1.05, -3.9), 78), ((-4.75, 1.6, -2.2), (-3.5, 1.05, 1.9), 72), ((-1.40, 1.55, -6.6), (-1.55, 1.15, -2.4), 72)
-        sheet([stage.shot([], (640, 420), *v, near=True, mood=[0.5 * (n == i) for n in range(7)] if i < 7 else 'cosy') for i in (7, 0, 1, 2, 3, 4, 5, 6) for v in views], len(views)).save(os.path.join(WORK, 'game-lamps.png'))
+        sheet([stage.shot([], (640, 420), *v, near=True, mood=[0.5 * (n == i) for n in range(8)] if i < 8 else 'cosy') for i in (8, 0, 1, 7, 2, 3, 4, 5, 6) for v in views], len(views)).save(os.path.join(WORK, 'game-lamps.png'))
     if what == 'paint':
         stage.dye = [[0] * 4 if c == '-' else [*(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)), 1] for c in (sys.argv[2:] + ['-'] * 3)[:3]]
         views = ((0.45, 2.35, -5.75), (0.25, 0.65, 0.6), 42), ((-2.3, 1.5, 2.0), (1.0, 1.0, -3.0), 72), ((-1.40, 1.55, -6.6), (-1.55, 1.15, -2.4), 72), ((-3.4, 1.55, -1.7), (-6.5, 1.1, -1.8), 60)
@@ -278,7 +281,7 @@ if __name__ == '__main__':
         sheet([stage.shot(g, (1280, 720), a, b, f, **more) for i, (g, a, b, f, more) in enumerate(views) if not which or i in which], 3 if not which else 2).save(os.path.join(WORK, 'game-basement.png'))
     if what == 'garage':
         G = PLAN['garage']; px, pz = G[8], G[9]; rack = [(0, px + 0.5, pz + 0.05)] + [(n, px - 0.495 - 0.0497 * r, pz + (c - r / 2) * 0.0574) for n, r, c in ((1, 0, 0), (9, 1, 0), (2, 1, 1), (3, 2, 0), (8, 2, 1), (10, 2, 2), (11, 3, 0), (7, 3, 1), (14, 3, 2), (4, 3, 3), (5, 4, 0), (13, 4, 1), (15, 4, 2), (6, 4, 3), (12, 4, 4))]
-        mid = (G[0] + G[1]) / 2; views = [((mid, 1.95, G[2] - 2.35), (mid, 0.80, pz + 0.35), 55, 'cosy', True), ((-5.9, 1.6, -1.9), (-8.6, 0.9, 1.2), 72, 'cosy', True), ((-3.4, 1.55, -1.7), (-6.5, 1.1, -1.8), 60, 'cosy', True), ((px + 1.42, 1.18, pz + 0.03), (px + 0.1, 0.74, pz + 0.05), 46, 'cosy', True), ((px, 2.3, pz - 0.01), (px, 0.74, pz), 52, 'cosy', False), ((mid, 1.95, G[2] - 2.35), (mid, 0.80, pz + 0.35), 55, [0.5] * 6 + [0], True), ((mid, 1.95, G[2] - 2.35), (mid, 0.80, pz + 0.35), 55, 'full', True), ((-3.2, 1.5, 1.6), (-4.6, 0.9, -1.9), 70, 'cosy', True)]
+        mid = (G[0] + G[1]) / 2; views = [((mid, 1.95, G[2] - 2.35), (mid, 0.80, pz + 0.35), 55, 'cosy', True), ((-5.9, 1.6, -1.9), (-8.6, 0.9, 1.2), 72, 'cosy', True), ((-3.4, 1.55, -1.7), (-6.5, 1.1, -1.8), 60, 'cosy', True), ((px + 1.42, 1.18, pz + 0.03), (px + 0.1, 0.74, pz + 0.05), 46, 'cosy', True), ((px, 2.3, pz - 0.01), (px, 0.74, pz), 52, 'cosy', False), ((mid, 1.95, G[2] - 2.35), (mid, 0.80, pz + 0.35), 55, [0.5] * 6 + [0, 0.5], True), ((mid, 1.95, G[2] - 2.35), (mid, 0.80, pz + 0.35), 55, 'full', True), ((-3.2, 1.5, 1.6), (-4.6, 0.9, -1.9), 70, 'cosy', True)]
         walkers = [guest(each['Shark'], 'stand', (-6.3, 0.4, 250)), guest(each['Frog'], 'stand', (-9.0, -1.2, 40))]
         sheet([stage.shot(walkers if i < 6 and i != 4 else [], (960, 540), a, b, f, near=True, mood=m, lamp=l, pool=rack) for i, (a, b, f, m, l) in enumerate(views)], 2).save(os.path.join(WORK, 'game-garage.png'))
     if what == 'attic':

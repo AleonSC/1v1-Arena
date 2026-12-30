@@ -6,14 +6,14 @@
 
 // Direct3D has room for 16 ways to look at a texture in a shader, and there are more textures than that. Everything baked is looked at the same way: the lamps' way, or what's all round the way Around is.
 UNITY_DECLARE_TEX2D(_DenLamps); // all the lamps together, on everything that never moves, by its second texture coordinates
-UNITY_DECLARE_TEX2D_NOSAMPLER(_DenLamps1); // whose share of that is how large, as its square root: the floor lamp's, the one on the long table, the nook's
+UNITY_DECLARE_TEX2D_NOSAMPLER(_DenLamps1); // whose share of that is how large, as its square root: the floor lamp's, the one on the long table, the nook's, and the ceiling fan's in its alpha
 UNITY_DECLARE_TEX2D_NOSAMPLER(_DenLamps2); // the kitchen's, the hallway's, the bedroom's
 UNITY_DECLARE_TEX2D_NOSAMPLER(_DenNight);  // the same for what's always on: the lights on the games' shelf, lava lamp, the fire, the yard
 UNITY_DECLARE_TEX2D_NOSAMPLER(_DenExtra);  // red: the big TV; green: the porch, through the open door; blue: the small TV
 UNITY_DECLARE_TEX2D(_DenAround); // all round, from over the coffee table: 1024 x 512
 
 // Every lamp is switched by itself (DenLook.Light, which has room for as many: DenLook.Room), and how well the eye sees in the dark depends on how light it is in the room that something is in.
-half4 _DenLampOf[16];    // the floor lamp, the one on the long table, the nook's, the kitchen's, the hallway's, the bedroom's, the garage's, the basement's: how strong and what colour (turned down, a bulb gets redder), and how strong the bulb looks
+half4 _DenLampOf[16];    // the floor lamp, the one on the long table, the nook's, the kitchen's, the hallway's, the bedroom's, the garage's, the ceiling fan's, the basement's: how strong and what colour (turned down, a bulb gets redder), and how strong the bulb looks
 half4 _DenRoomOf[16];    // the living room, the nook, the kitchen, the hallway, the bedroom, the garage, the basement: how strong what's always on is there, and the TVs, how much faster light falls off, and how much brighter it is where it's bright
 half4 _DenRoomLampOf[16]; // the lamps in there, taken together, and how much mirrors show
 half _DenPorch;       // how much of the porch's light there is
@@ -320,6 +320,7 @@ half3 AirLight(float3 p, half3 n, Mood m)
     half up = n.y * 0.5 + 0.5;
     half2 most = Homely(p);
     half3 c = most.x * (m.lamps * lerp(LAMPS_LOW, LAMPS_HIGH, up) + _DenLampOf[0].rgb * FLOOR_LAMP * (From(FLOOR_LAMP_AT, p, n, 0.12) * Nook(FLOOR_LAMP_AT, p)) + _DenLampOf[1].rgb * TABLE_LAMP * (From(TABLE_LAMP_AT, p, n, 0.12) * Nook(TABLE_LAMP_AT, p))
+            + _DenLampOf[7].rgb * FAN_LAMP * (From(FAN_LAMP_AT, p, n, 0.12) * Nook(FAN_LAMP_AT, p))
             + _DenLampOf[2].rgb * NOOK_LAMP * (From(NOOK_LAMP_AT, p, n, 0.12) * Nook(NOOK_LAMP_AT, p) * Under(NOOK_LAMP_AT, p)) + _DenLampOf[3].rgb * KITCHEN_LAMP * (From(KITCHEN_LAMP_AT, p, n, 0.12) * Nook(KITCHEN_LAMP_AT, p))
             + _DenLampOf[4].rgb * HALL_LAMP * (From(HALL_LAMP_AT, p, n, 0.12) * Nook(HALL_LAMP_AT, p)) + _DenLampOf[5].rgb * BED_LAMP * (From(BED_LAMP_AT, p, n, 0.12) * Nook(BED_LAMP_AT, p) * BedOpen))
             + most.y * m.night * (lerp(NIGHT_LOW, NIGHT_HIGH, up) + FIRE * (_DenHearth * From(FIRE_AT, p, n, 0.1) * Nook(FIRE_AT, p)) + LAVA * (From(LAVA_AT, p, n, 0.1) * Nook(LAVA_AT, p))
@@ -351,10 +352,11 @@ half3 Baked(float2 uv, float3 p, half3 n, half hid, Mood m)
 {
     half3 lamps = UNITY_SAMPLE_TEX2D(_DenLamps, uv).rgb, night = UNITY_SAMPLE_TEX2D_SAMPLER(_DenNight, _DenLamps, uv).rgb;
     // Whose light it is. The shares add up to 1, or nearly: with all the lamps at the same setting nothing depends on them.
-    half3 one = UNITY_SAMPLE_TEX2D_SAMPLER(_DenLamps1, _DenLamps, uv).rgb, two = UNITY_SAMPLE_TEX2D_SAMPLER(_DenLamps2, _DenLamps, uv).rgb;
+    half4 one = UNITY_SAMPLE_TEX2D_SAMPLER(_DenLamps1, _DenLamps, uv);
+    half3 two = UNITY_SAMPLE_TEX2D_SAMPLER(_DenLamps2, _DenLamps, uv).rgb;
     one *= one; two *= two;
-    half all = dot(one + two, 1);
-    half3 power = all < 0.05 ? m.lamps : (one.r * _DenLampOf[0].rgb + one.g * _DenLampOf[1].rgb + one.b * _DenLampOf[2].rgb + two.r * _DenLampOf[3].rgb + two.g * _DenLampOf[4].rgb + two.b * _DenLampOf[5].rgb) / all;
+    half all = dot(one, 1) + dot(two, 1);
+    half3 power = all < 0.05 ? m.lamps : (one.r * _DenLampOf[0].rgb + one.g * _DenLampOf[1].rgb + one.b * _DenLampOf[2].rgb + one.a * _DenLampOf[7].rgb + two.r * _DenLampOf[3].rgb + two.g * _DenLampOf[4].rgb + two.b * _DenLampOf[5].rgb) / all;
     half3 extra = UNITY_SAMPLE_TEX2D_SAMPLER(_DenExtra, _DenLamps, uv).rgb;
     if (hid > 0.5) lamps = night = extra = 0;
     lamps *= lamps * TOP; night *= night * TOP; extra *= extra * TOP;
@@ -382,7 +384,7 @@ half3 Baked(float2 uv, float3 p, half3 n, half hid, Mood m)
 // What a mirror at p shows in direction r, blurrier the higher lod is.
 half3 Around(float3 p, float3 r, float lod, half glass)
 {
-    float3 lo = float3(-3.1, 0, -2.5), hi = float3(4.6, 2.6, 2.5);
+    float3 lo = float3(-3.1, 0, -2.5), hi = float3(4.6, TALL, 2.5);
     p = clamp(p, lo + 0.02, hi - 0.02);
     float3 d = abs(r) < 1e-4 ? 1e-4 : r;
     float3 t = max((lo - p) / d, (hi - p) / d);
@@ -542,7 +544,7 @@ half3 CellarAir(float3 p, half3 n)
     half up = n.y * 0.5 + 0.5, well = smoothstep(CELLAR_STAIRS.w + 0.3, CELLAR_STAIRS.w - 0.3, p.z);
     half3 lamp = lerp(lerp(CELLAR_LAMP_LOW, CELLAR_LAMP_HIGH, up), lerp(CELLAR_STAIRS_LOW, CELLAR_STAIRS_HIGH, up), well);
     for (int i = 0; i < 4; i++) lamp += (i < 2 ? CELLAR_BULB : CELLAR_STAIRS_BULB) * (CELLAR_BULB_AT[i].w * From(CELLAR_BULB_AT[i].xyz, p, n, 0.12) * Beam(CELLAR_BULB_AT[i].xyz, p));
-    return lamp * _DenLampOf[7].rgb * CELLAR_LOUD.x + (lerp(CELLAR_NIGHT_LOW, CELLAR_NIGHT_HIGH, up) + CELLAR_MOON * From(CELLAR_MOON_AT, p, n, 0.2) + CELLAR_FIRE * From(CELLAR_FIRE_AT, p, n, 0.1)) * (_DenRoomOf[6].x * CELLAR_LOUD.y);
+    return lamp * _DenLampOf[8].rgb * CELLAR_LOUD.x + (lerp(CELLAR_NIGHT_LOW, CELLAR_NIGHT_HIGH, up) + CELLAR_MOON * From(CELLAR_MOON_AT, p, n, 0.2) + CELLAR_FIRE * From(CELLAR_FIRE_AT, p, n, 0.1)) * (_DenRoomOf[6].x * CELLAR_LOUD.y);
 }
 
 // The light on a box: less of it the further back it is on a shelf that has another one above it, and at the foot of a pile.
@@ -556,7 +558,7 @@ half3 Stored(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec,
 {
     half4 air = _DenRoomOf[6];
     half3 lamp = UNITY_SAMPLE_TEX2D_SAMPLER(_DenBasementLamp, _DenLamps, uv).rgb, night = UNITY_SAMPLE_TEX2D_SAMPLER(_DenBasementNight, _DenLamps, uv).rgb;
-    half3 light = baked > 0.5 ? (lamp * lamp * _DenLampOf[7].rgb * CELLAR_LOUD.x + night * night * (air.x * CELLAR_LOUD.y)) * TOP : CellarAir(p, n) + half3(0.085, 0.07, 0.06) * air.z;
+    half3 light = baked > 0.5 ? (lamp * lamp * _DenLampOf[8].rgb * CELLAR_LOUD.x + night * night * (air.x * CELLAR_LOUD.y)) * TOP : CellarAir(p, n) + half3(0.085, 0.07, 0.06) * air.z;
     light = Eye(light, air.z, air.w);
     if (baked > 0.5)
     {
@@ -566,7 +568,7 @@ half3 Stored(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec,
     else if (walks < 0.5 && p.z > CELLAR_STAIRS.w) light *= Stowed(p);
     light = light * Shade(p, plain) + Flash(p, n);
     half facing = saturate(dot(n, view)), rough = 1 - smooth;
-    half3 r = reflect(-view, n), c = diff * light, bulb = half3(1, 0.7, 0.4) * _DenLampOf[7].w;
+    half3 r = reflect(-view, n), c = diff * light, bulb = half3(1, 0.7, 0.4) * _DenLampOf[8].w;
     c += lerp(spec, saturate(smooth), pow(1 - facing, 5)) * (lerp(half3(0.05, 0.04, 0.035), half3(0.20, 0.15, 0.10), saturate(r.y * 1.5 + 0.3)) * bulb + half3(0.04, 0.03, 0.04) * air.x) / (1 + rough * rough * 3);
     float3 at[6] = { CELLAR_BULB_AT[0].xyz, CELLAR_BULB_AT[1].xyz, CELLAR_BULB_AT[2].xyz, CELLAR_BULB_AT[3].xyz, CELLAR_FIRE_AT, CELLAR_MOON_AT };
     half3 burn[6] = { bulb, bulb, bulb * CELLAR_BULB_AT[2].w, bulb * CELLAR_BULB_AT[3].w, half3(1, 0.35, 0.1) * air.x, half3(0.3, 0.4, 0.9) * air.x };

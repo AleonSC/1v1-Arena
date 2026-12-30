@@ -120,9 +120,9 @@ namespace Den.Sim
     /// </summary>
     public static class Floor
     {
-        public const float Wide = 3.1f, RightWall = 4.6f, Deep = 2.5f, Tall = 2.6f; // how far to the left and to the right, half, full
+        public const float Wide = 3.1f, RightWall = 4.6f, Deep = 2.5f, Tall = 2.85f; // how far to the left and to the right, half, full
         public const float DoorX = -2.3f, DoorWide = 0.95f, DoorTall = 2.05f;
-        public const float CouchHeight = 0.57f, BeanHeight = 0.37f, StoolHeight = 0.36f, BarHeight = 0.77f; // of what you sit on: the cushions, the dent in the bag, the wood of the low stools and of the high ones
+        public const float CouchHeight = 0.57f, BeanHeight = 0.37f, StoolHeight = 0.36f, BarHeight = 0.77f, ReadHeight = 0.47f; // of what you sit on: the cushions, the dent in the bag, the wood of the low stools and of the high ones, and the stool at the catalogue
         public const float Mirrored = 134f; // which way you stand when you dress: towards the camera
         public const float Body = 0.2f; // how much room a guest takes up
         /// <summary>The nook behind the near wall, for games at a table: from where to where, how far it goes back and how high it is, up to its ceiling and up to the beam over the way in.</summary>
@@ -241,19 +241,22 @@ namespace Den.Sim
             Put("CoffeeTable", 1.87f, -0.06f, 0f, 0.38f, 0.38f, true), Put("Beanbag", 3.66f, -0.36f, -3f, 0.40f, 0.40f, true),
             Put("Fireplace", FireX, Deep - 0.285f, 180f, 0.86f, 0.285f), Put("TvStand", TvX, TvZ, TvTurn, 0.78f, 0.27f), Put("Console", Tvs[0].Console.x, Tvs[0].Console.z, TvTurn, 0.16f, 0.14f),
             Put("Shelf", 4.42f, -1.85f, 270f, 0.55f, 0.18f), Put("FloorLamp", 4.32f, -1.12f, 270f, 0.16f, 0.16f, true),
-            Put("Plant", -2.86f, -2.26f, 0f, 0.24f, 0.24f, true), Put("Radiator", -0.98f, Deep - 0.11f, 180f, 0.50f, 0.09f), Put("Guitar", 0.76f, 2.28f, 172f, 0.17f, 0.17f, true),
+            Put("Plant", -2.86f, -2.26f, 0f, 0.24f, 0.24f, true), Put("Coats", -1.14f, Deep - 0.12f, 180f, 0.36f, 0.12f), Put("Guitar", 0.76f, 2.28f, 172f, 0.17f, 0.17f, true),
             Put("Records", -0.18f, 2.3f, 180f, 0.2f, 0.17f), Put("Rug", 2.12f, 0.10f, 0f),
             Put("GameTable", NookX, NookZ, 0f, 0.34f, 0.28f), Put("StoolRed", NookX - 0.5f, NookZ, 90f, 0.15f, 0.15f, true), Put("StoolYellow", NookX + 0.5f, NookZ, 270f, 0.15f, 0.15f, true),
             Put("GameShelf", ShelfX, -Deep - NookDeep + 0.13f, 0f, 1.16f, 0.13f),
             Put("Rail", (NookWay + NookRight) / 2f, -Deep - 0.03f, 0f, (NookRight - NookWay) / 2f, 0.03f), Put("Bench", BenchX, BenchZ, 0f, 0.98f, BenchDeep / 2f),
             // In the kitchen.
             Put("Fridge", CounterX + FridgeFront - 0.30f, CounterZ - FridgeX, CounterTurn, 0.30f, 0.30f), Put("Counter", CounterX - Deep - 1.36f, CounterZ - (CounterEnd + FridgeX + 0.30f) / 2f, CounterTurn, (CounterEnd - FridgeX - 0.30f) / 2f, 0.28f),
-            Put("Fern", -3.50f, -2.24f, 40f, 0.24f, 0.24f, true), Put("KitchenTable", TableX, TableZ, 180f, TableWide / 2f, TableDeep / 2f),
+            Put("Fern", -3.50f, -2.24f, 40f, 0.24f, 0.24f, true), Put("KitchenTable", TableX, TableZ, 180f, TableWide / 2f, TableDeep / 2f), Put("ReadStool", TableX - 0.16f, TableZ - TableDeep / 2f - 0.17f, ReadTurn, 0.13f, 0.13f, true),
             // And on this side of it.
             Put("Bar1", BarSeatX, Bar(0), BarTurn, 0.15f, 0.15f, true), Put("Bar2", BarSeatX, Bar(1), BarTurn, 0.15f, 0.15f, true), Put("Bar3", BarSeatX, Bar(2), BarTurn, 0.15f, 0.15f, true), Put("Bar4", BarSeatX, Bar(3), BarTurn, 0.15f, 0.15f, true),
             // On the kitchen table.
             Put("Catalogue", TableX - 0.16f, TableZ - 0.115f, ReadTurn), Put("Stash", TableX + 0.23f, TableZ - 0.02f, ReadTurn + 3f),
         };
+
+        /// <summary>The ceiling fan: the middle of its blades. Its light hangs under it, and its switch is between the front door and the coats.</summary>
+        public static readonly Vector3 Fan = new Vector3(0.46f, 2.50f, 0.10f);
 
         /// <summary>The middle of the fireplace, along the wall with the front door, and where its fire is.</summary>
         public const float FireX = 1.90f;
@@ -319,12 +322,12 @@ namespace Den.Sim
         /// <summary>A little ledge on the wall between the front door and the fireplace: the instant camera's place on it, and the album's.</summary>
         public static readonly Vector3 Ledge = new Vector3(-0.10f, 1.20f, Deep), LedgeCam = new Vector3(-0.27f, 1.20f, Deep - 0.085f), LedgeBook = new Vector3(0.06f, 1.20f, Deep - 0.075f);
 
-        /// <summary>Where you switch each of the lamps: the living room's two are switched where they stand, by their bulbs, and every other room has a switch on the wall, next to the way in.</summary>
+        /// <summary>Where you switch each of the lamps: the living room's two are switched where they stand, by their bulbs, every other room has a switch on the wall, next to the way in, and the fan's is next to the front door.</summary>
         public static readonly Vector3[] Switches =
         {
             new Vector3(4.32f, 1.52f, -1.12f), new Vector3(-0.12f, 1.13f, 0.62f),
             new Vector3(NookLeft, NookUp + 1.18f, -2.66f), new Vector3(KitchenRight, 1.18f, 1.60f), new Vector3(HallLeft, 1.18f, -2.80f), new Vector3(BedRight, 1.14f, BedWayFar + 0.20f),
-            new Vector3(GarageRight, 1.18f, -1.22f), new Vector3(CellarDoorLeft - 0.16f, 1.18f, StairsFar),
+            new Vector3(GarageRight, 1.18f, -1.22f), new Vector3(-1.62f, 1.18f, Deep), new Vector3(CellarDoorLeft - 0.16f, 1.18f, StairsFar),
         };
         static Spot Light(Lamp lamp, float fromX, float fromZ, float reach) => new Spot { What = Use.Lights, Lamp = lamp, At = On(Switches[(int)lamp]), From = new Vector2(fromX, fromZ), Reach = reach };
 
@@ -342,7 +345,7 @@ namespace Den.Sim
             new Spot { What = Use.Boombox, At = new Vector2(4.30f, -1.85f), From = new Vector2(3.92f, -1.85f), Reach = 0.6f },
             // The two lamps in the living room, and the switches of the other rooms.
             Light(Lamp.Floor, 3.93f, -1.10f, 0.45f), Light(Lamp.Table, -0.62f, 0.62f, 0.45f),
-            Light(Lamp.Nook, -0.24f, -2.70f, 0.32f), Light(Lamp.Kitchen, -3.50f, 1.38f, 0.32f), Light(Lamp.Hall, -1.64f, -2.80f, 0.31f), Light(Lamp.Bed, -2.42f, BedWayFar + 0.03f, 0.31f), Light(Lamp.Garage, -5.66f, -1.14f, 0.36f), Light(Lamp.Cellar, -5.36f, -2.96f, 0.36f),
+            Light(Lamp.Nook, -0.24f, -2.70f, 0.32f), Light(Lamp.Kitchen, -3.50f, 1.38f, 0.32f), Light(Lamp.Hall, -1.64f, -2.80f, 0.31f), Light(Lamp.Bed, -2.42f, BedWayFar + 0.03f, 0.31f), Light(Lamp.Garage, -5.66f, -1.14f, 0.36f), Light(Lamp.Fan, -1.62f, 2.00f, 0.36f), Light(Lamp.Cellar, -5.36f, -2.96f, 0.36f),
             new Spot { What = Use.Door, At = new Vector2(DoorX, 2.4f), From = Mat, Reach = 0.8f },
             new Spot { What = Use.Shelf, At = new Vector2(ShelfX, -Deep - NookDeep + 0.13f), From = new Vector2(ShelfX, ShelfWalk), Reach = 0.34f, Along = 0.95f },
             new Spot { What = Use.Fridge, At = On(ByCounter(new Vector3(FridgeX, 0f, FridgeFront))), From = FridgeStand, Reach = 0.6f },
@@ -363,10 +366,16 @@ namespace Den.Sim
         // ------------------------------------------------------------------ the catalogue, and the mail
 
         /// <summary>The small table at the far end of the kitchen, under the blackboard: its middle, how long it is along that wall, how deep, and how high. The catalogue and the shoebox are on it.</summary>
-        public const float TableX = -3.76f, TableZ = 1.89f, TableWide = 0.92f, TableDeep = 0.58f, KitchenTop = 0.66f;
-        /// <summary>Where whoever reads the catalogue stands, leaning on the table, where they step up to it from, and which way they face.</summary>
-        public static Vector2 Reads => new Vector2(Thing("Catalogue").At.x, TableZ - TableDeep / 2f - 0.17f);
-        public static Vector2 ReadFrom => Reads + new Vector2(0f, -0.16f);
+        public const float TableX = -3.71f, TableZ = 1.89f, TableWide = 0.92f, TableDeep = 0.58f, KitchenTop = 0.66f;
+        /// <summary>Where whoever reads the catalogue sits, leaning on the table, where they come from, and which way they face. They go round the stool on its right.</summary>
+        public static Vector2 Reads => Thing("ReadStool").At;
+        public static Vector2 ReadFrom => Reads + new Vector2(0.20f, -0.32f);
+        /// <summary>On the way from there onto the stool, 0 to 1.</summary>
+        public static Vector2 OntoStool(float k)
+        {
+            Vector2 a = ReadFrom, b = Reads + new Vector2(0.46f, -0.02f), c = Reads;
+            return a * ((1f - k) * (1f - k)) + b * (2f * k * (1f - k)) + c * (k * k);
+        }
         public const float ReadTurn = 0f;
         /// <summary>Where the slot in the front door is while that's shut, and where you stand to put something through it.</summary>
         public static readonly Vector3 MailSlot = new Vector3(DoorX, 0.942f, Deep + 0.015f);
@@ -859,7 +868,7 @@ namespace Den.Sim
                         arranged |= t.Half != Vector2.zero || blocks;
                         if (blocks && t.Half == Vector2.zero) t.Half = p.Placed.Half;
                         else if (!blocks) t.Half = Vector2.zero;
-                        else if (p.Moved) t.Half = new Vector2(Mathf.Min(t.Half.x, p.Of.Half.x), Mathf.Min(t.Half.y, p.Of.Half.z)) * p.Now.Size; // the curtains don't come along with the radiator
+                        else if (p.Moved) t.Half = new Vector2(Mathf.Min(t.Half.x, p.Of.Half.x), Mathf.Min(t.Half.y, p.Of.Half.z)) * p.Now.Size; // what a thing is baked with doesn't come along
                         t.At = p.Now.Spot; t.Turn = p.Now.Turn;
                         Things[i] = t;
                     }
@@ -1129,7 +1138,7 @@ namespace Den.Sim
             s.Append(",\n \"closet\": [").Append(string.Join(", ", N(ClosetNear), N(ClosetFar), N(ClosetTall), N(ClosetDeep), N(ClosetKnob.y))).Append(']');
             s.Append(",\n \"bar\": [").Append(string.Join(", ", N(BarLeft), N(BarRight), N(BarTop), N(BarHeight))).Append(']');
             s.Append(",\n \"counter\": [").Append(string.Join(", ", N(CounterX), N(CounterZ), N(CounterTurn), N(CounterEnd))).Append(']');
-            s.Append(",\n \"table\": [").Append(string.Join(", ", N(TableWide), N(TableDeep), N(KitchenTop))).Append(']');
+            s.Append(",\n \"table\": [").Append(string.Join(", ", N(TableWide), N(TableDeep), N(KitchenTop))).Append("],\n \"readstool\": ").Append(N(ReadHeight));
             s.Append(",\n \"cups\": [").Append(string.Join(", ", N(CupBoard.x), N(CupBoard.y), N(CupBoard.z))).Append(']');
             s.Append(",\n \"fridge\": [").Append(string.Join(", ", N(FridgeX), N(FridgeFront), N(FridgeWide), N(FridgeLow), N(FridgeTall), N(FridgeStep), N(FridgeZ), N(FridgeShelves[0]), N(FridgeShelves[1]), N(FridgeShelves[2]))).Append(']');
             s.Append(",\n \"micro\": [").Append(string.Join(", ", N(MicroX), N(MicroFront), N(MicroWide), N(MicroTall), N(MicroLeaf), N(WorkTop), N(OwnPlate.x), N(OwnPlate.y), N(OwnPlate.z))).Append(']');
@@ -1144,6 +1153,7 @@ namespace Den.Sim
             s.Append(",\n \"cellarthings\": {").Append(string.Join(",", Array.ConvertAll(CellarThings, t => $"\n  \"{t.Name}\": [{N(t.At.x)}, {N(t.At.y + Under)}, {N(t.Turn)}]"))).Append("\n }");
             s.Append(",\n \"storage\": ").Append(Storeroom.Json());
             s.Append(",\n \"fire\": [").Append(string.Join(", ", N(Fire.x), N(Fire.y), N(Fire.z))).Append(']');
+            s.Append(",\n \"fan\": [").Append(string.Join(", ", N(Fan.x), N(Fan.z), N(Fan.y))).Append(']');
             s.Append(",\n \"outdoors\": {").Append(string.Join(",", Array.ConvertAll(YardThings, t => $"\n  \"{t.Name}\": [{N(t.At.x)}, {N(t.At.y)}, {N(t.Turn)}]"))).Append("\n }");
             s.Append(",\n \"phone\": [").Append(string.Join(", ", N(spots0[2].At.x), N(spots0[2].At.y))).Append(']');
             foreach (var tv in Tvs)

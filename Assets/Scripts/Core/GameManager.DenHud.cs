@@ -104,7 +104,7 @@ public partial class GameManager
         UI.Pixels(r, text, 28, Color.white);
     }
 
-    static readonly string[] LampNames = { "Floor lamp", "Table lamp", "Nook light", "Kitchen light", "Hall light", "Bedroom light", "Garage light", "Basement light" };
+    static readonly string[] LampNames = { "Floor lamp", "Table lamp", "Nook light", "Kitchen light", "Hall light", "Bedroom light", "Garage light", "Ceiling fan", "Basement light" };
 
     string Doable(Use what, int seat, int p)
     {

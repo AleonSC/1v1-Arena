@@ -26,7 +26,7 @@ public partial class GameManager
     DenTune music;
 
     readonly Dimmer[] dimmers = System.Array.ConvertAll((Lamp[])System.Enum.GetValues(typeof(Lamp)), l => new Dimmer(Dimmer.TopOf(l))); // one for each Lamp
-    readonly float[] dimWas = { -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f }, dimShown = new float[DenLook.Lamps], lampLight = new float[DenLook.Lamps]; // dimShown: seconds left to show how bright it is
+    readonly float[] dimWas = { -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f }, dimShown = new float[DenLook.Lamps], lampLight = new float[DenLook.Lamps]; // dimShown: seconds left to show how bright it is
 
     /// <summary>The lamps the way they were left. They used to have one switch together: that's where one starts that nobody has touched since.</summary>
     void LoadLamps() { for (int i = 0; i < dimmers.Length; i++) dimmers[i].Load(PlayerPrefs.GetFloat("denLamp" + (Lamp)i, PlayerPrefs.GetFloat("denLamps", Dimmer.Cosy))); }

@@ -16,6 +16,7 @@ THICK = 0.10  # the wall that the closet's door is in
 WOOD, SHUT, FIELD = '#efe7d2', '#dcd2ba', '#e8dfc8'  # sockets and the like, doors, and what's raised on those
 BARE, CEILING = '#cdc6b6', '#e6dfce'
 BULB, DOME, GLOBE = ((BX0 + BX1) / 2, 1.93, (BZ0 + BZ1) / 2), (MID, 2.20, (WAY0 + WAY1) / 2), (TX1 - 0.16, 1.86, TZ1 - 0.44)  # what lights the bedroom, the hallway and the bathroom
+SWITCH_PLATE, SWITCH_FLIP = TIMBER, '#7d5030'  # every light switch in the house, and what you flip on it
 AQUA, WHITEWARE, TILE, GROUT = '#7fb8b0', '#f3efe4', '#ece8dc', '#b9b4a6'
 GOLD = '#d9a441'
 
@@ -152,14 +153,14 @@ def panelled(m, side, hole=None, high=0.86):
 
 def plate(m, frame, x, z, kind):
     """A socket for two plugs, or a light switch, on the wall."""
-    keep, m.place = m.place, m.place @ frame @ move(x, -0.0005, z); m.box((0, -0.003, 0), (0.072, 0.006, 0.116), 'Plastic', WHITEWARE, bevel=0.0025)
-    for s in (-1, 1): m.cyl((0, -0.0065, s * (0.0 if kind == 'socket' else 0.044)), 0.0032, 0.002, 'Steel', '#c4c8cb', rot=(90, 0, 0), seg=10)
+    keep, m.place = m.place, m.place @ frame @ move(x, -0.0005, z); m.box((0, -0.003, 0), (0.072, 0.006, 0.116), 'Plastic', WHITEWARE if kind == 'socket' else SWITCH_PLATE, bevel=0.0025)
+    for s in (-1, 1): m.cyl((0, -0.0065, s * (0.0 if kind == 'socket' else 0.044)), 0.0032, 0.002, 'Steel', '#c4c8cb' if kind == 'socket' else BRASS, rot=(90, 0, 0), seg=10)
     if kind == 'socket':
         for s in (-1, 1):
             m.box((0, -0.0068, s * 0.0265), (0.034, 0.003, 0.030), 'Plastic', WOOD, bevel=0.001, seg=1)
             for q in (-0.0065, 0.0065): m.box((q, -0.0085, s * 0.0265 + 0.004), (0.0022, 0.001, 0.009), 'Plastic', INK)
             m.cyl((0, -0.0085, s * 0.0265 - 0.007), 0.0024, 0.001, 'Plastic', INK, rot=(90, 0, 0), seg=8)
-    else: m.box((0, -0.010, 0.004), (0.010, 0.016, 0.022), 'Plastic', WOOD, bevel=0.002, rot=(24, 0, 0))
+    else: m.box((0, -0.010, 0.004), (0.010, 0.016, 0.022), 'Plastic', SWITCH_FLIP, bevel=0.002, rot=(24, 0, 0))
     m.place = keep
 
 

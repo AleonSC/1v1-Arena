@@ -152,7 +152,7 @@ public partial class GameManager
         HearArcade(body, HearPool(body, least, -1), -1);
     }
 
-    public const int PersonSize = 61 + GameSet.Floats + Outfit.Floats + RaceSize;
+    public const int PersonSize = 63 + GameSet.Floats + Outfit.Floats + RaceSize;
 
     /// <summary>Everything about a guest that the other machines have to know.</summary>
     float[] Person(int p)

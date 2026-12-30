@@ -49,6 +49,7 @@ def Room(m, wall, block):
     k = Model('Counter'); Above(k, block); Counter(k, block); Fridge(k, block); Micro(k, block); m.merge(k, PLACE)
     k = Model('Boards'); Boards(k, block); m.merge(k, move(7.23, -2.82, 0) @ turn(z=90))  # onto the end wall
     x, z, a = PLAN['things']['KitchenTable']; m.merge(Table(), standing(x, z, 0, a))
+    x, z, a = PLAN['things']['ReadStool']; m.merge(Stool(), standing(x, z, 0, a))
     Bar(m, block)
     m.part = 'Near'  # only seen from in here
     wall(m, move(-RIGHT, DEEP, 0), RIGHT - LEFT, [(RIGHT - DOWN1, RIGHT - DOWN0, 0, DOWNTOP)], **paper); Down(m, block); k = Model('Chart'); Chart(k); m.merge(k, move(-RIGHT + 0.42, DEEP - 0.002, 0), part='Near')
@@ -103,6 +104,19 @@ def Table():
         for t in (-1, 1):
             a, b = Vector((s * (w / 2 - 0.075), t * (d / 2 - 0.075), h - 0.034)), Vector((s * (w / 2 - 0.045), t * (d / 2 - 0.045), 0.012))
             m.tube([a, b], [0.0155, 0.0120], 'Steel', chrome, seg=16); m.cyl(b + Vector((0, 0, -0.004)), 0.0165, 0.016, 'Rubber', INK, seg=16, bevel=0.002)
+    return m
+
+
+def Stool():
+    """What you sit on to read the catalogue. It belongs to the table: red, with a steel band round it."""
+    m = Model('Stool'); H = PLAN['readstool']; chrome = '#d5d9dc'
+    m.lathe([(0.0, H - 0.052), (0.112, H - 0.052), (0.119, H - 0.047), (0.119, H - 0.030), (0.112, H - 0.027)], 'Steel', chrome, seg=36, caps=False)
+    m.lathe([(0.114, H - 0.030), (0.124, H - 0.022), (0.124, H - 0.012), (0.114, H - 0.003), (0.090, H + 0.001), (0.045, H - 0.002), (0.0, H - 0.004)], 'Gloss', CHERRY, seg=36, caps=False)
+    m.ball((0, 0, H - 0.003), (0.011, 0.011, 0.004), 'Gloss', shade(CHERRY, 0.8), seg=14)
+    for k in range(4):
+        a = math.radians(45 + 90 * k); d = Vector((math.cos(a), math.sin(a), 0)); foot = d * 0.128 + Vector((0, 0, 0.012))
+        m.tube([d * 0.080 + Vector((0, 0, H - 0.046)), foot], [0.0115, 0.0095], 'Steel', chrome, seg=14); m.cyl(foot + Vector((0, 0, -0.004)), 0.0135, 0.016, 'Rubber', INK, seg=14, bevel=0.002)
+    t = 0.36; m.ring((0, 0, 0.012 + (H - 0.058) * t), 0.128 - 0.048 * t, 0.0065, 'Steel', chrome, seg=36, sides=8)
     return m
 
 

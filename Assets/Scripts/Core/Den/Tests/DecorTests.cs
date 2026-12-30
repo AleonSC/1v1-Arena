@@ -44,7 +44,7 @@ namespace Den.Tests
                 if (Floor.IsThing(p.Name, out var t)) { Near(t.At, p.Home.Spot); Assert.AreEqual(0f, Mathf.DeltaAngle(t.Turn, p.Home.Turn), 0.1f, p.Name); }
             foreach (string used in new[] { "Couch", "Beanbag", "Loveseat", "SofaTable", "Shelf", "FloorLamp" }) Assert.IsTrue(Props.Find(used).Used, used);
             foreach (var l in Floor.Litter) Assert.IsTrue(own.Any(p => (p.Home.Spot - l.At).magnitude < 0.002f && p.Name.StartsWith(l.Name)), l.Name + ": build the room again (Art/Den/README.md)");
-            Assert.IsTrue(Props.Find("PosterZombies").Hangs && Props.Find("Clock").Hangs && !Props.Find("Couch").Hangs && !Props.Find("Radiator").Hangs);
+            Assert.IsTrue(Props.Find("PosterZombies").Hangs && Props.Find("Clock").Hangs && !Props.Find("Couch").Hangs && !Props.Find("Shelf").Hangs);
         }
 
         [Test]
@@ -209,19 +209,19 @@ namespace Den.Tests
             var put = To(case_, new Vector3(4.5f, 0f, 2.4f));
             Assert.LessOrEqual(put.At.x + 0.42f, Floor.RightWall + 1e-3f); Assert.LessOrEqual(put.At.z + 0.16f, Floor.Deep + 1e-3f);
             // A poster goes along the walls, and faces into the room.
-            var poster = Get(d, "PosterZombies");
+            var poster = Get(d, "PosterZombies"); float frame = poster.Of.Half.z - poster.Of.Mid.z; // its back is what touches the wall
             var hung = To(poster, new Vector3(-0.4f, 1.8f, Floor.Deep));
-            Assert.AreEqual(180f, hung.Turn, 0.01f); Assert.AreEqual(Floor.Deep, hung.At.z, 0.02f); Assert.AreEqual(1.8f, hung.At.y, 0.03f);
+            Assert.AreEqual(180f, hung.Turn, 0.01f); Assert.AreEqual(Floor.Deep, hung.At.z + frame, 0.02f); Assert.AreEqual(1.8f, hung.At.y, 0.03f);
             hung = To(poster, new Vector3(Floor.RightWall, 1.6f, -0.9f));
-            Assert.AreEqual(270f, hung.Turn, 0.01f); Assert.AreEqual(Floor.RightWall, hung.At.x, 0.02f);
+            Assert.AreEqual(270f, hung.Turn, 0.01f); Assert.AreEqual(Floor.RightWall, hung.At.x + frame, 0.02f);
             // From in there you see the wall that's missing from outside.
             eye = new Vector3(0.5f, 1.5f, 1f);
             hung = To(poster, new Vector3(-2.4f, 1.5f, -Floor.Deep), true);
-            Assert.AreEqual(0f, hung.Turn, 0.01f); Assert.AreEqual(-Floor.Deep, hung.At.z, 0.02f);
+            Assert.AreEqual(0f, hung.Turn, 0.01f); Assert.AreEqual(-Floor.Deep, hung.At.z - frame, 0.02f);
             // In the hallway it hangs on the boards, not in them.
             eye = new Vector3((Floor.HallLeft + Floor.HallRight) / 2f, 1.5f, -Floor.Deep - 0.6f);
             hung = To(poster, new Vector3(Floor.HallLeft, 1.4f, eye.z - 0.5f), true);
-            Assert.AreEqual(90f, hung.Turn, 0.01f); Assert.Greater(hung.At.x, Floor.HallLeft + 0.02f); Assert.Less(hung.At.x, Floor.HallLeft + 0.04f);
+            Assert.AreEqual(90f, hung.Turn, 0.01f); Assert.Greater(hung.At.x - frame, Floor.HallLeft + 0.02f); Assert.Less(hung.At.x - frame, Floor.HallLeft + 0.04f);
         }
 
         [Test]
