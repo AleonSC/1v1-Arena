@@ -1,0 +1,6 @@
+{
+    "name": "Giants.Sim",
+    "rootNamespace": "Giants.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}
