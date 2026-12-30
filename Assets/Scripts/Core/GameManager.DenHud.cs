@@ -125,6 +125,7 @@ public partial class GameManager
             case Use.Catalogue: return "Shop by mail";
             case Use.Mail: return "Mail your order";
             case Use.Parcel: return "Get your package";
+            case Use.Yard: return party.Yard.Open ? "Close the door" : "Open the door";
             case Use.Door: return p == 0 ? "Leave" : "Go home";
             default: return "";
         }
