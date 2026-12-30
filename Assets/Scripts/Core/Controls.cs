@@ -119,6 +119,15 @@ public struct MoonInput
     public bool Burn, Gentle, Use, Drop;
 }
 
+/// <summary>A football that would rather not be kicked. See Controls.LocalBall.</summary>
+public struct BallInput
+{
+    /// <summary>Length ≤ 1.</summary>
+    public Vector2 Move;
+    /// <summary>Held down.</summary>
+    public bool Dash;
+}
+
 /// <summary>A burglar, seen from above. See Controls.LocalThief.</summary>
 public struct ThiefInput
 {
@@ -292,6 +301,10 @@ public struct PointerEvent
 /// Moon Race uses Controls.LocalMoon():
 ///   W A S D, the mouse looks, Space burn and hop, Left Shift soft burn, E dig and climb in, Q drop
 ///   Gamepad:  left stick, right stick looks, A burn and hop, LT soft burn, X dig and climb in, B drop
+///
+/// Loose Ball uses Controls.LocalBall():
+///   W A S D, Space dash
+///   Gamepad:  left stick, A dash
 ///
 /// The fighting game uses Controls.Fight(player):
 ///   W A S D, F light, G heavy, H special, T throw (or J K L I), Left Shift (or Space) dash, Q weave
@@ -849,6 +862,19 @@ public static class Controls
         input.Gentle |= FpsKeyHeld(FpsSprint);
         input.Use |= FpsKeyHeld(FpsAim);
         input.Drop |= FpsKeyHeld(FpsExtra);
+        return input;
+    }
+
+    // ================================================================ ball API
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static BallInput LocalBall()
+    {
+        var input = new BallInput();
+        if (frozen) return input;
+        PadBall(ref input);
+        input.Move = Vector2.ClampMagnitude(input.Move + KeyAxis(), 1f);
+        input.Dash |= KeyHeld(Action);
         return input;
     }
 
@@ -1475,6 +1501,14 @@ public static class Controls
         input.Drop |= p.buttonEast.isPressed;
     }
 
+    static void PadBall(ref BallInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        input.Move += p.leftStick.ReadValue() + p.dpad.ReadValue();
+        input.Dash |= p.buttonSouth.isPressed;
+    }
+
     static void PadThief(ref ThiefInput input)
     {
         var p = Pad();
@@ -1732,6 +1766,7 @@ public static class Controls
     static void PadStaff(ref StaffInput input) { }
     static void PadNinja(ref NinjaInput input) { }
     static void PadMoon(ref MoonInput input) { }
+    static void PadBall(ref BallInput input) { }
     static void PadThief(ref ThiefInput input) { }
     static void PadSword(ref SwordInput input) { }
     static void PadCube(ref CubeInput input) { }
