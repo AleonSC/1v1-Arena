@@ -64,6 +64,8 @@ namespace TrafficStop.Sim
         /// <summary>How many are out of the window, and for each of those how long until it's in the river (less than nothing: it is).</summary>
         public int Gone;
         public readonly float[] Falls = new float[Rules.Pieces];
+        /// <summary>Thrown while they were told to look elsewhere: nobody hears those land.</summary>
+        readonly bool[] unheard = new bool[Rules.Pieces];
 
         public bool DriverReady, OfficerReady;
         public Tool Tool = Tool.Crowbar;
@@ -274,7 +276,7 @@ namespace TrafficStop.Sim
                 if (Falls[i] <= 0f) continue;
                 Falls[i] -= dt;
                 if (Falls[i] > 0f) continue;
-                bool heard = Phase == Phase.Stop && !Loud && (Officer.At - new Vector2(Car.FarWindow.x, Car.FarWindow.z)).magnitude < 5f;
+                bool heard = Phase == Phase.Stop && !Loud && !unheard[i] && Officer.LookAway <= 0f && (Officer.At - new Vector2(Car.FarWindow.x, Car.FarWindow.z)).magnitude < 5f;
                 Say(Happening.Splash, Car.River + new Vector3(0f, 0f, 0.8f * (i % 3 - 1)), heard ? 1f : 0f);
                 if (heard) Suspect(Rules.SplashWorth);
             }
@@ -340,7 +342,7 @@ namespace TrafficStop.Sim
                     Shut(which, 1f);
                     break;
                 default:
-                    d.Holding = false; Falls[Gone++] = Rules.FallTime;
+                    d.Holding = false; unheard[Gone] = Officer.LookAway > 0f; Falls[Gone++] = Rules.FallTime;
                     Say(Happening.Thrown, Car.FarWindow, Gone);
                     break;
             }
@@ -691,7 +693,12 @@ namespace TrafficStop.Sim
                 Try(where, hand, false);
                 for (int i = 0; i < Loose.Length; i++) if (Loose[i]) Try(Car.Loose[i], Rules.SeenLoose, true);
             }
-            if (most <= 0f) { Sure = Mathf.Max(0f, Sure - Rules.SureFades * dt); return; }
+            if (most <= 0f)
+            {
+                Sure = Mathf.Max(0f, Sure - Rules.SureFades * dt);
+                if (Sure <= 0f && Suspicion < 1f) Suspect(-Rules.SuspicionCools * dt); // a full one waits for its look
+                return;
+            }
             float rate = most / Rules.SureTime * dt;
             Sure += rate;
             Suspect(rate * Rules.GlimpseWorth);
