@@ -14,7 +14,7 @@
 
   <ItemGroup>
     <Compile Include="*.cs;$(Root)Tools/Tests/Unity.cs" />
-    <Compile Include="$(Root)Assets/Scripts/Core/Sculpt.cs;$(Root)Assets/Scripts/Scenarios/NightModels.cs;$(Root)Assets/Scripts/Scenarios/NightScenery.cs;$(Root)Assets/Scripts/Scenarios/Graveyard.cs" />
+    <Compile Include="$(Root)Assets/Scripts/Core/Sculpt.cs;$(Root)Assets/Scripts/Scenarios/NightModels.cs;$(Root)Assets/Scripts/Scenarios/NightBodies.cs;$(Root)Assets/Scripts/Scenarios/NightFlesh.cs;$(Root)Assets/Scripts/Scenarios/NightScenery.cs;$(Root)Assets/Scripts/Scenarios/Graveyard.cs" />
     <!-- Unity.cs uses it. -->
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>

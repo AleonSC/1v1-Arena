@@ -10,7 +10,7 @@ public static class Bot
 }
 public static class Sfx { public static void Play(Sound s, float loud = 1f, float pitch = 1f) { } public static void PlayLocal(Sound s, float loud = 1f, float pitch = 1f) { } }
 public struct FpsInput { public UnityEngine.Vector2 Move, Look; public bool Fire, Jump, Reload, Crouch; }
-public static class Controls { public static readonly FpsInput[] Held = new FpsInput[2]; public static FpsInput Fps(int p) => Held[p]; }
+public static class Controls { public static string Say(string keys, string pad) => keys; public static readonly FpsInput[] Held = new FpsInput[2]; public static FpsInput Fps(int p) => Held[p]; }
 public static class GameManager
 {
     /// <summary>Who is looking: 0, 1, or -1 for both on one screen.</summary>

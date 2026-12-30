@@ -62,7 +62,9 @@ public class UntilSunrise : Scenario
     NightMonster hunter;
     readonly List<NightTrap> traps = new List<NightTrap>();
     readonly List<float> refills = new List<float>();
-    float heartWait, heartBeat, sprungNote, howlIn = 0.4f;
+    float heartWait, heartBeat, sprungNote, tookNote, howlIn = 0.4f;
+    NightTrap.Kind took;    // what the survivor picked up last
+    NightTrap offered;      // the loose trap they're being shown the way to
     bool ended;
 
     static string Who(int p) => Bot.Active ? (p == 0 ? "You are" : "The bot is") : $"Player {p + 1} is";
@@ -140,6 +142,8 @@ public class UntilSunrise : Scenario
             {
                 if (Flat(prey.Feet - t.transform.position).magnitude > PickupReach || !prey.Take(t.Type)) continue;
                 Sfx.Play(Sound.Pickup, 0.45f, 0.8f);
+                took = t.Type;
+                tookNote = 1f;
                 traps.RemoveAt(i);
                 Destroy(t.gameObject);
                 refills.Add(TrapReturns);
@@ -161,6 +165,8 @@ public class UntilSunrise : Scenario
             }
         }
 
+        offered = Offer();
+
         // The graveyard never runs out: another trap turns up somewhere out of the way.
         for (int i = refills.Count - 1; i >= 0; i--)
         {
@@ -178,6 +184,22 @@ public class UntilSunrise : Scenario
             }
             DropLoose(best);
         }
+    }
+
+    /// <summary>The loose trap to point out: the nearest that the survivor is more or less looking at, with nothing in between.</summary>
+    NightTrap Offer()
+    {
+        NightTrap best = null;
+        float least = float.MaxValue;
+        foreach (var t in traps)
+        {
+            if (t.State != NightTrap.Stage.Loose) continue;
+            float far = Flat(t.transform.position - prey.Feet).magnitude, off = Mathf.Abs(prey.AngleTo(t.transform.position));
+            if (far > 13f || off > (far < 3f ? 75f : 38f)) continue;
+            float cost = far + off * 0.08f - (t == offered ? 1.5f : 0f); // don't dither
+            if (cost < least && Graveyard.Sight(prey.Eye, t.transform.position + Vector3.up * 0.6f)) { least = cost; best = t; }
+        }
+        return best;
     }
 
     static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
@@ -258,6 +280,7 @@ public class UntilSunrise : Scenario
         float dt = Time.deltaTime;
         heartBeat = Mathf.Max(0f, heartBeat - dt * 2.2f);
         sprungNote -= dt;
+        tookNote -= dt / 2.4f;
         FadePrints(dt);
         if (Dawn > 0f) yard.SetDawn(Dawn);
         prey.SetSky(Dawn);
@@ -482,6 +505,12 @@ public class UntilSunrise : Scenario
         d[NightHud.Carried] = prey.Carried.Count;
         for (int i = 0; i < prey.Carried.Count; i++) d[NightHud.Kinds + i] = (float)prey.Carried[i];
         d[NightHud.Night] = Night;
+        if (offered != null)
+        {
+            var at = offered.transform.position;
+            d[NightHud.Loose] = 1f + (float)offered.Type; d[NightHud.LooseFar] = Flat(at - prey.Feet).magnitude; d[NightHud.LooseX] = at.x; d[NightHud.LooseZ] = at.z;
+        }
+        d[NightHud.Took] = 1f + (float)took; d[NightHud.TookLeft] = Mathf.Max(0f, tookNote);
         return d;
     }
 
