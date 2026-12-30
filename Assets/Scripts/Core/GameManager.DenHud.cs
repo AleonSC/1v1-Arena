@@ -145,7 +145,7 @@ public partial class GameManager
         bool own = den.Own;
         DrawSeen(h);
 
-        if (LooksRound && party.Guests[Me].Now != Doing.Arcade && !Films(Me))
+        if (LooksRound && party.Guests[Me].Now != Doing.Arcade && !Films(Me) && !wheel[Me])
         {
             Vector2 mid = DenRoom.Pane.center / UI.Scale;
             UI.Fill(new Rect(mid.x - 5f, mid.y - 5f, 10f, 10f), UI.Alpha(Pixel.Ink, 0.7f));
