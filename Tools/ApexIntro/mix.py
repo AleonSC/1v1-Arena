@@ -69,14 +69,17 @@ while s < closed:
 put('phasein', printed, .5); put('charge', closed - .55, .5); put('pulse', closed, .42)
 # The world, much wider.
 put('shimmer', world, .5, 0, .6); put('phasein', world + .35, .35, -.5, .7); put('phasein', world + .8, .35, .5, .55); put('shimmer', world + 1.9, .4, 0, .75); put('phasein', world + 2.2, .3, 0, .5); put('bigboost', world + .1, .28, 0, .7)
+# A thump at each cut to more of it.
+for e in heard['events']:
+    if e['what'] == 'wider': put('pulse', e['when'], .30); put('phasein', e['when'], .25, 0, .6)
 s = world
-while s < world + 4:
+while s < when['grown'] + .3:
     put('tick', s, .10 + .1 * rng.random(), rng.uniform(-1, 1), rng.choice([.5, .75, 1, 1.5]))
     s += .012 + .03 * rng.random()
 
 # Quiet: some wind, and people a long way off. They wake up when the music does.
-mix += looped('wind', ramp((0, 0), (world + 2, 0), (world + 4.2, .10), (music, .09), (music + .2, .05), (go, .05)))
-mix += low(looped('crowd', ramp((0, 0), (world + 2.6, 0), (world + 4.4, .05), (music, .05), (music + .5, .20), (go, .16), (go + .5, .24))), ramp((0, 700), (music, 700), (music + .3, 9000)))
+mix += looped('wind', ramp((0, 0), (when['quiet'] - .05, 0), (when['quiet'] + .15, .10), (music, .09), (music + .2, .05), (go, .05)))
+mix += low(looped('crowd', ramp((0, 0), (when['quiet'] - .05, 0), (when['quiet'] + .15, .05), (music, .05), (music + .5, .20), (go, .16), (go + .5, .24))), ramp((0, 700), (music, 700), (music + .3, 9000)))
 
 # The music starts three and a half bars in, so that its tune begins with the first player. Slow motion muffles it.
 slow = np.zeros(n)

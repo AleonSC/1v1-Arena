@@ -17,10 +17,11 @@ using UnityEngine;
 static class Intro
 {
     // ---------------------------------------------------------------- when things happen, in seconds
-    const float PrintFrom = 0.5f, PrintTo = 4.0f;    // the road is laid, slab after slab, from the origin once round and back to it
-    const float WorldFrom = 2.2f, WorldTo = 6.2f;    // everything else follows from the same place, along the road and outwards from it
-    const float Low = 7.3f;                           // down by the road, and quiet
-    const float Beat = 0.4f, Music = 10.2f;            // the game's music, at 150 beats a minute. Every cut is on a beat
+    const float PrintFrom = 0.4f, PrintTo = 7.0f;    // the road is laid, slab after slab, from the origin once round and back to it
+    const float WorldFrom = 2.5f, WorldTo = 7.9f;    // everything else follows from the same place, along the road and outwards from it
+    const float Low = 8.8f;                           // down by the road, and quiet
+    static readonly float[] Wider = { 2.0f, 3.6f, 5.2f }; // cuts, to more of it each time. Nothing moves in these but what is being built
+    const float Beat = 0.4f, Music = 12.0f;            // the game's music, at 150 beats a minute. Every cut is on a beat
     const float Cuts = Music + 4 * Beat, Each = 2 * Beat, Grid = Cuts + 5 * Each, Red = Grid + 4 * Beat, Blue = Red + 8 * Beat, Both = Blue + 8 * Beat, Behind = Both + 1.6f;
     public const float Count = Both + 5 * Beat, Go = Count + 3f, End = Go + 1.6f;
     const float Origin = -176;                        // where both begin: just behind where the quiet look down the road is from
@@ -40,13 +41,15 @@ static class Intro
         public Vector3 Middle(Track track) => track.At(s).Point(x, y + 0.6f);
     }
 
+    /// <summary>The quiet look down the road goes from its left side to its right, very slowly.</summary>
+    static float Across(Track track, float t) => Mathf.Lerp(-0.5f, 0.5f, Part(t, Low, Cuts)) * track.HalfWidthOf(0);
     static float Ease(float t) { t = Mathf.Clamp01(t); return t * t * (3 - 2 * t); }
     static float Part(float t, float a, float b) => Mathf.Clamp01((t - a) / (b - a));
-    static float Printed(float t, float length) => t < PrintFrom ? -60 : t >= PrintTo ? 1e6f : (0.02f * Part(t, PrintFrom, PrintTo) + 0.98f * Mathf.Pow(Part(t, PrintFrom, PrintTo), 2.7f)) * length;
+    static float Printed(float t, float length) => t < PrintFrom ? -60 : t >= PrintTo ? 1e6f : (0.05f * Part(t, PrintFrom, PrintTo) + 0.95f * Mathf.Pow(Part(t, PrintFrom, PrintTo), 2.3f)) * length;
     /// <summary>Once it has come round to where it began, all of it lights up and settles.</summary>
     static float Lit(float t) => 1 + 2f * Part(t, PrintTo, PrintTo + 0.6f);
     /// <summary>How far the world has followed. Off the road it takes longer: see Emerge.</summary>
-    static float Grown(float t, float length) => t < WorldFrom ? -60 : t >= WorldTo + 0.5f ? 1e7f : (length + 1500f) * Mathf.Pow(Part(t, WorldFrom, WorldTo + 0.5f), 2.1f);
+    static float Grown(float t, float length) => t < WorldFrom ? -60 : t >= WorldTo + 0.5f ? 1e7f : (length + 2600f) * Mathf.Pow(Part(t, WorldFrom, WorldTo + 0.5f), 2.0f);
 
     /// <summary>How fast time goes: slowly while a player comes out and comes down.</summary>
     static float Pace(float t)
@@ -101,7 +104,7 @@ static class Intro
         // Who comes out of which portal, and when: one of the traffic over the camera, five in quick cuts, the two players last.
         var places = new (int car, float x, float y, float s, float opens, float leaves)[]
         {
-            (2, -0.4f, 6.2f, -182, Music - 0.55f, Music - 0.22f),
+            (2, Across(track, Music + 0.35f) + 1.3f, 6.2f, -182, Music - 0.55f, Music - 0.22f),
             (3, 3.5f, 8.5f, -150, Cuts - 0.4f, Cuts + 0.12f), (4, -5.5f, 7f, -150, Cuts + Each - 0.6f, Cuts + Each - 0.12f), (5, 5f, 7.5f, -150, Cuts + 2 * Each - 0.5f, Cuts + 2 * Each - 0.02f),
             (6, -3.5f, 8f, -150, Cuts + 3 * Each - 0.5f, Cuts + 3 * Each), (7, 1.5f, 7f, -150, Cuts + 4 * Each - 0.7f, Cuts + 4 * Each - 0.30f),
             (0, -3.4f, 12f, -150, Red + 0.08f, Red + 0.55f), (1, 3.4f, 12f, -150, Blue + 0.08f, Blue + 0.55f),
@@ -129,7 +132,7 @@ static class Intro
         var state = new RaceState();
         var events = new List<object>();
         void Heard(string what, float when, float loud = 1, float pan = 0, float s = 0) => events.Add(new { what, when, loud, pan, s });
-        Heard("print", PrintFrom); Heard("closed", PrintTo); Heard("world", WorldFrom);
+        Heard("print", PrintFrom); Heard("closed", PrintTo); Heard("world", WorldFrom); Heard("grown", WorldTo); Heard("quiet", Low); foreach (float at in Wider) Heard("wider", at);
         foreach (var a in arrivals) if (a.car != 2) Heard("gate", a.opens, a.car < 2 ? 1f : 0.5f, a.fromX / 14f);
         Heard("music", Music);
         for (int i = 0; i < 3; i++) Heard("count", Count + i);
@@ -166,7 +169,8 @@ static class Intro
             }
             Time.time = Time.unscaledTime = clock;
             float step = Mathf.Max(clock - was, 0.0001f);
-            float air = Ease(Part(t, WorldFrom + 0.8f, WorldTo)), sky = Part(t, WorldFrom + 1.2f, WorldTo + 0.1f);
+            // From high up all of the haze would hide the map.
+            float air = t < Low ? 0.10f * Ease(Part(t, WorldFrom + 2.4f, WorldTo)) : 1, sky = Part(t, WorldFrom + 2.8f, WorldTo + 0.1f);
             Shader.SetGlobalFloat("_IntroAir", air);
             state.Take(race, 1, t < Count ? 0 : 1);
             if (t < Go)
@@ -303,33 +307,42 @@ static class Intro
     sealed class Eyes
     {
         readonly Track track;
-        readonly Vector3 middle;
-        readonly float size;
-        readonly List<(float t, Vector3 at, Vector3 to, float fov)> rise = new List<(float, Vector3, Vector3, float)>();
+        readonly (Vector3 at, Vector3 to, float fov)[] shots;
 
         public Eyes(Track track)
         {
             this.track = track;
-            Vector3 min = track.Frames[0].pos, max = min;
-            foreach (var f in track.Frames) { min = Vector3.Min(min, f.pos); max = Vector3.Max(max, f.pos); }
-            middle = (min + max) * 0.5f;
-            size = Mathf.Max(max.x - min.x, max.z - min.z);
-            Vector3 start = track.At(0).pos, out2 = start - middle;
-            out2.y = 0;
-            out2 = out2.normalized;
-            Vector3 High(float back, float up, float turn) => middle + Quaternion.Euler(0, turn, 0) * out2 * (size * back) + Vector3.up * (size * up);
-            // Behind the origin, low, as the first slabs go down and away from us. Up, to see it run round. Down again to where it began.
-            const float O = Origin;
-            rise.Add((0f, P(O - 9, -3.6f, 3.4f), P(O + 14, 0.5f, 0), 60));
-            rise.Add((0.9f, P(O - 6, -3.4f, 3.6f), P(O + 26, 0.3f, 0), 62));
-            rise.Add((1.75f, P(O - 2, -2f, 7f), P(O + 80, 0, 0), 66));
-            rise.Add((2.6f, P(O - 40, 6f, 95f), P(O + 260, 0, 0), 62));
-            rise.Add((3.6f, High(0.80f, 0.50f, 6), middle + out2 * size * 0.10f, 52));
-            rise.Add((4.7f, High(0.76f, 0.42f, -5), middle + out2 * size * 0.14f, 50));
-            rise.Add((5.75f, Vector3.Lerp(High(0.55f, 0.24f, -8), P(-200, 4, 60), 0.72f), P(-20, 0, 0), 58));
-            rise.Add((6.4f, P(-196, 1.5f, 24f), P(-60, 0, 2), 62));
-            rise.Add((6.95f, P(-162, -0.6f, 4.5f), P(-125, -0.4f, 0), 62));
-            rise.Add((Low + 0.25f, P(-151, -1.2f, 0.72f), P(-138, -0.8f, -1.55f), 60));
+            // The first slabs from close by, then more and more of the road until it is all of it.
+            shots = new[] { (P(Origin - 7, -3.5f, 3.6f), P(Origin + 26, 0.3f, 0), 62f), All(0.11f, 0.4f, 20, 0.84f), All(0.50f, 0.5f, 30, 0.84f), All(1, 1, 36, 0.88f) };
+        }
+
+        /// <summary>Where that much of the road just fits in the picture. turn: 0 looks the way the road sets off, 1 across the middle of the circuit.</summary>
+        (Vector3 at, Vector3 to, float fov) All(float part, float turn, float down, float full)
+        {
+            const float Fov = 50;
+            var road = new List<Vector3>();
+            Vector3 low = track.Frames[0].pos, high = low;
+            foreach (var f in track.Frames) { low = Vector3.Min(low, f.pos); high = Vector3.Max(high, f.pos); }
+            for (float u = 0; u < part * track.Length; u += 20) road.Add(track.At(Mathf.Repeat(Origin + u, track.Length)).pos);
+            Vector3 along = track.At(Origin).forward, inwards = (low + high) * 0.5f - track.At(Origin).pos;
+            float a = Mathf.Atan2(along.x, along.z) * Mathf.Rad2Deg, b = Mathf.Atan2(inwards.x, inwards.z) * Mathf.Rad2Deg;
+            var facing = Quaternion.Euler(down, a + Mathf.DeltaAngle(a, b) * turn, 0);
+            Vector3 right = facing * Vector3.right, up = facing * Vector3.up, ahead = facing * Vector3.forward, to = (low + high) * 0.5f;
+            float tall = Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad), wide = tall * Screen.width / Screen.height, away = 100;
+            for (int n = 0; n < 60; n++)
+            {
+                // In the middle of the picture, and as near as it will go.
+                float x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+                Vector3 at = to - ahead * away;
+                foreach (var p in road)
+                {
+                    float far = Mathf.Max(20, Vector3.Dot(p - at, ahead)), x = Vector3.Dot(p - at, right) / far / wide, y = Vector3.Dot(p - at, up) / far / tall;
+                    x0 = Mathf.Min(x0, x); x1 = Mathf.Max(x1, x); y0 = Mathf.Min(y0, y); y1 = Mathf.Max(y1, y);
+                }
+                to += (right * ((x0 + x1) * 0.5f * wide) + up * ((y0 + y1) * 0.5f * tall)) * (away * 0.7f);
+                away *= Mathf.Lerp(1, Mathf.Clamp(Mathf.Max(x1 - x0, y1 - y0) * 0.5f / full, 0.5f, 2f), 0.6f);
+            }
+            return (to - ahead * away, to, Fov);
         }
 
         Vector3 P(float s, float x, float y) => track.At(s).Point(x, y);
@@ -337,36 +350,20 @@ static class Intro
         public void At(float t, List<Arrival> cars, out Vector3 at, out Vector3 to, out float fov, out float roll, out float shake)
         {
             roll = shake = 0;
-            if (t < Low + 0.25f)
+            if (t < Low)
             {
-                // Through all of them in one go.
-                int i = 0;
-                while (i < rise.Count - 2 && rise[i + 1].t <= t) i++;
-                var (a, b, before, after) = (rise[i], rise[i + 1], rise[Math.Max(0, i - 1)], rise[Math.Min(rise.Count - 1, i + 2)]);
-                float k = (t - a.t) / (b.t - a.t), h = b.t - a.t;
-                Vector3 Smooth(Func<(float t, Vector3 at, Vector3 to, float fov), Vector3> of)
-                {
-                    // Never past the next one: under the road, say.
-                    float Slope(float d0, float h0, float d1, float h1) => d0 * d1 <= 0 ? 0 : Mathf.Sign(d1) * Mathf.Min(Mathf.Abs((d0 + d1) / (h0 + h1)), 2.6f * Mathf.Min(Mathf.Abs(d0 / h0), Mathf.Abs(d1 / h1)));
-                    Vector3 Way(Vector3 d0, float h0, Vector3 d1, float h1) => new Vector3(Slope(d0.x, h0, d1.x, h1), Slope(d0.y, h0, d1.y, h1), Slope(d0.z, h0, d1.z, h1)) * h;
-                    Vector3 v0 = i == 0 ? Vector3.zero : Way(of(a) - of(before), a.t - before.t, of(b) - of(a), h), v1 = i + 2 >= rise.Count ? Vector3.zero : Way(of(b) - of(a), h, of(after) - of(b), after.t - b.t);
-                    float k2 = k * k, k3 = k2 * k;
-                    return of(a) * (2 * k3 - 3 * k2 + 1) + v0 * (k3 - 2 * k2 + k) + of(b) * (3 * k2 - 2 * k3) + v1 * (k3 - k2);
-                }
-                at = Smooth(p => p.at);
-                to = Smooth(p => p.to);
-                fov = Mathf.Lerp(a.fov, b.fov, Ease(k));
+                (at, to, fov) = shots[Wider.Count(w => t >= w)];
                 return;
             }
             Arrival Car(int n) => cars.First(c => c.car == n);
             float Thud(int n, float much) { var c = Car(n); return c.landedAt > 0 && t >= c.landedAt ? much * Mathf.Exp(-(t - c.landedAt) * 8f) : 0; }
             if (t < Cuts)
             {
-                // Close to the road and still, but for a breath, until one comes over.
+                // Close to the road, and slowly across it, until one comes over.
                 var c = Car(2);
-                float k = Part(t, Low + 0.25f, Cuts), after = Mathf.Clamp01(c.age / 0.8f);
-                at = P(-151 + 1.6f * k, -1.2f, 0.72f);
-                to = Vector3.Lerp(P(-138 + 1.6f * k, -0.8f, -1.55f), P(-110, -1.5f, 0.6f), c.there ? Ease(after) : 0);
+                float x = Across(track, t), after = Mathf.Clamp01(c.age / 0.8f);
+                at = P(-151, x, 0.72f);
+                to = Vector3.Lerp(P(-138, x * 0.93f, -1.55f), P(-110, x * 0.6f, 0.6f), c.there ? Ease(after) : 0);
                 fov = 60;
                 shake = Thud(2, 1.1f) + (c.there ? 0.7f * Mathf.Exp(-Mathf.Abs(c.age - 0.5f) * 9f) : 0);
                 return;

@@ -104,10 +104,10 @@ class Emerge extends Press {
       for (let v = z0; v <= z1; v++) for (let u = x0; u <= x1; u++) { const ex = (u + .5) / sx + a - x, ez = (v + .5) / sz + b - z, far = Math.hypot(ex, ez), e = Math.max(0, far - half), o = v * SIDE + u; if (far - half < best[o]) { best[o] = far - half; px[o * 2] = Math.max(0, s + (ex * dx + ez * dz) / dl); px[o * 2 + 1] = e; } } }
     this.way = g.createTexture(); g.bindTexture(g.TEXTURE_2D, this.way); g.texImage2D(g.TEXTURE_2D, 0, g.RG32F, SIDE, SIDE, 0, g.RG, g.FLOAT, px); for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, g.NEAREST); for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, k, g.CLAMP_TO_EDGE);
     this.box = [a, b, 1 / (c - a), 1 / (d - b)];
-    // And everywhere: the soonest that something which goes along the road, and off it at a third of that, could be here.
+    // And everywhere: the soonest that something which goes along the road, and off it at a sixth of that, could be here.
     const WIDE = 384, more = 1300, wa = A - more, wb = B - more, wx = (C - A + 2 * more) / WIDE, wz = (D - B + 2 * more) / WIDE, reach = new Float32Array(WIDE * WIDE).fill(1e9);
-    for (let i = 0; i < n; i += 4) { const x = way[i * 4], z = way[i * 4 + 1], s = way[i * 4 + 2]; for (let v = 0, o = 0; v < WIDE; v++) { const ez = (v + .5) * wz + wb - z; for (let u = 0; u < WIDE; u++, o++) { const ex = (u + .5) * wx + wa - x, e = s + 3 * Math.sqrt(ex * ex + ez * ez); if (e < reach[o]) reach[o] = e; } } }
-    for (let o = 0; o < reach.length; o++) reach[o] = Math.min(reach[o], film.length + 1300); // the far hills come with the last of it
+    for (let i = 0; i < n; i += 4) { const x = way[i * 4], z = way[i * 4 + 1], s = way[i * 4 + 2]; for (let v = 0, o = 0; v < WIDE; v++) { const ez = (v + .5) * wz + wb - z; for (let u = 0; u < WIDE; u++, o++) { const ex = (u + .5) * wx + wa - x, e = s + 6 * Math.sqrt(ex * ex + ez * ez); if (e < reach[o]) reach[o] = e; } } }
+    for (let o = 0; o < reach.length; o++) reach[o] = Math.min(reach[o], film.length + 2400); // the far hills come with the last of it
     this.near = g.createTexture(); g.bindTexture(g.TEXTURE_2D, this.near); g.texImage2D(g.TEXTURE_2D, 0, g.R32F, WIDE, WIDE, 0, g.RED, g.FLOAT, reach); for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, g.NEAREST); for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, k, g.CLAMP_TO_EDGE);
     this.wide = [wa, wb, 1 / (wx * WIDE), 1 / (wz * WIDE)];
   }
