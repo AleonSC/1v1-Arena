@@ -117,8 +117,9 @@ def hud(im, name, shot, spot, s):
         words(x + 402, 88, f'{full} L', 42, k['ink'])
     card(960 - 98, 34, 196, 108, k['ink'] if name != 'paint' else k['card'], None if name != 'paint' else k['ink']); words(960, 89, '1:24', 68, k['card'] if name != 'paint' else k['ink'])
     # what you carry, and how much is still in it
-    card(960 - 290, 962, 580, 84, k['card'], edge); words(960 - 262, 1004, 'Goldfish bowl', 36, k['ink'], 'lm')
-    d.rounded_rectangle(((960 + 10) * u, 984 * u, (960 + 160) * u, 1024 * u), min(k['round'], 20) * u, fill=k['bar']); d.rounded_rectangle(((960 + 10) * u, 984 * u, (960 + 10 + 150 * .7) * u, 1024 * u), min(k['round'], 20) * u, fill=k['blue']); words(960 + 268, 1004, '7 / 10 L', 32, k['ink'], 'rm')
-    x, y = (v / s for v in spot(.55, -2.5, .75)); card(x - 118, y - 66, 236, 60, k['card'], edge, min(k['round'], 18))
-    d.rounded_rectangle(((x - 104) * u, (y - 58) * u, (x - 62) * u, (y - 14) * u), 9 * u, fill=k['pick'], outline=k['ink'], width=int(3 * u)); words(x - 83, y - 36, 'E', 30, k['ink']); words(x - 48, y - 36, 'Wellies 12 L', 28, k['ink'], 'lm')
+    card(960 - 310, 962, 620, 84, k['card'], edge); words(960 - 284, 1004, 'Goldfish bowl', 36, k['ink'], 'lm')
+    d.rounded_rectangle(((960 + 3) * u, 984 * u, (960 + 153) * u, 1024 * u), min(k['round'], 20) * u, fill=k['bar']); d.rounded_rectangle(((960 + 3) * u, 984 * u, (960 + 3 + 150 * .7) * u, 1024 * u), min(k['round'], 20) * u, fill=k['blue']); words(960 + 290, 1004, '7 / 10 L', 32, k['ink'], 'rm')
+    t = 'Wellies 12 L'; wide = d.textlength(t, font=F(28)) / u + 86; x, y = (v / s for v in spot(.55, -2.5, .98)); x -= wide / 2
+    card(x, y - 66, wide, 60, k['card'], edge, min(k['round'], 18))
+    d.rounded_rectangle(((x + 12) * u, (y - 57) * u, (x + 54) * u, (y - 15) * u), 9 * u, fill=k['pick'], outline=k['ink'], width=int(3 * u)); words(x + 33, y - 36, 'E', 30, k['ink']); words(x + 66, y - 36, t, 28, k['ink'], 'lm')
     lay = lay.resize((W, H), Image.LANCZOS); im = im.convert('RGBA'); im.alpha_composite(lay); return im.convert('RGB')

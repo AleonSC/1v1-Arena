@@ -228,13 +228,13 @@ def build(shot, look):
     if shot == 'game':
         a = T((-1.55, -2.1, on(-1.55, -2.1))) @ R(-42); figure('RUN', BLUE, a)
         bowl(a @ T((0, -.43, .90)) @ R(6, 'X'), M)
-        p = a @ Vector((.05, -.25, 1.38)); drops([p, a @ Vector((.12, -.02, .95)), a @ Vector((.1, .25, .45))], M, 5, 13, .10, .16)
+        drops([a @ Vector((.05, -.52, 1.20))], M, 5, 9, .07, .05); drops([a @ Vector((-.05, .30, .75)), a @ Vector((.05, .55, .35))], M, 8, 11, .10, .14)
         b = T((2.35, 5.65, .0)) @ R(28); figure('WADE', RED, b)
         store.put('Watering can', size=.56, matrix=b @ T((.29, -.03, .51)) @ R(-90) @ R(-12, 'Y'))
         people.paddle(b @ T((-.405, -.19, 1.49)) @ R(-14, 'Y') @ R(18, 'X'), RED, M)
         drops([b @ Vector((.11, -.25, .05)), b @ Vector((-.11, .15, .05))], M, 9, 22, .15, .17); drops([b @ Vector((.29, -.42, .55))], M, 2, 7, .04, .1)
         ringm = material('mark', BLUE, .6, emit=.6)
-        torus((0, 0, 0), .46, .022, ringm, T((-1.55, -2.1, on(-1.55, -2.1) + .02))); torus((0, 0, 0), .46, .022, material('mark2', RED, .6, emit=.6), T((2.35, 5.65, .05)))
+        torus((0, 0, 0), .46, .022, ringm, T((-1.55, -2.1, on(-1.55, -2.1) + .04)) @ R(-3.2, 'X')); torus((0, 0, 0), .46, .022, material('mark2', RED, .6, emit=.6), T((2.35, 5.65, .05)))
         torus((0, 0, 0), .42, .02, material('pick', (1, .85, .2), .6, emit=1), T((.55, -2.5, on(.55, -2.5) + .03)))
         eye, to, lens = Vector((0, -10.3, 4.5)), Vector((0, 2.75, .98)), 29
     else:
