@@ -167,7 +167,7 @@ namespace Den.Tests
         [Test]
         public void TheGarageIsWalkedIntoThroughItsDoor()
         {
-            var inside = new[] { new Vector2(-5.8f, -2.1f), new Vector2(-6.2f, 1.0f), new Vector2(-7.85f, 2.3f), new Vector2(-9.2f, 0.3f), new Vector2(-8.6f, -2.1f), Floor.PoolSide(0), Floor.PoolSide(1), Floor.PoolSide(2), Floor.PoolSide(3) };
+            var inside = new[] { new Vector2(-5.8f, -2.1f), new Vector2(-6.2f, 1.0f), new Vector2(-7.85f, 2.3f), new Vector2(-9.32f, 0.3f), new Vector2(-8.6f, -2.1f), Floor.PoolSide(0), Floor.PoolSide(1), Floor.PoolSide(2), Floor.PoolSide(3) };
             foreach (var at in inside) Assert.IsTrue(Floor.InGarage(at) && !Floor.InKitchen(at) && !Floor.Blocked(at) && Floor.Reaches(at), at.ToString());
             foreach (var from in KitchenTests.Everywhere)
                 foreach (var to in inside) { Assert.IsTrue(DenTests.Walks(from, to), $"in from {from} to {to}"); Assert.IsTrue(DenTests.Walks(to, from), $"out from {to} to {from}"); }

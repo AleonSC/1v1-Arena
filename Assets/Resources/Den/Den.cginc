@@ -26,7 +26,7 @@ float4 _DenBalls[28]; // heads, bodies and feet: middle and size. They keep the 
 half _DenHearth;        // how high the fire burns, about 1
 sampler2D _DenYardLight; // the light on everything that never moves out in the yard, by its second texture coordinates (Art/Den/yard.py)
 sampler2D _DenGarageLamp, _DenGarageNight; // and in the garage (Art/Den/garage.py): the lamps over the pool table's, and what's always on there
-float4 _DenPool[16];  // the balls on that table: where they touch it, and w: how much each of them is there
+float4 _DenPool[16];  // what lies on that table: x and z are where it touches it, y how far its shade reaches, and w how much it's there
 // The bedroom, whose walls can be moved, and what stands in it (DenLook.Bedroom): its left wall, its near one, and where its lamp hangs.
 float4 _DenBed;
 float _DenStands;     // how many of these there are
@@ -455,23 +455,26 @@ half3 GarageAir(float3 p, half3 n)
     return lamp * _DenLampOf[6].rgb * GARAGE_LOUD.x + (lerp(GARAGE_NIGHT_LOW, GARAGE_NIGHT_HIGH, up) + GARAGE_SIGN * From(GARAGE_SIGN_AT, p, n, 0.15) + GARAGE_EVENING * From(GARAGE_EVENING_AT, p, n, 0.8)) * (_DenRoomOf[5].x * GARAGE_LOUD.y);
 }
 
-// What the balls on the pool table leave of the light right under them.
+// What the balls on the pool table, or the puck and the mallets, leave of the light right under them.
 half Balls(float3 p, half3 n)
 {
     float2 off = abs(p.xz - GARAGE_TABLE.xy) - GARAGE_TABLE.zw;
     if (max(off.x, off.y) > 0 || n.y < 0.7 || abs(p.y - 0.745) > 0.04) return 1;
     half open = 1;
-    for (int i = 0; i < 16; i++) { float2 d = p.xz - _DenPool[i].xz; open *= 1 - 0.72 * _DenPool[i].w * smoothstep(0.044, 0.006, length(d)); }
+    for (int i = 0; i < 16; i++) { float2 d = p.xz - _DenPool[i].xz; open *= 1 - 0.72 * _DenPool[i].w * smoothstep(_DenPool[i].y, _DenPool[i].y * 0.14, length(d)); }
     return open;
 }
 
-half3 Parked(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec, half smooth, float2 uv, half baked, half walks)
+// The table that flips over was baked with either side up. On its way round, every side of it gets as much light as the way it now looks would.
+half Lit(half up) { return 0.30 + 0.70 * saturate(up * 1.2 + 0.15); }
+
+half3 Parked(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec, half smooth, float2 uv, half baked, half walks, float turned)
 {
     half4 air = _DenRoomOf[5];
     half3 lamp = tex2D(_DenGarageLamp, uv).rgb, night = tex2D(_DenGarageNight, uv).rgb;
     half3 light = baked > 0.5 ? (lamp * lamp * _DenLampOf[6].rgb * GARAGE_LOUD.x + night * night * (air.x * GARAGE_LOUD.y)) * TOP : GarageAir(p, n) + half3(0.085, 0.07, 0.06) * air.z;
     light = Eye(light, air.z, air.w);
-    if (baked > 0.5) light *= clamp(1 + dot(n - plain, normalize(GARAGE_CEILING_AT - p)) * 1.4, 0.2, 2) * Balls(p, plain);
+    if (baked > 0.5) light *= clamp(1 + dot(n - plain, normalize(GARAGE_CEILING_AT - p)) * 1.4, 0.2, 2) * Balls(p, plain) * clamp(Lit(plain.y) / Lit(plain.y * cos(turned) + plain.z * sin(turned)), 0.22, 1.35);
     light = light * Shade(p, plain) + Flash(p, n);
     half facing = saturate(dot(n, view)), rough = 1 - smooth;
     half3 r = reflect(-view, n), c = diff * light, bulb = half3(1, 0.7, 0.4) * _DenLampOf[6].w;

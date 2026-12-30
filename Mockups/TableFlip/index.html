@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Flip-over games table</title>
+<meta name="claude:search" content="Playable mockup of a games table in a garage that flips over to its next game: eight ball pool and air hockey can be played against a bot in 3D, foosball, table tennis and shuffleboard can be dropped in. Tap Flip for the next game, hold it to go through all of them. Dark green page filled by one large picture. Also known as tabletop game switcher or rotating pool table.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#10382a;color:#f5efdc;color-scheme:dark;font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:16px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.05;margin:4px 0 14px}
+button{font:500 16px/1.2 Rubik,system-ui,sans-serif;min-height:46px;padding:8px 14px;border:0;border-radius:8px;background:#1d5540;color:inherit;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:focus-visible,canvas:focus-visible,#cue:focus-visible,#spin:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+button:disabled{opacity:.45;cursor:default}
+figure{margin:8px 0;position:relative;background:#0b1512;border-radius:10px;overflow:hidden;aspect-ratio:16/9;max-height:calc(100svh - 150px);width:100%;user-select:none;-webkit-user-select:none}
+#game{position:absolute;inset:0}
+[hidden]{display:none!important}
+.bar{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.5fr) repeat(2,minmax(0,1fr));gap:6px}
+#flip{background:#b3282d;touch-action:none}#play{background:#9ccbf5;color:#0d2233}
+kbd{font:700 13px/1 Rubik,sans-serif;border:1.5px solid currentColor;border-radius:4px;padding:2px 5px;margin-left:6px;opacity:.85}
+.who{position:absolute;top:10px;background:#0a1712d9;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:500;line-height:1.3;border:2px solid transparent;pointer-events:none}
+.who big{display:block;font-size:30px;font-weight:700;line-height:1}
+#a{left:10px}#b{right:10px;text-align:right}.who.now{border-color:#9ccbf5}
+.dots{display:flex;gap:3px;margin-top:4px}.dots:empty{display:none}#b .dots{justify-content:flex-end}
+.dots i{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:inset -2px -2px 3px #0006}.dots i.s{background:linear-gradient(#f3efe4 24%,var(--c) 24% 76%,#f3efe4 76%)}.dots i.x{opacity:.2}
+#say,#next{position:absolute;left:50%;transform:translateX(-50%);background:#0a1712e6;padding:8px 14px;border-radius:8px;font-weight:500;text-align:center;line-height:1.25;pointer-events:none}
+#say{top:12px;max-width:46%}#next{bottom:16px;font-size:clamp(22px,4vw,34px);font-weight:700;white-space:nowrap}
+#cue{position:absolute;right:10px;bottom:10px;width:54px;height:min(56%,260px);border-radius:10px;background:#0a1712d9;touch-action:none;cursor:ns-resize;overflow:hidden}
+#cue::before{content:"";position:absolute;inset:0;background:linear-gradient(#f0d58a,#d8472f);clip-path:inset(0 0 calc(100% - var(--p,0)*100%) 0)}
+#cue b{position:absolute;left:50%;width:9px;margin-left:-4.5px;height:120%;top:calc(14px + var(--p,0)*70%);border-radius:5px 5px 0 0;background:linear-gradient(#2f6fc0 0 5px,#f2eee4 5px 14px,#d9b27a 14px 62%,#4e2f1d 62%);box-shadow:0 0 4px #000a}
+#cue span{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:13px;font-weight:700;text-shadow:0 1px 3px #000}
+#spin{position:absolute;left:10px;bottom:10px;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff,#ddd6c4 60%,#a39c8a);touch-action:none;cursor:crosshair}
+#spin i{position:absolute;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:#c8322c;left:50%;top:50%}
+.off{opacity:.35;pointer-events:none}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px}
+h2{font-size:20px;line-height:1.2;margin:0 6px 0 0}h2.t{margin:18px 0 6px}ul{margin:0;padding-left:20px;max-width:68ch}li{margin:3px 0}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#0b1512;padding:16px;text-align:center}
+@media(max-width:620px){#cue{width:44px;right:4px}#spin{width:52px;height:52px;left:4px}.bar{grid-template-columns:repeat(2,minmax(0,1fr))}button{font-size:15px;padding:6px 10px}figure{aspect-ratio:3/4}#say{top:80px;max-width:80%;width:max-content}.dots{gap:2px}.dots i{width:12px;height:12px}h2{width:100%}}
+@media(hover:none){kbd{display:none}}
+</style></head><body><main>
+<h1>Flip-over games table</h1>
+<figure><div id="game"><div class="who" id="a" hidden></div><div class="who" id="b" hidden></div><div id="say" role="status" hidden></div><div id="next" hidden></div>
+<div id="spin" tabindex="0" role="application" aria-label="Where the cue meets the ball. Arrow keys move it." hidden><i></i></div><div id="cue" role="slider" tabindex="0" aria-label="Power: pull down and let go" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><b></b><span>Pull</span></div><div id="load">Setting up the table</div></div></figure>
+<div class="bar"><button id="flip" disabled>Flip, hold for more<kbd>F</kbd></button><button id="play" disabled></button><button id="above" disabled>From above</button><button id="again" disabled>Start again</button></div>
+<div class="row"><h2>Drop in another game</h2><button data-n="foosball" disabled>Foosball</button><button data-n="tennis" disabled>Table tennis</button><button data-n="shuffle" disabled>Shuffleboard</button></div>
+<h2 class="t" id="name">The flip</h2>
+<ul id="what"></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
+<script src="play/pool.js"></script><script src="hockey.js"></script><script src="flip.js"></script><script src="eightball.js"></script><script src="airhockey.js"></script>
+<script>{
+const $=i=>document.getElementById(i),NAME={pool:'pool',hockey:'air hockey',foosball:'foosball',tennis:'table tennis',shuffle:'shuffleboard'},TINT=['','#f2b01e','#1d4fae','#cf2f2a','#5b2f8f','#ea7220','#1c7f4a','#7c1f2e','#151517'];
+const HOW={flip:['Tap Flip for the next game. Hold it to go through all of them, and let go on the one you want','Your game stays as you left it, and is still there when you flip back','A new game comes in a tiny box and drops into the table. It holds as many as you like'],
+pool:['Drag to aim, pull the cue on the right down and let go to shoot','Tap the white ball at the bottom left for spin','Keys: arrows aim (Shift: finer), hold Space to shoot, V looks from above','Clear your solids or stripes, then the eight. After a foul, drag the cue ball where you like'],
+hockey:['Your mallet is the blue one: it follows the mouse or your finger. Arrow keys work too','First to seven. V looks from above']};
+let quiet=0,shown='',t=null;
+const cap=s=>s[0].toUpperCase()+s.slice(1),list=k=>{if(k==shown)return;shown=k;$('name').textContent=k=='flip'?'The flip':cap(NAME[k]);$('what').innerHTML=HOW[k].map(x=>`<li>${x}</li>`).join('')};list('flip');
+function hear(kind,d){
+ if(kind=='power'){$('cue').style.setProperty('--p',d);$('cue').setAttribute('aria-valuenow',Math.round(d*100));return}
+ if(kind=='name'){$('next').hidden=!d;if(d)$('next').textContent=cap(NAME[d]);return}
+ if(kind=='words'){$('say').textContent=d;$('say').hidden=false;clearTimeout(quiet);quiet=setTimeout(()=>$('say').hidden=true,2600);return}
+ const g=d.game,on=d.playing&&d.resting&&!!g,pool=on&&g.kind=='pool';$('play').textContent=d.playing?'Step back':g?'Play '+NAME[d.name]:cap(NAME[d.name])+': not playable yet';$('play').insertAdjacentHTML('beforeend',g?'<kbd>P</kbd>':'');$('play').disabled=!d.resting||!g;$('above').disabled=$('again').disabled=!on;$('above').textContent=d.above?(pool?'Behind the cue':'From my side'):'From above';
+ for(const b of document.querySelectorAll('[data-n]')){const has=d.inside.includes(b.dataset.n);b.disabled=has||!d.resting;b.textContent=cap(NAME[b.dataset.n])+(has?' is in':'')}
+ for(const i of['a','b'])$(i).hidden=!on;$('cue').hidden=$('spin').hidden=!pool;list(d.playing&&g?d.name:'flip');document.querySelector('canvas').style.cursor=pool?'grab':on&&g.winner===null?'none':'default';if(!on)return;
+ for(const i of[0,1]){const e=$(i?'b':'a'),name=i?'Rival':'You';if(!pool){e.className='who';e.innerHTML=`${name}<big>${g.score[i]}</big>`;continue}
+  const k=g.group[i],n=k===null?[]:[1,2,3,4,5,6,7].map(q=>q+8*k);e.className='who'+(g.turn==i&&g.winner===null?' now':'');e.innerHTML=name+(g.winner===i?' won':k===null?'':k?': stripes':': solids')+`<div class="dots">${n.concat(k===null?[]:8).map(q=>`<i class="${q>8?'s':''} ${g.balls[q]?'x':''}" style="--c:${TINT[q>8?q-8:q]}"></i>`).join('')}</div>`}
+ if(pool){for(const i of['cue','spin'])$(i).classList.toggle('off',!g.mine);if(!g.moving)dot()}}
+function dot(){const[x,y]=t&&t.games.pool?t.games.pool.spin:[0,0];$('spin').firstElementChild.style.cssText=`left:${50+x*36}%;top:${50-y*36}%`}
+try{t=self.table=new Table($('game'),hear);t.load({pool:[['pool','pool-top'],EightBall],hockey:[['hockey','hockey-top'],AirHockey],foosball:[['foosball'],null],tennis:[['tennis'],null],shuffle:[['shuffle'],null]},['pool','hockey']).then(()=>{$('load').hidden=true;$('flip').disabled=false},()=>{$('load').textContent='The table didn’t load. Reload the page to try again.'})}catch(e){$('load').textContent='This browser can’t draw the table in 3D.'}
+if(t){
+ const f=$('flip'),press=()=>{if(!f.disabled)t.press()},free=()=>t.release();f.addEventListener('pointerdown',e=>{f.setPointerCapture(e.pointerId);press()});for(const e of['pointerup','pointercancel','blur'])f.addEventListener(e,free);f.addEventListener('contextmenu',e=>e.preventDefault());
+ $('play').onclick=()=>{t.play(!t.playing);if(t.playing)document.querySelector('canvas').focus({preventScroll:true})};$('above').onclick=()=>t.view(!t.above);$('again').onclick=()=>t.again();
+ for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>{if(t.add(b.dataset.n))f.focus({preventScroll:true})};
+ const inside=e=>e.target.closest('button,#cue,#spin');
+ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.length==1?e.key.toLowerCase():e.key;if(e.target==f&&(k==' '||k=='Enter')||k=='f'){e.preventDefault();if(!e.repeat)press();return}if(k=='p'&&!e.repeat&&!$('play').disabled){$('play').click();return}if(!t.ready||inside(e)&&!(t.name=='hockey'&&k.startsWith('Arrow')))return;if(k=='v'&&!e.repeat)t.view(!t.above);if(/^(Arrow(Left|Right|Up|Down)| |Shift)$/.test(k)){if(k!='Shift')e.preventDefault();t.wake();t.key(k,true)}});
+ addEventListener('keyup',e=>{const k=e.key.length==1?e.key.toLowerCase():e.key;if(k=='f'||e.target==f&&(k==' '||k=='Enter'))free();t.key(k,false)});addEventListener('blur',()=>{free();t.down.clear()});
+ const c=$('cue'),G=()=>t.games.pool;let y=null;c.addEventListener('pointerdown',e=>{if(!G().mine)return;c.setPointerCapture(e.pointerId);t.wake();y=e.clientY});c.addEventListener('pointermove',e=>{if(y!==null)G().power=Math.min(1,Math.max(0,(e.clientY-y)/(c.clientHeight*.7)))});
+ c.addEventListener('pointerup',()=>{if(y!==null){y=null;G().shoot(G().power);G().power=0}});c.addEventListener('pointercancel',()=>{y=null;G().power=0});
+ c.addEventListener('keydown',e=>{const g=G(),k={ArrowDown:.05,ArrowUp:-.05}[e.key];if(k&&g.mine){e.preventDefault();g.power=Math.min(1,Math.max(0,g.power+k))}if((e.key=='Enter'||e.key==' ')&&g.mine){e.preventDefault();g.shoot(g.power)}});
+ const s=$('spin');let on=false;const set=(x,y)=>{const n=Math.max(1,Math.hypot(x,y));G().spin=[x/n,y/n];dot()},move=e=>{const b=s.getBoundingClientRect();set((e.clientX-b.left-b.width/2)/(b.width*.36),(b.top+b.height/2-e.clientY)/(b.height*.36))};
+ s.addEventListener('pointerdown',e=>{if(G().mine){on=true;s.setPointerCapture(e.pointerId);move(e)}});s.addEventListener('pointermove',e=>{if(on)move(e)});for(const q of['pointerup','pointercancel'])s.addEventListener(q,()=>on=false);
+ s.addEventListener('keydown',e=>{const g=G(),k={ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,.2],ArrowDown:[0,-.2]}[e.key];if(k&&g.mine){e.preventDefault();set(g.spin[0]+k[0],g.spin[1]+k[1])}});
+}
+}</script></body></html>
