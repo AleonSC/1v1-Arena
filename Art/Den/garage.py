@@ -11,7 +11,7 @@ which isn't there when you look down on that. 'Top...' is a game on that table: 
 """
 import math, time
 from base import *
-import bake, furniture, kitchen, lounge, pooltable, props, room
+import bake, furniture, hall, kitchen, lounge, pooltable, props, room
 from room import wall
 from stored import stored
 
@@ -46,7 +46,7 @@ def shell(m, col, planks, ceiling):
     for z, h in ((0.52, 0.72), (1.46, 0.86)):
         for x in (0.27, 0.73): [d.box((x * w, s * 0.021, z), (w * 0.34, 0.010, h), 'Paint', '#dccfae', bevel=0.004) for s in (-1, 1)]
     for s in (-1, 1): d.cyl((w - 0.07, s * 0.045, 1.0), 0.010, 0.05, 'Steel', BRASS, rot=(90, 0, 0), seg=12); d.ball((w - 0.07, s * 0.075, 1.0), 0.028, 'Steel', BRASS, seg=16)
-    m.merge(d, Matrix.Translation(spot(X1 - 0.03, D0 + 0.03)) @ turn(z=-4)); m.box(spot(X1 - 0.003, D1 + 0.24, 1.18), (0.012, 0.075, 0.115), 'Plastic', WHITE, bevel=0.004); m.box(spot(X1 - 0.012, D1 + 0.24, 1.185), (0.012, 0.014, 0.028), 'Plastic', CREAM, bevel=0.002, rot=(0, 15, 0))
+    m.merge(d, Matrix.Translation(spot(X1 - 0.03, D0 + 0.03)) @ turn(z=-4)); m.box(spot(X1 - 0.003, D1 + 0.24, 1.18), (0.012, 0.075, 0.115), 'Plastic', hall.SWITCH_PLATE, bevel=0.004); m.box(spot(X1 - 0.012, D1 + 0.24, 1.185), (0.012, 0.014, 0.028), 'Plastic', hall.SWITCH_FLIP, bevel=0.002, rot=(0, 15, 0))
 
 
 def street(m, col, up=0.0, trim=TIMBER):

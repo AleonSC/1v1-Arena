@@ -36,6 +36,7 @@ def light(sets=('lamps', 'tv', 'moon')):
         for _, kind, p, e, s, c in room.lamps(): lamp(kind, p, e, s, c)
         lamp('POINT', hall.lights()[1], 9, 0.06, (1.0, 0.86, 0.62))
         for p, e, s, c in nook.neon(): lamp('AREA', p, e, s, c)
+        for p, e, s, c in lounge.neon(room.sign_()): lamp('POINT', p, e, s, c)
     lamp('POINT', spot(*room.FIRE), 15, 0.10, (1.0, 0.45, 0.16))
     if 'tv' in sets: lamp('AREA', spot(*room.ahead_(0.03)), 9, 0.45, (0.55, 0.75, 1.0), spot(*room.ahead_(1)))
 

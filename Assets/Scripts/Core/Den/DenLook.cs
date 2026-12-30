@@ -13,7 +13,7 @@ namespace Den
         static readonly Dictionary<string, (string texture, float smooth, float metal, float sort)> Table = new Dictionary<string, (string, float, float, float)>
         {
             ["Carpet"] = ("Den/Carpet", 0.04f, 0f, 0f), ["Wallpaper"] = ("Den/Wallpaper", 0.16f, 0f, 0f), ["Plaid"] = ("Den/Plaid", 0.06f, 0f, 0f),
-            ["Rug"] = ("Den/Rug", 0.05f, 0f, 1f), ["Quilt"] = ("Den/Quilt", 0.06f, 0f, 1f), ["Decal"] = ("Den/Decals", 0.45f, 0f, 1f), ["Paper"] = ("Den/Posters", 0.3f, 0f, 1f), ["Print"] = ("Den/Prints", 0.1f, 0f, 1f), ["Card"] = ("Den/Cards", 0.35f, 0f, 1f), ["Page"] = ("Den/Shop", 0.5f, 0f, 1f),
+            ["Rug"] = ("Den/Rug", 0.05f, 0f, 1f), ["Quilt"] = ("Den/Quilt", 0.06f, 0f, 1f), ["Decal"] = ("Den/Decals", 0.45f, 0f, 1f), ["Paper"] = ("Den/Posters", 0.3f, 0f, 1f), ["Film"] = ("Den/Films", 0.3f, 0f, 1f), ["Print"] = ("Den/Prints", 0.1f, 0f, 1f), ["Card"] = ("Den/Cards", 0.35f, 0f, 1f), ["Page"] = ("Den/Shop", 0.5f, 0f, 1f),
             ["Panel"] = ("Heist/Wood", 0.42f, 0f, 0f), ["Wood"] = ("Heist/Wood", 0.55f, 0f, 0f), ["Steel"] = ("Heist/Metal", 0.6f, 0.85f, 0f), ["Leather"] = ("Heist/Leather", 0.45f, 0f, 0f),
             ["Plastic"] = ("Heist/Smooth", 0.55f, 0f, 0f), ["Gloss"] = ("Heist/Smooth", 0.9f, 0f, 0f), ["Rubber"] = ("Heist/Smooth", 0.3f, 0f, 0f), ["Paint"] = ("Heist/Smooth", 0.6f, 0f, 0f),
             ["Cloth"] = ("Heist/Fabric", 0.06f, 0f, 0f), ["Hair"] = ("Den/Hair", 0.42f, 0f, 0f), ["Skin"] = ("Heist/Plaster", 0.4f, 0f, 0f), ["Plaster"] = ("Heist/Plaster", 0.18f, 0f, 0f), ["Floor"] = ("Heist/Concrete", 0.42f, 0f, 0f), ["Felt"] = ("Heist/Fabric", 0.04f, 0f, 0f),
@@ -150,9 +150,12 @@ namespace Den
             return lamps < mid ? Mood.Mix(Off, Cosy, lamps / mid) : Mood.Mix(Cosy, Full, (lamps - mid) / (1f - mid));
         }
 
-        /// <summary>How many lamps there are to switch: Den.Sim.Lamp says which. The first two share the living room, and each of the others has a room to itself.</summary>
-        public const int Lamps = 7;
-        const float Tall = 0.6f; // how much of the living room's light is the floor lamp's
+        /// <summary>How many lamps there are to switch: Den.Sim.Lamp says which. The first two and the last one share the living room, and each of the others has a room to itself.</summary>
+        public const int Lamps = 8;
+        const float Tall = 0.6f; // how much of the light of the living room's two lamps is the floor lamp's
+        const float High = 0.35f; // and how much of all of it comes from under the ceiling fan
+        /// <summary>How light it is in the living room. The two lamps alone can do that, and the fan's nearly.</summary>
+        static float Living(float[] lamps) => Mathf.Max(Mathf.Lerp(lamps[1], lamps[0], Tall), lamps[(int)Den.Sim.Lamp.Fan] * 0.85f);
         /// <summary>
         /// How many the shaders have room for (Den.cginc). Unity keeps a global array as long as it was the first time it was set, until the editor is started again: when a lamp was
         /// added to arrays that just fitted, it stayed dark there, whatever its switch did. If this ever has to grow, give the three arrays new names.
@@ -170,12 +173,12 @@ namespace Den
                 bulbs[i] = m.Warm * (m.Lamps * Exposure);
                 bulbs[i].w = m.Bulbs * Mathf.Clamp01(lamps[i] * 20f);
             }
-            for (int i = 0; i < Lamps - 1; i++)
+            for (int i = 0; i < Lamps - 2; i++)
             {
                 // How well you see in the dark, and what else there is to see by, goes by how light it is in there.
-                var m = At(i > 0 ? lamps[i + 1] : Mathf.Lerp(lamps[1], lamps[0], Tall));
+                var m = At(i > 0 ? lamps[i + 1] : Living(lamps));
                 rooms[i] = new Vector4(m.Night * Exposure, m.Screen * Exposure, m.Fall, m.Gain);
-                roomLight[i] = i > 0 ? bulbs[i + 1] : Vector4.Lerp(bulbs[1], bulbs[0], Tall);
+                roomLight[i] = i > 0 ? bulbs[i + 1] : Vector4.Lerp(Vector4.Lerp(bulbs[1], bulbs[0], Tall), bulbs[(int)Den.Sim.Lamp.Fan], High);
                 roomLight[i].w = (0.25f * m.Night + 0.75f * m.Lamps) * Exposure * m.Mirrors;
             }
             Shader.SetGlobalVectorArray(lampsAt, bulbs);

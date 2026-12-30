@@ -8,20 +8,22 @@ namespace Den.Sim
         /// <summary>A parcel: how wide, how high, how deep.</summary>
         public static readonly Vector3 Parcel = new Vector3(0.34f, 0.20f, 0.25f);
 
-        /// <summary>Over the catalogue on the kitchen table: one hand next to it, and a finger on what they look at, or a page in it that they turn. tip: see Guest.Tip.</summary>
+        /// <summary>On the stool, over the catalogue on the kitchen table: one hand next to it, and a finger on what they look at, or a page in it that they turn. tip: see Guest.Tip.</summary>
         static Aim Lean(in Aim from, float t, float clock, Vector3 tip)
         {
             var a = Stand(t);
             float breath = Mathf.Sin(t * 1.7f), line = Mathf.Sin(t * 0.9f), along = Mathf.Sin(t * 2.3f);
-            a.Hips += new Vector3(0.012f, -0.012f, -0.015f); a.HipsTurn = Q.Euler(9f, 0f, -2f);
+            a.Hips = new Vector3(0.012f, Floor.ReadHeight + 0.085f, -0.015f); a.HipsTurn = Q.Euler(9f, 0f, -2f);
             a.ChestTurn = Q.Euler(25f + breath, 0f, 0f); a.HeadTurn = Q.Euler(14f, 0f, 3f * Mathf.Sin(t * 0.8f));
             a.HandL = new Vector3(-0.262f, Floor.KitchenTop + 0.036f, 0.285f); a.HandTurnL = Palm(new Vector3(0.25f, -0.05f, 0.95f), Vector3.down, false);
             a.HandR = tip + new Vector3(0.027f + 0.010f * along, Floor.KitchenTop + 0.038f, -0.077f - 0.008f * line); // the wrist, that is a.HandTurnR = Palm(new Vector3(-0.30f, -0.42f, 0.85f), new Vector3(0f, -0.9f, -0.4f), true);
             a.ElbowL = new Vector3(-0.9f, -0.3f, -0.5f); a.ElbowR = new Vector3(0.9f, -0.3f, -0.5f);
-            a.FootL = new Vector3(-0.105f, Frame.Ankle, 0.03f); a.FootR = new Vector3(0.110f, Frame.Ankle, -0.07f);
+            a.FootL = new Vector3(-0.110f, Frame.Ankle, 0.215f); a.FootR = new Vector3(0.115f, Frame.Ankle, 0.175f); a.FootTurnL = Q.Euler(0f, -10f, 0f); a.FootTurnR = Q.Euler(0f, 12f, 0f);
+            a.KneeL = new Vector3(-0.15f, 0.6f, 1f); a.KneeR = new Vector3(0.15f, 0.6f, 1f);
             // Up first, then forward, so that the hands go over the edge and not through it.
-            float k = Q.Ease(0.08f, Guest.LeanTime, clock), up = Q.Ease(0f, 0.2f, clock);
+            float k = Guest.Perched(clock), up = Q.Ease(0f, 0.2f, clock);
             var b = Aim.Mix(from, a, k);
+            Hop(ref b, k, 0.06f, 0f);
             b.HandL.y = Mathf.Lerp(from.HandL.y, a.HandL.y + 0.07f * (1f - k), up); b.HandR.y = Mathf.Lerp(from.HandR.y, a.HandR.y + 0.07f * (1f - k), up);
             return b;
         }

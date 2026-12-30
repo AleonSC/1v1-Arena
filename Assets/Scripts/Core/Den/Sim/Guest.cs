@@ -19,7 +19,7 @@ namespace Den.Sim
         public const float DuckTime = 0.2f, DuckPace = 0.5f, Pushed = 0.15f;
         /// <summary>How much faster they are at a sprint.</summary>
         public const float SprintPace = 1.6f;
-        public const float LeanTime = 0.55f, CloseTime = 0.4f, MailTime = 1.75f, LiftTime = 1.05f, UnboxTime = 3.6f;
+        public const float LeanTime = 0.85f, CloseTime = 0.6f, MailTime = 1.75f, LiftTime = 1.05f, UnboxTime = 3.6f;
         /// <summary>When the envelope is through the slot, when the parcel is off the floor, and when what was in it is on them.</summary>
         public const float MailedAt = 1.2f, LiftedAt = 0.55f, OpenedAt = 1.9f;
 
@@ -123,6 +123,9 @@ namespace Den.Sim
             Now = next; Clock = 0f; there = false;
             if (next != Doing.Free) Lens = Lens.None; // back on its ledge
         }
+
+        /// <summary>How far onto the stool at the catalogue they are, 0 to 1.</summary>
+        public static float Perched(float clock) => Q.Ease(0.08f, 0.95f, clock / LeanTime);
 
         /// <summary>What they look at in the catalogue. Other pages than before: they turn one, if they have it in front of them.</summary>
         public void Point(int spread, int finger)
@@ -393,13 +396,13 @@ namespace Den.Sim
                 }
                 case Doing.Reading:
                     Pace = 0f;
-                    At = Vector2.Lerp(At, Floor.Reads, Clock < LeanTime ? 1f - Mathf.Exp(-dt * 25f * Clock) : 1f); // their hands are up before they get there
+                    At = Clock < LeanTime ? Vector2.Lerp(At, Floor.OntoStool(Perched(Clock)), Q.Ease(Clock / 0.25f)) : Floor.Reads; // from wherever they stood
                     Turn = Toward(Turn, Floor.ReadTurn, 420f * dt);
                     break;
-                case Doing.Closing: // up, and a step back from the table
+                case Doing.Closing: // up, and round the stool again
                     Pace = 0f;
-                    At = Vector2.Lerp(At, Floor.ReadFrom, 1f - Mathf.Exp(-dt * 25f * Clock));
-                    if (Clock > CloseTime) Set(Doing.Free);
+                    At = Floor.OntoStool(1f - Q.Ease(Clock / CloseTime));
+                    if (Clock > CloseTime) { At = Floor.ReadFrom; Set(Doing.Free); }
                     break;
                 case Doing.Mailing: // the clock only runs once they're there
                     if (!there)
