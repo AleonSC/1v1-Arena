@@ -120,6 +120,25 @@ namespace Den.Sim
         /// <summary>How far that goes up and down.</summary>
         public const float Flattest = 0.16f, Highest = 1.10f;
 
+        /// <summary>Air hockey from one's own end of the table, over their head: all of the ice, and whoever is at the other end.</summary>
+        public static void Hockey(int side, float aspect, out Vector3 at, out Vector3 look, out float fov)
+        {
+            int s = TableHockey.Out(side);
+            at = new Vector3(Floor.PoolX - s * 2.05f, 1.64f, Floor.PoolZ);
+            look = new Vector3(Floor.PoolX - s * 0.12f, 0.70f, Floor.PoolZ);
+            fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(23.5f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.5f / aspect)) * Mathf.Rad2Deg, 47f, 80f);
+        }
+
+        /// <summary>The table while it's flipped over: all of it, up in the air too, from where they stand.</summary>
+        public static void Flip(Vector2 from, float aspect, out Vector3 at, out Vector3 look, out float fov)
+        {
+            Vector2 out_ = from - new Vector2(Floor.PoolX, Floor.PoolZ);
+            out_ = out_.sqrMagnitude > 1e-4f ? out_.normalized : new Vector2(0f, -1f);
+            at = new Vector3(Mathf.Clamp(from.x + out_.x * 0.55f, InGarage.Left, InGarage.Right), 1.70f, Mathf.Clamp(from.y + out_.y * 0.55f, InGarage.Near, InGarage.Far));
+            look = new Vector3(Floor.PoolX, 0.82f, Floor.PoolZ);
+            fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(34f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.5f / aspect)) * Mathf.Rad2Deg, 68f, 90f);
+        }
+
         /// <summary>All of the pool table from under the ceiling: the lamp over it isn't there for that. Up is away from the near wall.</summary>
         public static void Above(PoolTable _, float aspect, out Vector3 at, out Vector3 look, out float fov)
         {

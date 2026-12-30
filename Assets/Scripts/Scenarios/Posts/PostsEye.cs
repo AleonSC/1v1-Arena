@@ -116,6 +116,9 @@ namespace Posts
         const float Half = 2.1f, Deep = 9f;
         static readonly Vector3 middle = new Vector3(0f, 0.1f, 0f);
 
+        /// <summary>The same light, with the disc somewhere else.</summary>
+        public PostsSun(int who, float aspect, Vector4 disc) : this(who, aspect) { Disc = disc; }
+
         public PostsSun(int who, float aspect)
         {
             float s = who == 0 ? 1f : -1f, k = Mathf.InverseLerp(1.5f, 0.9f, aspect);

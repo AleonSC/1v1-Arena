@@ -18,8 +18,8 @@ namespace Posts
         static readonly AudioClip[] clips = new AudioClip[Layers];
 
         readonly AudioSource[] layers = new AudioSource[Layers];
-        float heat, up, tape = 1f;
-        bool on;
+        float heat, up, tape = 1f, there = 1f;
+        bool on, drop;
 
         public PostsMusic(GameObject host)
         {
@@ -27,8 +27,8 @@ namespace Posts
             if (work == null) { work = new Task<float[]>[Layers]; for (int i = 0; i < Layers; i++) { int k = i; work[i] = Task.Run(() => Layer(k)); } }
         }
 
-        /// <summary>how: 0 calm to 1 fierce. quiet: it is over, or hasn't begun. speed: how fast time goes.</summary>
-        public void Draw(float how, bool quiet, float speed, float dt)
+        /// <summary>how: 0 calm to 1 fierce. quiet: it is over, or hasn't begun. film: only what belongs to the film is heard. speed: how fast time goes.</summary>
+        public void Draw(float how, bool quiet, bool film, float speed, float dt)
         {
             if (Controls.MusicPressed()) Sfx.MusicOff = !Sfx.MusicOff;
             if (!on)
@@ -45,12 +45,24 @@ namespace Posts
             }
             heat = Mathf.MoveTowards(heat, how, dt * (how > heat ? 0.8f : 0.25f));
             up = Mathf.MoveTowards(up, quiet ? 0f : 1f, dt * (quiet ? 1.6f : 1.1f));
+            there = film && !drop ? Mathf.MoveTowards(there, 0f, dt * 1.6f) : 1f;
+            if (film && drop) up = 1f; // nothing is heard of it yet, but when it is, it is all there
             tape = Mathf.MoveTowards(tape, Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(speed)), dt * 3.4f);
-            float v = 0.36f * Sfx.MusicVolume * (Time.timeScale > 0f ? 1f : 0.4f);
+            float v = there * 0.36f * Sfx.MusicVolume * (Time.timeScale > 0f ? 1f : 0.4f);
             layers[0].volume = v * Mathf.Lerp(1f, 0.75f, up);
             layers[1].volume = v * up;
             layers[2].volume = v * up * heat;
             foreach (var l in layers) l.pitch = tape; // all of them together, or they drift apart
+        }
+
+        /// <summary>From the beginning again in so many seconds, drums and all: that is the cut from the film to the fight. False: it isn't ready.</summary>
+        public bool Drop(float wait)
+        {
+            if (!on) return false;
+            double when = AudioSettings.dspTime + Math.Max(0.03, wait);
+            foreach (var l in layers) { l.Stop(); l.timeSamples = 0; l.PlayScheduled(when); }
+            drop = true;
+            return true;
         }
 
         // ---------------------------------------------------------------- another thread: nothing of Unity's below here
@@ -77,7 +89,7 @@ namespace Posts
         }
 
         /// <summary>A plucked string: a burst that goes round and round, duller each time. bends: it starts so many half tones too high, or too low.</summary>
-        static void String(float[] o, int at, int note, float loud, float lasts, float bright, int seed, float bends = 0f)
+        internal static void String(float[] o, int at, int note, float loud, float lasts, float bright, int seed, float bends = 0f)
         {
             var dice = new System.Random(seed);
             float hz = NeonSounds.Hz(note);

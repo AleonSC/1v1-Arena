@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Posts
 {
     /// <summary>What Post Haste can sound like. The first goes on and on.</summary>
-    public enum Noise { Lake, Jab, Hook, Kick, Smack, Crack, Thump, Wood, Late, Bowl, Load, Sway, Hop, By, Creak, Splash, Gong, Slow, Roll, Glint, Count }
+    public enum Noise { Lake, Jab, Hook, Kick, Smack, Crack, Thump, Wood, Late, Bowl, Load, Sway, Hop, By, Creak, Splash, Gong, Slow, Roll, Glint, Rise, Count }
 
     /// <summary>All its sounds, worked out from nothing on other threads the first time it is played: skin, cloth, wood, bronze and water. The tools are Ricochet's.</summary>
     public static class PostsSounds
@@ -74,6 +74,63 @@ namespace Posts
             double[] parts = { 1, 1.004, 2.02, 2.74, 3.01, 4.17, 5.43, 6.79 };
             for (int i = 0; i < parts.Length; i++) v += Sin(hz * parts[i] * t + i * 0.21) * Exp(-t * falls * (0.6 + 0.55 * i)) * (i < 2 ? 0.7f : bright / (1f + 0.35f * i));
             return v;
+        }
+
+        /// <summary>
+        /// What is heard with PostsFilm: a stroke for each pair of eyes and the wind of the turn between them; then, all the way round, drums
+        /// that come quicker and quicker, strings, bronze and air that swell, and the blow it cuts on.
+        /// </summary>
+        static float[] Rise(System.Random dice)
+        {
+            const float cut = PostsFilm.Cut, around = PostsFilm.Around, beat = around / 4f;
+            var o = new float[(int)(Rate * (cut + 3f))];
+            void Drum(float t, float loud, float tight, int seed) => PostsMusic.Taiko(o, (int)(t * Rate), loud, tight, seed, false);
+            Drum(0f, 1.1f, 0.8f, 801); Drum(beat, 0.35f, 0.9f, 802); Drum(PostsFilm.There, 1.1f, 0.86f, 803); Drum(around - beat * 0.5f, 0.4f, 0.95f, 804); Drum(around, 0.9f, 0.8f, 805);
+            // The roll: four to a beat, then eight
+            int seed = 810;
+            for (float t = around + beat; t < cut - 0.01f; t += t < cut - beat * 1.01f ? beat / 4f : beat / 8f)
+            {
+                float u = (t - around) / (cut - around);
+                Drum(t, 0.12f + 0.85f * u * u, 1.35f - 0.35f * u, seed++);
+            }
+            // A zither that trembles higher and higher
+            int[] notes = { 50, 57, 62, 65, 69, 70, 74, 76 };
+            for (int k = 0; k < 32; k++)
+            {
+                float u = k / 32f;
+                PostsMusic.String(o, (int)((around + u * (cut - around)) * Rate), notes[k / 4] + (k % 2 == 0 ? 0 : 12), 0.10f + 0.75f * u * u, 0.5f, 0.45f + 0.4f * u, 860 + k);
+            }
+            NeonSounds.Ringing a = new NeonSounds.Ringing(Rate), b = new NeonSounds.Ringing(Rate), c = new NeonSounds.Ringing(Rate);
+            double p = 0, q = 0;
+            for (int i = 0; i < o.Length; i++)
+            {
+                float t = i / (float)Rate, v = (float)dice.NextDouble() * 2f - 1f, sum = 0f;
+                if (t < cut)
+                {
+                    float all = t / cut, u = Math.Max(0f, (t - around) / (cut - around)), end = Math.Min(1f, (cut - t) * 60f);
+                    // A hum under all of it, and its fifth, that shakes more and more
+                    sum += (Sin(73.4 * t) + 0.5f * Sin(110.1 * t) + 0.3f * Sin(146.8 * t)) * (0.10f + 0.34f * all * all) * (1f - 0.35f * u * (0.5f + 0.5f * Sin(12.8 * t)));
+                    // The turn from one to the other
+                    float w = (t - (PostsFilm.Leave + PostsFilm.There) * 0.5f) * 9f, by = 1f / (1f + w * w * w * w);
+                    sum += a.Run(v, 500 + 1500 * by, 1.6f) * by * 0.9f;
+                    // Bronze, backwards, and the air
+                    float back = cut - t;
+                    sum += Bronze(back, 146.8, 0.9f, 1.1f) * u * u * 0.30f + b.Run(v, 350 + 4200 * u * u, 1.8f) * u * u * u * 0.75f;
+                    p += 293.7 * Math.Pow(2, u * u) / Rate;
+                    sum += (Sin(p) + 0.5f * Sin(p * 1.5) + 0.3f * Sin(p * 2)) * u * u * u * 0.22f;
+                    sum *= end;
+                }
+                else
+                {
+                    float u = t - cut;
+                    q += (41 + 90 * Exp(-u * 16)) / Rate;
+                    sum += (float)Math.Tanh(Sin(q) * 2.4f) * Exp(-u * 2.6) * 1.2f + Bronze(u, 98, 0.9f, 1.3f) * 0.30f + c.Run(v, 1500, 0.8f) * Exp(-u * 16) * 1.1f;
+                    sum *= Math.Min(1f, (cut + 3f - t) * 1.5f);
+                }
+                o[i] += sum;
+            }
+            Drum(cut, 1.6f, 0.72f, 899);
+            return NeonSounds.Level(NeonSounds.Echoed(o, 0.28f, 1.3f), 0.95f);
         }
 
         public static float[] Make(Noise what)
@@ -160,6 +217,7 @@ namespace Posts
                 }
                 case Noise.Glint: // a blade that catches the light: small, high, and gone at once
                     return NeonSounds.Of(0.42f, t => (Sin(2960 * t) + 0.55f * Sin(4433 * t) + 0.3f * Sin(6270 * t)) * Exp(-t * 17) * Math.Min(1f, t * 900) + a.Run(Hiss(), 5200, 1.6f) * Exp(-t * 90) * 0.6f, 0.22f, 0.5f, 0.55f);
+                case Noise.Rise: return Rise(dice);
                 default: // Lake: small waves against wood, and the wind that makes them
                 {
                     int n = Rate * 9, over = Rate;

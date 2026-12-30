@@ -1,0 +1,6 @@
+{
+    "name": "Shoulder.Sim",
+    "rootNamespace": "Shoulder.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}

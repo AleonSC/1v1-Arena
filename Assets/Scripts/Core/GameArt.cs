@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Double Time's (Art/Sector/menu.py), Say Cheese's (Art/Cosplay/see.html), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py), Small Wheels' (Tools/WheelsPress), Last Two Standing's (Art/Standing/menu.py), Floor Model's (Art/Showroom/menu.py), Half Light's (Art/HalfPipe/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Double Time's (Art/Sector/menu.py), Say Cheese's (Art/Cosplay/see.html), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py), Small Wheels' (Tools/WheelsPress), Last Two Standing's (Art/Standing/menu.py), Floor Model's (Art/Showroom/menu.py), Hard Shoulder's (Art/Shoulder/README.md), Dress Code's (Art/Dress/menu.py), Half Light's (Art/HalfPipe/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -121,10 +121,12 @@ public static class GameArt
         { typeof(LooseBall), new Entry { Tagline = "It's not a foul if you're the ball", Draw = Footballers, Start = 0.5f } }, // a scene in its own stadium
         { typeof(ShortCircuit), new Entry { Tagline = "Small cars. Large egos. Mind the cat", Draw = RemoteRacers, Start = 0.4f } }, // a moment of a real race
         { typeof(HangTime), new Entry { Tagline = "Keep swinging. It's a long way down", Draw = Swingers, Start = 0.4f } }, // drawn by its own shaders
+        { typeof(HardShoulder), new Entry { Tagline = "Don't slow down. Don't look up", Draw = Trucker, Start = 0.4f } }, // both of its films
         { typeof(SmallWheels), new Entry { Tagline = "The floor is off limits", Draw = Fingerboards, Start = 0.4f } }, // a moment of a real race
         { typeof(LastTwoStanding), new Entry { Tagline = "Two walked in. The street keeps one", Draw = Survivors, Start = 0.4f } }, // a scene in its own street
         { typeof(DoubleTime), new Entry { Tagline = "Shoot on the beat, or get zapped", Draw = Marksman, Start = 0.6f } }, // a moment of a real run
         { typeof(FloorModel), new Entry { Tagline = "Act natural. You're a chair", Draw = Furniture, Start = 0.1f } }, // drawn by its own shaders
+        { typeof(DressCode), new Entry { Tagline = "Kung fu in light. Don't be there when it lands", Draw = Mannequins, Start = 0.5f } }, // drawn by its own shaders
         { typeof(HalfLight), new Entry { Tagline = "1,000 mph, and the roof is road too", Draw = Lights, Start = 0.2f } }, // moments of the game, by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
@@ -1533,7 +1535,51 @@ public static class GameArt
         }
     }
 
+    static readonly Texture2D[] trucker = new Texture2D[3];
+
+    /// <summary>Hard Shoulder: somebody climbs along a truck, on a summer evening and then in the rain. Art/Shoulder/README.md says how the pictures are made.</summary>
+    static void Trucker(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.08f, 0.10f));
+        for (int i = 0; i < trucker.Length; i++) if (trucker[i] == null) trucker[i] = Resources.Load<Texture2D>("Shoulder/Menu" + i);
+        if (trucker[0] == null || trucker[1] == null || trucker[2] == null) return;
+        const float each = 3f; // seconds of one film
+        float at = Mathf.Repeat(t, 2f * each), rain = Mathf.Clamp01((at - each) * 5f) * Mathf.Clamp01((2f * each - at) * 5f);
+        float flash = at < each ? Mathf.Exp(-Mathf.Repeat(at - 1.6f, 10f) * 12f) : 0f; // a shot from the roof
+        var shake = new Shift(0.9f * Sin(t * 31f) + 1.6f * flash * Sin(t * 70f), 0.7f * Sin(t * 43f), 1.05f + 0.012f * Sin(t * 0.8f));
+        c.Image(trucker[0], shake);
+        if (flash > 0.02f) c.Image(trucker[1], shake, flash);
+        if (rain <= 0f) return;
+        c.Image(trucker[2], shake, rain);
+        for (int i = 0; i < 26; i++)
+        {
+            float fall = Mathf.Repeat(t * (1.7f + 0.8f * Odd(i, 1f)) + Odd(i, 2f), 1f);
+            c.Dot(-200f + 400f * Odd(i, 3f) - 24f * fall, 150f - 300f * fall, 0.7f + 0.6f * Odd(i, 4f), new Color(0.70f, 0.85f, 1f, 0.55f * rain));
+        }
+    }
+
     static readonly Texture2D[] swinging = new Texture2D[3];
+
+    static readonly Texture2D[] mannequins = new Texture2D[3];
+
+    /// <summary>Dress Code: they stand ready, one strikes and the other gets under it, and then the other way round. Art/Dress/menu.py drew all three.</summary>
+    static void Mannequins(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.03f, 0.05f, 0.12f));
+        for (int i = 0; i < mannequins.Length; i++) if (mannequins[i] == null) mannequins[i] = Resources.Load<Texture2D>("Dress/Menu" + i);
+        if (mannequins[0] == null || mannequins[1] == null || mannequins[2] == null) return;
+        const float again = 1.4f; // from one blow to the next
+        float since = Mathf.Repeat(t - 0.4f, again), hit = Mathf.Exp(-since * 8f);
+        int who = Mathf.FloorToInt((t - 0.4f) / again) & 1;
+        var at = new Shift(1.2f * hit * Sin(t * 55f), 4f, 1.05f + 0.03f * hit + 0.01f * Sin(t * 0.7f));
+        c.Image(mannequins[0], at);
+        if (t >= 0.4f) c.Image(mannequins[1 + who], at, Mathf.Clamp01(since / 0.05f) * Ramp(0.75f, 0.12f, since));
+        for (int i = 0; i < 16; i++) // cubes of light
+        {
+            float rise = Mathf.Repeat(t * (0.10f + 0.07f * Odd(i, 1f)) + Odd(i, 2f), 1f);
+            c.Box(-190f + 380f * Odd(i, 3f), 150f - 300f * rise, 1.5f + 2f * Odd(i, 4f), 1.5f + 2f * Odd(i, 4f), new Color(0.35f + 0.4f * Odd(i, 5f), 0.95f, 0.85f, 0.6f * Sin(rise * Mathf.PI)));
+        }
+    }
 
     static readonly Texture2D[] marksman = new Texture2D[3];
 

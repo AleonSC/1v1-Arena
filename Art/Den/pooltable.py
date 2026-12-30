@@ -1,8 +1,9 @@
-"""The pool table in the garage, the lamp over it, and what moves about on it: the balls and the cues.
+"""The table in the garage that flips over: pool on one side, air hockey on the other. The lamp over it, and what moves about on it: balls, cues, a puck and the mallets.
 
-The game goes by the same numbers: Pool.cs and PoolTable.cs. The table stands on z = 0 in the middle of itself, its long side along x.
+The game goes by the same numbers: Pool.cs, Puck.cs and Axle.cs. The table stands on z = 0 in the middle of itself, its long side along x. It hangs on an axle between two feet,
+and a half of it is a game with the upper half of the frame round it: any two of them fit back to back.
 
-    python3 pooltable.py      Pool.fbx: the balls and the cues. The table and the lamp are part of the garage: see garage.py.
+    python3 pooltable.py      Pool.fbx: whatever moves about on it. The table and the lamp are part of the garage: see garage.py.
 """
 from base import *
 
@@ -11,6 +12,11 @@ CUT, SIDE = 0.085, 0.066                    # how far from the corner a cushion 
 CORNER, MIDDLE = (HL + 0.022, HW + 0.022, 0.062), (0.0, HW + 0.043, 0.057)  # where the holes are, and how big
 CUSHION, RAIL, HIGH = 0.052, 0.098, 0.74    # how deep, how wide, and how high the cloth is
 OUTX, OUTY = HL + CUSHION + RAIL, HW + CUSHION + RAIL
+MID = HIGH - 0.15        # the axle: what's above it is a half
+AX = OUTX + 0.045        # where the posts are, at either end
+INX, INY, GOAL = HL + CUSHION, HW + CUSHION, 0.18  # inside the rails, and half as wide as hockey's goals
+PUCK, MALLET = 0.038, 0.049
+WOOD, DARK = '#5a371f', '#3a2417'
 HOLES = [(sx * CORNER[0], sy * CORNER[1], CORNER[2]) for sx in (-1, 1) for sy in (-1, 1)] + [(0, sy * MIDDLE[1], MIDDLE[2]) for sy in (-1, 1)]
 
 
@@ -37,9 +43,34 @@ def drilled(outline, z0, z1, more=0.0, inner=None, bevel=0.0):
     me = kit.evaluated(ob); [bpy.data.objects.remove(c) for c in cut]; return me
 
 
-def Table(cloth, wood, dark, metal=BRASS):
+R = lambda x, y: [(-x, -y), (x, -y), (x, y), (-x, y)]
+
+
+def frame(m, rails=True):
+    """The rails and the apron below them, down to the middle."""
     from props import rounded
-    m = Model('PoolTable'); R = lambda x, y: [(-x, -y), (x, -y), (x, y), (-x, y)]
+    if rails: m.add_mesh(ringed(rounded(2 * OUTX, 2 * OUTY, 0.075, 8), R(INX, INY), HIGH - 0.055, HIGH + 0.045, 0.006), 'Panel', WOOD, smooth=45)
+    m.add_mesh(ringed(rounded(2 * OUTX - 0.05, 2 * OUTY - 0.05, 0.055, 8), R(INX + 0.05, INY + 0.05), MID, HIGH - 0.054), 'Panel', shade(WOOD, 0.86), smooth=45)
+    for s in (-1, 1):
+        for x in (-0.56, 0.56): m.box((x, s * (OUTY - 0.026), HIGH - 0.103), (0.86, 0.012, 0.062), 'Panel', DARK, bevel=0.005)
+        for y in (-0.36, 0.36): m.box((s * (OUTX - 0.026), y, HIGH - 0.103), (0.012, 0.30, 0.062), 'Panel', DARK, bevel=0.005)
+    m.box((0, 0, MID + 0.012), (2 * INX, 2 * INY, 0.02), 'Panel', BLACK)
+
+
+def ringed(outline, inner, z0, z1, bevel=0.0, holes=()):
+    """A flat shape with a hole in the middle, and others: each its corners, and from where to where up."""
+    def solid(q, a, b):
+        bm = bmesh.new(); f = bm.faces.new([bm.verts.new((x, y, a)) for x, y in q]); up = bmesh.ops.extrude_face_region(bm, geom=[f]); bmesh.ops.translate(bm, vec=(0, 0, b - a), verts=[v for v in up['geom'] if isinstance(v, bmesh.types.BMVert)])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('s'); bm.to_mesh(me); bm.free(); return kit.temp(me)
+    ob = solid(outline, z0, z1); cut = [solid(inner, z0 - 0.1, z1 + 0.1)] + [solid(*h) for h in holes]
+    for c in cut: k = ob.modifiers.new('b', 'BOOLEAN'); k.operation, k.object, k.solver = 'DIFFERENCE', c, 'EXACT'
+    if bevel: k = ob.modifiers.new('r', 'BEVEL'); k.width, k.segments, k.limit_method, k.angle_limit = bevel, 2, 'ANGLE', math.radians(50)
+    me = kit.evaluated(ob); [bpy.data.objects.remove(c) for c in cut]; return me
+
+
+def PoolTop(cloth='#164a86', wood=WOOD):
+    from props import rounded
+    m = Model('PoolTop')
     m.add_mesh(drilled(R(HL + 0.058, HW + 0.058), HIGH - 0.03, HIGH), 'Felt', cloth, smooth=20)
     for q in cushions(): m.slab(q, 0.041, 'Felt', shade(cloth, 1.08), m=move(0, 0, HIGH - 0.002), bevel=0.006)
     m.add_mesh(drilled(rounded(2 * OUTX, 2 * OUTY, 0.075, 8), HIGH - 0.055, HIGH + 0.045, 0.004, R(HL + CUSHION - 0.002, HW + CUSHION - 0.002), 0.006), 'Panel', wood, smooth=45)
@@ -56,13 +87,50 @@ def Table(cloth, wood, dark, metal=BRASS):
     for k in (-1, 0, 1):
         for s in (-1, 1): m.cyl((s * (HL + CUSHION + 0.055), k * HW / 2, HIGH + 0.0455), 0.0065, 0.002, 'Paint', WHITE, seg=4)
     m.cyl((HL / 2, 0, HIGH + 0.0006), 0.007, 0.001, 'Paint', WHITE, seg=16); m.box((-HL / 2, 0, HIGH + 0.0004), (0.003, 2 * HW, 0.0006), 'Paint', shade(cloth, 1.9), smooth=1)
-    for s in (-1, 1):  # what's under the rails
-        m.box((0, s * (OUTY - 0.045), HIGH - 0.14), (2 * OUTX - 0.30, 0.034, 0.17), 'Panel', shade(wood, 0.86), bevel=0.006); m.box((0, s * (OUTY - 0.026), HIGH - 0.14), (2 * OUTX - 0.62, 0.012, 0.095), 'Panel', dark, bevel=0.005); m.box((s * (OUTX - 0.045), 0, HIGH - 0.14), (0.034, 2 * OUTY - 0.30, 0.17), 'Panel', shade(wood, 0.86), bevel=0.006); m.box((s * (OUTX - 0.026), 0, HIGH - 0.14), (0.012, 2 * OUTY - 0.56, 0.095), 'Panel', dark, bevel=0.005)
-        for t in (-1, 1):
-            x, y = s * (OUTX - 0.145), t * (OUTY - 0.145); m.box((x, y, HIGH - 0.215), (0.20, 0.20, 0.14), 'Panel', shade(wood, 0.94), bevel=0.012)
-            m.lathe([(0.052, 0.03), (0.060, 0.05), (0.050, 0.075), (0.066, 0.13), (0.083, 0.27), (0.080, 0.36), (0.058, 0.415), (0.074, 0.435), (0.074, 0.465)], 'Panel', wood, c=(x, y, 0), seg=28); m.cyl((x, y, 0.015), 0.045, 0.03, 'Steel', metal, seg=24, bevel=0.004)
-    m.box((0, 0, HIGH - 0.10), (2 * HL - 0.20, 2 * HW - 0.18, 0.10), 'Panel', BLACK)
+    frame(m, False)
     for x, y, a in ((0.42, HW + CUSHION + 0.055, 12), (-0.62, -HW - CUSHION - 0.052, -20)): m.box((x, y, HIGH + 0.057), (0.024, 0.024, 0.022), 'Paint', '#2f6fc0', bevel=0.002, rot=(0, 0, a)); m.cyl((x, y, HIGH + 0.0685), 0.0085, 0.001, 'Paint', '#8fb8e8', seg=16)
+    return m
+
+
+def HockeyTop(ice='#6b8191', red='#a81c17', blue='#12307c'):
+    from props import rounded
+    m = Model('HockeyTop'); z = HIGH + 0.0006
+    m.add_mesh(ringed(rounded(2 * OUTX, 2 * OUTY, 0.075, 8), R(INX, INY), HIGH - 0.055, HIGH + 0.045, 0.006, [(R(INX + 0.07, GOAL), HIGH - 0.2, HIGH + 0.030)]), 'Panel', WOOD, smooth=45); frame(m, False)
+    m.box((0, 0, HIGH - 0.015), (2 * INX, 2 * INY, 0.03), 'Gloss', ice)
+    def ring(x, y, r, w, col, a0=0.0, a1=360.0, n=72):
+        q = [math.radians(a0 + (a1 - a0) * i / n) for i in range(n + 1)]; bm = bmesh.new(); A, B = [[bm.verts.new((x + k * math.cos(a), y + k * math.sin(a), z)) for a in q] for k in (r - w / 2, r + w / 2)]
+        for i in range(n): bm.faces.new((A[i], B[i], B[i + 1], A[i + 1]))
+        bm.normal_update(); m.add(bm, 'Gloss', col, smooth=0)
+    line = lambda x, w, col: m.quad([(x - w / 2, -INY + 0.006, z), (x + w / 2, -INY + 0.006, z), (x + w / 2, INY - 0.006, z), (x - w / 2, INY - 0.006, z)], 'Gloss', col)
+    line(0, 0.016, red); [line(s * 0.36, 0.022, blue) for s in (-1, 1)]; ring(0, 0, 0.17, 0.010, blue); m.cyl((0, 0, z), 0.020, 0.0012, 'Gloss', blue, seg=32)
+    for s in (-1, 1):
+        ring(s * INX, 0, 0.27, 0.010, red, 90 if s > 0 else -90, 270 if s > 0 else 90, 48)
+        for t in (-1, 1): ring(s * 0.70, t * 0.29, 0.095, 0.008, red); m.cyl((s * 0.70, t * 0.29, z), 0.016, 0.0012, 'Gloss', red, seg=24)
+        # The goal: black inside, with a steel lip.
+        m.box((s * (INX + 0.034), 0, HIGH - 0.03), (0.07, 2 * GOAL, 0.004), 'Paint', '#08080a'); m.box((s * (INX + 0.069), 0, HIGH), (0.004, 2 * GOAL, 0.062), 'Paint', '#08080a'); m.box((s * (INX - 0.001), 0, HIGH + 0.0385), (0.005, 2 * GOAL + 0.03, 0.013), 'Steel', '#c9ced2', bevel=0.001)
+        m.box((0, s * (INY - 0.003), HIGH + 0.018), (2 * INX, 0.006, 0.036), 'Steel', '#c9ced2', bevel=0.0015); [m.box((s * (INX - 0.003), t * (GOAL + (INY - GOAL) / 2), HIGH + 0.018), (0.006, INY - GOAL, 0.036), 'Steel', '#c9ced2', bevel=0.0015) for t in (-1, 1)]
+    k = 0.052; bm = bmesh.new()  # where the air comes out
+    for i in range(-int(INX / k), int(INX / k) + 1):
+        for j in range(-int(INY / k), int(INY / k) + 1): bm.faces.new([bm.verts.new((i * k + 0.0022 * math.cos(a), j * k + 0.0022 * math.sin(a), z + 0.0004)) for a in (q * math.tau / 6 for q in range(6))])
+    m.add(bm, 'Paint', '#46545e', smooth=0); return m
+
+
+def Feet():
+    """What the axle hangs between. They stay where they are."""
+    m = Model('Feet')
+    for s in (-1, 1):
+        m.box((s * AX, 0, 0.050), (0.075, 0.92, 0.075), 'Panel', WOOD, bevel=0.012); m.box((s * AX, 0, 0.24), (0.030, 0.52, 0.11), 'Panel', DARK, bevel=0.006)
+        for t in (-1, 1): m.box((s * AX, t * 0.40, 0.012), (0.090, 0.11, 0.024), 'Rubber', '#17171a', bevel=0.004); m.box((s * AX, t * 0.26, 0.270), (0.055, 0.090, 0.38), 'Panel', WOOD, bevel=0.009); m.box((s * AX, t * 0.26, 0.455), (0.063, 0.100, 0.022), 'Steel', BRASS, bevel=0.004)
+    return m
+
+
+def Yoke():
+    """What goes up with the table: the beams with the axle in them, on their rods."""
+    m = Model('Yoke')
+    for s in (-1, 1):
+        m.box((s * AX, 0, MID), (0.050, 0.66, 0.125), 'Panel', WOOD, bevel=0.011); [m.cyl((s * AX, t * 0.26, MID - 0.21), 0.020, 0.32, 'Steel', '#c9ced2', seg=20) for t in (-1, 1)]
+        m.cyl((s * (AX + 0.029), 0, MID), 0.055, 0.012, 'Steel', BRASS, rot=(0, 90, 0), seg=36, bevel=0.003); m.cyl((s * (OUTX + 0.005), 0, MID), 0.040, 0.05, 'Steel', BRASS, rot=(0, 90, 0), seg=28)
+        for k in range(6): a = k * math.tau / 6; m.cyl((s * (AX + 0.036), 0.038 * math.cos(a), MID + 0.038 * math.sin(a)), 0.006, 0.005, 'Steel', '#6d5224', rot=(0, 90, 0), seg=6)
     return m
 
 
@@ -112,9 +180,20 @@ def cue(m, a, b, col='#4e2f1d'):
     m.tube([at_(0), at_(0.02)], 0.0145, 'Rubber', INK, seg=12); m.tube([at_(0.02), at_(0.24)], [0.0142, 0.0128], 'Panel', col, seg=12); m.tube([at_(0.24), at_(0.40)], [0.0129, 0.0118], 'Cloth', '#2b2b33', seg=12); m.tube([at_(0.40), at_(0.50)], [0.0118, 0.0108], 'Panel', col, seg=12); m.tube([at_(0.50), at_(0.985)], [0.0106, 0.0064], 'Panel', '#d9b27a', seg=12); m.tube([at_(0.985), at_(0.997)], 0.0064, 'Paint', WHITE, seg=12); m.tube([at_(0.997), at_(1)], 0.0060, 'Paint', '#2f6fc0', seg=12)
 
 
+def Puck():
+    m = Model('Puck'); m.lathe([(0, 0.0005), (PUCK - 0.001, 0.0005), (PUCK, 0.002), (PUCK, 0.008), (PUCK - 0.002, 0.0095), (PUCK * 0.72, 0.0095), (PUCK * 0.68, 0.0085), (0, 0.0085)], 'Gloss', '#d8302a', seg=48)
+    for k in range(3): m.box((PUCK * 0.42 * math.cos(k * math.tau / 3), PUCK * 0.42 * math.sin(k * math.tau / 3), 0.0086), (0.010, 0.0035, 0.0006), 'Paint', '#f2c9c2', rot=(0, 0, k * 120))  # that way you see it spin
+    return m
+
+
+def Mallet(col):
+    m = Model('Mallet'); q = MALLET; m.lathe([(0, 0.001), (q - 0.002, 0.001), (q, 0.004), (q, 0.020), (q - 0.004, 0.026), (q * 0.80, 0.027), (q * 0.68, 0.020), (q * 0.42, 0.018), (q * 0.36, 0.026), (q * 0.33, 0.048), (q * 0.40, 0.058), (q * 0.34, 0.068), (q * 0.16, 0.073), (0, 0.074)], 'Gloss', col, seg=48); return m
+
+
 def Pool():
-    """Each in a part of its own, in the middle of itself. A cue's tip is at the middle, and it points where a model looks."""
-    m = Model('Pool')
+    """Each in a part of its own, in the middle of itself: the puck and the mallets on the ice. A cue's tip is at the middle, and it points where a model looks."""
+    m = Model('Pool'); m.merge(Puck(), Matrix.Identity(4), part='Puck')
+    for k, col in enumerate(('#2f6fd6', '#f0b429')): m.merge(Mallet(col), Matrix.Identity(4), part=f'Mallet{k}')
     for n in range(16): m.merge(Ball(n), Matrix.Identity(4), part=f'Ball{n}')
     for k, col in enumerate(('#7a2f2a', '#24508a')): c = Model('Cue'); cue(c, (0, LONG, 0), (0, 0, 0), col); m.merge(c, Matrix.Identity(4), part=f'Cue{k}')
     return m
