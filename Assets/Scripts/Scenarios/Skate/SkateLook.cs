@@ -35,15 +35,25 @@ namespace Skate
             return Make.LitBase.shader;
         }
 
+        /// <summary>The map everything is on: its line, its colours and the name of its folder. See Prepare.</summary>
+        public static Sim.Course Course { get; private set; } = Sim.Course.All[0];
+        public static SkateMood Mood { get; private set; } = SkateMood.All[0];
+
+        static readonly HashSet<string> own = new HashSet<string> { "Canal", "Fields", "Town", "Air", "Sky", "Places" };
+        /// <summary>What every map has its own of is in the map's folder.</summary>
+        static string Where(string name) => own.Contains(name) ? "Skate/" + Course.Folder + "/" + name : "Skate/" + name;
+        public static TextAsset Places => Resources.Load<TextAsset>(Where("Places"));
+
         static Texture2D Picture(string name)
         {
-            var t = Resources.Load<Texture2D>("Skate/" + name);
+            var t = Resources.Load<Texture2D>(Where(name));
             return t != null ? t : Resources.Load<Texture2D>("Heist/" + name);
         }
 
-        /// <summary>What never changes. Call when a round is set up: the scene may have been reloaded.</summary>
-        public static void Prepare()
+        /// <summary>Call when a round is set up: it may be on another map, or the scene may have been reloaded.</summary>
+        public static void Prepare(Sim.Course course)
         {
+            Course = course; Mood = SkateMood.All[course.Index];
             if (solid == null)
             {
                 solid = Load("SkateSolid"); mirror = Load("SkateMirror"); suit = Load("SkateSuit"); suitMirror = Load("SkateSuitMirror");
@@ -52,6 +62,7 @@ namespace Skate
             Shader.SetGlobalTexture("_SkateAir", Picture("Air"));
             Shader.SetGlobalTexture("_SkateSky", Picture("Sky"));
             Shader.SetGlobalVector(mood, new Vector4(1f, 0f, 0f, 0f));
+            Mood.Set();
         }
 
         static Material New(string key, Shader shader, bool many = false)
@@ -62,7 +73,7 @@ namespace Skate
 
         static Material Get(string name, string light, Shader shader)
         {
-            string key = name + " " + light + (shader == mirror ? " mirrored" : "");
+            string key = Course.Folder + " " + name + " " + light + (shader == mirror ? " mirrored" : "");
             if (made.TryGetValue(key, out var m) && m != null) return m;
             if (!Table.TryGetValue(name, out var row)) row = Table["Paint"];
             m = New(key, shader);
@@ -109,8 +120,8 @@ namespace Skate
         {
             var holder = new GameObject(name).transform;
             holder.SetParent(parent, false);
-            var source = Resources.Load<GameObject>("Skate/" + name);
-            if (source == null) { Debug.LogError("Missing model: Resources/Skate/" + name); return holder; }
+            var source = Resources.Load<GameObject>(Where(name));
+            if (source == null) { Debug.LogError("Missing model: Resources/" + Where(name)); return holder; }
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
             Object.Instantiate(source, holder, false);
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))
@@ -150,16 +161,16 @@ namespace Skate
         /// </summary>
         public static void Place(MaterialPropertyBlock block, Color color, float s, float x, float away = 0f)
         {
-            var at = Sim.Course.At(s, x, out float way);
+            var at = Course.At(s, x, out float way);
             block.SetVector(team, color); // as it was picked: the shader converts it
             block.SetVector(spot, new Vector4(s, x, Mathf.Sin(way), Mathf.Cos(way)));
             block.SetVector(origin, new Vector4(at.x, 0f, at.y, away));
         }
 
-        public static Vector3 World(float s, float x, float up = 0f) { var p = Sim.Course.At(s, x); return new Vector3(p.x, up, p.y); }
+        public static Vector3 World(float s, float x, float up = 0f) { var p = Course.At(s, x); return new Vector3(p.x, up, p.y); }
         public static Vector3 World(float s, float x, float up, out Quaternion turn)
         {
-            var p = Sim.Course.At(s, x, out float way);
+            var p = Course.At(s, x, out float way);
             turn = Quaternion.Euler(0f, way * Mathf.Rad2Deg, 0f);
             return new Vector3(p.x, up, p.y);
         }

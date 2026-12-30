@@ -11,8 +11,11 @@ namespace Skate.Tests
 
     public class SkateTests
     {
+        /// <summary>A race on the old canal: see Course.SeedFor.</summary>
+        const int Canal = 4;
+
         /// <summary>Somebody alone on the ice who presses when told to: given the skater, how long to wait for the next push.</summary>
-        static Race Alone(Func<Race, float> wait, int seconds = 200, Func<Race, float> steer = null, int seed = 5)
+        static Race Alone(Func<Race, float> wait, int seconds = 200, Func<Race, float> steer = null, int seed = Canal)
         {
             var race = new Race(seed);
             race.S[1].Finished = 0f; race.S[1].S = -20f;
@@ -26,7 +29,7 @@ namespace Skate.Tests
             return race;
         }
 
-        static Race NoIce(int seed = 5) { var r = new Race(seed); r.Ice = new Course.Patch[0]; return r; }
+        static Race NoIce(int seed = Canal) { var r = new Race(seed); r.Ice = new Course.Patch[0]; return r; }
 
         /// <summary>Speed after so many seconds on a straight without thin ice.</summary>
         static float SpeedAfter(float seconds, Func<Skater, float> wait)
@@ -63,8 +66,9 @@ namespace Skate.Tests
         [Test]
         public void TheBeatQuickensWithSpeedAndInBends()
         {
-            Assert.Less(Race.BeatFor(15f, 0f), Race.BeatFor(5f, 0f));
-            Assert.Less(Race.BeatFor(15f, 300f), Race.BeatFor(15f, 200f));
+            var race = new Race(Canal);
+            Assert.Less(race.BeatFor(15f, 0f), race.BeatFor(5f, 0f));
+            Assert.Less(race.BeatFor(15f, 300f), race.BeatFor(15f, 200f));
         }
 
         [Test]
@@ -81,10 +85,133 @@ namespace Skate.Tests
             Assert.AreEqual(Happening.Wrong, race.Events.Single().Kind);
         }
 
+        // ---------------------------------------------------------------- the burst
+
+        /// <summary>Somebody at speed with a full streak who last pushed with their left foot, so long ago.</summary>
+        static Race Full(float since, int flow = Rules.MostFlow)
+        {
+            var race = NoIce();
+            race.S[1].S = -20f;
+            race.S[0].V = 15f; race.S[0].Flow = flow; race.S[0].Foot = 0; race.S[0].Beat = race.BeatFor(15f, 0f); race.S[0].Since = since;
+            return race;
+        }
+
+        /// <summary>Whichever foot comes first, a little apart or not, on the beat or not.</summary>
+        [Test]
+        public void BothFeetAtOnceSpendAFullStreak([Values(0.02f, 0.2f, 0.44f, 0.6f)] float since, [Values(0, 1, 6)] int apart, [Values] bool leftFirst)
+        {
+            var race = Full(since);
+            var idle = Full(since);
+            int bursts = 0, slips = 0;
+            for (int i = 0; i < 130; i++)
+            {
+                bool first = i == 0, second = i == apart;
+                race.Step(new Pad { Left = leftFirst ? first : second, Right = leftFirst ? second : first }, default);
+                idle.Step(default, default);
+                bursts += race.Events.Count(e => e.Kind == Happening.Burst);
+                slips += race.Events.Count(e => e.Kind == Happening.Wrong || e.Kind == Happening.Push && (Grade)e.What != Grade.Perfect && (Grade)e.What != Grade.Good);
+            }
+            Assert.AreEqual(1, bursts);
+            Assert.AreEqual(0, slips);
+            Assert.AreEqual(0, race.S[0].Flow);
+            Assert.Greater(race.S[0].V, idle.S[0].V + 3f);
+        }
+
+        [Test]
+        public void WithoutAFullStreakBothFeetAreASlip()
+        {
+            var race = Full(0.2f, Rules.MostFlow - 1);
+            race.Step(new Pad { Left = true, Right = true }, default);
+            Assert.IsFalse(race.S[0].Sprints);
+            Assert.AreEqual(Grade.Wrong, race.S[0].Last);
+        }
+
+        [Test]
+        public void ASlipWithAFullStreakIsStillASlip()
+        {
+            foreach (bool left in new[] { false, true })
+            {
+                var race = Full(0.2f);
+                race.Step(new Pad { Left = left, Right = !left }, default);
+                for (int i = 0; i < 15; i++) race.Step(default, default);
+                Assert.AreEqual(left ? Grade.Wrong : Grade.Soon, race.S[0].Last);
+                Assert.Less(race.S[0].Flow, Rules.MostFlow);
+            }
+        }
+
+        [Test]
+        public void ItTakesAWhileToBurstAgain()
+        {
+            var race = NoIce();
+            race.S[1].S = -20f;
+            float last = -99f, least = 99f;
+            int bursts = 0;
+            while (!race.S[0].Done)
+            {
+                ref var s = ref race.S[0];
+                bool now = s.Since + Rules.Dt >= s.Beat && s.Wobble <= 0f, both = now && s.Ready;
+                race.Step(new Pad { Left = both || now && s.Foot != 0, Right = both || now && s.Foot == 0, Steer = Mathf.Clamp(-s.X * 1.7f, -1f, 1f) }, default);
+                if (!race.Events.Any(e => e.Kind == Happening.Burst)) continue;
+                if (last > 0f) least = Mathf.Min(least, race.Time - last);
+                last = race.Time; bursts++;
+            }
+            Assert.Greater(least, 6f);
+            Assert.That(bursts, Is.InRange(5, 9));
+        }
+
+        // ---------------------------------------------------------------- the maps
+
+        [Test]
+        public void ANumberSaysWhichMapItIs()
+        {
+            for (int map = 0; map < Course.All.Length; map++)
+                foreach (int any in new[] { 0, 1, 77, 250000 })
+                {
+                    int seed = Course.SeedFor(map, any);
+                    Assert.AreSame(Course.All[map], new Race(seed).Course);
+                    Assert.AreEqual(seed, (int)(float)seed, "it goes over the network as a float");
+                }
+        }
+
+        [Test]
+        public void EveryMapHasRoomForItsIceAndItsBanks()
+        {
+            foreach (var c in Course.All)
+            {
+                var ice = c.Lay(1);
+                Assert.AreEqual(Course.Patches, ice.Length, c.Name);
+                for (int i = 1; i < ice.Length; i++) Assert.Greater(ice[i].S - ice[i].Long, ice[i - 1].S + ice[i - 1].Long + 3f, $"{c.Name}, ice {i}");
+                // It never comes near itself: there are houses along it.
+                for (float s = 0f; s < Course.Length; s += 10f)
+                    for (float o = s + 160f; o < Course.Length + Course.RunOut; o += 10f)
+                        Assert.Greater((c.At(s, 0f) - c.At(o, 0f)).magnitude, 90f, $"{c.Name}, {s} and {o}");
+            }
+        }
+
+        [Test]
+        public void EveryMapIsAsFairAndAsLong()
+        {
+            for (int map = 0; map < Course.All.Length; map++)
+            {
+                int left = 0; float time = 0f;
+                const int races = 60;
+                for (int i = 0; i < races; i++)
+                {
+                    var race = new Race(Course.SeedFor(map, i));
+                    var one = new Brain(0, 0.6f, i); var two = new Brain(1, 0.6f, i + 500);
+                    while (race.Winner < 0 && race.Time < Rules.TimeLimit) race.Step(one.Think(race), two.Think(race));
+                    if (race.Winner == 0) left++;
+                    time += race.Time / races;
+                }
+                Assert.That(left, Is.InRange(races * 0.3f, races * 0.7f), Course.All[map].Name);
+                Assert.That(time, Is.InRange(58f, 74f), Course.All[map].Name);
+            }
+        }
+
         [Test]
         public void ThinIceBreaksUnderYouOnce()
         {
-            var race = new Race(5);
+            var race = new Race(Canal);
             race.S[0].S = race.Ice[0].S - 6f; race.S[0].X = race.Ice[0].X; race.S[0].V = 12f;
             int cracks = 0;
             for (int i = 0; i < 120; i++) { race.Step(default, default); cracks += race.Events.Count(e => e.Kind == Happening.Crack); }
@@ -97,7 +224,7 @@ namespace Skate.Tests
         public void ThereIsAlwaysAWayPastThinIce()
         {
             for (int seed = 0; seed < 300; seed++)
-                foreach (var p in Course.Lay(seed))
+                foreach (var p in new Race(seed).Ice)
                 {
                     float left = p.X - p.Wide + Rules.Half, right = Rules.Half - p.X - p.Wide;
                     Assert.Greater(Mathf.Max(left, right), 2f * Rules.Body + 0.6f, $"race {seed}, at {p.S}");
@@ -203,13 +330,15 @@ namespace Skate.Tests
                 var pad = over || !on ? default : brain.Think(guest.Race);
                 if (!over) { left |= pad.Left; right |= pad.Right; }
                 if (guest.Run(1f / 60f, new Pad { Steer = pad.Steer, Left = left, Right = right })) left = right = false;
-                foreach (var e in host.Happened) if (e.Who == 1 && e.Kind == Happening.Push) counted[e.What]++;
-                foreach (var e in guest.Happened) if (e.Who == 1 && e.Kind == Happening.Push) seen[e.What]++;
+                foreach (var e in host.Happened) if (e.Who == 1 && (e.Kind == Happening.Push || e.Kind == Happening.Burst)) counted[e.Kind == Happening.Burst ? 7 : e.What]++;
+                foreach (var e in guest.Happened) if (e.Who == 1 && (e.Kind == Happening.Push || e.Kind == Happening.Burst)) seen[e.Kind == Happening.Burst ? 7 : e.What]++;
                 host.Happened.Clear(); guest.Happened.Clear();
                 if (frame % 2 == 0 && dice.Next() >= lost) toGuest.Add((t + wait + dice.Next() * 0.02f, host.Write(null, on, true)));
                 if (guest.Ready && dice.Next() >= lost) toHost.Add((t + wait + dice.Next() * 0.02f, guest.Write(null)));
             }
             Assert.Greater(seen.Sum(), 30);
+            Assert.Greater(seen[7], 0, "bursts");
+            Assert.AreSame(host.Race.Course, guest.Race.Course);
             CollectionAssert.AreEqual(seen, counted);
         }
 

@@ -109,13 +109,13 @@ Shader "Arena/SkateIce"
                     mirror *= 1 - 0.7 * k;
                 }
                 // Scratches glitter where the low light runs across them.
-                float3 half0 = normalize(normalize(SUN + float3(0, 0.12, 0)) + view);
+                float3 half0 = normalize(normalize(SUN + float3(0, max(0.12, _SkateSun.y), 0)) + view);
                 c += Haze(SUN) * (scratch * 0.6 + white * 0.15) * pow(saturate(half0.y), 24) * 0.9 * (1 - open);
                 // Water: a ring of light on every ripple.
                 c += open * lerp(light, Haze(SUN), 0.4) * saturate((wave.x + wave.y) * 14 - 0.25) * 0.16;
 
                 // The air in between, as over everything else; what's mirrored has had its own.
-                float k2 = 1 - exp(-pow(far * 0.0031, 1.5));
+                float k2 = 1 - exp(-pow(far * THICK, 1.5));
                 c = lerp(c, Haze(-to) * 0.8, k2);
                 #ifdef UNITY_COLORSPACE_GAMMA
                 return Out(Calm(c) * (1 - mirror), 1 - pow(mirror, 0.75));

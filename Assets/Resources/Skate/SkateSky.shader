@@ -1,4 +1,4 @@
-// The evening sky, on a dome that goes along with every camera.
+// The sky, on a dome that goes along with every camera.
 Shader "Arena/SkateSky"
 {
     SubShader
@@ -28,7 +28,11 @@ Shader "Arena/SkateSky"
             {
                 float3 way = normalize(i.way);
                 // Below the horizon there's only snow, in case there's a gap in it somewhere.
-                return Out(Calm(lerp(Sky(way, 0), half3(0.05, 0.045, 0.085), smoothstep(-0.03, -0.12, way.y))), 1);
+                half3 c = Sky(way, 0);
+                // Northern lights come and go in folds, stars don't.
+                float along = atan2(way.x, way.z);
+                c *= 1 + _SkateUnder.w * saturate(c.g * 6 - c.r * 7) * sin(along * 9 + sin(way.y * 7 + _Time.y * 0.31) * 1.6 - _Time.y * 0.55) * sin(along * 23 + _Time.y * 0.8);
+                return Out(Calm(lerp(c, _SkateUnder.rgb, smoothstep(-0.03, -0.12, way.y))), 1);
             }
             ENDCG
         }
