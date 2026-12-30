@@ -242,6 +242,69 @@ def Carriage():
     return m
 
 
+def Sled():
+    """The front half of a test car on its sled, with somebody in it. It drives towards -y, 1.6 m long, and back the same way."""
+    m = Model('Sled')
+    m.part = 'Sled'
+    L, B = SLED_LONG, SLED_WIDE
+    w = m.place
+    m.place = w @ at((0, 0, 0), (0, 0, -90))  # built with its front along +x
+    for s in (-1, 1):
+        m.box((0, s * RAIL, 0.055), (L * 2 - 0.1, 0.07, 0.09), 'Steel', '#5b6066', 0.01)
+        for x in (-0.55, 0.55): m.cyl((x, s * RAIL, 0.05), 0.05, 0.09, 'Steel', '#8b9096', rot=(90, 0, 0), seg=20, bevel=0.004)
+    m.box((0, 0, 0.17), (L * 2 - 0.16, B * 2 - 0.06, 0.14), 'Paint', YELLOW, 0.02)
+    for s in (-1, 1):
+        for i in range(7): m.box((-0.6 + i * 0.2, s * (B - 0.028), 0.17), (0.075, 0.006, 0.137), 'Paint', BLACK, rot=(0, 28 * s, 0))
+    # A blunt ram at either end, with the mark in the middle: it goes both ways.
+    for s in (-1, 1):
+        m.box((s * (L - 0.05), 0, 0.42), (0.1, B * 2, 0.36), 'Rubber', '#1d1f22', 0.03, 3)
+        for k in range(8): m.box((s * (L - 0.003), -B + 0.09 + k * (B * 2 - 0.18) / 7, 0.42), (0.008, 0.055, 0.3), 'Paint', YELLOW if k % 2 else WHITE, rot=(24, 0, 0))
+        m.box((s * (L - 0.12), 0, 0.32), (0.08, B * 1.7, 0.3), 'Steel', '#6d7278', 0.01)
+        for y in (-0.36, 0.36):
+            m.cyl((s * (L - 0.06), y, 0.68), 0.055, 0.07, 'Steel', '#33373d', rot=(0, 90, 0), seg=24, bevel=0.006); m.cyl((s * (L - 0.022), y, 0.68), 0.045, 0.008, 'Glow', '#fff0d0', rot=(0, 90, 0), seg=24)
+    # The seat, the wheel, and a roll bar.
+    m.blob([((0.05, 0, 0.36), (0.27, 0.25, 0.09)), ((-0.24, 0, 0.72), (0.1, 0.24, 0.4), (0, -14, 0)), ((-0.36, 0, 1.2), (0.065, 0.12, 0.1), (0, -14, 0))], 'Leather', '#2b2e33', 0.02, 4, 1500)
+    m.box((-0.5, 0, 0.66), (0.06, 0.72, 0.9), 'Steel', '#6d7278', 0.01, rot=(0, -14, 0))
+    m.tube([(-0.5, -0.44, 0.24), (-0.52, -0.44, 1.35), (-0.52, -0.3, 1.5), (-0.52, 0.3, 1.5), (-0.52, 0.44, 1.35), (-0.5, 0.44, 0.24)], 0.028, 'Paint', '#b43a30', seg=12, smooth_path=3)
+    m.ring((0.5, 0, 0.88), 0.16, 0.015, 'Rubber', '#131416', rot=(0, 62, 0), seg=28); m.tube([(0.5, 0, 0.88), (0.66, 0, 0.66), (0.66, 0, 0.24)], 0.028, 'Steel', '#5b6066', seg=10)
+    # Whoever has to sit in it.
+    V = lambda *p: Vector(p)
+    m.blob([((-0.14, 0, 0.54), (0.13, 0.16, 0.1)), ((-0.24, 0, 0.88), (0.115, 0.17, 0.16), (0, -14, 0))], 'Vinyl', SKIN, 0.014, 4, 1400); m.blob([((-0.18, 0, 0.69), (0.1, 0.13, 0.1))], 'Rubber', '#1e2023', 0.016, 3, 400)
+    m.blob([((-0.26, 0, 1.23), (0.095, 0.08, 0.105)), ((-0.2, 0, 1.17), (0.06, 0.06, 0.05))], 'Vinyl', SKIN, 0.01, 3, 1300); m.cyl((-0.27, 0, 1.08), 0.045, 0.1, 'Rubber', '#1e2023', seg=18)
+    for s in (-1, 1):
+        marker(m, (-0.26, s * 0.079, 1.26), 0.024, rot=(90, 0, 0) if s < 0 else (-90, 0, 0), h=0.004, seg=20)
+        m.blob([(V(-0.06, s * 0.1, 0.54), V(0.3, s * 0.12, 0.6), 0.08, 0.058), (V(0.3, s * 0.12, 0.6), V(0.5, s * 0.12, 0.32), 0.055, 0.038), (V(0.5, s * 0.12, 0.29), V(0.6, s * 0.12, 0.32), 0.035, 0.03)], 'Vinyl', SKIN, 0.012, 4, 1000)
+        m.blob([(V(-0.24, s * 0.2, 0.98), V(-0.04, s * 0.25, 0.77), 0.05, 0.042), (V(-0.04, s * 0.25, 0.77), V(0.4, s * 0.13, 0.91), 0.04, 0.03), (V(0.4, s * 0.13, 0.91), (0.05, 0.035, 0.04))], 'Vinyl', SKIN, 0.011, 4, 800)
+        m.ball((-0.25, s * 0.2, 0.99), 0.052, 'Rubber', '#1e2023', seg=16)
+    m.tube([(-0.36, 0.17, 1.05), (-0.18, 0.1, 1.01), (-0.12, -0.02, 0.84), (-0.08, -0.16, 0.6)], 0.022, 'Fabric', '#24272b', seg=8, flat=0.25, smooth_path=4)
+    m.place = w
+    return m
+
+
+def Gate():
+    """The block of the barrier that lets the sled through: it sinks into the floor. Its padded side looks along -y, like its neighbours'."""
+    m = Model('Gate')
+    long = GATE - 0.03
+    m.part = 'Block'
+    m.box((0, 0.13, 0.33), (long, 0.24, 0.54), 'Vinyl', '#b43a30', 0.045, 3)
+    m.box((0, 0.13, 0.055), (long, 0.26, 0.11), 'Rubber', '#1d1f22', 0.012)
+    for s in (-1, 1): m.box((0, 0.13 + s * 0.121, 0.42), (long - 0.2, 0.006, 0.12), 'Vinyl', WHITE, 0.002)
+    letters(m, 'SLED', (0, 0.0055, 0.42), 0.11, 'Paint', '#24272b', 0.001, font='DelaGothicOne-Regular')
+    return m
+
+
+def Beacon():
+    """The lamp on either side of a gate: a post with a red light all round, dark until the alarm goes."""
+    m = Model('Beacon')
+    m.part = 'Post'
+    m.cyl((0, 0, 0.4), 0.055, 0.8, 'Paint', YELLOW, seg=24, bevel=0.006)
+    for z in (0.16, 0.4, 0.64): m.cyl((0, 0, z), 0.0565, 0.1, 'Paint', BLACK, seg=24)
+    m.cyl((0, 0, 0.815), 0.07, 0.03, 'Rubber', '#1d1f22', seg=28, bevel=0.005)
+    m.part = 'Lamp'
+    m.lathe([(0.058, 0), (0.058, 0.09), (0.045, 0.125), (0.02, 0.14), (0, 0.142)], 'Glow', '#ff2a14', (0, 0, 0.83), seg=28)
+    return m
+
+
 def Numbers():
     """The plates on the dummies' chests, 1 to 6: the game shows one of them."""
     m = Model('Numbers')
@@ -259,5 +322,5 @@ def Plug():
     return m
 
 
-MOVING = [Knife, Shield, FistKnifeR, FistKnifeL, FistShield, LimpR, LimpL, Dummy, Stand, Carriage, Numbers, Plug]
+MOVING = [Knife, Shield, FistKnifeR, FistKnifeL, FistShield, LimpR, LimpL, Dummy, Stand, Carriage, Sled, Gate, Beacon, Numbers, Plug]
 WOUNDED = ('Dummy', 'Tester', 'FistKnifeR', 'FistKnifeL', 'FistShield', 'LimpR', 'LimpL')

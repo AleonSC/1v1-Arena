@@ -24,21 +24,26 @@ namespace Crash.Sim
         /// <summary>What only the rules need to know about each fighter.</summary>
         sealed class Mind
         {
-            public bool Fire, Winded;
+            public bool Fire, Hold, Aim, Winded;
             /// <summary>A click that is still waiting for the hand to be free, for how much longer, and how late what they clicked on was.</summary>
             public float Asked, Late;
+            /// <summary>How short of breath they were when the jab began, 0 to 1.</summary>
+            public float Short;
             public float Rest, Slow, Seed, Shove;
             public Vector2 Push;
             // The jab under way.
             public Vector3 Goal, From, FromBlade; // Goal is out in the room; the others as the fighter sees them
             public int OnPart, OnBone;            // what was clicked: a part of the rival, or -1
             public Vector3 OnSpot;
-            public bool OnKnife, OnShield, Struck;
+            public bool OnKnife, OnShield, Struck, Parry;
             public Vector3 Bounce;
             /// <summary>Where their eyes and the shoulder of their knife arm are, as they see it.</summary>
             public Vector3 Eye, Shoulder;
             /// <summary>Where they stood when their bones were last worked out.</summary>
             public Vector2 Stood;
+            /// <summary>How long they won't stumble again, and the last run of the sled that hit them.</summary>
+            public float Steady;
+            public int Run = -1;
         }
         readonly Mind[] minds = { new Mind { Seed = 1.3f }, new Mind { Seed = 7.9f } };
 
@@ -69,6 +74,7 @@ namespace Crash.Sim
             Drive(0, a, dt);
             Drive(1, b, dt);
             Separate(dt);
+            Sled(dt);
             for (int i = 0; i < 2; i++) Hands(i, dt, false); // both see each other as they were
             for (int i = 0; i < 2; i++) Stand(i);
             Remember();
@@ -124,6 +130,7 @@ namespace Crash.Sim
                 f.Flinch = Mathf.MoveTowards(f.Flinch, 0f, dt * 3f);
                 f.Guard = Mathf.MoveTowards(f.Guard, 0f, dt * 4f);
                 f.Stage = Stage.Ready;
+                f.Stumble = Mathf.MoveTowards(f.Stumble, 0f, dt);
                 if (lost) f.Fall = Mathf.MoveTowards(f.Fall, 1f, dt / 1.1f);
                 Hands(i, dt, false);
                 Stand(i);
@@ -158,11 +165,13 @@ namespace Crash.Sim
             f.Swap = Mathf.Max(0f, f.Swap - dt);
             f.Broken = Mathf.Max(0f, f.Broken - dt);
             m.Slow = Mathf.Max(0f, m.Slow - dt);
+            f.Stumble = Mathf.Max(0f, f.Stumble - dt);
+            m.Steady = Mathf.Max(0f, m.Steady - dt);
 
             // Going somewhere.
             var want = Vector2.ClampMagnitude(pad.Move, 1f);
             Vector2 ahead = Geo.Flat(Geo.Heading(f.Yaw)), right = new Vector2(ahead.y, -ahead.x);
-            bool able = f.LegR < Rules.SprintHurt && f.LegL < Rules.SprintHurt && f.Low < 0.3f && want.y > 0.3f && !pad.Aim && f.Stage == Stage.Ready && !m.Winded;
+            bool able = f.LegR < Rules.SprintHurt && f.LegL < Rules.SprintHurt && f.Low < 0.3f && f.Stumble <= 0f && want.y > 0.3f && !pad.Aim && f.Stage == Stage.Ready && !m.Winded;
             f.Sprinting = pad.Sprint && able && f.Stamina > 0f;
             if (f.Sprinting)
             {
@@ -176,7 +185,7 @@ namespace Crash.Sim
             float speed = Rules.WalkSpeed * Legs(f) * Mathf.Lerp(1f, Rules.CrouchFactor, f.Kneels ? 0f : f.Low) * Mathf.Lerp(1f, Rules.GuardFactor, f.Guard);
             if (f.Sprinting) speed *= Rules.SprintFactor;
             if (f.Stage != Stage.Ready) speed *= Rules.JabFactor;
-            if (m.Slow > 0f) speed *= 0.6f;
+            if (f.Stumble > 0f) speed *= Rules.StumbleSlow; else if (m.Slow > 0f) speed *= 0.6f;
             // A hurt leg won't carry the weight for long: slow on that one, quick on the other.
             float phase = f.Stride, limp = Mathf.Min(1f, f.LegR) * Mathf.Max(0f, Mathf.Cos(phase)) + Mathf.Min(1f, f.LegL) * Mathf.Max(0f, -Mathf.Cos(phase));
             speed *= 1f - 0.5f * limp;
@@ -233,7 +242,17 @@ namespace Crash.Sim
             f.ShieldOff = Off(f.ShieldOff, shield, m.Seed + 11f, 1f);
 
             // The shield. A jab needs it out of the way for a moment.
-            bool up = pad.Aim && f.HasShield && f.Broken <= 0f;
+            bool up = pad.Aim && f.HasShield && f.Broken <= 0f && f.Stumble <= 0f;
+            // Raised while the arm is still drawn back, it calls the stab off.
+            if (pad.Aim && !m.Aim && f.HasShield && !m.Parry && (f.Stage == Stage.Windup || f.Stage == Stage.Charge))
+            {
+                m.From = f.Knife; m.FromBlade = f.Blade;
+                f.Charge = 0f;
+                f.Stamina = Mathf.Min(1f, f.Stamina + Rules.JabBreath * 0.5f);
+                Enter(f, Stage.Back, Rules.FeintBack);
+                Tell(Happening.Feint, who, Poses[who].Grip);
+            }
+            m.Aim = pad.Aim;
             float raise = up ? (f.Jabbing ? 0.3f : 1f) : 0f, old = f.Guard;
             f.Guard = Mathf.MoveTowards(f.Guard, raise, dt * Mathf.Lerp(7.5f, 2.6f, shield) * (raise < f.Guard ? 1.2f : 1f));
             if (old < 0.5f && f.Guard >= 0.5f && !f.Jabbing) Tell(Happening.ShieldUp, who, Poses[who].Boss);
@@ -241,8 +260,9 @@ namespace Crash.Sim
             // The knife.
             if (pad.Fire && !m.Fire) { m.Asked = Rules.Patience; m.Late = pad.Saw > 0f ? Mathf.Max(0f, Time - pad.Saw) : 0f; }
             m.Fire = pad.Fire;
+            m.Hold = pad.Fire || pad.Hold;
             // A click that comes a little early waits for the hand to be back.
-            if (m.Asked > 0f && f.Stage == Stage.Ready && f.Swap <= 0f && f.KnifeArmHurt < 1f) { m.Asked = 0f; Begin(who); }
+            if (m.Asked > 0f && f.Stage == Stage.Ready && f.Swap <= 0f && f.Stumble <= 0f && f.KnifeArmHurt < 1f) { m.Asked = 0f; Begin(who); }
             m.Asked -= dt;
         }
 
@@ -310,22 +330,57 @@ namespace Crash.Sim
         {
             var f = Fighters[who];
             var m = minds[who];
+            GoFor(who);
+            m.Struck = false;
+            // Nobody sees a jab coming in time for another jab, so one that is aimed at a knife on its way is quicker.
+            m.Parry = m.OnKnife && Fighters[1 - who].Jabbing;
+            m.From = f.Knife;
+            m.FromBlade = f.Blade;
+            f.Charge = 0f;
+            float slow = Slowness(f);
+            m.Short = Short(f);
+            if (!m.Parry) Spend(who, Rules.JabBreath);
+            Enter(f, Stage.Windup, (m.Parry ? Rules.ParryWindup : Rules.Windup) * slow);
+            Tell(Happening.Jab, who, Poses[who].Grip, 0, (m.Goal - Poses[who].Grip).normalized);
+        }
+
+        /// <summary>Settles what a stab is for: whatever the ring is on.</summary>
+        void GoFor(int who)
+        {
+            var m = minds[who];
             // What counts is what was on their screen when they clicked.
             var then = Before(m.Late, out float time);
             var see = Under(Fighters, then, time, who);
             m.Goal = see.At; m.OnPart = see.Part; m.OnBone = see.Bone; m.OnKnife = see.Knife; m.OnShield = see.Shield;
             if (m.OnPart >= 0) { m.OnSpot = then[1 - who].Local(m.OnBone, m.Goal); m.Goal = Spot(1 - who, m.OnBone, m.OnSpot); }
-            m.Struck = false;
+        }
+
+        /// <summary>From here on there's no calling it off.</summary>
+        void Release(int who)
+        {
+            var f = Fighters[who];
+            var m = minds[who];
             m.From = f.Knife;
             m.FromBlade = f.Blade;
-            Enter(f, Stage.Windup, Rules.Windup * Slowness(f));
-            Tell(Happening.Jab, who, Poses[who].Grip, 0, (m.Goal - Poses[who].Grip).normalized);
+            var flat = Geo.Flat(m.Goal) - f.At;
+            if (flat.magnitude > 0.7f) m.Push = flat.normalized * 1.5f * Legs(f);
+            Enter(f, Stage.Thrust, (m.Parry ? Rules.ParryThrust : Rules.Thrust) * Slowness(f));
+        }
+
+        void Spend(int who, float breath)
+        {
+            var f = Fighters[who];
+            var m = minds[who];
+            m.Rest = Rules.RestWait;
+            if (f.Stamina > 0f && f.Stamina <= breath && !m.Winded) { m.Winded = true; Tell(Happening.Winded, who, Poses[who].Eye); }
+            f.Stamina = Mathf.Max(0f, f.Stamina - breath);
         }
 
         static void Enter(Fighter f, Stage stage, float seconds) { f.Stage = stage; f.StageTime = 0f; f.StageLong = Mathf.Max(0.01f, seconds); }
 
-        /// <summary>How much longer everything takes a hurt arm.</summary>
-        static float Slowness(Fighter f) => 1f + Rules.ArmSlow * Mathf.Min(1f, f.KnifeArmHurt);
+        /// <summary>How much longer everything takes a hurt arm, or someone who is out of breath.</summary>
+        static float Slowness(Fighter f) => 1f + Rules.ArmSlow * Mathf.Min(1f, f.KnifeArmHurt) + Rules.BreathSlow * Short(f);
+        static float Short(Fighter f) => Mathf.InverseLerp(Rules.ShortBreath, 0f, f.Stamina);
 
         /// <summary>Keeps the goal of a jab on what was clicked, wherever that goes.</summary>
         void Follow(int who)
@@ -424,18 +479,33 @@ namespace Crash.Sim
                     f.Blade = Vector3.Lerp(m.FromBlade, way, Geo.Ease(t * 1.3f)).normalized;
                     lunge = -0.25f * Geo.Ease(t);
                     if (f.StageTime < f.StageLong) break;
+                    if (!m.Hold || m.Parry) { Release(who); break; }
                     m.From = f.Knife;
                     m.FromBlade = f.Blade;
-                    var flat = Geo.Flat(m.Goal) - f.At;
-                    if (flat.magnitude > 0.7f) m.Push = flat.normalized * 1.5f * Legs(f);
-                    Enter(f, Stage.Thrust, Rules.Thrust * Slowness(f));
+                    Enter(f, Stage.Charge, Rules.ChargeTime * Slowness(f));
+                    break;
+                }
+                case Stage.Charge:
+                {
+                    // The whole body turns away with it, for the other to see.
+                    Follow(who);
+                    f.Charge = t;
+                    Vector3 goal = f.In(m.Goal), away = (m.Shoulder - goal).normalized, way = (goal - f.Knife).normalized;
+                    f.Knife = Vector3.Lerp(m.From, m.From + away * 0.12f + new Vector3(f.KnifeHand * 0.05f, 0.07f, 0f), Geo.Ease(t));
+                    f.Blade = Vector3.Lerp(f.Blade, way, k).normalized;
+                    lunge = Mathf.Lerp(-0.25f, -0.75f, Geo.Ease(t));
+                    if (m.Hold && t < 1f) break;
+                    // It goes for whatever they point at by now.
+                    GoFor(who);
+                    Spend(who, Rules.HeavyBreath * t);
+                    Release(who);
                     break;
                 }
                 case Stage.Thrust:
                 {
                     Follow(who);
                     // As far as the arm goes, with the body behind it.
-                    lunge = Mathf.Lerp(-0.25f, 1f, Geo.Ease(t * 1.15f));
+                    lunge = Mathf.Lerp(-0.25f - 0.5f * f.Charge, 1f, Geo.Ease(t * 1.15f));
                     float e = 1f - (1f - t) * (1f - t) * (1f - 0.35f * t);
                     Vector3 goal = f.In(m.Goal), from = Behind(m, m.From, goal, 0f, Rules.Blade), way = (goal - from).normalized;
                     f.Blade = Vector3.Lerp(m.FromBlade, way, Mathf.Clamp01(t * 2f)).normalized;
@@ -455,10 +525,10 @@ namespace Crash.Sim
                 case Stage.Recoil:
                 {
                     bool thrown = f.Stage == Stage.Recoil;
-                    // Thrown back off a shield or a blade, it takes the arm along before it obeys again.
-                    float s = thrown ? Geo.Ease(t * 1.5f - 0.5f) : Geo.Ease(t);
-                    var kick = thrown ? m.Bounce * Mathf.Sin(Mathf.Clamp01(t * 1.4f) * Mathf.PI) : Vector3.zero;
-                    f.Knife = Vector3.Lerp(m.From, rest, thrown ? Geo.Ease(t * 1.2f) : s) + kick;
+                    // Thrown back off a shield or a blade, it takes the arm along, out of the way, before it obeys again.
+                    float s = thrown ? Geo.Ease(t * 2.5f - 1.5f) : Geo.Ease(t);
+                    var kick = thrown ? m.Bounce * (Geo.Ease(f.StageTime / 0.12f) * (1f - s)) : Vector3.zero;
+                    f.Knife = Vector3.Lerp(m.From, rest, thrown ? Geo.Ease(f.StageTime / 0.16f) : s) + kick;
                     f.Blade = (Vector3.Lerp(m.FromBlade, blade, s) + kick * 3f).normalized;
                     lunge = f.Lunge;
                     if (dt > 0f) lunge = Mathf.MoveTowards(f.Lunge, 0f, dt * (thrown ? 5f : 4.5f));
@@ -489,6 +559,13 @@ namespace Crash.Sim
         {
             // Both are looked at before either counts, so nobody is favoured.
             Contact a = Meets(0), b = Meets(1);
+            // A parry comes before whatever that knife was about to do.
+            if (a.Kind == Happening.Parry || b.Kind == Happening.Parry)
+            {
+                int who = a.Kind == Happening.Parry ? 0 : 1;
+                Land(who, who == 0 ? a : b);
+                return;
+            }
             if (a.Kind == Happening.Clash || b.Kind == Happening.Clash)
             {
                 Clash(a.Kind == Happening.Clash ? a : b);
@@ -508,12 +585,14 @@ namespace Crash.Sim
             Pose me = Poses[who], them = Poses[1 - who];
             Vector3 from = me.Heel, to = me.Tip;
 
-            // Knife on knife. It has to be one that is jabbing too, or one that was aimed for.
-            bool alive = g.Jabbing && !minds[1 - who].Struck;
-            if ((alive || m.OnKnife) && !g.Unarmed && g.Swap <= 0f)
+            // Knife on knife. It has to be one that is jabbing too, or one that was aimed for. If only one of them went for
+            // the other's knife that is a parry, and theirs to land.
+            bool alive = g.Jabbing && !minds[1 - who].Struck, parried = alive && minds[1 - who].OnKnife && !m.OnKnife;
+            if ((alive || m.OnKnife) && !parried && !g.Unarmed && g.Swap <= 0f)
             {
                 float gap = Geo.Apart(from, to, them.Heel, them.Tip, out float s);
-                if (gap < Rules.BladeSize * (m.OnKnife ? 1.7f : minds[1 - who].OnKnife ? 1.5f : 0.6f)) return new Contact { Kind = alive ? Happening.Clash : Happening.Beat, At = Vector3.Lerp(from, to, s), T = s };
+                if (gap < Rules.BladeSize * (m.OnKnife ? 1.7f : 0.6f))
+                    return new Contact { Kind = !alive ? Happening.Beat : m.OnKnife && !minds[1 - who].OnKnife ? Happening.Parry : Happening.Clash, At = Vector3.Lerp(from, to, s), T = s };
             }
 
             var first = none;
@@ -555,6 +634,7 @@ namespace Crash.Sim
             minds[who].FromBlade = f.Blade;
             minds[who].Bounce = bounce;
             minds[who].Struck = true;
+            f.Charge = 0f;
             Enter(f, Stage.Recoil, seconds);
         }
 
@@ -570,9 +650,19 @@ namespace Crash.Sim
             Fighter f = Fighters[who], g = Fighters[1 - who];
             Mind m = minds[who], n = minds[1 - who];
             var way = Poses[who].Blade;
+            float heavy = f.Charge;
             m.Struck = true;
             switch (c.Kind)
             {
+                case Happening.Parry:
+                    // Knife and shield both: that's time enough for a stab back.
+                    Tell(Happening.Parry, who, c.At, 0, way);
+                    Throw(1 - who, Rules.ParryTime, new Vector3(g.KnifeHand * 0.3f, 0.02f, -0.12f));
+                    n.Asked = 0f;
+                    g.Broken = Mathf.Max(g.Broken, Rules.ParryTime);
+                    m.From = f.Knife; m.FromBlade = f.Blade;
+                    Enter(f, Stage.Back, Rules.ParryBack * Slowness(f));
+                    break;
                 case Happening.Beat:
                     Tell(Happening.Beat, who, c.At, 0, way);
                     Throw(1 - who, Rules.BeatTime, new Vector3(g.KnifeHand * 0.24f, -0.1f, -0.1f));
@@ -580,10 +670,11 @@ namespace Crash.Sim
                     Enter(f, Stage.Back, Rules.Recover * Slowness(f));
                     break;
                 case Happening.Block:
-                    Throw(who, Rules.Recoil * Slowness(f), new Vector3(f.KnifeHand * 0.12f, 0.12f, -0.1f));
-                    g.Stamina -= Rules.BlockCost * (1f + 0.7f * Mathf.Min(1f, g.ArmL));
+                    Throw(who, Rules.Recoil * Slowness(f), new Vector3(f.KnifeHand * 0.3f, 0.02f, -0.12f)); // wide: whoever blocked it gets to see a chest
+                    g.Stamina -= Rules.BlockCost * (1f + 0.7f * Mathf.Min(1f, g.ArmL)) * (1f + Rules.HeavyBlock * heavy);
+                    f.Stamina = Mathf.Max(0f, f.Stamina - Rules.BlockedCost);
                     n.Rest = Rules.RestWait;
-                    n.Push += Geo.Flat(way).normalized * 0.7f;
+                    n.Push += Geo.Flat(way).normalized * 0.7f * (1f + Rules.HeavyShove * heavy);
                     Tell(Happening.Block, 1 - who, c.At, 0, way);
                     if (g.Stamina <= 0f)
                     {
@@ -599,15 +690,17 @@ namespace Crash.Sim
                     break;
                 case Happening.Stab:
                 {
-                    float weak = 1f - Rules.ArmWeak * Mathf.Min(1f, f.KnifeArmHurt);
+                    float weak = (1f - Rules.ArmWeak * Mathf.Min(1f, f.KnifeArmHurt)) * (1f - Rules.BreathWeak * m.Short) * (1f + Rules.HeavyHurt * heavy);
                     g.Vitals = Mathf.Max(0f, g.Vitals - Rules.Vital[c.What] * weak);
                     g.Flinch = 1f;
                     n.Slow = 0.35f;
-                    n.Push += Geo.Flat(way).normalized * 0.9f;
+                    n.Push += Geo.Flat(way).normalized * 0.9f * (1f + Rules.HeavyShove * heavy);
                     Tell(Happening.Stab, 1 - who, c.At, c.What, way, c.Bone, Poses[1 - who].Local(c.Bone, c.At));
-                    if (c.What >= (int)Part.ArmR) Injure(1 - who, c.What, Rules.LimbHurt * weak);
-                    // A stab in the knife arm spoils what it was doing.
-                    if (c.What == (g.KnifeHand > 0 ? (int)Part.ArmR : (int)Part.ArmL) && g.Jabbing) Throw(1 - who, Rules.Recoil * 0.7f, new Vector3(0f, -0.12f, -0.12f));
+                    if (Rules.IsLeg(c.What) && n.Steady <= 0f && g.Vitals > 0f) Trip(1 - who, Rules.StumbleTime);
+                    if (c.What >= (int)Part.ArmR) Injure(1 - who, c.What, (Rules.IsArm(c.What) ? Rules.ArmHurt : Rules.LegHurt) * weak);
+                    // A stab in the knife arm spoils a jab that hasn't left yet, and any stab a heavy one.
+                    bool knifeArm = c.What == (g.KnifeHand > 0 ? (int)Part.ArmR : (int)Part.ArmL);
+                    if (g.Stage == Stage.Charge || knifeArm && g.Stage == Stage.Windup) Throw(1 - who, Rules.Recoil * 0.6f, new Vector3(0f, -0.12f, -0.12f));
                     Stick(f, c);
                     break;
                 }
@@ -620,6 +713,17 @@ namespace Crash.Sim
             float inside = (1f - c.T) * (Rules.Blade - 0.06f);
             if (inside > Rules.Deep) f.Knife -= f.Blade * (inside - Rules.Deep);
             Enter(f, Stage.Hold, Rules.Hold);
+        }
+
+        /// <summary>Off their feet for a moment: whatever they were about to do is off, and the shield is down.</summary>
+        void Trip(int who, float seconds)
+        {
+            var g = Fighters[who];
+            g.Stumble = seconds;
+            minds[who].Steady = seconds + Rules.StumbleRest;
+            minds[who].Asked = 0f;
+            if (g.Stage == Stage.Windup || g.Stage == Stage.Charge) Throw(who, seconds, new Vector3(0f, -0.15f, -0.05f));
+            Tell(Happening.Stumble, who, Poses[who].Middle((int)Part.Belly));
         }
 
         void Injure(int who, int part, float by)
@@ -685,6 +789,38 @@ namespace Crash.Sim
                     f.At.x = Mathf.Clamp(f.At.x, -Lab.Wide + Rules.Radius, Lab.Wide - Rules.Radius);
                     f.At.y = Mathf.Clamp(f.At.y, -Lab.Deep + Rules.Radius, Lab.Deep - Rules.Radius);
                 }
+            }
+        }
+
+        /// <summary>The test car. Whoever is on the rails when it comes by is thrown off them, once each time.</summary>
+        void Sled(float dt)
+        {
+            int turn = Lab.SledTurn(Time, out float since);
+            float was = since - dt;
+            var end = new Vector3(-Lab.SledWay(turn) * Lab.SledPark, 0.5f, 0f);
+            if (was <= -Lab.SledWarning && since > -Lab.SledWarning) Tell(Happening.SledAlarm, 0, end);
+            if (was <= 0f && since > 0f) Tell(Happening.SledGo, 0, end);
+            if (since < 0f) return;
+            if (since + dt > Lab.SledRun) Tell(Happening.SledStop, 0, new Vector3(-end.x, 0.5f, 0f));
+            float at = Lab.SledAt(Time), before = Lab.SledAt(Time - Mathf.Min(dt, since)), low = Mathf.Min(at, before) - Lab.SledLong - Rules.Radius, high = Mathf.Max(at, before) + Lab.SledLong + Rules.Radius;
+            const float clear = Lab.SledWide + Rules.Radius * 0.8f;
+            for (int i = 0; i < 2; i++)
+            {
+                var f = Fighters[i];
+                if (f.At.x < low || f.At.x > high || Mathf.Abs(f.At.y) >= clear) continue;
+                var m = minds[i];
+                float side = Mathf.Abs(f.At.y) > 0.02f ? Mathf.Sign(f.At.y) : i == 0 ? 1f : -1f;
+                // Out from under it, quickly.
+                f.At.y = side * Mathf.Min(clear, Mathf.Abs(f.At.y) + 9f * dt);
+                if (m.Run == turn) continue;
+                m.Run = turn;
+                f.Vitals = Mathf.Max(0f, f.Vitals - Rules.SledHurt);
+                f.Flinch = 1f;
+                f.Guard = 0f;
+                m.Push = new Vector2(Lab.SledWay(turn) * 2.5f, side * Rules.SledThrow);
+                var way = new Vector3(Lab.SledWay(turn), 0f, side * 0.6f).normalized;
+                Trip(i, Rules.SledStumble);
+                Tell(Happening.SledHit, i, Poses[i].Middle((int)Part.Belly), 0, way);
             }
         }
 
