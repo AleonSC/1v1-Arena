@@ -116,7 +116,7 @@ namespace Fair
         /// <summary>How long a note of the tune is held: until the next one.</summary>
         static int Held(int[] bar, int i) => (i + 2 < bar.Length ? bar[i + 2] : 8) - bar[i];
 
-        static float[] Piano()
+        internal static float[] Piano()
         {
             var o = new float[Length];
             for (int b = 0; b < Bars; b++)
@@ -148,7 +148,7 @@ namespace Fair
         static void Tick(float[] o, int at, float loud, System.Random rng) { int n = 5 + rng.Next(14); for (int i = 0; i < n; i++) Add(o, at + i, ((float)rng.NextDouble() * 2f - 1f) * loud * (1f - i / (float)n)); }
 
         /// <summary>Tuba, washboard, and a woodblock where the tune stops for breath.</summary>
-        static float[] Band()
+        internal static float[] Band()
         {
             var o = new float[Length];
             var rng = new System.Random(9);
@@ -176,7 +176,7 @@ namespace Fair
         }
 
         /// <summary>The xylophone: the tune an octave up, and running about in between.</summary>
-        static float[] Bars_()
+        internal static float[] Bars_()
         {
             var o = new float[Length];
             void Hit(int at, int note, float loud) { float hz = Hz(note); for (int i = 0; i < Rate * 0.22f; i++) { float t = i / (float)Rate; Add(o, at + i, (FairSounds.Sin(hz * t) + 0.45f * FairSounds.Sin(hz * 3 * t) * FairSounds.Exp(-t * 40) + 0.2f * FairSounds.Sin(hz * 6.1 * t) * FairSounds.Exp(-t * 90)) * FairSounds.Exp(-t * 17) * Math.Min(1f, i / 12f) * loud); } }

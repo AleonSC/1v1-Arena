@@ -156,7 +156,7 @@ public partial class GameManager
     }
 
     /// <summary>How much of what goes on at the table is heard where we are.</summary>
-    float ByTable => PoolPlayer >= 0 || Floor.InGarage(party.Guests[Me].At) ? 1f : Floor.InKitchen(party.Guests[Me].At) ? 0.4f : 0.15f;
+    float ByTable => PoolPlayer >= 0 || Floor.InGarage(party.Guests[Me].At) ? 1f : Floor.InKitchen(party.Guests[Me].At) || Floor.InAttic(party.Guests[Me].At) ? 0.4f : 0.15f;
 
     /// <summary>What's to be heard of it: all of it at the table and in the garage, and a little in the rest of the house.</summary>
     void PoolHeard(PoolTable table)

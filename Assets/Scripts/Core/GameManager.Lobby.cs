@@ -19,6 +19,7 @@ public partial class GameManager
 
     readonly Vector2[] farAt = new Vector2[Party.Most];  // where the others were last heard of
     readonly float[] farTurn = new float[Party.Most], farSteps = new float[Party.Most];
+    readonly bool[] farWaits = new bool[Party.Most]; // at the foot of the stairs to the attic, or at the top, until they can go
     readonly Vector2[] farAim = new Vector2[Party.Most]; // which way they point the instant camera
     readonly float[] farLow = new float[Party.Most], farShown = new float[Party.Most]; // how far they crouch, and how much there is to see of their emote
     readonly bool[] wasHere = new bool[Party.Most];
@@ -78,6 +79,7 @@ public partial class GameManager
     {
         foreach (var d in dimmers) d.Leave(p);
         party.Yard.Leave(p);
+        party.Ladder.Leave(p);
         tapes[0] += tapes[p];
         tapes[p] = 0;
         readyFor[p] = 0;
@@ -150,7 +152,7 @@ public partial class GameManager
         HearArcade(body, HearPool(body, least, -1), -1);
     }
 
-    public const int PersonSize = 58 + Outfit.Floats + RaceSize;
+    public const int PersonSize = 57 + GameSet.Floats + Outfit.Floats + RaceSize;
 
     /// <summary>Everything about a guest that the other machines have to know.</summary>
     float[] Person(int p)
@@ -161,9 +163,10 @@ public partial class GameManager
         told.Add(g.Seat); told.Add((float)g.Goal); told.Add(g.Mood); told.Add(g.Spin); told.Add(g.Sold ? 1f : 0f);
         foreach (var lamp in dimmers) { lamp.Tell(p, out float touch, out float level); told.Add(touch); told.Add(level); }
         party.Yard.Tell(p, out float slid, out float open); told.Add(slid); told.Add(open);
+        party.Ladder.Tell(p, out float pulled, out float down); told.Add(pulled); told.Add(down);
         told.Add(tapes[p]);
         told.Add(FirstTo(p)); told.Add(Wildcards(p) ? 1f : 0f); told.Add(readyFor[p]);
-        for (int i = 0; i < Ballot.Parts; i++) told.Add(Ballot.Part(ballot.Picks[p], i));
+        ballot.Picks[p].Write(told);
         told.Add(g.Match); told.Add(g.Against); told.Add(g.View); told.Add(g.Red); told.Add(g.Blue); told.Add(g.Game);
         told.Add(g.Hover); told.Add(g.Put); told.Add(g.Pick);
         told.Add((float)g.Snack); told.Add((float)g.Fed);
@@ -187,17 +190,19 @@ public partial class GameManager
 
         var now = (Doing)Whole(0, (int)Doing.Leaving);
         float clock = Next();
+        farWaits[p] = clock <= 0f;
         if (now != g.Now || Mathf.Abs(clock - g.Clock) > 0.25f) { g.Set(now); g.Clock = clock; }
-        farAt[p] = new Vector2(Mathf.Clamp(Next(), Floor.GarageLeft, Floor.YardRight), Mathf.Clamp(Next(), Floor.HallEnd, Floor.YardFar)); farTurn[p] = Next(); g.Pace = Mathf.Clamp(Next(), 0f, 5f); farSteps[p] = Next();
+        farAt[p] = new Vector2(Mathf.Clamp(Next(), Floor.GarageLeft + Floor.AtticOff, Floor.YardRight), Mathf.Clamp(Next(), Floor.HallEnd, Floor.YardFar)); farTurn[p] = Next(); g.Pace = Mathf.Clamp(Next(), 0f, 5f); farSteps[p] = Next();
         g.Seat = Whole(-1, Floor.Seats.Length - 1);
         if (g.Seat < 0 && (g.Down || g.Now == Doing.Rising)) g.Seat = 0;
-        g.Goal = (Use)Whole(0, (int)Use.Yard); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;
+        g.Goal = (Use)Whole(0, (int)Use.Trophy); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;
         if (!here) { g.At = farAt[p]; g.Turn = farTurn[p]; g.Steps = farSteps[p]; }
         foreach (var lamp in dimmers) lamp.Hear(p, Next(), Next());
         party.Yard.Hear(p, Next(), Next());
+        party.Ladder.Hear(p, Next(), Next());
         tapes[p] = Whole(0, 1 << 20);
         firstTo[p] = Whole(MinWinScore, MaxWinScore); wildcardsOf[p] = Next() != 0f; readyFor[p] = Whole(0, Ballot.MostTerms);
-        ballot.Set(p, Ballot.Join(Next(), Next(), Next()));
+        ballot.Set(p, GameSet.Read(d, ref at));
         g.Match = Whole(0, 255); g.Against = Whole(-1, Party.Most - 1); g.View = Whole(-1, Party.Most - 1);
         g.Red = Whole(0, 99); g.Blue = Whole(0, 99); g.Game = Whole(-1, ScenarioTypes.Length - 1);
         g.Hover = Whole(0, GameTable.Far); g.Put = Whole(0, GameTable.Tokens); g.Pick = Whole(0, GameTable.Picks); // what they mean is up to the game: see GameTable
@@ -231,7 +236,7 @@ public partial class GameManager
     {
         var g = party.Guests[p];
         if (!g.Here) return;
-        g.Clock += dt;
+        if (g.Climbs && farWaits[p]) g.Clock = 0f; else g.Clock += dt; // they're at the stairs, but those aren't down yet
         g.Mood = Mathf.MoveTowards(g.Mood, 0f, dt);
         float k = 1f - Mathf.Exp(-dt * 16f);
         g.At = Vector2.Lerp(g.At, farAt[p], (farAt[p] - g.At).sqrMagnitude > 1f ? 1f : k);

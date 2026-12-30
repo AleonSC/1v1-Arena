@@ -381,8 +381,8 @@ namespace Den.Sim
             foreach (var s in Floor.Seats)
                 if (!Floor.Reaches(s.From)) Say(Floor.InGarage(s.At) ? "a seat in the garage" : s.Kind == Rest.Couch ? "the couch" : s.Kind == Rest.Beanbag ? "a bean bag" : s.Kind == Rest.Floor ? "a seat on the rug" : s.Kind == Rest.Bar ? "a bar stool" : "the game table");
             foreach (var s in Floor.Spots)
-                if (!(s.What == Use.Arcade && !Floor.HasArcade) && !Floor.Reaches(s.From)) Say(s.What == Use.Wardrobe ? "the closet" : s.What == Use.Phone ? "the phone" : s.What == Use.Boombox ? "the boombox" : s.What == Use.Lights ? s.Lamp == Lamp.Floor ? "the floor lamp" : s.Lamp == Lamp.Table ? "the table lamp" : "a light switch" : s.What == Use.Door ? "the front door" : s.What == Use.Shelf ? "the games"
-                    : s.What == Use.Arcade ? "the arcade" : s.What == Use.Fridge ? "the fridge" : s.What == Use.Catalogue ? "the catalogue" : s.What == Use.Pool ? "the pool table" : s.What == Use.Yard ? "the sliding door" : "the camera");
+                if (!(s.What == Use.Arcade && !Floor.HasArcade) && !Floor.InAttic(s.From) && !Floor.Reaches(s.From)) Say(s.What == Use.Wardrobe ? "the closet" : s.What == Use.Phone ? "the phone" : s.What == Use.Boombox ? "the boombox" : s.What == Use.Lights ? s.Lamp == Lamp.Floor ? "the floor lamp" : s.Lamp == Lamp.Table ? "the table lamp" : "a light switch" : s.What == Use.Door ? "the front door" : s.What == Use.Shelf ? "the games"
+                    : s.What == Use.Arcade ? "the arcade" : s.What == Use.Fridge ? "the fridge" : s.What == Use.Catalogue ? "the catalogue" : s.What == Use.Pool ? "the pool table" : s.What == Use.Yard ? "the sliding door" : s.What == Use.Attic || s.What == Use.Climb ? "the stairs to the attic" : "the camera");
             if (!Floor.Reaches(Floor.EatStand)) Say("where they eat");
             if (!Floor.Reaches(Floor.UnboxStand)) Say("where they open parcels");
             return all;

@@ -10,12 +10,12 @@ using UnityEngine;
 public class DenImport : AssetPostprocessor
 {
     const string Folder = "Assets/Resources/Den/";
-    static readonly string[] Baked = { "Lamps", "Lamps1", "Lamps2", "Night", "Extra", "Around", "Bare", "YardLight", "GarageLamp", "GarageNight" };
+    static readonly string[] Baked = { "Lamps", "Lamps1", "Lamps2", "Night", "Extra", "Around", "Bare", "YardLight", "GarageLamp", "GarageNight", "AtticLight", "AtticAround" };
 
     bool Ours => assetPath.StartsWith(Folder);
 
     // Raise this after changing anything below: Unity then imports the files again.
-    public override uint GetVersion() => 8;
+    public override uint GetVersion() => 9;
 
     void OnPreprocessModel()
     {
@@ -29,7 +29,7 @@ public class DenImport : AssetPostprocessor
         m.generateSecondaryUV = false; // the room brings its own light map coordinates
         m.meshCompression = ModelImporterMeshCompression.Off;
         string model = Path.GetFileNameWithoutExtension(assetPath);
-        m.isReadable = model == "Kid" || model == "Wear"; // DenSkin.cs makes them bend
+        m.isReadable = model == "Kid" || model == "Wear" || model == "Street"; // DenSkin.cs makes them bend, and DenStreet.cs turns them
         m.importBlendShapes = m.importCameras = m.importLights = m.importVisibility = m.importAnimation = false;
         m.animationType = ModelImporterAnimationType.None;
         m.materialImportMode = ModelImporterMaterialImportMode.None; // see DenLook
@@ -42,7 +42,7 @@ public class DenImport : AssetPostprocessor
         string name = Path.GetFileNameWithoutExtension(assetPath);
         bool baked = System.Array.IndexOf(Baked, name) >= 0, bumps = name.EndsWith("Bumps");
         t.textureType = bumps ? TextureImporterType.NormalMap : TextureImporterType.Default;
-        t.maxTextureSize = name == "Outside" ? 4096 : 2048;
+        t.maxTextureSize = name == "Outside" ? 8192 : 2048;
         t.npotScale = TextureImporterNPOTScale.None;
         t.alphaIsTransparency = name == "Prints" || name == "Shop"; // elsewhere it's smoothness
         t.filterMode = FilterMode.Bilinear;
@@ -58,18 +58,18 @@ public class DenImport : AssetPostprocessor
         }
         else if (baked)
         {
-            // Numbers rather than colours. Only the panorama is ever wanted blurred.
+            // Numbers rather than colours. Only the panoramas are ever wanted blurred.
             t.sRGBTexture = false;
             t.alphaSource = TextureImporterAlphaSource.None;
-            t.wrapMode = name == "Around" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
-            t.mipmapEnabled = name == "Around";
+            t.wrapMode = name.EndsWith("Around") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            t.mipmapEnabled = name.EndsWith("Around");
             t.anisoLevel = 0;
             t.textureCompression = TextureImporterCompression.CompressedHQ;
         }
         else
         {
             if (!bumps) t.sRGBTexture = true;
-            t.wrapMode = name == "Outside" || name == "ArcadeAd" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            t.wrapMode = name == "ArcadeAd" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             t.mipmapEnabled = true;
             t.anisoLevel = 8;
             t.textureCompression = TextureImporterCompression.CompressedHQ;

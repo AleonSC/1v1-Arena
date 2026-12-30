@@ -65,6 +65,7 @@ namespace Den.Tests
                 Assert.IsFalse(Floor.Blocked(s.From, Floor.Body - 0.02f), s.What + " can't be stood at");
                 var p = new Party();
                 var g = p.Guests[0];
+                if (s.What == Use.Climb || s.What == Use.Attic && s.Nth == 1) p.Ladder.Push(0, true); // the hatch is open for those
                 g.At = s.From; g.Set(Doing.Free);
                 Assert.AreEqual(s.What, g.Near(p, out _), "nothing else should be nearer");
             }
@@ -1109,7 +1110,7 @@ namespace Den.Tests
             Assert.IsFalse(b.Agreed);
             b.Flip(1, 3);
             Assert.IsFalse(b.Agreed, "one game is only wanted by player 1");
-            Assert.AreEqual(1, Ballot.Count(b.Apart));
+            Assert.AreEqual(1, b.Apart.Count);
             b.Flip(1, 26);
             Assert.IsTrue(b.Agreed);
             Assert.AreEqual(b.Picks[0], b.Both);
@@ -1117,21 +1118,78 @@ namespace Den.Tests
             Assert.IsFalse(b.Agreed);
             b.Copy(1);
             Assert.IsTrue(b.Agreed);
-            b.Set(3, b.Picks[0] ^ 6ul); b.Blue = 3;
+            b.Set(3, b.Picks[0] ^ GameSet.Only(1) ^ GameSet.Only(2)); b.Blue = 3;
             Assert.IsFalse(b.Agreed, "it's between those two now");
-            Assert.AreEqual(2, Ballot.Count(b.Apart));
+            Assert.AreEqual(2, b.Apart.Count);
             b.Copy(3);
             Assert.IsTrue(b.Agreed);
             b.Flip(1, 5); b.Blue = -1;
             Assert.IsTrue(b.Agreed, "a bot has no say");
-            foreach (ulong v in new[] { 0ul, 1ul, 0x7FFFFFFul, 0x5A5A5A5A5A5A5A5Aul, 1ul << 63, ulong.MaxValue })
-                Assert.AreEqual(v, Ballot.Join(Ballot.Part(v, 0), Ballot.Part(v, 1), Ballot.Part(v, 2)));
+        }
+
+        [TestCase(1), TestCase(63), TestCase(64), TestCase(65), TestCase(82), TestCase(GameSet.Most)]
+        public void EveryGameIsPickedByItself(int games)
+        {
+            var b = new Ballot { Games = games, Red = 0, Blue = 1 };
+            Assert.AreEqual(games, b.All.Count);
+            for (int i = 0; i < games; i++)
+            {
+                b.Set(0, default); b.Flip(0, i);
+                for (int k = 0; k < games; k++) Assert.AreEqual(k == i, b.Has(0, k), $"only {i} is on: {k}");
+                Assert.AreEqual(1, b.Picks[0].Count);
+                b.Flip(0, i);
+                Assert.IsTrue(b.Picks[0].Empty);
+
+                b.Set(0, b.All); b.Copy(1); b.Flip(1, i);
+                for (int k = 0; k < games; k++) Assert.AreEqual(k != i, b.Has(1, k), $"only {i} is off: {k}");
+                Assert.IsFalse(b.Agreed);
+                Assert.AreEqual(GameSet.Only(i), b.Apart);
+                Assert.AreEqual(games - 1, b.Both.Count, "the match, and the prize for it");
+                Assert.AreEqual(b.All.Without(GameSet.Only(i)), b.Both);
+            }
         }
 
         [Test]
-        public void WhoeverIsReadyIsReadyForThisMatchOnly()
+        public void ASetOfGamesHasNoRoomForWhatIsntOne()
         {
-            var b = new Ballot { Games = 61, Red = 0, Blue = 1 };
+            var b = new Ballot { Games = 82, Red = 0 };
+            b.Set(0, GameSet.First(GameSet.Most));
+            Assert.AreEqual(b.All, b.Picks[0], "there are no more than 82");
+            foreach (int game in new[] { -1, GameSet.Most, GameSet.Most + 1 }) Assert.Throws<System.ArgumentOutOfRangeException>(() => GameSet.Only(game), "never another one's bit");
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => GameSet.First(GameSet.Most + 1));
+            Assert.IsTrue(GameSet.First(0).Empty);
+        }
+
+        [Test]
+        public void PicksArriveTheWayTheyWereSent()
+        {
+            var sets = new List<GameSet> { default, GameSet.First(27), GameSet.First(64), GameSet.First(82), GameSet.First(GameSet.Most) };
+            for (int i = 0; i < GameSet.Most; i++) { sets.Add(GameSet.Only(i)); sets.Add(GameSet.First(GameSet.Most).Without(GameSet.Only(i))); }
+            var line = new List<float>();
+            foreach (var set in sets) set.Write(line);
+            Assert.AreEqual(sets.Count * GameSet.Floats, line.Count);
+            int at = 0;
+            foreach (var set in sets) Assert.AreEqual(set, GameSet.Read(line.ToArray(), ref at));
+            Assert.AreEqual(line.Count, at);
+            at = 0;
+            Assert.AreEqual(GameSet.Only(16), GameSet.Read(new[] { -1f, 1f, 65536f, 1e30f, -1e30f, 0f, 0f, 0f }, ref at), "nonsense is nothing");
+        }
+
+        /// <summary>The list itself needs Unity, so it's counted in the source.</summary>
+        [Test]
+        public void ThereIsRoomForEveryGameOnTheTv()
+        {
+            string code = System.IO.File.ReadAllText(System.IO.Path.Combine(Application.dataPath, "Scripts", "Core", "GameManager.cs"));
+            int from = code.IndexOf("Type[] ScenarioTypes"), to = code.IndexOf("};", System.Math.Max(from, 0));
+            Assert.That(from, Is.GreaterThan(0)); Assert.That(to, Is.GreaterThan(from));
+            int games = System.Text.RegularExpressions.Regex.Matches(code.Substring(from, to - from), @"\btypeof\(").Count;
+            Assert.That(games, Is.InRange(82, GameSet.Most));
+        }
+
+        [TestCase(61), TestCase(82)]
+        public void WhoeverIsReadyIsReadyForThisMatchOnly(int games)
+        {
+            var b = new Ballot { Games = games, Red = 0, Blue = 1 };
             b.Set(0, b.All); b.Set(1, b.All);
             int now = b.Terms(10, true);
             Assert.AreEqual(now, b.Terms(10, true));

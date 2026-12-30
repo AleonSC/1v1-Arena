@@ -59,7 +59,7 @@ namespace Aces
         static float Exp(float v) => (float)Math.Exp(v);
         static float Saw(double p) => (float)(2 * (p - Math.Floor(p)) - 1);
 
-        static float[][] Make()
+        internal static float[][] Make()
         {
             var low = new float[Length]; var high = new float[Length];
             var rng = new System.Random(8);

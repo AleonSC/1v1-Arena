@@ -11,12 +11,14 @@ namespace Den
         /// <summary>Before the last match, to tell what's new.</summary>
         public Record Before;
         public Savings Savings;
-        public ulong Picks;
+        public GameSet Picks;
         /// <summary>What's theirs in the kitchen, and what they've had since their last match.</summary>
         public Fridge Fridge;
         /// <summary>The bedroom, and how the lamps in it are set.</summary>
         public Nest Nest;
         public BedLamps Lamps;
+        /// <summary>What stands in the attic: which of them they have is in the record.</summary>
+        public Trophies Trophies;
         /// <summary>The Pocket Pet and the Space Egg, or null for whichever they don't have.</summary>
         public readonly Pet[] Pets = new Pet[2];
         /// <summary>Their favorite robot in Spare Parts, or nothing: see Build.Text there.</summary>
@@ -30,11 +32,12 @@ namespace Den
 
         static string Key(string what) => "den" + what;
 
-        public static Profile Load(ulong picks)
+        public static Profile Load(GameSet picks)
         {
             var p = new Profile { Picks = picks };
             p.Outfit = Outfit.Parse(PlayerPrefs.GetString(Key("Outfit"), ""), Locker.First(0));
             p.Record = Record.Load(PlayerPrefs.GetString(Key("Record"), ""));
+            p.Trophies = Trophies.Load(PlayerPrefs.GetString(Key("Trophies"), ""), p.Record.Online);
             p.Before = Record.Load(p.Record.Save());
             p.Fridge = Fridge.Load(PlayerPrefs.GetString(Key("Fridge"), ""));
             p.Savings = Savings.Load(PlayerPrefs.GetString(Key("Savings"), ""));
@@ -52,6 +55,7 @@ namespace Den
         public void SaveFridge() { PlayerPrefs.SetString(Key("Fridge"), Fridge.Save()); PlayerPrefs.Save(); }
         public void SaveSavings() { PlayerPrefs.SetString(Key("Savings"), Savings.Save()); PlayerPrefs.Save(); }
         public void SaveRecord() { PlayerPrefs.SetString(Key("Record"), Record.Save()); PlayerPrefs.Save(); }
+        public void SaveTrophies() { PlayerPrefs.SetString(Key("Trophies"), Trophies.Save()); PlayerPrefs.Save(); }
         public void SavePets() { for (int i = 0; i < Pets.Length; i++) if (Pets[i] != null) PlayerPrefs.SetString(Key("Pet" + i), Pets[i].Save()); PlayerPrefs.Save(); }
 
         public void SaveRobot() { PlayerPrefs.SetString(Key("Robot"), Robot); PlayerPrefs.Save(); }

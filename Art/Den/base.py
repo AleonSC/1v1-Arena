@@ -125,11 +125,11 @@ plain = kit.material
 GLOWS = 5.0
 
 
-STREET = (-85.0, 170.0), (-24.0, 60.0)  # what Outside.png covers: degrees clockwise from z, and up. Den.cginc has the same
+STREET = (-180.0, 180.0), (-10.0, 62.0)  # what Outside.png covers: degrees clockwise from z, and up. Street.cginc has the same
 
 
 def pane():
-    """What's outside, as the game shows it to whoever is at 'Eye' (look.py sets that): the same sum as Yonder in Den.cginc."""
+    """What's outside, to whoever is at 'Eye' (look.py sets that): only the picture behind the street. What stands in the street itself is in ingame.py's pictures."""
     m = bpy.data.materials.new('Pane'); (A0, A1), (E0, E1) = STREET; m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
     def node(kind, *inputs, **k):
         x = nt.nodes.new('ShaderNode' + kind)

@@ -9,7 +9,7 @@ using UnityEngine;
 /// </summary>
 public partial class GameManager
 {
-    enum Over { None, Menu, Settings, Phone, Shelf, Fridge, Info, Catalogue, Album, Door, Invite, Arrange, Track, Pet, Dev }
+    enum Over { None, Menu, Settings, Phone, Shelf, Fridge, Info, Catalogue, Album, Tapes, Door, Invite, Arrange, Track, Pet, Dev }
     Over over, settingsFrom;
 
     void Show(Over next)
@@ -67,6 +67,7 @@ public partial class GameManager
             case Over.Info: DrawInfo(); break;
             case Over.Catalogue: DrawCatalogue(); break;
             case Over.Album: DrawAlbum(); break;
+            case Over.Tapes: DrawTapes(); break;
             case Over.Pet: DrawPet(w, h); break;
         }
     }
@@ -120,7 +121,7 @@ public partial class GameManager
             case Use.Pool when party.Axle.Top == Tabletop.Foosball: return PoolTable.At(party, 0) < 0 && PoolTable.At(party, 1) < 0 ? "Play foosball" : "Join the foosball";
             case Use.Pool: return party.Pool.Alone || PoolTable.At(party, 0) < 0 && PoolTable.At(party, 1) < 0 ? "Play pool" : "Play the next game of pool";
             case Use.Phone: return "Phone a friend: play online";
-            case Use.Boombox: return "Turn the tape over";
+            case Use.Boombox: return "Look through the tapes";
             case Use.Lights: return LampNames[seat] + HowToDim;
             case Use.Camera: return "Take a picture";
             case Use.Album: return album.Photos.Count > 0 ? "Look through the album" : "Open the album";
@@ -128,6 +129,9 @@ public partial class GameManager
             case Use.Mail: return "Mail your order";
             case Use.Parcel: return "Get your package";
             case Use.Yard: return party.Yard.Open ? "Close the door" : "Open the door";
+            case Use.Attic: return party.Ladder.Open ? "Fold the stairs up" : !visiting && profile.Trophies.Waiting >= 0 ? "Pull the cord: something new is up there" : "Pull the cord";
+            case Use.Climb: return Floor.InAttic(party.Guests[p].At) ? "Climb down" : "Climb up to the attic";
+            case Use.Trophy: return TrophySays(seat);
             case Use.Door: return p == 0 ? "Leave" : "Go home";
             default: return "";
         }
@@ -160,7 +164,7 @@ public partial class GameManager
         if (dimming >= 0) { } // the bar is there
         else if (pointed != Use.None && over == Over.None && !(pointed == Use.Lights && dimShown[pointedSeat] > 0f) && Spot(Handle(pointed, pointedSeat), out var on))
         {
-            if (LooksRound && !Controls.OnPad) Prompt(on.x, on.y + 28f, "CLICK", Doable(pointed, pointedSeat, Me), Me);
+            if (LooksRound && !Controls.OnPad && (pointed != Use.Trophy || Moves(pointedSeat))) Prompt(on.x, on.y + 28f, "CLICK", Doable(pointed, pointedSeat, Me), Me);
             else Note(on.x, on.y + 28f, Doable(pointed, pointedSeat, Me));
         }
 
@@ -194,10 +198,10 @@ public partial class GameManager
 
         // What to do next, in one line.
         bool padded = Controls.OnPad;
-        string turn = own ? padded ? "Press the right stick to see the room" : "V: see the room  ·  Esc: menu" : den.AtNook ? $"The way out is {OnScreen(0f)}" : den.AtBedroom ? $"The way out is {OnScreen(90f)}" : den.AtGarage ? $"The kitchen is {OnScreen(90f)}" : den.AtYard ? $"The house is {OnScreen(270f)}" : padded ? "Right stick turns the room" : "Q and E or right-drag turn the room";
+        string turn = own ? padded ? "Press the right stick to see the room" : "V: see the room  ·  Esc: menu" : den.AtNook ? $"The way out is {OnScreen(0f)}" : den.AtBedroom ? $"The way out is {OnScreen(90f)}" : den.AtAttic ? $"The stairs are {OnScreen(270f)}" : den.AtGarage ? $"The kitchen is {OnScreen(90f)}" : den.AtYard ? $"The house is {OnScreen(270f)}" : padded ? "Right stick turns the room" : "Q and E or right-drag turn the room";
         string walk = padded ? "Stick to walk, A to use" : "WASD + Space, or click";
         var self = party.Guests[Me];
-        string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : self.Lounges ? "From here you watch: to play, step up to the table" : self.Benched ? "From here you watch: to play, take one of the two stools at the table" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : self.Seat >= 0 && Floor.Seats[self.Seat].Looks ? "From here you watch: to play on the small TV, take one of the two red stools" : "Both controllers are taken: stay to watch, or try the other TV" : Floor.InGarage(self.At) ? "Pool: walk up to the table to play" : Floor.InKitchen(self.At) ? self.Now == Doing.Snacking ? "Enjoy your meal" : self.Fed != Food.None ? $"{Kitchen.Of(self.Fed).Name}: {Kitchen.Of(self.Fed).Short.ToLower()} in your next match" : "Get something out of the fridge: it helps in your next match" : Floor.InBedroom(self.At) ? "This room is yours: your clothes are in the closet" : Floor.InHall(self.At) ? $"Your room is {(own ? "on the right" : OnScreen(-90f))}" : den.AtNook ? $"Pick a game off the shelf{(own ? "" : $" {OnScreen(180f)}")}, then sit down at the table" : "Sit down to play";
+        string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : self.Lounges ? "From here you watch: to play, step up to the table" : self.Benched ? "From here you watch: to play, take one of the two stools at the table" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : self.Seat >= 0 && Floor.Seats[self.Seat].Looks ? "From here you watch: to play on the small TV, take one of the two red stools" : "Both controllers are taken: stay to watch, or try the other TV" : Floor.InAttic(self.At) ? TrophyNews() : Floor.InGarage(self.At) ? !visiting && profile.Trophies.Waiting >= 0 ? "Something rattles up in the attic: pull the cord" : "Pool: walk up to the table to play" : Floor.InKitchen(self.At) ? self.Now == Doing.Snacking ? "Enjoy your meal" : self.Fed != Food.None ? $"{Kitchen.Of(self.Fed).Name}: {Kitchen.Of(self.Fed).Short.ToLower()} in your next match" : "Get something out of the fridge: it helps in your next match" : Floor.InBedroom(self.At) ? "This room is yours: your clothes are in the closet" : Floor.InHall(self.At) ? $"Your room is {(own ? "on the right" : OnScreen(-90f))}" : den.AtNook ? $"Pick a game off the shelf{(own ? "" : $" {OnScreen(180f)}")}, then sit down at the table" : "Sit down to play";
         int films = Filming;
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), films >= 0 ? HowToFilm(party.Guests[films].Lens == Lens.Selfie) : $"{UI.Colored(next, Pixel.Gold)}  ·  {walk}  ·  {turn}", 34, Color.white, TextAnchor.MiddleLeft);
         if (!gestured && over == Over.None && films < 0) Pixel.Say(new Rect(34, h - 104, w - 68, 40), HowToGesture(padded), 34, Pixel.Mist, TextAnchor.MiddleLeft);
@@ -253,7 +257,8 @@ public partial class GameManager
             else
             {
                 var use = g.Near(party, out int seat);
-                if (use != Use.None) Prompt(x, up - 60f, ActKey, Doable(Really(use, p), seat, p), p);
+                if (use == Use.Trophy && !Moves(seat)) Note(x, up - 60f, TrophySays(seat));
+                else if (use != Use.None) Prompt(x, up - 60f, ActKey, Doable(Really(use, p), seat, p), p);
                 else if (ToyNear(p) is var toy && toy >= 0) Prompt(x, up - 60f, ActKey, ToyDoes(toy), p);
                 if (Arranges(p, g) && den.Own) Prompt(x, up - 120f, onPad ? "Y" : "Q", "Arrange the room", p);
                 if (Pictured(p, g)) Prompt(x, up - 120f, onPad ? "Y" : "Q", "Look at the pictures", p);
