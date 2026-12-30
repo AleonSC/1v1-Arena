@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Say Cheese's (Art/Cosplay/see.html) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -111,6 +111,7 @@ public static class GameArt
         { typeof(RabbitHole), new Entry { Tagline = "Down, down, down. Mind the furniture", Draw = Tumblers, Start = 0.5f } }, // drawn by its own shaders
         { typeof(RobbersAndRobbers), new Entry { Tagline = "Same mansion, same night, two sacks", Draw = Burglars, Start = 0.5f } }, // painted by its own shaders
         { typeof(LaserTag), new Entry { Tagline = "Tag them. Break their tower. Mind your battery", Draw = Taggers, Start = 0.35f } }, // drawn by its own shaders
+        { typeof(SayCheese), new Entry { Tagline = "Same list, five thousand people, two phones", Draw = Photographers, Start = 1.2f } }, // its own hall
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1729,6 +1730,22 @@ public static class GameArt
         c.Image(spy[0], new Shift(0f, 0f, 1.06f + 0.02f * Sin(t * turn)));
         c.Image(spy[1], new Shift(-1.5f * Sin(t * turn), 2f + 2f * Sin(t * turn + 1.4f)));
         c.Image(spy[2], new Shift(-9f + 13f * Sin(t * turn + 0.6f), -4f + 8f * Sin(t * turn * 2f)));
+    }
+
+    static readonly Texture2D[] cheese = new Texture2D[3];
+
+    /// <summary>Say Cheese: a full hall, two of the people in it, and a phone that has found one. Every now and then it flashes. Art/Cosplay/see.html took them.</summary>
+    static void Photographers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.08f, 0.08f));
+        for (int i = 0; i < cheese.Length; i++) if (cheese[i] == null) cheese[i] = Resources.Load<Texture2D>("Cosplay/Menu" + i);
+        if (cheese[0] == null || cheese[1] == null || cheese[2] == null) return;
+        const float round = 3.6f, turn = Mathf.PI * 2f / round;
+        float since = Mathf.Repeat(t, round), flash = Mathf.Clamp01(1f - since / 0.3f), kick = Mathf.Clamp01(1f - since / 0.2f);
+        c.Image(cheese[0], new Shift(3f * Sin(t * turn), 0f, 1.10f + 0.02f * Sin(t * turn + 1f)));
+        c.Image(cheese[1], new Shift(-4f * Sin(t * turn), 2f - 5f * Mathf.Abs(Sin(t * turn * 2f)), 1.02f));
+        c.Image(cheese[2], new Shift(3f * Sin(t * turn + 0.8f), 3f * Sin(t * turn * 2f) + 5f * kick, 1f));
+        if (flash > 0f) c.Box(0f, 0f, 900f, 900f, new Color(1f, 0.98f, 0.92f, 0.7f * flash * flash));
     }
 
     static readonly Texture2D[] selves = new Texture2D[3];
