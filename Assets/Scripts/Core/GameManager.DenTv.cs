@@ -772,7 +772,7 @@ public partial class GameManager
         Pixel.Window(says_);
         int n = ballot.Both.Count;
         string says = why ?? (ballot.Two ? WhoIsReady() : "Ready!"), more_ = null;
-        if (why == null) more_ = $"{(n == ScenarioTypes.Length ? "All games" : n == 1 ? OnlyGame() : n + " games")}: {Den.Sim.Catalogue.Money(Den.Sim.Savings.Prize(n, ScenarioTypes.Length))} to win";
+        if (why == null) more_ = $"{(n == ScenarioTypes.Length ? "All games" : n == 1 ? OnlyGame() : n + " games")}: {Den.Sim.Catalogue.Money(Den.Sim.Savings.Prize(n, ScenarioTypes.Length, to))} to win";
         else if (ballot.Two && !ballot.Apart.Empty) more_ = "Blinking games have one vote";
         float room = says_.width - 48f;
         var line1 = new Rect(says_.x + 24, says_.y + (more_ == null ? 38 : 14), room, 56);
