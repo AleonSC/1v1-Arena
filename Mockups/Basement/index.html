@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Basement mockup</title>
+<meta name="claude:search" content="Mockup of a storage basement under the garage of a 1990s living room game lobby. Pick a camera, and see the shelves with 5, 16 or all 34 bought items boxed up, or hold a button to compare a room with how it is now. Dark page filled by one large rendered picture. Also known as a room makeover mockup or storage room viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#33241a;color:#f8edd3;color-scheme:dark;font:16px/1.5 Rubik,system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:16px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.05;margin:4px 0 14px}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#have{grid-template-columns:repeat(3,minmax(0,1fr));max-width:520px;flex:1}
+button{font:500 16px/1.2 Rubik,system-ui,sans-serif;min-height:46px;padding:8px 10px;border:0;border-radius:8px;background:#573d2b;color:inherit;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{background:#efb23c;color:#1d2220}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+figure{margin:8px 0;position:relative;background:#14161f;border-radius:10px;overflow:hidden;aspect-ratio:16/9}
+img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+figcaption{position:absolute;left:10px;top:10px;background:#1c130de0;padding:4px 10px;border-radius:6px;font-size:14px}
+ul{margin:14px 0 0;padding-left:20px;max-width:68ch}li{margin:3px 0}
+#hold{user-select:none;-webkit-user-select:none;background:#a8432f;color:#fff}
+.row{display:flex;gap:8px;align-items:center;min-height:46px;margin-top:8px}
+@media(max-width:560px){nav#views{grid-template-columns:repeat(2,minmax(0,1fr))}button{font-size:14px;padding:6px 4px}}
+</style></head><body><main>
+<h1>Basement mockup</h1>
+<figure><img id="pic" alt=""><figcaption id="cap"></figcaption></figure>
+<nav id="views" aria-label="Camera"></nav>
+<div class="row"><nav id="have" aria-label="How much is stored"></nav><button id="hold">Hold to see it now</button></div>
+<ul>
+<li>Everything bought but not placed in the bedroom is here, in a box with its catalogue photo</li>
+<li>Small things go on the shelves, big ones pile up around them</li>
+<li>Each item has its own spot, so taking one out leaves a gap</li>
+<li>The height chart stays; the new door is next to it, and the stairs go down to the right</li>
+<li>The bedroom is 1.07 m further back, its door across from the bathroom's, and the hallway light 1.1 m further down</li>
+</ul>
+</main><script>{
+const V={stairs:'From the stairs',room:'The room',shelf:'The shelves',back:'Looking back',kitchen:'Kitchen',open:'Door open',down:'Down the stairs',hallway:'Hallway',plan:'From above',cut:'Cutaway'};
+const H={5:'5 stored',16:'16 stored',34:'All 34'},IN=['stairs','room','shelf','back'],WAS=['kitchen','hallway','plan'];
+const $=i=>document.getElementById(i);let v='room',n='34';
+const src=now=>`pictures/${now?'now-'+v:'cellar-'+v+(IN.includes(v)?n:'')}.jpg`;
+function show(now){now=now===true&&WAS.includes(v);$('pic').src=src(now);$('pic').alt=$('cap').textContent=V[v]+(now?', now':IN.includes(v)?', '+H[n].toLowerCase():'')}
+const row=(id,o,on)=>$(id).innerHTML=Object.keys(o).map(k=>`<button data-k="${k}" aria-pressed="${k==on}">${o[k]}</button>`).join('');
+function draw(){row('views',V,v);row('have',H,n);$('have').hidden=!IN.includes(v);$('have').style.display=IN.includes(v)?'':'none';$('hold').style.display=WAS.includes(v)?'':'none';show()}
+const pick=(id,f)=>$(id).addEventListener('click',e=>{const k=e.target.dataset.k;if(k){f(k);draw();$(id).querySelector(`[data-k="${k}"]`).focus()}});
+pick('views',k=>v=k);pick('have',k=>n=k);
+const h=$('hold');h.addEventListener('pointerdown',()=>show(true));for(const e of['pointerup','pointerleave','pointercancel','blur','keyup'])h.addEventListener(e,()=>show());
+h.addEventListener('keydown',e=>{if(e.key==' '||e.key=='Enter'){e.preventDefault();show(true)}});h.addEventListener('contextmenu',e=>e.preventDefault());
+draw();
+}</script></body></html>
