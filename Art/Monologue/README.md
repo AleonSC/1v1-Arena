@@ -17,6 +17,7 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 
 - **After `build`, always run the other four.** It lays the light map out anew, so the old light no longer fits.
 - `python3 moves.py show out.png villain` draws every move of his; `python3 look.py out.png Villain` draws a model.
+- A run or a walk is a `gait()` in `moves.py`: it works out the legs, so that the feet don't skate. If you change `Pace` or `GoonPace` in `Sim/Rules.cs`, change its speed too.
 - `film.py` films the cast in the finished lair, as the game would show them.
 - `work/` (not in git) keeps the lair as a `.blend` and its raw light. Set `LAIR_WORK` to put it elsewhere.
 - Vertex colours are the paint. Alpha is how much of it takes the player's colour.
