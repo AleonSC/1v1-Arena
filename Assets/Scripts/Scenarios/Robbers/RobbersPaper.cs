@@ -96,5 +96,47 @@ namespace Robbers
             GUI.color = old;
             GUI.matrix = was;
         }
+
+        // What Controls.Say gives, "Hold [Space]", in pieces: every second one is a key
+        static readonly Dictionary<string, string[]> pieces = new Dictionary<string, string[]>();
+        static string[] Pieces(string text)
+        {
+            if (pieces.TryGetValue(text, out var p)) return p;
+            if (pieces.Count > 100) pieces.Clear();
+            p = text.Split('[', ']');
+            for (int i = 0; i < p.Length; i++) p[i] = p[i].Trim();
+            return pieces[text] = p;
+        }
+        static float PieceWide(string[] p, int i, int size) => p[i] == "" ? 0f : i % 2 == 0 ? Wide(p[i], size) : Mathf.Max(size * 1.6f, Wide(p[i], size) + size * 0.8f);
+
+        public static float KeysWide(string text, int size)
+        {
+            var p = Pieces(text);
+            float wide = 0f;
+            for (int i = 0; i < p.Length; i++) if (p[i] != "") wide += PieceWide(p, i, size) + (wide > 0f ? size * 0.35f : 0f);
+            return wide;
+        }
+        public static int KeysFit(string text, float width, int size) { while (size > 11 && KeysWide(text, size) > width) size--; return size; }
+
+        /// <summary>One line, its middle there, with what's between brackets on a key. c and edge are for the words beside it.</summary>
+        public static void Keys(string text, Vector2 mid, int size, Color c, float edge = 0f)
+        {
+            var p = Pieces(text);
+            float x = mid.x - KeysWide(text, size) * 0.5f;
+            for (int i = 0; i < p.Length; i++)
+            {
+                if (p[i] == "") continue;
+                float wide = PieceWide(p, i, size);
+                var at = new Vector2(x + wide * 0.5f, mid.y);
+                if (i % 2 == 0) Write(p[i], at, size, c, 0, edge);
+                else
+                {
+                    Cut("key", at + new Vector2(0f, size * 0.1f), wide + 5f, size * 1.5f + 5f, Thin(Ink, c.a)); // thicker below, as a key is
+                    Cut("key", at, wide, size * 1.4f, Thin(Paper, c.a));
+                    Write(p[i], at, size, Thin(Ink, c.a));
+                }
+                x += wide + size * 0.35f;
+            }
+        }
     }
 }
