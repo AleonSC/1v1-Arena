@@ -188,7 +188,8 @@ def tank(trim, n):
     scene.cyl((0, 0, .20), 1.08, .1, M['wood'])
     for h, t in ((.29, .06), (.25 + H, .065)): scene.torus((0, 0, h), r, t, M[trim])
     for a in range(4): b = a * math.pi / 2 + math.pi / 4; scene.rod((math.cos(b) * r, math.sin(b) * r, .29), (math.cos(b) * r, math.sin(b) * r, .25 + H), .026, M[trim])
-    scene.box((0, r, .25 + H + .32), (.045, .045, .7), M['white']); scene.box((.31, r, .25 + H + .50), (.58, .022, .32), M[trim], bevel=.004); bake(n + ' tank')
+    o = -1 if n == 'Red' else 1     # the flag is on the outer side, where nobody stands behind it
+    scene.box((o * r, 0, .25 + H + .32), (.045, .045, .7), M['white']); scene.box((o * (r - .31), 0, .25 + H + .50), (.58, .022, .32), M[trim], bevel=.004); bake(n + ' tank')
 
 def beach():
     s = scene.sheet('sand', -30, 30, -9, 9, .5, height, M['pole']); s['kind'] = 1
@@ -205,7 +206,7 @@ def beach():
     scene.box((0, 0, h), (1.15, 1.05, .08), W, m); [scene.box((0, -.585 + .025 * i, .25 + i * .32), (1.06 - .07 * i, .06, .07), W, m) for i in range(5)]
     scene.box((0, .40, h + .50), (.95, .06, .62), M['red'], m); [scene.box((a * .48, .08, h + .5), (.07, .7, .06), W, m) for a in (-1, 1)]; [scene.box((a * .48, -.22, h + .27), (.06, .06, .5), W, m) for a in (-1, 1)]
     store.put('Parasol', size=2.5, matrix=m @ T((.62, .5, h - .45)) @ R(-6, 'Y')); scene.torus((0, 0, 0), .25, .075, M['red'], m @ T((0, -.69, .72)) @ R(90, 'X'))
-    put('pirate/pirate_town_sandcastle', -2.7, 3.1, 0, 1.45); put('Deckchair', 2.75, 3.1, -200, 1.5); put('Parasol', 8.9, 1.9, 0, 2.7, tilt=(4, 6)); put('Surfboard', -7.4, 3.6, 20, 2.3, -.15, (8, 6))
+    put('pirate/pirate_town_sandcastle', -2.7, 3.1, 0, 1.45); put('Deckchair', 2.75, 3.1, -200, 1.5); put('Parasol', 8.9, 1.9, 0, 2.7, tilt=(4, 6)); put('Surfboard', -8.5, 3.5, 20, 2.3, -.15, (8, 6))
     put('Pineapple', -4.4, -3.2, 0, .5); put('nature/seashell_starfish', -1.2, -3.45, 30, .36); put('nature/seashell_scallop', 1.35, -3.3, 200, .32); put('nature/seashell_starfish', 6.6, 1.5, 70, .32); put('nature/seashell_scallop', -6.7, 1.4, 20, .28); put('Mug (red)', 3.9, 3.05, 30, .24)
     towel = np.array([[RED, (.97, .95, .9)][(i // 24) % 2] for i in range(240)], np.float32)[:, None].repeat(120, 1); towel = np.where(towel < .04045, towel / 12.92, ((towel + .055) / 1.055) ** 2.4)
     o = scene.sheet('towel', -.5, .5, -.9, .9, .06, lambda x, y: .02 * np.sin(y * 6 + x * 3), scene.material('towel', image=towel)); o.matrix_world = T((-4.4, 3.55, on(-4.4, 3.55) + .04)) @ R(75) @ R(-2, 'X')
