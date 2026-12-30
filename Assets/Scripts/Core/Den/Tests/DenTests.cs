@@ -546,7 +546,7 @@ namespace Den.Tests
             var gaze = new Gaze();
             var body = new Stance();
             for (float yaw = 0f; yaw < 360f; yaw += 30f)
-                foreach (var from in new[] { new Vector2(-1f, -0.4f), new Vector2(1.7f, 1f), new Vector2(-1.9f, 1.4f), new Vector2(-1.5f, -2f), new Vector2(1.2f, -2f), new Vector2(-0.24f, -3.1f), new Vector2(0.7f, -4.15f), new Vector2(3.1f, -3.4f), new Vector2(3.1f, -2.1f), new Vector2(-1.4f, -3.5f), new Vector2(-1.4f, -6f), new Vector2(-3.4f, -4f), new Vector2(-4.6f, -3f), new Vector2(-2.6f, 1f), new Vector2(-3.6f, 1f), new Vector2(-4.2f, -1f) })
+                foreach (var from in new[] { new Vector2(-1f, -0.4f), new Vector2(1.7f, 1f), new Vector2(-1.9f, 1.4f), new Vector2(-1.5f, -2f), new Vector2(1.2f, -2f), new Vector2(-0.24f, -3.1f), new Vector2(0.7f, -4.15f), new Vector2(3.1f, -3.4f), new Vector2(3.1f, -2.1f), new Vector2(-1.4f, -3.5f), new Vector2(-1.4f, -6f), new Vector2(-3.4f, -5.07f), new Vector2(-4.6f, -4.07f), new Vector2(-2.6f, 1f), new Vector2(-3.6f, 1f), new Vector2(-4.2f, -1f) })
                 {
                     g.At = Floor.Clear(from); g.Turn = yaw; g.Set(Doing.Free);
                     gaze.Face(yaw);
@@ -695,7 +695,7 @@ namespace Den.Tests
             ("kitchen", new Vector2(-3.5f, 1.0f)), ("kitchen", new Vector2(-3.9f, -0.6f)), ("kitchen", new Vector2(-4.0f, -1.2f)),
             ("hall", new Vector2(-1.4f, -2.8f)), ("hall", new Vector2(-1.65f, -3.5f)), ("hall", new Vector2(-1.4f, -6.5f)),
             ("nook", new Vector2(0.67f, -2.65f)), ("nook", new Vector2(-0.24f, -3.1f)), ("nook", new Vector2(0.72f, -4.18f)), ("nook", new Vector2(2.2f, -3.63f)), ("nook", new Vector2(3.7f, -3.0f)),
-            ("bedroom", new Vector2(-2.3f, -3.5f)), ("bedroom", new Vector2(-3.8f, -4.4f)), ("bedroom", new Vector2(-5.2f, -5.8f)),
+            ("bedroom", new Vector2(-2.3f, -4.57f)), ("bedroom", new Vector2(-3.8f, -5.47f)), ("bedroom", new Vector2(-5.2f, -6.87f)),
         };
 
         [Test]

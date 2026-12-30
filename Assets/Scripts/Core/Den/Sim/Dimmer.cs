@@ -3,7 +3,7 @@ using System;
 namespace Den.Sim
 {
     /// <summary>What can be switched: the two lamps in the living room, each by itself, and the one lamp that every other room has.</summary>
-    public enum Lamp { Floor, Table, Nook, Kitchen, Hall, Bed, Garage }
+    public enum Lamp { Floor, Table, Nook, Kitchen, Hall, Bed, Garage, Cellar }
 
     /// <summary>
     /// A lamp's switch: every one of them has its own. A click turns it on or off, always as bright as it was set, and how bright that is goes in steps, on a bar.
