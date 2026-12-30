@@ -71,6 +71,7 @@ namespace Cursed.Sim
             b.At = Pick(p => -Mathf.Abs(route.To(p) - 15f));
             It = Pick(p => Mathf.Min(route.To(p), 24f) * 2f + Mathf.Min((p - b.At).magnitude, 7f) - ((p - a.At).magnitude < 9f ? 20f : 0f));
             a.Yaw = Away(a.At); b.Yaw = Away(b.At); ItYaw = Bearing(a.At - It);
+            Pause = Rules.WakeTime;
         }
 
         float Range(float a, float b) => a + (b - a) * (float)Luck.NextDouble();

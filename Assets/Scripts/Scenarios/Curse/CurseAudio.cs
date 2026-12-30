@@ -105,7 +105,7 @@ namespace Cursed
             {
                 case Happening.Footstep: At(Tiled(m.At) ? CurseNoise.Tile1 + foot++ % 2 : CurseNoise.Step1 + foot++ % 3, m.At, 0.42f, 5f); break;
                 case Happening.ItStep:
-                    At(CurseNoise.Foot1 + foot++ % 3, m.At, 0.85f, 4.5f, 1f, s.Holder);
+                    At(CurseNoise.Foot1 + foot++ % 3, m.At, 0.9f, 8f, 1f, s.Holder);
                     // The other one only hears the boards give.
                     if (foot % 4 == 0) At(CurseNoise.Boards, m.At, 0.35f, 3.5f, Random.Range(0.8f, 1.2f), 1 - s.Holder);
                     break;
@@ -171,7 +171,7 @@ namespace Cursed
             }
 
             rain.Set((s.Pace > 0f || s.Outcome != 0 ? 0.20f : 0.10f) * Master);
-            Around(croak, s.It, s.Pause > 0f ? 0.5f : 0.8f, 3.6f, 1f, master, s.Holder);
+            Around(croak, s.It, s.Pause > 0f ? 0.5f : 0.8f, 6f, 1f, master, s.Holder);
             Around(clock, clockAt, 0.35f, 3f, 1f, master);
             // The music box runs down when it is in the room with it.
             Around(box, boxAt, 0.42f, 3f, Mathf.Lerp(0.55f, 1f, Mathf.InverseLerp(2.5f, 7f, (s.It - boxAt).magnitude)), master);
