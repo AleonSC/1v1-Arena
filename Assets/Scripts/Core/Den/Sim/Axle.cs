@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Den.Sim
 {
     /// <summary>What's played on the table in the garage.</summary>
-    public enum Tabletop : byte { Pool, Hockey }
+    public enum Tabletop : byte { Pool, Hockey, Foosball }
 
     /// <summary>
     /// The table in the garage hangs on an axle: a tap and it rises, flips over and comes down with the next game on top. Hold it and it goes on
@@ -17,7 +17,7 @@ namespace Den.Sim
     public sealed class Axle
     {
         /// <summary>All that's in it, in the order they come up.</summary>
-        public static readonly Tabletop[] Inside = { Tabletop.Pool, Tabletop.Hockey };
+        public static readonly Tabletop[] Inside = { Tabletop.Pool, Tabletop.Hockey, Tabletop.Foosball };
 
         public enum Phase : byte { Rest, Up, Turn, Show, Drop }
         public enum Noise : byte { Lift, Tick, Rattle, Stop, Clunk }
@@ -130,7 +130,7 @@ namespace Den.Sim
         /// <summary>Where somebody at the table stands, and which way they face. While it turns nobody is in its way.</summary>
         public Vector2 Stand(Party party, Guest g, out float face)
         {
-            if (Rests) return Top == Tabletop.Hockey ? party.Hockey.Stand(g, out face) : party.Pool.Stand(party, g, out face);
+            if (Rests) return Top == Tabletop.Hockey ? party.Hockey.Stand(g, out face) : Top == Tabletop.Foosball ? party.Foosball.Stand(g, out face) : party.Pool.Stand(party, g, out face);
             Vector2 middle = new Vector2(Floor.PoolX, Floor.PoolZ), off = g.At - middle, at = g.At;
             if (Mathf.Abs(off.x) < Floor.PoolHalf + Floor.Body && Mathf.Abs(off.y) < Away) at = Floor.Clear(new Vector2(at.x, middle.y + (off.y < 0f ? -Away : Away)));
             face = Guest.Facing(middle - at);

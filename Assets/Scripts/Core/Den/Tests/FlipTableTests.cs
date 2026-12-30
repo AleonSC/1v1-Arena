@@ -139,6 +139,8 @@ namespace Den.Tests
                     if (Bots && PoolTable.At(Party, Party.Guests[1].Cue) == 1 && HockeyTable.On(Party)) Party.Hockey.Game.Think(Party.Guests[1].Cue, Frame60, 0.5);
                     Party.Pool.Step(Party, Frame60, true);
                     Party.Hockey.Step(Party, Frame60, true);
+                    if (Bots && PoolTable.At(Party, Party.Guests[1].Cue) == 1 && FoosballTable.On(Party)) Party.Foosball.Game.Think(Party.Guests[1].Cue, Frame60, 0.5);
+                    Party.Foosball.Step(Party, Frame60, -1);
                     each?.Invoke();
                     Party.Axle.Noises.Clear();
                 }
@@ -215,11 +217,16 @@ namespace Den.Tests
             Tap(h.Party.Guests[0]); h.Run(8f);
             Assert.AreEqual(Tabletop.Hockey, h.Party.Axle.Top); Assert.IsFalse(h.Party.Hockey.Idle); Assert.IsFalse(pool.May(h.Party, 0));
             h.Party.Hockey.Game.Score[0] = 4;
+            Tap(h.Party.Guests[0]); h.Run(8f);
+            Assert.AreEqual(Tabletop.Foosball, h.Party.Axle.Top); Assert.IsFalse(h.Party.Foosball.Idle);
+            h.Party.Foosball.Game.Score[0] = 3;
             Tap(h.Party.Guests[0]); h.Run(3f);
             Assert.AreEqual(Tabletop.Pool, h.Party.Axle.Top); Assert.AreEqual(count, pool.Count); Assert.IsTrue(pool.May(h.Party, 0));
             Assert.IsTrue(at.SequenceEqual(pool.Game.At.Select(b => (b.X, b.Y, b.Gone))));
             Tap(h.Party.Guests[0]); h.Run(3f);
             Assert.AreEqual(4, h.Party.Hockey.Game.Score[0]);
+            Tap(h.Party.Guests[0]); h.Run(3f);
+            Assert.AreEqual(3, h.Party.Foosball.Game.Score[0]);
         }
 
         [Test]
