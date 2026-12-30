@@ -1,0 +1,6 @@
+{
+    "name": "Tapes.Sim",
+    "rootNamespace": "Tapes.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}
