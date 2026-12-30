@@ -119,7 +119,7 @@ static class Frames
         {
             page.Before(g);
             g.Step(a.Think(g, 0), b.Think(g, 1));
-            for (; told < g.Moments.Count; told++) page.Happen(g, g.Moments[told]);
+            for (; told < g.Moments.Count; told++) { page.Happen(g, g.Moments[told]); if (g.Moments[told].Kind == Ev.Cut || g.Moments[told].Kind == Ev.Won) Console.WriteLine($"step {t}: {g.Moments[told].Kind}"); }
             page.Draw(g, 1f, Rules.Frame, 1280f / 720f);
             if (t >= from && (t - from) % every == 0) jobs.Add(($"film-{(t - from) / every:0000}", new Scene(page)));
             if (jobs.Count >= 24) { Save(jobs); jobs.Clear(); }
@@ -149,7 +149,7 @@ static class Frames
     static void Time()
     {
         var g = new Game(); var page = new Page(); Brain a = new Brain(1f, 3), b = new Brain(1f, 8); page.Reset(g);
-        int told = 0, most = 0; double slowest = 0, sum = 0; long all = 0; const int N = 3000;
+        int off = 0, seen = 0; int told = 0, most = 0; double slowest = 0, sum = 0; long all = 0; const int N = 3000;
         long heap = 0;
         for (int t = 0; t < N; t++)
         {
@@ -161,10 +161,13 @@ static class Frames
             for (; told < g.Moments.Count; told++) page.Happen(g, g.Moments[told]);
             page.Draw(g, 1f, Rules.Frame, 1280f / 720f);
             double ms = w.Elapsed.TotalMilliseconds;
+            page.View(1f, out var at, out float size, out _);
+            foreach (var p in g.P) { if (p.Gone) continue; seen++; float x = at.x + p.X * size, y = at.y + (p.Y - 180f) * size; if (x < 40f || x > page.W - 40f || y < 40f || y > Page.H - 40f) off++; }
             if (t < 600) continue;
             sum += ms; slowest = Math.Max(slowest, ms); all += page.Sheet.Count; most = Math.Max(most, page.Sheet.Count);
         }
         Console.WriteLine($"{all / (N - 600)} corners a frame, {most} at most; {sum / (N - 600):0.00} ms, {slowest:0.0} at most; {(GC.GetAllocatedBytesForCurrentThread() - heap) / (N - 600)} bytes of garbage a frame");
+        Console.WriteLine($"somebody's middle is off the page, or nearly: {100f * off / seen:0.0} % of the time");
         foreach (var l in Place.Draw(100f)) Console.WriteLine($"layer: {l.Sheet.Count} corners");
         Console.WriteLine($"sky: {Place.Sky(100f, 1280f).Count}");
     }

@@ -167,13 +167,22 @@ namespace Splash
             }
             if (g.Over && over > 20) { z = 0.16f; busy = true; }
             float k = busy ? 0.2f : 0.08f, fits = W / (gap + 340f), size = Mathf.Min(Mathf.Clamp(900f / (gap + 560f), 0.74f, 1f) * (1f + z), Mathf.Max(0.74f, fits));
+            // Nobody leaves the page at the top either, however high they are thrown, and whoever stays on the ground keeps their feet on it
+            float top = Mathf.Min(Top(g.P[0], a.y), Top(g.P[1], b.y)), low = Mathf.Max(a.y, b.y);
+            size = Mathf.Min(size, Mathf.Max(0.6f, (H - 110f) / (low - top)));
             zoom = Mathf.Lerp(zoom, size, k);
-            float mid = (a.x + b.x) / 2f, edge = Mathf.Max(0f, Rules.Wall + 230f - W / 2f / zoom);
+            bool lies = g.P[0].Act == Act.Down || g.P[1].Act == Act.Down;
+            float mid = (a.x + b.x) / 2f, edge = Mathf.Max(0f, Rules.Wall + (lies ? 330f : 230f) - W / 2f / zoom);
             if (g.Over && over > 20 && g.Winner >= 0) mid = Mathf.Lerp(mid, who[g.Winner].At.x, 0.15f);
             cam.x = Mathf.Lerp(cam.x, Mathf.Clamp(mid + x, -edge, edge), k);
-            cam.y = Mathf.Lerp(cam.y, -250f + y + Mathf.Min(0f, (Mathf.Min(a.y, b.y) + 40f) * 0.5f), k);
+            float high = -250f + y;
+            if (a.y < -60f || b.y < -60f) high = Mathf.Max(Mathf.Min(high, top + (H / 2f - 40f) / zoom), low - (H / 2f - 60f) / zoom);
+            cam.y = Mathf.Lerp(cam.y, high, Mathf.Max(k, 0.14f));
             roll = Mathf.Lerp(roll, r, k);
         }
+
+        /// <summary>How far up somebody goes whose feet are there: less when they are thrown about, more with a fist over their head.</summary>
+        static float Top(Fighter p, float y) => y - (p.Act == Act.Air || p.Act == Act.Down ? 320f : p.Act == Act.Attack && (p.Move == Move.Riser || p.Move == Move.Vanish) ? 560f : 440f);
 
         /// <summary>From where the fighters are to where that is on the page. k: how much of the camera a layer goes along with.</summary>
         public void View(float k, out Vector2 at, out float size, out float turn)
