@@ -73,7 +73,7 @@ Shader "Arena/StripCar"
                     half gleam = dot(r, normalize(half3(-0.46, 0.70, 0.30))), px = max(fwidth(gleam), 1e-3);
                     c = lerp(c, half3(1, 1, 1), saturate((gleam - 0.955) / px + 0.5) * (0.35 + 0.65 * coat));
                     half rim = 1 - saturate(dot(n, view)); px = max(fwidth(rim), 1e-3);
-                    c = lerp(c, half3(1.0, 0.66, 0.24), saturate((rim - 0.80) / px + 0.5) * saturate(n.y * 3 + 0.4) * lerp(0.75, 0.30, n.y));
+                    c = lerp(c, _StripRim.rgb, saturate((rim - 0.80) / px + 0.5) * saturate(n.y * 3 + 0.4) * lerp(0.75, 0.30, n.y));
                 }
                 c = Throw(c, own, Moving(i.world, n) * half4(1, 1, 1, 0.55), at);
                 if (slot == 3) c = lerp(half3(0.62, 0.05, 0.09), half3(1.0, 0.30, 0.22), saturate(_State.x * 1.4 - 0.2)) + saturate(_State.x - 0.6) * saturate(dot(n, view) * 2 - 1.2) * half3(0, 0.8, 0.7);

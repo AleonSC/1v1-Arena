@@ -220,6 +220,7 @@ namespace Den.Sim
         {
             Goal = what;
             waited = 0f;
+            patience = Floor.InYard(At) ? 15f : 9f;
             Seat = what == Use.Seat ? seat : -1;
             if (what == Use.Arcade && !Floor.HasArcade) what = Goal = Use.None;
             Set(what == Use.Mail ? Doing.Mailing : what == Use.Parcel ? Doing.Fetching : Doing.Walking);
@@ -250,21 +251,8 @@ namespace Den.Sim
         /// <summary>On to a place that isn't in sight, maybe: round what's in between. True once they're there.</summary>
         bool Head(Vector2 to, float dt)
         {
-            bool yard = Floor.InYard(At);
-            if (yard != Floor.InYard(to)) // through the sliding door first: there's nothing in between, so from one side of it they're on the other
-            {
-                if (Head(yard ? Floor.YardOut : Floor.YardIn, dt)) Cross();
-                return false;
-            }
             Vector2 next = Floor.Way(At, to);
             return Walk(next, dt, false, Sprints ? Speed * SprintPace : Speed, next != to) && next == to;
-        }
-
-        /// <summary>To the other side of the sliding door.</summary>
-        void Cross()
-        {
-            bool yard = Floor.InYard(At);
-            At = yard ? Floor.YardIn : Floor.YardOut; Turn = yard ? 270f : 90f; Pace = 0f; Clock = 0f;
         }
 
         /// <summary>One step on the way to a place. on: it's only a corner, and they don't slow down for it. True once they're there.</summary>
@@ -317,7 +305,7 @@ namespace Den.Sim
                         if (!face.HasValue) Turn = Toward(Turn, Facing(stick), 720f * dt);
                         bool back = face.HasValue && Mathf.Abs(Mathf.DeltaAngle(face.Value, Facing(stick))) > 100f;
                         Pace = Mathf.MoveTowards(Pace, Speed * push, dt * 11f);
-                        Vector2 next = Floor.Clear(At + stick / stick.magnitude * (Pace * dt));
+                        Vector2 next = Floor.Clear(At + Floor.ToYardDoor(At, stick / stick.magnitude) * (Pace * dt));
                         next = all.Aside(all.Apart(this, next), dt);
                         Steps += Mathf.Max((next - At).magnitude, Pace * dt * 0.25f) * (back ? -1f : 1f);
                         At = next;
@@ -451,8 +439,8 @@ namespace Den.Sim
             return true;
         }
 
-        /// <summary>The longest way there is takes them five seconds. Whoever is stuck for longer than this just does it.</summary>
-        const float Patience = 9f;
+        /// <summary>The longest way there is takes them five seconds, or ten from the far end of the yard. Whoever is stuck for longer than this just does it.</summary>
+        float patience = 9f;
 
         void Going(float dt, Party all)
         {
@@ -460,20 +448,13 @@ namespace Den.Sim
             {
                 var s = Floor.Seats[Seat];
                 if (all.Taken(Seat, this)) { Seat = -1; Set(Doing.Free); return; } // someone was quicker
-                if (Head(s.From, dt) || Clock > Patience) Set(Doing.Sitting);
-                return;
-            }
-            if (Goal == Use.Yard)
-            {
-                if (!Head(Floor.InYard(At) ? Floor.YardOut : Floor.YardIn, dt) && Clock < Patience) return;
-                Cross();
-                Set(Doing.Free);
+                if (Head(s.From, dt) || Clock > patience) Set(Doing.Sitting);
                 return;
             }
             foreach (var p in Floor.Spots)
             {
                 if (p.What != Goal) continue;
-                if (!Head(p.From, dt) && Clock < Patience) return;
+                if (!Head(p.From, dt) && Clock < patience) return;
                 if (Goal == Use.Wardrobe) { Spin = 0f; Set(Doing.Dressing); }
                 else if (Goal == Use.Arcade) Set(all.AtArcade(this) ? Doing.Free : Doing.Arcade); // or someone was quicker
                 else if (Goal == Use.Catalogue) Set(all.Reading(this) ? Doing.Free : Doing.Reading);

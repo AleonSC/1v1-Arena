@@ -15,7 +15,9 @@ namespace TrafficStop
         public static readonly Vector3 MoonAt = new Vector3(0.1703f, 0.5736f, 0.8012f);
 
         const int Lamps = 12;
-        const float TorchWide = 46f, TorchFar = 13f, HeadsWide = 58f, HeadsFar = 34f;
+        /// <summary>As wide as the officer can see, so the driver can tell from the light what's safe.</summary>
+        const float TorchWide = Rules.Cone * 2f - 2f;
+        const float TorchFar = 13f, HeadsWide = 58f, HeadsFar = 34f;
         static readonly int lampId = Shader.PropertyToID("_CauseLamp"), lookId = Shader.PropertyToID("_CauseLampLook"), wayId = Shader.PropertyToID("_CauseLampWay"), moonId = Shader.PropertyToID("_CauseMoon"),
             spotId = Shader.PropertyToID("_CauseSpot"), spotWayId = Shader.PropertyToID("_CauseSpotWay"), spotLookId = Shader.PropertyToID("_CauseSpotLook"),
             strobeId = Shader.PropertyToID("_CauseStrobe"), carId = Shader.PropertyToID("_CauseCar"), colorId = Shader.PropertyToID("_Color"), shapeId = Shader.PropertyToID("_Shape");

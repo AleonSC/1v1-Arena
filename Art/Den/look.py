@@ -19,9 +19,8 @@ def camera(at_, to, fov, size):
     a, b = spot(at_[0], at_[2], at_[1]), spot(to[0], to[2], to[1])
     c.location = a; c.rotation_euler = (b - a).to_track_quat('-Z', 'Y').to_euler()
     c.data.sensor_fit = 'VERTICAL'; c.data.angle = math.radians(fov); c.data.clip_start = 0.02
-    for name in ('Pane', 'Garden'):
-        if name not in bpy.data.materials: continue
-        for i in range(3): bpy.data.materials[name].node_tree.nodes['Eye'].inputs[i].default_value = at_[i]
+    if 'Pane' in bpy.data.materials:
+        for i in range(3): bpy.data.materials['Pane'].node_tree.nodes['Eye'].inputs[i].default_value = at_[i]
     return c
 
 

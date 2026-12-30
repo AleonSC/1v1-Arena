@@ -132,8 +132,9 @@ namespace Den.Tests
             var from = Floor.Mat;
             Assert.IsEmpty(Decor.Troubles(), string.Join(", ", Decor.Troubles()));
             foreach (var s in Floor.Seats) Assert.IsTrue(Walks(from, s.From), $"{s.Kind} at {s.At}");
-            foreach (var s in Floor.Spots) if (s.What != Use.Arcade && !Floor.InYard(s.From)) Assert.IsTrue(Walks(from, s.From), s.What.ToString()); // nobody has bought one, and to the yard you go through the door
+            foreach (var s in Floor.Spots) if (s.What != Use.Arcade) Assert.IsTrue(Walks(from, s.From), s.What.ToString()); // nobody has bought one
             Assert.IsTrue(Walks(new Vector2(-4.2f, -1f), new Vector2(-2.4f, -3.54f)), "from the kitchen to the bedroom");
+            Assert.IsTrue(Walks(new Vector2(-4.2f, -1f), new Vector2(9f, -2f)) && Walks(new Vector2(9f, 4f), from), "out to the yard and back");
             Assert.IsEmpty(Decor.Troubles(), string.Join(", ", Decor.Troubles()));
         }
 

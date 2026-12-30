@@ -7,8 +7,8 @@ Shader "Arena/Den"
     {
         _Main ("Texture, smoothness in alpha", 2D) = "gray" {}
         _Bumps ("Bumps", 2D) = "bump" {}
-        _Look ("Smoothness, metal, texture (0 painted round grey, 0.75 a picture with smoothness in alpha, 1 a picture, 2 where the trim goes), kind (0 solid, 1 shines, 2 lamp shade, 3 cut out, 4 what's outside, or in the yard behind the glass)", Vector) = (0.5, 0, 0, 0)
-        _Still ("Part of the room: 1 baked, 0.6 what was hidden behind something, 0.3 the bedroom, 0.2 what stands in there, 0.15 what has been moved out of the baked room, 0 everything else", Float) = 0
+        _Look ("Smoothness, metal, texture (0 painted round grey, 0.75 a picture with smoothness in alpha, 1 a picture, 2 where the trim goes), kind (0 solid, 1 shines, 2 lamp shade, 3 cut out, 4 what's outside)", Vector) = (0.5, 0, 0, 0)
+        _Still ("Part of the room: 2 the yard, 1 baked, 0.6 what was hidden behind something, 0.3 the bedroom, 0.2 what stands in there, 0.15 what has been moved out of the baked room, 0 everything else", Float) = 0
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _Trim ("Second tint", Color) = (1, 1, 1, 1)
         _Glow ("Extra glow, and how strong lamps are", Color) = (0, 0, 0, 1)
@@ -86,6 +86,8 @@ Shader "Arena/Den"
 
             half4 frag (v2f i) : SV_Target
             {
+                bool yard = _Still > 1.5;
+                if (Walled(i.world, yard)) discard; // it's out there and you're in here, or the other way round
                 half4 tex = tex2D(_Main, i.uv.xy);
                 half a = i.color.a;
                 half3 tint = a > 0.25 ? lerp(Lin(_Trim.rgb), Lin(_Tint.rgb), saturate(a * 2 - 1)) : 1;
@@ -103,7 +105,7 @@ Shader "Arena/Den"
                         half3 weave = lerp(1, Lin(tex.rgb) * 4.6, 0.3), bulb = i.color.rgb / max(max(i.color.r, max(i.color.g, i.color.b)), 0.01); // a dark shade glows too, in its own colour
                         return Out(weave * (bulb * half3(1.4, 0.88, 0.80) * on + i.color.rgb * ((_Still > 0.5 ? Baked(i.uv.zw, i.world, i.normal, 0, Here(i.world)) : AirLight(i.world, i.normal)) * 0.1 + 0.03)), 1);
                     }
-                    if (_Look.w > 3.5) return Out(Outside(_Main, i.world, normalize(i.normal), i.color) * _Glow.a, 1);
+                    if (_Look.w > 3.5) return Out(Outside(_Main, i.world, normalize(i.normal), i.color, yard) * _Glow.a, 1);
                     clip(tex.a - 0.5);
                 }
                 // The textures are painted round mid grey, so that colours come out as they were picked.
@@ -123,7 +125,10 @@ Shader "Arena/Den"
                 if (_DenStage.x > 2.5) return Out(Calm(InShop(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // out shopping
                 if (_DenStage.x > 1.5) return Out(Calm(InHouse(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // out playing, where the floor is lava
                 if (_DenStage.x > 0.5) return Out(Calm(OnStage(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // before a match, not in the room at all
-                if (_DenYard > 0.5) return Out(Calm(OutBack(i.world, plain, n, view, diff, spec, smooth, i.uv.zw, _Still > 0.5, _Still < 0.1)) + Lin(_Glow.rgb), 1); // out in the yard
+                // Out in the yard. In the doorway one light goes over into the other.
+                half outdoors = yard ? 1 : _Still > 0.5 ? 0 : smoothstep(YARD_DOOR.x - 0.2, YARD_DOOR.x + 0.2, i.world.x + plain.x * 0.1);
+                half3 airy = outdoors > 0 ? OutBack(i.world, plain, n, view, diff, spec, smooth, i.uv.zw, yard, _Still < 0.1) : 0;
+                if (outdoors >= 1) return Out(Calm(airy) + Lin(_Glow.rgb), 1);
                 half shut = 1, hid = _Still > 0.5 && _Still < 0.8;
                 if (_Still > 0.1 && _Still < 0.5)
                 {
@@ -165,7 +170,7 @@ Shader "Arena/Den"
                 }
                 // Guests stand out a little from what's behind them.
                 if (_Still < 0.1) c += diff * light * pow(1 - facing, 3) * 0.55;
-                return Out(Calm(c) + Lin(_Glow.rgb), 1);
+                return Out(Calm(lerp(c, airy, outdoors)) + Lin(_Glow.rgb), 1);
             }
             ENDCG
         }
@@ -179,17 +184,25 @@ Shader "Arena/Den"
             #pragma fragment fragShadow
             #pragma multi_compile_shadowcaster
             #include "UnityCG.cginc"
+            #include "DenDoor.cginc"
 
-            struct v2s { V2F_SHADOW_CASTER; };
+            float _Still;
+
+            struct v2s { V2F_SHADOW_CASTER; float3 world : TEXCOORD1; };
 
             v2s vertShadow (appdata_base v)
             {
                 v2s o;
                 TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
+                o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
                 return o;
             }
 
-            half4 fragShadow (v2s i) : SV_Target { SHADOW_CASTER_FRAGMENT(i) }
+            half4 fragShadow (v2s i) : SV_Target
+            {
+                if (Walled(i.world, _Still > 1.5)) discard; // the camera's depth has to be of the same picture
+                SHADOW_CASTER_FRAGMENT(i)
+            }
             ENDCG
         }
     }
