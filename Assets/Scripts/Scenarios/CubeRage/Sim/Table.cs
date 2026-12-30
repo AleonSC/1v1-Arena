@@ -18,7 +18,7 @@ namespace Cubes.Sim
     public enum Happening
     {
         Lifted, Smashed, Took, Put, Fitted, Loose, Pulled, Landed,
-        FistUp, Braced, Thump, Held, Shaken, Fell, Charged, Close, Won, Time,
+        FistUp, Braced, Thump, Held, Shaken, Fell, Charged, Close, Won, Time, Early,
     }
     /// <summary>Something to see or hear. What: the piece or slot it is about.</summary>
     public struct Moment { public Happening Kind; public int Who, What; }
@@ -54,8 +54,12 @@ namespace Cubes.Sim
         public float Fist = -1f, Busy;
         /// <summary>They hold on tight until this fist has come down.</summary>
         public bool Braced;
+        /// <summary>They pressed too early, and can't hold on until then.</summary>
+        public float Numb;
         /// <summary>The last order from the joiner that was carried out or turned down: see Online.cs.</summary>
         public int Heard;
+        /// <summary>The joiner's own clock, as it last told the host. Below 0 for whoever plays on this machine. A fist is judged by it: they see it later.</summary>
+        public float Sees = -1f;
 
         /// <summary>The piece in a slot, or -1.</summary>
         public int In(int slot)
@@ -114,7 +118,7 @@ namespace Cubes.Sim
                     s.Charge = Mathf.Min(1f, s.Charge + dt / Rules.Charge);
                     if (s.Charge >= 1f) Tell(Happening.Charged, p);
                 }
-                if (s.Fist >= 0f && Clock >= s.Fist + Rules.WindUp) Thump(p);
+                if (s.Fist >= 0f && Clock >= s.Fist + Rules.WindUp && Judged(Sides[1 - p], s.Fist + Rules.WindUp)) Thump(p);
             }
             if (Phase == Phase.Build && Clock >= Rules.Seconds) TimeUp();
         }
@@ -241,6 +245,9 @@ namespace Cubes.Sim
         /// <summary>The other one's fist is up, and there's still time to hold on.</summary>
         public bool Threatened(int who) => Phase == Phase.Build && Sides[1 - who].Fist >= 0f && !Sides[who].Braced && Sides[who].Fist < 0f;
 
+        /// <summary>How much of that time is left, 1 to 0.</summary>
+        public float TimeToHold(int who) => Mathf.Clamp01(1f - (Clock - Sides[1 - who].Fist) / Rules.WindUp);
+
         public void Steer(int who, Hand hand)
         {
             var s = Sides[who];
@@ -255,7 +262,7 @@ namespace Cubes.Sim
         {
             var s = Sides[who];
             if (Phase != Phase.Build) return false;
-            if (o.Verb == Verb.Act) return Act(who);
+            if (o.Verb == Verb.Act) return Act(who, Sides[who].Sees < 0f ? Clock : Mathf.Clamp(o.At.x, Clock - 1f, Clock), o.What == TooSoon);
             if (!Able(who)) return false;
             switch (o.Verb)
             {
@@ -309,16 +316,28 @@ namespace Cubes.Sim
             return false;
         }
 
-        /// <summary>One button for both: hold on while the other's fist is up, or else raise your own.</summary>
-        bool Act(int who)
+        /// <summary>What an order to Act says if it was too early where the joiner is: it must not become a thump on the way here.</summary>
+        public const int TooSoon = 1;
+
+        /// <summary>
+        /// One button for both: hold on while the other's fist is up, or else raise your own. If it's time for neither, that costs them:
+        /// or they could just keep pressing. now: when they pressed, by their own clock.
+        /// </summary>
+        bool Act(int who, float now, bool soon)
         {
             var s = Sides[who];
-            if (Threatened(who)) { s.Braced = true; Tell(Happening.Braced, who); return true; }
-            if (s.Charge < 1f || !Able(who)) return false;
-            s.Fist = Clock;
-            Tell(Happening.FistUp, who);
+            if (s.Braced || s.Fist >= 0f || Clock < s.Busy) return false;
+            bool ready = s.Charge >= 1f && !soon;
+            // A joiner who was about to thump holds on instead, even if they hadn't seen the fist yet.
+            if (Threatened(who) && now >= s.Numb && (ready || Sides[1 - who].Fist <= now)) { s.Braced = true; Tell(Happening.Braced, who); return true; }
+            if (ready && !Threatened(who)) { s.Fist = Clock; Tell(Happening.FistUp, who); return true; }
+            s.Numb = now + Rules.TooEarly;
+            Tell(Happening.Early, who);
             return true;
         }
+
+        /// <summary>Whether it's clear if they held on until then. Somebody online may have, without this machine having heard of it yet.</summary>
+        bool Judged(Side other, float then) => other.Braced || other.Sees < 0f || other.Sees >= then || Clock >= then + Rules.Grace;
 
         void Thump(int who)
         {
