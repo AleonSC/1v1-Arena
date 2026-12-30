@@ -184,7 +184,7 @@ def pop(look):
     r = random.Random(2)
     if look == 'note':
         s = path(rough([(0, 84), (40, 83)] + [(62 + 34 * math.sin(a * .42), 49 + 34 * math.cos(a * .42)) for a in range(0, 16)] + [(124, 84)], r, .8, 40), DEEP[RED], 5)
-        return sheet(714, 226, 492, 122, -1.6, None, seed=40, ear=26) + box(714, 226, 492, 122, 'transform:rotate(-1.6deg);', svg(26, 14, 130, 100, s) + text(172, 62, 'Loop!', 72, INK, HAND) + text(462, 64, '+40', 60, DEEP[RED], HAND, 'right'))
+        return sheet(714, 206, 492, 122, -1.6, None, seed=40, ear=26) + box(714, 206, 492, 122, 'transform:rotate(-1.6deg);', svg(26, 14, 130, 100, s) + text(172, 62, 'Loop!', 72, INK, HAND) + text(462, 64, '+40', 60, DEEP[RED], HAND, 'right'))
     if look == 'pass': return flaps(806, 236, 'LOOP', 62) + flaps(996, 236, '+40', 62, '#ffc62e')
     return text(960, 262, 'LOOP', 84, '#fff4e2', OUT_, 'center', 600, 'font-weight:700;letter-spacing:14px;text-shadow:0 3px 18px rgba(60,15,40,.75);') + text(960, 334, '+40', 56, '#fff4e2', OUT_, 'center', more='font-weight:700;text-shadow:0 2px 6px rgba(60,15,40,.7),0 3px 18px rgba(60,15,40,.9);')
 

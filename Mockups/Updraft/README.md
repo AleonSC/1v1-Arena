@@ -6,6 +6,8 @@ Pictures only, nothing of it is in the game yet. Each look is shown at the same 
 - **`2-boarding-pass`**: the plane's settings on a boarding pass, everything that counts up on an airport's flap board.
 - **`3-golden-hour`**: no panels. The settings point at the part of the plane they change, and a line along the bottom shows how far both planes are and where the marked roofs come.
 
+The pictures are in `pictures/`.
+
 In all three, different from the game as it is:
 
 - A drawing of the plane shows the part that is being changed.

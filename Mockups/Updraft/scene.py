@@ -94,11 +94,11 @@ elif which == 'fly':
 else:
     bpy.context.view_layer.update(); ground = bpy.context.evaluated_depsgraph_get()
     def way(color, x0, x1, far, sag, waves):
-        x1, spot = next((x, p) for d in range(60) for x in (x1 + d, x1 - d) for p in [sc.ray_cast(ground, V((x, far, 300)), V((0, 0, -1)))[1]] if 8 < p.z < 45); end = spot.z + .8; pts = []
+        x1, spot = next((x, p) for d in range(60) for x in (x1 + d, x1 - d) for p in [sc.ray_cast(ground, V((x, far, 300)), V((0, 0, -1)))[1]] if 8 < p.z < 60); end = spot.z + .8; pts = []
         for i in range(121):
             t = i / 120; pts.append(V((x0 + (x1 - x0) * (t * t * (3 - 2 * t)) + 7 * math.sin(t * 5) * t * (1 - t), 4 + (far - 4) * t, FLOOR + (end - FLOOR) * (t ** sag) + waves * math.sin(t * 22) * (1 - t) ** 1.5)))
         tube(pts, .7, stuff('way', color, .5, 0, 1.15)); bpy.ops.mesh.primitive_uv_sphere_add(radius=1.9, location=pts[-1]); bpy.context.object.data.materials.append(stuff('end', (1, .93, .85), .5, 0, 3)); return pts[-1]
-    ends = way((1, .10, .07), -.8, -8, 262, 1.15, 3.2), way((.05, .30, 1), .8, 15, 318, 1.5, 1.2); print('ends', ends)
+    ends = way((1, .10, .07), -.8, -8, 262, 1.15, 3.2), way((.05, .30, 1), .8, 15, 306, 1.5, 1.2); print('ends', ends)
     box((-8.5, -14, 0), (8.5, 5, FLOOR), menu.plain((.36, .27, .22)))
     back = V((.70, -.10, .62)).normalized(); mid = V((3, 165, 10)); eye(mid + back * 265, mid, 46)
 sc.render.resolution_x, sc.render.resolution_y = round(1920 * share), round(1080 * share)
