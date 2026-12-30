@@ -38,12 +38,14 @@ Shader "Arena/HushMark"
                     }
                     in_ *= i.color.a;
                     half3 c = Pick(half3(0.42, 0.02, 0.03)) * light + light * 0.05 * smoothstep(0.3, 0.05, length(i.uv.xy - float2(-0.2, 0.25)));
+                    c = Night(c, Bright(light), distance(_WorldSpaceCameraPos, i.world), Gloom(), 0);
                     return half4(Out(c, 1).rgb * in_, in_);
                 }
                 // A hole in a tile: dark in the middle, chipped round it.
                 float chip = 0.55 + 0.2 * sin(a * 5 + own) + 0.12 * sin(a * 9 + own * 3);
                 half hole = smoothstep(0.26, 0.2, r), rim = smoothstep(chip, chip - 0.08, r);
                 half3 c = lerp(Pick(half3(0.62, 0.6, 0.56)) * light, 0.004, hole);
+                c = Night(c, Bright(light), distance(_WorldSpaceCameraPos, i.world), Gloom(), 0);
                 return half4(Out(c, 1).rgb * rim, rim) * i.color.a;
             }
             ENDCG

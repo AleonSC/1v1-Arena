@@ -23,7 +23,7 @@ Shader "Arena/Hushed"
             sampler2D _Main, _Bumps;
             half4 _Look;
             float _Still;
-            float4 _Tints[6]; // somebody's own colours: none, coat, legs, hair, skin, extra. w of the first: how brightly their screen shines
+            float4 _Tints[6]; // somebody's own colours: none, coat, legs, hair, skin, extra. Of the first, x: which player this is, or 0; w: how brightly their screen shines
 
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; float2 uv1 : TEXCOORD1; };
 
@@ -36,6 +36,7 @@ Shader "Arena/Hushed"
                 half4 color : COLOR;
                 float4 from : TEXCOORD3;
                 half skin : TEXCOORD4;
+                half scarf : TEXCOORD5; // 1 on a player's scarf where it should stand out
             };
 
             v2f vert (appdata v)
@@ -52,6 +53,8 @@ Shader "Arena/Hushed"
                     int slot = clamp((int)v.uv.x, 0, 5);
                     if (slot > 0) o.color.rgb *= Pick(_Tints[slot].rgb);
                     o.skin = slot == 4 ? 1 : 0;
+                    // On the platform only your own: nothing points at the rival but what they do. In the carriage, both.
+                    o.scarf = slot == 5 && _Tints[0].x > 0.5 && (_HushMood.y > 0.5 || abs(_Tints[0].x - _HushMine) < 0.5) ? 1 : 0;
                 }
                 o.from = _Still < 0.5 && _HushMood.y < 0.5 ? Globes(o.world) : float4(0, 1, 0, 1);
                 return o;
@@ -73,7 +76,8 @@ Shader "Arena/Hushed"
 
             half4 frag (v2f i) : SV_Target
             {
-                if (_Look.w > 2.5) return Out(i.color.rgb * 0.4, 1);
+                float far = distance(_WorldSpaceCameraPos, i.world);
+                if (_Look.w > 2.5) return Out(Night(i.color.rgb * 0.4, 0, far, Gloom(), 0), 1);
                 if (_Look.w > 1.5) return Out(i.color.rgb * (0.02 + 2.6 * _HushMood.z), 1);
                 if (_Look.w > 0.5) return Out(i.color.rgb * 2.3, 1);
 
@@ -126,9 +130,21 @@ Shader "Arena/Hushed"
                     // Wool and hair catch the light along their edges, which sets everybody off from the wall; skin lets some of it through.
                     c += (paint * 0.7 + 0.03) * light * pow(1 - facing, 3) * (1 - metal) * (0.8 - 0.4 * smooth);
                     c += paint * half3(0.16, 0.05, 0.03) * light * i.skin;
+                }
+                half lit = Bright(light), how = Gloom();
+                c = Night(Calm(c), lit, far, how, somebody ? 1 : 0);
+                if (somebody)
+                {
+                    // A thin cold edge up and to the left sets everybody off from the dark.
+                    half3 seen = mul((float3x3)UNITY_MATRIX_V, n);
+                    half edge = smoothstep(0.2, 0.7, 1 - facing) * saturate((seen.y - seen.x) * 1.4) * clamp(1.3 - far / 16, 0.2, 1) * how;
+                    c = GammaToLinearSpace(saturate(LinearToGammaSpace(c) + half3(0.26, 0.5, 0.66) * edge));
+                    // A scarf to know by keeps its whole colour, and glows a little.
+                    half3 own = GammaToLinearSpace(LinearToGammaSpace(i.color.rgb) * (0.55 + 0.45 * saturate(lit)));
+                    c = lerp(c, own * 1.2, i.scarf);
                     c += i.color.rgb * _Tints[0].w * step(0.6, i.color.g);
                 }
-                return Out(Calm(c), 1);
+                return Out(c, 1);
             }
             ENDCG
         }

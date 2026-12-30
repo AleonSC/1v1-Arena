@@ -13,6 +13,7 @@ float4 _HushMood;        // x: how bright the station is; y: 1 = everybody is on
 float4 _HushTrain;       // a train beside the platform: x: its side, y: the middle of it, z: half its length, w: how much its windows light up
 float4 _HushAboard;      // where the carriage of the ride is
 float4 _HushFlash;       // sparks and muzzles: where, and how bright
+float _HushMine;         // whose eyes are being drawn: 1 or 2
 
 static const float TOP = 6; // the brightest light the pictures hold
 
@@ -39,6 +40,29 @@ half4 Out(half3 c, half a)
     #endif
     return half4(c, a);
 }
+
+// How bright a colour or a light looks.
+half Bright(half3 c) { return dot(c, half3(0.2126, 0.7152, 0.0722)); }
+
+// Last train at night: the dark goes blue-green, what the lamps reach goes amber, and the distance is lost in haze. The numbers
+// were picked on screen, so the sums are done in screen colours; c comes and goes linear. lit: the light that falls there;
+// far: metres from the eye; how: how much of all this (less in a carriage that has lost its lights); people: they keep a bit
+// more of their own colour, so that a red scarf and a blue one stay about as easy to see.
+half3 Night(half3 c, half lit, float far, half how, half people)
+{
+    half3 g = LinearToGammaSpace(saturate(c));
+    half3 tint = lerp(half3(0.22, 0.42, 0.62), half3(1.28, 0.98, 0.62), saturate((lit - 0.42) * 1.5));
+    half grey = Bright(tint);
+    tint = lerp(tint, half3(grey, grey, grey), 0.35 * people);
+    grey = Bright(g);
+    half3 n = pow(saturate(lerp(g, half3(grey, grey, grey), 0.25) * tint - 0.02), half3(1.18, 1.18, 1.18));
+    n = lerp(g, max(n, g * 0.3), how);
+    n = lerp(n, half3(0.07, 0.13, 0.17), clamp((far - 8.0) / 28.0, 0.0, 0.55) * how);
+    return GammaToLinearSpace(saturate(n));
+}
+
+// How much of it there is on the train: much less once the lights are out, or nobody would see a thing.
+half Gloom() { return _HushMood.y > 0.5 ? lerp(0.35, 1.0, saturate(_HushMood.z)) : 1.0; }
 
 half3 Flash(float3 p, half3 n)
 {
