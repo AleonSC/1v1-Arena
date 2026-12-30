@@ -300,10 +300,14 @@ public partial class GameManager : MonoBehaviour
         if (!Paused) { StepTour(); UpdatePhase(); }
 
         hudScenario = current;
+        if (current != null) current.StartsIn = UntilStart;
         hudTypeName = current != null ? current.GetType().FullName : "";
         hudTimeLeft = current != null ? current.TimeLeft : 0f;
         hudData = current != null ? current.HudData() : null;
     }
+
+    /// <summary>See Scenario.StartsIn.</summary>
+    float UntilStart => phase == Phase.Countdown ? Mathf.Max(phaseTimer, 0f) : 0f;
 
     void UpdatePhase()
     {
@@ -320,8 +324,9 @@ public partial class GameManager : MonoBehaviour
             case Phase.Countdown:
                 int before = Mathf.CeilToInt(phaseTimer);
                 phaseTimer -= Time.deltaTime;
-                if (Mathf.CeilToInt(phaseTimer) != before && phaseTimer > 0f) Sfx.Play(Sound.Beep);
-                if (phaseTimer <= 0f) { phase = Phase.Playing; current.StartRound(); Sfx.Play(Sound.Go); }
+                bool quiet = current.Intro > 0f; // a film has sounds of its own
+                if (Mathf.CeilToInt(phaseTimer) != before && phaseTimer > 0f && !quiet) Sfx.Play(Sound.Beep);
+                if (phaseTimer <= 0f) { phase = Phase.Playing; current.StartRound(); if (!quiet) Sfx.Play(Sound.Go); }
                 break;
 
             case Phase.Playing:
@@ -554,6 +559,7 @@ public partial class GameManager : MonoBehaviour
         }
         if (hudScenario == null) return;
         hudScenario.Hard = HardChosen;
+        hudScenario.StartsIn = UntilStart;
         hudScenario.Mirrored(hudData);
     }
 
@@ -568,9 +574,9 @@ public partial class GameManager : MonoBehaviour
 
         if (hudScenario != null && phase != Phase.Briefing && phase != Phase.MatchOver) hudScenario.DrawHud(hudData);
         if (phase == Phase.Briefing) Pixel.Dim(w, h, 0.75f);
-        bool score = phase != Phase.Playing || hudScenario == null || hudScenario.ShowsScore;
+        bool score = phase != Phase.Playing && phase != Phase.Countdown || hudScenario == null || hudScenario.ShowsScore;
         if (phase != Phase.MatchOver && phase != Phase.FaceOff && score) DrawScoreboard(w);
-        if (phase == Phase.Briefing || phase == Phase.Countdown || phase == Phase.Result) DrawSnacks(w);
+        if (phase == Phase.Briefing || phase == Phase.Countdown && score || phase == Phase.Result) DrawSnacks(w);
 
         switch (phase)
         {
@@ -585,7 +591,7 @@ public partial class GameManager : MonoBehaviour
 
         // Fade between rounds.
         float fade = phase == Phase.Briefing ? Mathf.InverseLerp(0f, OpenSeconds, phaseTimer)
-                   : phase == Phase.Countdown && BetweenBouts ? Mathf.InverseLerp(CountdownSeconds - FadeSeconds, CountdownSeconds, phaseTimer)
+                   : phase == Phase.Countdown && (BetweenBouts || HasIntro) ? Mathf.InverseLerp(Counted - FadeSeconds, Counted, phaseTimer)
                    : phase == Phase.Result || phase == Phase.Interval ? Mathf.InverseLerp(FadeSeconds, 0f, phaseTimer) : 0f;
         if (fade > 0f) UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, fade));
 
@@ -648,7 +654,7 @@ public partial class GameManager : MonoBehaviour
 
     void DrawGo(float w, float h)
     {
-        if (hudScenario == null || Wild || hudScenario.OwnCountdown) return; // nobody goes anywhere yet
+        if (hudScenario == null || Wild || hudScenario.OwnCountdown || HasIntro) return; // nobody goes anywhere yet
         float t = hudScenario.TimeLimit - hudTimeLeft;
         if (t > 0.8f) return;
         if (t > 0.5f && Pixel.Tick(0.1f)) return; // it flickers out
