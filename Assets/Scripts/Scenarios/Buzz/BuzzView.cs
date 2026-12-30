@@ -5,27 +5,23 @@ using UnityEngine;
 namespace Buzz
 {
     /// <summary>
-    /// The picture, on every machine, from a Race. The house and the light in it were made in Blender (Art/Buzz); this puts everything
-    /// that moves where Sim/Things.cs has it, keeps an eye behind each drone, and makes sparks fly.
+    /// The picture, on every machine, from a Race. The maps and the light in them were made in Blender (Art/Buzz); this puts everything
+    /// that moves where the race has it, keeps an eye behind each drone, and makes sparks fly.
     /// </summary>
     public sealed class BuzzView : Foresight.IPicture<Race>
     {
-        /// <summary>Where the twelve pictures of Shine.png were taken: PLACES in Art/Buzz/light.py, in the order of the course.</summary>
-        static readonly (Area area, float into)[] places =
-        {
-            (Area.Presents, 6f), (Area.Tunnel, 4f), (Area.Couch, 10f), (Area.Clock, 14f), (Area.Heights, 18f), (Area.Mantel, 10f),
-            (Area.Dollhouse, 9f), (Area.Wall, 10f), (Area.Cupboard, 7f), (Area.Counter, 16f), (Area.Duct, 14f), (Area.Tree, 16f),
-        };
-        const float Flying = 1f / 6f;
-
         static readonly int mood = Shader.PropertyToID("_BuzzMood"), eyeId = Shader.PropertyToID("_BuzzEye"), noseId = Shader.PropertyToID("_BuzzNose"), teamId = Shader.PropertyToID("_BuzzTeam"), ballId = Shader.PropertyToID("_BuzzBall");
-        static readonly string[] trains = { "Engine", "Coal", "Gifts", "Bears" }, baubles = { "BaubleRed", "BaubleGold", "BaubleBlue" };
 
         readonly BuzzDrone[] drones = new BuzzDrone[2];
         readonly BuzzCamera[] eyes = new BuzzCamera[2];
-        readonly BuzzLook.Mover[] cars = new BuzzLook.Mover[Things.Cars], toast = new BuzzLook.Mover[2], balls = new BuzzLook.Mover[Things.Baubles], hoops = new BuzzLook.Mover[Course.Hoops];
-        readonly BuzzLook.Mover pendulum, wheel, paw, arm, fan;
-        readonly float[] hoopU = new float[Course.Hoops], taken = new float[Course.Hoops], placeS = new float[places.Length];
+        readonly Map map;
+        readonly Course course;
+        readonly BuzzSetting setting;
+        readonly HouseMoves inside; // the house's own; every other map has what is in Map.Movers
+        readonly BuzzLook.Mover[] movers, hoops;
+        readonly float[] moverS; // how far along the course each of them is, for the light on it
+        readonly BuzzLook.Mover paw, arm;
+        readonly float[] hoopU, taken, placeS;
         readonly BuzzFx fx;
         readonly Dictionary<string, List<Renderer>> house;
         readonly List<Renderer>[] parts;
@@ -36,8 +32,8 @@ namespace Buzz
         readonly bool[] held = new bool[2];
         int latest; // step that the eyes know of
         readonly Vector4[] noses = new Vector4[2], glows = new Vector4[2], shades = new Vector4[10];
-        float clockU, toastU, fanU, dripU, pawU, time, flicker = 1f, flickerTo = 1f;
-        readonly float[] ballU = new float[Things.Baubles];
+        readonly float pawU;
+        float time, flicker = 1f, flickerTo = 1f;
 
         /// <summary>The players' colours, a little deeper: paint, not light.</summary>
         static Color Paint(int p) => Color.Lerp(Make.PlayerColors[p], p == 0 ? new Color(0.90f, 0.08f, 0.05f) : new Color(0.05f, 0.30f, 0.95f), 0.5f);
@@ -45,57 +41,68 @@ namespace Buzz
         public BuzzDrone Drone(int p) => drones[p];
         public BuzzCamera Eye(int p) => eyes[p];
 
-        public BuzzView(Transform root, Solid walls)
+        public BuzzView(Transform root, Map map, Solid walls, BuzzSetting setting)
         {
+            this.map = map; course = map.Course; this.setting = setting;
             Make.Atmosphere(new Color(0.1f, 0.09f, 0.1f), new Color(0.1f, 0.08f, 0.08f), new Color(0.05f, 0.04f, 0.04f), Color.black, 0f); // only for what Unity lights itself, which is nothing much
-            BuzzLook.Prepare();
+            BuzzLook.Prepare(map);
             house = BuzzLook.House(root);
             var names = new List<string>(house.Keys);
             parts = new List<Renderer>[names.Count];
             for (int i = 0; i < parts.Length; i++) parts[i] = house[names[i]];
             now = new bool[parts.Length];
             for (int i = 0; i < now.Length; i++) now[i] = true;
-            seen = new bool[System.Enum.GetValues(typeof(Area)).Length][];
+            seen = new bool[map.Places.Length][];
             foreach (var w in BuzzLook.Lines("Seen"))
             {
-                if (!System.Enum.TryParse(w[0], out Area area)) continue;
-                var row = seen[(int)area] = new bool[parts.Length];
+                int area = System.Array.FindIndex(map.Places, q => q.Key == w[0]);
+                if (area < 0) continue;
+                var row = seen[area] = new bool[parts.Length];
                 for (int i = 1; i < w.Length; i++) { int k = names.IndexOf(w[i]); if (k >= 0) row[k] = true; }
             }
 
-            for (int i = 0; i < cars.Length; i++) cars[i] = new BuzzLook.Mover(trains[i], root);
-            pendulum = new BuzzLook.Mover("Pendulum", root); wheel = new BuzzLook.Mover("Wheel", root);
-            paw = new BuzzLook.Mover("Paw", root); arm = new BuzzLook.Mover("Arm", root);
-            for (int i = 0; i < 2; i++) toast[i] = new BuzzLook.Mover("Toast", root);
-            fan = new BuzzLook.Mover("Fan", root);
-            for (int i = 0; i < balls.Length; i++) { balls[i] = new BuzzLook.Mover(baubles[i], root); ballU[i] = U(Things.BaubleAt(i, 0f), Area.Tree, 45f); }
+            if (map is House) inside = new HouseMoves(root);
+            movers = new BuzzLook.Mover[map.Movers.Length]; moverS = new float[movers.Length];
+            for (int i = 0; i < movers.Length; i++)
+            {
+                if (map.Movers[i].Model != null) movers[i] = new BuzzLook.Mover(map.Movers[i].Model, root);
+                moverS[i] = Nearest(map.Movers[i].At(0f));
+            }
+            paw = new BuzzLook.Mover(setting.Paw, root); arm = new BuzzLook.Mover(setting.Arm, root);
+            pawU = BuzzLook.Along(map.Reach.S);
+            hoops = new BuzzLook.Mover[course.Hoops]; hoopU = new float[hoops.Length]; taken = new float[hoops.Length];
             for (int i = 0; i < hoops.Length; i++)
             {
                 hoops[i] = new BuzzLook.Mover("Hoop", root, new Color(1f, 0.74f, 0.22f));
-                hoops[i].At.localPosition = Course.Hoop(i, out var way);
+                hoops[i].At.localPosition = course.Hoop(i, out var way);
                 hoops[i].At.localRotation = Quaternion.LookRotation(way);
                 hoops[i].At.localScale = Vector3.one * (Rules.HoopSize + 0.05f);
-                hoopU[i] = BuzzLook.Along(Course.HoopS(i));
+                hoopU[i] = BuzzLook.Along(course.HoopS(i));
                 taken[i] = 1f;
             }
-            pendulum.At.localPosition = Things.PendulumFrom; wheel.At.localPosition = Things.WheelAt; fan.At.localPosition = Things.Fan;
-            clockU = BuzzLook.Along(Course.Start(Area.Clock) + 12f); toastU = BuzzLook.Along(Course.Start(Area.Counter) + 3f);
-            fanU = U(Things.Fan, Area.Duct, 30f); pawU = BuzzLook.Along(Things.PawS);
-            for (int i = 0; i < places.Length; i++) placeS[i] = Course.Start(places[i].area) + places[i].into;
+            // Where the twelve pictures of Shine.png were taken, in the order of the course
+            var shot = new List<float>();
+            foreach (var w in BuzzLook.Lines("Places")) shot.Add(course.Start(System.Array.FindIndex(map.Places, q => q.Key == w[0])) + BuzzLook.Number(w[1]));
+            placeS = shot.ToArray();
 
-            fx = new BuzzFx(root);
+            fx = new BuzzFx(root, map, setting);
             for (int p = 0; p < 2; p++)
             {
                 drones[p] = new BuzzDrone(root, p, Paint(p));
                 if (!GameManager.ViewportFor(p).HasValue) continue;
-                eyes[p] = new BuzzCamera(root, p, walls);
+                eyes[p] = new BuzzCamera(root, p, course, walls, setting.Far);
                 int me = p;
                 eyes[p].Lens.Before = () => Look(me);
             }
         }
 
-        /// <summary>The place in the light of the air that is nearest to something, somewhere in an area.</summary>
-        static float U(Vector3 p, Area area, float reach) => BuzzLook.Along(Course.Near(p, Course.Start(area) + reach / 2f, reach / 2f + 2f));
+        /// <summary>The place on the course that is nearest to p.</summary>
+        float Nearest(Vector3 p)
+        {
+            float best = float.MaxValue, at = 0f;
+            for (float s = 0f; s < course.Length; s += 1f) { float m = (course.At(s) - p).sqrMagnitude; if (m < best) { best = m; at = s; } }
+            return at;
+        }
 
         public void Destroy() => fx.Destroy();
 
@@ -110,16 +117,16 @@ namespace Buzz
         void Look(int p)
         {
             var eye = eyes[p];
-            float s = Mathf.Repeat(eye.S, Course.Length);
+            float s = Mathf.Repeat(eye.S, course.Length);
             int b = 0;
             while (b < placeS.Length && placeS[b] < s) b++;
             int a = (b + placeS.Length - 1) % placeS.Length; b %= placeS.Length;
             float from = placeS[a], to = placeS[b];
-            float t = Mathf.Repeat(s - from, Course.Length) / Mathf.Max(1f, Mathf.Repeat(to - from, Course.Length));
+            float t = Mathf.Repeat(s - from, course.Length) / Mathf.Max(1f, Mathf.Repeat(to - from, course.Length));
             Shader.SetGlobalVector(eyeId, new Vector4(a, b, Mathf.SmoothStep(0f, 1f, t * 3f - 1f), BuzzLook.Along(s)));
 
             // A bend further on or back there may show more than where the eye is just now.
-            bool[] here = seen[(int)Course.Area(s)], ahead = seen[(int)Course.Area(s + 6f)], behind = seen[(int)Course.Area(s - 3f)];
+            bool[] here = seen[course.Area(s)], ahead = seen[course.Area(s + 6f)], behind = seen[course.Area(s - 3f)];
             for (int i = 0; i < parts.Length; i++)
             {
                 bool on = here == null || here[i] || ahead != null && ahead[i] || behind != null && behind[i];
@@ -165,19 +172,19 @@ namespace Buzz
         public void Happen(Race race, in Moment m)
         {
             ref var d = ref race.D[m.Who];
-            var area = Course.Area(d.S);
+            var dust = map.Place(d.S).Dust;
             var eye = eyes[m.Who];
             switch (m.Kind)
             {
-                case Happening.Crash: case Happening.Swat: fx.Crash(m.At, d.Vel, Paint(m.Who), area); eye?.Shake(0.22f); break;
+                case Happening.Crash: case Happening.Swat: fx.Crash(m.At, d.Vel, Paint(m.Who), dust); eye?.Shake(0.22f); break;
                 case Happening.Back: eye?.Moved(put[m.Who]); fx.Sparks(m.At, Paint(m.Who), 12, 1.2f); break;
-                case Happening.Scrape: fx.Crumbs(m.At, area, Mathf.Clamp01(m.What / 6f)); eye?.Shake(0.012f * Mathf.Min(6f, m.What)); break;
+                case Happening.Scrape: fx.Crumbs(m.At, dust, Mathf.Clamp01(m.What / 6f)); eye?.Shake(0.012f * Mathf.Min(6f, m.What)); break;
                 case Happening.Bump: fx.Sparks((race.D[0].Pos + race.D[1].Pos) / 2f, new Color(1f, 0.9f, 0.6f), 18, 2.2f); eyes[0]?.Shake(0.06f); eyes[1]?.Shake(0.06f); break;
                 case Happening.Hoop:
                 {
-                    int h = Mathf.Clamp((int)m.What, 0, Course.Hoops - 1);
+                    int h = Mathf.Clamp((int)m.What, 0, course.Hoops - 1);
                     taken[h] = 0f;
-                    fx.Hooped(Course.Hoop(h, out var way), way, Make.PlayerColors[m.Who]);
+                    fx.Hooped(course.Hoop(h, out var way), way, Make.PlayerColors[m.Who]);
                     break;
                 }
                 case Happening.Drip: fx.Drops(m.At); eye?.Shake(0.05f); break;
@@ -202,7 +209,7 @@ namespace Buzz
                 o.Ribbons(fx.Flat);
                 bool ill = d.State == State.Tumbling || d.Fizz > 0f;
                 var nose = o.Turn * Quaternion.Euler(4f, 0f, 0f) * Vector3.forward;
-                noses[p] = new Vector4(nose.x, nose.y, nose.z, (ill ? 0.25f + 0.2f * Mathf.Sin(time * 60f) : 1f) * 1.05f);
+                noses[p] = new Vector4(nose.x, nose.y, nose.z, (ill ? 0.25f + 0.2f * Mathf.Sin(time * 60f) : 1f) * 1.05f * setting.Lamps);
                 Color c = Make.PlayerColors[p].linear;
                 float glow = 0.25f + 1.1f * o.Power;
                 glows[p] = new Vector4(c.r, c.g, c.b, glow);
@@ -226,63 +233,53 @@ namespace Buzz
             // The fire: never the same for long, never very different.
             if (Mathf.Abs(flicker - flickerTo) < 0.02f) flickerTo = Random.Range(0.80f, 1.18f);
             flicker = Mathf.MoveTowards(flicker, flickerTo, dt * 2.4f);
-            Shader.SetGlobalVector(mood, new Vector4(flicker, time, 0f, 1f));
+            Shader.SetGlobalVector(mood, new Vector4(flicker, time, setting.Haze, 1f));
         }
 
         static readonly float[] lampsAt = { -0.045f, 0.045f };
 
-        /// <summary>Everything Things.cs moves.</summary>
+        /// <summary>Everything that the race moves, and the light on it.</summary>
         void Move(Race race, float t, float dt)
         {
-            for (int i = 0; i < cars.Length; i++)
+            for (int i = 2; i < shades.Length; i++) shades[i] = new Vector4(0f, -99f, 0f, 0.01f);
+            inside?.Move(t, dt, fx, shades);
+            int shade = 2;
+            for (int i = 0; i < movers.Length; i++)
             {
-                var at = Things.Car(i, t, out var way);
-                cars[i].At.localPosition = at;
-                cars[i].At.localRotation = Quaternion.LookRotation(way) * Quaternion.Euler(0f, 0f, 0.8f * Mathf.Sin(t * 7f + i));
-                cars[i].Light(BuzzLook.Railway(8f + t * Things.TrainSpeed - i * Things.TrainApart));
-                shades[2 + i] = new Vector4(at.x, 0.45f, at.z, 0.62f);
-                if (i == 0) fx.Puff(at + way * 0.42f + Vector3.up * 1.45f, way * Things.TrainSpeed, dt);
+                var m = map.Movers[i];
+                var at = m.At(t);
+                var turn = m.TurnAt(t);
+                if (movers[i] == null) { Wet(m, at, turn, dt); continue; }
+                movers[i].At.localPosition = at; movers[i].At.localRotation = turn;
+                moverS[i] = course.Near(at, moverS[i]);
+                movers[i].Light(BuzzLook.Along(moverS[i]));
+                if (m.Shade > 0f && shade < 7) shades[shade++] = new Vector4(at.x, at.y, at.z, m.Shade);
             }
 
-            var swing = Quaternion.Euler(0f, 0f, Things.PendulumAngle(t));
-            pendulum.At.localRotation = swing;
-            pendulum.Light(clockU);
-            wheel.At.localRotation = Quaternion.Euler(0f, 0f, Things.WheelAngle(t));
-            wheel.Light(clockU);
-            var bob = Things.PendulumFrom + swing * Vector3.down * Things.PendulumLong;
-            shades[6] = new Vector4(bob.x, bob.y, bob.z, 0.6f);
-
-            Vector3 hand = Things.Paw(race.Cat), reach = hand - Things.Shoulder;
-            var along = reach.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(reach) : Quaternion.identity;
+            var reach = map.Reach;
+            Vector3 hand = reach.Paw(race.Cat), far = hand - reach.Shoulder;
+            var along = far.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(far) : Quaternion.identity;
             paw.At.localPosition = hand; paw.At.localRotation = along; paw.Light(pawU);
-            arm.At.localPosition = Things.Shoulder; arm.At.localRotation = along; arm.At.localScale = new Vector3(1f, 1f, reach.magnitude); arm.Light(pawU);
-            shades[7] = new Vector4(hand.x, hand.y, hand.z, Things.PawBig);
+            arm.At.localPosition = reach.Shoulder; arm.At.localRotation = along; arm.At.localScale = new Vector3(1f, 1f, far.magnitude); arm.Light(pawU);
+            shades[7] = new Vector4(hand.x, hand.y, hand.z, reach.Big);
 
-            float up = Things.Toast(t);
-            for (int i = 0; i < 2; i++)
-            {
-                toast[i].At.localPosition = Things.Toaster + new Vector3(0f, up - Things.ToastSize, (i - 0.5f) * Things.ToastApart);
-                toast[i].Light(toastU);
-            }
-            fan.At.localRotation = Quaternion.Euler(Things.FanAngle(t), 0f, 0f);
-            fan.Light(fanU);
-            for (int i = 0; i < balls.Length; i++)
-            {
-                Vector3 hook = Things.Hook(i, out _), at = Things.BaubleAt(i, t);
-                balls[i].At.localPosition = at;
-                balls[i].At.localRotation = Quaternion.FromToRotation(Vector3.up, hook - at) * Quaternion.Euler(0f, 40f * Mathf.Sin(t * 0.7f + i), 0f);
-                balls[i].Light(ballU[i]);
-            }
-            shades[8] = Ball(0, t); shades[9] = Ball(1, t);
             for (int i = 0; i < hoops.Length; i++)
             {
                 taken[i] = Mathf.MoveTowards(taken[i], 1f, dt / Rules.HoopAgain);
                 float back = taken[i] < 0.12f ? 2.2f : Mathf.Clamp01(taken[i] * 1.4f - 0.4f);
                 hoops[i].Light(hoopU[i], back * (0.68f + 0.12f * Mathf.Sin(t * 5f + i)));
             }
-            if (Things.Drip(t, out var drop)) fx.Glow(drop, 0.09f, new Color(0.5f, 0.24f, 0.09f), 0.9f);
         }
 
-        static Vector4 Ball(int i, float t) { var p = Things.BaubleAt(i, t); return new Vector4(p.x, p.y, p.z, Things.BaubleBig); }
+        /// <summary>What has no model: drops, and water from a hose.</summary>
+        void Wet(Mover m, Vector3 at, Quaternion turn, float dt)
+        {
+            foreach (var s in m.Solid)
+            {
+                Vector3 a = at + turn * s.A, b = at + turn * s.B;
+                if ((a - b).sqrMagnitude > 0.1f) fx.Spray(a, b, dt);
+                else fx.Drop(a, s.Half.x);
+            }
+        }
     }
 }

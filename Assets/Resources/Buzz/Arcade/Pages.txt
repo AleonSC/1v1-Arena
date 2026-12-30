@@ -1,0 +1,14 @@
+Floor 0
+Walls 0
+Prizes 1
+Claw 1
+Skee 0
+Moles 1
+Row 2
+Behind 2
+Broken 2
+Hockey 0
+Hoops 1
+Pinball 1
+Things 2
+Neon 2
