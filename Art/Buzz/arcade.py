@@ -9,6 +9,12 @@ PLACES = ('Aisle 12', 'Skee 14', 'Target 10', 'Prizes 14', 'Claw 11', 'Moles 6',
 PINK, BLUE, LIME, GOLDEN, VIOLET, ORANGE, INK = '#ff2f8e', '#27c8ff', '#7dff4a', '#ffc23a', '#8a4dff', '#ff7a1c', '#17122a'
 X1, Y1, H = 110.0, 62.0, 28.0
 
+
+def lift(a):
+    """How dark it is allowed to be: what is dim comes up, what is lit doesn't burn out, and neon keeps its colour."""
+    b = np.maximum(a @ np.array((0.30, 0.55, 0.15), np.float32), 1e-6)[..., None]; up = 1.75 * (b + 0.0015) ** 0.74; return (a * 0.90 + b * 0.10) * (up / (1 + 0.55 * np.maximum(up - 0.35, 0)) / b)
+
+
 # ---------------------------------------------------------------- letters of neon, and pictures of light
 
 STROKES = {   # on a grid 4 wide, 6 high

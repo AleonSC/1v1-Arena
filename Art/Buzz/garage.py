@@ -411,8 +411,13 @@ def Lamp():
 
 
 def Glove():
-    m = _new('Glove'); red = '#d02430'
-    m.blob([((0, 0.1, 0.05), (0.72, 0.62, 0.62)), ((0, 0.45, 0.10), (0.62, 0.42, 0.52)), ((0.5, 0.05, 0.10), (0.55, 0.62, 0.12), 0.24, 0.24), ((0, -0.45, 0), (0.46, 0.4, 0.44))], 'Toy', red, voxel=0.055, smooth=5, faces=2200, alpha=CHINA); m.toy('cyl', (0, -0.95, 0), 0.52, 0.5, 'Toy', '#f4efe2', rot=(90, 0, 0), seg=28, bevel=0.1, fin=SATIN); m.toy('ring', (0, -0.8, 0), 0.53, 0.05, 'Toy', red, rot=(90, 0, 0), seg=28); return m
+    m = _new('Glove'); red, white = '#d02430', '#f4efe2'
+    m.blob([((0, 0.16, 0.08), (0.62, 0.60, 0.60)), ((0, 0.42, -0.02), (0.66, 0.40, 0.50)), ((0, -0.42, 0), (0.42, 0.42, 0.40))], 'Toy', red, voxel=0.055, smooth=5, faces=2200, alpha=CHINA)
+    m.toy('tube', [(0.42, -0.42, 0.20), (0.66, -0.10, 0.34), (0.66, 0.26, 0.42), (0.50, 0.56, 0.42)], [0.16, 0.25, 0.27, 0.17], 'Toy', shade(red, 0.86), seg=18, smooth_path=4, fin=CHINA)
+    m.toy('tube', [(math.cos(a) * 0.60, 0.56 + math.sin(a) * 0.12, -0.02 + math.sin(a) * 0.40) for a in np.linspace(2.9, 6.5, 15)], 0.02, 'Toy', '#7a1018', seg=6, fin=MATT)
+    m.toy('cyl', (0, -0.90, 0), 0.47, 0.62, 'Toy', white, rot=(90, 0, 0), seg=28, bevel=0.1, fin=SATIN); m.toy('ring', (0, -0.64, 0), 0.46, 0.05, 'Toy', red, rot=(90, 0, 0), seg=28)
+    for i in range(3): m.toy('tube', [(-0.16, -0.74 - i * 0.16, 0.46), (0.16, -0.82 - i * 0.16, 0.46)], 0.03, 'Toy', '#2a2c30', seg=6, fin=MATT); m.toy('tube', [(0.16, -0.74 - i * 0.16, 0.46), (-0.16, -0.82 - i * 0.16, 0.46)], 0.03, 'Toy', '#2a2c30', seg=6, fin=MATT)
+    return m
 
 
 def GloveArm():
