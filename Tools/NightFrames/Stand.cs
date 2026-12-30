@@ -296,7 +296,7 @@ namespace UnityEngine
     {
         public float nearClipPlane = 0.3f, farClipPlane = 1000f, fieldOfView = 60f, depth;
         public Rect rect = new Rect(0f, 0f, 1f, 1f);
-        public bool allowHDR; public int cullingMask = -1; public CameraClearFlags clearFlags; public DepthTextureMode depthTextureMode; public Color backgroundColor;
+        public bool allowHDR, orthographic; public int cullingMask = -1; public CameraClearFlags clearFlags; public DepthTextureMode depthTextureMode; public Color backgroundColor;
         public float aspect => Screen.width * rect.width / (Screen.height * rect.height);
         public Vector3 WorldToViewportPoint(Vector3 p)
         {

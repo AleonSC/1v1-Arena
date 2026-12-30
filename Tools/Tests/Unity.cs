@@ -255,6 +255,10 @@ namespace UnityEngine
     {
         public int x, y;
         public Vector2Int(int x, int y) { this.x = x; this.y = y; }
+        public static bool operator ==(Vector2Int a, Vector2Int b) => a.x == b.x && a.y == b.y;
+        public static bool operator !=(Vector2Int a, Vector2Int b) => !(a == b);
+        public override bool Equals(object o) => o is Vector2Int v && this == v;
+        public override int GetHashCode() => x * 397 ^ y;
     }
 
     public struct Vector3Int
