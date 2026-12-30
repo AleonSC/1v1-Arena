@@ -12,6 +12,7 @@ from stored import plant, stored
 
 LEFT, RIGHT, NEAR, FAR = PLAN['kitchen']  # Floor.cs: from where to where. It's as high as the living room
 HATCH0, HATCH1, OPEN, WAY0, WAY1 = PLAN['hatch']  # what you look through and what you walk through, along the wall, and how high both are
+_, GARWALL, _, _, _, GAR0, GAR1, GARTOP, _, _ = PLAN['garage']; GARWALL = (GARWALL + LEFT) / 2  # the door to the garage (garage.py), from where to where along the left wall and how high, and the middle of that wall
 BAR0, BAR1, BAR, SEAT = PLAN['bar']  # from where to where across the wall, its top, and how high its stools are
 _x, _z, _, END = PLAN['counter']; PLACE = move(-_x, -_z, 0) @ turn(z=-90)
 
@@ -38,7 +39,7 @@ CHERRY, SUN = '#c8362c', '#e8b02a'
 def Room(m, wall, block):
     """Its walls, the half wall to the living room with the bar on it, and all that's in here. wall, block: room.py's."""
     paper = dict(paper=('Plaster', BUTTER), planks=('Paint', CREAMY), rail=TIMBER)
-    wall(m, move(-LEFT, DEEP, 0) @ turn(z=-90), FAR + DEEP, [], **paper); wall(m, move(-LEFT, -FAR, 0) @ turn(z=180), RIGHT - LEFT, [], **paper)
+    wall(m, move(-LEFT, DEEP, 0) @ turn(z=-90), FAR + DEEP, [(GAR0 + DEEP, GAR1 + DEEP, 0, GARTOP)], **paper); wall(m, move(-LEFT, -FAR, 0) @ turn(z=180), RIGHT - LEFT, [], **paper)
     wall(m, move(-RIGHT, -DEEP, 0) @ turn(z=90), 2 * DEEP, [(DEEP - b, DEEP - a, y, OPEN) for a, b, y in ((WAY0, WAY1, 0), (HATCH0, HATCH1, BAR - 0.015))], **paper)
     m.quad([spot(RIGHT, FAR, TALL), spot(LEFT, FAR, TALL), spot(LEFT, -DEEP, TALL), spot(RIGHT, -DEEP, TALL)][::-1], 'Plaster', '#ece5d4', cuts=3)
     Openings(m, block); Lino(m); Lamp(m)
@@ -61,6 +62,9 @@ def Openings(m, block):
         for x in (RIGHT, -WIDE):
             for z in (z0 - 0.04, z1 + 0.04): block(m, x - 0.024, x + 0.024, low and low - 0.06, OPEN + 0.09, z - 0.045, z + 0.045, 'Panel', TIMBER, bevel=0.008)
             block(m, x - 0.028, x + 0.028, OPEN, OPEN + 0.09, z0 - 0.09, z1 + 0.09, 'Panel', TIMBER, bevel=0.008)
+    # And round the one to the garage, up to the middle of that wall: the other half of it is garage.py's.
+    for z in (GAR0, GAR1): block(m, GARWALL, LEFT + 0.02, 0, GARTOP, z - 0.018, z + 0.018, 'Panel', TIMBER, bevel=0.005); block(m, LEFT - 0.024, LEFT + 0.024, 0, GARTOP + 0.08, z - 0.007 if z == GAR1 else -DEEP, z + 0.077 if z == GAR1 else z + 0.007, 'Panel', TIMBER, bevel=0.008)  # one of them as wide as what's left of the wall
+    block(m, GARWALL, LEFT + 0.02, GARTOP, GARTOP + 0.04, GAR0 - 0.02, GAR1 + 0.02, 'Panel', TIMBER, bevel=0.005); block(m, LEFT - 0.028, LEFT + 0.028, GARTOP, GARTOP + 0.085, GAR0 - 0.078, GAR1 + 0.078, 'Panel', TIMBER, bevel=0.008); block(m, GARWALL, LEFT + 0.01, 0, 0.014, GAR0, GAR1, 'Steel', '#8d9296', bevel=0.004)
     block(m, RIGHT, -WIDE, 0, TALL, -DEEP - 0.012, -DEEP + 0.012, 'Panel', TIMBER, bevel=0.004)  # where the wall is cut for whoever looks in from outside
     block(m, RIGHT - 0.01, -WIDE + 0.01, 0, 0.012, WAY0, WAY1, 'Panel', '#7c4f2e', bevel=0.004)
 
