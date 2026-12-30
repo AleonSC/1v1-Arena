@@ -52,6 +52,14 @@ namespace Flesh.Sim
         // a blade is behind it (at least `Felt` newton-seconds of late): nobody breaks a knee by stepping back.
         public const double Thigh = 0.44, Shin = 0.43, Ground = 180, Legs = 650, ArmRest = 130, Knee = 55, Elbow = 75, Felt = 12, Body = 45;
 
+        // Bodies. Rounds: how often a step goes over every bone and joint of a fallen body (half as often while it stands). Limp: how fast the joints of a fallen body lose their swing.
+        public const int Rounds = 14;
+        // Topples: how hard it goes on tipping over until it lies (m/s²).
+        public const double Limp = 5, Topples = 3;
+
+        // A dropped sword: its weight, how far from the hilt its middle is, how hard it is to turn, and how high it lies.
+        public const double SteelWeight = 1.5, SteelMiddle = 0.25, SteelSwing = 0.13, SteelLies = 0.015;
+
         public const double Skin = 0.002, Faint = 0.5, UselessArm = 0.22, UselessLeg = 0.3, SwapTime = 0.9;
     }
 

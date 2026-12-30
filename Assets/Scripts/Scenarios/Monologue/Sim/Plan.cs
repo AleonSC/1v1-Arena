@@ -1,3 +1,4 @@
+using Foresight;
 using UnityEngine;
 
 namespace Lair.Sim
@@ -51,5 +52,31 @@ namespace Lair.Sim
     {
         public Vector2 Move;
         public bool Act, Hit;
+
+        /// <summary>What counts even if it was only pressed for a moment: Hit.</summary>
+        public const long Taps = 1;
+
+        /// <summary>In 18 bits.</summary>
+        public long Pack()
+        {
+            var p = Press.Packing();
+            Do(ref p);
+            return p.All;
+        }
+        public static Pad Unpack(long all)
+        {
+            var p = Press.Unpacking(all);
+            var pad = new Pad();
+            pad.Do(ref p);
+            return pad;
+        }
+        void Do(ref Press p) { p.Do(ref Hit); p.Do(ref Act); p.Do(ref Move, 8); }
+
+        public void Sync(Tape t)
+        {
+            int all = (Act ? 1 : 0) | (Hit ? 2 : 0);
+            t.Do(ref all); t.Do(ref Move);
+            Act = (all & 1) != 0; Hit = (all & 2) != 0;
+        }
     }
 }

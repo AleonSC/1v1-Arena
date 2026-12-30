@@ -133,7 +133,8 @@ For friends who are somewhere else, without Steam.
 - The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Small Gods (until a rocket leaves), Eye Spy, Sold Separately, Pushover, Again (until somebody gets away), Post Haste, Mixed Signals, Big Air, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag and Pop 'Em (in hard mode, after the balloons), where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull and shouts count at the moment they make them on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
-- In Apex Rush, Getaway, Express Lane, Sold Separately, Ricochet, Ace High, Buzz Off, Claim Jumpers, Loose Ends, Mixed Signals, Small Gods, Again, Spare Parts, Rabbit Hole, Robbers and Robbers and Laser Tag the joiner's machine runs the whole game a little ahead of the host's, so what they drive or fly, or their player, answers at once, and the host moves it with exactly what they pressed. Rams, hits on the other player, what the other one does and who wins count when the host says so.
+- In Apex Rush, Getaway, Express Lane, Sold Separately, Ricochet, Ace High, Buzz Off, Claim Jumpers, Loose Ends, Mixed Signals, Small Gods, Again, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, The Monologue and Golden Parachute the joiner's machine runs the whole game a little ahead of the host's, so what they drive or fly, or their player, answers at once, and the host moves it with exactly what they pressed. Rams, hits on the other player, what the other one does and who wins count when the host says so.
+- In Golden Parachute a roll that was in time on the joiner's own screen counts, even if it reaches the host a moment late.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
 - In Updraft the joiner's plane leaves at the moment they let go on their own screen, and their gusts count from when they blew them.
 - In Drop Quiz a buzz counts from when it was pressed on the joiner's own screen, so ping doesn't decide who was first.
@@ -292,6 +293,7 @@ W A S D move, Mouse look, Click lunge, Space slam a door. Gamepad: RT lunge, A s
 
 - **Switching:** your sailor runs there by themselves, in about a second, to the side your rival is on and the gun that is loaded furthest. Press again to turn back, or let go to stop. From the deck it takes you back to what you held last.
 - **Wheel:** rudder and sail stay how you leave them. Set a course, then switch to the guns.
+- **Flags:** each ship is on a black flag beside the score. The sea on it rises as the ship fills, and stars mark its holes. At the bottom you see your speed, which guns are loaded, your rudder (the skull) and your sail.
 - **Guns:** two on each side. Reloading takes about four seconds, and only happens while you stand there. Spam the shoot button to do it in about two. Once the gun is loaded, clicks do nothing for a moment, so you don't waste the shot. Shots drop: put the mark with their distance on the hull.
 - **Holes** never close. The lower they are, the faster they leak. A full ship is slow, turns badly and sinks.
 - **Bucket:** let go of the wheel or the gun, and stand in the water in the middle of the ship. It keeps up with about three holes, but nobody is steering or shooting meanwhile.
@@ -869,12 +871,12 @@ The mouse moves your mallet and Click uses a power-up (W A S D + Space work too)
 
 **Castle Siege (side on):** build a castle, then bring down the other king. You start with a small keep, some gold and 40 seconds of truce.
 
-| | Build, aim, fire | Cancel | Next tool | Next weapon |
-|---|---|---|---|---|
-| Keyboard, mouse | Mouse | Right-click | Q, E | F |
-| Gamepad | Left stick + A | B | LB, RB | X |
+| | Build, aim, fire | Cancel | Next tab | Tool on it | Next weapon |
+|---|---|---|---|---|---|
+| Keyboard, mouse | Mouse | Right-click | Q, E | 1 to 4 | F |
+| Gamepad | Left stick + A | B | LB, RB | D-pad left, right | X |
 
-1 to 0 and Z X C V B pick a tool, W A S D and the wheel move the view, Space switches between your castle and the whole field.
+The tools are on four tabs: Build, Weapons, Workshop, Troops. Looking at another tab leaves the tool or weapon in your hand. W A S D and the wheel move the view, Space switches between your castle and the whole field.
 - **Walls:** drag from the ground or from a wall, in any of eight directions. Everything has weight. Floors need walls or braces under them, or they sag, glow red and break. The preview turns red if it won't hold.
 - **Timber** is cheap and bends, but burns. **Stone** is strong and fireproof, but heavy. Drag stone over timber to replace it.
 - **Weapons** go on a floor, and reload after each shot. Hold one and drag to aim, let go to fire. The dots show the way; the wind pushes boulders and fire pots most.
@@ -1022,23 +1024,27 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 - **Incinerator:** a banana in the tray counts for whoever presses, so guard yours. The peel comes back out, and is slippery.
 - In the last minute every banana is marked. Time-out: whoever has burnt more wins.
 
-**Hush (over the shoulder):** a packed station, a silenced pistol under your coat, and your rival somewhere in the crowd. Hit them three times, or get them noticed. If you're both still standing when the last train comes, you both board it: a packed carriage, small hidden cuts, and nobody looks up until the next stop.
+**Hush (over the shoulder):** a packed station, a silenced pistol under your coat, and your rival somewhere in the crowd. Hit them three times, knife them from behind, or get them noticed. If you're both still standing when the last train comes, you both board it: a packed carriage, small hidden cuts, and nobody looks up until the next stop.
 
 | | Keyboard, mouse | Gamepad |
 |---|---|---|
 | Move | W A S D | Left stick |
 | Look | Mouse | Right stick |
-| Shoot / cut | Click (or F) | RT |
+| Shoot / quiet kill / cut | Click (or F) | RT |
 | Steady the pistol / block | Hold Right-click (or E) | Hold LT |
 | Hurry / slip aside | Left Shift or Space | A |
 | Press on a wound | Hold R | Hold X |
 
-- **Attention:** shooting, running, aiming or bleeding where people can see it fills your bar. Full, and the police have you. It empties while you blend in.
+- **Finding them:** nothing points at your rival, except for a moment after they shoot, run or are hit. Look for the scarf.
+- **Aiming:** stand still, steady the pistol and wait for the ring to close: the shot goes where the dot is. Moving or from the hip, it strays.
+- **Shots:** only people right beside you notice. One makes them curious (**?**): they look around more, and further. Two make them suspicious. After the third they fetch a guard (**!**) and show them where it was. Leave the area, and nobody finds you; stay, and the guard does. People forget a shot after 13 seconds.
+- **Quiet kill:** stroll up right behind your rival while nobody close by is looking, and click. They hear the blade, and live if they turn round or run at once.
+- **Attention:** running, aiming or bleeding where people can see it fills your bar. Full, and the guards have you. It empties while you blend in.
 - **Trains:** while one roars through (about 3 seconds), nobody notices a shot. The boards count down to it.
 - **The crowd:** good cover, but hitting one of them fills almost half your bar.
 - **Turning heads:** shoot a lamp or a window near your rival, and everybody around looks at them.
 - **Wounds:** a hit leaves a trail of blood until you stand still and press on it for 2 seconds, which also mends some of it. After each hit your coat's lining stops further shots for a moment.
-- **Knives:** tap for small cuts, up to three in a row. Blocking stops them but costs breath: out of breath, a block gives way and you're open. Block at the last moment to turn the knife aside, or slip out of reach. The lights go out in tunnels.
+- **Knives:** your wounds come with you on to the train, though nobody gets on with less than a quarter of their health. Tap for small cuts, up to three in a row. Blocking stops them but costs breath: out of breath, a block gives way and you're open. Block at the last moment to turn the knife aside, or slip out of reach. The lights go out in tunnels.
 - Time-out: whoever has more health at the next stop wins.
 
 **Ace High (3D dogfight):** Player 1 flies the red plane, Player 2 the blue one. Shoot your rival down three times.
@@ -1104,7 +1110,7 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 - **Hero:** up five floors to the big red button. Jump trapdoors, sharks and low beams, slide under high beams, stay out from under the press.
 - **Villain:** the laser only charges while you talk. No hands free for traps then, and you see nothing but your own face. Let go to look at the cameras; you pick up where you left off.
 - **Henchmen** can't hit anybody who keeps moving. Punch them.
-- **The last word:** right after you escape a trap, say something cool. It costs the villain his place in the speech.
+- **The last word:** right after you escape a trap, say something cool. In the air it waits until he lands. It costs the villain his place in the speech.
 
 **Last Train (gunfight on a train roof, in turns):** You both pick three moves in secret, then all of them play out at the same time. Three hits win.
 
@@ -1164,7 +1170,7 @@ At half its spin a blade wakes its beast. From then on Action calls its power by
 - **Where a piece goes:** the six middles never come off. Those with the colours of the piece in your hand light up: it goes where they meet, with its colours matching.
 - **Right** snaps in for good. **Wrong** stays loose; click it to take it out again.
 - **Thump the table** when it's charged: wrong pieces, the one in their hand and the last one they fitted all jump out.
-- **Hold on:** their fist goes up first. Press the same button before it lands and you lose nothing.
+- **Hold on:** their fist goes up first, for three quarters of a second. Press the same button before it lands and you lose nothing. Their meter turns red once they can thump. Press too early, with no thump of your own ready, and you can't hold on for a second.
 
 The arrows turn the cube too.
 
@@ -1179,6 +1185,7 @@ The arrows turn the cube too.
 - **Buckles:** four, and each takes a few seconds. The fourth opens the parachute and wins. At 420 m it opens by itself, for whoever has it.
 - **Lunge** at whoever has it and you both have hold of it: hammer the button. Every buckle helps to hold on.
 - **Roll** away from a lunge when you have it on.
+- **No shoving** in the first 3 seconds out of the plane.
 - **Geese, cows and falling pianos** cost you a buckle or the parachute. Balloons and blimps bounce you back up.
 
 **Drop Quiz (shared screen):** a quiz show. You each stand on a trapdoor held by four bolts, over a tank of slime.
@@ -1288,7 +1295,7 @@ The arrows turn the cube too.
 | Drop Quiz | One screen for both | Your rival's four bolts come out first, and down they go (no time limit) |
 | Taken | Third person, then first person | Alien: drag the farmer to your ship. Farmer: last until morning, or steal the ship (3 minutes) |
 | Small Town | First person, one of you tiny | Tiny one: find 10 gems. Giant: burn them (3 minutes; time-out: giant) |
-| Hush | Over the shoulder | Put your rival down, or get them noticed (100 seconds, the second half with knives; time-out: most health) |
+| Hush | Over the shoulder | Put your rival down, loudly or quietly, or get them noticed (100 seconds, the second half with knives; time-out: most health) |
 | Moonshadow | Third person | Kill the other ninja, first to two rounds (3 minutes each; time-out: most health) |
 | Flesh Wound | From the side | Put your rival down with a sword, twice (90 seconds a bout; time-out: least blood lost) |
 | Redline | Behind your car | First over the line, twice |
@@ -1344,7 +1351,7 @@ Whenever what is sent changes (a new number in `HudData()`, another order), or t
 
 Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs`, `EyeSpy.cs`, `SoldSeparately.cs`, `Pushover.cs`, `Again.cs`, `PostHaste.cs`, `PopEm.cs`, `MixedSignals.cs`, `BigAir.cs`, `DrawTheLine.cs`, `SpareParts.cs`, `RabbitHole.cs`, `RobbersAndRobbers.cs`, `LaserTag.cs`, `Handoff.cs` and `SumoRing.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Updraft.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ApexRush.cs`, `Getaway.cs`, `ExpressLane.cs`, `SoldSeparately.cs`, `Ricochet.cs`, `AceHigh.cs`, `BuzzOff.cs`, `ClaimJumpers.cs`, `LooseEnds.cs`, `MixedSignals.cs`, `SmallGods.cs`, `Ripcord.cs`, `Again.cs`, `SpareParts.cs`, `RabbitHole.cs`, `RobbersAndRobbers.cs` and `LaserTag.cs` send the whole game; the joiner's runs so far ahead that what they press reaches the host in time for the very step they pressed it in. What they share, and what another game would need for it, is in `Core/Net/Sim/Foresight.cs` and `Follow.cs`; the rest is in each one's `Sim/Online.cs`. A new game does best to start from `Ricochet.cs`. `PopEm.cs`, `KickTheCan.cs` and `DrawTheLine.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it. `PostHaste.cs` does too, but the joiner's own master is ahead by exactly what the host hasn't heard of yet: `Posts/Sim/Hands.cs`. In `BigAir.cs` the whole game is. `Pushover.cs` has too many coins for that: it sends a third of them each time, those that move first, and the joiner sees it all a moment later (`Push/Sim/Scene.cs`).
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Updraft.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ApexRush.cs`, `Getaway.cs`, `ExpressLane.cs`, `SoldSeparately.cs`, `Ricochet.cs`, `AceHigh.cs`, `BuzzOff.cs`, `ClaimJumpers.cs`, `LooseEnds.cs`, `MixedSignals.cs`, `SmallGods.cs`, `Ripcord.cs`, `Again.cs`, `SpareParts.cs`, `RabbitHole.cs`, `RobbersAndRobbers.cs`, `LaserTag.cs` and `GoldenParachute.cs` send the whole game; the joiner's runs so far ahead that what they press reaches the host in time for the very step they pressed it in. What they share, and what another game would need for it, is in `Core/Net/Sim/Foresight.cs` and `Follow.cs`; the rest is in each one's `Sim/Online.cs`. A new game does best to start from `Ricochet.cs`. `PopEm.cs`, `KickTheCan.cs` and `DrawTheLine.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it. `PostHaste.cs` does too, but the joiner's own master is ahead by exactly what the host hasn't heard of yet: `Posts/Sim/Hands.cs`. In `BigAir.cs` the whole game is. `Pushover.cs` has too many coins for that: it sends a third of them each time, those that move first, and the joiner sees it all a moment later (`Push/Sim/Scene.cs`).
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
 
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`). Floor War's go the same way.
@@ -1417,7 +1424,8 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Heist/` — Heist. `Sim/` is the game itself (no scene objects, 60 steps a second): `Museum.cs` (floor plan, walls, finding the way), `HeistSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `HeistState.cs` is one moment of it, from the simulation or the network; `HeistView.cs`, `HeistPeople.cs`, `HeistHud.cs`, `HeistSounds.cs` and `HeistAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Scenarios/Siege/` — Castle Siege. `Sim/` is the game itself (no scene objects, 60 steps a second): `Truss.cs` (what holds and what breaks), `Castle.cs`, `Battle*.cs` (rules, shots, troops), `Plot.cs` (what may be built, and whether it will hold), `Field.cs` (the four battlefields), `Rules.cs` (every number to tune), `Commander.cs` (bot).
-  `SiegeState.cs` is one moment of it, from the simulation or the network; `SiegeView.cs`, `SiegeEngines.cs`, `SiegeFx.cs`, `SiegeGhosts.cs` and `SiegeHud.cs` draw it, and `SiegeHand.cs` turns a cursor into orders. The models are in `Core/Art/SiegeArt*.cs`. Tested in `Tests/`.
+  `SiegeState.cs` is one moment of it, from the simulation or the network; `SiegeView.cs`, `SiegeCamera.cs`, `SiegeEngines.cs`, `SiegeFx.cs`, `SiegeGhosts.cs` and `SiegeHud.cs` draw it, and `SiegeHand.cs` turns a cursor into orders. The models are in `Core/Art/SiegeArt*.cs`, the kings' portraits in `Resources/Siege/`. Tested in `Tests/`.
+- `Tools/SiegeFrames/` — draws its HUD at a few moments of a battle, with the game's own code and without Unity: `python3 Tools/SiegeFrames/frames.py`. `dotnet run --project Tools/SiegeFrames -- test` goes through what its keys and tabs do. The layouts it was picked from are in `Mockups/CastleSiege/`.
 - `Art/Heist/` + `Resources/Heist/` — Heist's models, textures and baked light, made in Blender by script. [How to change them](Art/Heist/README.md)
 - `Scenarios/Curse/` — The Curse. `Sim/` is the game itself (no scene objects, 60 steps a second): `House.cs` (floor plan, furniture, finding the way), `CurseSim.cs` (rules), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `CurseState.cs` is one moment of it, from the simulation or the network; `CurseView.cs`, `CurseHud.cs` and `CurseAudio.cs` turn that into picture and sound. Everything is made from code when the game starts: `Rooms.cs` builds the house, `Figure.cs`, `Visitor.cs` and `Rig.cs`
@@ -1442,8 +1450,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `RainState.cs` is one moment of it, from the simulation or the network; `RainView.cs` (cameras, effects, sounds), `RainLane.cs` (a course and what moves on it), `RainWalker.cs` (a carrier), `RainLook.cs` (models, materials) and `RainHud.cs` draw it. Tested in `Tests/`.
 - `Art/Rainbow/` + `Resources/Rainbow/` — its islands, carriers and gold, made in Blender by script, and their shaders. [How to change them](Art/Rainbow/README.md)
 - `Scenarios/Broadside/` — Broadside. `Sim/` is the game itself (no scene objects, 60 steps a second): `ShipSim.cs` (rules), `Ship.cs` (a ship and its sailor), `Hull.cs` (its shape, where you can walk), `Sea.cs` (waves, rocks), `Rules.cs` (every number to tune), `Brain.cs` (bot; walks and aims by the same rules).
-  `ShipState.cs` is one moment of it, from the simulation or the network. `ShipView.cs` (camera), `ShipBody.cs` (a ship), `ShipCrew.cs` (sailors and hands), `ShipAir.cs` (sea and weather), `ShipFx.cs`, `ShipLook.cs` (models, materials), `ShipHud.cs` and `ShipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
+  `ShipState.cs` is one moment of it, from the simulation or the network. `ShipView.cs` (camera), `ShipBody.cs` (a ship), `ShipCrew.cs` (sailors and hands), `ShipAir.cs` (sea and weather), `ShipFx.cs`, `ShipLook.cs` (models, materials), `ShipHud.cs` (what's written over it), `ShipPens.cs` (its torn flags, letters and keys) and `ShipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Broadside/` + `Resources/Broadside/` — its ships, sailors and rocks, made in Blender by script, and their shaders. [How to change them](Art/Broadside/README.md)
+- `Tools/ShipFrames/` — draws its HUD at a few moments, with the game's own code and without Unity: `node Tools/ShipFrames/frames.js`. `Mockups/BroadsideHud/` is where the look comes from
 - `Scenarios/Skate/` — Thin Ice. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (pushing, sprinting, gliding, bumping, breaking through), `Course.cs` (the maps: how each one bends, and where the ice is thin), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead).
   `ThinIce.cs` ties it to the match; `SkateView.cs` (the map, cameras, holes), `SkateMood.cs` (each map's light, air and snow), `SkaterPose.cs` (every bone of the stride), `SkaterModel.cs`, `SkateScarf.cs`, `SkateFolk.cs` (onlookers), `SkateFx.cs`, `SkateLook.cs` (materials), `SkateHud.cs`, `SkateSounds.cs` and `SkateAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Skate/` + `Resources/Skate/` — its four maps, skaters and baked light, made in Blender by script, and their shaders. What each map has of its own is in a folder of that name. [How to change them, or add a map](Art/Skate/README.md)
@@ -1460,8 +1469,8 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Blockfall/` — Blockfall. `Sim/` is the game itself (no scene objects, 60 steps a second): `FallSim.cs` (what falls, rows, shoving, the gold block), `Pit.cs` (what lies there), `Runner.cs` (running, climbing, being hit), `Rules.cs` (every number to tune, the seven pieces), `Brain.cs` (the bot).
   `FallState.cs` is one moment of it, from the simulation or the network. `FallScene.cs` (what there is to draw), `FallPose.cs` (bodies, hands, eyes), `FallFx.cs` and `FallReact.cs` (dust, sparks), `FallLook.cs` (models, drawing), `FallView.cs` (cameras), `FallHud.cs`, `FallSounds.cs` and `FallAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Blockfall/` + `Resources/Blockfall/` — its shaft, blocks and runners, made in Blender by script, and their shaders. [How to change them](Art/Blockfall/README.md)
-- `Scenarios/Monologue/` — The Monologue. `Sim/` is the game itself (no scene objects, 60 steps a second): `LairSim.cs` (rules), `Plan.cs` (the five floors and their traps), `Speech.cs` (every speech and one-liner), `Rules.cs` (every number to tune), `Brain.cs` (bot, plays either side).
-  `Monologue.cs` ties it to the match and swaps the roles. `LairState.cs` is one moment of it, from the simulation or the network; `LairView.cs` (effects), `LairEye.cs` (every camera shot), `LairPerson.cs` (the cast), `LairTraps.cs`, `LairLook.cs` (models, materials), `LairHud.cs`, `LairSounds.cs` and `LairAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Scenarios/Monologue/` — The Monologue. `Sim/` is the game itself (no scene objects, 60 steps a second): `LairSim.cs` (rules), `Plan.cs` (the five floors and their traps), `Speech.cs` (every speech and one-liner), `Rules.cs` (every number to tune), `Brain.cs` (bot, plays either side), `Online.cs` (the joiner's game, ahead of the host's).
+  `Monologue.cs` ties it to the match and swaps the roles. `LairState.cs` is one moment of it; `LairView.cs` (effects), `LairEye.cs` (every camera shot), `LairPerson.cs` (the cast), `LairTraps.cs`, `LairLook.cs` (models, materials), `LairHud.cs`, `LairSounds.cs` and `LairAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Monologue/` + `Resources/Monologue/` — its volcano, cast, traps and baked light, made in Blender by script, and their shaders. [How to change them](Art/Monologue/README.md)
 - `Scenarios/LastTrain/` — Last Train. `Sim/` is the game itself (no scene objects, 60 steps a second): `Board.cs` (which move beats which, who is hit), `TrainSim.cs` (turns, clock, carriages), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `LastTrain.cs` ties it to the match and `TrainState.cs` is what the joiner is sent (never the host's picks before both are done); `TrainView.cs` (train, effects), `TrainLand.cs` (desert), `TrainLine.cs` (where everyone stands), `TrainPose.cs` (every bone), `TrainPerson.cs`, `TrainCoat.cs`, `TrainEye.cs` (cameras), `TrainLook.cs` and `TrainInk.cs` (materials and their colours), `TrainReel.cs` (prints the picture as a show bill), `TrainBits.cs` (smoke, chips, flashes), `TrainHud.cs` and `TrainBills.cs` (the paper on the screen), `TrainSounds.cs` and `TrainAudio.cs` turn it into picture and sound. Tested in `Tests/`.
@@ -1470,10 +1479,11 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `RipView.cs` (camera, what happens), `RipBlade.cs`, `RipBeast.cs`, `RipKid.cs` (the players on their ledges; `Core/Den/Sim/Stance.Blader.cs` has their poses), `RipCut.cs` (whoever is cut in), `RipPuffs.cs` (dust, clouds), `RipGlow.cs` (sparks, light), `RipAir.cs` (sky), `RipLook.cs` (materials and colours), `RipPage.cs` (turns the picture into a drawing), `RipHud.cs`, `RipSounds.cs` and `RipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Ripcord/` + `Resources/Ripcord/` — its blades, launcher, beasts and both places, made in Blender by script, the words that slam across the picture, and its shaders. `Tools/RipPress/` plays a match for `press.py` there, which draws it without Unity. [How to change them](Art/Ripcord/README.md)
 - `Scenarios/CubeRage/` — Cube Rage. `Sim/` is the game itself (no scene objects): `Table.cs` (both sides, orders, thumps, how pieces fly), `Puzzle.cs` (which piece goes where, and how it can be turned), `Pointer.cs` (the cursor: what it is on, and what a click does), `Body.cs` (hands, heads and eyes), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (what is sent, and the joiner's own copy).
-  `CubeView.cs` (what happens), `CubeDesk.cs` (one player's side, their cube and camera), `CubeLook.cs` (models, materials), `CubeHud.cs`, `CubeSounds.cs` and `CubeAudio.cs` turn that into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Cube.cs` has their poses. Tested in `Tests/`.
+  `CubeView.cs` (what happens), `CubeDesk.cs` (one player's side, their cube and camera), `CubeLook.cs` (models, materials), `CubeHud.cs` (what is written over it) with `CubeInk.cs` (its stickers, plates and keys), `CubeSounds.cs` and `CubeAudio.cs` turn that into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Cube.cs` has their poses. Tested in `Tests/`.
 - `Art/CubeRage/` + `Resources/CubeRage/` — its classroom (from the Model-Storage repository), baked daylight, cubes and menu picture, made in Blender by script, and their shaders. [How to change them](Art/CubeRage/README.md)
 - `Tools/CubePoses/` — writes the players' poses down for those pictures
-- `Scenarios/Chute/` — Golden Parachute. `Sim/` is the game itself (no scene objects): `ChuteSim.cs` (falling, lunging, tugging, buckles), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (what is sent, and the joiner's own copy).
+- `Tools/CubeFrames/` — Cube Rage's HUD at a few moments, without Unity: `python3 frames.py`
+- `Scenarios/Chute/` — Golden Parachute. `Sim/` is the game itself (no scene objects): `ChuteSim.cs` (falling, lunging, tugging, buckles), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `ChuteView.cs` (what happens), `ChuteAir.cs` (sky, clouds, wind), `ChuteProps.cs` (what floats about), `ChuteLook.cs` (models, materials), `ChuteHud.cs`, `ChuteSounds.cs` and `ChuteAudio.cs` turn that into picture and sound. The divers are the kids of the living room: `Core/Den/Sim/Stance.Fall.cs` has their poses. Tested in `Tests/`.
 - `Art/Chute/` + `Resources/Chute/` — its models, land and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Chute/README.md)
 - `Scenarios/Quiz/` — Drop Quiz. `Sim/` is the game itself (no scene objects): `QuizSim.cs` (buzzing, daring, bolts), `Question.cs` (reads the list and picks the next one), `Maker.cs` (sums, series and other questions made on the spot), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (what is sent, and the joiner's own copy).
@@ -1486,10 +1496,11 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Taken/` + `Resources/Taken/` — its farm, ship, alien, farmer, cows and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Taken/README.md)
 - `Tools/TakenPress/` — plays Taken without Unity, for `Art/Taken/press.py`, which draws any moment of it with the game's own shaders.
 - `Mockups/Taken/` — four looks for Taken as an 80s sci-fi comic, as pictures. The first, `1-newsstand`, is the one in the game.
+- `Mockups/TakenCast/` — three better farmers and three better aliens for Taken, as pictures. The first of each is in the game.
 - `Scenarios/SmallTown/` — Small Town. `Sim/` is the game itself (no scene objects, 60 steps a second): `Town.cs` (houses, cracks, cars, where gems can lie, what hides you), `Layout.cs` (writes that out for Blender), `Paths.cs` (finding the way), `TownSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `SmallTown.cs` ties it to the match and swaps the roles. `TownState.cs` is one moment of it, from the simulation or the network; `TownView.cs` (town, cameras, what happens), `TownPeople.cs` (the tiny one and the giant), `TownGear.cs` (the laser, its beam, and what's to be seen in the magnifying glass), `TownLook.cs` (models, materials), `TownHud.cs`, `TownSounds.cs` and `TownAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/SmallTown/` + `Resources/SmallTown/` — its town, things, laser and magnifying glass, room and menu picture, made in Blender by script, and their shaders. [How to change them](Art/SmallTown/README.md)
-- `Scenarios/Hush/` — Hush. `Sim/` is the game itself (no scene objects, 60 steps a second): `HushSim.cs` (the platform: pistols, attention, trains), `HushSim.Train.cs` (the knife fight), `Crowd.cs` (fifty people with somewhere to go, and what they notice), `Station.cs` (the floor plan), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+- `Scenarios/Hush/` — Hush. `Sim/` is the game itself (no scene objects, 60 steps a second): `HushSim.cs` (the platform: pistols, attention, trains), `HushSim.Quiet.cs` (the knife from behind), `HushSim.Train.cs` (the knife fight), `Crowd.cs` (eighty people with somewhere to go, and what they see), `Crowd.Tell.cs` (what they make of shots, and who fetches a guard), `Station.cs` (the floor plan), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `HushState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `HushView.cs` (what happens), `HushEye.cs` (cameras), `HushStage.cs` (station, trains, light), `HushPeople.cs`, `HushRiders.cs` (who does what on the train) and `HushPose.cs` (everybody), `HushLook.cs` (models, materials), `HushFx.cs` (smoke, sparks, blood), `HushHud.cs`, `HushAudio.cs` and `HushSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Hush/` + `Resources/Hush/` — its station, train, people and baked light, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Hush/README.md)
 - `Scenarios/Moonshadow/` — Moonshadow. `Sim/` is the game itself (no scene objects, 60 steps a second): `MoonSim.cs` (rounds, being seen and heard), `Ninja.cs`, `Moves.cs` (parkour), `Fight.cs`, `Tools.cs` (abilities and what is thrown), `Village.cs` (what villages are built from) and `VillageStream.cs`, `VillageLake.cs`, `VillageGorge.cs`, `VillageTemple.cs`, `VillageTown.cs` (every house, lantern and prop), `World.cs` (what can be stood on, seen and cut through), `Nav.cs` and `Brain.cs` (bot; it only goes by what it can see and hear), `Rules.cs` (every number to tune).
@@ -1533,9 +1544,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `ExpressLane.cs` ties it to the match and `MartState.cs` is one moment of it, from the simulation or the network. `MartView.cs` (cameras, shelves, what happens), `MartCart.cs` (a cart and whoever pushes it: the same people as in the living room, see `Core/Den/Sim/Stance.Shopping.cs`), `MartTower.cs` (tins), `MartLook.cs` (models, materials, signs), `MartHud.cs`, `MartSounds.cs` and `MartAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Mart/` + `Resources/Mart/` — its shop, goods, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Mart/README.md)
 - `Scenarios/Cause/` — Probable Cause. `Sim/` is the traffic stop itself (no scene objects, 60 steps a second): `StopSim.cs` (hands, eyes, questions, trouble, looks), `Car.cs` (the 16 hiding spots, where it all lies at first, and what can't be seen through), `Rules.cs` (every number to tune, and everything that's said), `Brains.cs` (both bots), `Layout.cs` (the car's plan for Blender). It's printed like a cop show's poster: `Cause.cginc` and `CauseSolid.shader` have the inks, `CauseNight.cs` has the lights. Nobody has arms: `DriverHand` and `OfficerHand` in `CausePose.cs` say where each hand floats.
-  `ProbableCause.cs` ties it to the match and `CauseState.cs` is one moment of it, from the simulation or the network. `CauseView.cs` (what happens), `CauseEye.cs` (cameras), `CauseWagon.cs` (the car, its lids and what swings in it), `CauseBody.cs` and `CausePose.cs` (the two people), `CauseRoom.cs` (what of the car they have to stay out of), `CauseMirrors.cs`, `CauseNight.cs` (torch, headlights, strobes), `CauseRoad.cs` (the bridge, the river, and who drives by), `CauseLook.cs` (models), `CauseHud.cs`, `CauseSounds.cs` and `CauseAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+  `ProbableCause.cs` ties it to the match and `CauseState.cs` is one moment of it, from the simulation or the network. `CauseView.cs` (what happens), `CauseEye.cs` (cameras), `CauseWagon.cs` (the car, its lids and what swings in it), `CauseBody.cs` and `CausePose.cs` (the two people), `CauseRoom.cs` (what of the car they have to stay out of), `CauseMirrors.cs`, `CauseNight.cs` (torch, headlights, strobes), `CauseRoad.cs` (the bridge, the river, and who drives by), `CauseLook.cs` (models), `CauseHud.cs` (what's written over it, for each of the two), `CausePrint.cs` (the slabs, keys and lights that's made of), `CauseSounds.cs` and `CauseAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Cause/` + `Resources/Cause/` — its car, bridge, people and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Cause/README.md)
 - `Tools/CauseFrames/` — draws any moment of Probable Cause, from both seats, with the game's own shaders and without Unity
+- `Tools/CauseHudFrames/` — draws its HUD at every kind of moment, with the game's own code and without Unity: `python3 Tools/CauseHudFrames/frames.py`
 - `Scenarios/Ends/` — Loose Ends. `Sim/` is the game itself (no scene objects, 60 steps a second): `Cleanup.cs` (jobs, straps, engines), `Crew.cs` (a player, floating), `Station.cs` (the rooms, and where everything goes), `Labels.cs` (the words, and who gets which), `Report.cs` (the inspection), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `LooseEnds.cs` ties it to the match and `Grip.cs` turns mouse, keys and sticks into floating. `EndsView.cs` (what happens), `EndsCrew.cs` (the players: the same people as in the living room, see `Core/Den/Sim/Stance.Floating.cs`), `EndsCable.cs`, `EndsEye.cs` (their cameras, and the inspector's), `EndsLook.cs` (models, materials, light), `EndsHud.cs`, `EndsSounds.cs` and `EndsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Ends/` + `Resources/Ends/` — its station, things, labels, Earth, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Ends/README.md)
@@ -1763,6 +1775,7 @@ All in `Scenarios/Monologue/Sim/Rules.cs`:
 - `Seconds` — how long until help arrives
 - `Pace`, `Leap`, `SlideTime`, `TubeTime` — how fast the hero runs, jumps, slides and gets up a floor
 - `GetUp`, `Flat`, `Hot`, `Thrown`, `Safe` — what each mistake costs, and how long nothing can hurt him after
+- `Shove` — how hard a henchman's rifle butt throws him back
 - `Warn`, `Strike`, `Rest` — how long each trap warns, lasts and takes to be ready again
 - `Chance`, `CoolRest`, `Fluster` — how long you have for a one-liner, how often you get one, and how long it throws the villain
 - `Roll`, `RollMost` — how much quicker the speech goes when he doesn't stop
@@ -1798,7 +1811,8 @@ All in `Scenarios/CubeRage/Sim/Rules.cs`:
 - `Seconds` — the time limit
 - `Lift`, `Impact`, `Free` — when the cubes are up, when they hit the table, and when you can start
 - `FirstCharge`, `Charge` — seconds until the first thump, and until each one after it
-- `WindUp` — how long a fist is up: the time to hold on
+- `WindUp` — how long a fist is up: the time to hold on. Online, `Grace` is how much longer the host waits at the most to hear whether the joiner did
+- `TooEarly` — how long somebody who pressed too early can't hold on
 - `Recover`, `Shaken` — how long hands are of no use after a thump
 - `Near`, `Far`, `Narrow`, `Wide`, `Apart` — where pieces land
 
@@ -1811,6 +1825,8 @@ All in `Scenarios/Chute/Sim/Rules.cs`:
 - `Slow`, `Fast`, `SlowLaden`, `FastLaden`, `Glide` — how fast they fall and steer, without it and with it on
 - `Catching`, `CatchingMost` — how much quicker whoever is behind falls
 - `LungeSpeed`, `LungeEvery`, `RollTime`, `RollEvery` — lunging, and rolling away from it
+- `FirstLunge`, `RollSoon` — how long nobody can lunge after the jump, or roll after winning the parachute (they're still clicking)
+- `RollLate` — online: how late the joiner's roll may reach the host and still count
 - `Fasten` — seconds for each buckle
 - `TugTime`, `TugReady`, `Pull`, `Surprise`, `PerBuckle` — the tug of war: how long, how much of that is for getting ready, what a press is worth, and where it starts
 - `LayerEvery`, `Spread` — how much there is in the way
@@ -1857,7 +1873,10 @@ All in `Scenarios/Hush/Sim/Rules.cs`:
 - `People`, `Police` — how packed it is, and how many of them count for more
 - `ReadyStill` to `MostStray` — how far shots stray, from standing and steady to running
 - `Bullet`, `Lining`, `PressTime`, `Mend` — what a hit costs, how long the next one doesn't count, and what pressing on a wound does
-- `SeenShot` to `BumpCost`, `Forget` — what people notice, and how fast they forget it
+- `ShotNear` to `Found` — how close people notice a shot, how many are enough, how long they remember, and how far one has to get from the guard they fetch
+- `SeenHurry` to `BumpCost`, `Forget` — what else people notice, and how fast they forget it
+- `SneakReach` to `SneakAfterRun` — the quiet kill
+- `AtLeast` — the least health anybody gets on the train with
 - `FirstTrain`, `TrainEvery`, `LoudFrom`, `LoudTo` — when trains come, and how long they hide the noise
 - `CutHurt`, `CutTime`, `Flurry`, `ParryWindow`, `StaggerTime` and the costs in breath (`CutCost`, `BlockCost`, `SlipCost`) — the knife fight
 
@@ -2053,7 +2072,7 @@ Questions, answers and excuses are at the bottom of the same file. How long each
 
 **To change how a hand moves,** find what it's doing in `DriverHand` or `OfficerHand` in `CausePose.cs`. Each line returns a `Want`: where the hand goes, which way the fingers and the back of the hand point, one of the `Grasp` shapes, and how fast it gets there. To see it without Unity, use `Tools/CauseFrames` (see the top of its `Frames.cs`).
 
-**The colours** are the inks at the top of `Cause.cginc`; the ones on the screen's edges are at the top of `CauseHud.cs`.
+**The colours** are the inks at the top of `Cause.cginc`; the HUD has the same ones at the top of `CausePrint.cs`.
 
 ## Tune Loose Ends
 All in `Scenarios/Ends/Sim/Rules.cs`:

@@ -13,7 +13,7 @@ public class BroadsideImport : AssetPostprocessor
     bool Ours => assetPath.StartsWith(Folder);
 
     // Raise this after changing anything below: Unity then imports the files again.
-    public override uint GetVersion() => 1;
+    public override uint GetVersion() => 2;
 
     void OnPreprocessModel()
     {
@@ -37,7 +37,7 @@ public class BroadsideImport : AssetPostprocessor
         if (!Ours) return;
         var t = (TextureImporter)assetImporter;
         string name = Path.GetFileNameWithoutExtension(assetPath);
-        bool menu = name.StartsWith("Menu"), numbers = name.EndsWith("Bumps") || name == "Ripples";
+        bool menu = name.StartsWith("Menu") || assetPath.StartsWith(Folder + "Hud/"), numbers = name.EndsWith("Bumps") || name == "Ripples";
         t.textureType = TextureImporterType.Default;
         t.maxTextureSize = 2048;
         t.npotScale = TextureImporterNPOTScale.None;
@@ -45,6 +45,7 @@ public class BroadsideImport : AssetPostprocessor
         t.filterMode = FilterMode.Bilinear;
         t.sRGBTexture = !numbers; // those hold slopes rather than colours
         t.wrapMode = menu ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+        if (name == "Wave" || name == "Foam") t.wrapModeU = TextureWrapMode.Repeat; // they go round and round: see ShipPens
         t.mipmapEnabled = true;
         t.anisoLevel = menu ? 0 : 8;
         t.textureCompression = TextureImporterCompression.CompressedHQ;

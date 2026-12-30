@@ -431,6 +431,14 @@ public static class UI
 
     public static float MeasureTitle(string text, int size) => Style(size, TextAnchor.UpperLeft, Lettering.Title).CalcSize(new GUIContent(text)).x;
 
+    /// <summary>The same lettering, upright.</summary>
+    public static void Heavy(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter)
+    {
+        r.y -= size * 0.07f;
+        Line(r, text, Style(size, align, Lettering.Heavy), color);
+    }
+    public static float MeasureHeavy(string text, int size) => Style(size, TextAnchor.UpperLeft, Lettering.Heavy).CalcSize(new GUIContent(text)).x;
+
     /// <summary>One line of the plainer lettering that goes under it.</summary>
     public static void Note(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleLeft) => Line(r, text, Style(size, align, Lettering.Note), color);
 
@@ -497,7 +505,7 @@ public static class UI
         GUI.color = old;
     }
 
-    enum Lettering { Regular, Bold, Title, Note, Pixels, PixelText, Blocks, Comic, NoteText, Hand, Caption, Film, FilmTitle }
+    enum Lettering { Regular, Bold, Title, Note, Pixels, PixelText, Blocks, Comic, NoteText, Hand, Caption, Film, FilmTitle, Heavy }
 
     static GUIStyle Style(int size, TextAnchor align, Lettering lettering)
     {
@@ -510,7 +518,7 @@ public static class UI
                 fontStyle = lettering == Lettering.Bold ? FontStyle.Bold : lettering == Lettering.Title ? FontStyle.Italic : FontStyle.Normal,
             };
             if (lettering >= Lettering.Title)
-                st.font = lettering switch { Lettering.Title => titleFont, Lettering.Note => noteFont, Lettering.NoteText => noteFont, Lettering.Blocks => blockFont, Lettering.Comic => comicFont, Lettering.Hand => handFont, Lettering.Caption => captionFont, Lettering.Film => filmFont, Lettering.FilmTitle => filmTitleFont, _ => pixelFont };
+                st.font = lettering switch { Lettering.Title => titleFont, Lettering.Note => noteFont, Lettering.NoteText => noteFont, Lettering.Blocks => blockFont, Lettering.Comic => comicFont, Lettering.Hand => handFont, Lettering.Caption => captionFont, Lettering.Film => filmFont, Lettering.FilmTitle => filmTitleFont, Lettering.Heavy => titleFont, _ => pixelFont };
             st.normal.textColor = Color.white;
             textStyles[key] = st;
         }

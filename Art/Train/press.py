@@ -188,7 +188,7 @@ def written(im, lines):
 def shoot(moments, seed=3, skill=.7, wide=16 / 9, high=1080, who='solo', hud=True):
     resources(); subprocess.run(['dotnet', 'build', TOOL, '-v', 'q', '-nologo', '-clp:ErrorsOnly'], check=True); w = int(round(high * wide / 2)) * 2
     subprocess.run(['dotnet', DLL, WORK, str(seed), str(skill), str(w), str(high), who, *moments], check=True)
-    press = Press(); press.rest = np.array([[float(x) for x in l.split()[2:]] for l in open(os.path.join(WORK, 'Gunman.txt')) if l.startswith('bone')])
+    press = Press(); press.rest = np.array([[float(x) for x in l.split()[2:]] for l in open(os.path.join(WORK, 'GunmanRed.txt')) if l.startswith('bone')])
     for m in moments:
         f = os.path.join(SHOTS, m + '.txt')
         if not os.path.exists(f): continue
@@ -206,7 +206,7 @@ def menu():
     """Red shoots, and blue isn't there any more. In three layers, so they can move apart, and with thicker lines: it's shown small."""
     k = MENU; resources(); subprocess.run(['dotnet', 'build', TOOL, '-v', 'q', '-nologo', '-clp:ErrorsOnly'], check=True)
     n = k['size'] * 2; edge = int(24 * n / 1080 * k['line']); subprocess.run(['dotnet', DLL, WORK, str(k['seed']), '0.7', str(n), str(n), 'solo', k['moment']], check=True)
-    press = Press(); press.rest = np.array([[float(x) for x in l.split()[2:]] for l in open(os.path.join(WORK, 'Gunman.txt')) if l.startswith('bone')])
+    press = Press(); press.rest = np.array([[float(x) for x in l.split()[2:]] for l in open(os.path.join(WORK, 'GunmanRed.txt')) if l.startswith('bone')])
     f = os.path.join(SHOTS, k['moment'] + '.txt'); lines = open(f).read().split('\n'); lines = lines[:lines.index('hud')]; os.remove(f)
     eye, look = np.array(k['eye'], float), np.array(k['look'], float); ahead = look - eye; ahead /= np.linalg.norm(ahead); right = np.cross([0, 1, 0], ahead); right /= np.linalg.norm(right); up = np.cross(ahead, right); tall = np.tan(np.radians(k['fov'] / 2)); fov = 2 * np.degrees(np.arctan(tall * (n + 2 * edge) / n)); low = np.array(k['low'], float); low /= np.linalg.norm(low)
     j = lambda v, c=' ': c.join(f'{x:.6g}' for x in v); one = n / 1080 * k['line']; old = next(l for l in lines if l.startswith('shot')); now = float(re.search(r'_Page=([^ ]+)', old)[1].split(',')[2])
