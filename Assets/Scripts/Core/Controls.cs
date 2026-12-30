@@ -196,6 +196,18 @@ public struct RodeoInput
     public Vector2 Mouse, Round;
 }
 
+/// <summary>Somebody who takes photos with their phone. See Controls.LocalPhone.</summary>
+public struct PhoneInput
+{
+    /// <summary>Degrees to turn this frame, right and up. OnStick: a stick did it, which can't start gently by itself.</summary>
+    public Vector2 Look;
+    public bool OnStick;
+    /// <summary>Closer (more than 0) or further this frame, in notches of the wheel.</summary>
+    public float Zoom;
+    /// <summary>Held.</summary>
+    public bool Shoot;
+}
+
 /// <summary>Someone who builds a cube: a hand for the pieces, and what they do to the piece and to the cube. See Controls.LocalCube.</summary>
 public struct CubeInput
 {
@@ -277,6 +289,10 @@ public struct PointerEvent
 /// Big Air uses Controls.LocalBike():
 ///   W A S D, Left Shift pedal harder, E bunny hop, Space crouch and jump, F barspin, G tailwhip, H superman
 ///   Gamepad:  left stick, RT pedal harder, RB bunny hop, A crouch and jump, X barspin, Y tailwhip, B superman
+///
+/// Say Cheese uses Controls.LocalPhone():
+///   The mouse aims, the wheel (or W / S) zooms, left click (or F) takes the photo
+///   Gamepad:  right stick aims, left stick up and down zooms, RT takes the photo
 ///
 /// Cube Rage uses Controls.LocalCube():
 ///   The mouse, left click take and place, right click (or the wheel, Q / E) spin the piece, W A S D turn the cube, Space thump or hold on
@@ -927,6 +943,23 @@ public static class Controls
         if (On(Left)) input.Arrows |= 8;
         input.Lean = Mathf.Clamp(input.Lean + KeyAxis().x, -1f, 1f);
         input.Mouse = MouseDelta();
+        return input;
+    }
+
+    // ================================================================ phone API
+
+    const float ZoomKeySpeed = 6f; // notches of the wheel in a second, for a key or a stick
+
+    /// <summary>Nothing while the game is paused. Call once a frame.</summary>
+    public static PhoneInput LocalPhone()
+    {
+        var input = new PhoneInput();
+        if (frozen) return input;
+        Vector2 stick = PadLook(), mouse = MouseDelta() * MouseSensitivity;
+        input.OnStick = mouse == Vector2.zero && stick != Vector2.zero;
+        input.Look = mouse + stick * stick.magnitude * StickLookSpeed * Time.unscaledDeltaTime;
+        input.Zoom = Wheel() + Mathf.Clamp(KeyAxis().y + PadMove().y, -1f, 1f) * ZoomKeySpeed * Time.unscaledDeltaTime;
+        input.Shoot = MouseHeld() || FpsKeyDown(FpsFire) || PadFire();
         return input;
     }
 

@@ -69,5 +69,6 @@ WishYouWereHere
 MoonRace
 SplashPage
 PointedOut
+SayCheese
 TinBull
 Handoff
