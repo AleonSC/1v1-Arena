@@ -136,6 +136,7 @@ Shader "Arena/Den"
                 half sunk = cellar ? 1 : _Still > 0.5 ? 0 : Sunk(i.world, plain);
                 half3 deeper = sunk > 0 ? Stored(i.world, plain, n, view, diff, spec, smooth, i.uv.zw, cellar, _Still < 0.1) : 0;
                 if (sunk >= 1) return Out(Calm(deeper) + Lin(_Glow.rgb), 1);
+                if (sunk > 0) i.world.z = max(i.world.z, NOOK.w + 0.02); // the other light is the kitchen's, whose near wall would be in its way
                 // Up in the attic. On the stairs one light goes over into the other.
                 half above = attic ? 1 : _Still > 0.5 || !Garaged(i.world) ? 0 : smoothstep(ATTIC_CEILING - 0.2, ATTIC_FLOOR + 0.2, i.world.y);
                 half3 high = above > 0 ? InAttic(i.world, plain, n, view, diff, spec, smooth, metal, i.uv.zw, attic, _Still < 0.1) : 0;
