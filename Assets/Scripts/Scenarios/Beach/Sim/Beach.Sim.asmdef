@@ -1,0 +1,6 @@
+{
+    "name": "Beach.Sim",
+    "rootNamespace": "Beach.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}
