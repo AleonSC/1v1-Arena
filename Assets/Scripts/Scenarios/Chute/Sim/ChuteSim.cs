@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Foresight;
 using UnityEngine;
 
 namespace Chute.Sim
@@ -25,7 +26,21 @@ namespace Chute.Sim
         public float Held;
         /// <summary>Which way they lean, for the picture: x to their right, y ahead.</summary>
         public Vector2 Lean;
+        /// <summary>What they held down in the last step.</summary>
+        public Pad Pushed;
         public bool Able => Now == Doing.Free;
+
+        public void Sync(Tape t)
+        {
+            t.Do(ref At); t.Do(ref Going); t.Do(ref Yaw); t.Do(ref Held);
+            int now = (int)Now;
+            t.Do(ref now);
+            Now = (Doing)Mathf.Clamp(now, 0, (int)Doing.Tug);
+            t.Open();
+            t.Rare(ref Dive); t.Rare(ref Since); t.Rare(ref Left); t.Rare(ref LungeWait); t.Rare(ref RollWait); t.Rare(ref Safe); t.Rare(ref Butter); t.Rare(ref Lean);
+            t.Rare(ref Pushed.Move); t.Rare(ref Pushed.Dive); t.Rare(ref Pushed.Grab); t.Rare(ref Pushed.InTime);
+            t.Close();
+        }
     }
 
     public sealed class Thing
@@ -39,17 +54,28 @@ namespace Chute.Sim
         public int Met;
         /// <summary>Whose way the wind blows it, as long as it's far below: 1 or 2. 0: nobody's.</summary>
         public int For;
+
+        public void Sync(Tape t)
+        {
+            t.Do(ref At); t.Do(ref Going); t.Do(ref Turn);
+            int all = Id | (int)Kind << 8 | Met << 12 | For << 14;
+            t.Do(ref all);
+            Id = all & 255; Kind = (Kind)Mathf.Min(all >> 8 & 15, (int)Kind.Count - 1); Met = all >> 12 & 3; For = all >> 14 & 3;
+        }
     }
 
     /// <summary>
     /// Two people without a parachute, and a parachute. No scene objects, 60 steps a second. Everything really falls: what is on the
     /// ground stays there, and they come down to it at 200 km/h.
     /// </summary>
-    public sealed class ChuteSim
+    public sealed class ChuteSim : ITold<Moment>
     {
         public const int Kept = 16;
 
         public readonly int Seed;
+        /// <summary>The joiner's copy, that runs ahead of the host's: who gets it out of a struggle and who has won, only the host says.</summary>
+        public bool Led;
+        public int Tick { get; private set; }
         public float Time;
         public Phase Phase;
         /// <summary>Since the phase began.</summary>
@@ -82,10 +108,9 @@ namespace Chute.Sim
         int made, layers;
         readonly List<Vector3> spots = new List<Vector3>();
 
-        public readonly Moment[] Moments = new Moment[Kept];
-        public int MomentCount;
+        public Moments<Moment> Moments { get; } = new Moments<Moment>(Kept);
 
-        readonly System.Random dice;
+        readonly Dice dice;
         float Any(float from, float to) => from + (to - from) * (float)dice.NextDouble();
 
         /// <summary>Where the two of them and the parachute wait, on the ramp of the plane. It flies towards +z, they jump out the back.</summary>
@@ -95,13 +120,13 @@ namespace Chute.Sim
         public ChuteSim(int seed)
         {
             Seed = seed;
-            dice = new System.Random(seed);
+            dice = new Dice(seed);
             for (int p = 0; p < 2; p++) { Divers[p].At = Spot(p); Divers[p].Yaw = 180f; }
             Pack = PackSpot;
             nextThing = 1.5f;
         }
 
-        public void Tell(Happening kind, int who, Vector3 at, int what = 0) => Moments[MomentCount++ % Kept] = new Moment { Kind = kind, Who = who, What = what, At = at };
+        public void Tell(Happening kind, int who, Vector3 at, int what = 0) => Moments.Add(new Moment { Kind = kind, Who = who, What = what, At = at });
 
         public static Vector3 Way(float yaw) => new Vector3(Mathf.Sin(yaw * Mathf.Deg2Rad), 0f, Mathf.Cos(yaw * Mathf.Deg2Rad));
         public static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
@@ -113,16 +138,40 @@ namespace Chute.Sim
         public void Jump()
         {
             Enter(Phase.Fall);
-            for (int p = 0; p < 2; p++) Divers[p].Going = new Vector3(p == 0 ? -1.2f : 1.2f, 2.5f, -9f);
+            for (int p = 0; p < 2; p++) { Divers[p].Going = new Vector3(p == 0 ? -1.2f : 1.2f, 2.5f, -9f); Divers[p].LungeWait = Rules.FirstLunge; }
             // It went first: they see it go.
             Pack = PackSpot + Rules.HeadStart;
             PackGoing = new Vector3(0f, -34f, -5f);
+        }
+
+        /// <summary>All of it, to the line or from it.</summary>
+        public void Sync(Tape t)
+        {
+            int tick = Tick, phase = (int)Phase;
+            t.Do(ref tick); t.Do(ref phase);
+            Tick = tick; Phase = (Phase)Mathf.Clamp(phase, 0, (int)Phase.Done);
+            t.Do(ref Time); t.Do(ref PhaseTime); t.Do(ref Winner);
+            foreach (var d in Divers) d.Sync(t);
+            t.Do(ref Holder); t.Do(ref Pack); t.Do(ref PackGoing); t.Do(ref PackSpin); t.Do(ref Buckles); t.Do(ref Fasten);
+            t.Do(ref Grabber); t.Do(ref Tug); t.Do(ref TugLeft); t.Do(ref TugTurn); t.Do(ref Even); t.Do(ref SincePull[0]); t.Do(ref SincePull[1]); t.Do(ref pair); t.Do(ref pairGoing);
+            Winner = Mathf.Clamp(Winner, -1, 1); Holder = Mathf.Clamp(Holder, -1, 1); Grabber = Mathf.Clamp(Grabber, -1, 1);
+            t.Do(ref nextThing); t.Do(ref made); t.Do(ref layers);
+            dice.Sync(t);
+            int things = Things.Count;
+            t.Do(ref things);
+            things = Mathf.Clamp(things, 0, 255);
+            if (Things.Count > things) Things.RemoveRange(things, Things.Count - things);
+            while (Things.Count < things) Things.Add(new Thing());
+            foreach (var one in Things) one.Sync(t);
+            Moments.Sync(t);
         }
 
         // ---------------------------------------------------------------- one step
 
         public void Step(Pad a, Pad b, float dt)
         {
+            Tick++;
+            Divers[0].Pushed = a; Divers[1].Pushed = b;
             if (Phase == Phase.Ready) Jump();
             Time += dt; PhaseTime += dt;
             if (Phase >= Phase.Open) { After(dt); return; }
@@ -265,16 +314,20 @@ namespace Chute.Sim
                 Tell(Happening.Whiffed, who, d.At);
                 return;
             }
+            // On the joiner's screen it's only a grab once the host says so. Until then they see it coming, as long as the host would,
+            // and can still roll out of it: see Slipped.
+            if (Led && who == 0) { d.Going = other.Going; return; }
             Grapple(who, false);
         }
 
-        void Knock(int who, Vector3 way, float seconds, Happening told, int what = 0)
+        /// <param name="by">Whom it is told of, if it isn't them.</param>
+        void Knock(int who, Vector3 way, float seconds, Happening told, int what = 0, int by = -1)
         {
             var d = Divers[who];
             d.Going = new Vector3(way.x * 11f, d.Going.y + way.y * 6f, way.z * 11f);
             Set(d, Doing.Tumble, seconds);
             d.Safe = seconds * 0.8f;
-            Tell(told, who, d.At, what);
+            Tell(told, by < 0 ? who : by, d.At, what);
         }
 
         // ---------------------------------------------------------------- the parachute
@@ -304,7 +357,7 @@ namespace Chute.Sim
             Holder = a ? 0 : 1;
             var d = Divers[Holder];
             if (d.Now == Doing.Lunge) Set(d, Doing.Free, 0f);
-            d.RollWait = Mathf.Min(d.RollWait, 0.4f);
+            d.RollWait = Rules.RollSoon;
             Tell(Happening.Caught, Holder, Pack);
         }
 
@@ -322,6 +375,7 @@ namespace Chute.Sim
             if (Holder < 0 || Grabber >= 0 || !Divers[Holder].Able) return;
             Fasten += dt / Rules.Fasten;
             if (Fasten < 1f) return;
+            if (Led && Buckles == Rules.Buckles - 1) { Fasten = 1f; return; }
             Fasten = 0f;
             Buckles++;
             Tell(Happening.Buckled, Holder, Pack, Buckles);
@@ -356,6 +410,8 @@ namespace Chute.Sim
         void Struggle(Pad a, Pad b, float dt)
         {
             TugLeft -= dt;
+            if (Slipped(a, b)) return;
+            bool decided = Led && (TugLeft <= 0f || Mathf.Abs(Tug) >= 1f); // as far as the joiner can tell: the host will say
             // Both steer: into whatever is on the other one's side.
             Vector3 wish = Vector3.zero;
             for (int p = 0; p < 2; p++)
@@ -365,7 +421,7 @@ namespace Chute.Sim
                 Vector3 ahead = Way(Divers[p].Yaw), right = new Vector3(ahead.z, 0f, -ahead.x);
                 wish += (right * move.x + ahead * move.y) * 0.5f;
                 SincePull[p] += dt;
-                if (!pad.Grab || TugLeft > Rules.TugTime - Rules.TugReady || SincePull[p] < Rules.PullEvery) continue;
+                if (!pad.Grab || decided || TugLeft > Rules.TugTime - Rules.TugReady || SincePull[p] < Rules.PullEvery) continue;
                 SincePull[p] = 0f;
                 Tug += p == Grabber ? Rules.Pull : -Rules.Pull;
                 Tell(Happening.Tugged, p, Divers[p].At);
@@ -376,7 +432,28 @@ namespace Chute.Sim
             TugTurn = Mathf.Repeat(TugTurn + Rules.TugSpin * dt, 360f);
             Pack = pair; PackGoing = pairGoing;
             Pose();
+            if (Led) { Tug = Mathf.Clamp(Tug, -1f, 1f); TugLeft = Mathf.Max(0f, TugLeft); return; }
             if (Tug >= 1f || Tug <= -1f || TugLeft <= 0f) Settle(Tug > 0.001f || Even && Mathf.Abs(Tug) <= 0.001f && dice.Next(2) == 0 ? Grabber : 1 - Grabber);
+        }
+
+        /// <summary>
+        /// The joiner sees a lunge a moment after the host has made it. If they rolled before it reached them on their own screen, then
+        /// that counts: they come loose again. Nothing is lost by it, tugs don't count yet.
+        /// </summary>
+        bool Slipped(Pad a, Pad b)
+        {
+            int who = 1 - Grabber;
+            if (Even || !(who == 0 ? a : b).InTime || TugLeft < Rules.TugTime - Rules.RollLate) return false;
+            int from = Grabber;
+            Grabber = -1;
+            Set(Divers[who], Doing.Free, 0f);
+            Divers[who].RollWait = 0f;
+            Vector2 move = Vector2.ClampMagnitude((who == 0 ? a : b).Move, 1f);
+            Vector3 ahead = Way(Divers[who].Yaw);
+            Roll(who, new Vector3(ahead.z, 0f, -ahead.x) * move.x + ahead * move.y);
+            Set(Divers[from], Doing.Tumble, Rules.Whiff);
+            Tell(Happening.Whiffed, from, Divers[from].At);
+            return true;
         }
 
         void Pose()
@@ -395,9 +472,8 @@ namespace Chute.Sim
             Set(Divers[who], Doing.Free, 0f);
             Divers[who].Safe = Rules.Safe;
             if (ripped || even) { Holder = who; Buckles = 0; Fasten = 0f; } else Unbuckle();
-            Divers[who].RollWait = Mathf.Min(Divers[who].RollWait, 0.4f);
-            if (clean) Knock(loser, apart + Vector3.up * 0.4f, Rules.Kicked, ripped || even ? Happening.Ripped : Happening.KickedOff);
-            if (clean) Moments[(MomentCount - 1) % Kept].Who = who; // it's told of the winner
+            Divers[who].RollWait = Rules.RollSoon;
+            if (clean) Knock(loser, apart + Vector3.up * 0.4f, Rules.Kicked, ripped || even ? Happening.Ripped : Happening.KickedOff, by: who);
         }
 
         // ---------------------------------------------------------------- what's in the way
@@ -508,6 +584,7 @@ namespace Chute.Sim
                 return;
             }
             if (Rules.Soft(t.Kind)) { Bounce(t, who); return; }
+            if (Led && Grabber >= 0) return;
             if (d.Safe > 0f) return;
             t.Met |= bit;
             Vector3 off = Flat(d.At - t.At);
@@ -539,7 +616,7 @@ namespace Chute.Sim
 
         void Ground()
         {
-            if (Phase != Phase.Fall) return;
+            if (Phase != Phase.Fall || Led) return;
             if (Holder >= 0 && Divers[Holder].At.y < Rules.Line)
             {
                 int who = Grabber < 0 ? Holder : Tug > 0f ? Grabber : 1 - Grabber;

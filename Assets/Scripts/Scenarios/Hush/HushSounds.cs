@@ -155,7 +155,7 @@ namespace Hushed
                 case HushNoise.Prowl: case HushNoise.Nerves: case HushNoise.Blades: return new HushMusic(n).Made;
 
                 // ---- Loops
-                case HushNoise.Murmur: // fifty people talking, none of them to be understood
+                case HushNoise.Murmur: // a platform full of people talking, none of them to be understood
                 {
                     const int voices = 9;
                     var luck = new System.Random(5);

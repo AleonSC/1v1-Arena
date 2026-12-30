@@ -3,8 +3,8 @@ using Hushed.Sim;
 using UnityEngine;
 
 /// <summary>
-/// Two killers who know each other's face, on a platform at rush hour. Whoever is hit three times loses, and so does whoever gets
-/// noticed. If neither has happened when the last train comes, both get on it, and it's knives.
+/// Two killers who know each other's face, on a platform at rush hour. Whoever is hit three times or knifed from behind loses, and
+/// so does whoever gets noticed. If neither has happened when the last train comes, both get on it, and it's knives.
 ///
 /// The game itself is in Sim/ (no scene objects, 60 steps a second); everything on screen is in HushView. Between them goes a
 /// HushState, which is also what online play sends, so the joiner draws the station itself. The models are made in Blender: see
@@ -16,11 +16,13 @@ public class Hush : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "Stealth Game",
-        Goal = "Hit your rival three times, or get them noticed. Don't get noticed yourself.",
+        Goal = "Find your rival in the crowd. Hit them three times, or knife them from behind.",
         TimeUp = "Most health wins",
         Rules = new[]
         {
-            ("Attention", "Shooting, running or bleeding in view fills your bar. Full: you're caught."),
+            ("Shots", "Only people right beside you notice. The third time, they fetch a guard: leave the area."),
+            ("Attention", "Running or bleeding in view fills your bar. Full: you're caught."),
+            ("Quiet kill", "Stroll up right behind your rival while nobody near is looking."),
             ("Trains", "While one roars through, nobody notices a shot."),
             ("Distract", "Shoot a lamp or window near your rival: everybody looks at them."),
             ("Wounds", "You leave a trail until you stand still and press on it."),
@@ -30,7 +32,7 @@ public class Hush : Scenario
         {
             Briefing.Look,
             new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Left stick]"),
-            new Briefing.Binding("Shoot · cut", "[Click]", "[RT]"),
+            new Briefing.Binding("Shoot · knife", "[Click]", "[RT]"),
             new Briefing.Binding("Steady aim · block", "Hold [Right click]", "Hold [LT]"),
             new Briefing.Binding("Hurry · slip aside", "[Left Shift] / [Space]", "[A]"),
             new Briefing.Binding("Press on wound", "Hold [R]", "Hold [X]"),

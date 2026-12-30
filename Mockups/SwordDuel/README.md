@@ -1,6 +1,6 @@
 # Sword duel mockup
 
-A playable sketch of precise sword fighting. Open `index.html` in a browser. The game made from it is Flesh Wound (`Assets/Scripts/Scenarios/FleshWound`), with the same rules in C#.
+A playable sketch of precise sword fighting. Open `index.html` in a browser. The game made from it is Flesh Wound (`Assets/Scripts/Scenarios/FleshWound`), with these rules in C#. The game's physics have moved on since (falling bodies, dropped and stuck swords, stabs, the shield arm): `Sim/` there is what counts.
 
 - `sim.js`: the rules, with no drawing. The numbers to tune are in `Rules`, the anatomy is in `Kinds`, the bots are in `Levels`.
 - `index.html`: the picture, sound and controls. Bodies are drawn exactly where the rules test them.

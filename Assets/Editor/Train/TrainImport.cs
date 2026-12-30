@@ -11,10 +11,10 @@ public class TrainImport : AssetPostprocessor
     const string Folder = "Assets/Resources/Train/";
 
     bool Ours => assetPath.StartsWith(Folder);
-    bool Rigged => Path.GetFileNameWithoutExtension(assetPath) == "Gunman";
+    bool Rigged => Path.GetFileName(assetPath).StartsWith("Gunman");
 
     // Raise this after changing anything below: Unity then imports the files again.
-    public override uint GetVersion() => 1;
+    public override uint GetVersion() => 2;
 
     void OnPreprocessModel()
     {

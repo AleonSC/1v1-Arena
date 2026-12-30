@@ -701,7 +701,7 @@ public partial class GameManager
 
     /// <summary>Briefing.SticksLeft of the game that is shown.</summary>
     static bool sticksLeft;
-    static bool OnLeft(string key) => key == "pad LT" || key == "pad LB" || key == (sticksLeft ? "pad Right stick" : "pad X") || key == "pad Left stick" || key == "pad D-pad up";
+    static bool OnLeft(string key) => key == "pad LT" || key == "pad LB" || key == (sticksLeft ? "pad Right stick" : "pad X") || key == "pad Left stick" || key == "pad D-pad up" || key == "pad D-pad";
 
     /// <summary>Where the line to a button starts, in hundredths of the gamepad's width. The lines of one side are all at another height.</summary>
     static Vector2 PadAnchor(string key)
@@ -713,6 +713,7 @@ public partial class GameManager
             case "pad X": return sticksLeft ? new Vector2(68.2f, 19f) : new Vector2(68.2f, 7.4f); // over the top of the left stick
             case "pad Left stick": return new Vector2(18f, 19f);
             case "pad D-pad up": return new Vector2(35.5f, 29.5f);
+            case "pad D-pad": return new Vector2(32f, 34f);
             case "pad RT": return new Vector2(82f, -16.5f);
             case "pad RB": return new Vector2(84f, -4f);
             case "pad Y": return new Vector2(78f, 10.7f);
@@ -795,6 +796,7 @@ public partial class GameManager
         UI.Fill(new Rect(cross.x - arm, cross.y - thick / 2f, arm * 2f, thick), DeviceColor);
         UI.Fill(new Rect(cross.x - thick / 2f, cross.y - arm, thick, arm * 2f), DeviceColor);
         if (lit.TryGetValue("pad D-pad up", out var up)) UI.Fill(new Rect(cross.x - thick / 2f, cross.y - arm, thick, arm - thick / 2f), up);
+        if (lit.TryGetValue("pad D-pad", out var sideways)) UI.Fill(new Rect(cross.x - arm, cross.y - thick / 2f, arm * 2f, thick), sideways);
         Pixel.Disc(OnPadBody(43f, 18f), 1.9f * s, DeviceColor);
         Pixel.Disc(OnPadBody(57f, 18f), 1.9f * s, DeviceColor);
         for (int k = 0; k < 4; k++)
