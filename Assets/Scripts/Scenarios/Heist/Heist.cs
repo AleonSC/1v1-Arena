@@ -31,6 +31,7 @@ public class Heist : Scenario
     };
     public override bool UsesMouse => true;
     public override float TimeLimit => Rules.StealSeconds;
+    public override bool ShowsClock => false; // it's on the alarm panel: see HeistHud
     public override bool BuiltByJoiner => true;
     public override float ShadowDistance => 30f;
 
