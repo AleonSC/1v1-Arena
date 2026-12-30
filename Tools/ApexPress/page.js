@@ -99,7 +99,7 @@ class Press {
       b.data.fill(0);
       for (const f of b.fields) {
         let v; for (const s of from) if (s && s[f.name] !== undefined) { v = s[f.name]; break; }
-        if (v === undefined) { this.missing = this.missing || new Set(); if (!this.missing.has(f.name)) { this.missing.add(f.name); if (p.name !== 'ArenaPost') console.log('nothing says what ' + f.name + ' is, for ' + p.name); } continue; }
+        if (v === undefined) { this.missing = this.missing || new Set(); if (!this.missing.has(f.name)) { this.missing.add(f.name); if (p.name !== 'ArenaPost' && !this.quiet) console.log('nothing says what ' + f.name + ' is, for ' + p.name); } continue; }
         if (typeof v === 'number') v = [v];
         if (f.type === g.FLOAT_MAT4) { for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) b.data[f.off + (f.row ? r * f.col + c : c * f.col + r)] = v[r * 4 + c]; continue; } // HLSL's rows are GLSL's columns
         const n = { [g.FLOAT]: 1, [g.FLOAT_VEC2]: 2, [g.FLOAT_VEC3]: 3, [g.FLOAT_VEC4]: 4 }[f.type], wide = f.count > 1 ? v.length / f.count : n;
@@ -110,7 +110,7 @@ class Press {
     p.samplers.forEach(([where, name, kind], i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(kind, images[name] || (kind === g.TEXTURE_2D ? this.pictures.white : null)); g.uniform1i(where, i); });
     if (p.cull === 'Off') g.disable(g.CULL_FACE); else { g.enable(g.CULL_FACE); g.cullFace(p.cull === 'Front' ? g.FRONT : g.BACK); }
     let test = p.test; if (p.testBy) for (const s of from) if (s && s[p.testBy] !== undefined) { test = [].concat(s[p.testBy])[0] !== 8; break; }
-    g.depthMask(p.write); g.depthFunc(test ? g.LEQUAL : g.ALWAYS);
+    g.colorMask(!p.unseen, !p.unseen, !p.unseen, !p.unseen); g.depthMask(p.write); g.depthFunc(test ? g.LEQUAL : g.ALWAYS);
     const how = { One: g.ONE, OneMinusSrcAlpha: g.ONE_MINUS_SRC_ALPHA, SrcAlpha: g.SRC_ALPHA, Zero: g.ZERO };
     if (p.blend) { g.enable(g.BLEND); g.blendFunc(how[p.blend[0]], how[p.blend[1]]); } else g.disable(g.BLEND);
   }
@@ -144,7 +144,7 @@ class Press {
     const seen = t => t.size > 9000 || planes.every(p => V.dot(p, t.middle) + p[3] > -t.size), mesh = t => this.uploaded[t.mesh] || (this.uploaded[t.mesh] = this.mesh(bytes, scene.meshes[t.mesh]));
     const theirs = m => { if (!m.own) { m.own = Object.create(images); for (const k in m.images) m.own[k] = this.pictures[m.images[k]]; } return m.own; };
     const put = (t, mode, extra) => { const sh = shaders[t.m.shader], block = t.block >= 0 ? scene.blocks[t.block] : null; for (const p of sh.passes) if (p.mode === mode || mode === 'Lit' && p.mode !== 'ShadowCaster') { this.use(p, [extra, place(t.at), block, t.m.values, globals, unity, sh.defaults], theirs(t.m)); this.draw(mesh(t), p); } };
-    const solid = things.filter(t => t.queue <= 2500);
+    const solid = things.filter(t => t.queue <= 2500).sort((a, b) => a.queue - b.queue);
 
     // Shadows only make it dark: what is in the shade is read as a picture, so nothing may be written to it later.
     const nothing = { ...images, press_Shade: null, _CameraDepthTexture: null }; void nothing;
@@ -160,7 +160,7 @@ class Press {
     if (shot.sky >= 0) { const sky = shaders[shot.materials[shot.sky].shader]; g.depthRange(1, 1);
     this.use(sky.passes[0], [place(new Float64Array([10, 0, 0, 0, 0, 10, 0, 0, 0, 0, 10, 0, ...eye, 1])), shot.materials[shot.sky].values, globals, unity, sky.defaults], images); this.draw(this.cube, sky.passes[0]); g.depthRange(0, 1); }
     for (const t of things.filter(t => t.queue > 2500).sort((a, b) => a.queue - b.queue || b.away - a.away)) if (seen(t)) put(t, 'Lit');
-    g.depthMask(true); if (!shot.film) { g.bindFramebuffer(g.READ_FRAMEBUFFER, this.fine.fb); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, this.picture.fb); g.blitFramebuffer(0, 0, w, h, 0, 0, w, h, g.COLOR_BUFFER_BIT, g.NEAREST); }
+    g.depthMask(true); g.colorMask(true, true, true, true); if (!shot.film) { g.bindFramebuffer(g.READ_FRAMEBUFFER, this.fine.fb); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, this.picture.fb); g.blitFramebuffer(0, 0, w, h, 0, 0, w, h, g.COLOR_BUFFER_BIT, g.NEAREST); }
 
     const drawn = { [shot.film || 'picture']: this.picture }; g.disable(g.DEPTH_TEST);
     for (const b of shot.post) {

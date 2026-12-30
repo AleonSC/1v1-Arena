@@ -67,4 +67,11 @@ LaserTag
 RunItBack
 WishYouWereHere
 MoonRace
+SplashPage
+PointedOut
+SayCheese
+Shotgun
+LooseBall
+ShortCircuit
+HangTime
 Handoff

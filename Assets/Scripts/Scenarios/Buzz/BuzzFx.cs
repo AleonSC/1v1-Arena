@@ -9,10 +9,13 @@ namespace Buzz
     public sealed class BuzzFx
     {
         struct Bit { public Vector3 At, Going; public Color Color; public float Size, Grow, Age, Life, Fall, Drag, Kind; }
+        readonly Map map;
+        readonly BuzzSetting setting;
+
         struct Flame { public Vector3 At; public float High, Kind; }
         struct Ring { public Vector3 At, Way; public Color Color; public float Age; }
 
-        const int Bits = 700, Lights = 26;
+        const int Bits = 700, Lights = 52;
         const float Every = 2.4f; // between two of the lights that show the way
         public const float Hoop = 4f, Fire = 5f; // shapes of BuzzFx.shader, on top of those of Skate.Quads
 
@@ -25,8 +28,9 @@ namespace Buzz
 
         public Quads Flat => flat;
 
-        public BuzzFx(Transform root)
+        public BuzzFx(Transform root, Map map, BuzzSetting setting)
         {
+            this.map = map; this.setting = setting;
             foreach (var w in BuzzLook.Lines("Flames"))
             {
                 float high = BuzzLook.Number(w[3]);
@@ -56,17 +60,19 @@ namespace Buzz
         // ---------------------------------------------------------------- things that happen
 
         /// <summary>Whatever comes off the things round there.</summary>
-        public void Crumbs(Vector3 at, Area area, float much)
+        public void Crumbs(Vector3 at, Dust dust, float much)
         {
             int n = Mathf.CeilToInt(3 + 9 * much);
             Color c; float size = 0.016f, fall = 9f, drag = 0.8f;
-            switch (area)
+            switch (dust)
             {
-                case Area.Tree: c = new Color(0.10f, 0.26f, 0.12f); size = 0.024f; fall = 3f; drag = 2f; break;
-                case Area.Rug: case Area.Couch: case Area.Vent: c = new Color(0.45f, 0.42f, 0.38f); fall = 0.6f; drag = 3f; size = 0.03f; break;
-                case Area.Gingerbread: case Area.Table: c = new Color(0.62f, 0.34f, 0.14f); size = 0.022f; break;
-                case Area.Clock: case Area.Duct: case Area.Counter: Sparks(at, new Color(1f, 0.62f, 0.25f), Mathf.CeilToInt(n * 1.4f), 2.6f); return;
-                case Area.Wall: case Area.Dollhouse: c = new Color(0.66f, 0.52f, 0.36f); break;
+                case Dust.Needles: c = new Color(0.10f, 0.26f, 0.12f); size = 0.024f; fall = 3f; drag = 2f; break;
+                case Dust.Leaves: c = Color.Lerp(new Color(0.20f, 0.42f, 0.10f), new Color(0.46f, 0.62f, 0.16f), Random.value); size = 0.034f; fall = 1.6f; drag = 2.6f; break;
+                case Dust.Fluff: c = new Color(0.45f, 0.42f, 0.38f); fall = 0.6f; drag = 3f; size = 0.03f; break;
+                case Dust.Crumbs: c = new Color(0.62f, 0.34f, 0.14f); size = 0.022f; break;
+                case Dust.Earth: c = new Color(0.30f, 0.19f, 0.11f); size = 0.022f; break;
+                case Dust.Sparks: Sparks(at, new Color(1f, 0.62f, 0.25f), Mathf.CeilToInt(n * 1.4f), 2.6f); return;
+                case Dust.Wood: c = new Color(0.66f, 0.52f, 0.36f); break;
                 default: c = new Color(0.72f, 0.70f, 0.66f); break;
             }
             for (int i = 0; i < n; i++) Add(at + Any * 0.06f, Any * (1f + 1.6f * much) + Vector3.up * 0.7f, Solid(c, 0.9f), size * Random.Range(0.5f, 1.3f), Random.Range(0.35f, 0.9f), fall, drag, 0f, Quads.Chip);
@@ -78,10 +84,10 @@ namespace Buzz
             for (int i = 0; i < n; i++) Add(at + Any * 0.04f, Any * speed + Vector3.up * speed * 0.35f, Light(c, 1.2f), Random.Range(0.010f, 0.024f), Random.Range(0.2f, 0.6f), 6f, 1.2f, 0f, Quads.Glow);
         }
 
-        public void Crash(Vector3 at, Vector3 vel, Color c, Area area)
+        public void Crash(Vector3 at, Vector3 vel, Color c, Dust dust)
         {
             Sparks(at, new Color(1f, 0.72f, 0.35f), 26, 3.6f); Sparks(at, c, 14, 2.6f);
-            Crumbs(at, area, 1f);
+            Crumbs(at, dust, 1f);
             for (int i = 0; i < 5; i++) Add(at + Any * 0.08f, vel * 0.08f + Any * 0.5f + Vector3.up * 0.5f, Solid(new Color(0.34f, 0.33f, 0.34f), 0.22f), 0.10f, Random.Range(0.6f, 1.1f), -0.5f, 1.6f, 0.4f);
         }
 
@@ -94,7 +100,7 @@ namespace Buzz
             for (int i = 0; i < 20; i++) { float a = i * 0.314f; var o = right * Mathf.Cos(a) + up * Mathf.Sin(a); Add(at + o * Rules.HoopSize, way * Random.Range(4f, 8f) - o * 1.4f, Light(Color.Lerp(c, new Color(1f, 0.85f, 0.4f), 0.5f), 1f), Random.Range(0.014f, 0.03f), Random.Range(0.25f, 0.5f), 0f, 1.4f, 0f, Quads.Glow); }
         }
 
-        public void Drops(Vector3 at) { for (int i = 0; i < 16; i++) Add(at + Any * 0.06f, Any * 1.6f + Vector3.up * 0.9f, Solid(new Color(0.17f, 0.08f, 0.03f), 0.9f), Random.Range(0.012f, 0.03f), Random.Range(0.3f, 0.7f), 9f, 0.4f); }
+        public void Drops(Vector3 at) { for (int i = 0; i < 16; i++) Add(at + Any * 0.06f, Any * 1.6f + Vector3.up * 0.9f, Solid(setting.WetColor, 0.9f), Random.Range(0.012f, 0.03f), Random.Range(0.3f, 0.7f), 9f, 0.4f); }
 
         public void Confetti(Vector3 at)
         {
@@ -116,14 +122,35 @@ namespace Buzz
             {
                 if (!GameManager.ViewportFor(p).HasValue || race.D[p].Done) continue;
                 float s = race.D[p].S, first = Mathf.Ceil((s + 1.2f) / Every) * Every;
-                for (int i = 0; i < Lights / 2; i++)
+                for (int i = 0; i < 13; i++)
                 {
                     float at = first + i * Every, k = Mathf.Clamp01((at - s - 1.2f) * 0.7f) * Mathf.Clamp01((30f - (at - s)) / 12f);
                     // A wave runs along them, the way to fly.
                     float wave = Mathf.Repeat(time * 1.5f - i * 0.13f - first / Every * 0.13f, 1f);
-                    spots.Dot(Course.At(at), 0.058f, Light(new Color(0.72f, 1f, 0.86f), k * (0.30f + 0.85f * Mathf.Exp(-wave * 5f))), Quads.Glow);
+                    if (setting.Day)
+                    {
+                        float big = 0.045f + 0.03f * Mathf.Exp(-wave * 5f);
+                        spots.Dot(map.Course.At(at), big * 1.5f, Solid(Color.white, 0.9f * k), Quads.Soft);
+                        spots.Dot(map.Course.At(at), big, Solid(setting.Guide, k), Quads.Soft);
+                    }
+                    else spots.Dot(map.Course.At(at), 0.058f, Light(setting.Guide, k * (0.30f + 0.85f * Mathf.Exp(-wave * 5f))), Quads.Glow);
                 }
             }
+        }
+
+        /// <summary>One drop, for this picture only.</summary>
+        public void Drop(Vector3 at, float size) => spots.Dot(at, size * 0.9f, Solid(setting.WetColor * 2.2f, 0.95f), Quads.Soft);
+
+        /// <summary>Water on its way from a to b: call for every picture.</summary>
+        public void Spray(Vector3 a, Vector3 b, float dt)
+        {
+            for (int i = 0; i < 14; i++)
+            {
+                float k = Mathf.Repeat(i / 14f + time * 1.7f, 1f);
+                var at = Vector3.Lerp(a, b, k) + new Vector3(Mathf.Sin(i * 7.1f + time * 9f), Mathf.Sin(i * 4.3f + time * 7f), Mathf.Sin(i * 2.7f + time * 8f)) * (0.10f * k);
+                spots.Dot(at, 0.05f + 0.10f * k, Solid(new Color(0.86f, 0.94f, 1f), 0.42f * (1f - 0.6f * k)), Quads.Soft);
+            }
+            if (Random.value < dt * 26f) Add(Vector3.Lerp(a, b, Random.Range(0.4f, 1f)), (b - a).normalized * 1.6f + Any * 0.7f, Solid(new Color(0.9f, 0.96f, 1f), 0.6f), Random.Range(0.012f, 0.026f), 0.5f, 9f, 0.4f);
         }
 
         /// <summary>The steam engine's puffs.</summary>
@@ -143,7 +170,7 @@ namespace Buzz
                 spots.Dot(f.At + Vector3.up * f.High * 0.5f, f.High * 0.5f, new Color(1f * lick, lick, lick, 0f) * (fire ? 0.9f : 1f), f.Kind);
                 spots.Dot(f.At + Vector3.up * f.High * 0.4f, f.High * (fire ? 0.9f : 1.5f), Light(new Color(1f, 0.52f, 0.18f), (fire ? 0.30f : 0.34f) * lick), Quads.Soft);
             }
-            if ((ember -= dt) < 0f && flames.Count > 0)
+            if (flames.Count > 0 && flames[0].High > 2f && (ember -= dt) < 0f) // a real fire comes first in the list
             {
                 ember = Random.Range(0.05f, 0.3f);
                 Add(flames[0].At + new Vector3(Random.Range(0f, 0.8f), 0.4f, Random.Range(-1.4f, 1.4f)), new Vector3(Random.Range(0f, 0.5f), Random.Range(1.6f, 3f), Random.Range(-0.5f, 0.5f)), Light(new Color(1f, 0.5f, 0.15f), 1f), 0.022f, Random.Range(0.7f, 1.6f), -0.3f, 0.3f, 0f, Quads.Glow);

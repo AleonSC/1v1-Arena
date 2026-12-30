@@ -19,7 +19,7 @@ WORK = os.path.join(HERE, "work")
 
 # Which player has the role: these games have a window for each.
 ROLES = {"UntilSunrise": "monster", "SmallTown": "giant", "Monologue": "hero", "Taken": "pilot", "Heist": "thief",
-         "ProbableCause": "cop", "Getaway": "cop", "DeadAir": "intruder"}
+         "ProbableCause": "cop", "Getaway": "cop", "DeadAir": "intruder", "PointedOut": "seeks"}
 MEMBER = re.compile(r"^    public override (?:string Title|int WinsNeeded|float TimeLimit|bool Endless) => .*$", re.M)
 
 

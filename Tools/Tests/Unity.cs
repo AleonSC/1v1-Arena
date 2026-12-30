@@ -312,6 +312,7 @@ namespace UnityEngine
         public static Quaternion Euler(float x, float y, float z) => AngleAxis(y, Vector3.up) * AngleAxis(x, Vector3.right) * AngleAxis(z, Vector3.forward);
         public static Quaternion Euler(Vector3 v) => Euler(v.x, v.y, v.z);
         public static Quaternion Inverse(Quaternion q) => new Quaternion(-q.x, -q.y, -q.z, q.w);
+        public Quaternion normalized { get { float n = Mathf.Sqrt(x * x + y * y + z * z + w * w); return n < 1e-6f ? identity : new Quaternion(x / n, y / n, z / n, w / n); } }
         /// <summary>The other way round, each from 0 to 360.</summary>
         public Vector3 eulerAngles
         {
@@ -390,14 +391,45 @@ namespace UnityEngine
         public static Matrix4x4 zero => default;
 
         public static Matrix4x4 identity => new Matrix4x4 { X = Vector3.right, Y = Vector3.up, Z = Vector3.forward, m33 = 1f };
-        public static Matrix4x4 TRS(Vector3 at, Quaternion turn, Vector3 size) => new Matrix4x4 { X = turn * Vector3.right * size.x, Y = turn * Vector3.up * size.y, Z = turn * Vector3.forward * size.z, At = at };
+        public static Matrix4x4 TRS(Vector3 at, Quaternion turn, Vector3 size) => new Matrix4x4 { X = turn * Vector3.right * size.x, Y = turn * Vector3.up * size.y, Z = turn * Vector3.forward * size.z, At = at, m33 = 1f };
+
+        public float this[int row, int column]
+        {
+            get { var r = GetRow(row); return column == 0 ? r.x : column == 1 ? r.y : column == 2 ? r.z : r.w; }
+            set { var r = GetRow(row); if (column == 0) r.x = value; else if (column == 1) r.y = value; else if (column == 2) r.z = value; else r.w = value; SetRow(row, r); }
+        }
+        public Vector4 GetRow(int i) => i == 0 ? new Vector4(X.x, Y.x, Z.x, At.x) : i == 1 ? new Vector4(X.y, Y.y, Z.y, At.y) : i == 2 ? new Vector4(X.z, Y.z, Z.z, At.z) : new Vector4(m30, m31, m32, m33);
+        public void SetRow(int i, Vector4 v)
+        {
+            if (i == 3) { m30 = v.x; m31 = v.y; m32 = v.z; m33 = v.w; }
+            else if (i == 0) { X.x = v.x; Y.x = v.y; Z.x = v.z; At.x = v.w; }
+            else if (i == 1) { X.y = v.x; Y.y = v.y; Z.y = v.z; At.y = v.w; }
+            else { X.z = v.x; Y.z = v.y; Z.z = v.z; At.z = v.w; }
+        }
+        /// <summary>From its columns.</summary>
+        public Matrix4x4(Vector4 a, Vector4 b, Vector4 c, Vector4 d) { X = new Vector3(a.x, a.y, a.z); Y = new Vector3(b.x, b.y, b.z); Z = new Vector3(c.x, c.y, c.z); At = new Vector3(d.x, d.y, d.z); m30 = a.w; m31 = b.w; m32 = c.w; m33 = d.w; }
+        public static Matrix4x4 Ortho(float left, float right, float bottom, float top, float near, float far) => new Matrix4x4
+        {
+            X = Vector3.right * (2f / (right - left)), Y = Vector3.up * (2f / (top - bottom)), Z = Vector3.forward * (-2f / (far - near)),
+            At = new Vector3(-(right + left) / (right - left), -(top + bottom) / (top - bottom), -(far + near) / (far - near)), m33 = 1f,
+        };
+        public static Matrix4x4 Perspective(float high, float aspect, float near, float far)
+        {
+            float t = Mathf.Tan(high * 0.5f * Mathf.Deg2Rad);
+            return new Matrix4x4 { X = Vector3.right / (t * aspect), Y = Vector3.up / t, Z = Vector3.forward * (-(far + near) / (far - near)), At = new Vector3(0f, 0f, -2f * far * near / (far - near)), m32 = -1f };
+        }
 
         public static Matrix4x4 Scale(Vector3 by) => TRS(Vector3.zero, Quaternion.identity, by);
         public static Matrix4x4 Translate(Vector3 by) => TRS(by, Quaternion.identity, Vector3.one);
 
         public Vector3 MultiplyVector(Vector3 v) => X * v.x + Y * v.y + Z * v.z;
         public Vector3 MultiplyPoint3x4(Vector3 p) => MultiplyVector(p) + At;
-        public static Matrix4x4 operator *(Matrix4x4 a, Matrix4x4 b) => new Matrix4x4 { X = a.MultiplyVector(b.X), Y = a.MultiplyVector(b.Y), Z = a.MultiplyVector(b.Z), At = a.MultiplyPoint3x4(b.At) };
+        public static Vector4 operator *(Matrix4x4 m, Vector4 v)
+        {
+            var p = m.X * v.x + m.Y * v.y + m.Z * v.z + m.At * v.w;
+            return new Vector4(p.x, p.y, p.z, m.m30 * v.x + m.m31 * v.y + m.m32 * v.z + m.m33 * v.w);
+        }
+        public static Matrix4x4 operator *(Matrix4x4 a, Matrix4x4 b) => new Matrix4x4(a * new Vector4(b.X.x, b.X.y, b.X.z, b.m30), a * new Vector4(b.Y.x, b.Y.y, b.Y.z, b.m31), a * new Vector4(b.Z.x, b.Z.y, b.Z.z, b.m32), a * new Vector4(b.At.x, b.At.y, b.At.z, b.m33));
 
         public Matrix4x4 inverse
         {
@@ -407,6 +439,7 @@ namespace UnityEngine
                 Vector3 a = Vector3.Cross(Y, Z) * d, b = Vector3.Cross(Z, X) * d, c = Vector3.Cross(X, Y) * d; // its rows
                 var m = new Matrix4x4 { X = new Vector3(a.x, b.x, c.x), Y = new Vector3(a.y, b.y, c.y), Z = new Vector3(a.z, b.z, c.z) };
                 m.At = m.MultiplyVector(At) * -1f;
+                m.m33 = 1f;
                 return m;
             }
         }

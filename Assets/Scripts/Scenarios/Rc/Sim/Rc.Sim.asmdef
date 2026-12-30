@@ -1,0 +1,6 @@
+{
+    "name": "Rc.Sim",
+    "rootNamespace": "Rc.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}

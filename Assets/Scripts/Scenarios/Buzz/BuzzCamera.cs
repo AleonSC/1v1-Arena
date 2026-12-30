@@ -14,7 +14,7 @@ namespace Buzz
 
     /// <summary>
     /// One player's eye. It flies after the drone along the way that took, because in a duct there's only one way to be behind
-    /// somebody, or it sits in the drone's nose. While the rules are read it wanders through the house.
+    /// somebody, or it sits in the drone's nose. While the rules are read it wanders along the course.
     /// </summary>
     public sealed class BuzzCamera
     {
@@ -22,6 +22,7 @@ namespace Buzz
 
         readonly int player;
         readonly PostFx post;
+        readonly Course course;
         readonly Solid house;
         readonly Vector3[] trail = new Vector3[Kept]; // where the drone was, a step of the race each
         int last;
@@ -38,19 +39,19 @@ namespace Buzz
         public float S { get; private set; }
         public Vector3 At => Camera.transform.position;
 
-        public BuzzCamera(Transform parent, int player, Solid house)
+        public BuzzCamera(Transform parent, int player, Course course, Solid house, float far)
         {
-            this.player = player; this.house = house;
+            this.player = player; this.course = course; this.house = house;
             Camera = Make.Cam(parent, "Camera " + (player + 1), new Color(0.02f, 0.03f, 0.06f));
             Camera.nearClipPlane = 0.04f;
-            Camera.farClipPlane = 130f;
+            Camera.farClipPlane = far;
             Camera.gameObject.AddComponent<PlayerView>().Player = player;
             Lens = Camera.gameObject.AddComponent<BuzzLens>();
             post = Camera.GetComponent<PostFx>();
             // Bloom counts in whichever numbers the project keeps its light in: half as bright is 0.5 in one and 0.74 in the other.
             if (QualitySettings.activeColorSpace == ColorSpace.Linear) post.Set(0.7f, 0.9f, 0.34f, 1.1f, 0.14f);
             else post.Set(0.4f, 0.96f, 0.34f, 1.1f, 0.14f);
-            tour = 60f + player * 190f;
+            tour = 60f + player * course.Length * 0.47f;
         }
 
         public void Reset() { placed = false; intro = end = 0f; slide = Vector3.zero; }
@@ -111,11 +112,11 @@ namespace Buzz
 
             if (stage == 0)
             {
-                // A look round the house
+                // A look round
                 tour += dt * 3.4f;
-                Course.Across(tour, out var aside, out var over);
-                eye = Out(Course.At(tour) + aside * (0.25f * Mathf.Sin(tour * 0.21f)) + over * 0.12f, 0.2f);
-                to = Quaternion.LookRotation(Course.At(tour + 3.2f) - eye);
+                course.Across(tour, out var aside, out var over);
+                eye = Out(course.At(tour) + aside * (0.25f * Mathf.Sin(tour * 0.21f)) + over * 0.12f, 0.2f);
+                to = Quaternion.LookRotation(course.At(tour + 3.2f) - eye);
                 look = placed ? Quaternion.Slerp(look, to, Ease(3f, dt)) : to;
                 placed = true; S = tour; intro = 0f;
                 Set(eye, look, 74f, 0f, narrow, dt);
@@ -147,7 +148,7 @@ namespace Buzz
             float far = 1.42f + 0.34f * fast + 0.2f * boost + (narrow ? 0.12f : 0f);
             var spot = Behind(at, far, -nose) + Vector3.up * (0.40f + 0.05f * fast);
             // Partly at where the course goes: it sees round the bend, and steering moves the drone across the picture instead of swinging the house about.
-            Vector3 aim = at + Vector3.Lerp(nose, Course.Way(d.S + 2.4f), 0.4f).normalized * 2.6f + Vector3.up * 0.10f;
+            Vector3 aim = at + Vector3.Lerp(nose, course.Way(d.S + 2.4f), 0.4f).normalized * 2.6f + Vector3.up * 0.10f;
             wide = 68f + 10f * fast + 8f * boost;
 
             intro = stage == 2 ? Mathf.MoveTowards(intro, 1f, dt * 1.2f) : Mathf.Min(0.92f, intro + dt * 0.36f);

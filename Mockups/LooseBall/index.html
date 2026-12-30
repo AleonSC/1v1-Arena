@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loose Ball looks</title>
+<meta name="claude:search" content="A playable mockup of a two-player soccer dodging game in four looks: dry-erase marker on a whiteboard, a knitted football scarf, plastic flick-football figures on felt, and giant players seen from ball height at night. You are the ball, roll and dash away from footballers who try to kick you, and take turns with a computer rival. Fewest kicks wins.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Covered+By+Your+Grace&family=Saira+Semi+Condensed:wght@500;600;700&family=Silkscreen&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{color-scheme:dark;margin:0;background:#14171a;color:#fff;font:500 16px/1.4 "Saira Semi Condensed",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+main{flex:1;min-height:0;position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:none;touch-action:none;cursor:crosshair}
+[data-look=marker] #c-marker,[data-look=knit] #c-knit,[data-look=table] #c-solid,[data-look=giants] #c-solid{display:block}
+#say{position:absolute;inset:36% 12px auto;text-align:center;pointer-events:none;line-height:1;font-size:clamp(34px,8vw,92px)}
+#say small{display:block;font-size:.36em;margin-top:.5em}
+[data-look=table] #say{font-family:"Alfa Slab One",serif;color:#fff6de;text-shadow:0 .04em 0 #6b2d10,0 .1em .4em #0009}
+[data-look=giants] #say{font-weight:700;color:#fff;text-shadow:0 0 .5em #000a,0 .03em .1em #0008}
+[data-look=marker] #say,[data-look=knit] #say{clip-path:inset(50%);height:1px;overflow:hidden}
+#dash{position:absolute;right:16px;bottom:16px;width:84px;height:84px;border-radius:50%;background:#14171ad9;display:none}
+@media(pointer:coarse){.on #dash{display:block}}
+footer{padding:10px 14px 12px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:#14171a}
+nav,.act{display:flex;flex-wrap:wrap;gap:6px}
+button{font:600 16px/1 "Saira Semi Condensed",system-ui,sans-serif;min-height:44px;padding:0 14px;border:0;border-radius:4px;background:#ffffff1f;color:#fff;cursor:pointer;touch-action:manipulation}
+button:hover{background:#ffffff36}
+nav [aria-pressed=true]{background:#fff;color:#14171a}
+#play{background:#ff7a1a;color:#1c0d02}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+p{margin:0;flex:1 1 240px;font-size:15px;color:#d5dadd}
+[hidden]{display:none!important}
+@media(max-width:640px){footer{padding:8px 10px 10px;gap:8px}button{padding:0 9px;font-size:14px}nav{gap:5px}p{order:3;flex-basis:100%;font-size:14px}}
+</style></head><body data-look="marker">
+<main><canvas id="c-marker" aria-label="You are the ball. Footballers try to kick you."></canvas><canvas id="c-knit" aria-label="You are the ball. Footballers try to kick you."></canvas><canvas id="c-solid" aria-label="You are the ball. Footballers try to kick you."></canvas><div id="say" role="status"></div><button id="dash">Dash</button></main>
+<footer><nav id="tabs" aria-label="Look"></nav><p id="how">Roll with WASD, the arrows, a stick, or by holding the mouse or a finger where you want to go. Space, right click or A dashes. Get off the orange lines.</p><div class="act"><button id="skip" hidden>Skip rival's turn</button><button id="play">Play</button></div></footer>
+<script src="three.min.js"></script><script src="game.js"></script><script src="marker.js"></script><script src="knit.js"></script><script src="solid.js"></script><script src="table.js"></script><script src="giants.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion: reduce)').matches,main=document.querySelector('main');
+const LOOKS={marker:['Whiteboard',Marker,'c-marker'],knit:['Knitted scarf',Knit,'c-knit'],table:['Flick figures',Table,'c-solid'],giants:['Giants',Giants,'c-solid']},keys=Object.keys(LOOKS),views={};
+const game=new Game(41);let look,shown='';for(let i=0;i<420;i++)game.step(1/60);
+$('tabs').innerHTML=keys.map(k=>`<button id="t-${k}" data-k="${k}">${LOOKS[k][0]}</button>`).join('');
+const size=()=>views[look]?.resize(main.clientWidth,main.clientHeight,Math.min(2,devicePixelRatio||1));
+function pick(k){look=k;document.body.dataset.look=k;for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===k);
+  try{if(!views[k])views[k]=new LOOKS[k][1]($(LOOKS[k][2]))}catch(e){console.error(e);$('say').style.cssText='clip-path:none;height:auto;font-size:20px;color:#fff';$('say').textContent='This look needs WebGL, which is off in this browser.'}size()}
+$('tabs').onclick=e=>{const k=e.target.dataset.k;if(k){pick(k);history.replaceState(null,'','#'+k)}};
+addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(LOOKS[k]&&k!==look)pick(k)});
+const down={},stick={on:false,x:0,y:0};let dash=false,hush=false;
+const start=()=>{game.reset(true);document.body.classList.add('on');$('play').textContent='Start again';$('play').blur()};
+$('play').onclick=start;$('skip').onclick=()=>{game.skip();$('skip').blur()};$('dash').onpointerdown=e=>{e.preventDefault();dash=true};
+addEventListener('keydown',e=>{if(e.target.closest?.('button')&&(e.code==='Space'||e.code==='Enter'))return;if(/^Arrow|Space/.test(e.code))e.preventDefault();if(e.code==='Space'&&!e.repeat)dash=true;down[e.code]=1});
+addEventListener('keyup',e=>delete down[e.code]);addEventListener('blur',()=>{for(const k in down)delete down[k];stick.on=false});
+const at=e=>{const r=main.getBoundingClientRect();stick.x=e.clientX-r.left;stick.y=e.clientY-r.top};
+main.addEventListener('pointerdown',e=>{if(e.target.tagName!=='CANVAS')return;at(e);if(e.button===2)dash=true;else stick.on=true;e.target.setPointerCapture(e.pointerId)});
+main.addEventListener('pointermove',e=>{if(e.target.tagName==='CANVAS')at(e)});for(const n of['pointerup','pointercancel'])main.addEventListener(n,()=>stick.on=false);main.addEventListener('contextmenu',e=>e.preventDefault());
+let padWas=false;
+function push(){
+  let x=(down.KeyD||down.ArrowRight?1:0)-(down.KeyA||down.ArrowLeft?1:0),y=(down.KeyS||down.ArrowDown?1:0)-(down.KeyW||down.ArrowUp?1:0);
+  const p=[...(navigator.getGamepads?.()||[])].find(Boolean);if(p){if(Math.hypot(p.axes[0],p.axes[1])>.2){x=p.axes[0];y=p.axes[1]}const b=p.buttons[0]?.pressed;if(b&&!padWas)dash=true;padWas=b}
+  if(stick.on&&!x&&!y&&views[look]?.ballAt){const[a,b]=views[look].ballAt(game),l=Math.hypot(stick.x-a,stick.y-b);if(l>12){x=(stick.x-a)/l;y=(stick.y-b)/l}}
+  return[x,y]}
+function words(){const q=game.words(),end=game.phase==='done'?`Kicked ${game.kicks[0]} times against ${game.kicks[1]}`:'',k=q.say+end;if(k!==shown){shown=k;$('say').textContent=q.say;if(end){const s=document.createElement('small');s.textContent=end;$('say').append(s)}}$('skip').hidden=!(game.human&&game.who===1&&game.phase!=='done')}
+let last=0,left=0;
+function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(mock.stop)return;left+=dt;while(left>=1/60){const[x,y]=push();game.step(1/60,x,y,dash);dash=false;left-=1/60}words();views[look]?.draw(game,dt,calm)}
+new ResizeObserver(size).observe(main);
+window.mock={game,views,pick,words,keys,stop:false,get view(){return views[look]}};
+pick(LOOKS[location.hash.slice(1)]?location.hash.slice(1):'marker');
+Promise.all(['40px "Alfa Slab One"','40px "Covered By Your Grace"','8px Silkscreen','700 40px "Saira Semi Condensed"'].map(f=>document.fonts.load(f))).finally(()=>{size();for(const v of Object.values(views))v.key='';requestAnimationFrame(frame)});
+}
+</script></body></html>
