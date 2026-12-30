@@ -433,6 +433,9 @@ public struct PointerEvent
 ///   Gamepad:  left stick turns the cue, right stick tilts, hold A (or RT) and let go to shoot, LT and the left stick move the tip,
 ///             right stick press from above, Y calls a bot over, B steps away
 ///
+/// That table flips over: F, or X on a gamepad. Held, it goes on to the next game, and the next. The air hockey on its other side uses Controls.LocalMallet():
+///   The mouse moves the mallet, or W A S D or the arrows. Gamepad: the left stick. The rest is as at pool
+///
 /// Those are the keys everybody starts with. A player can move them, for each game apart: see Use.
 ///
 /// What's on the screen names the keys or the buttons, whichever were used last: see Say, OnPad and Notice.
@@ -906,6 +909,19 @@ public static class Controls
         return input;
     }
 
+    /// <summary>Air hockey: which way the mallet is pushed, or where the mouse is.</summary>
+    public struct MalletInput { public Vector2 Move, Mouse; public bool HasMouse; }
+
+    public static MalletInput LocalMallet()
+    {
+        var input = new MalletInput { Move = LocalWalk() };
+        input.HasMouse = LocalPointer(out input.Mouse, unused);
+        return input;
+    }
+
+    /// <summary>F, or X (square) on the gamepad: flips the table in the garage over. Held.</summary>
+    public static bool LocalFlip() => FpsKeyHeld(DenFlip) || PadReload();
+
     /// <summary>The gamepad's button for going back is down. On keys it's Esc.</summary>
     public static bool LocalAway() => PadCrouch();
 
@@ -1311,7 +1327,7 @@ public static class Controls
     static readonly Key[] FpsAim = { Key.E };
     static readonly Key[] FpsCrouch = { Key.C, Key.LeftCtrl }, FpsDuck = { Key.C };
     static readonly Key[] FpsSprint = { Key.LeftShift }, FpsExtra = { Key.Q };
-    static readonly Key[] DriveBoost = { Key.LeftShift }, Music = { Key.M }, DenView = { Key.V }, DenEmote = { Key.T };
+    static readonly Key[] DriveBoost = { Key.LeftShift }, Music = { Key.M }, DenView = { Key.V }, DenEmote = { Key.T }, DenFlip = { Key.F };
     static readonly Key[] DevOpen = { Key.F2 }, DevShift = { Key.LeftShift, Key.RightShift }, DevCtrl = { Key.LeftCtrl, Key.RightCtrl, Key.LeftMeta, Key.RightMeta }, DevAlt = { Key.LeftAlt, Key.RightAlt }, DevDelete = { Key.Delete, Key.Backspace }, DevCopy = { Key.C },
         DevUndo = { Key.Z }, DevRedo = { Key.Y }, DevSnap = { Key.G };
     static readonly Key[][] DevFly = { new[] { Key.D }, new[] { Key.A }, new[] { Key.E }, new[] { Key.Q }, new[] { Key.W }, new[] { Key.S } }, DevNudge = { new[] { Key.RightArrow }, new[] { Key.LeftArrow }, new[] { Key.UpArrow }, new[] { Key.DownArrow } };

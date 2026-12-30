@@ -4,9 +4,10 @@ using Den.Sim;
 using UnityEngine;
 
 /// <summary>
-/// The pool table in the garage: eight-ball against whoever steps up to the other side of it, against the bot, or alone for practice. The game is
+/// The table in the garage. This is about the pool on it: eight-ball against whoever steps up to the other side of it, against the bot, or alone for practice. The game is
 /// Den/Sim/Pool.cs, who's at the table and what goes over the line Den/Sim/PoolTable.cs, what you see of it Den/DenGarage.cs. This is how it's
-/// played, what you hear of it and what's written over it.
+/// played, what you hear of it and what's written over it. How the table is flipped over, and the air hockey on its other side, is in
+/// GameManager.DenFlip.cs.
 ///
 /// Online the machine of whoever's turn it is runs it, and the room's owner passes on what it says: see GameManager.Lobby.cs.
 /// </summary>
@@ -24,7 +25,7 @@ public partial class GameManager
     int poolCount;
     float poolTold;                // how long they've known how it goes
 
-    /// <summary>Our own guest at the pool table, or -1.</summary>
+    /// <summary>Our own guest at that table, or -1.</summary>
     int PoolPlayer => party.Guests[Me].Now == Doing.Pool && !homeward[Me] ? Me : -1;
 
     /// <summary>It's their shot, and they see it.</summary>
@@ -44,7 +45,7 @@ public partial class GameManager
     }
 
     /// <summary>In another room, with another table.</summary>
-    void NewPool() { party.Pool.Reset(); drawing = drawn = false; poolSaid = 9f; poolCount = 0; }
+    void NewPool() { party.Pool.Reset(); NewFlips(); drawing = drawn = false; poolSaid = 9f; poolCount = 0; }
 
     /// <summary>Every frame, online even while we're in a match: somebody may be playing in our room.</summary>
     void StepPool(float dt)
@@ -58,6 +59,7 @@ public partial class GameManager
             if (side < 0) me.Set(Doing.Free); else me.Cue = side;
         }
 
+        StepFlip(dt);
         int who = table.Shooter(party);
         bool runs = !Online || table.Runner(party) == Me;
         if (PoolTurn) CueKeys(table, dt);
@@ -76,7 +78,9 @@ public partial class GameManager
             poolCount = table.Count;
             if (settled) poolSaid = 0f;
         }
-        if (InDen) PoolHeard(table);
+        StepHockey(dt);
+        if (InDen) { PoolHeard(table); FlipHeard(); }
+        party.Axle.Noises.Clear();
     }
 
     /// <summary>Whoever shoots at this machine.</summary>
@@ -86,7 +90,7 @@ public partial class GameManager
         var game = table.Game;
         var pixel = new Vector2(input.Mouse.x * Screen.height + Screen.width * 0.5f, (input.Mouse.y + 0.5f) * Screen.height);
         var top = new Vector2(pixel.x, Screen.height - pixel.y) / UI.Scale;
-        bool button = input.HasMouse && (AwayButton.Contains(top) || PoolViewButton.Contains(top) || PoolBotButton.Contains(top));
+        bool button = input.HasMouse && (AwayButton.Contains(top) || PoolViewButton.Contains(top) || PoolBotButton.Contains(top) || FlipButton.Contains(top));
         bool pointer = input.HasMouse && (input.Mouse - poolMouseWas).sqrMagnitude > 1e-7f;
         if (input.HasMouse && input.Spins && !Controls.OnPad) input.Tip += (input.Mouse - poolMouseWas) * 5f;
         if (input.HasMouse) poolMouseWas = input.Mouse;
@@ -150,11 +154,14 @@ public partial class GameManager
         Sfx.PlayLocal(Sound.Click, 0.5f, poolFromAbove ? 1.2f : 1f);
     }
 
+    /// <summary>How much of what goes on at the table is heard where we are.</summary>
+    float ByTable => PoolPlayer >= 0 || Floor.InGarage(party.Guests[Me].At) ? 1f : Floor.InKitchen(party.Guests[Me].At) ? 0.4f : 0.15f;
+
     /// <summary>What's to be heard of it: all of it at the table and in the garage, and a little in the rest of the house.</summary>
     void PoolHeard(PoolTable table)
     {
         if (table.Noises.Count == 0) return;
-        float near = PoolPlayer >= 0 || Floor.InGarage(party.Guests[Me].At) ? 1f : Floor.InKitchen(party.Guests[Me].At) ? 0.4f : 0.15f;
+        float near = ByTable;
         int few = 0;
         foreach (var n in table.Noises)
         {
@@ -172,7 +179,10 @@ public partial class GameManager
 
     // ------------------------------------------------------------------ on the line
 
-    /// <summary>How it goes, in front of the arcade: how long that is, and then all of it.</summary>
+    /// <summary>How long that gets at most.</summary>
+    const int PoolSize = 2 + PoolTable.Most + HockeyTable.Size;
+
+    /// <summary>How both games go, in front of the arcade: how long pool's part is, then all of it, and the air hockey.</summary>
     void TellPool(BinaryWriter w)
     {
         poolLine.SetLength(0);
@@ -180,6 +190,7 @@ public partial class GameManager
         poolWriter.Flush();
         w.Write((ushort)poolLine.Length);
         w.Write(poolLine.GetBuffer(), 0, (int)poolLine.Length);
+        party.Hockey.Write(w);
     }
 
     readonly MemoryStream poolLine = new MemoryStream(PoolTable.Most);
@@ -190,15 +201,18 @@ public partial class GameManager
     {
         if (body.Length < from + 2) return body.Length;
         int size = body[from] | body[from + 1] << 8;
-        if (size > PoolTable.Most || body.Length < from + 2 + size) return body.Length;
+        int end = from + 2 + size;
+        if (size > PoolTable.Most || body.Length < end + HockeyTable.Size) return body.Length;
         party.Pool.Read(body, from + 2, size, party, by, Me);
-        return from + 2 + size;
+        party.Hockey.Read(body, end, party, by, Me);
+        return end + HockeyTable.Size;
     }
 
     // ------------------------------------------------------------------ over the picture
 
     static Rect PoolViewButton => new Rect(UI.W - 266f, 88f, 230f, 50f);
-    static Rect PoolBotButton => new Rect(UI.W - 266f, 150f, 230f, 50f);
+    static Rect PoolBotButton => new Rect(UI.W - 266f, 212f, 230f, 50f);
+    static Rect FlipButton => new Rect(UI.W - 266f, 150f, 230f, 50f);
 
     string PoolName(int p) => p < 0 ? "?" : p == Me ? "You" : rival == Rival.Bot && p == 1 ? "Bot" : $"P{p + 1}";
 
@@ -213,27 +227,23 @@ public partial class GameManager
         {
             if (Pixel.Button(AwayButton, "STEP AWAY")) { party.Guests[Me].Set(Doing.Free); return; }
             Pixel.Edge(AwayButton);
-            if (Pixel.Button(PoolViewButton, poolFromAbove ? "CUE VIEW" : "TOP VIEW")) SwapPoolView();
+            if (Pixel.Button(PoolViewButton, poolFromAbove ? party.Axle.Top == Tabletop.Pool ? "CUE VIEW" : "END VIEW" : "TOP VIEW")) SwapPoolView();
             Pixel.Edge(PoolViewButton);
             if (MayCallBot)
             {
                 if (Pixel.Button(PoolBotButton, "CALL A BOT")) Invite(Rival.Bot);
                 Pixel.Edge(PoolBotButton);
             }
+            if (Pixel.Button(FlipButton, "FLIP IT OVER")) AskFlip();
+            Pixel.Edge(FlipButton);
         }
+        if (DrawFlip(w, h, pad)) return;
 
         DrawRacks(table);
 
         int shooter = table.Shooter(party);
         bool mine = shooter == Me && !table.Idle;
-        string words = PoolWords(table, shooter);
-        if (words != null)
-        {
-            float wide = UI.MeasurePixels(words, 45) + 70f;
-            var r = new Rect(w / 2f - wide / 2f, 118f, wide, 72f);
-            Pixel.Box(r);
-            UI.Pixels(r, words, 45, game.Winner >= 0 ? Pixel.Gold : game.Foul && poolSaid < 4f ? Pixel.Rose : Color.white);
-        }
+        TableWords(w, FlipWords() ?? PoolWords(table, shooter), FlipWords() != null ? Pixel.Gold : game.Winner >= 0 ? Pixel.Gold : game.Foul && poolSaid < 4f ? Pixel.Rose : Color.white);
         if (mine && !game.Moving && game.Winner < 0 && !table.Placing) DrawCue(table, h);
         PoolMoves(w, h, mine && !game.Moving && game.Winner < 0, table.Placing, pad);
     }
@@ -322,22 +332,42 @@ public partial class GameManager
         UI.Pixels(new Rect(r.x + 140f, r.y + 96f, 144f, 40f), $"{Mathf.RoundToInt(table.Power * 100f)}%", 34, Color.white, TextAnchor.MiddleLeft);
     }
 
+    /// <summary>One of the moves at the bottom right, and up from there.</summary>
+    void MoveRow(float w, ref float y, string key, string what)
+    {
+        const int size = 28;
+        float cap = Pixel.KeyWidth(key, size), text = UI.MeasurePixels(what, size), all = cap + text + 36f;
+        var r = new Rect(w - 34f - all, y, all, 46f);
+        Pixel.Box(r);
+        Pixel.Key(new Rect(r.x + 9f, r.y + 6f, cap, 34f), key, size, Pixel.Team[Me], Color.white);
+        UI.Pixels(new Rect(r.x + cap + 21f, r.y, text + 10f, r.height), what, size, Color.white, TextAnchor.MiddleLeft);
+        y -= 52f;
+    }
+
+    /// <summary>What can be done at the table whichever game is up.</summary>
+    void TableMoves(float w, ref float y, bool pad)
+    {
+        MoveRow(w, ref y, pad ? "B" : "ESC", "Step away");
+        if (MayCallBot) MoveRow(w, ref y, pad ? "Y" : "Q", "Call a bot over");
+        MoveRow(w, ref y, pad ? "X" : "F", "Flip the table, hold to go on");
+    }
+
+    /// <summary>What there's to say, at the top of the picture.</summary>
+    static void TableWords(float w, string words, Color ink)
+    {
+        if (words == null) return;
+        float wide = UI.MeasurePixels(words, 45) + 70f;
+        var r = new Rect(w / 2f - wide / 2f, 118f, wide, 72f);
+        Pixel.Box(r);
+        UI.Pixels(r, words, 45, ink);
+    }
+
     /// <summary>The moves, at the bottom right.</summary>
     void PoolMoves(float w, float h, bool mine, bool placing, bool pad)
     {
         float y = h - 76f;
-        void Row(string key, string what)
-        {
-            const int size = 28;
-            float cap = Pixel.KeyWidth(key, size), text = UI.MeasurePixels(what, size), all = cap + text + 36f;
-            var r = new Rect(w - 34f - all, y, all, 46f);
-            Pixel.Box(r);
-            Pixel.Key(new Rect(r.x + 9f, r.y + 6f, cap, 34f), key, size, Pixel.Team[Me], Color.white);
-            UI.Pixels(new Rect(r.x + cap + 21f, r.y, text + 10f, r.height), what, size, Color.white, TextAnchor.MiddleLeft);
-            y -= 52f;
-        }
-        Row(pad ? "B" : "ESC", "Step away");
-        if (MayCallBot) Row(pad ? "Y" : "Q", "Call a bot over");
+        void Row(string key, string what) => MoveRow(w, ref y, key, what);
+        TableMoves(w, ref y, pad);
         if (!placing) Row(pad ? "RS" : "V", poolFromAbove ? "Behind the cue" : "From above");
         if (!mine) return;
         if (placing) { Row(pad ? "A" : "CLICK", "Put it down"); Row(pad ? "LS" : "MOUSE", "Move the ball"); return; }

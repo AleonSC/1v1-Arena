@@ -133,6 +133,21 @@ static class Poses
                 string pose = Held(all["pool-" + name + "." + i], s);
                 all["pool-" + name + "." + i] = pose.Substring(0, pose.Length - 1) + ",\"stands\":" + List(g.At.x, g.At.y, face) + ",\"ball\":" + List(table.Ball(0).x, table.Ball(0).z) + "}";
             }
+        // At the end of that table with a mallet, on the way there and wherever it is on the ice.
+        foreach (var (name, side, x, y, k) in new[] { ("near", 0, 0.95f, 0f, 1f), ("on", 0, 0.75f, 0.1f, 0.5f), ("home", 0, 0.75f, 0.1f, 1f), ("left", 0, 0.6f, 0.48f, 1f), ("right", 0, 0.6f, -0.48f, 1f), ("far", 0, 0.08f, 0f, 1f), ("over", 1, 0.3f, -0.3f, 1f), ("across", 1, 0.75f, 0.1f, 1f) })
+        {
+            var table = new HockeyTable(1);
+            var g = new Guest { Cue = side };
+            g.Set(Doing.Pool);
+            table.Game.Hands[side].X = TableHockey.Out(side) * x; table.Game.Hands[side].Y = y;
+            g.At = table.Stand(g, out g.Turn);
+            Vector2 m = table.Mallet(side);
+            var s = new Stance { Mask = mask, Cued = 0f, Plays = k, Mallet = Quaternion.Inverse(Quaternion.Euler(0f, g.Turn, 0f)) * (Pool.On(m.x, m.y) - new Vector3(g.At.x, 0f, g.At.y)) };
+            s.Take(g, 2f, 0.6f, Pool.On(0f, 0f));
+            Put("hockey-" + name, s);
+            string pose = all["hockey-" + name];
+            all["hockey-" + name] = pose.Substring(0, pose.Length - 1) + ",\"stands\":" + List(g.At.x, g.At.y, g.Turn) + ",\"mallets\":[" + List(Pool.On(m.x, m.y).x, Pool.On(m.x, m.y).z) + "]}";
+        }
         var seen = new HashSet<(Rest, int)>();
         for (int i = 0; i < Floor.Seats.Length; i++)
         {
