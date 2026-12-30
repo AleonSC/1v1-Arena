@@ -169,9 +169,13 @@ namespace UnityEngine
     public sealed class Texture2D : Texture
     {
         public Color32[] Pixels;
+        /// <summary>For one that keeps numbers instead: four of them a dot.</summary>
+        public byte[] Raw;
+        public bool Full => Pixels != null || Raw != null;
         public int Version;
         public Texture2D(int w, int h, TextureFormat f = TextureFormat.RGBA32, bool mips = false, bool linear = false) { width = w; height = h; }
-        public void SetPixels32(Color32[] px) { Pixels = px; Version++; }
+        public void SetPixels32(Color32[] px) { Pixels = (Color32[])px.Clone(); Version++; }
+        public void SetPixelData<T>(T[] all, int mip) where T : struct { Raw = new byte[Buffer.ByteLength(all)]; Buffer.BlockCopy(all, 0, Raw, 0, Raw.Length); Version++; }
         public void Apply(bool mips = false, bool forget = false) { }
         public static readonly Texture2D whiteTexture = new Texture2D(1, 1) { name = "white" }, blackTexture = new Texture2D(1, 1) { name = "black" };
     }
@@ -185,7 +189,7 @@ namespace UnityEngine
         public void SetPixelData<T>(T[] all, int mip) where T : struct { Raw = new byte[Buffer.ByteLength(all)]; Buffer.BlockCopy(all, 0, Raw, 0, Raw.Length); Version++; }
         public void Apply(bool mips = false) { }
     }
-    public enum TextureFormat { RGBA32 }
+    public enum TextureFormat { RGBA32, RGBAFloat }
     public enum TextureWrapMode { Clamp, Repeat }
     public enum FilterMode { Point, Bilinear, Trilinear }
 
@@ -201,6 +205,9 @@ namespace UnityEngine
         public RenderTexture(int w, int h, int depth, RenderTextureFormat f) { width = w; height = h; format = f; }
         public RenderTexture(int w, int h, int depth, RenderTextureFormat f, RenderTextureReadWrite way) { width = w; height = h; format = f; }
         public void Release() { }
+        public void Create() { }
+        /// <summary>Never: what is painted once is painted for every picture.</summary>
+        public bool IsCreated() => false;
         public static RenderTexture GetTemporary(int w, int h, int depth = 0, RenderTextureFormat f = RenderTextureFormat.Default, RenderTextureReadWrite way = RenderTextureReadWrite.Default) => new RenderTexture { width = w, height = h, format = f, name = "t" + count++ };
         public static void ReleaseTemporary(RenderTexture t) { }
     }

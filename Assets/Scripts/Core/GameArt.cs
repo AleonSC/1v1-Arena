@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Double Time's (Art/Sector/menu.py), Say Cheese's (Art/Cosplay/see.html), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py), Small Wheels' (Tools/WheelsPress), Last Two Standing's (Art/Standing/menu.py), Floor Model's (Art/Showroom/menu.py), Hard Shoulder's (Art/Shoulder/README.md), Dress Code's (Art/Dress/menu.py), Half Light's (Art/HalfPipe/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Double Time's (Art/Sector/menu.py), Say Cheese's (Art/Cosplay/see.html), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py), Small Wheels' (Tools/WheelsPress), Last Two Standing's (Art/Standing/menu.py), Floor Model's (Art/Showroom/menu.py), Hard Shoulder's (Art/Shoulder/README.md), Dress Code's (Art/Dress/menu.py), Half Light's (Art/HalfPipe/menu.py), Big Crunch's (Art/Crunch/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -128,6 +128,7 @@ public static class GameArt
         { typeof(FloorModel), new Entry { Tagline = "Act natural. You're a chair", Draw = Furniture, Start = 0.1f } }, // drawn by its own shaders
         { typeof(DressCode), new Entry { Tagline = "Kung fu in light. Don't be there when it lands", Draw = Mannequins, Start = 0.5f } }, // drawn by its own shaders
         { typeof(HalfLight), new Entry { Tagline = "1,000 mph, and the roof is road too", Draw = Lights, Start = 0.2f } }, // moments of the game, by its own shaders
+        { typeof(BigCrunch), new Entry { Tagline = "Move your galaxy. Feed theirs too much", Draw = Universe, Start = 0.2f } }, // moments of the game, by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1659,6 +1660,21 @@ public static class GameArt
         bool stands = since > walk;
         float jump = stands ? Mathf.Exp(-(since - walk) * 10f) : 0f;
         c.Image(furniture[stands ? 2 : (int)(since / 0.2f) % 2], new Shift(0f, -2.5f * jump, big + 0.02f * jump));
+    }
+
+    static readonly Texture2D[] universe = new Texture2D[6];
+
+    /// <summary>Big Crunch: a throw on its way, six moments of it one after the other, there and back. Art/Crunch/menu.py drew them.</summary>
+    static void Universe(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.03f, 0.03f, 0.07f));
+        float at = Mathf.PingPong(t * 2.4f, universe.Length - 1.001f);
+        int now = (int)at;
+        for (int i = now; i <= now + 1; i++) if (universe[i] == null) universe[i] = Resources.Load<Texture2D>("Crunch/Menu" + i);
+        if (universe[now] == null || universe[now + 1] == null) return;
+        var shift = new Shift(0f, 3f * Sin(t * 1.2f), 1.04f);
+        c.Image(universe[now], shift);
+        c.Image(universe[now + 1], shift, at - now);
     }
 
     static readonly Texture2D[] lights = new Texture2D[6];
