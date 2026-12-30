@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Buzz Off without Unity, for press.js: the game's own race and its own view, but whatever is drawn is written down. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Root>$(MSBuildThisFileDirectory)../../</Root>
+    <Buzz>$(Root)Assets/Scripts/Scenarios/Buzz/</Buzz>
+    <Skate>$(Root)Assets/Scripts/Scenarios/Skate/</Skate>
+    <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067;CS8632;CS0436</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Press.cs;Stand.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs" />
+    <Compile Include="$(Buzz)*.cs;$(Buzz)Sim/*.cs" Exclude="$(Buzz)BuzzAudio.cs;$(Buzz)BuzzSounds.cs;$(Buzz)BuzzTunes.cs;$(Buzz)Hands.cs" />
+    <Compile Include="$(Root)Assets/Scripts/Core/Net/Sim/*.cs" />
+    <Compile Include="$(Skate)*.cs;$(Skate)Sim/*.cs;$(Root)Assets/Scripts/Scenarios/Hockey/Sim/Tape.cs" Exclude="$(Skate)ThinIce.cs;$(Skate)SkateAudio.cs;$(Skate)SkateSounds.cs" /> <!-- its Quads -->
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+</Project>

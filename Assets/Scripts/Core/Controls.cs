@@ -140,6 +140,15 @@ public struct ThiefInput
     public Vector2 Mouse;
 }
 
+/// <summary>Somebody with a bag that four things fit in. See Controls.LocalShopper.</summary>
+public struct ShopperInput
+{
+    /// <summary>Length ≤ 1.</summary>
+    public Vector2 Move;
+    /// <summary>Held down.</summary>
+    public bool Do, Shove, One, Two, Three, Four;
+}
+
 /// <summary>A ninja: runs, climbs, fights and sneaks. See Controls.LocalNinja.</summary>
 public struct NinjaInput
 {
@@ -297,6 +306,10 @@ public struct PointerEvent
 /// Robbers and Robbers uses Controls.LocalThief(), and so does Wish You Were Here (run, take, and the paddle for shove or throw):
 ///   W A S D, Left Shift run, Space take, E shove, the mouse points and left click (or F) throws, 1 telephone, 2 lights, 3 tip-off
 ///   Gamepad:  left stick, LT run, A take, X shove, right stick points, RT throw, LB telephone, RB lights, Y tip-off
+///
+/// Shotgun uses Controls.LocalShopper():
+///   W A S D, Space take and jump, E or left click (or F) shove, 1 to 4 use what is in the bag
+///   Gamepad:  left stick, A take and jump, X (or RT) shove, LB, Y, B and RB use what is in the bag
 ///
 /// Moon Race uses Controls.LocalMoon():
 ///   W A S D, the mouse looks, Space burn and hop, Left Shift soft burn, E dig and climb in, Q drop
@@ -844,6 +857,21 @@ public static class Controls
         input.Throw |= MouseHeld() || FpsKeyHeld(FpsFire);
         input.Phone |= FpsKeyHeld(Digits[1]); input.Light |= FpsKeyHeld(Digits[2]); input.Tip |= FpsKeyHeld(Digits[3]);
         input.HasMouse = LocalPointer(out input.Mouse, unused);
+        return input;
+    }
+
+    // ================================================================ shopper API
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static ShopperInput LocalShopper()
+    {
+        var input = new ShopperInput();
+        if (frozen) return input;
+        PadShopper(ref input);
+        input.Move = Vector2.ClampMagnitude(input.Move + KeyAxis(), 1f);
+        input.Do |= KeyHeld(Action);
+        input.Shove |= FpsKeyHeld(FpsAim) || MouseHeld() || FpsKeyHeld(FpsFire);
+        input.One |= FpsKeyHeld(Digits[1]); input.Two |= FpsKeyHeld(Digits[2]); input.Three |= FpsKeyHeld(Digits[3]); input.Four |= FpsKeyHeld(Digits[4]);
         return input;
     }
 
@@ -1524,6 +1552,16 @@ public static class Controls
         input.Tip |= p.buttonNorth.isPressed;
     }
 
+    static void PadShopper(ref ShopperInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        input.Move += p.leftStick.ReadValue() + p.dpad.ReadValue();
+        input.Do |= p.buttonSouth.isPressed;
+        input.Shove |= p.buttonWest.isPressed || p.rightTrigger.isPressed;
+        input.One |= p.leftShoulder.isPressed; input.Two |= p.buttonNorth.isPressed; input.Three |= p.buttonEast.isPressed; input.Four |= p.rightShoulder.isPressed;
+    }
+
     static void PadSword(ref SwordInput input)
     {
         var p = Pad();
@@ -1768,6 +1806,7 @@ public static class Controls
     static void PadMoon(ref MoonInput input) { }
     static void PadBall(ref BallInput input) { }
     static void PadThief(ref ThiefInput input) { }
+    static void PadShopper(ref ShopperInput input) { }
     static void PadSword(ref SwordInput input) { }
     static void PadCube(ref CubeInput input) { }
     static void PadFists(ref FistInput input) { }

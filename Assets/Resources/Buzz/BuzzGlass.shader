@@ -39,7 +39,9 @@ Shader "Arena/BuzzGlass"
                 if (dot(n, view) < 0) n = -n;
                 half edge = pow(1 - saturate(dot(n, view)), 4);
                 half3 glint, lamps = Lamps(i.world, n, view, half2(0.95, 1), glint);
-                half3 c = Shine(reflect(-view, n), 0.05) * (0.05 + 0.75 * edge) + glint + i.color.rgb * i.light * 0.06;
+                // Panes lie one behind the other, each with two sides: lit cases would be white, if every one of them were as bright as the light on it
+                half lit = dot(i.light, 0.333);
+                half3 c = min(Shine(reflect(-view, n), 0.05), 0.4) * (0.04 + 0.75 * edge) + glint + i.color.rgb * i.light * 0.06 / (1 + lit * (1.5 + 4 * lit));
                 return Out(c, 0.07 + 0.45 * edge);
             }
             ENDCG

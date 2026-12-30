@@ -70,5 +70,6 @@ MoonRace
 SplashPage
 PointedOut
 SayCheese
+Shotgun
 LooseBall
 Handoff
