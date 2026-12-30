@@ -56,16 +56,19 @@ public class SprayNav
         var edges = new List<Edge>();
         void Add(int to, Move move, float cost) => edges.Add(new Edge { To = to, Move = move, Cost = cost });
 
-        if (grid.At(x, y - 1, z) == Block.Pad)
+        var under = grid.At(x, y - 1, z);
+        if (under == Block.Pad || under == Block.Vent)
         {
-            // Bounced about six blocks up: come down on anything near that has open sky.
-            if (!Free(x, z, y, y + 7)) return edges;
-            for (int dz = -5; dz <= 5; dz++)
-                for (int dx = -5; dx <= 5; dx++)
-                    for (int dy = -2; dy <= 5; dy++)
+            // Bounced about six blocks up, or puffed more than twice that: come down on anything near that has open sky.
+            bool vent = under == Block.Vent;
+            int high = vent ? 14 : 7, wide = vent ? 8 : 5;
+            if (!Free(x, z, y, y + high)) return edges;
+            for (int dz = -wide; dz <= wide; dz++)
+                for (int dx = -wide; dx <= wide; dx++)
+                    for (int dy = -2; dy <= (vent ? 12 : 5); dy++)
                     {
-                        if (dx == 0 && dz == 0 || !Spot(x + dx, y + dy, z + dz, out int to) || !Free(x + dx, z + dz, y + dy, y + 7)) continue;
-                        if (ClearArc(x, z, x + dx, z + dz, y + Mathf.Max(dy, 0) + 1, y + 7)) Add(to, Move.Pad, 1.5f);
+                        if (dx == 0 && dz == 0 || !Spot(x + dx, y + dy, z + dz, out int to) || !Free(x + dx, z + dz, y + dy, y + high)) continue;
+                        if (ClearArc(x, z, x + dx, z + dz, y + Mathf.Max(dy, 0) + 1, y + high)) Add(to, Move.Pad, vent ? 3f : 1.5f);
                     }
             return edges;
         }

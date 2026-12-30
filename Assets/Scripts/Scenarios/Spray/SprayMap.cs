@@ -2,26 +2,44 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>Where a round of Spray Rush is played.</summary>
+public enum SpraySite : byte { Rooftops, Yard, Docks, Funfair, Factory }
+
 /// <summary>
-/// The rooftops for one round: nine buildings standing in the mist, with things to climb on top, ways across
-/// between them and a net below (SprayNet). Random every round, but always the same for both players: the map is unchanged when
-/// turned half way round. Rejected and re-rolled until SprayNav finds a way between all the roofs.
+/// The town for one round, one of five (SpraySite). In here are the rooftops: nine buildings standing in the mist, with things to climb
+/// on top, ways across between them and a net below (SprayNet), random every round, and re-rolled until SprayNav finds a way between
+/// all the roofs. The other four are in SpraySites.cs and always the same, but for what moves in them (SprayMover). Every map is fair
+/// for both players: it is unchanged when turned half way round.
 /// </summary>
-public class SprayMap
+public sealed partial class SprayMap
 {
     const int Plot = 11, Street = 4, Margin = 1;
     public const int Size = Margin * 2 + Plot * 3 + Street * 2, Tall = 26;
 
     public readonly VoxelGrid Grid = new VoxelGrid(Size, Tall, Size);
     public SprayNav Nav { get; private set; }
+    public readonly SpraySite Site;
+    /// <summary>What goes about in it.</summary>
+    public readonly List<SprayMover> Movers = new List<SprayMover>();
     /// <summary>Where each player starts (feet). Both face the middle of the map.</summary>
     public readonly Vector3[] Spawns = new Vector3[2];
 
+    static int last = -1; // the site of the round before
     readonly System.Random rng;
     readonly int[,] roof = new int[3, 3]; // height you stand at on each building
 
-    public static SprayMap Build(int seed)
+    /// <summary>Any site but the one from last time.</summary>
+    public static SpraySite Drawn()
     {
+        int all = Enum.GetValues(typeof(SpraySite)).Length, n = UnityEngine.Random.Range(0, last < 0 ? all : all - 1);
+        if (last >= 0 && n >= last) n++;
+        return (SpraySite)(last = n);
+    }
+
+    /// <summary>seed: only the rooftops need one.</summary>
+    public static SprayMap Build(SpraySite site, int seed)
+    {
+        if (site != SpraySite.Rooftops) return new SprayMap(site);
         for (int i = 0; ; i++)
         {
             var map = new SprayMap(seed + i * 7919);
@@ -41,10 +59,105 @@ public class SprayMap
         int h = roof[0, 0], at = Margin + Plot / 2;
         Box(at - 1, h, at - 1, 3, 4, 3, Block.Air); // room to start
         Box(at - 1, h - 1, at - 1, 3, 1, 3, Block.Trim);
-        Spawns[0] = new Vector3(at + 0.5f, h, at + 0.5f);
-        Spawns[1] = new Vector3(Size - Spawns[0].x, h, Size - Spawns[0].z);
+        Start(at, h, at);
+    }
+
+    /// <summary>All that's fixed is there: where red begins, and its twin.</summary>
+    void Start(int x, int y, int z)
+    {
+        Spawns[0] = new Vector3(x + 0.5f, y, z + 0.5f);
+        Spawns[1] = new Vector3(Size - Spawns[0].x, y, Size - Spawns[0].z);
         Nav = new SprayNav(Grid);
     }
+
+    // ---------------------------------------------------------------- everything together, fixed or moving
+
+    const float PuffEvery = 3f, PuffFor = 0.8f;
+
+    /// <summary>What blows whoever stands on it up into the air, every so often (the middle of its top).</summary>
+    public readonly List<Vector3> Vents = new List<Vector3>();
+    public bool Puffing => Mathf.Repeat(time, PuffEvery) < PuffFor;
+    /// <summary>The trains are nearly here: true once each time.</summary>
+    public bool TrainComing { get; private set; }
+    const float HornFrom = 16f;
+    float time;
+    bool horn;
+
+    /// <summary>Once a frame: everything that moves goes on.</summary>
+    public void Move(float dt)
+    {
+        time += dt;
+        foreach (var m in Movers) m.Move(time, dt);
+        if (Site != SpraySite.Yard) return;
+        float front = Movers[(Carriages - 1) * 2].At.z + Carriage;
+        TrainComing = front > -HornFrom && !horn;
+        horn = front > -HornFrom;
+    }
+
+    /// <summary>How many blocks a player has.</summary>
+    public int Painted(int player)
+    {
+        int n = Grid.Painted[player];
+        foreach (var m in Movers) n += m.Grid.Painted[player];
+        return n;
+    }
+
+    /// <summary>As VoxelGrid does it. on: what was hit moves, null if it doesn't.</summary>
+    public bool Raycast(Vector3 from, Vector3 dir, float range, out VoxelHit hit, out SprayMover on)
+    {
+        on = null;
+        bool any = Grid.Raycast(from, dir, range, out hit);
+        var reach = Vector3.one * range;
+        foreach (var m in Movers)
+        {
+            if (!m.Solid || !m.Near(from - reach, from + reach) || !m.Grid.Raycast(from - m.At, dir, any ? hit.Distance : range, out var own)) continue;
+            own.Point += m.At;
+            hit = own;
+            on = m;
+            any = true;
+        }
+        return any;
+    }
+
+    /// <summary>Is anything solid inside this upright box? `feet` is the middle of its underside.</summary>
+    public bool Blocked(Vector3 feet, float half, float height)
+    {
+        if (Grid.Blocked(feet, half, height)) return true;
+        var side = new Vector3(half, 0f, half);
+        foreach (var m in Movers)
+            if (m.Solid && m.Near(feet - side, feet + side + Vector3.up * height) && m.Grid.Blocked(feet - m.At, half, height)) return true;
+        return false;
+    }
+
+    public bool Slide(ref Vector3 feet, int axis, float move, float half, float height) => Slide(ref feet, axis, move, half, height, out _);
+
+    /// <summary>Slide an upright box along one axis until something stops it. by: that moves, null if it doesn't.</summary>
+    public bool Slide(ref Vector3 feet, int axis, float move, float half, float height, out SprayMover by)
+    {
+        by = null;
+        if (move == 0f) return false;
+        var end = feet;
+        bool stopped = Grid.Slide(ref end, axis, move, half, height);
+        const float skin = VoxelGrid.Skin * 2f;
+        Vector3 min = feet - new Vector3(half + skin, skin, half + skin), max = feet + new Vector3(half + skin, height + skin, half + skin);
+        if (move > 0f) max[axis] += move; else min[axis] += move;
+        float sign = move > 0f ? 1f : -1f;
+        foreach (var m in Movers)
+        {
+            if (!m.Solid || !m.Near(min, max)) continue;
+            var at = feet - m.At;
+            if (!m.Grid.Slide(ref at, axis, move, half, height)) continue;
+            float to = at[axis] + m.At[axis];
+            if (stopped && (to - end[axis]) * sign >= 0f) continue;
+            end[axis] = to;
+            stopped = true;
+            by = m;
+        }
+        feet = end;
+        return stopped;
+    }
+
+    // ---------------------------------------------------------------- the rooftops
 
     int Roll(int min, int max) => rng.Next(min, max + 1);
     bool Chance(double p) => rng.NextDouble() < p;

@@ -99,12 +99,17 @@ class Blacklight(Now):
     """Midnight. The town is nearly black, and paint is the only light: whoever paints a roof lights it up in their colour."""
     name, paint, bevel, inset, pieces = 'blacklight', ('#ff2a30', '#1668ff'), .02, .002, False
     CORE = ('#ff9a5c', '#6ff0ff')
+    EDGE, LIT, STONE = '#9a4dff', ('#a56cff', '#5a30b0'), {CONCRETE: '#4a4668', PLASTER: '#5a5680', BRICK: '#51456c', WINDOW: '#5a5680', WOOD: '#5a4a62', METAL: '#4d5878', TRIM: '#2c2944', LEAVES: '#2f4a52', PAD: '#c8ff2a'}
+    FOV, FOG, HAZE = 80, .010, (.050, .022, .125)  # how wide the camera sees; how thick the air is, and its colour
+
+    def moon(self): return dict(roof=(99, 25), wall=(36, 30))[self.moment]
+    def more(self, block, side, kind, var, c, e, h): return c, e, h
 
     def key(self, f): return (f['block'], f['kind'], f['who'], f['mask'] if f['who'] >= 0 else 0, f['over'] if f['kind'] == 'side' else -1, f['var'], f['halo'], f['piece'], f['rim'] if f['block'] == TRIM and f['kind'] == 'top' and f['who'] < 0 else 15)
 
     def tile(self, q):
         block, kind, who, mask, over, var, halo, piece, rim = q; side = kind == 'side'; g = cloud(var + 20, 64)
-        base = {CONCRETE: '#4a4668', PLASTER: '#5a5680', BRICK: '#51456c', WINDOW: '#5a5680', WOOD: '#5a4a62', METAL: '#4d5878', TRIM: '#2c2944', LEAVES: '#2f4a52', PAD: '#c8ff2a'}[block]
+        base = self.STONE[block]
         c = np.ones((T, T, 3), np.float32) * rgb(base); c *= (1 + g * .07 + cloud(var, 5, T, 3) * .16)[..., None]; e = np.zeros((T, T), np.float32); h = np.full((T, T), .5, np.float32)
         def lines(fn, colour, a=1.0, shine=None):
             nonlocal c, e; k = np.asarray(drawn(fn), np.float32) / 255 * a; c = mix(c, rgb(colour) if isinstance(colour, str) else colour, k)
@@ -114,13 +119,14 @@ class Blacklight(Now):
         if block == METAL and side: r = np.sin(XX * 16 * math.pi); h += r * .35; c *= (1 + r * .1)[..., None]
         if block == LEAVES: r = cloud(var, 9, T, 2); c *= (1 + r * .6)[..., None]; h += r * .5
         if block == WINDOW and side:
-            lines(lambda d, im, o: d.rectangle([.14 * T * o, .12 * T * o, .86 * T * o, .86 * T * o], fill=255), '#1d1a30'); on = var == 1; lines(lambda d, im, o: d.rectangle([.18 * T * o, .16 * T * o, .82 * T * o, .82 * T * o], fill=255), '#a56cff' if on else '#141a38', 1, .13 if on else 0)
-            if on: lines(lambda d, im, o: d.rectangle([.18 * T * o, .16 * T * o, (.34 + .1 * (var % 2)) * T * o, .82 * T * o], fill=255), '#5a30b0', 1, .04)
+            lines(lambda d, im, o: d.rectangle([.14 * T * o, .12 * T * o, .86 * T * o, .86 * T * o], fill=255), '#1d1a30'); on = var == 1; lines(lambda d, im, o: d.rectangle([.18 * T * o, .16 * T * o, .82 * T * o, .82 * T * o], fill=255), self.LIT[0] if on else '#141a38', 1, .13 if on else 0)
+            if on: lines(lambda d, im, o: d.rectangle([.18 * T * o, .16 * T * o, (.34 + .1 * (var % 2)) * T * o, .82 * T * o], fill=255), self.LIT[1], 1, .04)
             lines(lambda d, im, o: (d.rectangle([.485 * T * o, .16 * T * o, .515 * T * o, .82 * T * o], fill=255), d.rectangle([.18 * T * o, .47 * T * o, .82 * T * o, .50 * T * o], fill=255)), '#1d1a30', 1, 0)
         if block == PAD and kind == 'top': e += .55; lines(lambda d, im, o: [d.polygon([(p[0] * T * o, (p[1] + k) * T * o) for p in ((.2, .55), (.5, .28), (.8, .55), (.8, .72), (.5, .45), (.2, .72))], fill=255) for k in (-.18, .16)], '#101408', 1, 0)
         if block == TRIM and kind == 'top':  # a thin violet tube along the edge of the roof
             for i, d in enumerate((XX, 1 - XX, UP, 1 - UP)):
-                if rim >> i & 1 and rim != 15: k = 1 - smooth(.012, .022, np.abs(d - .10)); c = mix(c, rgb('#9a4dff'), k); e = np.maximum(e, k * .42)
+                if rim >> i & 1 and rim != 15: k = 1 - smooth(.012, .022, np.abs(d - .10)); c = mix(c, rgb(self.EDGE), k); e = np.maximum(e, k * .42)
+        c, e, h = self.more(block, side, kind, var, c, e, h)
         def shine(who, a, hot):
             """Fluorescent paint: how much of it there is, and how thick."""
             nonlocal c, e; c = mix(c, mix(np.ones((T, T, 3), np.float32) * rgb(self.paint[who]), rgb(self.CORE[who]), hot), np.clip(a * 1.6, 0, 1)); e = np.maximum(e * (1 - a), a * (.24 + .76 * hot))
@@ -168,10 +174,10 @@ class Blacklight(Now):
         lamp(tuple(eye @ V((-.55, -.1, .45))), 3.2, (.55, .45, 1), .25)
 
     def render(self, path, scale, samples):
-        c, z = self.light(path, scale, samples); h, w = z.shape; away = z > 1e6; f = 1 - np.exp(-np.clip(z - 6, 0, 400) * .010); c = np.where(away[..., None], c, mix(c, np.array([.050, .022, .125], np.float32), f * .85)); r = np.random.default_rng(2)
-        R = np.array(self.eye.to_3x3(), np.float32); t = math.tan(math.radians(40)); yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); D = np.stack([(xx / h * 2 - w / h) * t, np.ones_like(xx), (1 - yy / h * 2) * t], -1); D = D / np.linalg.norm(D, axis=-1, keepdims=True) @ R.T; big = max(1.0, w / 1920)
+        c, z = self.light(path, scale, samples); h, w = z.shape; away = z > 1e6; f = 1 - np.exp(-np.clip(z - 6, 0, 400) * self.FOG); c = np.where(away[..., None], c, mix(c, np.array(self.HAZE, np.float32), f * .85)); r = np.random.default_rng(2)
+        R = np.array(self.eye.to_3x3(), np.float32); t = math.tan(math.radians(self.FOV / 2)); yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); D = np.stack([(xx / h * 2 - w / h) * t, np.ones_like(xx), (1 - yy / h * 2) * t], -1); D = D / np.linalg.norm(D, axis=-1, keepdims=True) @ R.T; big = max(1.0, w / 1920)
         S = r.normal(size=(2600, 3)); S[:, 2] = np.abs(S[:, 2]); S /= np.linalg.norm(S, axis=1, keepdims=True); q = S @ R; q = q[q[:, 1] > .1]; X, Y = ((q[:, 0] / q[:, 1] / t + w / h) * h / 2).astype(int), ((1 - q[:, 2] / q[:, 1] / t) * h / 2).astype(int); ok = (X >= 0) & (X < w) & (Y >= 0) & (Y < h); stars = np.zeros((h, w), np.float32); stars[Y[ok], X[ok]] = r.random(ok.sum()) ** 5 * 7 + .15; stars = nd.gaussian_filter(stars, .55 * big) * 1.6; c += (stars * away * smooth(.04, .25, D[..., 2]))[..., None] * np.array([.85, .85, 1.1])
-        az = math.radians(dict(roof=99, wall=36)[self.moment]); el = math.radians(dict(roof=25, wall=30)[self.moment]); M = np.array([math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)], np.float32); g = np.arccos(np.clip(D @ M, -1, 1)); disc = 1 - smooth(.060, .0625, g); c = np.where(away[..., None], c * (1 - disc[..., None]) + disc[..., None] * np.array([.95, .88, 1.15]) * (.72 + .25 * np.clip(np.sin(D[..., 0] * 90 + np.sin(D[..., 2] * 70) * 2), -.6, 1))[..., None], c)
+        az, el = map(math.radians, self.moon()); M = np.array([math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)], np.float32); g = np.arccos(np.clip(D @ M, -1, 1)); disc = 1 - smooth(.060, .0625, g); c = np.where(away[..., None], c * (1 - disc[..., None]) + disc[..., None] * np.array([.95, .88, 1.15]) * (.72 + .25 * np.clip(np.sin(D[..., 0] * 90 + np.sin(D[..., 2] * 70) * 2), -.6, 1))[..., None], c)
         c = bloom(np.minimum(c, 9), (5, 22, 90), (.16, .11, .10)); l = c.max(-1, keepdims=True); c = c * 1.25; peak = c.max(-1, keepdims=True); soft = 1 - np.exp(-peak * 1.15); c = c / np.maximum(peak, 1e-5) * soft; c = mix(c, 1.0, np.clip((peak[..., 0] - 2.0) / 9, 0, .55)); return image(to_srgb(np.clip(c, 0, 1)))
 
     def jet(self, im): mist(self, im, self.paint[0], 1.0, '#ff5a3c')

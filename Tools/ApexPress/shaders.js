@@ -15,11 +15,17 @@ const UNITY = `
 #define SAMPLE_DEPTH_TEXTURE(t, u) t.SampleLevel(smp##t, u, 0.0).r
 #define SAMPLE_DEPTH_TEXTURE_PROJ(t, u) t.SampleLevel(smp##t, (u).xy / (u).w, 0.0).r
 #define UNITY_PROJ_COORD(a) a
+#define UNITY_DECLARE_TEX3D(t) Texture3D t; SamplerState smp##t
+#define UNITY_SAMPLE_TEX3D_LOD(t, u, l) t.SampleLevel(smp##t, u, l)
+#define UNITY_INITIALIZE_OUTPUT(t, o) o = (t)0;
 #define UNITY_MATRIX_VP unity_MatrixVP
 #define UNITY_MATRIX_V unity_MatrixV
 float4x4 unity_ObjectToWorld, unity_WorldToObject, unity_MatrixVP, unity_MatrixV;
 float3 _WorldSpaceCameraPos;
-float4 _ZBufferParams, _ScreenParams, _ProjectionParams, _Time;
+float4 _ZBufferParams, _ScreenParams, _ProjectionParams, _Time, _WorldSpaceLightPos0;
+struct appdata_base { float4 vertex : POSITION; float3 normal : NORMAL; float4 texcoord : TEXCOORD0; };
+struct appdata_full { float4 vertex : POSITION; float3 normal : NORMAL; float4 color : COLOR; float4 texcoord : TEXCOORD0; };
+float3 LinearToGammaSpace(float3 c) { return max(1.055 * pow(max(c, 0.0), 0.416666667) - 0.055, 0.0); }
 float3 UnityObjectToWorldNormal(float3 n) { return normalize(mul(n, (float3x3)unity_WorldToObject)); }
 float4 UnityObjectToClipPos(float4 p) { return mul(unity_MatrixVP, mul(unity_ObjectToWorld, float4(p.xyz, 1.0))); }
 float4 ComputeScreenPos(float4 p) { return float4(p.xy * 0.5 + p.w * 0.5, p.zw); }
@@ -87,8 +93,9 @@ function run(text, stage, entry, name, defines) {
     const names = []; for (let i = 0; i < 12; i++) names.push('--rename-interface-variable', stage === 'vert' ? 'out' : 'in', String(i), 'between' + i);
     if (stage === 'vert') for (let i = 0; i < 6; i++) names.push('--rename-interface-variable', 'in', String(i), 'corner' + i);
     const out = execFileSync('spirv-cross', ['--es', '--version', '300', ...names, file + '.spv'], { stdio: 'pipe' }).toString();
-    fs.writeFileSync(file + '.glsl', out);
-    return out;
+    const text3 = out.replace(/^(#version[^\n]*\n)/, '$1precision highp sampler3D;\n');
+    fs.writeFileSync(file + '.glsl', text3);
+    return text3;
   } catch (e) {
     const log = ((e.stdout || '') + (e.stderr || '')).split('\n').filter(l => !/^\S*\.hlsl$/.test(l)).slice(0, 12).join('\n'), line = log.match(/:(\d+):/);
     throw new Error(`${name} (${stage}, ${defines}): ${log}\n${line ? text.split('\n').slice(line[1] - 3, +line[1] + 1).join('\n') : ''}`);

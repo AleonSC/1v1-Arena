@@ -1,4 +1,4 @@
-// The sky over Spray Rush, on the inside of a ball around the town: violet along the horizon, stars, and the moon.
+// The sky over Spray Rush, on the inside of a ball around the town: the colours of the site, stars, the moon, and searchlights if it has any.
 Shader "Arena/Spray Sky"
 {
     SubShader
@@ -42,7 +42,18 @@ Shader "Arena/Spray Sky"
                 float to = acos(clamp(dot(d, moon), -1.0, 1.0));
                 float stars = Stars(d, 60.0, 0.14, 0.05) * 3.0 + Stars(d, 110.0, 0.20, 0.06) * 1.4;
                 c += stars * smoothstep(0.04, 0.25, d.y) * float3(0.85, 0.85, 1.1);
-                c += float3(0.10, 0.06, 0.24) * (exp(-to * 9.0) * 0.8 + exp(-to * 2.4) * 0.22);
+                c += (_SpraySky[2].rgb + float3(0.03, 0.042, 0.024)) * (exp(-to * 9.0) * 0.8 + exp(-to * 2.4) * 0.22);
+
+                if (_SpraySite.y > 0.5)
+                    [unroll] for (int k = 0; k < 3; k++)
+                    {
+                        float a = 1.1 + k * 2.1, lean = 0.35 * sin(_Time.y * 0.17 + k * 2.0);
+                        float3 foot = float3(cos(a), 0.0, sin(a)), side = float3(-foot.z, 0.0, foot.x), way = normalize(float3(0, 1, 0) + side * lean);
+                        float3 past = cross(foot, way); // the beam lies in the plane through us with this for a normal
+                        float up = dot(d, way), wide = 0.006 + 0.045 * saturate(up);
+                        float beam = exp(-pow(dot(d, normalize(past)) / wide, 2.0)) * step(0.0, dot(d, foot)) * smoothstep(-0.02, 0.05, up) * (1.0 - smoothstep(0.3, 0.75, up));
+                        c += _SprayEdge.rgb * beam * 0.10;
+                    }
 
                 float3 across = normalize(cross(float3(0, 1, 0), moon));
                 float2 face = float2(dot(d, across), dot(d, cross(moon, across))) / 0.0612;

@@ -1,9 +1,10 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// First-person parkour over voxel rooftops at midnight, with a net below that throws you back up. Click a block to spray it your colour, which glows and
+/// First-person parkour through a voxel town at midnight, one of five at random, with a net below that throws you back up. Click a block to spray it your colour, which glows and
 /// lights up everything near it; a block belongs to whoever painted it last. Most blocks when the time runs out wins.
-/// The rooftops come from SprayMap, movement from SprayRunner, the view and can from SprayPlayer, the colours from SprayNight.
+/// The town and what moves in it come from SprayMap, movement from SprayRunner, the view and can from SprayPlayer, the colours from SprayNight.
 /// </summary>
 public class SprayRush : Scenario
 {
@@ -20,6 +21,7 @@ public class SprayRush : Scenario
             ("Climb", "Jump at a ledge. Hold jump to go higher."),
             ("Wall run", "Jump along a wall, then jump again to kick off."),
             ("Yellow pads", "They launch you into the air."),
+            ("The town", "One of five. In most of them something moves: ride it, or get out of its way."),
             ("The net", "Jump off a roof: it throws you back up. Paint the walls on the way."),
         },
         Controls = new[]
@@ -33,19 +35,33 @@ public class SprayRush : Scenario
     public override float TimeLimit => 60f;
 
     readonly SprayPlayer[] players = new SprayPlayer[2];
+    readonly Dictionary<SprayMover, VoxelView> moving = new Dictionary<SprayMover, VoxelView>();
+    readonly List<Transform> ropes = new List<Transform>(); // of the cranes, two to each container
     SprayMap map;
     SprayBot bot;
+    int moved = -1; // the frame everything last went on in
+    bool puffed;
 
     public override void BuildWorld()
     {
         // Only for the players: the town works out its own light (see Resources/Spray/Town.shader), all but the moon's shadows.
-        Make.Atmosphere(new Color(0.28f, 0.24f, 0.56f), new Color(0.32f, 0.2f, 0.58f), new Color(0.27f, 0.13f, 0.48f), SprayNight.Air, 0.007f);
-        Make.Sun(transform, new Color(0.62f, 0.68f, 1f), 0.5f, Quaternion.LookRotation(-SprayNight.Moon).eulerAngles);
+        map = SprayMap.Build(SprayMap.Drawn(), Random.Range(0, int.MaxValue));
+        var look = SprayNight.Of(map.Site);
+        Make.Atmosphere(new Color(0.28f, 0.24f, 0.56f), new Color(0.32f, 0.2f, 0.58f), new Color(0.27f, 0.13f, 0.48f), look.Air, 0.007f);
+        Make.Sun(transform, new Color(0.62f, 0.68f, 1f), 0.5f, Quaternion.LookRotation(-look.Moon).eulerAngles);
 
-        map = SprayMap.Build(Random.Range(0, int.MaxValue));
         var view = new GameObject("City").AddComponent<VoxelView>();
         view.transform.SetParent(transform, false);
-        view.Show(map.Grid);
+        view.Show(map.Grid, map.Site);
+        foreach (var m in map.Movers)
+        {
+            var piece = moving[m] = new GameObject("Moving").AddComponent<VoxelView>();
+            piece.transform.SetParent(transform, false);
+            piece.ShowMoving(m.Grid, map.Site);
+        }
+        if (map.Site == SpraySite.Docks)
+            for (int i = 0; i < SprayMap.Ropes.Length * 2; i++) ropes.Add(Make.Prim(PrimitiveType.Cylinder, transform, Vector3.zero, Vector3.one, Make.Hex("#3a4a60"), "Rope", collider: false).transform);
+        PlaceMoving();
 
         for (int p = 0; p < 2; p++)
         {
@@ -57,11 +73,50 @@ public class SprayRush : Scenario
         bot = new SprayBot(map, players[1].Runner, 1, Random.Range(0, int.MaxValue));
     }
 
+    // ---------------------------------------------------------------- what moves
+
+    /// <summary>The first who asks in a frame has everything go on, before anyone takes a step.</summary>
+    public void Move()
+    {
+        if (moved == Time.frameCount) return;
+        moved = Time.frameCount;
+        map.Move(Time.deltaTime);
+        PlaceMoving();
+
+        bool puffs = map.Puffing;
+        if (puffs && !puffed)
+            foreach (var at in map.Vents)
+                for (int i = 0; i < 5; i++) Fx.Smoke(transform, at + Vector3.up * (0.2f + i * 0.5f), new Color(0.75f, 1f, 0.7f, 0.16f), 0.7f, 2.2f, 1.3f, Vector3.up * (5f + i * 2.2f));
+        puffed = puffs;
+        if (map.TrainComing) Sfx.Play(Sound.WarHorn, 0.22f, 1.5f);
+    }
+
+    public VoxelView ViewOf(SprayMover m) => moving[m];
+
+    void PlaceMoving()
+    {
+        foreach (var pair in moving)
+        {
+            var m = pair.Key;
+            var turn = Quaternion.Euler(0f, 0f, m.Turned);
+            Vector3 middle = new Vector3(m.Grid.W, m.Grid.H, m.Grid.D) * 0.5f;
+            pair.Value.transform.SetPositionAndRotation(m.At + middle - turn * middle, turn); // it turns round its middle
+        }
+        for (int i = 0; i < ropes.Count; i++)
+        {
+            SprayMover box = map.Movers[i % 2], trolley = map.Movers[2 + i % 2];
+            float x = SprayMap.Ropes[i / 2], top = trolley.At.y, bottom = box.At.y + box.Grid.H;
+            if (i % 2 == 1) x = SprayMap.Size - x;
+            ropes[i].localPosition = new Vector3(x, (top + bottom) * 0.5f, trolley.At.z + 0.5f);
+            ropes[i].localScale = new Vector3(0.12f, (top - bottom) * 0.5f, 0.12f);
+        }
+    }
+
     // ---------------------------------------------------------------- round logic
 
     protected override int DecideOnTimeout()
     {
-        int a = map.Grid.Painted[0], b = map.Grid.Painted[1];
+        int a = map.Painted(0), b = map.Painted(1);
         return a == b ? -1 : a > b ? 0 : 1;
     }
 
@@ -69,26 +124,28 @@ public class SprayRush : Scenario
 
     // ---------------------------------------------------------------- HUD
     // Per player: blocks, what the crosshair is on (SprayPlayer.Aim), hit marker, was it stolen.
-    // Then: seconds left, round over.
-    const int HudStride = 4;
+    // Then: seconds left, round over, where we are.
+    const int HudStride = 4, HudSize = HudStride * 2 + 3;
+    static readonly string[] sites = { "ROOFTOPS", "TRAIN YARD", "DOCKS", "FUNFAIR", "FACTORY" };
 
     public override float[] HudData()
     {
-        var d = new float[HudStride * 2 + 2];
+        var d = new float[HudSize];
         for (int i = 0; i < 2; i++)
         {
             var p = players[i];
             int o = i * HudStride;
-            d[o] = map.Grid.Painted[i]; d[o + 1] = (float)p.Aiming; d[o + 2] = p.HitMark; d[o + 3] = p.Stole ? 1f : 0f;
+            d[o] = map.Painted(i); d[o + 1] = (float)p.Aiming; d[o + 2] = p.HitMark; d[o + 3] = p.Stole ? 1f : 0f;
         }
         d[HudStride * 2] = IsPlaying ? TimeLeft : TimeLimit;
         d[HudStride * 2 + 1] = HasResult ? 1f : 0f;
+        d[HudStride * 2 + 2] = (float)map.Site;
         return d;
     }
 
     public override void DrawHud(float[] d)
     {
-        if (d == null || d.Length < HudStride * 2 + 2) return;
+        if (d == null || d.Length < HudSize) return;
         float h = UI.H;
         for (int i = 0; i < 2; i++)
         {
@@ -107,6 +164,7 @@ public class SprayRush : Scenario
         DrawShare(new Vector2(UI.W / 2f, 174f), 330f, a, b);
         float left = d[HudStride * 2];
         if (left < 30f && left > 27.5f) UI.Text(new Rect(0, 210, UI.W, 60), "30 SECONDS LEFT", 40, UI.Alpha(SprayNight.Gold, Mathf.Clamp01((left - 27.5f) * 2f)), TextAnchor.MiddleCenter, true, 3);
+        if (left > TimeLimit - 3f) UI.Text(new Rect(0, 210, UI.W, 60), sites[Mathf.Clamp((int)d[HudStride * 2 + 2], 0, sites.Length - 1)], 40, UI.Alpha(SprayNight.Gold, Mathf.Clamp01((left - TimeLimit + 3f) * 2f)), TextAnchor.MiddleCenter, true, 3);
         if (d[HudStride * 2 + 1] > 0f)
             UI.Text(new Rect(0, h / 2 + 130, UI.W, 90), $"{UI.Colored(a.ToString(), SprayNight.Neon[0])}  —  {UI.Colored(b.ToString(), SprayNight.Neon[1])}", 64, Color.white, TextAnchor.MiddleCenter, true, 3);
     }
