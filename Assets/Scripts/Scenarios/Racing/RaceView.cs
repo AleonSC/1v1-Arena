@@ -23,6 +23,7 @@ namespace Racing
         readonly int[] charged = new int[Race.Players]; // the size of slingshot each had saved up
         readonly Vector4[] carAt = new Vector4[Race.CarCount], carWay = new Vector4[Race.CarCount], carGlow = new Vector4[Race.CarCount];
         readonly Effects effects;
+        readonly IntroView intro;
         readonly ItemView items;
         readonly WormholeView wormholes;
         readonly bool[] inside = new bool[Race.Players]; // who was in a wormhole
@@ -69,19 +70,33 @@ namespace Racing
             }
             wormholes = new WormholeView(look, track, root);
             effects = new Effects(look, meshes, track, root);
+            intro = new IntroView(track, cars, effects, root);
             sound = new RaceAudio(root.gameObject);
             hud = new RaceHud(track);
         }
 
-        public void Update(RaceState state, float dt)
+        /// <param name="opening">How many seconds into the intro this is: below 0 before it, Intro.Over after it.</param>
+        public void Update(RaceState state, float dt, float opening = Intro.Over)
         {
             for (int i = 0; i < shown.Length; i++) shown[i] = GameManager.ViewportFor(i).HasValue;
             if (state.time < time - 0.25f) Restart(state);
             time = state.time;
+            bool intros = opening >= 0 && opening < Intro.Whole;
+            if (!intros && intro.End()) Skipped(state);
+            var place = new CarPose();
+            if (intros)
+            {
+                int me = shown[1] && !shown[0] ? 1 : 0;
+                place = state.cars[me].pose;
+                dt = intro.Step(state, opening, me);
+                if (intro.Bare) state.NoBoxes();
+            }
+            surroundings.Dry = intro.Bare;
             clock += dt;
             Shader.SetGlobalFloat("_ApexTime", clock);
 
             effects.Begin(clock);
+            if (intros) intro.Draw(dt);
             for (int i = 0; i < cars.Length; i++)
             {
                 cars[i].Update(track, state.cars[i], dt, clock);
@@ -95,14 +110,17 @@ namespace Racing
             wormholes.Update(state, effects, dt);
             Happened(state);
             hud.Update(dt);
-            sound.Update(track, state, shown, dt);
+            if (intros) sound.Opening(intro.Now, state, cars, chase[intro.Now.Me].Camera.transform, dt);
+            else sound.Update(track, state, shown, dt, opening >= 0);
             for (int i = 0; i < cars.Length; i++) if (sound.Shifted(i)) effects.Backfire(cars[i]);
             for (int i = 0; i < chase.Length; i++)
             {
                 if (shown[i])
                 {
                     React(i, seen[i], state.players[i], state.cars[i]);
-                    chase[i].Follow(track, state.cars[i], dt);
+                    if (intros && intro.Now.Time < Intro.Both) chase[i].Snap(place);
+                    else chase[i].Follow(track, state.cars[i], dt);
+                    if (intros) intro.Film(chase[i]);
                     effects.Rush(i, state.cars[i], dt);
                 }
                 if (!finished && state.players[i].finish >= 0)
@@ -117,6 +135,13 @@ namespace Racing
             }
             surroundings.Update(state, chase, clock, dt);
             effects.Finish(dt);
+        }
+
+        /// <summary>The intro was cut short: everyone is on the grid at once.</summary>
+        void Skipped(RaceState state)
+        {
+            effects.Clear();
+            for (int i = 0; i < chase.Length; i++) chase[i].Snap(state.cars[i].pose);
         }
 
         void Restart(RaceState state)

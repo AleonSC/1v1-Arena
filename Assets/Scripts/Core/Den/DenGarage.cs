@@ -6,7 +6,7 @@ namespace Den
 {
     /// <summary>
     /// The garage behind the kitchen (Art/Den/garage.py), and what's played in there, on a table that flips over (Axle.cs): pool, with balls that roll,
-    /// cues in people's hands and the lines that show whoever shoots where it goes, and air hockey (Art/Den/pooltable.py). It's always there, right next to the kitchen. Den.cginc sees to it that from
+    /// cues in people's hands and the lines that show whoever shoots where it goes, air hockey, and foosball (Art/Den/pooltable.py). It's always there, right next to the kitchen. Den.cginc sees to it that from
     /// either side nothing of the other shows but through the door (DenDoor.cginc).
     /// </summary>
     public sealed class DenGarage
@@ -17,13 +17,18 @@ namespace Den
         readonly Plane[] sides = new Plane[6];
         readonly Transform[] balls = new Transform[Pool.Balls], cues = new Transform[2];
         readonly Transform[] tops = new Transform[Axle.Inside.Length], mallets = new Transform[2];
-        readonly Transform yoke, puck;
+        readonly Transform yoke, puck, kicked;
+        readonly Transform[] rods = new Transform[2 * TableFoosball.Rods], beads = new Transform[2 * TableFoosball.To];
+        readonly float[] told = new float[2 * TableFoosball.To], grabs = new float[Party.Most]; // how far each bead has been pushed over, and how firmly they hold the rods
+        Quaternion rolled = Quaternion.Euler(20f, 40f, 0f);
+        Vector3 rolledAt;
+        float stowed = 1f; // the rods are pushed in, all of them
         readonly Quaternion[] rolls = new Quaternion[Pool.Balls];
         float spun;
         readonly bool[] gone = new bool[Pool.Balls];
         readonly float[] falls = new float[Pool.Balls]; // how long each has been on its way down
         readonly Vector3[] lasts = new Vector3[Pool.Balls];
-        readonly Vector4[] under = new Vector4[Pool.Balls];
+        readonly Vector4[] under = new Vector4[DenLook.OnTable];
         readonly float[] aims = new float[Party.Most], cued = new float[Party.Most], plays = new float[Party.Most];
         readonly Mesh lines;
         readonly Renderer drawn;
@@ -53,6 +58,9 @@ namespace Den
             }
             puck = pool.Joint("Puck", Vector3.zero);
             for (int i = 0; i < mallets.Length; i++) mallets[i] = pool.Joint("Mallet" + i, Vector3.zero);
+            kicked = pool.Joint("Kicked", Vector3.zero);
+            for (int i = 0; i < rods.Length; i++) rods[i] = pool.Joint($"Rod{i / TableFoosball.Rods}{TableFoosball.Men[i % TableFoosball.Rods]}", Vector3.zero);
+            for (int i = 0; i < beads.Length; i++) beads[i] = pool.Joint($"Bead{i / TableFoosball.To}{i % TableFoosball.To}", Vector3.zero);
             for (int i = 0; i < cues.Length; i++) cues[i] = pool.Joint("Cue" + i, Vector3.zero);
             foreach (var (_, _, r) in pool.All) things.Add(r);
 
@@ -111,7 +119,8 @@ namespace Den
         public void Pose(Party party, DenKid[] kids, float dt)
         {
             var table = party.Pool;
-            bool pool = party.Axle.Top == Tabletop.Pool, still = party.Axle.Rests;
+            bool pool = party.Axle.Top == Tabletop.Pool, hockey = party.Axle.Top == Tabletop.Hockey, still = party.Axle.Rests;
+            stowed = Mathf.MoveTowards(stowed, party.Axle.Plays(Tabletop.Foosball) && !party.Foosball.Idle ? 0f : 1f, dt / 0.24f);
             if (table.Game.Moving && !moved) hit = 0f; else hit += dt;
             moved = table.Game.Moving;
             if (!moved && table.Rest > 0f) { table.Cue(out tip, out way); back = table.Power * PoolTable.Drawn; }
@@ -126,13 +135,24 @@ namespace Den
                 // The cues belong to the pool, and are gone with it.
                 cued[p] = Mathf.MoveTowards(cued[p], there && pool ? 1f : 0f, dt / 0.25f);
                 s.Cued = there ? cued[p] : 1f;
-                bool hits = there && !pool && still && PoolTable.At(party, g.Cue) == p && (party.Hockey.Stand(g, out _) - g.At).magnitude < 0.25f;
+                bool hits = there && hockey && still && PoolTable.At(party, g.Cue) == p && (party.Hockey.Stand(g, out _) - g.At).magnitude < 0.25f;
                 plays[p] = there ? Mathf.MoveTowards(plays[p], hits ? 1f : 0f, dt / 0.30f) : 0f;
                 s.Plays = plays[p];
                 if (plays[p] > 0f)
                 {
                     Vector2 m = party.Hockey.Mallet(g.Cue);
                     s.Mallet = Quaternion.Inverse(Quaternion.Euler(0f, g.Turn, 0f)) * (Pool.On(m.x, m.y) - new Vector3(g.At.x, Floor.Ground(g.At.x, g.At.y, 0.12f), g.At.y));
+                }
+                // At foosball they keep hold of the rods while they step to the side.
+                bool grips = there && still && party.Axle.Top == Tabletop.Foosball && stowed < 0.5f && PoolTable.At(party, g.Cue) == p && (party.Foosball.Stand(g, out float ways) - g.At).magnitude < 0.55f && Mathf.Abs(Mathf.DeltaAngle(g.Turn, ways)) < 40f;
+                grabs[p] = there ? Mathf.MoveTowards(grabs[p], grips ? 1f : 0f, dt / 0.25f) : 0f;
+                s.Rods = grabs[p];
+                if (grabs[p] > 0f)
+                {
+                    int first = party.Foosball.Grip(g.Cue);
+                    Vector3 Hold(int rod) => Quaternion.Inverse(Quaternion.Euler(0f, g.Turn, 0f)) * (party.Foosball.Handle(g.Cue, rod, Q.Ease(stowed)) - new Vector3(g.At.x, Floor.Ground(g.At.x, g.At.y, 0.12f), g.At.y));
+                    float to = grabs[p] < 0.2f ? 1f : 1f - Mathf.Exp(-dt * 24f); // from one handle to the next it's quick, but not at once
+                    s.RodL = Vector3.Lerp(s.RodL, Hold(first), to); s.RodR = Vector3.Lerp(s.RodR, Hold(first + 1), to);
                 }
                 if (there && pool && still && p == shooter && !table.Idle && table.Game.Winner < 0 && !table.Placing && (!moved || hit < Follows))
                 {
@@ -155,8 +175,10 @@ namespace Den
             var table = party.Pool;
             bool pool = party.Axle.Top == Tabletop.Pool, still = party.Axle.Rests;
             Turn(party.Axle);
+            System.Array.Clear(under, 0, under.Length);
             Roll(table, party.Axle, dt);
             Slide(party, dt);
+            Kick(party, dt);
             DenLook.Pool(under);
             bool shoots = own >= 0 && table.Shooter(party) == own, mine = shoots && pool && still && !moved && !table.Placing && !table.Idle && table.Game.Winner < 0;
             for (int i = 0; i < cues.Length; i++)
@@ -187,7 +209,6 @@ namespace Den
                 falls[n] += dt;
                 bool on = (!b.Gone || falls[n] < Dropped) && top.gameObject.activeSelf;
                 if (balls[n].gameObject.activeSelf != on) balls[n].gameObject.SetActive(on);
-                under[n] = Vector4.zero;
                 if (!on) continue;
                 if (b.Gone)
                 {
@@ -233,6 +254,51 @@ namespace Den
             if (HockeyTable.On(party)) spun += (float)(game.At.Vx * 0.6 - game.At.Vy * 0.8) * 160f * dt;
             Lay(puck, top, where, Quaternion.Euler(0f, spun, 0f));
             if (lies && !game.Gone) under[2] = new Vector4(where.x, 0.052f, where.z, 0.8f);
+        }
+
+        /// <summary>The rods with their men, the ball, and the beads that count the goals.</summary>
+        void Kick(Party party, float dt)
+        {
+            var table = party.Foosball;
+            var game = table.Game;
+            var top = Top(Tabletop.Foosball);
+            bool on = top.gameObject.activeSelf, lies = party.Axle.Plays(Tabletop.Foosball);
+            float stow = Q.Ease(stowed);
+            for (int i = 0; i < rods.Length; i++)
+            {
+                if (rods[i].gameObject.activeSelf != on) rods[i].gameObject.SetActive(on);
+                if (!on) continue;
+                int side = i / TableFoosball.Rods, r = i % TableFoosball.Rods, s = TableFoosball.Out(side);
+                float angle = (float)game.Teams[side].Rods[r].Angle, x = (float)TableFoosball.RodX(side, r), slid = (float)table.Slid(side, r, stow);
+                Lay(rods[i], top, Pool.On(x, slid, TableFoosball.High), Quaternion.AngleAxis(s * angle * Mathf.Rad2Deg, Vector3.forward) * Quaternion.Euler(0f, side == 0 ? 0f : 180f, 0f));
+                if (!lies) continue;
+                int first = side * 11 + (r == 0 ? 0 : r == 1 ? 1 : r == 2 ? 3 : 8);
+                float off = Mathf.Sin(angle), near = Mathf.Clamp01(1.15f - Mathf.Abs(off));
+                for (int m = 0; m < TableFoosball.Men[r]; m++)
+                {
+                    Vector3 foot = Pool.On(x - s * 0.7f * (float)TableFoosball.Leg * off, TableFoosball.ManY(r, m) + slid);
+                    under[first + m] = new Vector4(foot.x, 0.060f, foot.z, 0.75f * near);
+                }
+            }
+            for (int i = 0; i < beads.Length; i++)
+            {
+                if (beads[i].gameObject.activeSelf != on) beads[i].gameObject.SetActive(on);
+                if (!on) continue;
+                int side = i / TableFoosball.To, n = i % TableFoosball.To, s = TableFoosball.Out(side);
+                told[i] = Mathf.MoveTowards(told[i], !table.Idle && game.Score[side] % (TableFoosball.To + 1) > TableFoosball.To - 1 - n ? 1f : 0f, dt / 0.35f);
+                // At their own end, and pulled over to whoever has scored, the nearest one first.
+                float y = s * 0.147f - s * (n * 0.0262f + Q.Ease(told[i]) * 0.187f);
+                Lay(beads[i], top, Pool.On(s * (Floor.PoolHalf - 0.047f), -y, 0.070f), Quaternion.identity);
+            }
+            bool seen = on && !(game.Gone && (game.Counted ? game.Left < TableFoosball.Wait - 0.10 : false)) && !table.Idle;
+            if (kicked.gameObject.activeSelf != seen) kicked.gameObject.SetActive(seen);
+            if (!seen) return;
+            Vector2 p = table.Ball;
+            Vector3 where = Pool.On(p.x, p.y, TableFoosball.Low + (float)TableFoosball.Ball), went = where - rolledAt;
+            rolledAt = where;
+            if (lies && went.sqrMagnitude < 0.09f && went.sqrMagnitude > 1e-10f) rolled = Quaternion.AngleAxis(went.magnitude / (float)TableFoosball.Ball * Mathf.Rad2Deg, Vector3.Cross(Vector3.up, went)) * rolled;
+            Lay(kicked, top, where, rolled);
+            if (lies && !game.Gone) under[22] = new Vector4(where.x, 0.034f, where.z, 1f);
         }
 
         static Vector3 Hole(Vector3 from)

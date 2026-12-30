@@ -6,11 +6,12 @@ using UnityEngine;
 
 namespace Cosplay.Sim
 {
-    /// <summary>A shape as the graphics card wants it. Kind: 0 as it is, 1 a coat and 2 legs to be dyed, 3 shines, 4 a lamp in the ceiling, 5 hair.</summary>
+    /// <summary>A shape as the graphics card wants it. Kind: 0 as it is, 1 a coat and 2 legs to be dyed, 3 shines, 4 a lamp in the ceiling, 5 hair. Arm added: part of an arm that hangs down.</summary>
     public sealed class Mould
     {
         public Vector3[] At, Facing;
         /// <summary>A place in Venue.Colours, what kind of thing it is, and how much light falls on it: on a person, how much of what there is where they stand.</summary>
+        public const int Arm = 8;
         public byte[] Colour, Kind, Light;
         public int[] Corners;
     }
@@ -47,6 +48,33 @@ namespace Cosplay.Sim
         /// <summary>One for each head on each body.</summary>
         public int Costumes => Heads.Length * Bodies.Length;
         public int Looks => Costumes + Visitors.Length;
+        /// <summary>Where people walk.</summary>
+        public Walks Walks => walks ?? (walks = new Walks(this));
+        Walks walks;
+        float[] strides;
+
+        /// <summary>
+        /// How they were made to stand: 0 with their feet next to each other, or in the middle of a step, with the leg at +x so far back for
+        /// every metre down from the hips. The shader takes this out before it moves their legs.
+        /// </summary>
+        public float Stride(int look)
+        {
+            if (strides == null)
+            {
+                strides = new float[Bodies.Length + Visitors.Length];
+                for (int i = 0; i < strides.Length; i++)
+                {
+                    Vector2 left = Vector2.zero, right = Vector2.zero; // where the feet are, and how many corners that is
+                    foreach (var v in (i < Bodies.Length ? Bodies[i].Levels : Visitors[i - Bodies.Length])[0].At)
+                    {
+                        if (v.y > 0.12f || Mathf.Abs(v.x) > 0.2f) continue; // no staff
+                        if (v.x < 0f) left += new Vector2(v.z, 1f); else right += new Vector2(v.z, 1f);
+                    }
+                    if (left.y > 0f && right.y > 0f) strides[i] = (right.x / right.y - left.x / left.y) * 0.5f / 0.8f;
+                }
+            }
+            return strides[look < Costumes ? look % Bodies.Length : look - Costumes + Bodies.Length];
+        }
         public string Name(int costume) => Heads[costume / Bodies.Length].Name + " " + Bodies[costume % Bodies.Length].Name;
 
         readonly ushort[] far;
@@ -113,6 +141,13 @@ namespace Cosplay.Sim
             way = way.normalized;
             int x = (int)((Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg + wide) / step), y = (int)((Mathf.Asin(Mathf.Clamp(way.y, -1f, 1f)) * Mathf.Rad2Deg - low) / step);
             return x < 0 || y < 0 || x >= across || y >= up ? 1000f : far[y * across + x] * 0.01f;
+        }
+
+        /// <summary>From the balcony one can see the head and shoulders of somebody there: nothing of the hall is in front of them.</summary>
+        public bool Sees(Vector2 at)
+        {
+            Vector3 way = new Vector3(at.x, 1.45f, at.y) - Eye;
+            return Far(way) >= way.magnitude - 0.6f;
         }
 
         /// <summary>The place with a name that's nearest.</summary>

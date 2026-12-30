@@ -13,7 +13,10 @@ namespace Den.Sim
         ulong off;
         readonly byte[] steps = new byte[Furniture.All.Length];
 
-        public BedLamps() { for (int i = 0; i < steps.Length; i++) steps[i] = Dimmer.Steps; }
+        public BedLamps() { for (int i = 0; i < steps.Length; i++) steps[i] = (byte)Top(i); }
+
+        /// <summary>The highest step that it goes to: the lamps among them stop where those in the living room do.</summary>
+        public static int Top(int piece) => Furniture.All[piece].Model == "DeskLamp" || Furniture.All[piece].Model == "MegaLava" ? Dimmer.LampTop : Dimmer.Steps;
 
         public bool On(int piece) => (off >> piece & 1ul) == 0;
         public int Step(int piece) => steps[piece];
@@ -22,10 +25,10 @@ namespace Den.Sim
 
         public void Flip(int piece) => off ^= 1ul << piece;
 
-        /// <summary>How bright, 1 to Dimmer.Steps, and on. False if it was like that already.</summary>
+        /// <summary>How bright, 1 to its Top, and on. False if it was like that already.</summary>
         public bool Set(int piece, int step)
         {
-            step = Math.Max(1, Math.Min(Dimmer.Steps, step));
+            step = Math.Max(1, Math.Min(Top(piece), step));
             if (On(piece) && steps[piece] == step) return false;
             off &= ~(1ul << piece);
             steps[piece] = (byte)step;
@@ -44,7 +47,7 @@ namespace Den.Sim
         public string SaveSteps()
         {
             var names = new List<string>();
-            foreach (int i in all) if (steps[i] != Dimmer.Steps) names.Add(Furniture.All[i].Name + "=" + steps[i]);
+            foreach (int i in all) if (steps[i] != Top(i)) names.Add(Furniture.All[i].Name + "=" + steps[i]);
             return string.Join(";", names);
         }
 

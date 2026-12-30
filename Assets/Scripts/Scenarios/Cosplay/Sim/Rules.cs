@@ -18,8 +18,14 @@ namespace Cosplay.Sim
 
         /// <summary>How far away those on the list are, in metres.</summary>
         public const float Nearest = 15f, Furthest = 72f;
+        /// <summary>How much of them the hall leaves to be seen, of 18.</summary>
+        public const int Shows = 17;
         /// <summary>No two of them closer together than this, in metres.</summary>
         public const float Apart = 9f;
+        /// <summary>For so much of the way to them nobody stands or walks in front of those on the list: one can always see them from the hips up.</summary>
+        public const float InFront = 0.135f;
+        /// <summary>How close one walks behind another, in metres.</summary>
+        public const float Behind = 0.95f;
         /// <summary>How many in a hundred wear one of the hundred costumes, but not one that's on the list.</summary>
         public const int Decoys = 15;
 

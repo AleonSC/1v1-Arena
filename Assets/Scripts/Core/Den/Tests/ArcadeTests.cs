@@ -9,6 +9,7 @@ using Stage = Den.Sim.VectorSector.Stage;
 namespace Den.Tests
 {
     /// <summary>The arcade cabinet, and the wave of Vector Sector that's on it.</summary>
+    [Parallelizable(ParallelScope.None)] // it goes into the one bedroom there is, and nobody else may be walking about in there
     public class ArcadeTests
     {
         const float Frame60 = 1f / 60f;
@@ -17,7 +18,7 @@ namespace Den.Tests
         public void Empty() => Floor.Furnish(new Placed[0]);
 
         /// <summary>A bedroom with nothing in it but the cabinet, turned that way: in eighths, with its back to a wall if there's one behind it.</summary>
-        internal static Nest Bought(int turn = 4)
+        static Nest Bought(int turn = 4)
         {
             var nest = new Nest();
             int piece = Furniture.All.ToList().FindIndex(p => p.Model == Furniture.Cabinet);
@@ -215,6 +216,22 @@ namespace Den.Tests
             // And their screen is where Pixel Clicker's cabinet has it.
             Assert.That(Floor.ArcadeGlass.y, Is.EqualTo(1.3f * Floor.ArcadeSize).Within(1e-4f)); Assert.That(Mathf.Abs(Floor.Turned(new Vector2(Floor.ArcadeGlass.x, Floor.ArcadeGlass.z) - nest.All[1].At, -nest.All[1].Degrees).x), Is.LessThan(1e-4f));
             Assert.That(Floor.ArcadeWide / Floor.ArcadeTall, Is.EqualTo(VectorSector.ViewWide / VectorSector.ViewTall).Within(0.001f));
+        }
+
+        [Test]
+        public void AtTheArcadeTheyOnlyHaveEyesForTheGlass()
+        {
+            var p = new Party();
+            var g = p.Guests[0];
+            Bought();
+            g.At = Floor.ArcadeStand; g.Turn = Floor.ArcadeFace; g.Set(Doing.Arcade);
+            Assert.IsTrue(Gaze.Open(g));
+            var gaze = new Gaze();
+            gaze.Face(-120f);
+            Vector3 neck = new Vector3(g.At.x, 0.95f, g.At.y);
+            for (int i = 0; i < 90; i++) { g.Step(Frame60, Vector2.zero, p, gaze.Yaw); gaze.Step(g, new Vector2(-3f, 2f), gaze.Eye(neck), Frame60); }
+            Assert.AreEqual(0f, Mathf.DeltaAngle(Floor.ArcadeFace, g.Turn), 1f, "the body stays at the panel");
+            Assert.Greater(Vector3.Dot(gaze.Way, (Floor.ArcadeGlass - gaze.Eye(neck)).normalized), 0.99f, "what they press is for the game");
         }
 
         [Test]

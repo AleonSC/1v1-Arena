@@ -49,6 +49,10 @@ class Press {
   }
   image(name, bytes, size, point) {
     if (name.endsWith('.deep')) return this.deep(name, bytes);
+    if (name.endsWith('.numbers')) { // one or two of them a pixel, as they are
+      const g = this.g, t = this.pictures[name] = g.createTexture(), two = bytes.length / 4 / size / size === 2; g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, two ? g.RG32F : g.R32F, size, size, 0, two ? g.RG : g.RED, g.FLOAT, new Float32Array(bytes.slice().buffer));
+      for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, g.NEAREST); for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, k, g.CLAMP_TO_EDGE); return;
+    }
     (this.raw = this.raw || {})[name] = { bytes, size };
     const g = this.g, t = this.pictures[name] = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, size, bytes.length / 4 / size, 0, g.RGBA, g.UNSIGNED_BYTE, bytes); g.generateMipmap(g.TEXTURE_2D);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); const any = g.getExtension('EXT_texture_filter_anisotropic'); if (any) g.texParameterf(g.TEXTURE_2D, any.TEXTURE_MAX_ANISOTROPY_EXT, 8);
