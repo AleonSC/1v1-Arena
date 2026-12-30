@@ -12,9 +12,9 @@ sampler2D _DenExtra;  // red: the big TV; green: the porch, through the open doo
 sampler2D _DenAround; // all round, from over the coffee table: 1024 x 512
 
 // Every lamp is switched by itself (DenLook.Light), and how well the eye sees in the dark depends on how light it is in the room that something is in.
-half4 _DenLamp[6];    // the floor lamp, the one on the long table, the nook's, the kitchen's, the hallway's, the bedroom's: how strong and what colour (turned down, a bulb gets redder), and how strong the bulb looks
-half4 _DenRoom[5];    // the living room, the nook, the kitchen, the hallway, the bedroom: how strong what's always on is there, and the TVs, how much faster light falls off, and how much brighter it is where it's bright
-half4 _DenRoomLamp[5]; // the lamps in there, taken together, and how much mirrors show
+half4 _DenLamp[7];    // the floor lamp, the one on the long table, the nook's, the kitchen's, the hallway's, the bedroom's, the garage's: how strong and what colour (turned down, a bulb gets redder), and how strong the bulb looks
+half4 _DenRoom[6];    // the living room, the nook, the kitchen, the hallway, the bedroom, the garage: how strong what's always on is there, and the TVs, how much faster light falls off, and how much brighter it is where it's bright
+half4 _DenRoomLamp[6]; // the lamps in there, taken together, and how much mirrors show
 half _DenPorch;       // how much of the porch's light there is
 half4 _DenTv, _DenTv2; // what light the big and the small TV give, by what's on
 float4 _DenFlash;     // the instant camera's flash: where, and how bright
@@ -25,6 +25,8 @@ float4 _DenBalls[28]; // heads, bodies and feet: middle and size. They keep the 
 #include "DenDoor.cginc"
 half _DenHearth;        // how high the fire burns, about 1
 sampler2D _DenYardLight; // the light on everything that never moves out in the yard, by its second texture coordinates (Art/Den/yard.py)
+sampler2D _DenGarageLamp, _DenGarageNight; // and in the garage (Art/Den/garage.py): the lamps over the pool table's, and what's always on there
+float4 _DenPool[16];  // the balls on that table: where they touch it, and w: how much each of them is there
 // The bedroom, whose walls can be moved, and what stands in it (DenLook.Bedroom): its left wall, its near one, and where its lamp hangs.
 float4 _DenBed;
 float _DenStands;     // how many of these there are
@@ -46,6 +48,7 @@ sampler2D _DenBare; // the light behind them and in their shadows without them, 
 #include "../Lava/LavaLight.cginc"
 
 static const float TOP = 6; // the brightest light the pictures hold
+#define GARAGE_LOUD half2(2.5, 2.2) // how much brighter the garage's lamps, and what's always on in there, are than they were baked: see Homely
 
 half3 Lin(half3 c)
 {
@@ -232,11 +235,19 @@ half Door(float3 lamp, float3 p)
     return Gap((p + (lamp - p) * ((YARD_DOOR.x - p.x) / (lamp.x - p.x))).zy, float4(YARD_DOOR.yz, -1, YARD_DOOR.w));
 }
 
+// And past the one between the kitchen and the garage.
+half Way(float3 lamp, float3 p)
+{
+    if (Garaged(p) == Garaged(lamp)) return 1;
+    if ((p.x < GARAGE_DOOR.x) == (lamp.x < GARAGE_DOOR.x)) return 0; // it's in the bedroom
+    return Gap((p + (lamp - p) * ((GARAGE_DOOR.x - p.x) / (lamp.x - p.x))).zy, float4(GARAGE_DOOR.yz, -1, GARAGE_DOOR.w));
+}
+
 // The flash, for as long as it's there. Nobody's eyes have the time to get used to it, so it comes on top of everything.
 half3 Flash(float3 p, half3 n)
 {
     if (_DenFlash.w <= 0) return 0;
-    return half3(1, 0.98, 0.93) * (_DenFlash.w * From(_DenFlash.xyz, p, n, 1.5) * Nook(_DenFlash.xyz, p) * Door(_DenFlash.xyz, p));
+    return half3(1, 0.98, 0.93) * (_DenFlash.w * From(_DenFlash.xyz, p, n, 1.5) * Nook(_DenFlash.xyz, p) * Door(_DenFlash.xyz, p) * Way(_DenFlash.xyz, p));
 }
 
 // What a shade leaves of a lamp's light: all of it goes down.
@@ -360,11 +371,11 @@ float2 Ahead(float3 eye, float3 way)
 }
 
 // Which way you look out through p, in degrees. Seen from outside the room, you stand halfway between the camera and the window or the door, and no taller than you are:
-// from up where the camera hangs, all you'd get to see is lawn. Art/Den/look.py does the same sum. yard: it's what's behind the yard's fence.
-float2 Yonder(float3 p, bool yard)
+// from up where the camera hangs, all you'd get to see is lawn. Art/Den/look.py does the same sum. still: which model p is part of, as in Den.shader: 2 is what's behind the yard's fence, 3 what's under the garage's big door.
+float2 Yonder(float3 p, float still)
 {
     float3 eye = _WorldSpaceCameraPos, ray = p - eye;
-    if (yard)
+    if (still > 1.5 && still < 2.5)
     {
         // Over the fence, all the way round. What the picture doesn't have, behind the house, is the rest of it back again.
         float2 round = float2(atan2(ray.x, ray.z), atan2(ray.y, length(ray.xz))) * 57.29578;
@@ -372,19 +383,21 @@ float2 Yonder(float3 p, bool yard)
         if (round.x > ROUND.y) round.x = ROUND.y - (round.x - ROUND.y) * (ROUND.y - ROUND.x) / (360 - ROUND.y + ROUND.x);
         return round;
     }
-    if (InBed(p))
+    if (still < 1.5 && InBed(p))
     {
         // The bedroom's windows are in its left wall, wherever they've put them. There's no picture of that side, but the other one will do, seen in a mirror.
         float3 way = normalize(p - float3(eye.x, 1.35 + (eye.y - 2.05) * 0.3, eye.z));
         float2 there = float2(atan2(abs(way.x), way.z), asin(way.y)) * 57.29578;
         return _DenOwn > 0 ? lerp(there, Ahead(float3(-2.4 - eye.x, eye.y, eye.z + 5), ray * float3(-1, 1, 1)), _DenOwn) : there;
     }
-    float3 gap = DOORWAY_AT;
+    bool garage = still > 2.5;
+    float3 gap = garage ? GARAGE_STREET : DOORWAY_AT;
     float3 at = eye + ray * ((gap.z - eye.z) / max(ray.z, 1e-3));
     float3 from = lerp(gap, eye, 0.5);
     from.y = gap.y + (eye.y - 2.05) * 0.3;
     float3 d = normalize(at - from);
     float2 way = float2(atan2(d.x, d.z), asin(d.y)) * 57.29578;
+    if (garage) return way - float2(47, 0); // there's more to see down the street
     return _DenOwn > 0 ? lerp(way, Ahead(eye, ray), _DenOwn) : way;
 }
 
@@ -415,10 +428,54 @@ half3 OutBack(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec
     return c + walks * diff * light * pow(1 - facing, 3) * 0.55; // guests stand out a little
 }
 
-// tint.a: 1 behind glass, 0 in the open air. tint.rgb: what the door's panes look like once it's open and there's a wall behind them.
-half3 Outside(sampler2D picture, float3 p, half3 n, half4 tint, bool yard)
+// ---- The garage, in the same way
+
+half3 GarageAir(float3 p, half3 n)
 {
-    float2 way = Yonder(p, yard);
+    half up = n.y * 0.5 + 0.5;
+    half3 lamp = lerp(GARAGE_LAMP_LOW, GARAGE_LAMP_HIGH, up) + GARAGE_CEILING * From(GARAGE_CEILING_AT, p, n, 1.5);
+    for (int i = 0; i < 3; i++) lamp += GARAGE_BULB * (From(GARAGE_BULB_AT[i], p, n, 0.12) * Under(GARAGE_BULB_AT[i], p));
+    return lamp * _DenLamp[6].rgb * GARAGE_LOUD.x + (lerp(GARAGE_NIGHT_LOW, GARAGE_NIGHT_HIGH, up) + GARAGE_SIGN * From(GARAGE_SIGN_AT, p, n, 0.15) + GARAGE_EVENING * From(GARAGE_EVENING_AT, p, n, 0.8)) * (_DenRoom[5].x * GARAGE_LOUD.y);
+}
+
+// What the balls on the pool table leave of the light right under them.
+half Balls(float3 p, half3 n)
+{
+    float2 off = abs(p.xz - GARAGE_TABLE.xy) - GARAGE_TABLE.zw;
+    if (max(off.x, off.y) > 0 || n.y < 0.7 || abs(p.y - 0.745) > 0.04) return 1;
+    half open = 1;
+    for (int i = 0; i < 16; i++) { float2 d = p.xz - _DenPool[i].xz; open *= 1 - 0.72 * _DenPool[i].w * smoothstep(0.044, 0.006, length(d)); }
+    return open;
+}
+
+half3 Parked(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec, half smooth, float2 uv, half baked, half walks)
+{
+    half4 air = _DenRoom[5];
+    half3 lamp = tex2D(_DenGarageLamp, uv).rgb, night = tex2D(_DenGarageNight, uv).rgb;
+    half3 light = baked > 0.5 ? (lamp * lamp * _DenLamp[6].rgb * GARAGE_LOUD.x + night * night * (air.x * GARAGE_LOUD.y)) * TOP : GarageAir(p, n) + half3(0.085, 0.07, 0.06) * air.z;
+    light = Eye(light, air.z, air.w);
+    if (baked > 0.5) light *= clamp(1 + dot(n - plain, normalize(GARAGE_CEILING_AT - p)) * 1.4, 0.2, 2) * Balls(p, plain);
+    light = light * Shade(p, plain) + Flash(p, n);
+    half facing = saturate(dot(n, view)), rough = 1 - smooth;
+    half3 r = reflect(-view, n), c = diff * light, bulb = half3(1, 0.7, 0.4) * _DenLamp[6].w;
+    // Its mirrors only know what's above and below: the ceiling with the lamps under it, and the floor.
+    c += lerp(spec, saturate(smooth), pow(1 - facing, 5)) * (lerp(half3(0.10, 0.08, 0.07), half3(0.42, 0.33, 0.22), saturate(r.y * 1.5 + 0.3)) * bulb + lerp(half3(0.03, 0.02, 0.03), half3(0.12, 0.05, 0.07), saturate(r.y + 0.5)) * air.x) / (1 + rough * rough * 3);
+    float3 at[5] = { GARAGE_BULB_AT[0], GARAGE_BULB_AT[1], GARAGE_BULB_AT[2], GARAGE_SIGN_AT, GARAGE_EVENING_AT };
+    half3 burn[5] = { bulb, bulb, bulb, half3(1, 0.35, 0.28) * air.x, half3(0.8, 0.5, 0.72) * air.x };
+    for (int i = 0; i < 5; i++)
+    {
+        float3 to = at[i] - p;
+        float far = length(to);
+        to /= far;
+        c += spec * burn[i] * (pow(saturate(dot(n, normalize(to + view))), 8 + 700 * smooth * smooth * smooth) * (0.15 + 4 * smooth * smooth) * saturate(dot(plain, to) * 4) * 2 / (0.5 + far));
+    }
+    return c + walks * diff * light * pow(1 - facing, 3) * 0.55;
+}
+
+// tint.a: 1 behind glass, 0 in the open air. tint.rgb: what the door's panes look like once it's open and there's a wall behind them.
+half3 Outside(sampler2D picture, float3 p, half3 n, half4 tint, float still)
+{
+    float2 way = Yonder(p, still);
     half4 tex = tex2D(picture, (way - ROUND.xz) / (ROUND.yw - ROUND.xz));
     // Alpha is how much of it stays as it is. Fireflies, the yellow ones, come and go; stars twinkle; televisions flicker.
     float t = _Time.y;

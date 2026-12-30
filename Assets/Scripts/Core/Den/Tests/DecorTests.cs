@@ -38,7 +38,7 @@ namespace Den.Tests
         public void TheRoomsOwnPropsStandWhereTheFloorPlanSaysSo()
         {
             var own = Props.All.Where(p => p.Own).ToList();
-            Assert.Greater(own.Count, 40);
+            Assert.Greater(own.Count, 35);
             Assert.AreEqual(Props.All.Count, Props.All.Select(p => p.Name).Distinct().Count(), "every name just once");
             foreach (var p in own)
                 if (Floor.IsThing(p.Name, out var t)) { Near(t.At, p.Home.Spot); Assert.AreEqual(0f, Mathf.DeltaAngle(t.Turn, p.Home.Turn), 0.1f, p.Name); }

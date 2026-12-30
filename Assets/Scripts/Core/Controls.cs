@@ -77,6 +77,27 @@ public struct BlasterInput
     public Vector2 Mouse;
 }
 
+/// <summary>The pool table in the living room's garage.</summary>
+public struct CueInput
+{
+    /// <summary>How far the cue turns this frame, in radians: to the right on the screen. And how far the camera goes up.</summary>
+    public float Turn, Tilt;
+    /// <summary>Moves the cue ball while it's in hand. Length ≤ 1.</summary>
+    public Vector2 Move;
+    /// <summary>Draws the cue back while it's held, and shoots when it's let go. Without the mouse, and the mouse's own button.</summary>
+    public bool Draw, Hold;
+    /// <summary>Pressed this frame: what draws it back, and the mouse's button.</summary>
+    public bool Press, Click;
+    /// <summary>Held: the tip goes elsewhere on the ball instead, by Tip.</summary>
+    public bool Spins;
+    public Vector2 Tip;
+    /// <summary>Pressed this frame: not that shot after all.</summary>
+    public bool Drop;
+    /// <summary>Where the mouse is (same units as Controls.Pointer), if there's a cursor.</summary>
+    public bool HasMouse;
+    public Vector2 Mouse;
+}
+
 /// <summary>A hand on the table, for games played by pointing: a mouse, or a cursor moved with a stick or keys.</summary>
 public struct HandInput
 {
@@ -319,6 +340,12 @@ public struct PointerEvent
 /// The arcade in the living room uses Controls.LocalBlaster():
 ///   W A S D move, the mouse aims, left click fires, Space fires and aims by itself, right click (or E) Mag Dump
 ///   Gamepad:  left stick, right stick aims, RT (or RB) fires, A fires and aims by itself, LT (or LB) Mag Dump, B steps away
+///
+/// The pool table in the garage uses Controls.LocalCue():
+///   The mouse (or A D, slower with Left Shift) turns the cue, W S tilt the view, hold left click (or Space) and let go to shoot,
+///   right click and the mouse moves the tip on the ball, V from above, Q calls a bot over
+///   Gamepad:  left stick turns the cue, right stick tilts, hold A (or RT) and let go to shoot, LT and the left stick move the tip,
+///             right stick press from above, Y calls a bot over, B steps away
 ///
 /// Those are the keys everybody starts with. A player can move them, for each game apart: see Use.
 ///
@@ -754,6 +781,27 @@ public static class Controls
         foreach (var e in unused) input.Click |= e.Down;
         input.Hold = MouseHeld();
         input.Dump = PadAim() || AimMouseHeld() || FpsKeyHeld(HandNext);
+        return input;
+    }
+
+    // ================================================================ pool API
+
+    public static CueInput LocalCue()
+    {
+        float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+        Vector2 keys = KeyAxis(), stick = PadMove(), look = PadLook(), mouse = MouseDelta();
+        float slow = FpsKeyHeld(FpsSprint) ? 0.12f : 1f;
+        var input = new CueInput { Move = LocalWalk(), Draw = LocalHeld(Action) || PadFire(), Press = LocalPressed(Action), Hold = MouseHeld(), Spins = PadAim() || AimMouseHeld(), Drop = CancelMousePressed() };
+        if (Mathf.Abs(stick.x) < 0.12f) stick.x = 0f;
+        if (input.Spins) input.Tip = mouse * 0.006f + (keys + stick) * (1.6f * dt);
+        else
+        {
+            // A little goes a long way at the end of the table: the stick is slow until it's pushed far.
+            input.Turn = mouse.x * MouseSensitivity * 0.0055f * slow + keys.x * 0.55f * slow * dt + stick.x * stick.x * stick.x * 1.1f * slow * dt;
+            input.Tilt = -mouse.y * MouseSensitivity * 0.012f - keys.y * 0.6f * dt - look.y * 1.0f * dt;
+        }
+        input.HasMouse = Cursor.lockState != CursorLockMode.Locked && LocalPointer(out input.Mouse, unused);
+        if (input.HasMouse) foreach (var e in unused) input.Click |= e.Down;
         return input;
     }
 

@@ -515,14 +515,15 @@ namespace Den.Tests
             var dice = new System.Random(4);
             for (int i = 0; i < 20000; i++)
             {
-                var p = new Vector2((float)dice.NextDouble() * 10.1f - 5.4f, 2.4f - (float)dice.NextDouble() * 9.4f);
+                var p = new Vector2((float)dice.NextDouble() * 15.3f - 10.6f, 2.4f - (float)dice.NextDouble() * 9.4f);
                 var q = Floor.Clear(p);
                 const float b = Floor.Body - 1e-3f;
                 bool Within(float x0, float x1, float z0, float z1) => q.x > x0 + b && q.x < x1 - b && q.y > z0 + b && q.y < z1 - b;
                 bool room = Within(-Floor.Wide, Floor.RightWall, -Floor.Deep, Floor.Deep) || Within(Floor.KitchenRight - 1f, -Floor.Wide + 1f, Floor.WayNear, Floor.WayFar) || Within(Floor.RightWall - 1f, Floor.YardLeft + 1f, Floor.YardZ - Floor.YardWide / 2f, Floor.YardZ), nook = q.x > Floor.NookLeft + Floor.Body - 1e-3f && q.x < Floor.NookRight - Floor.Body + 1e-3f && q.y > -Floor.Deep - Floor.NookDeep + Floor.Body - 1e-3f;
                 bool kitchen = Within(Floor.KitchenLeft, Floor.KitchenRight, Floor.KitchenNear, Floor.KitchenFar);
+                bool garage = Within(Floor.GarageLeft, Floor.GarageRight, Floor.GarageNear, Floor.GarageFar) || Within(Floor.GarageRight - 1f, Floor.KitchenLeft + 1f, Floor.GarageWayNear, Floor.GarageWayFar);
                 bool hall = Within(Floor.HallLeft, Floor.HallRight, Floor.HallEnd, -Floor.Deep + 1f), bedroom = Within(Floor.BedLeft, Floor.BedRight, Floor.BedNear, Floor.BedFar) || Within(Floor.BedRight - 1f, Floor.HallLeft + 1f, Floor.BedWayNear, Floor.BedWayFar);
-                Assert.IsTrue(room || nook || kitchen || hall || bedroom, $"{p} ends up at {q}");
+                Assert.IsTrue(room || nook || kitchen || garage || hall || bedroom, $"{p} ends up at {q}");
             }
             // Straight at the wall on either side of it, nobody gets in; through the middle they do.
             foreach (var (x, inside) in new[] { (-0.62f, false), (2.0f, false), (3.0f, false), (3.7f, false), (4.2f, false), (0.67f, true), (-0.2f, true), (1.7f, true), (-1.6f, true), (-1.4f, true), (-1.1f, true), (-0.75f, false), (-2.1f, false), (-2.6f, false) })
