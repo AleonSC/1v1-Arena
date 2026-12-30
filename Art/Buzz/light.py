@@ -41,11 +41,17 @@ def sight():
     d, close = _tree.query(mid); eyes = [(close + o) % L for o in (0, -4, 6, -12, 14, -24, 28, -40, 48, -64, 80, -100, 120)] + [r.integers(0, L, len(mine)) for _ in range(26)]
     P = [_way[e] + r.uniform(-0.55, 0.55, (len(mine), 3)) for e in eyes]; side = [((p - mid) * n).sum(1) for p in P]
     keep &= np.logical_or.reduce([s > 0.0005 for s in side])
-    for i in np.nonzero(~keep)[0]:   # from behind, too: an open shell has an inside, and whatever is closed is in its own way there
-        for p, s in zip(P, side):
-            if abs(s[i]) < 0.0005: continue
-            m = Vector(mid[i] + n[i] * (0.004 if s[i] > 0 else -0.004)); w = Vector(p[i]) - m
-            if cast(m, w, w.length)[0] is None: keep[i] = True; break
+    # Its middle, and near its corners: something may stand in front of only a part of it. From behind, too: an open shell has an
+    # inside, and whatever is closed is in its own way there.
+    spots_ = [mid] + [mid * 0.25 + T[:, c] * 0.75 for c in range(3)]
+    def seen_(i):
+        for at_ in spots_:
+            for p, s in zip(P, side):
+                if abs(s[i]) < 0.0005: continue
+                m = Vector(at_[i] + n[i] * (0.004 if s[i] > 0 else -0.004)); w = Vector(p[i]) - m
+                if cast(m, w, w.length)[0] is None: return True
+        return False
+    for i in np.nonzero(~keep)[0]: keep[i] = seen_(i)
     # Which parts are in sight from each area: rays every which way from every unit of the course.
     seen = np.zeros((len(AREAS), part.max() + 1), np.int64)
     for i in range(k, L, 8):
@@ -316,7 +322,16 @@ def pack():
         """How bright and what colour apart: cleaned one colour at a time it would come out in rainbow patches."""
         cover = raw[..., 3] > 0.5; raw = raw[..., :3]; bright = raw @ W; calm = bake.quiet(bright, cover); raw = raw * (calm / np.maximum(bright, 1e-5))[..., None]
         blur = lambda a: ndimage.gaussian_filter(np.where(cover, a, 0), 3.0); tint = np.stack([blur(raw[..., i]) for i in range(3)], -1) / np.maximum(blur(calm), 1e-5)[..., None]
-        return bake.denoise(calm, cover)[..., None] * tint, cover
+        return bake.denoise(even(calm, cover), cover)[..., None] * tint, cover
+    def even(img, cover):
+        """Where many lamps are half in the way, texels are either lit or not: evened out with those where it is about as bright all round."""
+        if not MAP or not img.any(): return img
+        v = np.log1p(img * 8).astype(np.float32); w = cover.astype(np.float32); mean = lambda a, r: ndimage.gaussian_filter(a * w, r) / np.maximum(ndimage.gaussian_filter(w, r), 1e-3); g = mean(v, 1.3); sum_, all_ = v * 0, v * 0
+        for dy in range(-3, 4):
+            for dx in range(-3, 4):
+                if dx * dx + dy * dy > 10: continue
+                roll = lambda a: np.roll(a, (dy, dx), (0, 1)); k = roll(w) * np.exp(-((roll(g) - g) / 0.16) ** 2 - (dx * dx + dy * dy) / 7.0); sum_ += roll(v) * k; all_ += k
+        return np.where(cover, np.expm1(sum_ / np.maximum(all_, 1e-6)) / 8, img)
     def both(steady, fire):
         whole = steady + fire; share = (fire @ W) / np.maximum(whole @ W, 1e-5); return np.dstack([code(lift(whole)), np.clip(share, 0, 1)])
     for k in [int(a) for a in sys.argv[2:] if a != 'air'] if sys.argv[2:] else range(PAGES):

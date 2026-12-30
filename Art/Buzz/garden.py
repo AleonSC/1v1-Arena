@@ -23,7 +23,7 @@ def sky(sc, fire):
 
 
 def lift(a):
-    b = np.maximum(a @ np.array((0.30, 0.55, 0.15), np.float32), 1e-6)[..., None]; return (a * 0.86 + b * 0.14) * (1.12 * (b + 0.002) ** 0.86 / b)
+    b = np.maximum(a @ np.array((0.30, 0.55, 0.15), np.float32), 1e-6)[..., None]; up = 1.12 * (b + 0.002) ** 0.86; return (a * 0.86 + b * 0.14) * (up / (1 + 0.38 * np.maximum(up - 0.8, 0)) / b)
 
 
 def put(m, name, x, y, z=0.0, rot=0.0, size=10.0, tilt=(0, 0), **k): m.join(pack(name, size, **k), at((x, y, z), (*tilt, rot)))
@@ -64,8 +64,8 @@ def tuft(m, r, x, y, z, size, col=None, cell=GRASS):
 
 # ---------------------------------------------------------------- what is round the garden
 
-def Sky(m):
-    m.part = 'Sky'; from mathutils import noise as nz; R = 150; c = Vector((55, 31, -6)); bm = bmesh.new(); tints = []; N, K = 96, 30; rows = []
+def Sky(m, R=150):
+    m.part = 'Sky'; from mathutils import noise as nz; c = Vector((55, 31, -6)); bm = bmesh.new(); tints = []; N, K = 96, 30; rows = []
     for j in range(K + 1):
         e = math.radians(-3 + 93 * (j / K) ** 1.15); rows.append([bm.verts.new(c + Vector((math.cos(i * 2 * math.pi / N) * math.cos(e), math.sin(i * 2 * math.pi / N) * math.cos(e), math.sin(e))) * R) for i in range(N)])
     for a, b in zip(rows, rows[1:]):

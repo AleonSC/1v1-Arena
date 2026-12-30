@@ -2,7 +2,7 @@
 from base import *
 from packs import pack
 import garden
-from garden import put, clear_, hollow, tuft, lift
+from garden import put, clear_, hollow, tuft
 from arcade import holed, neon, soft
 from mathutils import noise as nz
 
@@ -21,6 +21,11 @@ def sky(sc, fire):
     b = sc.world.node_tree.nodes['Background']; b.inputs[0].default_value = (0.50, 0.66, 1.0, 1); b.inputs[1].default_value = 1.0
 
 
+def lift(a):
+    """The sun on the drive stays what it is; the eye gets used to how much darker it is inside."""
+    b = np.maximum(a @ np.array((0.30, 0.55, 0.15), np.float32), 1e-6)[..., None]; up = 1.65 * (b + 0.0015) ** 0.72; return (a * 0.84 + b * 0.16) * (up / (1 + 0.35 * np.maximum(up - 0.6, 0)) / b)
+
+
 def fits(m, name, x, y, z, rot, size, r=1.5, high=2.5, room=0.5, **k):
     """put, if nobody flies there."""
     if min(near((x, y, z + high * q)) for q in (0.15, 0.5, 0.85, 1.0)) < r + room: print(name, 'is in the way', x, y); return
@@ -29,7 +34,7 @@ def fits(m, name, x, y, z, rot, size, r=1.5, high=2.5, room=0.5, **k):
 
 # ---------------------------------------------------------------- outside, and the building
 
-def Sky(m): garden.Sky(m)
+def Sky(m): garden.Sky(m, 215)
 
 
 def Outside(m):
@@ -54,7 +59,7 @@ def Outside(m):
     for i in range(3): c = ['#ff8ab0', '#8ad0ff', '#fff0a0'][i]; m.wire([(-20 + math.cos(a) * (1.6 - i * 0.3) + i * 3.4, 12 + math.sin(a) * (1.6 - i * 0.3), 0.012) for a in np.linspace(0, 6.28, 26)], 0.07, 'Weave', c, seg=4)   # chalk
     for i in range(5): m.box((-20.0 + i * 1.5, 16.4 + (0.8 if i in (1, 3) else 0), 0.004), (1.4, 0.08, 0.02), 'Weave', '#f4f4f0')
     for i in range(90): x, y = r.uniform(-34, -1.5), (r.uniform(3.4, 9) if i % 2 else r.uniform(36, 42.4)); m.toy('box', (x, y, 0.05), (r.uniform(0.3, 0.6), r.uniform(0.2, 0.4), 0.02), 'Toy', ['#d88a30', '#c85a28', '#d8b040', '#9a6a30'][i % 4], rot=(r.uniform(-14, 14), r.uniform(-14, 14), r.uniform(0, 180)), fin=MATT)
-    for i, (x, y) in enumerate(((-17.4, 26.8), (-19.0, 19.0), (-22.4, 11.2), (-8.6, 7.6))): m.lathe([(1.0, 0), (1.0, 0.16), (0.62, 0.2), (0.12, 2.6), (0, 2.6)], 'Toy', '#f07020', c=(x, y, 0.0), seg=24, alpha=PLASTIC); m.lathe([(0.47, 1.0), (0.33, 1.6)], 'Toy', '#f4f4f0', c=(x, y, 0.0), seg=24, alpha=PLASTIC, caps=False) if min(near((x, y, q)) for q in (0.5, 1.5, 2.5)) > 1.5 else print('cone', x, y)
+    for i, (x, y) in enumerate(((-17.4, 26.8), (-19.0, 19.0), (-22.4, 11.2), (-8.6, 7.6))): [m.lathe(p, 'Toy', c, c=(x, y, 0.0), seg=24, alpha=PLASTIC, caps=False) for p, c in (([(1.0, 0), (1.0, 0.16), (0.62, 0.2), (0.45, 1.0)], '#f07020'), ([(0.45, 1.0), (0.33, 1.6)], '#f4f4f0'), ([(0.33, 1.6), (0.12, 2.6), (0, 2.6)], '#f07020'))] if min(near((x, y, q)) for q in (0.5, 1.5, 2.5)) > 1.5 else print('cone', x, y)
     # trees and houses over the road
     for i in range(34):
         a = math.pi / 2 + (i / 33) * math.pi; d = r.uniform(0.95, 1.25); x, y = 6 + math.cos(a) * 118 * d, 31 + math.sin(a) * 100 * d; h = r.uniform(18, 34); g = ['#5c8638', '#6e983f', '#4a7a34', '#8aa040'][int(r.integers(4))]
@@ -79,7 +84,7 @@ def Room(m):
     for i in range(99):
         for j in range(56): bm.faces.new((g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]))
     m.add(bm, 'Slab', '#ffffff', None, smooth=1, paint=paint); m.box((55, 31, -0.4), (111, 63.4, 0.7), 'Slab', '#8a8478')
-    for x in (28, 55, 83): m.box((x, 31, 0.0), (0.16, 63, 0.03), 'Slab', '#4a463e')
+    for x in (28.52, 55.4, 83.4): m.box((x, 31, 0.02), (0.16, 63, 0.05), 'Slab', '#4a463e')
     m.panel(-1, 63, 0, 34, -0.1, 0.5, 'Rough', wood, holes=((OPEN[0], OPEN[1], -1, OPEN[2]),), axis='x')
     for y0, y1 in ((OPEN[0], None), (OPEN[1], None)): m.box((0.1, y0, 9), (1.1, 0.7, 18.2), 'Rough', '#e4dcc8', bevel=0.06)
     m.box((0.1, 23, 18.3), (1.1, 37.6, 0.8), 'Rough', '#e4dcc8', bevel=0.06)

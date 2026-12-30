@@ -83,7 +83,7 @@ namespace Buzz
                 case "Garage":
                     return new BuzzSetting
                     {
-                        Haze = 0.35f, Lamps = 0.6f, Far = 220f, Day = true, Guide = new Color(1f, 0.80f, 0.20f), Paw = "Glove", Arm = "GloveArm",
+                        Haze = 0.08f, Lamps = 0.6f, Far = 340f, Day = true, Guide = new Color(1f, 0.80f, 0.20f), Paw = "Glove", Arm = "GloveArm",
                         Reached = "BOING!", Swatted = "KNOCKOUT!", Wet = "OILED!", WetColor = new Color(0.05f, 0.04f, 0.03f),
                         Call = BuzzNoise.Boing, Hit = BuzzNoise.Hammer, Tune = BuzzNoise.Twang,
                         Hums = new[]
