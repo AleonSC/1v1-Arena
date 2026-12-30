@@ -1089,7 +1089,8 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 - **The seeker** wins by clicking on the hider, or when the 3 minutes are up. The card shows what the hider really looks like; a few visitors look nearly the same.
 - **A copied look** lasts 8 seconds, then takes 20 to come back. Your own sleeves show whose it is.
 - **A wrong click** turns the pointer into an hourglass for 4 seconds.
-- **Running** shoves people aside, and the seeker can see that.
+- **The crowd** is so scared of the pointer that it pretends it isn't there: people stroll off, look the other way, and come back once it is gone or an hourglass. The hider had better go along: whoever stays put stands out. Not for certain, as a few visitors don't dare to move.
+- **Running** stands out, as nobody else does. People only get a little nudge from the hider.
 
 **Short Circuit (party):** two remote control cars on a small track, and you both see all of it. First to finish six laps wins. Each match is somewhere else: a road rug in a child's room, the backyard, or a chalk line on the sidewalk.
 
@@ -2794,6 +2795,9 @@ All in `Scenarios/Pointed/Sim/Rules.cs`:
 - `WearTime`, `WearWait`, `CopyReach` — how long a copied look lasts, how long it takes to come back, and from how near it's copied
 - `Hourglass` — seconds a wrong click costs
 - `Visitors`, `Lookalikes`, `Apart` — the crowd, and how many look nearly like the hider
+- `Shy`, `Leave`, `Startle` — how far the crowd keeps from the pointer, how fast it walks off, and how long until it does
+- `Nudge`, `NudgeRun` — how near the hider comes to people before those are nudged aside
+- `Rooted` — how many in a hundred stay where they are. Harder for the hider: fewer
 - `Walk`, `Run` — how fast the hider is
 
 What stands where is in `Hall.cs`. How good the bot is, is in `Brain.cs`; the tests let it play itself.
