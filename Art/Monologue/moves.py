@@ -3,6 +3,8 @@
 A move is a row of poses. A pose turns each bone away from the way the model stands, about the character's own axes in Unity:
 x tips forwards (a hanging arm or leg swings back, so minus is forwards), y twists to the right, z tips to the left (so plus
 lifts the right arm, minus the left). LairPerson.cs does the same sums: whatever is lowest touches the floor.
+
+Whoever runs or walks has a gait(): it works out the legs, so that a foot on the floor stays where it is.
 """
 import sys
 from base import *
@@ -35,9 +37,68 @@ def flip(p):
 
 
 def move_(name, seconds, *poses, loop=True, times=None):
+    """A pose may have a 'Lift': how far whatever is lowest is off the floor then, in centimetres."""
     n = len(poses)
     times = times or [i / n if loop else i / max(1, n - 1) for i in range(n)]
     MOVES[name] = (seconds, loop, list(zip(times, poses)))
+
+
+# A leg as the skeleton has it (../Heist/people.py), seen from the side: forwards and up, from the hip.
+KNEE, ANKLE, HEEL, TOE = (0.015, -0.46), (-0.035, -0.419), (-0.07, -0.09), (0.2, -0.09)
+
+
+def tip(p, deg):
+    """Tips a point forwards about the origin, as x does with a bone."""
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    return np.array([p[0] * c + p[1] * s, p[1] * c - p[0] * s])
+
+
+def leg(hips, foot, pitch):
+    """How far to turn thigh, shin and foot so that the ankle is there, seen from the hip, and the foot is tipped by pitch."""
+    a, b, far = math.hypot(*KNEE), math.hypot(*ANKLE), min(math.hypot(*foot), 0.8785)
+    way = math.degrees(math.atan2(-foot[0], -foot[1]))                                     # from the hip to the ankle: minus is forwards
+    up = math.degrees(math.acos((a * a + far * far - b * b) / (2 * a * far)))              # the knee is in front of that line
+    thigh = way - up - math.degrees(math.atan2(-KNEE[0], -KNEE[1]))
+    knee = tip(KNEE, thigh)
+    rest = np.array(foot) * far / math.hypot(*foot) - knee
+    shin = math.degrees(math.atan2(-rest[0], -rest[1])) - math.degrees(math.atan2(-ANKLE[0], -ANKLE[1]))
+    return thigh - hips, shin - thigh, pitch - shin
+
+
+def gait(name, seconds, pace, down, front, high, kick, *poses, bob=0.02, heel=48, n=16):
+    """Legs that don't skate. down: for which part of a stride a foot stands still on the floor, while he goes on at `pace` metres
+    a second; front: how far ahead of the hip it comes down; high: the hip over the floor; kick: how high the ankle comes behind him.
+    bob: how far up and down he goes: runners are
+    lowest over the standing foot, walkers (less than 0) highest. Everything above the legs is from the poses, a stride of four."""
+    far, keys = pace * seconds * down, []
+
+    def ball(k):
+        """Where an ankle is, k of the way through its stride, and how the foot is tipped."""
+        if k < down:
+            u = k / down
+            t = heel * ramp(0.45, 1.0, u)
+            toe = np.array([front + TOE[0] - far * u, 0.0])                                # it rolls off over the toe
+            return toe - tip(TOE, t), t
+        u = (k - down) / (1 - down)
+        (a, ta), (b, _) = ball(down * 0.9999), ball(0.0)
+        x = a[0] + (b[0] - a[0]) * (u * u * (3 - 2 * u)) - 0.10 * math.sin(math.pi * u) * (1 - u)
+        return np.array([x, a[1] + (b[1] - a[1]) * u + kick * math.sin(math.pi * u ** 0.8) ** 1.3]), ta * (1 - ramp(0.25, 0.9, u)) - 8 * math.sin(math.pi * u) * u
+
+    for i in range(n):
+        k = i / n
+        q, u = int(k * 4), k * 4 % 1
+        a, b, c, d = (poses[(q + j) % 4] for j in (-1, 0, 1, 2))
+        p = {m: tuple(0.5 * (2 * B + (C - A) * u + (2 * A - 5 * B + 4 * C - D) * u * u + (3 * B - A - 3 * C + D) * u ** 3) for A, B, C, D in zip(a[m], b[m], c[m], d[m])) for m in BONES}
+        hip = high - bob * math.cos(4 * math.pi * (k - down / 2))
+        low = 9.0
+        for side, at in (('L', k), ('R', (k + 0.5) % 1)):
+            foot, t = ball(at)
+            x = leg(p['Hips'][0], (foot[0], foot[1] - hip), t)
+            p['Leg' + side], p['Shin' + side], p['Foot' + side] = (x[0], -p['Hips'][1], 0), (x[1], 0, 0), (x[2], 0, 0)
+            low = min(low, *((foot + tip(q, t))[1] for q in (HEEL, TOE)))
+        p['Lift'] = max(0.0, low) * 100
+        keys.append(p)
+    move_(name, seconds, *keys)
 
 
 # ---------------------------------------------------------------- the hero
@@ -46,7 +107,8 @@ stand = P(spine=2, armR=(4, 0, -8), armL=(4, 0, 8), fore=(-14, 0, 0), leg=(0, 6,
 move_('stand', 2.4, stand, P(stand, spine=4, chest=2, fore=(-18, 0, 0)))
 r0 = P(hips=(12, 12, 0), spine=(6, -10, 0), chest=(4, -14, 0), neck=(-8, 6, 0), head=(-6, 6, 0), legL=-52, shinL=14, footL=-8, legR=36, shinR=46, footR=28, armL=(48, 0, 4), foreL=(-82, 0, 0), armR=(-52, 0, -10), foreR=(-98, 0, 0))
 r1 = P(hips=(14, 0, 0), spine=(6, 0, 0), chest=4, neck=-8, head=-6, legL=-14, shinL=26, footL=-10, legR=-26, shinR=112, footR=20, armL=(6, 0, 6), foreL=(-88, 0, 0), armR=(2, 0, -8), foreR=(-92, 0, 0))
-move_('run', 0.44, r0, r1, flip(r0), flip(r1))
+# The figures are for how he is turned on screen, a bit towards us: 20 degrees of that make a stride look shorter.
+gait('run', 0.5, 5.53, 0.33, 0.37, 0.835, 0.42, r0, r1, flip(r0), flip(r1))
 move_('jump', 0.36, P(hips=8, spine=6, legL=-78, shinL=92, footL=20, legR=22, shinR=44, footR=34, armL=(-150, 0, -18), foreL=-30, armR=(-112, 0, 14), foreR=-40), P(hips=4, spine=0, legL=-66, shinL=70, footL=20, legR=-20, shinR=62, footR=30, armL=(-100, 0, -50), foreL=-40, armR=(-70, 0, 55), foreR=-40), loop=False)
 move_('slide', 0.18, P(hips=(-20, 0, 0), spine=6, legL=-70, shinL=40, legR=-50, shinR=95, armR=(20, 0, 20), armL=(-40, 0, -20)), P(hips=(-52, 14, 0), spine=(14, 0, 0), chest=(12, 0, 0), neck=(16, 0, 0), head=(12, -10, 0), legL=-36, shinL=6, footL=-12, legR=-52, shinR=104, footR=30, armR=(62, 0, 34), foreR=(-14, 0, 0), armL=(-52, 0, -40), foreL=(-30, 0, 0)), loop=False)
 move_('punch', 0.34, P(hips=(6, 26, 0), spine=(4, 12, 0), chest=(0, 24, 0), head=(0, -40, 0), legL=-30, shinL=24, legR=26, shinR=20, armR=(30, 20, 30), foreR=(-120, 0, 0), armL=(-60, 20, 0), foreL=(-90, 0, 0)), P(hips=(16, -26, 0), spine=(8, -12, 0), chest=(4, -34, 0), neck=(-6, 30, 0), head=(-6, 26, 0), legL=-48, shinL=36, footL=8, legR=40, shinR=10, footR=30, armR=(-92, -8, 10), foreR=(-2, 0, 0), armL=(30, 0, -20), foreL=(-110, 0, 0)), P(hips=(12, -16, 0), spine=(6, -8, 0), chest=(4, -20, 0), neck=(-6, 20, 0), head=(-4, 16, 0), legL=-40, shinL=30, legR=30, shinR=16, footR=20, armR=(-80, -8, 10), foreR=(-30, 0, 0), armL=(20, 0, -10), foreL=(-100, 0, 0)), loop=False, times=[0, 0.3, 1])
@@ -56,16 +118,20 @@ lie = P(hips=(-84, 0, 0), spine=(-4, 0, 0), chest=4, neck=8, head=6, arm=(10, 0,
 sit = P(hips=(-30, 0, 0), spine=(24, 0, 0), chest=(14, 0, 0), neck=(14, 0, 0), head=(12, 0, 8), arm=(34, 0, 22), fore=(-8, 0, 0), leg=(-62, 0, 12), shin=(46, 0, 0))
 squat = P(hips=(34, 0, 0), spine=(18, 0, 0), chest=(8, 0, 0), neck=(-20, 0, 0), head=(-16, 0, 0), arm=(-20, 0, 6), fore=(-20, 0, 0), leg=(-104, 0, 10), shin=(112, 0, 0), foot=(-34, 0, 0))
 move_('getup', 0.95, lie, P(sit, head=(12, 0, -14)), P(sit, head=(6, 0, 16)), squat, stand, loop=False, times=[0, 0.34, 0.55, 0.78, 1])
+reel = P(hips=(-16, 0, 0), spine=(-12, 0, 0), chest=(-14, 0, 0), neck=(-14, 0, 0), head=(-18, 0, 0), arm=(-58, 0, 42), fore=(-36, 0, 0), legL=-34, shinL=16, legR=8, shinR=26)
+fall = P(hips=(-52, 0, 0), spine=(-2, 0, 0), chest=(6, 0, 0), neck=(14, 0, 0), head=(12, 0, 0), arm=(-40, 0, 62), fore=(-30, 0, 0), legL=-52, shinL=42, legR=-30, shinR=48)
+move_('floored', 1.25, stand, reel, fall, lie, P(lie, head=(2, 0, 0), arm=(6, 0, 66)), sit, P(sit, head=(6, 0, 16)), squat, stand, loop=False, times=[0, 0.09, 0.22, 0.32, 0.44, 0.6, 0.7, 0.85, 1])
 move_('lie', 1.0, lie)
 h0 = P(hips=(22, 0, 0), spine=(-14, 0, 0), chest=(-12, 0, 0), neck=(-10, 0, 0), head=(-14, 0, 0), arm=(52, 0, -2), fore=(-62, -26, 0), legL=-70, shinL=96, legR=-6, shinR=16)
-move_('hot', 0.3, h0, flip(h0))
+h1 = P(h0, hips=(18, 0, 0))
+gait('hot', 0.4, 5.53, 0.34, 0.33, 0.84, 0.5, h0, h1, flip(h0), flip(h1))
 c0 = P(stand, hips=(-3, 0, 0), chest=(-4, 0, 0), legL=(4, 0, -5), legR=(-10, 14, 5), shinR=8, armL=(16, 0, 6), foreL=(-62, 46, 0))
 move_('cool', 1.25, P(c0, armR=(-72, -14, 20), foreR=(-128, -20, 0), head=(12, 0, 0)), P(c0, armR=(-66, -10, 24), foreR=(-126, -14, 0), head=(-6, 0, 0)), P(c0, chest=(-6, -14, 0), armR=(-86, 0, 6), foreR=(-14, 0, 0), handR=(-24, 0, 0), head=(-8, 10, 6)), P(c0, chest=(-6, -14, 0), armR=(-82, 0, 6), foreR=(-26, 0, 0), handR=(-34, 0, 0), head=(-8, 10, 8)), loop=False, times=[0, 0.22, 0.42, 1])
 move_('up', 0.6, P(spine=-4, neck=-14, head=-16, armR=(-172, 0, -10), foreR=-8, armL=(10, 0, 4), foreL=(-20, 0, 0), legL=-24, shinL=44, footL=40, legR=4, shinR=10, footR=44), P(spine=-2, neck=-14, head=-16, armR=(-170, 0, -6), foreR=-12, armL=(14, 0, 0), foreL=(-24, 0, 0), legL=-18, shinL=36, footL=40, legR=0, shinR=16, footR=44))
 move_('slam', 0.5, P(hips=(-8, 0, 0), spine=-10, chest=-8, arm=(-165, 0, 4), fore=(-40, 0, 0), leg=-10, shin=20), P(hips=(18, 0, 0), spine=20, chest=14, neck=-18, head=-14, arm=(-74, -20, -14), fore=(-32, 0, 0), hand=(-40, 0, 0), legL=-52, shinL=40, legR=6, shinR=16), P(hips=(15, 0, 0), spine=17, chest=12, neck=-16, head=-14, arm=(-72, -20, -14), fore=(-36, 0, 0), hand=(-40, 0, 0), legL=-48, shinL=38, legR=6, shinR=14), loop=False, times=[0, 0.4, 1])
 w0 = P(hips=(0, 8, 0), spine=(-2, -6, 0), chest=(-3, -8, 0), head=(-4, 4, 0), legL=-26, shinL=4, footL=-12, legR=20, shinR=12, footR=14, armL=(18, 0, 2), foreL=(-14, 0, 0), armR=(-20, 0, -2), foreR=(-20, 0, 0))
 w1 = P(hips=(0, 0, 0), chest=-3, head=-4, legL=-4, shinL=6, legR=-14, shinR=48, footR=8, armL=(0, 0, 4), foreL=(-14, 0, 0), armR=(0, 0, -4), foreR=(-14, 0, 0))
-move_('strut', 1.0, w0, w1, flip(w0), flip(w1))
+gait('strut', 1.04, 1.3, 0.6, 0.36, 0.91, 0.07, w0, w1, flip(w0), flip(w1), bob=-0.015, heel=38)
 n0 = P(hips=(-14, 0, 0), spine=(-14, 0, 0), chest=(-14, 0, 0), neck=(-16, 0, 0), head=(-20, 0, 0), arm=(-150, 0, 44), fore=(-52, 0, 0), leg=(-2, 0, 8), shin=(104, 0, 0), foot=(50, 0, 0))
 move_('nooo', 0.5, n0, P(n0, spine=(-18, 0, 0), arm=(-156, 0, 38), fore=(-64, 0, 0), head=(-24, 0, 0)))
 
@@ -99,19 +165,19 @@ g0 = P(hips=(12, 10, 0), spine=(8, -6, 0), chest=(6, 0, 0), neck=-6, head=-4, le
 g1 = P(hips=(12, 6, 0), spine=(8, -4, 0), chest=(6, 0, 0), neck=-6, head=-4, legL=-12, shinL=26, legR=-24, shinR=104, footR=16, **gun)
 def swap(p):  # the legs only: the gun stays where it is
     q = flip(p); return {**p, **{n: q[n] for n in BONES if n[:-1] in ('Leg', 'Shin', 'Foot')}}
-move_('charge', 0.46, g0, g1, swap(g0), swap(g1))
+gait('charge', 0.56, 3.06, 0.42, 0.33, 0.87, 0.3, g0, g1, swap(g0), swap(g1))
 move_('bash', 0.7, a0, P(a0, hips=(-4, 40, 0), chest=(-4, 30, 0), head=(0, -44, 0), armR=(-30, 0, 60), foreR=(-110, 0, 0), armL=(-90, 40, 0), foreL=(-90, 0, 0)), P(a0, hips=(20, -20, 0), spine=(14, -14, 0), chest=(10, -24, 0), head=(0, 20, 0), armR=(-84, -20, 0), foreR=(-40, 0, 0), armL=(-60, 10, 0), foreL=(-60, 0, 0), legL=-46, shinL=40, legR=34, shinR=12), loop=False, times=[0, 0.62, 1])
 out = P(hips=(-52, 0, 0), spine=(-12, 0, 0), chest=(-10, 0, 0), neck=(-20, 0, 0), head=(-10, 0, 0), arm=(-70, 0, 50), fore=(-20, 0, 0), legL=-60, shinL=30, legR=-34, shinR=20)
 move_('ko', 0.6, P(hips=(-14, 0, 0), chest=(-20, 0, 0), head=(-26, 0, 0), arm=(-40, 0, 40), legL=-30, shinL=10), out, P(lie, legL=(-50, 0, -10), shinL=30), lie, loop=False, times=[0, 0.4, 0.75, 1])
 move_('bored', 2.0, P(a0, head=(10, 20, 0)), P(a0, head=(6, -40, 0)))
-move_('panic', 0.4, P(r1, arm=(-150, 0, 40), fore=(-40, 0, 0)), P(r0, arm=(-165, 0, 20), fore=(-60, 0, 0)), P(flip(r1), arm=(-150, 0, 40), fore=(-40, 0, 0)), P(flip(r0), arm=(-165, 0, 20), fore=(-60, 0, 0)))
+gait('panic', 0.44, 3.4, 0.38, 0.3, 0.87, 0.34, P(r0, arm=(-165, 0, 20), fore=(-60, 0, 0)), P(r1, arm=(-150, 0, 40), fore=(-40, 0, 0)), P(flip(r0), arm=(-165, 0, 20), fore=(-60, 0, 0)), P(flip(r1), arm=(-150, 0, 40), fore=(-40, 0, 0)))
 
 
 def write():
     out = []
     for n, (s, loop, keys) in MOVES.items():
         out.append(f'move {n} {s:g} {"loop" if loop else "once"}')
-        for t, p in keys: out.append(f'{t:.3f} ' + ' '.join(f'{round(v)}' for b in BONES for v in p[b]))
+        for t, p in keys: out.append(f'{t:.3f} ' + ' '.join(f'{round(v, 1) + 0.0:g}' for b in BONES for v in p[b]) + (f' {p["Lift"]:.1f}' if 'Lift' in p else ''))
     open(os.path.join(OUT, 'Moves.txt'), 'w').write('\n'.join(out) + '\n')
     print(len(MOVES), 'moves')
 
@@ -143,7 +209,7 @@ def frames(sk, pose):
     low = []
     for n, p, r in [('FootL', (0, -0.09, -0.07), 0), ('FootR', (0, -0.09, -0.07), 0), ('FootL', (0, -0.09, 0.2), 0), ('FootR', (0, -0.09, 0.2), 0), ('ShinL', (0, 0, 0), 0.07), ('ShinR', (0, 0, 0), 0.07), ('Hips', (0, 0, 0), 0.13), ('Chest', (0, 0.1, 0), 0.13), ('Head', (0, 0.12, 0), 0.12), ('HandL', (0, 0, 0), 0.03), ('HandR', (0, 0, 0), 0.03)]:
         low.append((X[n] + R[n] @ np.array(p))[1] - r)
-    d = np.array([0, min(low), 0])
+    d = np.array([0, min(low) - pose.get('Lift', 0) / 100, 0])
     return at0, R, {n: x - d for n, x in X.items()}
 
 
@@ -165,7 +231,7 @@ def show(path, who, only=None):
         for i, q in enumerate(me.vertices):
             for g in q.groups: w[i, idx[g.group]] = g.weight
         data.append((o, v, w))
-    sets = {'Hero': ['stand', 'run', 'jump', 'slide', 'punch', 'flail', 'getup', 'hot', 'cool', 'up', 'slam', 'strut', 'nooo'], 'Villain': ['wait', 'read', 'grand', 'fist', 'point', 'scheme', 'cackle', 'spring', 'lost', 'look', 'triumph', 'doom'], 'Henchman': ['aim', 'shoot', 'charge', 'bash', 'ko', 'bored', 'panic']}
+    sets = {'Hero': ['stand', 'run', 'jump', 'slide', 'punch', 'flail', 'getup', 'floored', 'hot', 'cool', 'up', 'slam', 'strut', 'nooo'], 'Villain': ['wait', 'read', 'grand', 'fist', 'point', 'scheme', 'cackle', 'spring', 'lost', 'look', 'triumph', 'doom'], 'Henchman': ['aim', 'shoot', 'charge', 'bash', 'ko', 'bored', 'panic']}
     shots = [(n, p) for n in (only or sets[who]) for _, p in MOVES[n][2]]
     across = 9
     yaw = euler(0, {'Hero': 122, 'Villain': 200, 'Henchman': -122}[who], 0)

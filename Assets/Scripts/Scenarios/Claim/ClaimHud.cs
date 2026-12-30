@@ -332,7 +332,16 @@ namespace Claim
                 if (k == me.Charges) { float up = 50f * (1f - Mathf.Clamp01(me.ChargeIn / Rules.ChargeEvery)); UI.Fill(new Rect(at.x - 22f, at.y + 25f - up, 44f, up), new Color(1f, 1f, 1f, 0.14f)); }
                 Put(bomb, at, 21f, full ? Color.white : new Color(1f, 1f, 1f, 0.2f));
             }
-            UI.Text(new Rect(start - 20f, y - 40f, bombs + 32f, 24f), Key("R", "X"), 17, me.Charges > 0 ? Color.white : UI.Muted, TextAnchor.MiddleCenter, true, 2);
+            // What each key does, over what it does it with: all in one size, as big as they fit
+            string cut = "CUT (" + Key("Click", "RT") + ")", pull = "PULL (" + Key("R click", "LT") + ")", fling = "FLING (" + Key("Q", "Y") + ")", toss = "THROW (" + Key("R", "X") + ")";
+            float room = Rules.Most * box + 74f, apart = 14f;
+            int size = Mathf.Min(UI.Fits(cut + pull + fling, room - apart * 2f, 17), UI.Fits(toss, bombs, 17));
+            float a = UI.Measure(cut, size, true), b = UI.Measure(pull, size, true), c = UI.Measure(fling, size, true), between = (room - a - b - c) / 2f;
+            Named(from, a, cut, me.Awake);
+            Named(from + a + between, b, pull, me.Awake);
+            Named(from + room - c, c, fling, me.Awake && me.Count > 0);
+            Named(start, bombs, toss, me.Awake && me.Charges > 0);
+            void Named(float at, float wide, string says, bool can) => UI.Text(new Rect(at - 10f, y - 40f, wide + 20f, 24f), says, size, can ? Color.white : UI.Muted, TextAnchor.MiddleCenter, true, 2);
         }
     }
 }

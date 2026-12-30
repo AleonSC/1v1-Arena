@@ -365,9 +365,14 @@ namespace Aces
             UI.Circle(roll, 25f, Back);
             Put(planeShape, roll, 22f, ready ? Sky : new Color(1f, 1f, 1f, 0.22f + 0.4f * (1f - wait)), me.Rolling ? Time.unscaledTime * 900f : 0f, left);
             Put(ring, roll, 26f, ready ? UI.Alpha(Sky, 0.9f) : new Color(1f, 1f, 1f, 0.15f));
+            // The key of each over it
+            Named(right - all, most * box, Key("R click", "LT"), me.Rockets > 0);
+            Named(right - box * 2f, box, Key("Q", "Y"), lit);
+            Named(right - box, box, Key("R", "X"), ready);
+            void Named(float from, float room, string key, bool can) => UI.Text(new Rect(from, y - 40f, room, 24f), key, UI.Fits(key, room, 17), can ? Color.white : UI.Muted, TextAnchor.MiddleCenter, true, 2);
             if (me.Hot > 0f)
             {
-                var hot = new Rect(right - all, y - 38f, all, 14f);
+                var hot = new Rect(right - all, y - 64f, all, 14f);
                 UI.Fill(new Rect(hot.x - 2f, hot.y - 2f, hot.width + 4f, hot.height + 4f), Back);
                 UI.Fill(new Rect(hot.x, hot.y, hot.width * me.Hot / Rules.HotFor, hot.height), AcesLook.Gifts[2]);
                 UI.Text(new Rect(hot.x, hot.y - 28f, hot.width, 26f), "HOT GUNS", 18, AcesLook.Gifts[2], TextAnchor.MiddleRight, true, 1);
