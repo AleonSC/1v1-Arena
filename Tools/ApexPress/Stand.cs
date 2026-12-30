@@ -288,7 +288,7 @@ namespace UnityEngine
     }
 
     public static class Screen { public static int width = 1920, height = 1080; }
-    public static class Time { public static float time, unscaledTime, timeScale = 1f, deltaTime; }
+    public static class Time { public static float time, unscaledTime, timeScale = 1f, deltaTime; public static float unscaledDeltaTime => deltaTime; }
     public static class RenderSettings { public static Material skybox; }
     public static class PlayerPrefs { public static float GetFloat(string key, float other) => other; public static void SetFloat(string key, float v) { } }
 
@@ -328,4 +328,5 @@ namespace UnityEngine.Rendering
     public enum LightProbeUsage { Off }
     public enum ReflectionProbeUsage { Off }
     public enum IndexFormat { UInt16, UInt32 }
+    public enum CompareFunction { Disabled, Never, Less, Equal, LessEqual, Greater, NotEqual, GreaterEqual, Always }
 }
