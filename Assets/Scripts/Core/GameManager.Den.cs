@@ -11,7 +11,7 @@ using UnityEngine;
 ///
 /// There are two TVs, each with a console for two. Offline you play against the bot. Online there can be four people in the room,
 /// with one match at each TV and the rest looking on, or in the nook with the board games: see GameManager.Lobby.cs and
-/// GameManager.DenTable.cs. The arcade cabinet, which they can buy for the bedroom, is in GameManager.DenArcade.cs, the way out to the yard in Den/DenYard.cs, the kitchen in GameManager.DenKitchen.cs, the instant camera in GameManager.DenPolaroid.cs, and crouching and the emotes in GameManager.DenEmote.cs.
+/// GameManager.DenTable.cs. The arcade cabinet, which they can buy for the bedroom, is in GameManager.DenArcade.cs, the way out to the yard in Den/DenYard.cs, the kitchen in GameManager.DenKitchen.cs, the table in the garage in GameManager.DenPool.cs and GameManager.DenFlip.cs, the instant camera in GameManager.DenPolaroid.cs, the lamps and the bar that dims them in GameManager.DenDim.cs, and crouching and the emotes in GameManager.DenEmote.cs.
 /// </summary>
 public partial class GameManager
 {
@@ -25,8 +25,8 @@ public partial class GameManager
     DenRoom den;
     DenTune music;
 
-    readonly Dimmer[] dimmers = { new Dimmer(), new Dimmer(), new Dimmer(), new Dimmer(), new Dimmer(), new Dimmer() }; // one for each Lamp
-    readonly float[] dimWas = { -1f, -1f, -1f, -1f, -1f, -1f }, dimShown = new float[DenLook.Lamps], lampLight = new float[DenLook.Lamps]; // dimShown: seconds left to show how bright it is
+    readonly Dimmer[] dimmers = { new Dimmer(), new Dimmer(), new Dimmer(), new Dimmer(), new Dimmer(), new Dimmer(), new Dimmer() }; // one for each Lamp
+    readonly float[] dimWas = { -1f, -1f, -1f, -1f, -1f, -1f, -1f }, dimShown = new float[DenLook.Lamps], lampLight = new float[DenLook.Lamps]; // dimShown: seconds left to show how bright it is
 
     /// <summary>The lamps the way they were left. They used to have one switch together: that's where one starts that nobody has touched since.</summary>
     void LoadLamps() { for (int i = 0; i < dimmers.Length; i++) dimmers[i].Load(PlayerPrefs.GetFloat("denLamp" + (Lamp)i, PlayerPrefs.GetFloat("denLamps", Dimmer.Cosy))); }
@@ -98,6 +98,7 @@ public partial class GameManager
             LoadLamps();
             ownEyes = PlayerPrefs.GetInt("denEyes", 0) != 0;
             NewArcade();
+            NewPool();
             LoadAlbum();
             LoadLobby(Online);
             Furnish();
@@ -123,6 +124,7 @@ public partial class GameManager
         if (music != null) music.Play(-1, 0f, 10f);
         UI.StopTyping();
         over = Over.None;
+        dimming = -1;
         fresh = opened = hanging = null;
     }
 
@@ -160,10 +162,12 @@ public partial class GameManager
         visiting = true;
         rival = Rival.Online;
         for (int p = 0; p < Party.Most; p++) { homeward[p] = false; tapes[p] = 0; readyFor[p] = 0; foreach (var d in dimmers) d.Hear(p, 0f, Dimmer.Cosy); } // it's the host's light until we touch it
+        party.Yard.Forget();
         ballot.Set(me, profile.Picks);
         left = -1;
         NewTable();
         NewArcade();
+        NewPool();
         party.Guests[me].Arrive();
         over = Over.None;
         phase = Phase.Lobby;
@@ -181,8 +185,8 @@ public partial class GameManager
             if (p > 0) { if (!away) Gone(p); else tapes[p] = 0; }
             if (p > 0 || away) party.Guests[p].Vanish();
         }
-        if (away) { NewTable(); NewArcade(); theirs = null; nestWas = null; Furnish(); }
-        if (away) { LoadLamps(); tapes[0] = PlayerPrefs.GetInt("denTape", 0); }
+        if (away) { NewTable(); NewArcade(); NewPool(); theirs = null; nestWas = null; Furnish(); }
+        if (away) { party.Yard.Forget(); LoadLamps(); tapes[0] = PlayerPrefs.GetInt("denTape", 0); }
         var me = party.Guests[0];
         me.Match = 0; me.Against = me.View = -1;
         ballot.Set(0, profile.Picks);
@@ -285,8 +289,8 @@ public partial class GameManager
             if (rival == Rival.Online && p != Me && (visiting || !homeward[p])) Follow(p, dt);
             else if (g.Here)
             {
-                bool steered = ours && InDen && over == Over.None && phase != Phase.Connecting;
-                Vector2 stick = steered && g.Now != Doing.Dressing && g.Now != Doing.Reading && g.Now != Doing.Arcade && shot != DenRoom.Shot.Tv ? WalkFor(p) : Vector2.zero;
+                bool steered = ours && InDen && over == Over.None && phase != Phase.Connecting && !(p == Me && dimming >= 0);
+                Vector2 stick = steered && g.Now != Doing.Dressing && g.Now != Doing.Reading && g.Now != Doing.Arcade && g.Now != Doing.Pool && shot != DenRoom.Shot.Tv ? WalkFor(p) : Vector2.zero;
                 if (Mine(p)) stick = Gesturing(p, g, steered, stick);
                 g.Sprints = steered && Controls.LocalSprint();
                 if (p == Me && InDen) stick = Strolling(g, stick, dt);
@@ -298,7 +302,6 @@ public partial class GameManager
                 if (!InDen) g.Mood = mood; // the cheering can wait until they're back
             }
             if (ours) Digest(p, g);
-            if (Mine(p) && InDen) Dim(p, g, dt);
             Heard(p, g);
             HeardCamera(p, g);
             HeardEmote(p, g);
@@ -329,6 +332,7 @@ public partial class GameManager
 
         StepTable(dt);
         StepArcade(dt);
+        StepPool(dt);
         StepToys(dt);
         party.StepDoor(dt);
         if (me.Tv >= 0) tvAt = me.Tv;
@@ -361,18 +365,22 @@ public partial class GameManager
         if (doorWas <= 0f && party.Door > 0f) Sfx.PlayLocal(Sound.Creak, 0.5f, 1.15f);
         if (doorWas > 0f && party.Door <= 0f) Sfx.PlayLocal(Sound.Mallet, 0.35f, 0.7f);
         doorWas = party.Door;
-        if (yardWas != den.Yard.Opens) Sfx.PlayLocal(Sound.Shove, 0.28f, den.Yard.Opens ? 1.5f : 1.15f); // the sliding one
-        yardWas = den.Yard.Opens;
+        if (yardWas != party.Yard.Opens) Sfx.PlayLocal(Sound.Shove, 0.28f, party.Yard.Opens ? 1.5f : 1.15f); // the sliding one
+        yardWas = party.Yard.Opens;
 
         Dimmed(dt);
         Bell(dt);
         StepDev();
         shot = Shoot();
+        if (dimming >= 0 && !MayDim) dimming = -1;
         int seer = Seer();
         bool free = over == Over.None && phase != Phase.Connecting;
-        if (shot == DenRoom.Shot.Room && seer < 0 && ArcadePlayer < 0 && free) den.Swing(Controls.LocalSwing(!Arranges(Me, party.Guests[Me]) && !Pictured(Me, party.Guests[Me])));
+        if (shot == DenRoom.Shot.Room && seer < 0 && ArcadePlayer < 0 && free && dimming < 0) den.Swing(Controls.LocalSwing(!Arranges(Me, party.Guests[Me]) && !Pictured(Me, party.Guests[Me])));
         if (free && den.Seer == Me) den.Look(Me, Controls.LocalGlance(!wheel[Me]));
         den.Me = Me;
+        den.PoolAbove = poolFromAbove;
+        den.Garage.Aiming = PoolTurn;
+        den.Garage.Above = poolFromAbove;
         ShowGames();
         ShowKitchen();
         den.Trophies(profile.Record);
@@ -380,7 +388,7 @@ public partial class GameManager
         TuneTvs(dt);
         Outline();
         for (int i = 0; i < lampLight.Length; i++) lampLight[i] = dimmers[i].Light;
-        den.Step(party, shot, tvAt, shot == DenRoom.Shot.Table ? TableEyes : shot == DenRoom.Shot.Shelf ? chooser : shot == DenRoom.Shot.Fridge ? cook : shot == DenRoom.Shot.Arcade ? party.Player : dresser, seer, lampLight, dt);
+        den.Step(party, shot, tvAt, shot == DenRoom.Shot.Table ? TableEyes : shot == DenRoom.Shot.Shelf ? chooser : shot == DenRoom.Shot.Fridge ? cook : shot == DenRoom.Shot.Arcade ? party.Player : shot == DenRoom.Shot.Pool ? Me : dresser, seer, lampLight, dt);
         StepCamera(dt);
         StepRehearsal(dt);
         TableHeard();
@@ -412,6 +420,7 @@ public partial class GameManager
         if (over == Over.Track) return DenRoom.Shot.Track;
         if (TableEyes >= 0 && phase != Phase.Connecting) return DenRoom.Shot.Table;
         if (ArcadePlayer >= 0 && phase != Phase.Connecting) return DenRoom.Shot.Arcade;
+        if (PoolPlayer >= 0 && phase != Phase.Connecting) return DenRoom.Shot.Pool;
         if (!LocalLinked || phase == Phase.Connecting || rival != Rival.Online && homeward[1]) return DenRoom.Shot.Room;
         foreach (var g in party.Guests) if (ComingIn(g)) return DenRoom.Shot.Room; // see who it is
         return DenRoom.Shot.Tv;
@@ -428,14 +437,14 @@ public partial class GameManager
         Sfx.PlayLocal(Sound.Click, 0.5f, ownEyes ? 1.2f : 1f);
     }
 
-    /// <summary>The mouse turns our guest's head, so there's no cursor.</summary>
-    bool LooksRound => InDen && over == Over.None && phase != Phase.Connecting && den != null && den.Seer == Me;
+    /// <summary>The mouse turns our guest's head, so there's no cursor. But there is one for the bar at a lamp.</summary>
+    bool LooksRound => InDen && over == Over.None && phase != Phase.Connecting && den != null && den.Seer == Me && dimming < 0;
 
     /// <summary>On the way out: up, to the door, and gone.</summary>
     static void Leave(Guest g)
     {
         if (g.Now == Doing.Reading) g.StandUp();
-        else if (g.Now == Doing.Free || g.Now == Doing.Dressing || g.Now == Doing.Arcade || g.Now == Doing.Walking && g.Goal != Use.Door) g.Go(Use.Door);
+        else if (g.Now == Doing.Free || g.Now == Doing.Dressing || g.Now == Doing.Arcade || g.Now == Doing.Pool || g.Now == Doing.Walking && g.Goal != Use.Door) g.Go(Use.Door);
         else if (g.Down) g.StandUp();
     }
 
@@ -457,6 +466,7 @@ public partial class GameManager
         if (over != Over.None) { if (!UI.Typing) FocusKeys(); return; }
         if (DevReady && Controls.DevPressed()) { OpenDev(); return; }
         if (shot == DenRoom.Shot.Room && Filming < 0 && Controls.ViewPressed()) SwapView(); // see CameraKeys
+        if (DimKeys()) return;
 
         for (int p = 0; p < Party.Most; p++)
         {
@@ -468,11 +478,13 @@ public partial class GameManager
             if (Arranges(p, g) && Controls.InfoPressed()) { OpenArrange(p); return; }
             if (g.Now == Doing.Reading) { if (g.Clock > 0.3f && Controls.LocalPressed(Controls.Action)) g.StandUp(); continue; } // not yet, or not any more
             if (g.Now == Doing.Arcade) { if (Controls.LocalAway()) g.Set(Doing.Free); continue; } // see StepArcade
+            if (g.Now == Doing.Pool) { if (p == Me && shot == DenRoom.Shot.Pool) PoolKeys(g); continue; } // see StepPool
             if (shot == DenRoom.Shot.Tv) continue; // see TvStep
             if (g.Side >= 0 && g.Now == Doing.Seated && p == Me && Controls.SwapPressed()) { OpenShelf(p); return; }
             if (InGame(g)) { TableKeys(p, Time.unscaledDeltaTime); continue; }
             // Nobody there to play with: up on the stick or W calls one over.
             if (g.Side >= 0 && p == Me && MayCallBot && Controls.LocalPressed(Controls.Up)) { Invite(Rival.Bot); continue; }
+            if (p == Me && Controls.DimPressed() && LampNear is var lamp && lamp >= 0) { OpenDim(lamp); return; }
             if (!Controls.LocalPressed(Controls.Action)) continue;
             if (g.Now == Doing.Linked || LooksOn(g)) g.StandUp();
             else if (g.Now == Doing.Greeting) g.Set(Doing.Free);
@@ -500,6 +512,7 @@ public partial class GameManager
     void EscapeInDen()
     {
         if (UI.Typing) { UI.StopTyping(); return; }
+        if (dimming >= 0) { dimming = -1; return; }
         if (tvSpeller >= 0) { tvSpeller = -1; return; }
         if (over == Over.Shelf && dealing >= 0) { CloseList(); return; }
         if (over == Over.Catalogue) { if (sealedFor < 0f) CloseCatalogue(); return; }
@@ -511,6 +524,7 @@ public partial class GameManager
         if (over != Over.None) { Show(over == Over.Settings && settingsFrom == Over.Menu ? Over.Menu : Over.None); return; }
         for (int p = 0; p < Party.Most; p++) if (Mine(p) && party.Guests[p].Now == Doing.Dressing) { CloseWardrobe(p); return; }
         if (ArcadePlayer >= 0) { party.Guests[ArcadePlayer].Set(Doing.Free); return; }
+        if (PoolPlayer >= 0) { party.Guests[Me].Set(Doing.Free); return; }
         if (Filming >= 0) { party.Guests[Filming].Lens = Lens.None; return; }
         if (shot == DenRoom.Shot.Tv || shot == DenRoom.Shot.Table) { party.Guests[Me].StandUp(); return; }
         Show(Over.Menu);
@@ -526,13 +540,14 @@ public partial class GameManager
             case Use.Seat: g.Go(what, seat); break;
             case Use.Wardrobe: if (!party.Dressing(g)) g.Go(what); break;
             case Use.Arcade: if (!party.AtArcade(g)) g.Go(what); break;
+            case Use.Pool: if (PoolTable.Free(party, g) >= 0) g.Go(what); break;
             case Use.Catalogue: if (!party.Reading(g)) g.Go(what); break;
             case Use.Mail: case Use.Parcel: g.Go(what); break;
             case Use.Shelf: OpenShelf(p); break;
             case Use.Fridge: OpenFridge(p); break;
             case Use.Camera: TakeCamera(p); break;
             case Use.Album: OpenAlbum(p); break;
-            case Use.Lights: dimmers[seat].Press(p); break; // see Dim
+            case Use.Lights: Flick(seat); break;
             case Use.Boombox:
                 tapes[p]++;
                 if (!visiting) PlayerPrefs.SetInt("denTape", Tape);
@@ -540,19 +555,12 @@ public partial class GameManager
                 Toast(DenTune.Names[Tape], Tape < DenTune.Count ? "On the boombox" : "The boombox", Pixel.Gold);
                 break;
             case Use.Phone: Show(Over.Phone); break;
+            case Use.Yard: party.Yard.Push(p, !party.Yard.Open); break;
             case Use.Door:
                 if (p > 0) g.Go(what);
                 else Show(Over.Menu);
                 break;
         }
-    }
-
-    /// <summary>Their hand on a lamp's switch: a tap is on or off, holding it dims.</summary>
-    void Dim(int p, Guest g, float dt)
-    {
-        bool there = g.Near(party, out int lamp) == Use.Lights && g.Here && over == Over.None && g.Now == Doing.Free;
-        bool down = there && (Controls.LocalHeld(Controls.Action) || p == Me && !OnWheel(p) && Controls.LocalPointerHeld());
-        for (int i = 0; i < dimmers.Length; i++) if (dimmers[i].Step(p, down && lamp == i, dt) && !visiting) PlayerPrefs.SetFloat("denLamp" + (Lamp)i, dimmers[i].Level);
     }
 
     /// <summary>What you hear and see of the switches, whoever is at them.</summary>
@@ -566,7 +574,7 @@ public partial class GameManager
             {
                 dimShown[i] = 1.3f;
                 if (now == 0f || was == 0f) Sfx.PlayLocal(Sound.Click, 0.9f, now == 0f ? 0.6f : 0.75f);
-                else if ((int)(now * 10f) != (int)(was * 10f)) Sfx.PlayLocal(Sound.Click, 0.25f, 1f + now * 0.5f);
+                else Sfx.PlayLocal(Sound.Click, 0.25f, 1f + now * 0.5f);
             }
             dimWas[i] = now;
         }
@@ -583,7 +591,7 @@ public partial class GameManager
         den.Outline(1, may ? pointed : Use.None, pointedSeat, may && pointed == Use.None ? pointedToy : -1);
     }
 
-    /// <summary>The mouse: click on something to go and use it, on the floor to go there, on the TV to play. Through their own eyes it's what they look at that counts, and the floor doesn't.</summary>
+    /// <summary>The mouse: click on something to go and use it, on a lamp or its switch to turn it on or off from where you are, on the floor to go there, on the TV to play. Through their own eyes it's what they look at that counts, and the floor doesn't.</summary>
     void Pointing()
     {
         pointed = Use.None; pointedToy = -1;
@@ -591,10 +599,10 @@ public partial class GameManager
         var g = party.Guests[Me];
         if (g.Lens != Lens.None) return; // see CameraKeys
         bool own = den.Seer == Me;
-        if (own && (g.Down || g.Now == Doing.Arcade)) return; // they're looking round, and Action gets them up, or the arcade has all their attention
+        if (own && (g.Down || g.Now == Doing.Arcade || g.Now == Doing.Pool)) return; // they're looking round, and Action gets them up, or the arcade has all their attention
         var pixel = own ? DenRoom.Pane.center : new Vector2(pos.x * Screen.height + Screen.width * 0.5f, (pos.y + 0.5f) * Screen.height);
         var top = new Vector2(pixel.x, Screen.height - pixel.y);
-        if (!own && (MenuButton.Contains(top / UI.Scale) || ViewButton.Contains(top / UI.Scale) || nookButton.Contains(top / UI.Scale) || kitchenButton.Contains(top / UI.Scale) || closetButton.Contains(top / UI.Scale) || arrangeButton.Contains(top / UI.Scale) || DevReady && DevButton.Contains(top / UI.Scale))) return;
+        if (!own && (MenuButton.Contains(top / UI.Scale) || ViewButton.Contains(top / UI.Scale) || nookButton.Contains(top / UI.Scale) || kitchenButton.Contains(top / UI.Scale) || garageButton.Contains(top / UI.Scale) || closetButton.Contains(top / UI.Scale) || arrangeButton.Contains(top / UI.Scale) || DevReady && DevButton.Contains(top / UI.Scale))) return;
         float least = (own ? 110f : 62f) * UI.Scale;
         bool Nearer(Use what, int seat)
         {
@@ -604,13 +612,20 @@ public partial class GameManager
             return true;
         }
         for (int i = 0; i < Floor.Seats.Length; i++) if (!party.Taken(i, g) && Nearer(Use.Seat, i)) { pointed = Use.Seat; pointedSeat = i; }
-        foreach (var s in Floor.Spots) if (!(s.What == Use.Arcade && (!Floor.HasArcade || party.AtArcade(g)) || s.What == Use.Fridge && party.AtFridge(g) || s.What == Use.Catalogue && party.Reading(g) || s.What == Use.Camera && party.Snapping(g)) && (s.What == Use.Lights ? (int)s.Lamp : -1) is var which && Nearer(s.What, which)) { pointed = Really(s.What, Me); pointedSeat = which; }
+        foreach (var s in Floor.Spots) if (!(s.What == Use.Arcade && (!Floor.HasArcade || party.AtArcade(g)) || s.What == Use.Pool && PoolTable.Free(party, g) < 0 || s.What == Use.Fridge && party.AtFridge(g) || s.What == Use.Catalogue && party.Reading(g) || s.What == Use.Camera && party.Snapping(g)) && (s.What == Use.Lights ? (int)s.Lamp : -1) is var which && Nearer(s.What, which)) { pointed = Really(s.What, Me); pointedSeat = which; }
+        // The sliding door is a large one: anywhere on the half that moves will do. From the other rooms there's a wall in between.
+        if (pointed == Use.None && !(Floor.InNook(g.At) || Floor.InKitchen(g.At) || Floor.InHall(g.At) || Floor.InBedroom(g.At) || Floor.InGarage(g.At)) && DenYard.Under(den.Through(pixel), party, out var glass) && den.Sees(glass)) { pointed = Use.Yard; pointedSeat = -1; }
         if (pointed == Use.None && den.AtBedroom || pointed == Use.None && own && Floor.InBedroom(g.At)) pointedToy = den.Nest.Under(den.Through(pixel), Usable);
 
         bool click = false;
         foreach (var e in clicks) click |= e.Down;
-        if (!click) return;
         if (InGame(g)) return;
+        if (LampUnder is var lamp && lamp >= 0)
+        {
+            if (Controls.DimClicked()) { if (lamp != dimmed) OpenDim(lamp); return; }
+            if (click) { Flick(lamp); return; }
+        }
+        if (!click) return;
         if (g.Now == Doing.Linked || LooksOn(g)) { g.StandUp(); return; }
         if (g.Now != Doing.Free && g.Now != Doing.Walking && g.Now != Doing.Greeting) return;
         clickToy = -1;
@@ -626,19 +641,19 @@ public partial class GameManager
         if (pointed == Use.None && own) return;
         if (pointed == Use.None) { g.Set(Doing.Free); g.Seat = -1; clickTo = Floor.Clear(floor); clickFor = 9f; return; }
         // Whatever isn't walked to by itself is reached on foot first.
-        if (pointed == Use.Seat || pointed == Use.Wardrobe || pointed == Use.Arcade || pointed == Use.Catalogue) { g.Set(Doing.Free); Do(Me, pointed, pointedSeat); return; }
+        if (pointed == Use.Seat || pointed == Use.Wardrobe || pointed == Use.Arcade || pointed == Use.Pool || pointed == Use.Catalogue) { g.Set(Doing.Free); Do(Me, pointed, pointedSeat); return; }
         if (pointed == Use.Shelf) { ToShelf(g); return; }
         if (pointed == Use.Fridge) { ToFridge(g); return; }
         foreach (var s in Floor.Spots)
         {
-            if (Really(s.What, Me) != pointed || pointed == Use.Lights && (int)s.Lamp != pointedSeat) continue;
-            g.Set(Doing.Free); g.Seat = -1; clickTo = s.From; clickFor = 9f; clickUse = pointed; clickLamp = pointedSeat;
+            if (Really(s.What, Me) != pointed || pointed == Use.Yard && Floor.InYard(s.From) != Floor.InYard(g.At)) continue; // the sliding door from the side they're on
+            g.Set(Doing.Free); g.Seat = -1; clickTo = s.From; clickFor = 9f; clickUse = pointed;
             return;
         }
     }
 
     readonly List<PointerEvent> clicks = new List<PointerEvent>();
-    Use clickUse; int clickLamp;
+    Use clickUse;
     int pointedToy = -1, clickToy = -1; // pieces in the bedroom
     Rect arrangeButton;
 
@@ -656,12 +671,13 @@ public partial class GameManager
             UseToy(Me, toy);
             return Vector2.zero;
         }
-        if (way.magnitude < (clickUse == Use.None || clickUse == Use.Lights ? 0.10f : 0.35f)) // the switch may be held, so right up to it
+        if (way.magnitude < (clickUse == Use.None ? 0.10f : 0.35f))
         {
             clickFor = 0f;
-            if (clickUse != Use.None) Do(Me, clickUse, clickUse == Use.Lights ? clickLamp : -1);
+            if (clickUse != Use.None) Do(Me, clickUse, -1);
             return Vector2.zero;
         }
+        party.Yard.For(Me, g.At, clickTo);
         Vector2 next = Floor.Way(g.At, clickTo); // round what's in between
         return next == clickTo ? way.normalized * Mathf.Clamp(way.magnitude * 3f, 0.35f, 1f) : (next - g.At).normalized;
     }
@@ -683,8 +699,10 @@ public partial class GameManager
             case Use.Camera: return Floor.LedgeCam + new Vector3(0f, 0.10f, 0f);
             case Use.Album: return Floor.LedgeBook + new Vector3(0f, 0.10f, 0f);
             case Use.Arcade: return Floor.ArcadeGlass;
+            case Use.Pool: return Pool.On(0f, 0f, 0.05f);
             case Use.Catalogue: return new Vector3(Floor.Thing("Catalogue").At.x, Floor.KitchenTop + 0.06f, Floor.Thing("Catalogue").At.y);
             case Use.Mail: return Floor.MailSlot;
+            case Use.Yard: return new Vector3(Floor.YardWall, 1.03f, Floor.YardZ - Floor.YardWide / 2f + 0.05f + party.Yard.Off); // its grip
             default: return new Vector3(Floor.DoorX, 1.25f, 2.5f);
         }
     }

@@ -4,7 +4,6 @@ from stored import stored
 from living import bow
 
 TOP, DEEP = 12.0, 3.1
-FLAMES = []  # where a candle burns, or the fire: (where, how high)
 
 
 def candle(m, c, h, r, col='#f3e8d2', stick=None, seed=0):

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Den.Sim
 {
     /// <summary>
-    /// Where the whole room is seen from, and the kitchen, the hallway, the bedroom and the nook next to it. In front, where a wall is missing, the camera
+    /// Where the whole room is seen from, and the kitchen, the garage, the hallway, the bedroom and the nook next to it. In front, where a wall is missing, the camera
     /// stands outside and looks in through that gap, and it never shows what's next to the gap, over it or under it: there's nothing there.
     /// </summary>
     public static class Lookout
@@ -93,6 +93,73 @@ namespace Den.Sim
             look = new Vector3(-4.02f, 0.92f, 0.6f);
             fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(22f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.5f / aspect)) * Mathf.Rad2Deg, 44f, 78f);
         }
+
+        /// <summary>The garage, from the corner by the kitchen's door and above it, and as far as its walls let it.</summary>
+        public static Space InGarage => new Space(Floor.GarageLeft + Off, Floor.GarageRight - Off, Floor.GarageNear + Off, Floor.GarageFar - Off, 2.45f);
+        /// <summary>From outside, where its near wall is missing: over the pool table, out into the street. The same picture as Art/Den/garage.py look.</summary>
+        public static void Garage(float aspect, out Vector3 at, out Vector3 look, out float fov)
+        {
+            const float mid = (Floor.GarageLeft + Floor.GarageRight) / 2f;
+            at = new Vector3(mid, 1.95f, Floor.GarageNear - 2.35f);
+            look = new Vector3(mid, 0.80f, Floor.PoolZ + 0.35f);
+            fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(43f * Mathf.Deg2Rad) / aspect) * Mathf.Rad2Deg, 44f, 78f);
+        }
+        /// <summary>Behind the cue, for whoever shoots. tilt: how far up it is, in radians.</summary>
+        public static void Cue(PoolTable table, float tilt, float aspect, out Vector3 at, out Vector3 look, out float fov)
+        {
+            Vector3 ball = table.Ball(0), way = Pool.Way(table.ShownWay);
+            float far = 0.84f + tilt * 0.55f, over = Pool.High + 0.05f + far * Mathf.Sin(tilt);
+            at = ball - way * (far * Mathf.Cos(tilt)); at.y = over;
+            // Over the drums rather than through them.
+            foreach (var t in Floor.GarageThings) if (t.Name == "DrumKit") at.y = Mathf.Max(at.y, Mathf.Lerp(over, 1.62f, 1f - Q.Ease(0.45f, 0.95f, (new Vector2(at.x, at.z) - t.At).magnitude)));
+            at.x = Mathf.Clamp(at.x, InGarage.Left, InGarage.Right); at.z = Mathf.Clamp(at.z, InGarage.Near, InGarage.Far);
+            look = ball + way * 0.42f; look.y = Pool.High;
+            fov = Mathf.Lerp(62f, 46f, (aspect - 1f) / 0.4f);
+        }
+
+        /// <summary>How far that goes up and down.</summary>
+        public const float Flattest = 0.16f, Highest = 1.10f;
+
+        /// <summary>Air hockey from one's own end of the table, over their head: all of the ice, and whoever is at the other end.</summary>
+        public static void Hockey(int side, float aspect, out Vector3 at, out Vector3 look, out float fov)
+        {
+            int s = TableHockey.Out(side);
+            at = new Vector3(Floor.PoolX - s * 2.05f, 1.64f, Floor.PoolZ);
+            look = new Vector3(Floor.PoolX - s * 0.12f, 0.70f, Floor.PoolZ);
+            fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(23.5f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.5f / aspect)) * Mathf.Rad2Deg, 47f, 80f);
+        }
+
+        /// <summary>The table while it's flipped over: all of it, up in the air too, from where they stand.</summary>
+        public static void Flip(Vector2 from, float aspect, out Vector3 at, out Vector3 look, out float fov)
+        {
+            Vector2 out_ = from - new Vector2(Floor.PoolX, Floor.PoolZ);
+            out_ = out_.sqrMagnitude > 1e-4f ? out_.normalized : new Vector2(0f, -1f);
+            at = new Vector3(Mathf.Clamp(from.x + out_.x * 0.55f, InGarage.Left, InGarage.Right), 1.70f, Mathf.Clamp(from.y + out_.y * 0.55f, InGarage.Near, InGarage.Far));
+            look = new Vector3(Floor.PoolX, 0.82f, Floor.PoolZ);
+            fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(34f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.5f / aspect)) * Mathf.Rad2Deg, 68f, 90f);
+        }
+
+        /// <summary>All of the pool table from under the ceiling: the lamp over it isn't there for that. Up is away from the near wall.</summary>
+        public static void Above(PoolTable _, float aspect, out Vector3 at, out Vector3 look, out float fov)
+        {
+            look = Pool.On(0f, 0f) + new Vector3(0f, 0f, -0.03f);
+            at = new Vector3(look.x, 2.46f, look.z - 0.34f);
+            float back = (at - look).magnitude, tall = Mathf.Max((Floor.PoolDeep + 0.14f) / back, (Floor.PoolHalf + 0.10f) / back / aspect);
+            fov = Mathf.Clamp(2f * Mathf.Atan(tall) * Mathf.Rad2Deg, 40f, 96f);
+        }
+
+        /// <summary>The table for whoever waits next to it: over their own shoulder. from: where they stand.</summary>
+        public static void Watch(PoolTable table, Vector2 from, float aspect, out Vector3 at, out Vector3 look, out float fov)
+        {
+            Vector2 out_ = from - new Vector2(Floor.PoolX, Floor.PoolZ);
+            out_ = out_.sqrMagnitude > 1e-4f ? out_.normalized : new Vector2(0f, -1f);
+            at = new Vector3(Mathf.Clamp(from.x + out_.x * 0.22f, InGarage.Left, InGarage.Right), 1.58f, Mathf.Clamp(from.y + out_.y * 0.22f, InGarage.Near, InGarage.Far));
+            Vector3 mid = Pool.On(0f, 0f), ball = table.Game.At[0].Gone ? mid : table.Ball(0);
+            look = Vector3.Lerp(mid, ball, 0.35f); look.y = Pool.High + 0.02f;
+            fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(31f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.5f / aspect)) * Mathf.Rad2Deg, 62f, 88f);
+        }
+
+        public static Gap GarageGap => new Gap(Floor.GarageLeft, Floor.GarageRight, Floor.GarageTall, Floor.GarageNear);
 
         /// <summary>The yard, over its near fence. who: whoever it leans after.</summary>
         public static void Yard(float aspect, Vector2 who, out Vector3 at, out Vector3 look, out float fov)

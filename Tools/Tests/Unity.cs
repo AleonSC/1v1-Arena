@@ -242,6 +242,7 @@ namespace UnityEngine
         public float x, y, z, w;
         public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
         public Vector4(float x, float y) : this(x, y, 0f, 0f) { }
+        public Vector4(float x, float y, float z) : this(x, y, z, 0f) { }
         public float this[int i]
         {
             get => i == 0 ? x : i == 1 ? y : i == 2 ? z : i == 3 ? w : throw new IndexOutOfRangeException();
@@ -312,6 +313,7 @@ namespace UnityEngine
         public static Quaternion Euler(float x, float y, float z) => AngleAxis(y, Vector3.up) * AngleAxis(x, Vector3.right) * AngleAxis(z, Vector3.forward);
         public static Quaternion Euler(Vector3 v) => Euler(v.x, v.y, v.z);
         public static Quaternion Inverse(Quaternion q) => new Quaternion(-q.x, -q.y, -q.z, q.w);
+        public Quaternion normalized { get { float n = Mathf.Sqrt(x * x + y * y + z * z + w * w); return n < 1e-6f ? identity : new Quaternion(x / n, y / n, z / n, w / n); } }
         /// <summary>The other way round, each from 0 to 360.</summary>
         public Vector3 eulerAngles
         {

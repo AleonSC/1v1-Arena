@@ -26,14 +26,14 @@ kit.MATERIALS.update({
     'Quilt': ('Quilt', 0.0, 0.06, 0.0), 'Decal': ('Decals', 0.0, 0.45, 0.0), 'Paper': ('Posters', 0.0, 0.3, 0.0), 'Print': ('Prints', 0.0, 0.1, 0.0), 'Card': ('Cards', 0.0, 0.35, 0.0),
     'Page': ('Shop', 0.0, 0.5, 0.0), 'Ware': ('Ware', 0.0, 0.5, 0.0), 'Panel': ('Wood', 0.9, 0.42, 0.0), 'Steel': ('Metal', 0.8, 0.6, 0.85), 'Plastic': ('Smooth', 1.0, 0.55, 0.0), 'Gloss': ('Smooth', 1.0, 0.9, 0.0),
     'Rubber': ('Smooth', 1.0, 0.3, 0.0), 'Cloth': ('Fabric', 0.16, 0.06, 0.0), 'Denim': ('Fabric', 0.1, 0.08, 0.0), 'Hair': ('Hair', 0.25, 0.42, 0.0),
-    'Screen': ('Smooth', 1.0, 0.9, 0.0), 'Pane': ('Outside', 0.0, 0.9, 0.0), 'Glass': ('Smooth', 1.0, 1.0, 0.0), 'Stone': ('Stone', 1.6, 0.12, 0.0), 'Mirror': ('Smooth', 1.0, 1.0, 1.0), 'Shade': ('Fabric', 0.2, 0.05, 0.0), 'Masks': ('Masks', 0.0, 1.0, 0.0),
+    'Floor': ('Concrete', 3.0, 0.42, 0.0), 'Felt': ('Fabric', 0.055, 0.04, 0.0), 'Screen': ('Smooth', 1.0, 0.9, 0.0), 'Pane': ('Outside', 0.0, 0.9, 0.0), 'Glass': ('Smooth', 1.0, 1.0, 0.0), 'Stone': ('Stone', 1.6, 0.12, 0.0), 'Mirror': ('Smooth', 1.0, 1.0, 1.0), 'Shade': ('Fabric', 0.2, 0.05, 0.0), 'Masks': ('Masks', 0.0, 1.0, 0.0),
 })
 PICTURES = ('Page', 'Ware', 'Decal', 'Paper', 'Print', 'Card', 'Rug', 'Quilt', 'Masks')
 
 NEUTRAL = '#808080'  # what the pictures that repeat are painted for
 BLACK, INK, GREY, PUTTY, CREAM, WHITE = '#1b1b1e', '#0e0e10', '#6d6e73', '#b9b1a0', '#e8dfc8', '#f2eee4'
 OAK, WALNUT, PINE, BRASS, STEEL = '#8a5a34', '#4e2f1d', '#b98650', '#b98a3c', '#a9adb1'
-TIMBER = '#5a371f'  # the house's trim: door and window frames, skirting, mouldings, and the nook's posts and beams. Shell.cs has it too
+TIMBER = '#5a371f'  # the house's trim: door and window frames, skirting, mouldings, and the nook's posts and beams. Shell.cs has it too, and Dyed in Den.cginc goes by it
 RED, TEAL, PURPLE, YELLOW, PINK = '#c0392f', '#1f8a86', '#6a3fa0', '#f0b429', '#e4528f'
 
 # Where things are on the picture sheets, from the top left, in pixels of a 2048 sheet. textures.py paints them there.

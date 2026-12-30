@@ -8,12 +8,18 @@ using UnityEngine;
 
 static class Paper
 {
+    /// <summary>How many times larger than its mesh it is drawn.</summary>
+    static float Grown(Matrix4x4 m) { float Long(Vector3 v) => m.MultiplyVector(v).magnitude; return Mathf.Max(Long(Vector3.right), Mathf.Max(Long(Vector3.up), Long(Vector3.forward))); }
     static BinaryWriter bytes;
     static readonly Dictionary<string, object> meshes = new Dictionary<string, object>();
     static readonly List<object> shots = new List<object>();
     static readonly List<Dictionary<string, float[]>> blocks = new List<Dictionary<string, float[]>>();
     static readonly Dictionary<(Texture, int), string> textures = new Dictionary<(Texture, int), string>();
     static string folder;
+
+    /// <summary>For a view that has a picture made from somewhere else first, all of it with one shader: how far things are from a lamp. page.js draws it; the shader knows it by its name.</summary>
+    public sealed class Aside { public string image, shader; public int size, without; public float fov, near, far; public Vector3 eye; public Quaternion turn; }
+    public static Aside Map;
 
     public static void Begin(string into)
     {
@@ -46,27 +52,29 @@ static class Paper
             int block = -1;
             if (r.Own != null && (block = blocks.IndexOf(r.Own)) < 0) { block = blocks.Count; blocks.Add(r.Own); }
             var b = mesh.bounds;
-            things.Add(new { name = r.gameObject.name, mesh = Keep(mesh), material = Of(r.sharedMaterial), block, at = r is TrailRenderer ? M(Matrix4x4.identity) : M(r.transform.localToWorldMatrix), casts = r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On, takes = r.receiveShadows, middle = V(r is TrailRenderer ? b.center : r.transform.TransformPoint(b.center)), size = b.size.magnitude * 0.5f });
+            things.Add(new { name = r.gameObject.name, r.gameObject.layer, mesh = Keep(mesh), material = Of(r.sharedMaterial), block, at = r is TrailRenderer ? M(Matrix4x4.identity) : M(r.transform.localToWorldMatrix), pictures = r.OwnTextures?.ToDictionary(p => p.Key, p => Image(p.Value)), casts = r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On, takes = r.receiveShadows, middle = V(r is TrailRenderer ? b.center : r.transform.TransformPoint(b.center)), size = b.size.magnitude * 0.5f * (r is TrailRenderer ? 1f : Grown(r.transform.localToWorldMatrix)) });
         }
         Graphics.Steps.Clear();
-        GameObject.Say(painter ?? eye.GetComponent<PostFx>(), "OnRenderImage", new RenderTexture { name = "picture", width = eye.pixelWidth, height = eye.pixelHeight, format = RenderTextureFormat.DefaultHDR }, null);
+        if (painter != null || eye.GetComponent<PostFx>()?.enabled == true) GameObject.Say(painter ?? eye.GetComponent<PostFx>(), "OnRenderImage", new RenderTexture { name = "picture", width = eye.pixelWidth, height = eye.pixelHeight, format = RenderTextureFormat.DefaultHDR }, null);
         int sky = RenderSettings.skybox == null ? -1 : Of(RenderSettings.skybox);
         foreach (var p in Shader.GlobalTextures) Image(p.Value);
         var sun = GameObject.All.First(g => g.name == "Sun" && g.activeInHierarchy).transform.forward;
         shots.Add(new
         {
-            name, about, width = eye.pixelWidth, height = eye.pixelHeight, film = eye.targetTexture?.name, screenWidth = Screen.width, screenHeight = Screen.height, eye = V(eye.transform.position), right = V(eye.transform.right), up = V(eye.transform.up), ahead = V(eye.transform.forward), fov = eye.fieldOfView, near = eye.nearClipPlane, far = eye.farClipPlane,
+            name, about, width = eye.pixelWidth, height = eye.pixelHeight, film = eye.targetTexture?.name, smooth = eye.targetTexture?.filterMode == FilterMode.Bilinear, screenWidth = Screen.width, screenHeight = Screen.height, eye = V(eye.transform.position), right = V(eye.transform.right), up = V(eye.transform.up), ahead = V(eye.transform.forward), fov = eye.fieldOfView, near = eye.nearClipPlane, far = eye.farClipPlane,
             sun = V(sun), back = new[] { eye.backgroundColor.r, eye.backgroundColor.g, eye.backgroundColor.b, eye.backgroundColor.a }, sky, things,
             globals = Shader.Globals.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()), images = Shader.GlobalTextures.ToDictionary(p => p.Key, p => Image(p.Value)),
-            materials = materials.Select(m => new { shader = m.shader.name, queue = m.renderQueue, values = m.Values.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()), images = m.Textures.Where(p => p.Value is Texture3D || p.Value is Texture2D q && q.Pixels != null).ToDictionary(p => p.Key, p => Image(p.Value)) }).ToList(),
-            post = Graphics.Steps.Select(s => new { s.shader, from = s.from.name, to = s.to?.name, width = s.to?.width ?? Screen.width, height = s.to?.height ?? Screen.height, fromWidth = s.from.width, fromHeight = s.from.height, hdr = s.to != null && s.to.format == RenderTextureFormat.DefaultHDR, s.pass, s.values, textures = s.textures.ToDictionary(p => p.Key, p => p.Value is Texture2D q && q.Pixels != null ? Image(q) : p.Value.name) }).ToList(),
-            hud = UI.Drawn.ToList(),
+            materials = materials.Select(m => new { shader = m.shader.name, queue = m.renderQueue, values = m.Values.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()), images = m.Textures.Where(p => p.Value is Texture3D || p.Value is Texture2D q && (q.Pixels ?? (object)q.Raw) != null).ToDictionary(p => p.Key, p => Image(p.Value)) }).ToList(),
+            post = Graphics.Steps.Select(s => new { s.shader, from = s.from.name, to = s.to?.name, width = s.to?.width ?? Screen.width, height = s.to?.height ?? Screen.height, fromWidth = s.from.width, fromHeight = s.from.height, hdr = s.to != null && (s.to.format == RenderTextureFormat.DefaultHDR || s.to.format == RenderTextureFormat.ARGBHalf), s.pass, s.values, textures = s.textures.ToDictionary(p => p.Key, p => p.Value is Texture2D q && q.Pixels != null ? Image(q) : p.Value.name) }).ToList(),
+            hud = UI.Drawn.ToList(), keywords = Shader.Keywords.ToArray(),
+            map = Map == null ? null : new { Map.image, Map.shader, Map.size, Map.without, Map.fov, Map.near, Map.far, eye = V(Map.eye), right = V(Map.turn * Vector3.right), up = V(Map.turn * Vector3.up), ahead = V(Map.turn * Vector3.forward) },
         });
     }
 
     /// <summary>Under which name page.js knows it.</summary>
     public static string Image(Texture t)
     {
+        if (t is RenderTexture) return t.name; // a shot before this one made it
         if (t is Texture3D deep)
         {
             if (textures.TryGetValue((t, deep.Version), out string known)) return known;
@@ -76,6 +84,14 @@ static class Paper
         }
         var p = t as Texture2D;
         if (textures.TryGetValue((t, p?.Version ?? 0), out string name) || p == null) return name;
+        if (p.Raw != null)
+        {
+            name = textures[(t, p.Version)] = $"texture{textures.Count}.{t.width}.numbers";
+            var raw = new byte[p.Raw.Length * 4];
+            Buffer.BlockCopy(p.Raw, 0, raw, 0, raw.Length);
+            File.WriteAllBytes(Path.Combine(folder, name), raw);
+            return name;
+        }
         name = textures[(t, p.Version)] = "texture" + textures.Count + "." + t.width + (t.filterMode == FilterMode.Point ? ".point" : "");
         File.WriteAllBytes(Path.Combine(folder, name), p.Pixels.SelectMany(c => new[] { c.r, c.g, c.b, c.a }).ToArray());
         return name;

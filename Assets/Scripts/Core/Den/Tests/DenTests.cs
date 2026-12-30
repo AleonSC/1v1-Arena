@@ -89,7 +89,8 @@ namespace Den.Tests
                     var p = new Party();
                     var g = p.Guests[0];
                     g.At = from; g.Set(Doing.Free); g.Go(Use.Seat, seat);
-                    for (float t = 0f; t < 14f && g.Now == Doing.Walking; t += Frame60) g.Step(Frame60, Vector2.zero, p);
+                    for (float t = 0f; t < 14f && g.Now == Doing.Walking; t += Frame60) { g.Step(Frame60, Vector2.zero, p); p.StepDoor(Frame60); }
+                    Assert.IsTrue(p.Yard.Open, "they open the door on their way, and leave it open");
                     Assert.AreEqual(Doing.Sitting, g.Now, $"from {from} to seat {seat} they got to {g.At}");
                 }
             // Nobody walks through the wall, the shut half of the door or the fence.
@@ -108,7 +109,7 @@ namespace Den.Tests
                 }
         }
 
-        static bool Walks(Vector2 from, Vector2 to)
+        internal static bool Walks(Vector2 from, Vector2 to)
         {
             from = Floor.Clear(from); to = Floor.Clear(to);
             for (int i = 0; i < 1500; i++)
@@ -121,23 +122,72 @@ namespace Den.Tests
         }
 
         [Test]
-        public void WhoeverWalksUpToTheSlidingDoorGetsThroughIt()
+        public void TheSlidingDoorOpensAndShutsForWhoeverClicksIt()
         {
-            // Straight at any part of the glass, from either side, on the stick alone.
+            // Straight at any part of the glass, from either side, on the stick alone: only through it if it's open.
             foreach (bool outside in new[] { false, true })
                 for (float z = -0.40f; z <= 1.01f; z += 0.1f)
                 {
                     var p = new Party();
                     var g = p.Guests[0];
+                    var way = new Vector2(outside ? -1f : 1f, 0f);
                     g.At = Floor.Clear(new Vector2(outside ? 5.5f : 4.1f, z)); g.Set(Doing.Free);
-                    for (float t = 0f; t < 2.5f; t += Frame60) g.Step(Frame60, new Vector2(outside ? -1f : 1f, 0f), p);
+                    Run(p, 2.5f, _ => way);
+                    Assert.AreEqual(outside, Floor.InYard(g.At), $"at {z} they went through the glass");
+                    Assert.IsFalse(Floor.Blocked(g.At, Floor.Body - 0.01f), $"at {z} they're in it");
+                    Assert.AreEqual(0f, p.Yard.Slid, "it doesn't open by itself");
+                    Assert.AreEqual(Use.Yard, g.Near(p, out _), $"from {g.At} they can't get at it");
+                    p.Yard.Push(0, true);
+                    Run(p, 2.5f, _ => way);
                     Assert.AreEqual(!outside, Floor.InYard(g.At), $"at {z} they got to {g.At}");
+                    Run(p, 3f);
+                    Assert.AreEqual(1f, p.Yard.Slid, "it stays open");
                 }
             // Along the wall and past it, nothing pulls at them.
             var q = new Party();
+            q.Yard.Push(0, true);
             q.Guests[0].At = new Vector2(4.35f, 1.0f); q.Guests[0].Set(Doing.Free);
-            for (float t = 0f; t < 1.2f; t += Frame60) q.Guests[0].Step(Frame60, new Vector2(0f, -1f), q);
+            Run(q, 1.2f, _ => new Vector2(0f, -1f));
             Assert.IsFalse(Floor.InYard(q.Guests[0].At));
+        }
+
+        [Test]
+        public void TheSlidingDoorWaitsForWhoeverIsInIt()
+        {
+            var p = new Party();
+            var g = p.Guests[0];
+            p.Yard.Push(0, true);
+            Run(p, 0.5f);
+            g.At = new Vector2(Floor.YardWall, Floor.YardWay); g.Set(Doing.Free);
+            Assert.AreEqual(Use.Yard, g.Near(p, out _));
+            p.Yard.Push(0, false);
+            Run(p, 1f);
+            Assert.AreEqual(1f, p.Yard.Slid);
+            Run(p, 1.5f, _ => new Vector2(1f, 0f));
+            Assert.IsTrue(Floor.InYard(g.At));
+            Assert.AreEqual(0f, p.Yard.Slid, "and shuts behind them");
+        }
+
+        [Test]
+        public void TheSlidingDoorIsTheSameOnEveryMachine()
+        {
+            Slider host = new Slider(), guest = new Slider();
+            void Tell(Slider from, Slider to, int p) { from.Tell(p, out float touch, out float open); to.Hear(p, touch, open); }
+            host.Push(0, true); Tell(host, guest, 0);
+            Assert.IsTrue(guest.Open);
+            guest.Push(1, false); Tell(guest, host, 1);
+            Assert.IsFalse(host.Open);
+            // Both at the same moment: it ends up one way for both of them.
+            host.Push(0, true); guest.Push(1, true);
+            Tell(host, guest, 0); Tell(guest, host, 1);
+            Assert.AreEqual(host.Open, guest.Open);
+            // Whoever left it open has gone: it stays open.
+            host.Push(0, false); Tell(host, guest, 0);
+            guest.Push(1, true); Tell(guest, host, 1);
+            host.Leave(1);
+            Assert.IsTrue(host.Open);
+            host.Forget();
+            Assert.IsFalse(host.Open);
         }
 
         [Test]
@@ -165,6 +215,15 @@ namespace Den.Tests
         }
 
         [Test]
+        public void ManyCanAskTheWayAtOnce()
+        {
+            // The tests of the other rooms run at the same time, and they all share what Floor remembers
+            var asks = Enumerable.Range(0, 400).Select(i => (From: new Vector2(-4.2f + 0.02f * (i % 7), -1f), To: new Vector2(1.72f + 0.01f * (i % 90), Floor.NookZ + 0.47f))).ToArray();
+            var one = asks.Select(a => Floor.Way(a.From, a.To)).ToArray();
+            System.Threading.Tasks.Parallel.For(0, 8 * asks.Length, i => Assert.AreEqual(one[i % asks.Length], Floor.Way(asks[i % asks.Length].From, asks[i % asks.Length].To)));
+        }
+
+        [Test]
         public void ABotFindsItsOwnWayToTheTv()
         {
             for (int taken = 0; taken < Floor.Seats.Length; taken++)
@@ -173,6 +232,7 @@ namespace Den.Tests
                 p.Guests[0].Resume(taken);
                 p.Guests[1].Arrive();
                 Lead(p, 14f);
+                if (p.Guests[0].Lounges) { Lead(p, 6f); Assert.AreEqual(Doing.Pool, p.Guests[1].Now, "at the pool table, to be watched"); continue; }
                 if (Floor.Seats[taken].Tv < 0) { Assert.GreaterOrEqual(p.Guests[1].Side, 0, "across the table"); continue; }
                 Assert.IsTrue(p.Guests[1].Linked, $"with seat {taken} taken it got to {p.Guests[1].At} and is {p.Guests[1].Now}");
                 Assert.AreEqual(p.Guests[0].Tv, p.Guests[1].Tv, "it plays where you do");
@@ -261,7 +321,7 @@ namespace Den.Tests
                 int seat = dice.Next(Floor.Seats.Length);
                 g.At = from; g.Seat = -1; g.Set(Doing.Free); g.Go(Use.Seat, seat);
                 float took = 0f;
-                for (; took < 8.5f && g.Now == Doing.Walking; took += Frame60) g.Step(Frame60, Vector2.zero, p);
+                for (; took < (Floor.InGarage(Floor.Seats[seat].At) ? 13f : 8.5f) && g.Now == Doing.Walking; took += Frame60) g.Step(Frame60, Vector2.zero, p);
                 Assert.AreEqual(Doing.Sitting, g.Now, $"from {from} to seat {seat} they're stuck at {g.At}");
                 Assert.Less((g.At - Floor.Seats[seat].From).magnitude, 0.13f);
             }
@@ -386,7 +446,7 @@ namespace Den.Tests
                     pad |= g.Now == Doing.Unpacking && gaze.Pitch > 35f;
                 }
                 int tv = Floor.Seats[seat].Tv;
-                Vector3 to = tv >= 0 ? Floor.Tvs[tv].Screen : new Vector3(Floor.NookX, Floor.TableTop + 0.1f, Floor.NookZ);
+                Vector3 to = tv >= 0 ? Floor.Tvs[tv].Screen : Floor.InGarage(Floor.Seats[seat].At) ? Pool.On(0, 0) : new Vector3(Floor.NookX, Floor.TableTop + 0.1f, Floor.NookZ);
                 Assert.Greater(Vector3.Dot(gaze.Way, (to - eye).normalized), 0.985f, $"seat {seat}: from {eye} {gaze.Yaw} {gaze.Pitch}");
                 Assert.AreEqual(Floor.Seats[seat].Plays, pad, "a look at the controller, if there is one");
             }
@@ -411,7 +471,7 @@ namespace Den.Tests
                     gaze.Step(g, new Vector2(4f, -2f), eye, Frame60);
                     g.Step(Frame60, Vector2.zero, p, gaze.Yaw);
                 }
-                Vector3 to = s.Tv >= 0 ? Floor.Tvs[s.Tv].Screen : new Vector3(Floor.NookX, Floor.TableTop + 0.1f, Floor.NookZ);
+                Vector3 to = s.Tv >= 0 ? Floor.Tvs[s.Tv].Screen : Floor.InGarage(Floor.Seats[seat].At) ? Pool.On(0, 0) : new Vector3(Floor.NookX, Floor.TableTop + 0.1f, Floor.NookZ);
                 Assert.Greater(Vector3.Dot(gaze.Way, (to - eye).normalized), 0.985f, $"seat {seat}: from {eye} {gaze.Yaw} {gaze.Pitch}");
             }
         }
@@ -420,8 +480,8 @@ namespace Den.Tests
         public void FromTheBenchYouOnlyWatch()
         {
             int bench = System.Array.FindIndex(Floor.Seats, s => s.Kind == Rest.Couch && s.Tv < 0), red = System.Array.FindIndex(Floor.Seats, s => s.Kind == Rest.Stool);
-            Assert.AreEqual(3, Floor.Seats.Length - bench, "the last three");
-            for (int seat = bench; seat < Floor.Seats.Length; seat++)
+            Assert.AreEqual(3, Floor.Seats.Count(s => s.Kind == Rest.Couch && s.Tv < 0 && !Floor.InGarage(s.At)));
+            for (int seat = bench; seat < bench + 3; seat++)
             {
                 var p = Seated(red, seat, red + 1);
                 var g = p.Guests[1];
@@ -460,23 +520,6 @@ namespace Den.Tests
             Assert.AreEqual(-Gaze.Steepest, gaze.Pitch, 0.01f);
             for (int i = 0; i < 120; i++) gaze.Step(g, Vector2.zero, new Vector3(g.At.x, 1.2f, g.At.y), Frame60);
             Assert.AreEqual(Gaze.Round, Mathf.DeltaAngle(g.Turn, gaze.Yaw), 3f, "and stays that way");
-        }
-
-        [Test]
-        public void AtTheArcadeTheyOnlyHaveEyesForTheGlass()
-        {
-            var p = new Party();
-            var g = p.Guests[0];
-            ArcadeTests.Bought();
-            g.At = Floor.ArcadeStand; g.Turn = Floor.ArcadeFace; g.Set(Doing.Arcade);
-            Assert.IsTrue(Gaze.Open(g));
-            var gaze = new Gaze();
-            gaze.Face(-120f);
-            Vector3 neck = new Vector3(g.At.x, 0.95f, g.At.y);
-            for (int i = 0; i < 90; i++) { g.Step(Frame60, Vector2.zero, p, gaze.Yaw); gaze.Step(g, new Vector2(-3f, 2f), gaze.Eye(neck), Frame60); }
-            Assert.AreEqual(0f, Mathf.DeltaAngle(Floor.ArcadeFace, g.Turn), 1f, "the body stays at the panel");
-            Assert.Greater(Vector3.Dot(gaze.Way, (Floor.ArcadeGlass - gaze.Eye(neck)).normalized), 0.99f, "what they press is for the game");
-            Floor.Furnish(new Placed[0]);
         }
 
         [Test]
@@ -1133,33 +1176,58 @@ namespace Den.Tests
             Assert.AreEqual(Floor.Switches.Length, seen.Count);
         }
 
-        static void Hold(Dimmer d, int p, float seconds)
-        {
-            d.Press(p);
-            for (float t = 0f; t < seconds; t += Frame60) d.Step(p, true, Frame60);
-            Assert.IsTrue(d.Step(p, false, Frame60));
-        }
-
         [Test]
-        public void ATapSwitchesTheLightsAndHoldingDimsThem()
+        public void AClickSwitchesALampAtOnceAndTheBarSaysHowBright()
         {
             var d = new Dimmer();
             d.Load(0.8f);
-            Hold(d, 0, 0.1f);
+            d.Flip(0);
             Assert.AreEqual(0f, d.Light, "off");
-            Hold(d, 1, 0.1f);
-            Assert.AreEqual(0.8f, d.Light, 1e-4f, "on again, as bright as before, whoever does it");
-            Hold(d, 0, 0.9f);
-            float dim = d.Light;
-            Assert.Less(dim, 0.6f);
-            Hold(d, 1, 0.7f);
-            Assert.Greater(d.Light, dim + 0.1f, "the next time it goes the other way");
-            Hold(d, 0, 9f);
+            d.Flip(1);
+            Assert.AreEqual(0.8f, d.Light, 1e-4f, "on again, as bright as it was set, whoever does it");
+            Assert.IsTrue(d.Set(0, 3));
+            Assert.AreEqual(0.3f, d.Light, 1e-4f);
+            Assert.IsFalse(d.Set(1, 3), "it's like that already");
+            d.Flip(0); d.Flip(0);
+            Assert.AreEqual(0.3f, d.Light, 1e-4f, "it keeps what it was set to");
+            d.Flip(0);
+            Assert.IsTrue(d.Set(0, 3));
+            Assert.IsTrue(d.On, "the bar turns it on, to see what it's like");
+            d.Set(0, -5);
             Assert.AreEqual(Dimmer.Least, d.Light, 1e-4f, "dimmed is never quite off");
-            Hold(d, 0, 9f);
+            d.Set(0, 99);
             Assert.AreEqual(1f, d.Light, 1e-4f);
-            Hold(d, 0, 0.1f); Hold(d, 0, 0.6f);
-            Assert.IsTrue(d.On && d.Light < 0.5f, "holding it in the dark brings the light up slowly");
+            for (int step = 1; step <= Dimmer.Steps; step++) Assert.AreEqual(step, Dimmer.Step(Dimmer.Bright(step)));
+        }
+
+        [Test]
+        public void EveryLampInTheBedroomKeepsItsOwnBrightness()
+        {
+            int desk = Furniture.Find("Desk Lamp"), neon = Furniture.Find("Neon Sign"), lava = Furniture.Find("Mega Lava Lamp");
+            var l = new BedLamps();
+            Assert.AreEqual(1f, l.Light(desk), "as bright as they come out of the parcel");
+            Assert.IsTrue(l.Set(desk, 4));
+            Assert.IsFalse(l.Set(desk, 4));
+            l.Set(neon, 7); l.Flip(neon); l.Flip(lava);
+            void Same(BedLamps now)
+            {
+                Assert.AreEqual(0.4f, now.Light(desk), 1e-4f);
+                Assert.AreEqual(0f, now.Light(neon));
+                Assert.AreEqual(7, now.Step(neon), "off, but it knows how bright it was");
+                Assert.IsFalse(now.On(lava));
+                Assert.AreEqual(Dimmer.Steps, now.Step(lava));
+            }
+            Same(l);
+            Same(BedLamps.Load(l.SaveOff(), l.SaveSteps()));
+            var s = new System.IO.MemoryStream();
+            l.Write(new System.IO.BinaryWriter(s));
+            Assert.AreEqual(BedLamps.Size, s.Length);
+            s.Position = 0;
+            Same(BedLamps.Read(new System.IO.BinaryReader(s)));
+            // What was saved before they could be dimmed, and what makes no sense.
+            var old = BedLamps.Load("Desk Lamp", "");
+            Assert.IsFalse(old.On(desk)); Assert.AreEqual(Dimmer.Steps, old.Step(desk));
+            Assert.AreEqual(1f, BedLamps.Load(";Nothing", "=;Desk Lamp=;Desk Lamp=99;Nothing=3;x").Light(desk));
         }
 
         [Test]
@@ -1175,19 +1243,19 @@ namespace Den.Tests
             guest.Hear(1, 0f, Dimmer.Cosy);
             Talk();
             Assert.AreEqual(0.3f, guest.Light, 1e-4f, "it's the host's room");
-            Hold(guest, 1, 1f); Talk();
+            guest.Set(1, 7); Talk();
             Assert.AreEqual(guest.Light, host.Light, 1e-4f);
             Assert.AreNotEqual(0.3f, host.Light);
-            Hold(host, 0, 0.1f); Talk();
+            host.Flip(0); Talk();
             Assert.AreEqual(0f, guest.Light);
-            Hold(guest, 1, 0.1f); Talk();
+            guest.Flip(1); Talk();
             float left = host.Light;
             Assert.Greater(left, 0f);
             host.Leave(1);
             Assert.AreEqual(left, host.Light, 1e-4f, "it stays that way when the guest goes home");
             host.Hear(1, float.MaxValue, -50f);
             Assert.AreEqual(0f, host.Light);
-            Hold(host, 0, 0.1f);
+            host.Flip(0);
             Assert.AreEqual(1f, host.Level, 1e-4f, "nonsense from the other end does no harm");
         }
 

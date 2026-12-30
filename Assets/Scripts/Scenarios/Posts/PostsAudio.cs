@@ -8,17 +8,18 @@ namespace Posts
     {
         readonly AudioSource[] once = new AudioSource[14];
         readonly float[] pitches = new float[14];
-        readonly AudioSource lake;
+        readonly AudioSource lake, rise;
         readonly PostsMusic music;
         int next;
         float up, speed = 1f;
-        bool came;
+        bool came, dropped;
 
         public PostsAudio(GameObject host)
         {
             AudioSource New(bool loop) { var s = host.AddComponent<AudioSource>(); s.loop = loop; s.playOnAwake = false; s.spatialBlend = 0f; if (loop) s.volume = 0f; return s; }
             for (int i = 0; i < once.Length; i++) once[i] = New(false);
             lake = New(true);
+            rise = New(false);
             music = new PostsMusic(host);
             PostsSounds.Prepare();
         }
@@ -76,13 +77,33 @@ namespace Posts
             }
         }
 
-        public void Draw(Game g, bool started, float dt, float real)
+        /// <summary>The music of the film: it follows the picture, stands still with it, and rings on after the cut. With that the drums begin.</summary>
+        void Film(float at)
         {
+            rise.volume = 0.85f * Sfx.MusicVolume;
+            if (Time.timeScale <= 0f) { rise.Pause(); return; }
+            rise.UnPause();
+            if (at < 0f) return;
+            if (at < PostsFilm.Cut - 0.05f)
+            {
+                var clip = PostsSounds.Get(Noise.Rise);
+                if (clip == null) return;
+                if (rise.clip == null) rise.clip = clip;
+                if (!rise.isPlaying) { rise.Play(); rise.time = at; }
+                else if (Mathf.Abs(rise.time - at) > 0.12f) rise.time = at;
+            }
+            if (!dropped && at > PostsFilm.Cut - 0.25f) dropped = music.Drop(Mathf.Max(0f, PostsFilm.Cut - at));
+        }
+
+        /// <summary>film: how far the one before the round is, or below 0.</summary>
+        public void Draw(Game g, bool started, float film, float dt, float real)
+        {
+            Film(film);
             if (!came && started && PostsSounds.Get(Noise.Gong) != null) { came = true; if (g.Tick < 60) Say(Noise.Gong, 0.7f); }
             // How fast time goes, as heard. The joiner's own clock never slows down, so it goes by what it is shown
             if (real > 0f) speed = Mathf.MoveTowards(speed, Mathf.Clamp01(dt / Mathf.Max(real, 0.001f)), real * 6f);
             float least = Mathf.Min(g.F[0].Health, g.F[1].Health);
-            music.Draw(g.Sudden || least <= 25f ? 1f : Mathf.InverseLerp(70f, 25f, least) * 0.8f, !started || g.Over, speed, Mathf.Min(0.1f, Time.unscaledDeltaTime));
+            music.Draw(g.Sudden || least <= 25f ? 1f : Mathf.InverseLerp(70f, 25f, least) * 0.8f, !started && film < PostsFilm.Cut || g.Over, film >= 0f && film < PostsFilm.Cut, speed, Mathf.Min(0.1f, Time.unscaledDeltaTime));
             for (int i = 0; i < once.Length; i++) if (once[i].isPlaying) once[i].pitch = pitches[i] * Mathf.Lerp(0.6f, 1f, speed);
 
             up = Mathf.MoveTowards(up, Time.timeScale <= 0f ? 0.3f : 1f, Time.unscaledDeltaTime * 2f);

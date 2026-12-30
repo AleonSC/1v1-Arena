@@ -187,6 +187,7 @@ namespace Den
             foreach (var r in underNear) r.gameObject.SetActive(moved);
             Look();
             Shadows(all);
+            DenLook.Paint(all);
             shining = null;
         }
 

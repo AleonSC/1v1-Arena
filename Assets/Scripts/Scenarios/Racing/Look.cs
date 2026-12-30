@@ -166,18 +166,23 @@ namespace Racing
         /// <summary>The material of a surface, or null where there is none of it.</summary>
         public Material Of(Surface surface) => shared[(int)surface];
 
+        static readonly int PartId = Shader.PropertyToID("_ApexPart");
+
         /// <summary>Part of the world, with the material its surface calls for, and the lamps near it.</summary>
         public void Spawn(Piece piece, Transform parent)
         {
             bool light = piece.surface == Surface.Flare || piece.surface == Surface.Pad || piece.surface == Surface.Beam;
             Renderer r = Spawn(piece.name, Upload(piece.name, piece.mesh), parent, shared[(int)piece.surface], !light && piece.surface != Surface.Streets && piece.surface != Surface.Water);
             r.receiveShadows = !light;
-            if (lamps.Count == 0 || light || piece.surface == Surface.Water) return;
-            int n = Nearest(r.bounds);
-            if (n == 0) return;
-            lit.SetVectorArray(LampAtId, lampAt);
-            lit.SetVectorArray(LampColorId, lampColor);
-            lit.SetFloat(LampCountId, n);
+            lit.Clear();
+            lit.SetFloat(PartId, piece.road ? 1 : 2); // for when it is built, see ApexEmerge.cginc
+            int n = light || piece.surface == Surface.Water ? 0 : Nearest(r.bounds);
+            if (n > 0)
+            {
+                lit.SetVectorArray(LampAtId, lampAt);
+                lit.SetVectorArray(LampColorId, lampColor);
+                lit.SetFloat(LampCountId, n);
+            }
             r.SetPropertyBlock(lit);
         }
 

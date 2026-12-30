@@ -77,6 +77,27 @@ public struct BlasterInput
     public Vector2 Mouse;
 }
 
+/// <summary>The pool table in the living room's garage.</summary>
+public struct CueInput
+{
+    /// <summary>How far the cue turns this frame, in radians: to the right on the screen. And how far the camera goes up.</summary>
+    public float Turn, Tilt;
+    /// <summary>Moves the cue ball while it's in hand. Length ≤ 1.</summary>
+    public Vector2 Move;
+    /// <summary>Draws the cue back while it's held, and shoots when it's let go. Without the mouse, and the mouse's own button.</summary>
+    public bool Draw, Hold;
+    /// <summary>Pressed this frame: what draws it back, and the mouse's button.</summary>
+    public bool Press, Click;
+    /// <summary>Held: the tip goes elsewhere on the ball instead, by Tip.</summary>
+    public bool Spins;
+    public Vector2 Tip;
+    /// <summary>Pressed this frame: not that shot after all.</summary>
+    public bool Drop;
+    /// <summary>Where the mouse is (same units as Controls.Pointer), if there's a cursor.</summary>
+    public bool HasMouse;
+    public Vector2 Mouse;
+}
+
 /// <summary>A hand on the table, for games played by pointing: a mouse, or a cursor moved with a stick or keys.</summary>
 public struct HandInput
 {
@@ -119,6 +140,15 @@ public struct MoonInput
     public bool Burn, Gentle, Use, Drop;
 }
 
+/// <summary>A football that would rather not be kicked. See Controls.LocalBall.</summary>
+public struct BallInput
+{
+    /// <summary>Length ≤ 1.</summary>
+    public Vector2 Move;
+    /// <summary>Held down.</summary>
+    public bool Dash;
+}
+
 /// <summary>A burglar, seen from above. See Controls.LocalThief.</summary>
 public struct ThiefInput
 {
@@ -129,6 +159,53 @@ public struct ThiefInput
     /// <summary>Where the mouse is (same units as Controls.Pointer), if there is one.</summary>
     public bool HasMouse;
     public Vector2 Mouse;
+}
+
+/// <summary>Somebody with a bag that four things fit in. See Controls.LocalShopper.</summary>
+public struct ShopperInput
+{
+    /// <summary>Length ≤ 1.</summary>
+    public Vector2 Move;
+    /// <summary>Held down.</summary>
+    public bool Do, Shove, One, Two, Three, Four;
+}
+
+/// <summary>Somebody who swings on lines. See Controls.LocalHang.</summary>
+public struct HangInput
+{
+    /// <summary>-1 to 1: left, right.</summary>
+    public float Steer;
+    /// <summary>Held down.</summary>
+    public bool Swing, Kick, Yank, Dodge, Dive;
+}
+
+/// <summary>A soldier with two guns and two gadgets. See Controls.LocalStand.</summary>
+public struct StandInput
+{
+    /// <summary>x = right, y = forward. Length ≤ 1.</summary>
+    public Vector2 Move;
+    /// <summary>Degrees to turn this frame: x = yaw right, y = pitch up.</summary>
+    public Vector2 Look;
+    /// <summary>Held.</summary>
+    public bool Fire, Aim, Jump, Crouch, Dive, Sprint, Reload, Punch, First, Second;
+    /// <summary>1 to 3: take this weapon. Turn: the next one (1) or the one before (-1).</summary>
+    public int Slot, Turn;
+}
+
+/// <summary>Somebody who fights in a robe of light. See Controls.LocalDress.</summary>
+public struct DressInput
+{
+    /// <summary>x = right, y = towards the rival. Length ≤ 1.</summary>
+    public Vector2 Move;
+    /// <summary>Held down.</summary>
+    public bool Light, Heavy, Guard, Dodge, Focus, Take;
+}
+
+/// <summary>Somebody who shoots on the beat. See Controls.LocalSector.</summary>
+public struct SectorInput
+{
+    /// <summary>Held down. Only the moment it goes down counts.</summary>
+    public bool Fire, Left, Right, Up, Down;
 }
 
 /// <summary>A ninja: runs, climbs, fights and sneaks. See Controls.LocalNinja.</summary>
@@ -194,6 +271,18 @@ public struct RodeoInput
     public float Lean;
     /// <summary>How far the mouse went this frame, and where the right stick is. Both can go round.</summary>
     public Vector2 Mouse, Round;
+}
+
+/// <summary>A hand on a fingerboard. All of it is held. See Controls.LocalWheels.</summary>
+public struct WheelsInput
+{
+    /// <summary>x = right, y = up. Each -1 to 1.</summary>
+    public Vector2 Move;
+    /// <summary>The tricks by themselves, half turns to the left and to the right, and back to the checkpoint.</summary>
+    public bool Jump, Kick, Heel, Shove, Left, Right, Grab, Manual, Reset;
+    /// <summary>Tricks are being flicked with the mouse, which has gone so many pixels since the last frame; or on a stick, which is there.</summary>
+    public bool Drag;
+    public Vector2 By, Tilt;
 }
 
 /// <summary>Somebody who takes photos with their phone. See Controls.LocalPhone.</summary>
@@ -302,6 +391,10 @@ public struct PointerEvent
 ///   W A S D, Left Shift run, Space take, E shove, the mouse points and left click (or F) throws, 1 telephone, 2 lights, 3 tip-off
 ///   Gamepad:  left stick, LT run, A take, X shove, right stick points, RT throw, LB telephone, RB lights, Y tip-off
 ///
+/// Shotgun uses Controls.LocalShopper():
+///   W A S D, Space take and jump, E or left click (or F) shove, 1 to 4 use what is in the bag
+///   Gamepad:  left stick, A take and jump, X (or RT) shove, LB, Y, B and RB use what is in the bag
+///
 /// Moon Race uses Controls.LocalMoon():
 ///   W A S D, the mouse looks, Space burn and hop, Left Shift soft burn, E dig and climb in, Q drop
 ///   Gamepad:  left stick, right stick looks, A burn and hop, LT soft burn, X dig and climb in, B drop
@@ -309,6 +402,36 @@ public struct PointerEvent
 /// Tin Bull uses Controls.LocalRodeo():
 ///   E, Left Shift, Space and F; W A S D or the arrows for the arrows, A / D lean, and the mouse goes round
 ///   Gamepad:  X, LT, A and RT, left stick (or d-pad) for the arrows and to lean, right stick goes round
+///
+/// Loose Ball uses Controls.LocalBall():
+///   W A S D, Space dash
+///   Gamepad:  left stick, A dash
+///
+/// Hang Time uses Controls.LocalHang():
+///   Space swing, A D steer, S drop faster, left click (or F) kick, right click (or E) yank, Left Shift dodge
+///   Gamepad:  A swing, left stick steer and drop faster, X (or RT) kick, Y (or LT) yank, B (or RB) dodge
+///
+/// Small Wheels uses Controls.LocalWheels():
+///   W A S D, left click held and dragged flicks tricks, Space ollie, J kickflip, H heelflip, K shove-it, Q E rotate, right click (or L) grab, Left Shift manual, R checkpoint
+///   Gamepad:  left stick, right stick flicks tricks, A ollie, LB RB rotate, RT grab, B manual, Y checkpoint
+///
+/// Last Two Standing uses Controls.LocalStand():
+///   W A S D, the mouse looks, Left Shift sprint, Space jump, C slide and crouch, V dive, left click fire, right click aim,
+///   R reload, F punch, Q and E gadgets, 1 2 3 or the wheel weapons
+///   Gamepad:  left stick (pressed: sprint), right stick looks (pressed: dive), A jump, B slide and crouch, X reload, Y next weapon,
+///             RT fire, LT aim, LB and RB gadgets, d-pad up punch
+/// Hard Shoulder uses it too:
+///   W A S D steer, climb and walk, left click fire, right click clipboard or aim, Space dodge and roll, Q bandage, E gas, F charge,
+///   C lie flat, crouch and jump off, Left Shift run, R reload, V punch, 1 2 3 or the wheel weapons
+///
+/// Dress Code uses Controls.LocalDress():
+///   W A S D, left click (or J) light, right click (or K) heavy, Space guard and parry (with a direction: duck, weave, hop),
+///   Left Shift dash and run, F focus, X take down
+///   Gamepad:  left stick, X light, Y heavy, LB guard and parry, RT (or A) dash and run, LT focus, B (or Y and B) take down
+///
+/// Double Time uses Controls.LocalSector():
+///   Space (or left click, F) shoot, fire and load, W A S D or the arrows pull the sights
+///   Gamepad:  A (or X, RT) shoot, fire and load, d-pad or left stick pull the sights
 ///
 /// The fighting game uses Controls.Fight(player):
 ///   W A S D, F light, G heavy, H special, T throw (or J K L I), Left Shift (or Space) dash, Q weave
@@ -323,6 +446,15 @@ public struct PointerEvent
 /// The arcade in the living room uses Controls.LocalBlaster():
 ///   W A S D move, the mouse aims, left click fires, Space fires and aims by itself, right click (or E) Mag Dump
 ///   Gamepad:  left stick, right stick aims, RT (or RB) fires, A fires and aims by itself, LT (or LB) Mag Dump, B steps away
+///
+/// The pool table in the garage uses Controls.LocalCue():
+///   The mouse (or A D, slower with Left Shift) turns the cue, W S tilt the view, hold left click (or Space) and let go to shoot,
+///   right click and the mouse moves the tip on the ball, V from above, Q calls a bot over
+///   Gamepad:  left stick turns the cue, right stick tilts, hold A (or RT) and let go to shoot, LT and the left stick move the tip,
+///             right stick press from above, Y calls a bot over, B steps away
+///
+/// That table flips over: F, or X on a gamepad. Held, it goes on to the next game, and the next. The air hockey on its other side uses Controls.LocalMallet():
+///   The mouse moves the mallet, or W A S D or the arrows. Gamepad: the left stick. The rest is as at pool
 ///
 /// Those are the keys everybody starts with. A player can move them, for each game apart: see Use.
 ///
@@ -713,6 +845,21 @@ public static class Controls
     /// <summary>The wheel with the emotes: T, or X (square) on the gamepad. Held.</summary>
     public static bool LocalEmote() => FpsKeyHeld(DenEmote) || PadReload();
 
+    /// <summary>The bar that says how bright a lamp is: a right click on it. On the gamepad LT or LB, for the lamp they stand at.</summary>
+    public static bool DimClicked() => CancelMousePressed();
+    public static bool DimPressed() => PadAimPressed();
+
+    static float notchedAt = -1f;
+
+    /// <summary>One notch of the mouse's wheel, 1 up or -1 down. A trackpad that keeps rolling gives a few a second.</summary>
+    public static int LocalNotch()
+    {
+        float wheel = Wheel(), since = Time.unscaledTime - notchedAt;
+        if (wheel == 0f || since >= 0f && since < 0.05f) return 0;
+        notchedAt = Time.unscaledTime;
+        return wheel > 0f ? 1 : -1;
+    }
+
     /// <summary>V, or a press on the right stick of any gamepad: the living room through your own eyes, or from outside.</summary>
     public static bool ViewPressed() => FpsKeyPressed(DenView) || PadViewPressed();
 
@@ -760,6 +907,40 @@ public static class Controls
         input.Dump = PadAim() || AimMouseHeld() || FpsKeyHeld(HandNext);
         return input;
     }
+
+    // ================================================================ pool API
+
+    public static CueInput LocalCue()
+    {
+        float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+        Vector2 keys = KeyAxis(), stick = PadMove(), look = PadLook(), mouse = MouseDelta();
+        float slow = FpsKeyHeld(FpsSprint) ? 0.12f : 1f;
+        var input = new CueInput { Move = LocalWalk(), Draw = LocalHeld(Action) || PadFire(), Press = LocalPressed(Action), Hold = MouseHeld(), Spins = PadAim() || AimMouseHeld(), Drop = CancelMousePressed() };
+        if (Mathf.Abs(stick.x) < 0.12f) stick.x = 0f;
+        if (input.Spins) input.Tip = mouse * 0.006f + (keys + stick) * (1.6f * dt);
+        else
+        {
+            // A little goes a long way at the end of the table: the stick is slow until it's pushed far.
+            input.Turn = mouse.x * MouseSensitivity * 0.0055f * slow + keys.x * 0.55f * slow * dt + stick.x * stick.x * stick.x * 1.1f * slow * dt;
+            input.Tilt = -mouse.y * MouseSensitivity * 0.012f - keys.y * 0.6f * dt - look.y * 1.0f * dt;
+        }
+        input.HasMouse = Cursor.lockState != CursorLockMode.Locked && LocalPointer(out input.Mouse, unused);
+        if (input.HasMouse) foreach (var e in unused) input.Click |= e.Down;
+        return input;
+    }
+
+    /// <summary>Air hockey: which way the mallet is pushed, or where the mouse is.</summary>
+    public struct MalletInput { public Vector2 Move, Mouse; public bool HasMouse; }
+
+    public static MalletInput LocalMallet()
+    {
+        var input = new MalletInput { Move = LocalWalk() };
+        input.HasMouse = LocalPointer(out input.Mouse, unused);
+        return input;
+    }
+
+    /// <summary>F, or X (square) on the gamepad: flips the table in the garage over. Held.</summary>
+    public static bool LocalFlip() => FpsKeyHeld(DenFlip) || PadReload();
 
     /// <summary>The gamepad's button for going back is down. On keys it's Esc.</summary>
     public static bool LocalAway() => PadCrouch();
@@ -851,6 +1032,21 @@ public static class Controls
         return input;
     }
 
+    // ================================================================ shopper API
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static ShopperInput LocalShopper()
+    {
+        var input = new ShopperInput();
+        if (frozen) return input;
+        PadShopper(ref input);
+        input.Move = Vector2.ClampMagnitude(input.Move + KeyAxis(), 1f);
+        input.Do |= KeyHeld(Action);
+        input.Shove |= FpsKeyHeld(FpsAim) || MouseHeld() || FpsKeyHeld(FpsFire);
+        input.One |= FpsKeyHeld(Digits[1]); input.Two |= FpsKeyHeld(Digits[2]); input.Three |= FpsKeyHeld(Digits[3]); input.Four |= FpsKeyHeld(Digits[4]);
+        return input;
+    }
+
     // ================================================================ moon API
 
     /// <summary>Nothing while the game is paused.</summary>
@@ -866,6 +1062,92 @@ public static class Controls
         input.Gentle |= FpsKeyHeld(FpsSprint);
         input.Use |= FpsKeyHeld(FpsAim);
         input.Drop |= FpsKeyHeld(FpsExtra);
+        return input;
+    }
+
+    // ================================================================ ball API
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static BallInput LocalBall()
+    {
+        var input = new BallInput();
+        if (frozen) return input;
+        PadBall(ref input);
+        input.Move = Vector2.ClampMagnitude(input.Move + KeyAxis(), 1f);
+        input.Dash |= KeyHeld(Action);
+        return input;
+    }
+
+    // ================================================================ hang API
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static HangInput LocalHang()
+    {
+        var input = new HangInput();
+        if (frozen) return input;
+        PadHang(ref input);
+        var keys = KeyAxis();
+        input.Steer = Mathf.Clamp(input.Steer + keys.x, -1f, 1f);
+        input.Dive |= keys.y < -0.5f;
+        input.Swing |= KeyHeld(Action);
+        input.Kick |= MouseHeld() || FpsKeyHeld(FpsFire);
+        input.Yank |= AimMouseHeld() || FpsKeyHeld(FpsAim);
+        input.Dodge |= FpsKeyHeld(FpsSprint);
+        return input;
+    }
+
+    // ================================================================ standing API
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static StandInput LocalStand()
+    {
+        var input = new StandInput();
+        if (frozen) return input;
+        PadStand(ref input);
+        var stick = PadLook();
+        input.Move = Vector2.ClampMagnitude(input.Move + KeyAxis(), 1f);
+        input.Look = MouseDelta() * MouseSensitivity + stick * stick.magnitude * StickLookSpeed * Time.unscaledDeltaTime;
+        input.Fire |= MouseHeld();
+        input.Aim |= AimMouseHeld();
+        input.Jump |= FpsKeyHeld(FpsJump);
+        input.Crouch |= FpsKeyHeld(FpsCrouch);
+        input.Dive |= FpsKeyHeld(DenView);
+        input.Sprint |= FpsKeyHeld(FpsSprint);
+        input.Reload |= FpsKeyHeld(FpsReload);
+        input.Punch |= FpsKeyHeld(FpsFire);
+        input.First |= FpsKeyHeld(FpsExtra);
+        input.Second |= FpsKeyHeld(FpsAim);
+        for (int i = 1; i <= 3; i++) if (FpsKeyHeld(Digits[i])) input.Slot = i;
+        float wheel = Wheel();
+        if (wheel != 0f) input.Turn = wheel > 0f ? -1 : 1;
+        return input;
+    }
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static DressInput LocalDress()
+    {
+        var input = new DressInput();
+        if (frozen) return input;
+        PadDress(ref input);
+        input.Move = Vector2.ClampMagnitude(input.Move + KeyAxis(), 1f);
+        input.Light |= MouseHeld() || FpsKeyHeld(DressLight);
+        input.Heavy |= AimMouseHeld() || FpsKeyHeld(DressHeavy);
+        input.Guard |= FpsKeyHeld(FpsJump);
+        input.Dodge |= FpsKeyHeld(FpsSprint);
+        input.Focus |= FpsKeyHeld(FpsFire);
+        input.Take |= FpsKeyHeld(NinjaUse);
+        return input;
+    }
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static SectorInput LocalSector()
+    {
+        var input = new SectorInput();
+        if (frozen) return input;
+        PadSector(ref input);
+        var keys = KeyAxis();
+        input.Left |= keys.x < -0.5f; input.Right |= keys.x > 0.5f; input.Down |= keys.y < -0.5f; input.Up |= keys.y > 0.5f;
+        input.Fire |= KeyHeld(Action) || MouseHeld() || FpsKeyHeld(FpsFire);
         return input;
     }
 
@@ -943,6 +1225,24 @@ public static class Controls
         if (On(Left)) input.Arrows |= 8;
         input.Lean = Mathf.Clamp(input.Lean + KeyAxis().x, -1f, 1f);
         input.Mouse = MouseDelta();
+        return input;
+    }
+
+    // ================================================================ fingerboard API
+
+    /// <summary>Nothing while the game is paused. Call once a frame.</summary>
+    public static WheelsInput LocalWheels()
+    {
+        var input = new WheelsInput();
+        if (frozen) return input;
+        PadWheels(ref input);
+        input.Move += KeyAxis();
+        input.Jump |= FpsKeyDown(FpsJump); input.Kick |= FpsKeyDown(WheelsKick); input.Heel |= FpsKeyDown(WheelsHeel); input.Shove |= FpsKeyDown(WheelsShove);
+        input.Left |= FpsKeyDown(HandBack); input.Right |= FpsKeyDown(HandNext); input.Grab |= FpsKeyDown(WheelsGrab) || AimMouseHeld();
+        input.Manual |= FpsKeyDown(BikePedal); input.Reset |= FpsKeyDown(WheelsReset);
+        input.Drag = MouseHeld();
+        input.By = MouseDelta();
+        input.Move = new Vector2(Mathf.Clamp(input.Move.x, -1f, 1f), Mathf.Clamp(input.Move.y, -1f, 1f));
         return input;
     }
 
@@ -1069,7 +1369,7 @@ public static class Controls
     static readonly Key[] FpsAim = { Key.E };
     static readonly Key[] FpsCrouch = { Key.C, Key.LeftCtrl }, FpsDuck = { Key.C };
     static readonly Key[] FpsSprint = { Key.LeftShift }, FpsExtra = { Key.Q };
-    static readonly Key[] DriveBoost = { Key.LeftShift }, Music = { Key.M }, DenView = { Key.V }, DenEmote = { Key.T };
+    static readonly Key[] DriveBoost = { Key.LeftShift }, Music = { Key.M }, DenView = { Key.V }, DenEmote = { Key.T }, DenFlip = { Key.F };
     static readonly Key[] DevOpen = { Key.F2 }, DevShift = { Key.LeftShift, Key.RightShift }, DevCtrl = { Key.LeftCtrl, Key.RightCtrl, Key.LeftMeta, Key.RightMeta }, DevAlt = { Key.LeftAlt, Key.RightAlt }, DevDelete = { Key.Delete, Key.Backspace }, DevCopy = { Key.C },
         DevUndo = { Key.Z }, DevRedo = { Key.Y }, DevSnap = { Key.G };
     static readonly Key[][] DevFly = { new[] { Key.D }, new[] { Key.A }, new[] { Key.E }, new[] { Key.Q }, new[] { Key.W }, new[] { Key.S } }, DevNudge = { new[] { Key.RightArrow }, new[] { Key.LeftArrow }, new[] { Key.UpArrow }, new[] { Key.DownArrow } };
@@ -1080,12 +1380,14 @@ public static class Controls
     static readonly Key[] HandBack = { Key.Q }, HandNext = { Key.E }, HandWeapon = { Key.F, Key.Tab };
     static readonly Key[] StaffLeft = { Key.Z }, StaffRight = { Key.C };
     static readonly Key[] StaffBlockLeft = { Key.Q }, StaffBlockRight = { Key.E };
+    static readonly Key[] DressLight = { Key.J }, DressHeavy = { Key.K };
     static readonly Key[] NinjaFirst = { Key.Digit1 }, NinjaSecond = { Key.Digit2 }, NinjaTool = { Key.F }, NinjaUse = { Key.X };
     static readonly Key[] FistLeft = { Key.LeftArrow }, FistRight = { Key.RightArrow }, FistHigh = { Key.UpArrow }, FistLow = { Key.DownArrow };
     /// <summary>The first four of Keys, without the arrows.</summary>
     static readonly Key[][] Letters = { new[] { Key.W }, new[] { Key.S }, new[] { Key.A }, new[] { Key.D } };
     static readonly Key[] BikeBars = { Key.F }, BikeWhip = { Key.G }, BikeSuper = { Key.H };
     static readonly Key[] BikePedal = { Key.LeftShift }, BikeHop = { Key.E };
+    static readonly Key[] WheelsKick = { Key.J }, WheelsHeel = { Key.H }, WheelsShove = { Key.K }, WheelsGrab = { Key.L }, WheelsReset = { Key.R };
     static readonly Key[][] Digits =
     {
         new[] { Key.Digit0 }, new[] { Key.Digit1 }, new[] { Key.Digit2 }, new[] { Key.Digit3 }, new[] { Key.Digit4 },
@@ -1408,6 +1710,7 @@ public static class Controls
     static bool PadFire() { var p = Pad(); return p != null && (p.rightTrigger.isPressed || p.rightShoulder.isPressed); }
     static bool PadJump() { var p = Pad(); return p != null && p.buttonSouth.wasPressedThisFrame; }
     static bool PadReload() { var p = Pad(); return p != null && p.buttonWest.isPressed; }
+    static bool PadAimPressed() { var p = Pad(); return p != null && (p.leftTrigger.wasPressedThisFrame || p.leftShoulder.wasPressedThisFrame); }
     static bool PadAim() { var p = Pad(); return p != null && (p.leftTrigger.isPressed || p.leftShoulder.isPressed); }
     static bool PadCrouch() { var p = Pad(); return p != null && p.buttonEast.isPressed; }
     static bool PadSprint() { var p = Pad(); return p != null && p.leftStickButton.isPressed; }
@@ -1514,6 +1817,14 @@ public static class Controls
         input.Drop |= p.buttonEast.isPressed;
     }
 
+    static void PadBall(ref BallInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        input.Move += p.leftStick.ReadValue() + p.dpad.ReadValue();
+        input.Dash |= p.buttonSouth.isPressed;
+    }
+
     static void PadThief(ref ThiefInput input)
     {
         var p = Pad();
@@ -1527,6 +1838,87 @@ public static class Controls
         input.Phone |= p.leftShoulder.isPressed;
         input.Light |= p.rightShoulder.isPressed;
         input.Tip |= p.buttonNorth.isPressed;
+    }
+
+    static void PadShopper(ref ShopperInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        input.Move += p.leftStick.ReadValue() + p.dpad.ReadValue();
+        input.Do |= p.buttonSouth.isPressed;
+        input.Shove |= p.buttonWest.isPressed || p.rightTrigger.isPressed;
+        input.One |= p.leftShoulder.isPressed; input.Two |= p.buttonNorth.isPressed; input.Three |= p.buttonEast.isPressed; input.Four |= p.rightShoulder.isPressed;
+    }
+
+    static void PadWheels(ref WheelsInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        input.Move += p.leftStick.ReadValue() + p.dpad.ReadValue();
+        input.Tilt = p.rightStick.ReadValue();
+        input.Jump |= p.buttonSouth.isPressed;
+        input.Left |= p.leftShoulder.isPressed; input.Right |= p.rightShoulder.isPressed;
+        input.Grab |= p.rightTrigger.isPressed;
+        input.Manual |= p.buttonEast.isPressed;
+        input.Reset |= p.buttonNorth.isPressed;
+    }
+
+    static void PadHang(ref HangInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        var stick = p.leftStick.ReadValue() + p.dpad.ReadValue();
+        input.Steer += stick.x;
+        input.Dive |= stick.y < -0.6f;
+        input.Swing |= p.buttonSouth.isPressed;
+        input.Kick |= p.buttonWest.isPressed || p.rightTrigger.isPressed;
+        input.Yank |= p.buttonNorth.isPressed || p.leftTrigger.isPressed;
+        input.Dodge |= p.buttonEast.isPressed || p.rightShoulder.isPressed;
+    }
+
+    static bool stickSprint;
+
+    static void PadStand(ref StandInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        input.Move += p.leftStick.ReadValue();
+        stickSprint = (stickSprint || p.leftStickButton.wasPressedThisFrame) && p.leftStick.ReadValue().y > 0.3f; // once is enough, until it's let go
+        input.Sprint |= stickSprint;
+        input.Fire |= p.rightTrigger.isPressed;
+        input.Aim |= p.leftTrigger.isPressed;
+        input.Jump |= p.buttonSouth.isPressed;
+        input.Crouch |= p.buttonEast.isPressed;
+        input.Reload |= p.buttonWest.isPressed;
+        input.Dive |= p.rightStickButton.isPressed;
+        input.Punch |= p.dpad.up.isPressed;
+        input.First |= p.leftShoulder.isPressed;
+        input.Second |= p.rightShoulder.isPressed;
+        if (p.buttonNorth.wasPressedThisFrame) input.Turn = 1;
+    }
+
+    static void PadDress(ref DressInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        var stick = p.leftStick.ReadValue();
+        if (stick.magnitude > 0.25f) input.Move += stick;
+        input.Move += p.dpad.ReadValue();
+        input.Take |= p.buttonEast.isPressed;
+        input.Light |= p.buttonWest.isPressed;
+        input.Heavy |= p.buttonNorth.isPressed && !input.Take;
+        input.Guard |= p.leftShoulder.isPressed;
+        input.Dodge |= p.rightTrigger.isPressed || p.buttonSouth.isPressed;
+        input.Focus |= p.leftTrigger.isPressed;
+    }
+
+    static void PadSector(ref SectorInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        var stick = p.leftStick.ReadValue() + p.dpad.ReadValue();
+        input.Left |= stick.x < -0.55f; input.Right |= stick.x > 0.55f; input.Down |= stick.y < -0.55f; input.Up |= stick.y > 0.55f;
+        input.Fire |= p.buttonSouth.isPressed || p.buttonWest.isPressed || p.rightTrigger.isPressed;
     }
 
     static void PadSword(ref SwordInput input)
@@ -1596,7 +1988,7 @@ public static class Controls
     static readonly KeyCode[] FpsAim = { KeyCode.E };
     static readonly KeyCode[] FpsCrouch = { KeyCode.C, KeyCode.LeftControl }, FpsDuck = { KeyCode.C };
     static readonly KeyCode[] FpsSprint = { KeyCode.LeftShift }, FpsExtra = { KeyCode.Q };
-    static readonly KeyCode[] DriveBoost = { KeyCode.LeftShift }, Music = { KeyCode.M }, DenView = { KeyCode.V }, DenEmote = { KeyCode.T };
+    static readonly KeyCode[] DriveBoost = { KeyCode.LeftShift }, Music = { KeyCode.M }, DenView = { KeyCode.V }, DenEmote = { KeyCode.T }, DenFlip = { KeyCode.F };
     static readonly KeyCode[] DevOpen = { KeyCode.F2 }, DevShift = { KeyCode.LeftShift, KeyCode.RightShift }, DevCtrl = { KeyCode.LeftControl, KeyCode.RightControl, KeyCode.LeftCommand, KeyCode.RightCommand }, DevAlt = { KeyCode.LeftAlt, KeyCode.RightAlt }, DevDelete = { KeyCode.Delete, KeyCode.Backspace }, DevCopy = { KeyCode.C },
         DevUndo = { KeyCode.Z }, DevRedo = { KeyCode.Y }, DevSnap = { KeyCode.G };
     static readonly KeyCode[][] DevFly = { new[] { KeyCode.D }, new[] { KeyCode.A }, new[] { KeyCode.E }, new[] { KeyCode.Q }, new[] { KeyCode.W }, new[] { KeyCode.S } }, DevNudge = { new[] { KeyCode.RightArrow }, new[] { KeyCode.LeftArrow }, new[] { KeyCode.UpArrow }, new[] { KeyCode.DownArrow } };
@@ -1607,11 +1999,13 @@ public static class Controls
     static readonly KeyCode[] HandBack = { KeyCode.Q }, HandNext = { KeyCode.E }, HandWeapon = { KeyCode.F, KeyCode.Tab };
     static readonly KeyCode[] StaffLeft = { KeyCode.Z }, StaffRight = { KeyCode.C };
     static readonly KeyCode[] StaffBlockLeft = { KeyCode.Q }, StaffBlockRight = { KeyCode.E };
+    static readonly KeyCode[] DressLight = { KeyCode.J }, DressHeavy = { KeyCode.K };
     static readonly KeyCode[] NinjaFirst = { KeyCode.Alpha1 }, NinjaSecond = { KeyCode.Alpha2 }, NinjaTool = { KeyCode.F }, NinjaUse = { KeyCode.X };
     static readonly KeyCode[] FistLeft = { KeyCode.LeftArrow }, FistRight = { KeyCode.RightArrow }, FistHigh = { KeyCode.UpArrow }, FistLow = { KeyCode.DownArrow };
     static readonly KeyCode[][] Letters = { new[] { KeyCode.W }, new[] { KeyCode.S }, new[] { KeyCode.A }, new[] { KeyCode.D } };
     static readonly KeyCode[] BikeBars = { KeyCode.F }, BikeWhip = { KeyCode.G }, BikeSuper = { KeyCode.H };
     static readonly KeyCode[] BikePedal = { KeyCode.LeftShift }, BikeHop = { KeyCode.E };
+    static readonly KeyCode[] WheelsKick = { KeyCode.J }, WheelsHeel = { KeyCode.H }, WheelsShove = { KeyCode.K }, WheelsGrab = { KeyCode.L }, WheelsReset = { KeyCode.R };
     static readonly KeyCode[][] Digits =
     {
         new[] { KeyCode.Alpha0 }, new[] { KeyCode.Alpha1 }, new[] { KeyCode.Alpha2 }, new[] { KeyCode.Alpha3 }, new[] { KeyCode.Alpha4 },
@@ -1777,6 +2171,7 @@ public static class Controls
     static bool PadFire() => false;
     static bool PadJump() => false;
     static bool PadReload() => false;
+    static bool PadAimPressed() => false;
     static bool PadAim() => false;
     static bool PadCrouch() => false;
     static bool PadSprint() => false;
@@ -1789,7 +2184,14 @@ public static class Controls
     static void PadStaff(ref StaffInput input) { }
     static void PadNinja(ref NinjaInput input) { }
     static void PadMoon(ref MoonInput input) { }
+    static void PadBall(ref BallInput input) { }
     static void PadThief(ref ThiefInput input) { }
+    static void PadShopper(ref ShopperInput input) { }
+    static void PadHang(ref HangInput input) { }
+    static void PadWheels(ref WheelsInput input) { }
+    static void PadStand(ref StandInput input) { }
+    static void PadDress(ref DressInput input) { }
+    static void PadSector(ref SectorInput input) { }
     static void PadSword(ref SwordInput input) { }
     static void PadCube(ref CubeInput input) { }
     static void PadFists(ref FistInput input) { }

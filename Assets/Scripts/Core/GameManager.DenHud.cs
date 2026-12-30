@@ -37,6 +37,7 @@ public partial class GameManager
             case DenRoom.Shot.Table: DrawTable(w, h); break;
             case DenRoom.Shot.Shelf: DrawShelf(w, h); break;
             case DenRoom.Shot.Arcade: DrawArcade(w, h); break;
+            case DenRoom.Shot.Pool: DrawPool(w, h); break;
             case DenRoom.Shot.Fridge: DrawFridge(w, h); break;
             case DenRoom.Shot.Parcel: DrawUnpacking(w, h); break;
             case DenRoom.Shot.Door: DrawDoor(w, h); break;
@@ -102,7 +103,7 @@ public partial class GameManager
         UI.Pixels(r, text, 28, Color.white);
     }
 
-    static readonly string[] LampNames = { "Floor lamp", "Table lamp", "Nook light", "Kitchen light", "Hall light", "Bedroom light" };
+    static readonly string[] LampNames = { "Floor lamp", "Table lamp", "Nook light", "Kitchen light", "Hall light", "Bedroom light", "Garage light" };
 
     string Doable(Use what, int seat, int p)
     {
@@ -115,14 +116,17 @@ public partial class GameManager
             case Use.Seat: return Floor.Seats[seat].Kind == Rest.Couch ? Floor.Seats[seat].Tv < 0 ? "Sit on the bench" : "Sit on the couch" : Floor.Seats[seat].Kind == Rest.Beanbag ? "Flop into the bean bag" : "Sit on the floor";
             case Use.Wardrobe: return "Get changed";
             case Use.Arcade: return "Play Vector Sector";
+            case Use.Pool when party.Axle.Top == Tabletop.Hockey: return PoolTable.At(party, 0) < 0 && PoolTable.At(party, 1) < 0 ? "Play air hockey" : "Join the air hockey";
+            case Use.Pool: return party.Pool.Alone || PoolTable.At(party, 0) < 0 && PoolTable.At(party, 1) < 0 ? "Play pool" : "Play the next game of pool";
             case Use.Phone: return "Phone a friend: play online";
             case Use.Boombox: return "Turn the tape over";
-            case Use.Lights: return LampNames[seat] + ": hold to dim";
+            case Use.Lights: return LampNames[seat] + HowToDim;
             case Use.Camera: return "Take a picture";
             case Use.Album: return album.Photos.Count > 0 ? "Look through the album" : "Open the album";
             case Use.Catalogue: return "Shop by mail";
             case Use.Mail: return "Mail your order";
             case Use.Parcel: return "Get your package";
+            case Use.Yard: return party.Yard.Open ? "Close the door" : "Open the door";
             case Use.Door: return p == 0 ? "Leave" : "Go home";
             default: return "";
         }
@@ -145,20 +149,21 @@ public partial class GameManager
         bool own = den.Own;
         DrawSeen(h);
 
-        if (LooksRound && party.Guests[Me].Now != Doing.Arcade && !Films(Me) && !wheel[Me])
+        if (LooksRound && party.Guests[Me].Now != Doing.Arcade && party.Guests[Me].Now != Doing.Pool && !Films(Me) && !wheel[Me])
         {
             Vector2 mid = DenRoom.Pane.center / UI.Scale;
             UI.Fill(new Rect(mid.x - 5f, mid.y - 5f, 10f, 10f), UI.Alpha(Pixel.Ink, 0.7f));
             UI.Fill(new Rect(mid.x - 3f, mid.y - 3f, 6f, 6f), Color.white);
         }
 
-        if (pointed != Use.None && over == Over.None && !(pointed == Use.Lights && dimShown[pointedSeat] > 0f) && Spot(Handle(pointed, pointedSeat), out var on))
+        if (dimming >= 0) { } // the bar is there
+        else if (pointed != Use.None && over == Over.None && !(pointed == Use.Lights && dimShown[pointedSeat] > 0f) && Spot(Handle(pointed, pointedSeat), out var on))
         {
             if (LooksRound && !Controls.OnPad) Prompt(on.x, on.y + 28f, "CLICK", Doable(pointed, pointedSeat, Me), Me);
             else Note(on.x, on.y + 28f, Doable(pointed, pointedSeat, Me));
         }
 
-        else if (pointedToy >= 0 && over == Over.None && Bedroom.Where(pointedToy) is var there && there >= 0 && Bedroom.All[there] is var put && Spot(new Vector3(put.At.x, put.Up + Mathf.Min(put.Of.High, 0.9f) * 0.6f, put.At.y), out var toy))
+        else if (pointedToy >= 0 && over == Over.None && Bedroom.Where(pointedToy) is var there && there >= 0 && Bedroom.All[there] is var put && Spot(ToyHandle(put), out var toy))
         {
             if (LooksRound && !Controls.OnPad) Prompt(toy.x, toy.y + 28f, "CLICK", ToyDoes(pointedToy), Me);
             else Note(toy.x, toy.y + 28f, ToyDoes(pointedToy));
@@ -184,14 +189,14 @@ public partial class GameManager
                 Pixel.Edge(arrangeButton);
             }
         }
-        else nookButton = kitchenButton = closetButton = default;
+        else nookButton = kitchenButton = closetButton = garageButton = default;
 
         // What to do next, in one line.
         bool padded = Controls.OnPad;
-        string turn = own ? padded ? "Press the right stick to see the room" : "V: see the room  ·  Esc: menu" : den.AtNook ? $"The way out is {OnScreen(0f)}" : den.AtBedroom ? $"The way out is {OnScreen(90f)}" : den.AtYard ? $"The house is {OnScreen(270f)}" : padded ? "Right stick turns the room" : "Q and E or right-drag turn the room";
+        string turn = own ? padded ? "Press the right stick to see the room" : "V: see the room  ·  Esc: menu" : den.AtNook ? $"The way out is {OnScreen(0f)}" : den.AtBedroom ? $"The way out is {OnScreen(90f)}" : den.AtGarage ? $"The kitchen is {OnScreen(90f)}" : den.AtYard ? $"The house is {OnScreen(270f)}" : padded ? "Right stick turns the room" : "Q and E or right-drag turn the room";
         string walk = padded ? "Stick to walk, A to use" : "WASD + Space, or click";
         var self = party.Guests[Me];
-        string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : self.Benched ? "From here you watch: to play, take one of the two stools at the table" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : self.Seat >= 0 && Floor.Seats[self.Seat].Looks ? "From here you watch: to play on the small TV, take one of the two red stools" : "Both controllers are taken: stay to watch, or try the other TV" : Floor.InKitchen(self.At) ? self.Now == Doing.Snacking ? "Enjoy your meal" : self.Fed != Food.None ? $"{Kitchen.Of(self.Fed).Name}: {Kitchen.Of(self.Fed).Short.ToLower()} in your next match" : "Get something out of the fridge: it helps in your next match" : Floor.InBedroom(self.At) ? "This room is yours: your clothes are in the closet" : Floor.InHall(self.At) ? $"Your room is {(own ? "on the right" : OnScreen(-90f))}" : den.AtNook ? $"Pick a game off the shelf{(own ? "" : $" {OnScreen(180f)}")}, then sit down at the table" : "Sit down to play";
+        string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : self.Lounges ? "From here you watch: to play, step up to the table" : self.Benched ? "From here you watch: to play, take one of the two stools at the table" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : self.Seat >= 0 && Floor.Seats[self.Seat].Looks ? "From here you watch: to play on the small TV, take one of the two red stools" : "Both controllers are taken: stay to watch, or try the other TV" : Floor.InGarage(self.At) ? "Pool: walk up to the table to play" : Floor.InKitchen(self.At) ? self.Now == Doing.Snacking ? "Enjoy your meal" : self.Fed != Food.None ? $"{Kitchen.Of(self.Fed).Name}: {Kitchen.Of(self.Fed).Short.ToLower()} in your next match" : "Get something out of the fridge: it helps in your next match" : Floor.InBedroom(self.At) ? "This room is yours: your clothes are in the closet" : Floor.InHall(self.At) ? $"Your room is {(own ? "on the right" : OnScreen(-90f))}" : den.AtNook ? $"Pick a game off the shelf{(own ? "" : $" {OnScreen(180f)}")}, then sit down at the table" : "Sit down to play";
         int films = Filming;
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), films >= 0 ? HowToFilm(party.Guests[films].Lens == Lens.Selfie) : $"{UI.Colored(next, Pixel.Gold)}  ·  {walk}  ·  {turn}", 34, Color.white, TextAnchor.MiddleLeft);
         if (!gestured && over == Over.None && films < 0) Pixel.Say(new Rect(34, h - 104, w - 68, 40), HowToGesture(padded), 34, Pixel.Mist, TextAnchor.MiddleLeft);
@@ -239,7 +244,7 @@ public partial class GameManager
             }
             if (wheel[p]) { DrawWheel(p, x, p == den.Seer ? h * 0.5f : up, h); continue; }
             if (Time.unscaledTime < sayUntil[p] && Time.unscaledTime > sayFrom[p]) { Bubble(new Vector2(x, up - 14f), says[p]); continue; }
-            if (over != Over.None || !Mine(p) || homeward[p] || InGame(g) || g.Now == Doing.Arcade) continue;
+            if (p == Me && dimming >= 0 || over != Over.None || !Mine(p) || homeward[p] || InGame(g) || g.Now == Doing.Arcade || g.Now == Doing.Pool) continue;
             bool onPad = Controls.OnPad;
             if (g.Side >= 0 && LooksOn(g) && p == Me && MayCallBot) Prompt(x, up - 120f, onPad ? "UP" : "W", "Call a bot over", p);
             if (g.Side >= 0 && LooksOn(g) && p == Me) Prompt(x, up - (MayCallBot ? 180f : 120f), onPad ? "Y" : "Q", "Another game", p);
@@ -261,16 +266,8 @@ public partial class GameManager
             if (host >= 0 && party.Guests[host].Against >= 0 && Spot(set.Screen + Vector3.up * (set.Tall * 0.5f + 0.16f), out var over_)) DrawMatchOn(party.Guests[host], host, over_);
         }
 
-        for (int i = 0; i < dimmers.Length; i++)
-        {
-            Vector3 handle = Handle(Use.Lights, i);
-            if (dimShown[i] <= 0f || !den.Sees((Lamp)i, handle) || !Spot(handle, out var knob)) continue;
-            var d = dimmers[i];
-            var r = new Rect(knob.x + 34f, knob.y - 35f, UI.MeasurePixels(LampNames[i] + " 100%", 28) + 40f, 70f);
-            Pixel.Box(r, Mathf.Min(1f, dimShown[i] * 4f));
-            UI.Pixels(new Rect(r.x, r.y + 7f, r.width, 34f), LampNames[i] + (d.On ? $" {Mathf.RoundToInt(d.Level * 100f)}%" : " off"), 28, Color.white);
-            Pixel.Bar(new Rect(r.x + 18f, r.y + 40f, r.width - 36f, 17f), d.Light, Pixel.Gold);
-        }
+        for (int i = 0; i < dimmers.Length; i++) if (dimShown[i] > 0f && i != dimming && LampSpot(i, out var knob)) DrawDim(i, knob, false, Mathf.Min(1f, dimShown[i] * 4f));
+        if (dimming >= 0 && over == Over.None && BarSpot(dimming, out var bar)) DrawDim(dimming, bar, true, 1f);
     }
 
     /// <summary>What's being played on a TV, for whoever isn't in it.</summary>
@@ -304,7 +301,7 @@ public partial class GameManager
         Say(p, alone ? "Home sweet home." : Hellos[Random.Range(0, Hellos.Length)], 0.1f);
         if (!alone) Say(host, Replies[Random.Range(0, Replies.Length)], 0.9f);
         Sfx.PlayLocal(Sound.Pickup, 0.3f, p == 0 ? 1f : 1.2f);
-        if (shot == DenRoom.Shot.Table || shot == DenRoom.Shot.Arcade) Toast($"P{p + 1} has come in", $"\"{says[p]}\"", Tint(p));
+        if (shot == DenRoom.Shot.Table || shot == DenRoom.Shot.Arcade || shot == DenRoom.Shot.Pool) Toast($"P{p + 1} has come in", $"\"{says[p]}\"", Tint(p));
     }
 
     static void Bubble(Vector2 tip, string text)

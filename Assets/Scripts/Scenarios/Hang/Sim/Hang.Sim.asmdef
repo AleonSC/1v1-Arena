@@ -1,0 +1,6 @@
+{
+    "name": "Hang.Sim",
+    "rootNamespace": "Hang.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}

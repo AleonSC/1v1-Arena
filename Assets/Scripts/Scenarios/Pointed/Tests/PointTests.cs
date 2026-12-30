@@ -165,6 +165,34 @@ namespace Pointed.Tests
             Assert.IsTrue(Hall.Free(Mathf.RoundToInt(g.At.x * 100f), Mathf.RoundToInt(g.At.y * 100f), 20));
         }
 
+        /// <summary>Most make room for the pointer, but whoever stays isn't sure to be the hider.</summary>
+        [Test]
+        public void TheCrowdMakesRoomForThePointer()
+        {
+            var g = new Match(4, 0);
+            int rooted = g.Crowd.All.Count(v => v.Shy <= 0f);
+            Assert.That(rooted, Is.InRange(g.Crowd.All.Count * 0.12f, g.Crowd.All.Count * 0.18f));
+            Assert.That(g.Crowd.Lookalikes.Count(i => g.Crowd.All[i].Shy > 0f), Is.InRange(1, 10), "lookalikes are like everybody else");
+            Assert.LessOrEqual(g.Crowd.All.Max(v => v.Leave), Rules.Stroll * 1.3f, "nobody runs: no faster than those who stroll");
+            int moved = 0;
+            for (int n = 0; n < g.Crowd.All.Count; n += 40)
+            {
+                g.Pointer = g.Crowd.All[n].At(g.Time) + new Vector2(0.4f, 0.3f);
+                for (int i = 0; i < g.Crowd.All.Count; i++)
+                {
+                    var v = g.Crowd.All[i]; Vector2 home = v.At(g.Time), at = g.Where(i);
+                    if (at == home) continue;
+                    moved++;
+                    Assert.Greater(v.Shy, 0f);
+                    Assert.Less((at - home).magnitude, 6f);
+                    Assert.IsTrue(Hall.Free(Mathf.RoundToInt(at.x * 100f), Mathf.RoundToInt(at.y * 100f), 20), "into something");
+                }
+            }
+            Assert.Greater(moved, 200);
+            g.Glass = 1f;
+            for (int i = 0; i < g.Crowd.All.Count; i++) Assert.AreEqual(g.Crowd.All[i].At(g.Time), g.Where(i), "an hourglass is nothing to be afraid of");
+        }
+
         /// <summary>Two bots that are equally good win about equally often, whichever side they are on.</summary>
         [Test]
         public void TheBotsAreAMatchForEachOther([Values(0f, 0.5f, 1f)] float skill)

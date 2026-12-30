@@ -149,8 +149,11 @@ namespace Den.Sim
         }
     }
 
+    /// <summary>What can be painted another colour in the dev mode. Boards: the planks below the wallpaper.</summary>
+    public enum Surface { Wallpaper, Trim, Boards }
+
     /// <summary>
-    /// How the lobby has been arranged in the dev mode (GameManager.DenDev.cs): which of its own props have been moved or taken away, and what has been put there besides.
+    /// How the lobby has been arranged in the dev mode (GameManager.DenDev.cs): which of its own props have been moved or taken away, what has been put there besides, and what colour the walls are.
     /// Lobby.txt keeps it, one line for everything that isn't the way the room was built. Floor.Arrange is what it means for whoever walks and sits there.
     /// </summary>
     public sealed class Decor
@@ -158,10 +161,19 @@ namespace Den.Sim
         /// <summary>Everything, the room's own first.</summary>
         public readonly List<Placement> All = new List<Placement>();
 
+        /// <summary>The colours that somebody has painted the house's surfaces, by Surface: 0xrrggbb. Null: as it was built.</summary>
+        public readonly uint?[] Paint = new uint?[Surfaces];
+        /// <summary>How many there are.</summary>
+        public const int Surfaces = 3;
+        /// <summary>What Lobby.txt calls them.</summary>
+        static readonly string[] Named = { "wallpaper", "trim", "boards" };
+        /// <summary>What they look like as built. The wallpaper's is what its stripes come to.</summary>
+        public static readonly uint[] Built = { 0xd1c29a, 0x5a371f, 0x8f5f38 };
+
         public Decor() { foreach (var p in Props.All) if (p.Own) All.Add(new Placement { Of = p, Own = true, Now = p.Home, Solid = p.Solid }); }
 
         /// <summary>Something isn't the way the room was built.</summary>
-        public bool Changed { get { foreach (var p in All) if (p.Changed) return true; return false; } }
+        public bool Changed { get { foreach (var p in All) if (p.Changed) return true; return Array.Exists(Paint, c => c.HasValue); } }
 
         public Placement Add(Decoration of, Posed at)
         {
@@ -183,12 +195,13 @@ namespace Den.Sim
 
         // ------------------------------------------------------------------ on paper
 
-        const string Head = "# How the lobby is arranged. The game's dev mode writes this (F2 in the living room, in the editor or a development build).\n# move, add: name | x y z turn lean size | solid or open | for your own models, the middle and half of their box\n";
+        const string Head = "# How the lobby is arranged. The game's dev mode writes this (F2 in the living room, in the editor or a development build).\n# move, add: name | x y z turn lean size | solid or open | for your own models, the middle and half of their box\n# paint: wallpaper, trim or boards | its colour, rrggbb\n";
 
         public string Write()
         {
             var s = new StringBuilder(Head);
             string N(params float[] v) => string.Join(" ", Array.ConvertAll(v, x => x.ToString("0.###", CultureInfo.InvariantCulture)));
+            for (int i = 0; i < Surfaces; i++) if (Paint[i] is uint c) s.Append("paint | ").Append(Named[i]).Append(" | ").Append(c.ToString("x6")).Append('\n');
             foreach (var p in All)
             {
                 if (!p.Changed) continue;
@@ -209,6 +222,12 @@ namespace Den.Sim
                 if (line.StartsWith("#")) continue;
                 var part = Array.ConvertAll(line.Split('|'), x => x.Trim());
                 if (part.Length < 2 || part[1].Length == 0) continue;
+                if (part[0] == "paint")
+                {
+                    int of = Array.IndexOf(Named, part[1]);
+                    if (of >= 0 && part.Length > 2 && part[2].Length == 6 && uint.TryParse(part[2], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint c)) all.Paint[of] = c;
+                    continue;
+                }
                 var own = all.All.Find(x => x.Own && x.Of.Name == part[1]);
                 if (part[0] == "hide") { if (own != null) all.Remove(own); continue; }
                 if (part.Length < 3 || !Props.Numbers(part[2], 6, out var n) || n[5] <= 0f) continue;
@@ -360,11 +379,10 @@ namespace Den.Sim
             var all = new List<string>();
             void Say(string what) { if (!all.Contains(what)) all.Add(what); }
             foreach (var s in Floor.Seats)
-                if (!Floor.Reaches(s.From)) Say(s.Kind == Rest.Couch ? "the couch" : s.Kind == Rest.Beanbag ? "a bean bag" : s.Kind == Rest.Floor ? "a seat on the rug" : s.Kind == Rest.Bar ? "a bar stool" : "the game table");
+                if (!Floor.Reaches(s.From)) Say(Floor.InGarage(s.At) ? "a seat in the garage" : s.Kind == Rest.Couch ? "the couch" : s.Kind == Rest.Beanbag ? "a bean bag" : s.Kind == Rest.Floor ? "a seat on the rug" : s.Kind == Rest.Bar ? "a bar stool" : "the game table");
             foreach (var s in Floor.Spots)
                 if (!(s.What == Use.Arcade && !Floor.HasArcade) && !Floor.Reaches(s.From)) Say(s.What == Use.Wardrobe ? "the closet" : s.What == Use.Phone ? "the phone" : s.What == Use.Boombox ? "the boombox" : s.What == Use.Lights ? s.Lamp == Lamp.Floor ? "the floor lamp" : s.Lamp == Lamp.Table ? "the table lamp" : "a light switch" : s.What == Use.Door ? "the front door" : s.What == Use.Shelf ? "the games"
-                    : s.What == Use.Arcade ? "the arcade" : s.What == Use.Fridge ? "the fridge" : s.What == Use.Catalogue ? "the catalogue" : "the camera");
-            if (!Floor.Reaches(Floor.YardOut)) Say("the sliding door");
+                    : s.What == Use.Arcade ? "the arcade" : s.What == Use.Fridge ? "the fridge" : s.What == Use.Catalogue ? "the catalogue" : s.What == Use.Pool ? "the pool table" : s.What == Use.Yard ? "the sliding door" : "the camera");
             if (!Floor.Reaches(Floor.EatStand)) Say("where they eat");
             if (!Floor.Reaches(Floor.UnboxStand)) Say("where they open parcels");
             return all;

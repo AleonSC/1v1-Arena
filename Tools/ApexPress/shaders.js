@@ -11,6 +11,7 @@ const UNITY = `
 #define half4 float4
 #define tex2D(t, u) t.Sample(smp##t, u)
 #define tex2Dlod(t, u) t.SampleLevel(smp##t, (u).xy, (u).w)
+#define tex2Dgrad(t, u, x, y) t.SampleGrad(smp##t, u, x, y)
 #define UNITY_DECLARE_DEPTH_TEXTURE(t) Texture2D t; SamplerState smp##t
 #define SAMPLE_DEPTH_TEXTURE(t, u) t.SampleLevel(smp##t, u, 0.0).r
 #define SAMPLE_DEPTH_TEXTURE_PROJ(t, u) t.SampleLevel(smp##t, (u).xy / (u).w, 0.0).r
@@ -82,8 +83,8 @@ const inlined = (text, seen) => text.replace(/^[ \t]*#include "([^"]+)".*$/mg, (
 const modern = text => text.replace(/\bsampler2D(?:_float)?\s+([\w\s,]+);/g, (_, all) => all.split(',').map(n => n.trim()).map(n => `Texture2D ${n}; SamplerState smp${n};`).join(' '));
 
 function run(text, stage, entry, name, defines) {
-  const key = crypto.createHash('sha1').update([text, stage, entry, defines].join('|')).digest('hex').slice(0, 16), file = path.join(keep, key);
-  if (fs.existsSync(file + '.glsl')) return fs.readFileSync(file + '.glsl', 'utf8');
+  const key = crypto.createHash('sha1').update([text, stage, entry, defines].join('|')).digest('hex').slice(0, 16), made = path.join(keep, key), file = made + '-' + process.pid; // several presses may run at once
+  if (fs.existsSync(made + '.glsl')) return fs.readFileSync(made + '.glsl', 'utf8');
   fs.mkdirSync(keep, { recursive: true });
   fs.writeFileSync(file + '.hlsl', text);
   try {
@@ -92,7 +93,7 @@ function run(text, stage, entry, name, defines) {
     if (stage === 'vert') for (let i = 0; i < 6; i++) names.push('--rename-interface-variable', 'in', String(i), 'corner' + i);
     const out = execFileSync('spirv-cross', ['--es', '--version', '300', ...names, file + '.spv'], { stdio: 'pipe' }).toString();
     const text3 = out.replace(/^(#version[^\n]*\n)/, '$1precision highp sampler3D;\n');
-    fs.writeFileSync(file + '.glsl', text3);
+    fs.writeFileSync(file + '.glsl', text3); fs.renameSync(file + '.glsl', made + '.glsl'); for (const e of ['.hlsl', '.spv']) fs.rmSync(file + e, { force: true });
     return text3;
   } catch (e) {
     const log = ((e.stdout || '') + (e.stderr || '')).split('\n').filter(l => !/^\S*\.hlsl$/.test(l)).slice(0, 12).join('\n'), line = log.match(/:(\d+):/);
@@ -111,23 +112,24 @@ function shader(file, defines) {
     const before = body.slice(at, m.index), whole = body.slice(start, m.index), last = (what) => { const all = [...before.matchAll(what)]; const f = all.pop() || [...body.slice(start, body.indexOf('Pass', start)).matchAll(what)].pop(); return f && f.slice(1); };
     at = m.index + m[0].length;
     const entry = k => m[1].match(new RegExp('#pragma\\s+' + k + '\\s+(\\w+)'))[1];
-    let own = /#pragma multi_compile[^\n]*APEX_/.test(m[1]) ? defines : [];
+    const wanted = [...m[1].matchAll(/#pragma multi_compile[^\n]*/g)].join(' ').split(/\s+/);
+    let own = defines.filter(d => wanted.includes(d));
     const source = modern(inlined(shared + m[1], new Set())).replace(/#pragma[^\n]*/g, '');
     const mode = (last(/"LightMode"\s*=\s*"(\w+)"/g) || ['Always'])[0];
-    if (mode === 'ShadowCaster' && !/clip|discard|Missing/.test(m[1])) own = [];
+    if (mode === 'ShadowCaster' && !/clip|discard|Missing/.test(m[1])) own = own.filter(d => d === 'APEX_INTRO');
     const vert = run(source, 'vert', entry('vertex'), file, own), frag = run(source, 'frag', entry('fragment'), file, own);
     // Which of a mesh's numbers each corner takes, in the order they are asked for.
     const name = entry('vertex'), sign = source.match(new RegExp('\\b' + name + '\\s*\\(([^)]*)\\)'))[1], struct = sign.match(/^\s*(\w+)\s+\w+\s*(,\s*uint\s+\w+\s*:\s*SV_InstanceID\s*)?$/);
     const fields = struct ? [...source.matchAll(new RegExp('struct\\s+' + struct[1] + '\\s*\\{([\\s\\S]*?)\\}\\s*;', 'g'))].pop()[1] : sign;
     const attributes = [...fields.matchAll(/:\s*(POSITION|NORMAL|COLOR|TEXCOORD\d)/g)].map(a => a[1]);
-    passes.push({ mode, cull: (last(/Cull\s+(\w+)/g) || ['Back'])[0], write: (last(/ZWrite\s+(\w+)/g) || ['On'])[0] === 'On', test: (last(/ZTest\s+(\w+)/g) || ['LEqual'])[0] !== 'Always', testBy: (last(/ZTest\s+\[(\w+)\]/g) || [null])[0], blend: last(/Blend\s+(\w+)\s+(\w+)/g) || null, unseen: !!last(/ColorMask\s+(0)/g), stencil: (s => s && Object.fromEntries(s[0].trim().split(/\s+/).reduce((a, w, i) => (i % 2 ? a[a.length - 1].push(w) : a.push([w]), a), [])))(last(/Stencil\s*\{([^}]*)\}/g)), queue, vert, frag, attributes, name: file });
+    passes.push({ mode, cull: (last(/Cull\s+(\w+)/g) || ['Back'])[0], cullBy: (last(/Cull\s+\[(\w+)\]/g) || [null])[0], write: (last(/ZWrite\s+(\w+)/g) || ['On'])[0] === 'On', test: (last(/ZTest\s+(\w+)/g) || ['LEqual'])[0] !== 'Always', testBy: (last(/ZTest\s+\[(\w+)\]/g) || [null])[0], blend: last(/Blend\s+(\w+)\s+(\w+)(?:\s*,\s*(\w+)\s+(\w+))?/g) || null, blendBy: last(/Blend\s+\[(\w+)\]\s+\[(\w+)\]/g) || null, unseen: !!last(/ColorMask\s+(0)/g), stencil: (s => s && Object.fromEntries(s[0].trim().split(/\s+/).reduce((a, w, i) => (i % 2 ? a[a.length - 1].push(w) : a.push([w]), a), [])))(last(/Stencil\s*\{([^}]*)\}/g)), queue, vert, frag, attributes, name: file });
     void whole;
   }
   return passes;
 }
 module.exports = { shader };
-if (require.main === module) for (const place of [[], ['APEX_HARBOUR'], ['APEX_PASS'], ['APEX_MESA'], ['APEX_ORBIT']])
+if (require.main === module) for (const place of [[], ['APEX_HARBOUR'], ['APEX_PASS'], ['APEX_MESA'], ['APEX_ORBIT']].flatMap(p => [p, [...p, 'APEX_INTRO']]))
   for (const f of process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(root).filter(f => /^(Apex\w+|ArenaPost)\.shader$/.test(f)).map(f => f.replace('.shader', ''))) {
-    if (f === 'ApexLand' && !place.length) continue;
-    try { console.log(place[0] || 'city', f, shader(f, place).map(p => p.mode + ':' + p.attributes.length).join(' ')); } catch (e) { console.log(String(e.message).slice(0, 1500)); process.exitCode = 1; }
+    if (f === 'ApexLand' && !/_(H|P|M|O)/.test(place[0])) continue;
+    try { console.log(place.join('+') || 'city', f, shader(f, place).map(p => p.mode + ':' + p.attributes.length).join(' ')); } catch (e) { console.log(String(e.message).slice(0, 1500)); process.exitCode = 1; }
   }

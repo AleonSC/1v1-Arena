@@ -19,7 +19,8 @@ WORK = os.path.join(HERE, "work")
 
 # Which player has the role: these games have a window for each.
 ROLES = {"UntilSunrise": "monster", "SmallTown": "giant", "Monologue": "hero", "Taken": "pilot", "Heist": "thief",
-         "ProbableCause": "cop", "Getaway": "cop", "DeadAir": "intruder", "PointedOut": "seeks"}
+         "ProbableCause": "cop", "Getaway": "cop", "DeadAir": "intruder", "PointedOut": "seeks",
+         "FloorModel": "guards", "HardShoulder": "driver"}
 MEMBER = re.compile(r"^    public override (?:string Title|int WinsNeeded|float TimeLimit|bool Endless) => .*$", re.M)
 
 
@@ -65,7 +66,7 @@ def games(names):
         body = [first(m[0]) for m in MEMBER.finditer(s)]
         at = s.index("    public override Briefing Briefing")
         body.append(s[at:s.index("\n    };", at) + 7])
-        for m in re.finditer(r"^    (?:static )?(?:string Roles|Briefing\.Binding\[\] Keys|Briefing\.Binding Gadget)\(.*$", s, re.M):
+        for m in re.finditer(r"^    (?:static )?(?:string Roles|Briefing\.Binding\[\] (?:Keys|Combos)|Briefing\.Binding Gadget)\(.*$", s, re.M):
             body.append(s[m.start():s.index("\n    }", m.start()) + 6])
         if name in ROLES:
             body.append(f"    int {ROLES[name]} = -1;")

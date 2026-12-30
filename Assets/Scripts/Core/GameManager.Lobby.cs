@@ -50,10 +50,10 @@ public partial class GameManager
         {
             for (int p = 1; p < Party.Most; p++)
             {
-                if (net.HearRoom(p, out var body, out _) && body.Length >= PersonSize * 4 && body.Length <= PersonSize * 4 + VectorSector.Most && Unpack(new BinaryReader(new MemoryStream(body))) is float[] d)
+                if (net.HearRoom(p, out var body, out _) && body.Length >= PersonSize * 4 && body.Length <= PersonSize * 4 + PoolSize + VectorSector.Most && Unpack(new BinaryReader(new MemoryStream(body))) is float[] d)
                 {
                     Hear(p, d);
-                    HearArcade(body, PersonSize * 4, p);
+                    HearArcade(body, HearPool(body, PersonSize * 4, p), p);
                 }
                 if (!net.Open(p) && party.Guests[p].Here && !homeward[p]) SeeOff(p);
             }
@@ -77,6 +77,7 @@ public partial class GameManager
     void Gone(int p)
     {
         foreach (var d in dimmers) d.Leave(p);
+        party.Yard.Leave(p);
         tapes[0] += tapes[p];
         tapes[p] = 0;
         readyFor[p] = 0;
@@ -94,21 +95,22 @@ public partial class GameManager
         return d;
     }
 
-    /// <summary>A visitor's word to the owner: about themselves, and the arcade if they're at it.</summary>
+    /// <summary>A visitor's word to the owner: about themselves, the games on the table in the garage, and the arcade if they're at it.</summary>
     byte[] Myself()
     {
-        var ms = new MemoryStream(4 * PersonSize + VectorSector.Most);
+        var ms = new MemoryStream(4 * PersonSize + PoolSize + VectorSector.Most);
         var w = new BinaryWriter(ms);
         foreach (float v in Person(Me)) w.Write(v);
+        TellPool(w);
         if (party.Player == Me) party.Arcade.Write(w);
         w.Flush();
         return ms.ToArray();
     }
 
-    /// <summary>The owner's word to a visitor: who's on the way out, who has which controller, the game on the table, the arcade's best score, what everybody but them is up to, the bedroom, and what's on in the arcade.</summary>
+    /// <summary>The owner's word to a visitor: who's on the way out, who has which controller, the game on the table, the arcade's best score, what everybody but them is up to, the bedroom, how far round the table in the garage is, the games on it, and what's on in the arcade.</summary>
     byte[] Everybody(int but)
     {
-        var ms = new MemoryStream(4 * PersonSize * Party.Most + GameTable.Size + NestSize + VectorSector.Most);
+        var ms = new MemoryStream(4 * PersonSize * Party.Most + GameTable.Size + NestSize + Axle.Size + PoolSize + VectorSector.Most);
         var w = new BinaryWriter(ms);
         int going = 0;
         for (int p = 0; p < Party.Most; p++) if (homeward[p]) going |= 1 << p;
@@ -118,6 +120,8 @@ public partial class GameManager
         w.Write(party.Arcade.Hi);
         for (int p = 0; p < Party.Most; p++) if (p != but) foreach (float v in Person(p)) w.Write(v);
         TellNest(w);
+        party.Axle.Write(w);
+        TellPool(w);
         TellArcade(w, but);
         w.Flush();
         return ms.ToArray();
@@ -125,8 +129,8 @@ public partial class GameManager
 
     void HearEverybody(byte[] body, int me)
     {
-        int least = 1 + party.Ports.Length + GameTable.Size + 4 + (Party.Most - 1) * PersonSize * 4 + NestSize;
-        if (me < 1 || me >= Party.Most || body.Length < least || body.Length > least + VectorSector.Most) return;
+        int least = 1 + party.Ports.Length + GameTable.Size + 4 + (Party.Most - 1) * PersonSize * 4 + NestSize + Axle.Size;
+        if (me < 1 || me >= Party.Most || body.Length < least || body.Length > least + PoolSize + VectorSector.Most) return;
         if (!visiting) Visit(me);
         var r = new BinaryReader(new MemoryStream(body));
         int going = r.ReadByte();
@@ -142,10 +146,11 @@ public partial class GameManager
             if (d != null) Hear(p, d);
         }
         HearNest(r);
-        HearArcade(body, least, -1);
+        party.Axle.Read(r);
+        HearArcade(body, HearPool(body, least, -1), -1);
     }
 
-    public const int PersonSize = 52 + Outfit.Floats + RaceSize;
+    public const int PersonSize = 58 + Outfit.Floats + RaceSize;
 
     /// <summary>Everything about a guest that the other machines have to know.</summary>
     float[] Person(int p)
@@ -155,6 +160,7 @@ public partial class GameManager
         told.Add((float)g.Now); told.Add(g.Clock); told.Add(g.At.x); told.Add(g.At.y); told.Add(g.Turn); told.Add(g.Pace); told.Add(g.Steps);
         told.Add(g.Seat); told.Add((float)g.Goal); told.Add(g.Mood); told.Add(g.Spin); told.Add(g.Sold ? 1f : 0f);
         foreach (var lamp in dimmers) { lamp.Tell(p, out float touch, out float level); told.Add(touch); told.Add(level); }
+        party.Yard.Tell(p, out float slid, out float open); told.Add(slid); told.Add(open);
         told.Add(tapes[p]);
         told.Add(FirstTo(p)); told.Add(Wildcards(p) ? 1f : 0f); told.Add(readyFor[p]);
         for (int i = 0; i < Ballot.Parts; i++) told.Add(Ballot.Part(ballot.Picks[p], i));
@@ -164,7 +170,7 @@ public partial class GameManager
         told.Add(g.Parcels * 2 + (g.Letter ? 1 : 0));
         told.Add(g.Spread * (Catalogue.PerSpread + 1) + g.Finger);
         told.Add((float)g.Lens); told.Add(g.Yaw); told.Add(g.Pitch); told.Add(g.Shots);
-        told.Add(g.Low); told.Add((float)g.Emote); told.Add(g.Act); told.Add(g.Shown);
+        told.Add(g.Low); told.Add((float)g.Emote); told.Add(g.Act); told.Add(g.Shown); told.Add(g.Cue); told.Add(g.Flips * 2 + (g.Holds ? 1 : 0));
         (Mine(p) ? Wears(p) : worn[p]).Write(told);
         TellRace(p, told);
         return told.ToArray();
@@ -182,12 +188,13 @@ public partial class GameManager
         var now = (Doing)Whole(0, (int)Doing.Leaving);
         float clock = Next();
         if (now != g.Now || Mathf.Abs(clock - g.Clock) > 0.25f) { g.Set(now); g.Clock = clock; }
-        farAt[p] = new Vector2(Mathf.Clamp(Next(), Floor.KitchenLeft, Floor.YardRight), Mathf.Clamp(Next(), Floor.HallEnd, Floor.YardFar)); farTurn[p] = Next(); g.Pace = Mathf.Clamp(Next(), 0f, 5f); farSteps[p] = Next();
+        farAt[p] = new Vector2(Mathf.Clamp(Next(), Floor.GarageLeft, Floor.YardRight), Mathf.Clamp(Next(), Floor.HallEnd, Floor.YardFar)); farTurn[p] = Next(); g.Pace = Mathf.Clamp(Next(), 0f, 5f); farSteps[p] = Next();
         g.Seat = Whole(-1, Floor.Seats.Length - 1);
         if (g.Seat < 0 && (g.Down || g.Now == Doing.Rising)) g.Seat = 0;
-        g.Goal = (Use)Whole(0, (int)Use.Parcel); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;
+        g.Goal = (Use)Whole(0, (int)Use.Yard); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;
         if (!here) { g.At = farAt[p]; g.Turn = farTurn[p]; g.Steps = farSteps[p]; }
         foreach (var lamp in dimmers) lamp.Hear(p, Next(), Next());
+        party.Yard.Hear(p, Next(), Next());
         tapes[p] = Whole(0, 1 << 20);
         firstTo[p] = Whole(MinWinScore, MaxWinScore); wildcardsOf[p] = Next() != 0f; readyFor[p] = Whole(0, Ballot.MostTerms);
         ballot.Set(p, Ballot.Join(Next(), Next(), Next()));
@@ -208,6 +215,9 @@ public partial class GameManager
         var emote = (Emote)Whole(0, Emotes.Count);
         float act = Mathf.Max(0f, Next());
         farShown[p] = Mathf.Clamp01(Next());
+        g.Cue = Whole(0, 1);
+        int flips = Whole(0, MostFlips * 2 + 1);
+        g.Flips = flips >> 1; g.Holds = (flips & 1) != 0;
         if (emote != Emote.None && (emote != g.Emote || Mathf.Abs(act - g.Act) > 0.25f)) { g.Emote = emote; g.Act = act; } // the last one stays until it has faded: see Follow
         if (!here || shots != g.Shots) { g.At = farAt[p]; g.Turn = farTurn[p]; g.Yaw = farAim[p].x; g.Pitch = farAim[p].y; g.Low = farLow[p]; g.Shown = farShown[p]; } // it's their picture that counts, not one from a moment ago
         g.Shots = shots;
@@ -313,7 +323,7 @@ public partial class GameManager
     {
         Guest me = party.Guests[Me], first = party.Guests[host];
         if (me.Now == Doing.Dressing) CloseWardrobe(Me);
-        if (me.Now == Doing.Arcade || me.Now >= Doing.Reading && me.Now <= Doing.Unboxing) me.Set(Doing.Free);
+        if (me.Now == Doing.Arcade || me.Now == Doing.Pool || me.Now >= Doing.Reading && me.Now <= Doing.Unboxing) me.Set(Doing.Free);
         if (plays && me.Tv != first.Tv)
         {
             int seat = party.Pick(me, Mathf.Max(0, first.Tv)); // they've come back for it, and have hardly got through the door
