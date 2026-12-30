@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Double Time's (Art/Sector/menu.py), Say Cheese's (Art/Cosplay/see.html), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py), Last Two Standing's (Art/Standing/menu.py), Floor Model's (Art/Showroom/menu.py), Dress Code's (Art/Dress/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Double Time's (Art/Sector/menu.py), Say Cheese's (Art/Cosplay/see.html), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py), Small Wheels' (Tools/WheelsPress), Last Two Standing's (Art/Standing/menu.py), Floor Model's (Art/Showroom/menu.py), Dress Code's (Art/Dress/menu.py), Half Light's (Art/HalfPipe/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -121,10 +121,12 @@ public static class GameArt
         { typeof(LooseBall), new Entry { Tagline = "It's not a foul if you're the ball", Draw = Footballers, Start = 0.5f } }, // a scene in its own stadium
         { typeof(ShortCircuit), new Entry { Tagline = "Small cars. Large egos. Mind the cat", Draw = RemoteRacers, Start = 0.4f } }, // a moment of a real race
         { typeof(HangTime), new Entry { Tagline = "Keep swinging. It's a long way down", Draw = Swingers, Start = 0.4f } }, // drawn by its own shaders
+        { typeof(SmallWheels), new Entry { Tagline = "The floor is off limits", Draw = Fingerboards, Start = 0.4f } }, // a moment of a real race
         { typeof(LastTwoStanding), new Entry { Tagline = "Two walked in. The street keeps one", Draw = Survivors, Start = 0.4f } }, // a scene in its own street
         { typeof(DoubleTime), new Entry { Tagline = "Shoot on the beat, or get zapped", Draw = Marksman, Start = 0.6f } }, // a moment of a real run
         { typeof(FloorModel), new Entry { Tagline = "Act natural. You're a chair", Draw = Furniture, Start = 0.1f } }, // drawn by its own shaders
         { typeof(DressCode), new Entry { Tagline = "Kung fu in light. Don't be there when it lands", Draw = Mannequins, Start = 0.5f } }, // drawn by its own shaders
+        { typeof(HalfLight), new Entry { Tagline = "1,000 mph, and the roof is road too", Draw = Lights, Start = 0.2f } }, // moments of the game, by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1602,6 +1604,24 @@ public static class GameArt
         }
     }
 
+    static Texture2D fingerboards;
+    static readonly Color[] sprayed = { new Color(1f, 0.18f, 0.29f), new Color(0.12f, 0.48f, 1f), new Color(0.78f, 1f, 0.30f), new Color(1f, 0.88f, 0.29f) };
+
+    /// <summary>Small Wheels: a kickflip over the bedroom. Tools/WheelsPress took the picture.</summary>
+    static void Fingerboards(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(1f, 0.95f, 0.86f));
+        if (fingerboards == null) fingerboards = Resources.Load<Texture2D>("Wheels/Menu");
+        if (fingerboards == null) return;
+        const float turn = Mathf.PI * 2f / 3.4f;
+        c.Image(fingerboards, new Shift(5f * Sin(t * turn), 3f * Sin(t * turn * 2f), 1.09f + 0.03f * Sin(t * turn + 1f)));
+        for (int i = 0; i < 14; i++) // paint in the air
+        {
+            float up = Mathf.Repeat(t * (0.35f + 0.25f * Odd(i, 1f)) + Odd(i, 2f), 1f), size = (2f + 4f * Odd(i, 4f)) * Mathf.Sin(up * Mathf.PI);
+            c.Box(-150f + 300f * Odd(i, 3f) + 14f * Sin(t * 2f + i), 130f - 260f * up, size, size, sprayed[i % sprayed.Length]);
+        }
+    }
+
     static readonly Texture2D[] furniture = new Texture2D[3];
 
     /// <summary>Floor Model: an armchair tiptoes to the exit, and is only an armchair whenever the light comes round. Art/Showroom/menu.py drew it.</summary>
@@ -1615,6 +1635,19 @@ public static class GameArt
         bool stands = since > walk;
         float jump = stands ? Mathf.Exp(-(since - walk) * 10f) : 0f;
         c.Image(furniture[stands ? 2 : (int)(since / 0.2f) % 2], new Shift(0f, -2.5f * jump, big + 0.02f * jump));
+    }
+
+    static readonly Texture2D[] lights = new Texture2D[6];
+
+    /// <summary>Half Light: down the pipe behind the blue one, six moments that go round. Art/HalfPipe/menu.py drew them.</summary>
+    static void Lights(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.36f, 0.64f, 0.94f));
+        int now = (int)Mathf.Repeat(t * 15f, lights.Length);
+        if (lights[now] == null) lights[now] = Resources.Load<Texture2D>("HalfPipe/Menu" + now);
+        if (lights[now] == null) return;
+        const float turn = Mathf.PI * 2f / 2.4f;
+        c.Image(lights[now], new Shift(2f * Sin(t * turn), 1.5f * Sin(t * turn * 2f), 1.10f));
     }
 
     static readonly Texture2D[] buzzing = new Texture2D[3];

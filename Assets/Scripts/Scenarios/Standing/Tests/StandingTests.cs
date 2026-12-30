@@ -87,6 +87,27 @@ namespace Standing.Tests
         }
 
         [Test]
+        public void TheIntroTakesNothingFromTheKit()
+        {
+            var g = new Duel(1);
+            Assert.AreEqual(0f, g.Filmed, 1e-4f);
+            var slow = new Stick { Choosing = true, Kit = Kit.First };
+            var done = new Stick { Choosing = true, Kit = Kit.First, Ready = true };
+            for (int i = 0; i < 60 * Rules.Film; i++) g.Step(done, slow); // one has skipped it, the other one watches
+            Assert.AreEqual(Phase.Kit, g.Phase, "nobody is torn out of it");
+            Assert.AreEqual(Rules.Film, g.Filmed, 0.02f); Assert.AreEqual(Rules.KitFirst, g.Left, 0.02f);
+            g.Step(done, done);
+            Assert.AreEqual(Phase.Count, g.Phase); Assert.AreEqual(Rules.Film, g.Filmed, "it is over");
+
+            var both = new Duel(1);
+            both.Step(done, done);
+            Assert.AreEqual(Phase.Count, both.Phase, "both have skipped it");
+            var next = new Duel(2);
+            next.Again(g);
+            Assert.Greater(next.Filmed, Rules.Film, "only before the first round");
+        }
+
+        [Test]
         public void WhatIsPressedSurvivesTheLine()
         {
             var dice = new System.Random(3);

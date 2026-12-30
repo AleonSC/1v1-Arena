@@ -106,7 +106,8 @@ namespace Standing.Sim
     }
 
     /// <summary>
-    /// One round of Last Two Standing, in steps of a sixtieth of a second: first both choose a kit, then they fight until one is down.
+    /// One round of Last Two Standing, in steps of a sixtieth of a second: first both choose a kit (and before the first round there is time for
+    /// the intro), then they fight until one is down.
     /// Nothing here knows about the screen. The same sticks always give the same round. How they move is in Moves.cs, and what their
     /// hands do in Arms.cs.
     /// </summary>
@@ -127,7 +128,9 @@ namespace Standing.Sim
         public int Tick => tick;
         public Phase Phase;
         /// <summary>Until the next phase. While they fight: since they began.</summary>
-        public float Left = Rules.KitFirst, Time;
+        public float Left = Rules.Film + Rules.KitFirst, Time;
+        /// <summary>How far the intro has got. It is over from Rules.Film on, and there is none before a later round.</summary>
+        public float Filmed => Phase == Phase.Kit ? Rules.Film + Rules.KitFirst - Left : Rules.Film;
         public readonly bool[] Ready = new bool[2];
         /// <summary>The time was up and they were level.</summary>
         public bool Last;
