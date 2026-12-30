@@ -1,5 +1,5 @@
 // node test.js: a few rules, then the bots against each other
-const { Rules, Park, Spots, Game, Brain, V } = require('./sim.js'), assert = require('assert');
+const { Rules, Park, Spots, Game, Brain, Flick, V } = require('./sim.js'), assert = require('assert');
 const spot = n => Spots.findIndex(s => s.name === n), kinds = g => g.events.filter(e => e.what === 'trick').map(e => e.kind);
 const fly = (hold, from = -1, steps = 300) => { // throw rider 0 up over the bed and see what comes of it
   const g = new Game(), r = g.r[0]; r.pos = V(14, 8.1, 20); r.yaw = 90; r.back = Park.Tops.find(t => t.id === 'bed'); r.far = 100;
@@ -15,6 +15,14 @@ assert(kinds(g).includes('Tre flip') && !kinds(g).includes('Kickflip'), 'both at
 // Steering in the air shifts the landing a little and never turns the hand round
 const land = x => { const at = fly(() => ({ x, y: 0 }), -1, 70).r[0]; assert(at.falls === 0); return at; };
 assert(Math.abs(land(0).pos.z - 20) < .01 && land(1).pos.z < 18.5 && land(1).pos.z > 14, 'steering in the air');
+// Flicks, as a list of where the stick goes, a sixtieth of a second each
+const flick = (...way) => { const f = new Flick(), got = []; for (const [x, y] of way) { const o = f.step(x, y, 1 / 60); if (o.jump) got.push('ollie'); if (o.kick) got.push(o.kick > 0 ? 'kick' : 'heel'); if (o.shove) got.push('shove'); if (o.manual) got.push('manual'); } return got.join(); }, set = Array(12).fill([0, -1]), rest = Array(9).fill([0, 0]);
+assert.equal(flick(...set, [0, -.2], [0, .6], [0, 1], [0, 1], ...rest), 'ollie');
+assert.equal(flick(...set, [-.3, -.2], [-.6, .6], [-.7, .7], ...rest), 'kick'); assert.equal(flick(...set, [.6, .6], [.7, .7], ...rest), 'heel');
+assert.equal(flick(...set, [.6, -.7], [.95, -.2], [1, 0], ...rest), 'shove'); assert.equal(flick(...set, [-.7, -.7], [-1, 0], [-.8, .6], [-.2, 1], ...rest), 'shove,kick');
+assert.equal(flick(...set, ...rest), '', 'letting go is no trick'); assert.equal(flick([0, .5], [0, 1], [0, 1], ...rest), 'ollie'); assert(flick(...Array(12).fill([0, -.35])).startsWith('manual'));
+// It rolls on its pushes
+{ const g = new Game(), r = g.r[0]; for (let i = 0; i < 60; i++) g.step({ x: 0, y: 0 }, null); assert(r.speed === 0); for (let i = 0; i < 90; i++) g.step({ x: 0, y: 1 }, null); assert(r.speed > 8); }
 // Rotating: a tap is a half turn, holding is a full one if there's room, never more, and it always squares up
 let most = 0; const turn = hold => { most = 0; return fly((r, i) => { most = Math.max(most, Math.abs(r.spin)); return { x: 0, y: 0, turn: hold(i) }; }, -1, 180); };
 g = turn(i => i > 4 && i < 8 ? 1 : 0); assert(kinds(g).includes('180') && g.r[0].fakie && most === 180);
@@ -30,7 +38,7 @@ g = fly(r => ({ x: 0, y: 0, grab: r.state === 'air' }), -1, 120);
 assert(g.r[0].falls === 1 && g.r[0].score === 0, 'still holding on at the ground is a fall');
 g = new Game(); g.owner[spot('pillow')] = 1; g.add(0, 'Kickflip', 200, spot('pillow')); assert(g.r[0].pot === 400, "the rival's things count double");
 // The floor sends you back to where you were
-g = new Game(); Object.assign(g.r[0], { pos: V(-49, 24, -20), yaw: 270, back: Park.Tops[0] });
+g = new Game(); Object.assign(g.r[0], { pos: V(-49, 24, -20), yaw: 270, speed: 8, back: Park.Tops[0] });
 let off = false; for (let i = 0; i < 400; i++) { g.step({ x: 0, y: 0 }, null); if (g.r[0].state === 'off') off = true; else if (off) break; }
 assert(off && g.r[0].state === 'ride' && Park.top(g.r[0].pos.x, g.r[0].pos.z).id === 'case');
 // Only somebody who gets there can win

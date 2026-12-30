@@ -6,7 +6,7 @@ const Rules = {
   Dt: 1 / 60, Seconds: 120, After: 30, // the most a run may take, and how long the second one gets once the first is home
   SecondLeft: 250, Uses: 2, // points for every second of the full time not needed; so many jumps off the same thing pay
   Off: .6, Step: .45, Ledge: 1.1, // off the course: how long until the checkpoint; how high a step a wheel climbs, and a jump that's just short
-  Cruise: 9.5, Sprint: 13, Slow: 3, Push: 12, Brake: 20, Drag: .5, Turn: 210, FastTurn: 135, Steer: .08, // Steer: how long the wheels take to come round
+  Sprint: 13, Push: 24, Stroke: .5, Kicking: .3, Coast: .05, Brake: 20, Drag: .5, Turn: 190, FastTurn: 125, Steer: .13, // it rolls on what the pushes give it: a stroke takes so long and drives for the first part of it. // Steer: how long the wheels take to come round
   Gravity: 11, Climb: .55,
   Hop: 5.5, Pop: 1.7, PopLasts: .18, Late: .13, Glued: .3, // an ollie asked for this long before it can be done, or this long after the edge, still counts
   Drift: 3.6, DriftPush: 16, Reaching: 7, // steering in the air: sideways, and on or back
@@ -120,7 +120,7 @@ class Game {
     this.owner = Spots.map(() => -1); // whose colour each spot wears
     this.r = [0, 1].map(p => { return {
       state: 'ride', pos: V(p ? -44.8 : -49.2, 24, -35), vel: V(), yaw: 0, speed: 0, far: 0, back: Tops[0], done: false, took: 0, extra: 0, uses: {}, places: {}, held: None, crouch: 0, popLeft: 0, swing: 0,
-      airTime: 0, airLong: 0, fromAhead: V(0, 0, 1), fromUp: V(0, 1, 0), toAhead: V(0, 0, 1), toUp: V(0, 1, 0), wall: false, spin: 0, spinV: 0, goal: 0, askTurn: 0, turnWay: 1, fakie: false, hopped: false, steer: 0, drift: 0, pace: 0,
+      airTime: 0, airLong: 0, fromAhead: V(0, 0, 1), fromUp: V(0, 1, 0), toAhead: V(0, 0, 1), toUp: V(0, 1, 0), wall: false, stroke: 0, popAs: 1, kickWay: 1, shoveWay: 1, heel: false, spin: 0, spinV: 0, goal: 0, askTurn: 0, turnWay: 1, fakie: false, hopped: false, steer: 0, drift: 0, pace: 0,
       spin: 0, kick: -1, shove: -1, kicks: 0, shoves: 0, mixes: 0, mixing: false, stretch: 0, grabbing: false, grabs: 0, askKick: 0, askShove: 0, from: -1,
       rail: 0, railAt: 0, railWay: 1, railTime: 0, noRail: 0, manual: 0, manualLeft: 0, onTwo: false,
       score: 0, best: 0, times: 0, pot: 0, linkLeft: 0, linking: false, kinds: new Set(), old: [], spots: new Set(), downFor: 0, safe: 9, falls: 0 }; });
@@ -157,8 +157,9 @@ class Game {
     if (r.done) now = { x: 0, y: -1 };
     r.held = now;
     for (const k of ['safe', 'noRail', 'popLeft', 'askKick', 'askShove', 'askTurn']) r[k] = max(0, r[k] - dt);
-    if (now.kick && !was.kick) r.askKick = Rules.Waits;
-    if (now.shove && !was.shove) r.askShove = Rules.Waits;
+    if (now.kick && !was.kick || now.shove && !was.shove || now.jump && !was.jump) r.popAs = now.pop || 1;
+    if (now.kick && !was.kick) { r.askKick = Rules.Waits; if (r.kick < 0) r.kickWay = now.kick < 0 ? -1 : 1; }
+    if (now.shove && !was.shove) { r.askShove = Rules.Waits; if (r.shove < 0) r.shoveWay = now.shove < 0 ? -1 : 1; }
     if (now.turn && !was.turn) { r.askTurn = Rules.Waits; r.turnWay = sign(now.turn); }
     if (r.state === 'down') { this.tumble(r, dt); if ((r.downFor -= dt) <= 0) this.getUp(r); return; }
     if (r.state === 'off') { r.pos = add(r.pos, r.vel, dt); r.vel.y -= Rules.Gravity * 1.6 * dt; if (r.pos.y < .3) { r.pos.y = .3; r.vel = V(); } if ((r.downFor -= dt) <= 0) this.again(r); return; }
@@ -166,7 +167,7 @@ class Game {
     // An ollie goes the moment it's asked for. A trick asked for on the ground pops the board as well
     if (now.jump && !was.jump || r.state === 'ride' && now.grab && !was.grab) r.popLeft = Rules.PopLasts;
     if (r.state === 'ride' && (r.askKick > 0 || r.askShove > 0 || r.askTurn > 0)) { r.popLeft = max(r.popLeft, .05); for (const k of ['askKick', 'askShove', 'askTurn']) if (r[k] > 0) r[k] = max(r[k], .12); }
-    r.crouch = toward(r.crouch, r.state === 'ride' && r.popLeft > 0 ? 1 : 0, dt * 9);
+    r.crouch = toward(r.crouch, r.state === 'ride' && (r.popLeft > 0 || now.crouch) ? 1 : 0, dt * 7);
     for (let k = 0; k < 2; k++) this[r.state === 'ride' ? 'roll' : r.state === 'air' ? 'fly' : r.state === 'grind' ? 'slide' : 'nothing'](p, dt / 2);
     if (r.state === 'air') this.hands(p);
     if (r.state === 'ride') this.twoWheels(p, dt);
@@ -194,10 +195,10 @@ class Game {
     r.hopped = false; r.steer = toward(r.steer, clamp(m.x, -1, 1), dt / Rules.Steer);
     r.yaw += r.steer * lerp(Rules.Turn, Rules.FastTurn, r.speed / Rules.Sprint) * dt;
     let t = along(r.yaw, n);
-    const want = m.y > .35 ? Rules.Sprint : Rules.Cruise;
-    if (m.y < -.35) { if (r.speed > Rules.Slow) r.speed = max(Rules.Slow, r.speed - Rules.Brake * dt); }
-    else if (r.speed < want) r.speed += Rules.Push * (1.15 - r.speed / want) * dt;
-    else r.speed -= (r.speed - want) * Rules.Drag * dt;
+    if (m.y < -.35) { r.speed = max(0, r.speed - Rules.Brake * dt); r.stroke = 0; }
+    else if (m.y > .35 && !m.crouch && !r.onTwo && r.stroke <= 0 && r.speed < Rules.Sprint * .96) { r.stroke = Rules.Stroke; this.say('push', p); }
+    if (r.stroke > 0) { if (r.stroke > Rules.Stroke - Rules.Kicking) r.speed += Rules.Push * max(0, 1.12 - r.speed / Rules.Sprint) * dt; r.stroke -= dt; }
+    r.speed -= (r.speed * Rules.Coast + max(0, r.speed - Rules.Sprint) * Rules.Drag) * dt;
     r.speed -= Rules.Gravity * Rules.Climb * t.y * dt;
     if (r.speed < 1.6 && t.y > .1) { r.yaw += clamp(deltaAngle(r.yaw, yawOf(n)), -420 * dt, 420 * dt); r.speed = 1.6; t = along(r.yaw, n); r.popLeft = 0; }
     if (t.y >= .2 && r.popLeft > 0 && r.popLeft < .05) r.popLeft = .05; // on the way up a ramp it waits for the top
@@ -214,12 +215,12 @@ class Game {
     if (step < -.5) return this.leave(p, last, { ...last, y: max(last.y, 0) + this.popped(r) }, false);
     settle();
     if (r.popLeft > 0 && t.y < .2) {
-      const up = { ...r.vel }; up.y = max(up.y, 0) + Rules.Hop;
+      const up = { ...r.vel }; up.y = max(up.y, 0) + Rules.Hop * r.popAs;
       r.popLeft = 0; r.hopped = true; this.say('hop', p);
       this.leave(p, r.vel, up, false);
     }
   }
-  popped(r) { return r.popLeft > 0 ? Rules.Pop : 0; }
+  popped(r) { return r.popLeft > 0 ? Rules.Pop * r.popAs : 0; }
   leave(p, was, v, wall, from) {
     const r = this.r[p];
     this.offTwo(p);
@@ -227,7 +228,7 @@ class Game {
     r.fromAhead = len(was) > .1 ? unit(was) : along(r.yaw, V(0, 1, 0));
     r.fromUp = unit(cross(r.fromAhead, unit(cross(V(0, 1, 0), r.fromAhead))));
     r.vel = v; r.drift = 0; r.pace = len(flat(v)); this.foresee(r);
-    r.spin = r.spinV = r.goal = 0;
+    r.spin = r.spinV = r.goal = 0; r.stroke = 0; r.heel = false;
     r.kick = r.shove = -1; r.kicks = r.shoves = r.mixes = r.stretch = r.grabs = 0; r.mixing = r.grabbing = false;
     if (r.popLeft > 0) r.hopped = true;
     r.popLeft = 0; r.linking = false;
@@ -279,7 +280,7 @@ class Game {
     const left = r.airLong - r.airTime, start = (k, ask, long, other, otherLong) => {
       if (r[ask] <= 0 || r[k] >= 0 || left < long * Rules.Slack + .05) return;
       if (r[other] >= 0) { if (r.mixing || r[other] > otherLong * Rules.Mix) return; r.mixing = true; r.mixes++; }
-      r[ask] = 0; r[k] = 0; this.say(k, p);
+      r[ask] = 0; r[k] = 0; if (k === 'kick') r.heel = r.kickWay < 0; this.say(k, p);
     };
     start('kick', 'askKick', Rules.Kick, 'shove', Rules.Shove);
     start('shove', 'askShove', Rules.Shove, 'kick', Rules.Kick);
@@ -348,8 +349,8 @@ class Game {
     if (halves || r.kicks || r.shoves || r.grabs > 0) { r.uses[r.from] = (r.uses[r.from] || 0) + 1; if (r.uses[r.from] > Rules.Uses) return this.say('used', p, { spot: r.from }); }
     const a = (kind, pts, n = 0) => this.add(p, kind, pts * k, r.from, n);
     if (halves) a(String(halves * 180), P.Half * halves * (1 + .5 * (halves - 1)));
-    if (tre) a('Tre flip', P.Tre * tre, tre);
-    if (kicks) a('Kickflip', P.Kick * kicks * (1 + .25 * (kicks - 1)), kicks);
+    if (tre) a(r.heel ? 'Laser flip' : 'Tre flip', P.Tre * tre, tre);
+    if (kicks) a(r.heel ? 'Heelflip' : 'Kickflip', P.Kick * kicks * (1 + .25 * (kicks - 1)), kicks);
     if (shoves) a('Shove-it', P.Shove * shoves * (1 + .25 * (shoves - 1)), shoves);
     if (r.grabs > 0) a('Grab', P.Grab + P.GrabSec * r.grabs);
     if (r.airTime > Rules.AirFrom && (halves || r.kicks || r.shoves || r.grabs > 0)) a('Air', P.Air * r.airTime);
@@ -461,14 +462,15 @@ class Brain {
     if (this.broom && x < -33.5 && z > 24) { const near = abs(z - 35) < .7 && abs(deltaAngle(me.yaw, 90)) < 6; if (x < -40 || near) aim = V(x + 3.5, 0, 35); if (x > -40.5 && x < -36 && near) s.jump = 1; }
     const off = deltaAngle(me.yaw, yawOf(add(aim, me.pos, -1))), h = Park.height(x, z), t = Park.top(x, z), lift = t ? h - (typeof t.y === 'number' ? t.y : t.y(x, z)) : 0;
     s.x = clamp(off / 14, -1, 1);
-    s.y = (abs(off) > 40 || bend > 40) && me.speed > 8.5 ? -1 : bend > 40 ? 0 : abs(off) < 25 ? lerp(.2, 1, k * 1.6) * this.pace : 0;
+    const fast = bend > 40 ? 8 : lerp(8, 13, k * 1.4) * lerp(.85, 1, this.pace);
+    s.y = (abs(off) > 40 || bend > 40) && me.speed > 8.5 ? -1 : me.speed < fast ? 1 : 0;
     if (lift > .1 && k > .25) s.jump = 1;
     if (this.two && me.linking && me.pot > 0) s.manual = 1;
     return s;
   }
   plan(g, me) {
     const k = this.skill, R = () => this.roll();
-    this.planned = true; this.grab = false; this.turn = 0; this.kicks = this.shoves = 0;
+    this.planned = true; this.grab = false; this.turn = 0; this.heels = R() < .4; this.kicks = this.shoves = 0;
     this.slip = R() < lerp(.24, .07, k); this.late = max(.05, lerp(.28, .04, k) * (.5 + R()));
     const time = me.airLong - this.late - lerp(.4, .16, k) + (this.slip ? .35 : 0);
     if (time < .45) return;
@@ -484,13 +486,34 @@ class Brain {
     if (!this.planned) this.plan(g, me);
     if (me.airTime < this.late) return s;
     if (this.turn && abs(me.goal) < abs(this.turn) * 180) s.turn = sign(this.turn);
-    if (me.kick < 0 && me.kicks < this.kicks) s.kick = 1;
+    if (me.kick < 0 && me.kicks < this.kicks) s.kick = this.heels ? -1 : 1;
     if (me.shove < 0 && me.shoves < this.shoves) s.shove = 1;
     if (this.grab && me.airTime < me.airLong - (this.slip ? .08 : .5)) s.grab = 1;
     return s;
   }
 }
 
+/**
+ * Tricks from a stick, x and y from -1 to 1: pull it down to set, then flick. Up is an ollie, up and to the left a kickflip,
+ * to the right a heelflip, out to a side a shove-it, and round from the side to the top both at once. The quicker, the higher.
+ * Held a little way down it's a manual.
+ */
+class Flick {
+  constructor() { this.armed = this.up = false; this.since = this.swept = this.tilt = 0; this.rise = 0; }
+  step(x, y, dt) {
+    const out = { crouch: false, jump: 0, kick: 0, shove: 0, manual: false, pop: 1 }, wide = abs(x), kick = x => x < 0 ? 1 : -1;
+    if (y < -.55 && wide < .75) { this.armed = out.crouch = true; this.since = this.swept = 0; }
+    else if (this.armed && (this.since += dt) > .45) this.armed = false;
+    if (y < .3) { this.up = false; this.rise = 0; } else this.rise += dt;
+    if (this.armed && !this.swept && wide > .75 && y > -.55 && y < .5) { this.swept = sign(x); out.shove = this.swept; out.pop = lerp(1.12, .85, this.since / .25); this.since = .05; }
+    if (this.armed && y > .5) {
+      if (this.swept) out.kick = kick(this.swept); else if (wide < .38) out.jump = 1; else out.kick = kick(x);
+      out.pop = lerp(1.12, .85, this.since / .25); this.armed = false; this.up = true;
+    } else if (!this.up && !this.armed && y > .7) { this.up = true; if (this.rise < .12) { if (wide < .38) out.jump = 1; else out.kick = kick(x); out.pop = .85; } } // without setting: lower
+    this.tilt = !this.armed && y < -.18 && y > -.55 && wide < .45 ? this.tilt + dt : 0; out.manual = this.tilt > .1;
+    return out;
+  }
+}
 /** How a rider stands: which way is ahead, and which way is up. */
 function stand(r) {
   if (r.state === 'air') {
@@ -504,6 +527,6 @@ function stand(r) {
   const up = Park.normal(r.pos.x, r.pos.z);
   return { ahead: along(r.yaw, up), up };
 }
-const all = { Rules, Park, Spots, Game, Brain, stand, along, V };
+const all = { Rules, Park, Spots, Game, Brain, Flick, stand, along, V };
 if (typeof module !== 'undefined') module.exports = all; else root.Sim = all;
 })(this);

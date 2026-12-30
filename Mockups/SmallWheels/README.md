@@ -18,3 +18,5 @@ Riding, grinds, combos and ramming come from Big Air (`Assets/Scripts/Scenarios/
 - **Manual**: after a landing, two wheels keep the combo open for up to 1.8 seconds.
 - **Paint**, in place of the gold spot: a combo that counts sprays every spot it used in your colour. Tricks off your rival's colour count double, so whoever is behind has more to gain.
 - **No milking one spot**: each thing pays for two jumps per rider.
+- **Flicked tricks**: pull a stick (or the mouse, or a thumb) down to set, then flick it. The way it goes is the trick, how quick is how high. `Flick` in `sim.js` reads it; every trick has a key as well.
+- **Pushing**: it only rolls on what the pushes give it.

@@ -1,10 +1,10 @@
 // Small Wheels: hands, sound, points on the screen, and what starts when
 {
-const $ = id => document.getElementById(id), { Game, Brain, Rules, Spots, Park } = Sim, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const $ = id => document.getElementById(id), { Game, Brain, Flick, Rules, Spots, Park } = Sim, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const Moves = [ // what, key, another one, gamepad button
-  ['left', 'KeyA', 'ArrowLeft'], ['right', 'KeyD', 'ArrowRight'], ['up', 'KeyW', 'ArrowUp'], ['down', 'KeyS', 'ArrowDown'],
-  ['jump', 'Space', 'Enter', 0], ['kick', 'KeyJ', 'KeyF', 2], ['shove', 'KeyK', 'KeyG', 3], ['grab', 'KeyL', 'KeyH', 1], ['manual', 'ShiftLeft', 'ShiftRight', 7], ['spinL', 'KeyQ', '', 4], ['spinR', 'KeyE', '', 5], ['reset', 'KeyR', '', 8]];
-document.querySelector('#keys tbody').innerHTML = [['Steer, in the air: lean', 'A D', 'Left stick'], ['Faster, in the air: lean forward', 'W', 'Stick up'], ['Brake, in the air: lean back', 'S', 'Stick down'], ['Rotate, hold for a 360', 'Q E', 'LB RB'], ['Ollie', 'Space', 'A'], ['Kickflip', 'J or F', 'X'], ['Shove-it', 'K or G', 'Y'], ['Grab', 'Hold L or H', 'Hold B'], ['Manual', 'Hold Shift', 'Hold RT'], ['Back to the checkpoint', 'R', 'Back'], ['Pause', 'Esc', '']]
+  ['left', 'KeyA', 'ArrowLeft'], ['right', 'KeyD', 'ArrowRight'], ['up', 'KeyW', 'ArrowUp', 0], ['down', 'KeyS', 'ArrowDown'],
+  ['jump', 'Space', 'Enter'], ['kick', 'KeyJ', 'KeyF'], ['heel', 'KeyH', ''], ['shove', 'KeyK', 'KeyG'], ['grab', 'KeyL', '', 7], ['manual', 'ShiftLeft', 'ShiftRight', 1], ['spinL', 'KeyQ', '', 4], ['spinR', 'KeyE', '', 5], ['reset', 'KeyR', '', 8]];
+document.querySelector('#keys tbody').innerHTML = [['Push for speed, in the air: lean forward', 'Hold W', 'Hold A, or stick up'], ['Steer, in the air: lean', 'A D', 'Left stick'], ['Brake, in the air: lean back', 'S', 'Stick down'], ['Set, then flick for a trick', 'Hold the mouse button and drag, or the keys below', 'Right stick'], ['Ollie', '↓ then ↑, or Space', '↓ then ↑'], ['Kickflip', '↓ then ↖, or J', '↓ then ↖'], ['Heelflip', '↓ then ↗, or H', '↓ then ↗'], ['Shove-it', '↓ then ← or →, or K', '↓ then ← or →'], ['Tre flip', '↓, round by the ← to ↑, or J and K', '↓, round by the ← to ↑'], ['Rotate, hold for a 360', 'Q E', 'LB RB'], ['Grab', 'Hold the right button, or L', 'Hold RT'], ['Manual', 'Drag a little way ↓, or Shift', 'Stick a little way ↓, or B'], ['Back to the checkpoint', 'R', 'Back'], ['Pause', 'Esc', '']]
   .map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
 
 // ------------------------------------------------------------ hands
@@ -16,9 +16,27 @@ function read() {
   for (const [k, a, b, n] of Moves) s[k] = [a, b].some(c => down.has(c) || hit.has(c)) || n !== undefined && pad?.buttons[n]?.pressed || touch[k] || 0;
   const X = pad && Math.abs(pad.axes[0]) > .2 ? pad.axes[0] : 0, Y = pad && Math.abs(pad.axes[1]) > .3 ? -pad.axes[1] : 0;
   s.x = Math.max(-1, Math.min(1, s.right - s.left + X + touch.x)); s.y = Math.max(-1, Math.min(1, s.up - s.down + Y + touch.y));
+  if (s.heel) s.kick = -1;
+  // The flick: every bit of the way since last time, so that a quick one isn't missed
+  if (pad && Math.hypot(pad.axes[2] || 0, pad.axes[3] || 0) > .15 || padded) { const x = pad?.axes[2] || 0, y = -(pad?.axes[3] || 0); padded = Math.hypot(x, y) > .15; path.push([x, y]); at = padded ? [x, y] : [0, 0]; }
+  const way = path.length ? path.splice(0) : [at];
+  for (const [x, y] of way) { const f = flick.step(x, y, Rules.Dt / way.length); for (const k of ['jump', 'kick', 'shove', 'manual']) s[k] ||= f[k]; s.crouch = f.crouch; if (f.jump || f.kick || f.shove) s.pop = f.pop; }
+  $('flick').firstChild.style.transform = `translate(${at[0] * 34}%,${-at[1] * 34}%)`; $('flick').classList.toggle('set', s.crouch);
   s.turn = s.spinR - s.spinL || (touch.spin ? s.x < 0 ? -1 : 1 : 0);
   return s;
 }
+// A flick by mouse or thumb: press anywhere, pull down, let fly. Where it was pressed comes along, so turning back always counts at once
+let flick = new Flick(), path = [], at = [0, 0], padded = false, press = null;
+const ends = () => { if (press) { press = null; at = [0, 0]; path.push(at); } touch.grab = 0; };
+addEventListener('pointerdown', e => {
+  if (mode !== 'solo' || held || e.target.closest?.('button,.stick,.card') || e.pointerType === 'touch' && e.clientX < innerWidth * .45) return;
+  if (e.button === 2) touch.grab = 1; else if (!press) press = { id: e.pointerId, x: e.clientX, y: e.clientY };
+});
+addEventListener('pointermove', e => {
+  if (press?.id !== e.pointerId) return;
+  for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) { const R = 62; let x = (q.clientX - press.x) / R, y = (press.y - q.clientY) / R; const l = Math.hypot(x, y); if (l > 1) { press.x += x * R * (1 - 1 / l); press.y -= y * R * (1 - 1 / l); x /= l; y /= l; } at = [x, y]; path.push(at); }
+});
+addEventListener('pointerup', e => { if (e.button === 2) touch.grab = 0; else if (press?.id === e.pointerId) ends(); }); addEventListener('pointercancel', ends); addEventListener('contextmenu', e => { if (mode) e.preventDefault(); });
 const stick = document.querySelector('.stick'), knob = stick.firstChild;
 const drag = e => { const b = stick.getBoundingClientRect(), x = (e.clientX - b.x) / b.width * 2 - 1, y = 1 - (e.clientY - b.y) / b.height * 2, l = Math.max(1, Math.hypot(x, y)); touch.x = x / l; touch.y = Math.abs(y / l) > .5 ? y / l : 0; knob.style.transform = `translate(${x / l * 40}px,${-y / l * 40}px)`; };
 stick.onpointerdown = e => { stick.setPointerCapture(e.pointerId); drag(e); }; stick.onpointermove = e => { if (stick.hasPointerCapture(e.pointerId)) drag(e); }; stick.onpointerup = stick.onpointercancel = () => { touch.x = touch.y = 0; knob.style.transform = ''; };
@@ -35,7 +53,7 @@ function wake() {
 function hiss(freq, long, vol, to = freq, q = 1, late = 0) { if (!ac) return; const t = ac.currentTime + late, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(to, t + long); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + long); s.connect(f).connect(g).connect(ac.destination); s.start(t, Math.random()); s.stop(t + long); }
 function tone(freq, long, vol, to = freq, type = 'triangle', late = 0) { if (!ac) return; const t = ac.currentTime + late, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + long); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + long); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + long); }
 const click = v => { hiss(2600, .05, v, 1200, 2); tone(320, .06, v * .5, 140); };
-const sounds = { hop: () => click(.6), launch: () => click(.25), land: () => { click(.7); hiss(500, .12, .4, 200); }, sloppy: () => { click(.5); hiss(300, .3, .3); }, kick: () => hiss(900, .3, .12, 2600, 3), spin: () => hiss(500, .4, .1, 1100, 2), shove: () => hiss(2200, .35, .12, 700, 3), grind: () => { click(.5); hiss(3200, .5, .15, 2400, 4); },
+const sounds = { push: () => hiss(420, .28, .16, 900, 1.2), hop: () => click(.6), launch: () => click(.25), land: () => { click(.7); hiss(500, .12, .4, 200); }, sloppy: () => { click(.5); hiss(300, .3, .3); }, kick: () => hiss(900, .3, .12, 2600, 3), spin: () => hiss(500, .4, .1, 1100, 2), shove: () => hiss(2200, .35, .12, 700, 3), grind: () => { click(.5); hiss(3200, .5, .15, 2400, 4); },
   tag: () => { hiss(5200, .55, .3, 7000, .8); }, bank: () => [523, 659, 784].forEach((f, i) => tone(f, .16, .12, f, 'square', i * .06)), crash: () => { for (let i = 0; i < 5; i++) hiss(1800 - i * 200, .06, .5, 700, 2, i * .11 + i * i * .012); tone(160, .3, .4, 60); }, knock: () => tone(110, .25, .6, 50), finish: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .3, .15, f, 'square', i * .09)), 'off course': () => tone(700, .8, .2, 90, 'sine'), time: () => tone(440, .7, .2, 220, 'sawtooth') };
 
 // ------------------------------------------------------------ points on the screen
@@ -58,7 +76,7 @@ function hud(dt) {
 function happen(e) {
   world.happen(e);
   if (!mode) return;
-  if (e.what !== 'launch' || e.long > .8) sounds[e.what]?.();
+  if ((e.what !== 'launch' || e.long > .8) && (e.what !== 'push' || views.includes(e.who))) sounds[e.what]?.();
   const H = halves[e.who];
   if (e.what === 'trick' && e.kind !== 'Air') { if (game.r[e.who].pot <= e.much + 1) H.list.length = 0; H.list.push((e.n > 1 ? e.n + '× ' : '') + e.kind + (e.steal ? ' (double)' : '')); }
   else if (e.what === 'finish') { shout(e.who, `${e.first ? 'Home first!' : 'Home!'} +${e.much.toLocaleString('en-US')}`, '#c6ff4d'); if (e.first && game.left > 1) shout(1 - e.who, `${Rules.After} seconds left!`, '#ff9ab8'); }
@@ -81,7 +99,7 @@ function start(m) {
   brains = [m === 'watch' || !m ? new Brain(Math.max(level, m ? 0 : .8), s()) : null, new Brain(m ? level : .8, s())];
   world.clean(); world.eyes.forEach(e => { e.set = e.lost = false; e.lap = 0; });
   halves.forEach((H, p) => { H.list.length = 0; H.shown = 0; H.name.textContent = brains[p] ? (p ? 'bot blue' : 'bot red') : 'you'; });
-  $('hud').hidden = !m; $('pad').classList.toggle('on', m === 'solo'); show(m ? '' : 'menu');
+  $('hud').hidden = !m; $('pad').classList.toggle('on', m === 'solo'); $('flick').hidden = m !== 'solo'; flick = new Flick(); path = []; at = [0, 0]; press = null; if (m === 'solo') shout(0, matchMedia('(pointer:coarse)').matches ? 'Stick up to push' : 'Hold W to push'); show(m ? '' : 'menu');
 }
 function pause(only) { if (!mode || game.over) return; if (only && held) return; held = !held; show(held ? 'pause' : ''); down.clear(); if (held) $('go').focus(); }
 // The rules run 60 times a second and screens don't: what's drawn lies between the last two steps

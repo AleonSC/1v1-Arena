@@ -75,7 +75,8 @@ class Rider {
     const turned = new T.Quaternion().setFromRotationMatrix(m);
     if (r.state === 'down') this.root.quaternion.slerp(new T.Quaternion().setFromAxisAngle(up, -r.yaw * Math.PI / 180), ease(6, dt)); else this.root.quaternion.copy(turned);
     const D = Math.PI / 180, air = r.state === 'air', grind = r.state === 'grind', sit = r.crouch;
-    this.squat = lerp(this.squat, r.state === 'ride' || grind ? .1 + sit * .85 : air ? .2 + (r.airTime < .16 ? -.3 : .15) : .2, ease(16, dt));
+    if (this.flew && r.state === 'ride') this.squat = 1; this.flew = air; // legs take the landing
+    this.squat = lerp(this.squat, r.state === 'ride' || grind ? .1 + sit * .9 : air ? .2 + (r.airTime < .16 ? -.3 : .15) : .2, ease(11, dt));
     this.lean = lerp(this.lean, r.state === 'ride' ? -r.steer * .34 : air ? -clamp(r.held.x, -1, 1) * .22 : 0, ease(14, dt));
     // It leans the way it's steered, and turns under that lean, about the middle of hand and board; level again for the landing
     const T0 = this.tilt, q = new T.Quaternion(), turn = (r.fakie && r.state !== 'down' ? 180 : 0) + (air ? r.spin : 0), level = air ? clamp((r.airLong - r.airTime) / .22, 0, 1) : 0, mid = air ? .85 : 0;
@@ -88,14 +89,17 @@ class Rider {
     // The board under the fingers
     const kp = r.kick >= 0 ? clamp(r.kick / Rules.Kick, 0, 1) : 0, sp = r.shove >= 0 ? clamp(r.shove / Rules.Shove, 0, 1) : 0, off = Math.max(Math.sin(kp * Math.PI), Math.sin(sp * Math.PI)), g = r.stretch;
     const B = this.board, H = this.hand;
-    B.visible = true; B.position.set(0, off * .2, 0); B.rotation.set(0, sp * 2 * Math.PI, kp * 2 * Math.PI + g * .75, 'YXZ');
+    B.visible = true; B.position.set(0, off * .2, 0); B.rotation.set(0, sp * 2 * Math.PI * r.shoveWay, kp * 2 * Math.PI * r.kickWay + g * .75, 'YXZ');
     if (kp > 0) { B.position.y += .26 * Math.cos(kp * 2 * Math.PI) * -1 + .26; }
+    if (air && r.hopped && r.airTime < .4) { const u = Math.sin(Math.PI * Math.min(1, r.airTime / .4)) * Math.cos(turn * D); B.rotation.x = .55 * u; B.position.y += .12 * Math.abs(u); } // the tail snaps down, the nose comes up
     H.rotation.set(-.12 - (r.state === 'ride' ? r.speed * .006 : 0), .8, this.lean * Math.cos(turn * D), 'YXZ');
     const tall = .29 + .1 + 2 * this.L * (1 - .5 * clamp(this.squat, -.1, 1)) * .93;
     H.position.set(-g * .3, tall + off * .3 - g * .2, 0);
     if (g > 0) H.rotation.z += g * .55;
     let feet = [new T.Vector3(.02, .36, -.42), new T.Vector3(.02, .36, .4)];
     if (off > 0) { feet[0].add(new T.Vector3(.5 * off, .62 * off, -.18 * off)); feet[1].add(new T.Vector3(-.1 * off, .55 * off, .1 * off)); }
+    // Pushing: the back finger steps off, sweeps the ground and comes back
+    if (r.state === 'ride' && r.stroke > 0) { const u = 1 - r.stroke / Rules.Stroke, w = Math.sin(Math.PI * u) ** .6, flip = Math.cos(turn * D); feet[1].lerp(new T.Vector3(.48, .1 + .25 * Math.max(0, u - .6), lerp(-.35, .75, u / .6) * flip), w); H.position.y -= .1 * w; }
     if (g > 0) feet[0].lerp(new T.Vector3(.75, .7, -.75), g);
 
     if (r.state === 'down') {
@@ -122,29 +126,30 @@ class Rider {
 // ------------------------------------------------------------ the place
 class Eye {
   constructor(p) { this.p = p; this.cam = new T.PerspectiveCamera(60, 1.6, .1, 400); this.eye = new T.Vector3(); this.look = new T.Vector3(); this.far = 5; this.high = 2.6; this.yaw = 0; this.wide = 60; this.set = false; this.shake = 0; this.lap = 0; }
-  follow(r, at, dt, won) { // Big Air's camera, further up, because a hand is taller than a bike
+  follow(r, at, dt, won) { // low and close behind the board, a little to one side, on a wide lens
     if (r.state === 'off') { this.lost = true; this.look.lerp(at, ease(9, dt)); return this.place(); }
     if (this.lost) { this.lost = this.set = false; }
     const flat = Math.hypot(r.vel.x, r.vel.z), D = Math.PI / 180;
     const want = flat > 1.5 ? Math.atan2(r.vel.x, r.vel.z) / D : r.state === 'down' ? this.yaw : r.yaw;
     if (!this.set) this.yaw = want;
     let d = (want - this.yaw) % 360; d = d > 180 ? d - 360 : d < -180 ? d + 360 : d;
-    this.yaw += d * ease(r.state === 'air' ? 5 : r.state === 'down' ? 0 : 7, dt);
+    this.yaw += d * ease(r.state === 'air' ? 4 : r.state === 'down' ? 0 : 6, dt);
     const over = Math.max(0, r.pos.y - Park.height(r.pos.x, r.pos.z)), speed = clamp(Math.hypot(flat, r.vel.y) / 14, 0, 1), air = r.state === 'air';
-    this.far = lerp(this.far, air ? 6.2 + Math.min(2.4, over * .42) : 5.2 + speed * .8, ease(4, dt)); this.high = lerp(this.high, air ? 2.1 : 2.9, ease(5, dt));
+    this.far = lerp(this.far, air ? 4.5 + Math.min(2.2, over * .4) : 3.7 + speed * .7, ease(4, dt)); this.high = lerp(this.high, air ? 2 : 1.75 - r.crouch * .35, ease(5, dt));
     if (won) this.lap += 40 * dt;
-    const a = (this.yaw + this.lap) * D, spot = { x: r.pos.x - Math.sin(a) * this.far, y: r.pos.y + this.high, z: r.pos.z - Math.cos(a) * this.far };
+    if (this.flew && r.state === 'ride') { this.dip = .4; this.shake = Math.max(this.shake, .3); } this.flew = air; this.dip = lerp(this.dip || 0, 0, ease(7, dt)); this.bank = lerp(this.bank || 0, r.state === 'ride' ? -r.steer * .05 : 0, ease(5, dt));
+    const a = (this.yaw + this.lap) * D, aside = .6, sx = Math.cos(a) * aside, sz = -Math.sin(a) * aside, spot = { x: r.pos.x - Math.sin(a) * this.far + sx, y: r.pos.y + this.high - this.dip, z: r.pos.z - Math.cos(a) * this.far + sz };
     spot.x = clamp(spot.x, -57.5, 57.5); spot.z = clamp(spot.z, -43.5, 43.5);
-    spot.y = Math.max(spot.y, Park.height(spot.x, spot.z) + 1.5);
-    const e = W(spot), aim = at.clone().add(new T.Vector3(Math.sin(a) * (air ? .2 : 1.4), 1.15, -Math.cos(a) * (air ? .2 : 1.4)));
+    spot.y = Math.max(spot.y, Park.height(spot.x, spot.z) + .9);
+    const e = W(spot), aim = at.clone().add(new T.Vector3(Math.sin(a) * (air ? .6 : 1.8) + sx, air ? .75 : 1, -Math.cos(a) * (air ? .6 : 1.8) - sz));
     if (!this.set) { this.eye.copy(e); this.look.copy(aim); }
     this.eye.lerp(e, ease(11, dt)); this.look.lerp(aim, ease(18, dt)); this.set = true;
-    this.wide = lerp(this.wide, 58 + 11 * speed, ease(3, dt)); this.shake = Math.max(0, this.shake - dt * 1.6);
+    this.wide = lerp(this.wide, 64 + 14 * speed, ease(3, dt)); this.shake = Math.max(0, this.shake - dt * 1.6);
     this.place();
   }
-  orbit(t, k = 1) { this.eye.set(Math.sin(t) * 24, 30 + 4 * Math.sin(t * .7), Math.cos(t) * 20).multiplyScalar(k); this.look.set(-Math.sin(t) * 24, 6, -Math.cos(t) * 20); this.wide = 66; this.set = false; this.place(); }
+  orbit(t, k = 1) { this.eye.set(Math.sin(t) * 24, 30 + 4 * Math.sin(t * .7), Math.cos(t) * 20).multiplyScalar(k); this.look.set(-Math.sin(t) * 24, 6, -Math.cos(t) * 20); this.wide = 66; this.bank = 0; this.set = false; this.place(); }
   place() {
-    const c = this.cam, s = this.shake * .25; c.position.copy(this.eye); c.lookAt(this.look); c.position.x += Math.sin(performance.now() * .09) * s; c.position.y += Math.cos(performance.now() * .11) * s;
+    const c = this.cam, s = this.shake * .25; c.position.copy(this.eye); c.lookAt(this.look); c.rotateZ(this.bank || 0); c.position.x += Math.sin(performance.now() * .09) * s; c.position.y += Math.cos(performance.now() * .11) * s;
     const fit = c.aspect < 1.25 ? Math.min(1.4, 1.25 / c.aspect) : 1; c.fov = Math.min(100, 2 * Math.atan(Math.tan(this.wide * Math.PI / 360) * fit) * 180 / Math.PI); c.updateProjectionMatrix();
   }
 }

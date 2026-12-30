@@ -7,7 +7,7 @@
 <style>
 :root{color-scheme:light;--ink:#17101f;--red:#ff2d4a;--blue:#1f7bff;--sun:#ffc93c;--lime:#c6ff4d}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{touch-action:none;height:100%}
 body{margin:0;background:var(--sun);color:var(--ink);font:600 16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden;position:relative;-webkit-user-select:none;user-select:none}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .fat{font-family:Chango,"Arial Black",sans-serif;font-weight:400;color:#fff;-webkit-text-stroke:.24em var(--ink);paint-order:stroke fill;line-height:1}
@@ -42,8 +42,9 @@ table{border-collapse:collapse;background:#fffdf5;border:4px solid var(--ink);fo
 td,th{padding:2px 12px}tr:nth-child(even){background:#ffe9a8}th{background:var(--ink);color:#fff}
 #keys p{margin:0;max-width:60ch;background:#fffdf5;border:4px solid var(--ink);padding:8px 14px;text-align:left;font-size:15px}
 #pad{display:none}
+#flick{position:absolute;right:22px;bottom:22px;width:92px;height:92px;border-radius:50%;border:4px solid #fff;background:#17101f66;pointer-events:none}#flick[hidden]{display:none}#flick i{position:absolute;inset:0;margin:auto;width:100%;height:100%;display:block}#flick i:after{content:'';position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:#fff;border:3px solid var(--ink);box-sizing:border-box}#flick.set i:after{background:var(--lime)}
 @media(pointer:coarse){#pad.on{display:block}#pad .stick{position:absolute;left:18px;bottom:22px;width:128px;height:128px;border-radius:50%;border:4px solid #fff;background:#17101f55;touch-action:none}#pad .stick i{position:absolute;left:38px;top:38px;width:44px;height:44px;border-radius:50%;background:#fff}
-#pad .btns{position:absolute;right:12px;bottom:18px;display:grid;grid-template-columns:repeat(3,68px);gap:8px}#pad button{padding:0;font-size:15px;min-height:60px;touch-action:none;box-shadow:none}.combo{bottom:200px}}
+#flick{width:140px;height:140px;right:16px;bottom:18px}#pad .btns{position:absolute;right:16px;bottom:176px;display:grid;grid-template-columns:repeat(2,68px);gap:6px}#pad button{padding:0;font-size:15px;min-height:46px;touch-action:none;box-shadow:none}.combo{bottom:250px}}
 @media(max-height:640px){#logo{width:min(400px,80%)}.card{gap:8px}}
 @media(max-width:560px){.name{font-size:22px}@media(prefers-reduced-motion:reduce){.say.go{animation-timing-function:steps(1)}}
 </style></head><body>
@@ -51,7 +52,8 @@ td,th{padding:2px 12px}tr:nth-child(even){background:#ffe9a8}th{background:var(-
 <div id="hud" hidden>
   <div class="half p0"></div><div class="half p1"></div><div id="clock" class="fat"></div><div id="way"><i></i><i></i></div>
 </div>
-<div id="pad"><div class="stick"><i></i></div><div class="btns"><button data-k="kick">Kick</button><button data-k="shove">Shove</button><button data-k="grab">Grab</button><button data-k="spin">Rotate</button><button data-k="manual">Manual</button><button data-k="jump">Ollie</button></div></div>
+<div id="pad"><div class="stick"><i></i></div><div class="btns"><button data-k="grab">Grab</button><button data-k="spin">Rotate</button></div></div>
+<div id="flick" hidden><i></i></div>
 <section class="card" id="menu"><canvas id="logo" width="1320" height="500" role="img" aria-label="Small Wheels"></canvas>
   <p class="pitch">Ride from the top of the bookcase to the rug without touching the floor. Reach the finish with more points than your rival.</p>
   <div class="row"><button class="big" id="solo">Play the bot</button><button id="watch">Watch bots</button><button id="how">Controls</button></div>
@@ -59,7 +61,7 @@ td,th{padding:2px 12px}tr:nth-child(even){background:#ffe9a8}th{background:var(-
 </section>
 <section class="card" id="keys" hidden>
   <table><thead><tr><th>Move</th><th>Keys</th><th>Gamepad</th></tr></thead><tbody></tbody></table>
-  <p>It rolls by itself. Lean in the air to line up the landing. Rotating goes in half turns and squares up by itself; a big jump has room for a 360. Rotations, kickflips, shove-its and grabs pop the board by themselves, so one button is enough. An ollie on the way up a ramp waits for the top. Kick and shove together make a tre flip. Let go of a grab before you land. A manual after landing keeps the combo open. Everything pays for two jumps, so keep moving. Tricks off your rival's paint count double. The sooner you finish, the bigger the bonus, and your rival then has 30 seconds. If you never get there, you lose to somebody who does.</p>
+  <p>Push for speed, then roll on it. Set early, flick at the edge: a quick flick pops higher, and on the way up a ramp it waits for the top. On a phone, flick with your right thumb. Lean in the air to line up the landing. Rotating goes in half turns; a big jump has room for a 360. Let go of a grab before you land. A manual after landing keeps the combo open. Everything pays for two jumps, so keep moving. Tricks off your rival's paint count double. The sooner you finish, the bigger the bonus, and your rival then has 30 seconds. If you never get there, you lose to somebody who does.</p>
   <button id="back">Back</button>
 </section>
 <section class="card" id="end" hidden><div class="fat" id="won" style="font-size:clamp(34px,8vw,84px)"></div><p class="pitch" id="sum"></p><div class="row"><button class="big" id="again">Again</button><button id="quit">Menu</button></div></section>
