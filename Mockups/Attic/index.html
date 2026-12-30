@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Attic trophy room</title>
+<meta name="claude:search" content="A walkable 3D mockup of a 1990s garage with a hatch in its ceiling. Pull the cord, the stairs unfold, and climb up into an attic trophy room. Nine trophies wait under dust sheets until enough online matches are won; wins against bots don't count. Trophies can be looked at from close by and moved to another plinth. Warm wooden room filling the page, with a dark red strip of controls. Also known as achievement room or trophy hall game prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#4a1116;color:#fbeed3;color-scheme:dark;font:16px/1.4 Rubik,system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+#box{position:relative;flex:1 1 auto;min-height:min(420px,62vh);background:#0c0d14;overflow:hidden;user-select:none;-webkit-user-select:none}
+#box canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#box canvas:focus-visible{outline:3px solid #ffd86a;outline-offset:-3px}
+button{font:500 16px/1.2 Rubik,system-ui,sans-serif;min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:#6d1f25;color:inherit;cursor:pointer;touch-action:manipulation}
+button:hover{background:#83292f}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.gold,.gold:hover{background:#e8b33a;color:#2a1608}
+[hidden]{display:none!important}
+.top{position:absolute;inset:12px 12px auto;display:flex;gap:8px;align-items:center;pointer-events:none}
+.top>*{pointer-events:auto}
+h1{font-size:clamp(20px,2.6vw,28px);line-height:1.05;margin:0 auto 0 4px;text-shadow:0 2px 10px #000,0 0 3px #000;pointer-events:none}
+.top button{background:#1a0d0ccc}.top button:hover{background:#3a1c1a}
+#do,#card{position:absolute;left:50%;bottom:18px;transform:translateX(-50%)}
+#do{padding:12px 22px;font-size:18px;box-shadow:0 4px 18px #000a}
+kbd{font:500 13px Rubik,sans-serif;border:1px solid #2a160866;border-radius:4px;padding:2px 6px;margin-left:8px}
+#card{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;justify-content:center;background:#1a0d0ce6;border-radius:12px;padding:12px 14px 12px 20px;width:max-content;max-width:calc(100% - 24px)}
+#card div{flex:1 1 auto}#card b{display:block;font-size:22px;line-height:1.15}#card span{color:#f0d9ac}
+#say{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:#e8b33a;color:#2a1608;font-weight:500;padding:9px 18px;border-radius:8px;text-align:center;max-width:calc(100% - 24px);width:max-content;box-shadow:0 4px 18px #000a}
+#load{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:#0c0d14}
+#load i{display:block;width:220px;height:8px;border-radius:4px;background:linear-gradient(90deg,#e8b33a var(--p,0%),#3a2a22 0)}
+#bar{flex:none;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;max-width:1240px;width:100%;margin:0 auto}
+#count{display:flex;align-items:center;gap:10px}#count b{font-size:44px;line-height:1;font-variant-numeric:tabular-nums}#count span{line-height:1.2}
+#try{display:flex;gap:8px;flex-wrap:wrap}
+#jump{display:flex;gap:4px;align-items:center;margin-left:auto}
+#jump button{padding:0;width:46px;font-variant-numeric:tabular-nums;background:#36090d;color:#e0b9a4}
+#jump button.on{background:#e8b33a;color:#2a1608}
+@media(max-width:1000px){#jump{margin:0;width:100%}#jump button{flex:1 1 0;width:auto}}
+@media(max-width:560px){#bar{gap:8px 14px;padding:10px 12px}#try{flex:1 1 100%;order:2}#try button{flex:1}#jump{order:3;gap:3px}#jump button{font-size:14px}#count b{font-size:34px}.top button{padding:8px 11px;font-size:14px}h1{font-size:18px}kbd{display:none}#card{width:calc(100% - 24px);bottom:12px}#card div{flex:1 0 100%}#card button{flex:1}}
+</style></head><body>
+<div id="box">
+<div class="top"><h1>Attic trophy room</h1><button id="view"></button><button id="ears" aria-pressed="true">Sound on</button></div>
+<div id="say" role="status" hidden></div>
+<button id="do" class="gold" hidden></button>
+<div id="card" hidden><div><b id="name"></b><span id="about"></span></div><button id="move" class="gold">Move it</button><button id="back">Back</button></div>
+<div id="load"><span id="loading">Opening the garage</span><i></i></div>
+</div>
+<div id="bar">
+<div id="count"><b id="wins">24</b><span>matches won<br>online</span></div>
+<div id="try"><button id="win" class="gold">Win a match online</button><button id="bot">Beat a bot</button></div>
+<div id="jump" role="group" aria-label="Try it with this many wins"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
+<script src="rules.js"></script><script src="attic.js"></script>
+<script>{
+const $=i=>document.getElementById(i),KEY='attic-trophies';let kept=null;try{kept=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const won=new Trophies(Number.isFinite(kept?.wins)?kept.wins:24,kept?.place),keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({wins:won.wins,place:won.place}))}catch(e){}};
+let game=null,quiet=0,last=null;const say=w=>{$('say').textContent=w;$('say').hidden=false;clearTimeout(quiet);quiet=setTimeout(()=>$('say').hidden=true,3600)};
+$('jump').innerHTML=[0,...Trophies.WINS].map(n=>`<button data-n="${n}" aria-label="${n} wins">${n}</button>`).join('');
+function count(){$('wins').textContent=won.wins;for(const b of $('jump').children)b.className=+b.dataset.n&&won.wins>=+b.dataset.n?'on':''}
+function hear(kind,d){
+ if(kind==='loaded'){$('load').hidden=true;return}if(kind==='kept'){keep();return}
+ if(kind==='won'){say(`${game.list[d].name}: ${game.list[d].wins} ${game.list[d].wins>1?'wins':'win'} online`);return}
+ if(kind!=='state')return;last=d;$('view').textContent=d.view==='own'?'See the whole room':'Through your own eyes';
+ const t=d.trophy,act=d.near==='cord'?(d.open?'Push the stairs back up':'Pull the cord'):d.near==='stairs'?(d.up?'Climb down':'Climb up'):'';
+ $('do').hidden=!act||!!t||d.climbing;$('do').innerHTML=act+'<kbd>Space</kbd>';$('card').hidden=!t||t.fresh;
+ if(t){const moving=d.moving>=0;$('name').textContent=t.has||moving?t.name:'Still under its sheet';$('about').textContent=moving?'Pick another place for it':t.has?`Won with ${t.wins} ${t.wins>1?'matches':'match'} online`:`${t.left} more ${t.left===1?'win':'wins'} online`;$('move').hidden=moving||!t.has;$('back').textContent=moving?'Leave it there':'Back'}
+}
+count();
+$('win').onclick=()=>{const f=won.match(true,true,false);count();keep();if(!game?.list)return;game.wake();if(f.length&&!game.up)say('A new trophy is waiting in the attic');else if(!f.length&&won.next>=0){const n=won.left(won.next);say(`${n} more for the next trophy`)}game.news(f)};
+$('bot').onclick=()=>{won.match(true,false,true);say(`Bots don’t count. Still ${won.wins}.`)};
+$('jump').onclick=e=>{const n=e.target.dataset.n;if(n===undefined)return;const had=won.wins;won.set(+n);count();keep();if(!game?.list)return;game.wake();if(won.wins>had){const w=won.waiting;game.news(w);if(w.length&&!game.up)say(w.length>1?`${w.length} new trophies are waiting in the attic`:'A new trophy is waiting in the attic')}else game.news([],true)};
+$('do').onclick=()=>{if(last?.near){game.use(last.near);game.el.focus({preventScroll:true})}};$('back').onclick=()=>game.leave();$('move').onclick=()=>game.lift();
+$('view').onclick=()=>game.turnView();$('ears').onclick=()=>{game.loud=!game.loud;$('ears').textContent=game.loud?'Sound on':'Sound off';$('ears').setAttribute('aria-pressed',game.loud)};
+const typing=e=>e.target.closest?.('button');addEventListener('keydown',e=>{if(!game?.R||e.ctrlKey||e.metaKey||e.altKey)return;if(typing(e)&&/^(Space|Enter)$/.test(e.code))return;if(/^(Arrow|Space)/.test(e.code))e.preventDefault();game.key(e.code,true,e.repeat)});addEventListener('keyup',e=>game?.R&&game.key(e.code,false));addEventListener('blur',()=>game?.down.clear());
+try{game=self.game=new Attic($('box'),won,hear);game.load(p=>$('load').style.setProperty('--p',Math.round(p*100)+'%')).catch(e=>{console.error(e);$('loading').textContent='The garage didn’t load. Reload the page to try again.'})}catch(e){console.error(e);$('loading').textContent='This browser can’t draw the garage in 3D.'}
+}</script></body></html>
