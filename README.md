@@ -129,11 +129,11 @@ For friends who are somewhere else, without Steam.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Small Gods, Eye Spy, Sold Separately, Pushover, Again, Post Haste, Pop 'Em, Kick the Can, Mixed Signals, Big Air, Draw the Line, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, Wish You Were Here, Moon Race, Splash Page, The Handoff and Sumo Ring the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Small Gods (until a rocket leaves), Eye Spy, Sold Separately, Pushover, Again (until somebody gets away), Post Haste, Mixed Signals, Big Air, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, Moon Race, Wish You Were Here (the same beach, but only your own hints) and Pop 'Em (in hard mode, after the balloons), where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Small Gods, Eye Spy, Sold Separately, Pushover, Again, Post Haste, Pop 'Em, Kick the Can, Mixed Signals, Big Air, Draw the Line, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, Wish You Were Here, Moon Race, Splash Page, Pointed Out, The Handoff and Sumo Ring the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Small Gods (until a rocket leaves), Eye Spy, Sold Separately, Pushover, Again (until somebody gets away), Post Haste, Mixed Signals, Big Air, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, Moon Race, Pointed Out, Wish You Were Here (the same beach, but only your own hints) and Pop 'Em (in hard mode, after the balloons), where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull and shouts count at the moment they make them on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
-- In Apex Rush, Getaway, Express Lane, Sold Separately, Ricochet, Ace High, Buzz Off, Claim Jumpers, Loose Ends, Mixed Signals, Small Gods, Again, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, The Monologue, Golden Parachute, Skysunder, Wish You Were Here, Moon Race and Splash Page the joiner's machine runs the whole game a little ahead of the host's, so what they drive or fly, or their player, answers at once, and the host moves it with exactly what they pressed. Rams, hits on the other player, what the other one does and who wins count when the host says so.
+- In Apex Rush, Getaway, Express Lane, Sold Separately, Ricochet, Ace High, Buzz Off, Claim Jumpers, Loose Ends, Mixed Signals, Small Gods, Again, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, The Monologue, Golden Parachute, Skysunder, Wish You Were Here, Moon Race, Splash Page and Pointed Out the joiner's machine runs the whole game a little ahead of the host's, so what they drive or fly, or their player, answers at once, and the host moves it with exactly what they pressed. Rams, hits on the other player, what the other one does and who wins count when the host says so.
 - In Golden Parachute a roll that was in time on the joiner's own screen counts, even if it reaches the host a moment late.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
 - In Updraft the joiner's plane leaves at the moment they let go on their own screen, and their gusts count from when they blew them.
@@ -911,6 +911,29 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 - **In the air:** Hail or Crescent is a dive kick. Vanish and Splash work there too.
 - **Meter:** three bars, filled by blows given and taken. Vanish takes one and goes round a guard, Splash takes all three.
 
+**Pointed Out (hide and seek):** a convention hall with 3150 visitors, in pixels, and one of them is a player. For the seeker it's an ordinary find-the-person picture. For the hider the seeker's cursor is a mouse pointer as high as a house, and its shadow falls towards them. The roles swap every time.
+
+| Hider | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Walk | W A S D | Left stick |
+| Look | Mouse | Right stick |
+| Run | Left Shift | A |
+| Copy the look of somebody next to you | Right click or E | LT |
+| Wear it | Q | Y |
+
+| Seeker | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Move the view | W A S D, or the pointer past the edge | Left stick |
+| Pointer | Mouse | Right stick |
+| Point somebody out | Click or F | RT |
+| Look closely (hold) | Right click or E | LT |
+
+- **The hider** wins with 10 of the 15 golden tickets: stand by one for a second. Every one taken shows the seeker a ring that it was in.
+- **The seeker** wins by clicking on the hider, or when the 3 minutes are up. The card shows what the hider really looks like; a few visitors look nearly the same.
+- **A copied look** lasts 8 seconds, then takes 20 to come back. Your own sleeves show whose it is.
+- **A wrong click** turns the pointer into an hourglass for 4 seconds.
+- **Running** shoves people aside, and the seeker can see that.
+
 **The Handoff (wildcard):** not one of the games on the TV, but there's a switch for it at the bottom left. It turns up by itself between two rounds. You meet on a foggy bridge to swap briefcases, and yours is full of gold or empty.
 
 | What you hand over | Points |
@@ -1398,6 +1421,7 @@ The arrows turn the cube too.
 | Wish You Were Here | The whole beach, like a poster | More water in your tank after 2½ minutes, or a full tank |
 | Moon Race | Over your lander, then over your shoulder | More points after 3 minutes, or once both are home |
 | Splash Page | 2D, side on, drawn like a manga | Knock out, best of three (75 seconds a round; time-out: most health) |
+| Pointed Out | Hider: first person; seeker: the hall from above | Hider: 10 golden tickets; seeker: click on them, or time runs out (3 minutes) |
 | The Handoff (wildcard) | From the side | Nobody has to lose: see above |
 
 ## Add a scenario
@@ -1700,6 +1724,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `SplashPage.cs` ties it to the match. `Sheet.cs` draws flat shapes with dots and ink lines into one mesh, `Poses.cs` has the key drawings, `Figure.cs` (the two of them), `Marks.cs` (smears, bursts, lettering), `Place.cs` (what is behind them), `Page.cs` (which drawing when, what a move leaves behind, the camera), `PageHud.cs` (bars, moves, the panels before a Splash), `Look.cs` (colours), `Board.cs` (all of it on the screen), `SplashSounds.cs`, `SplashMusic.cs` and `SplashAudio.cs` turn it into picture and sound
 - `Art/Splash/` + `Resources/Splash/` — its shader, its letters (`letters.py`, after adding one to a sound) and the menu's pictures (`menu.py`). There are no models: everything is drawn by script
 - `Tools/SplashFrames/` — lets two bots fight and makes pictures of any moment or move without Unity: the top of `Frames.cs` says how. `Mockups/SplashPage/` is where it began, in a browser, with a second look in colour
+- `Scenarios/Pointed/` — Pointed Out. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Look.cs` (the 55 colours, and what a visitor can look like), `Hall.cs` (what stands where), `Crowd.cs` (everybody, from one number), `Match.cs`, `Brain.cs` (bot, for both roles), `Online.cs`. Tested in `Tests/`.
+  `PointedOut.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into what either of them does. `Folk.cs` (the 24 kinds of visitors), `HallShape.cs` (the hall, the pointer, the hourglass), `Clay.cs` (for building meshes), `PointView.cs` (who is where on the screen, and the pointer over it), `PointEye.cs` (draws it: no objects, every kind of visitor in one go), `PointLens.cs` (the two cameras), `PointInks.cs`, `PointHud.cs`, `PointSounds.cs` and `PointAudio.cs` turn it into picture and sound
+- `Resources/Pointed/` — its shader, and the menu's pictures, which `Art/Pointed/menu.py` makes. There are no models: everything is built by script
+- `Tools/PointPress/` — lets two bots play and makes pictures of any moment, from either side, without Unity: the top of `press.js` says how. `Mockups/PointedOut/` is where it began, in a browser
 - `Scenarios/Handoff/` — The Handoff. `Sim/` is the game itself (no scene objects): `Rules.cs` (points, times, how often it comes, what they can say), `Deal.cs` (what both of them do), `Brain.cs` (bot, and what it remembers), `Scene.cs` (who stands where, the cases, the camera), `Online.cs`.
   `Handoff.cs` ties it to the match; `BridgeView.cs` (what happens), `BridgeLook.cs` (models, materials, fog), `BridgeHud.cs`, `BridgeSounds.cs` and `BridgeAudio.cs` turn it into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Bridge.cs` has their poses. Tested in `Tests/`.
 - `Art/Handoff/` + `Resources/Handoff/` — its bridge, briefcase, moth and pictures, made in Blender by script, and their shaders. [How to change them](Art/Handoff/README.md)
@@ -2434,6 +2462,17 @@ All in `Scenarios/Lunar/Sim/Rules.cs`:
 - `LiftPush`, `LiftBurn`, `Kilo`, `Reserve`, `HoopHigh`, `HoopWide` — the way home
 
 What every sample is worth and weighs is in `Stuffs` in `Luna.cs`. How good the bot is, is in `Brain.cs`; the tests let it play itself.
+## Tune Pointed Out
+All in `Scenarios/Pointed/Sim/Rules.cs`:
+- `Seconds`, `Tickets`, `Needed` — how long it takes, how many tickets there are, and how many win
+- `TicketTime`, `TicketReach` — how long and how near the hider has to stand for one
+- `HintTime`, `HintWide` — the ring that shows the seeker where a ticket went. Harder for the seeker: a wider one
+- `WearTime`, `WearWait`, `CopyReach` — how long a copied look lasts, how long it takes to come back, and from how near it's copied
+- `Hourglass` — seconds a wrong click costs
+- `Visitors`, `Lookalikes`, `Apart` — the crowd, and how many look nearly like the hider
+- `Walk`, `Run` — how fast the hider is
+
+What stands where is in `Hall.cs`. How good the bot is, is in `Brain.cs`; the tests let it play itself.
 
 ## Tune Splash Page
 All in `Scenarios/Splash/Sim/Rules.cs`, in steps of 1/60 s and in a page's units (a fighter is 390 tall):
