@@ -90,6 +90,9 @@ public partial class GameManager : MonoBehaviour
         typeof(Shotgun), typeof(LooseBall),
         typeof(ShortCircuit),
         typeof(HangTime),
+        typeof(LastTwoStanding),
+        typeof(DoubleTime),
+        typeof(FloorModel),
     };
     /// <summary>What turns up between two of them now and then. It isn't on the TV.</summary>
     static readonly Type wildcard = typeof(Handoff);
@@ -279,7 +282,7 @@ public partial class GameManager : MonoBehaviour
         // So does the living room for whoever sees it through their own eyes.
         bool lockCursor = hudScenario != null && hudScenario.UsesMouse && InRound && phase != Phase.Briefing && (!Paused || Resuming)
                           && !waitingForPeer && !NetSession.Watching
-                          || LooksRound;
+                          || LooksRound || PoolAims;
         Cursor.lockState = lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = !lockCursor && (phase != Phase.FaceOff || menuOpen);
 

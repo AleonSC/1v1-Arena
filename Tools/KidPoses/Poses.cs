@@ -107,6 +107,32 @@ static class Poses
                 s.Stick = v > 0f ? VectorSector.Way(v * Mathf.PI / 4f) : Vector2.zero;
                 s.Take(new Guest { Now = Doing.Arcade, Clock = 1f, At = Floor.ArcadeStand, Turn = 90f }, 2f + v, 0.6f, Floor.ArcadeGlass);
             }, own ? null : (float?)0f);
+        Stance stood = null;
+        string Held(string pose, Stance s) => pose.Substring(0, pose.Length - 1) + ",\"cue\":" + Spot(s.HeldTip, Quaternion.LookRotation(s.HeldWay, Mathf.Abs(s.HeldWay.y) > 0.9f ? Vector3.forward : Vector3.up)) + "}";
+        // At the pool table: next to the cue, on the way down, and over it, wherever the cue ball lies.
+        Many("cue", 1, 0f, 0f, (s, v) => { s.Take(new Guest { Now = Doing.Pool }, 2f, 0.6f, new Vector3(0f, 0.8f, 1f)); stood = s; });
+        all["cue"] = Held(all["cue"], stood);
+        foreach (var (name, x, y, way) in new[] { ("break", 0.50f, 0.05f, 180f), ("middle", 0f, 0f, 10f), ("rail", 0.93f, 0.1f, 180f), ("corner", -0.93f, -0.43f, 40f), ("long", -0.6f, 0.3f, 160f), ("end", -0.9f, -0.4f, 180f), ("end2", -0.9f, 0.4f, 185f), ("end3", -0.8f, 0.02f, 180f), ("end4", 0.85f, 0f, 0f), ("side", 0.1f, -0.45f, 95f) })
+            for (int i = 0; i < 4; i++) // the last one: drawn back
+            {
+                var p = new Party();
+                var table = p.Pool;
+                var g = p.Guests[0];
+                g.Arrive(); g.Set(Doing.Pool); g.Cue = 0;
+                table.Step(p, 0.01f, true);
+                for (int n = 1; n < Pool.Balls; n++) table.Game.At[n].Gone = true;
+                table.Game.At[0].X = x; table.Game.At[0].Y = y;
+                table.Placing = false; table.Way = way * Mathf.Deg2Rad; table.Power = i == 3 ? 1f : 0f;
+                g.At = new Vector2(Floor.PoolX, Floor.PoolZ - 1.3f);
+                g.At = table.Stand(p, g, out float face); g.Turn = face;
+                table.Cue(out var tip, out var along);
+                var back = Quaternion.Inverse(Quaternion.Euler(0f, face, 0f));
+                var s = new Stance { Mask = mask, Aims = Mathf.Min(1f, i / 2f + 0.01f), CueTip = back * (tip - new Vector3(g.At.x, 0f, g.At.y)), CueWay = back * along, CueBack = table.Power * PoolTable.Drawn };
+                s.Take(g, 2f, 0.6f, table.Ball(0) + along * 0.5f);
+                Put("pool-" + name + "." + i, s);
+                string pose = Held(all["pool-" + name + "." + i], s);
+                all["pool-" + name + "." + i] = pose.Substring(0, pose.Length - 1) + ",\"stands\":" + List(g.At.x, g.At.y, face) + ",\"ball\":" + List(table.Ball(0).x, table.Ball(0).z) + "}";
+            }
         var seen = new HashSet<(Rest, int)>();
         for (int i = 0; i < Floor.Seats.Length; i++)
         {

@@ -227,7 +227,7 @@ namespace Den.Tests
         public static readonly Vector2[] Everywhere =
         {
             Floor.Mat, new Vector2(0f, -2.1f), new Vector2(2.1f, 1.5f), new Vector2(-1.5f, -1.9f), new Vector2(1.9f, -0.9f), new Vector2(-1.8f, 1.9f), new Vector2(0.1f, 1.9f),
-            new Vector2(Floor.NookX, Floor.NookZ - 0.55f), new Vector2(Floor.NookLeft + 0.25f, Floor.NookZ), new Vector2(Floor.NookRight - 0.25f, -2.7f), new Vector2(-3.55f, -2.2f), new Vector2(-4.2f, 1.9f), new Vector2(-3.5f, 0.45f),
+            new Vector2(Floor.NookX, Floor.NookZ - 0.55f), new Vector2(Floor.NookLeft + 0.25f, Floor.NookZ), new Vector2(Floor.NookRight - 0.25f, -2.7f), new Vector2(-4.0f, -2.2f), new Vector2(-4.8f, -2.2f), new Vector2(-3.5f, 0.45f),
             new Vector2(-1.4f, -6.5f), new Vector2(-4.6f, -5f), new Vector2(-2.3f, -2.9f),
         };
 
@@ -346,7 +346,7 @@ namespace Den.Tests
             var p = new Party();
             Guest a = p.Guests[0], b = p.Guests[1];
             a.At = Floor.FridgeStand; a.Set(Doing.Free); a.Eat(Food.Soda);
-            b.At = Floor.Clear(Floor.FridgeStand + new Vector2(0.3f, 0.2f)); b.Set(Doing.Free);
+            b.At = Floor.Clear(Floor.FridgeStand + new Vector2(0.3f, -0.1f)); b.Set(Doing.Free);
             Assert.AreNotEqual(Use.Fridge, b.Near(p, out _));
             Run(p, 9f);
             Assert.AreEqual(Use.Fridge, b.Near(p, out _));

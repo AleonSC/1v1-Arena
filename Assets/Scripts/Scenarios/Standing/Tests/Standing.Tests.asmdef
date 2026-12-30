@@ -1,0 +1,13 @@
+{
+    "name": "Standing.Tests",
+    "rootNamespace": "Standing.Tests",
+    "references": ["Standing.Sim", "Foresight", "Foresight.Tests"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "STANDING_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "STANDING_TESTS" }
+    ]
+}

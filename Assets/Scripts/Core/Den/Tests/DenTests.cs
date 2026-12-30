@@ -108,7 +108,7 @@ namespace Den.Tests
                 }
         }
 
-        static bool Walks(Vector2 from, Vector2 to)
+        internal static bool Walks(Vector2 from, Vector2 to)
         {
             from = Floor.Clear(from); to = Floor.Clear(to);
             for (int i = 0; i < 1500; i++)
@@ -182,6 +182,7 @@ namespace Den.Tests
                 p.Guests[0].Resume(taken);
                 p.Guests[1].Arrive();
                 Lead(p, 14f);
+                if (p.Guests[0].Lounges) { Lead(p, 6f); Assert.AreEqual(Doing.Pool, p.Guests[1].Now, "at the pool table, to be watched"); continue; }
                 if (Floor.Seats[taken].Tv < 0) { Assert.GreaterOrEqual(p.Guests[1].Side, 0, "across the table"); continue; }
                 Assert.IsTrue(p.Guests[1].Linked, $"with seat {taken} taken it got to {p.Guests[1].At} and is {p.Guests[1].Now}");
                 Assert.AreEqual(p.Guests[0].Tv, p.Guests[1].Tv, "it plays where you do");
@@ -270,7 +271,7 @@ namespace Den.Tests
                 int seat = dice.Next(Floor.Seats.Length);
                 g.At = from; g.Seat = -1; g.Set(Doing.Free); g.Go(Use.Seat, seat);
                 float took = 0f;
-                for (; took < 8.5f && g.Now == Doing.Walking; took += Frame60) g.Step(Frame60, Vector2.zero, p);
+                for (; took < (Floor.InGarage(Floor.Seats[seat].At) ? 13f : 8.5f) && g.Now == Doing.Walking; took += Frame60) g.Step(Frame60, Vector2.zero, p);
                 Assert.AreEqual(Doing.Sitting, g.Now, $"from {from} to seat {seat} they're stuck at {g.At}");
                 Assert.Less((g.At - Floor.Seats[seat].From).magnitude, 0.13f);
             }
@@ -395,7 +396,7 @@ namespace Den.Tests
                     pad |= g.Now == Doing.Unpacking && gaze.Pitch > 35f;
                 }
                 int tv = Floor.Seats[seat].Tv;
-                Vector3 to = tv >= 0 ? Floor.Tvs[tv].Screen : new Vector3(Floor.NookX, Floor.TableTop + 0.1f, Floor.NookZ);
+                Vector3 to = tv >= 0 ? Floor.Tvs[tv].Screen : Floor.InGarage(Floor.Seats[seat].At) ? Pool.On(0, 0) : new Vector3(Floor.NookX, Floor.TableTop + 0.1f, Floor.NookZ);
                 Assert.Greater(Vector3.Dot(gaze.Way, (to - eye).normalized), 0.985f, $"seat {seat}: from {eye} {gaze.Yaw} {gaze.Pitch}");
                 Assert.AreEqual(Floor.Seats[seat].Plays, pad, "a look at the controller, if there is one");
             }
@@ -420,7 +421,7 @@ namespace Den.Tests
                     gaze.Step(g, new Vector2(4f, -2f), eye, Frame60);
                     g.Step(Frame60, Vector2.zero, p, gaze.Yaw);
                 }
-                Vector3 to = s.Tv >= 0 ? Floor.Tvs[s.Tv].Screen : new Vector3(Floor.NookX, Floor.TableTop + 0.1f, Floor.NookZ);
+                Vector3 to = s.Tv >= 0 ? Floor.Tvs[s.Tv].Screen : Floor.InGarage(Floor.Seats[seat].At) ? Pool.On(0, 0) : new Vector3(Floor.NookX, Floor.TableTop + 0.1f, Floor.NookZ);
                 Assert.Greater(Vector3.Dot(gaze.Way, (to - eye).normalized), 0.985f, $"seat {seat}: from {eye} {gaze.Yaw} {gaze.Pitch}");
             }
         }
@@ -429,8 +430,8 @@ namespace Den.Tests
         public void FromTheBenchYouOnlyWatch()
         {
             int bench = System.Array.FindIndex(Floor.Seats, s => s.Kind == Rest.Couch && s.Tv < 0), red = System.Array.FindIndex(Floor.Seats, s => s.Kind == Rest.Stool);
-            Assert.AreEqual(3, Floor.Seats.Length - bench, "the last three");
-            for (int seat = bench; seat < Floor.Seats.Length; seat++)
+            Assert.AreEqual(3, Floor.Seats.Count(s => s.Kind == Rest.Couch && s.Tv < 0 && !Floor.InGarage(s.At)));
+            for (int seat = bench; seat < bench + 3; seat++)
             {
                 var p = Seated(red, seat, red + 1);
                 var g = p.Guests[1];

@@ -10,13 +10,13 @@ namespace Den
     /// </summary>
     public sealed class DenRoom
     {
-        public enum Shot { Room, Tv, Wardrobe, Table, Shelf, Arcade, Fridge, Parcel, Door, Arrange, Track }
+        public enum Shot { Room, Tv, Wardrobe, Table, Shelf, Arcade, Pool, Fridge, Parcel, Door, Arrange, Track }
 
         /// <summary>Something else is all there is to see: the face-off's stage, which stands right where the room is. Then the room, with everything in it, has to be out of the way.</summary>
         public bool Covered { set { if (covered != value) { covered = value; root.SetActive(here && !covered); } } }
         bool here = true, covered;
         /// <summary>What the room's own picture shows: one of the rooms, or all of it from further away.</summary>
-        enum View { Room, Nook, Kitchen, Hall, Bedroom, Yard, Both }
+        enum View { Room, Nook, Kitchen, Garage, Hall, Bedroom, Yard, Both }
 
         readonly GameObject root, house; // the house is everything indoors but the people
         readonly DenModel room;
@@ -45,6 +45,11 @@ namespace Den
         public readonly DenNest Nest;
         /// <summary>The backyard, and the sliding door to it.</summary>
         public readonly DenYard Yard;
+        /// <summary>The garage, and the pool table in it.</summary>
+        public readonly DenGarage Garage;
+        /// <summary>For the pool table's shot: whether that's from above, and how far up it is behind the cue otherwise.</summary>
+        public bool PoolAbove;
+        public float PoolTilt = 0.32f;
         /// <summary>Everything in the other rooms that the dev mode can move.</summary>
         public readonly DenDecor Decor;
         /// <summary>In the dev mode the camera goes wherever it's flown to, and looks that way: degrees to the right, and down. Null the rest of the time.</summary>
@@ -58,7 +63,7 @@ namespace Den
         public int Me;
 
         Vector3 at, look, atSpeed, lookSpeed;
-        readonly float[] lamps = { 1f, 1f, 1f, 1f, 1f, 1f };
+        readonly float[] lamps = { 1f, 1f, 1f, 1f, 1f, 1f, 1f };
         float fov = 40f;
         readonly float[] menu = new float[2], noise = new float[2];
         bool placed;
@@ -82,6 +87,9 @@ namespace Den
         public bool AtBedroom => view == View.Bedroom;
         /// <summary>It's of the yard.</summary>
         public bool AtYard => view == View.Yard;
+        /// <summary>It's of the garage, or of the kitchen.</summary>
+        public bool AtGarage => view == View.Garage;
+        public bool AtKitchen => view == View.Kitchen;
 
         /// <summary>Turns the room for whoever looks at it, and with it all the others: a way on the screen is the same one in all of them. x, y: see Controls.LocalSwing.</summary>
         public void Swing(Vector2 by)
@@ -150,6 +158,7 @@ namespace Den
             house = new GameObject("House");
             house.transform.SetParent(root.transform, false);
             Yard = new DenYard(root.transform);
+            Garage = new DenGarage(root.transform);
             room = DenLook.Add("Room", house.transform, true);
             for (int i = 0; i < 2; i++)
             {
@@ -251,6 +260,7 @@ namespace Den
             Games.Step(party, t, dt);
             Arcade.Step(party, party.Player == Me, dt);
 
+            Garage.Pose(party, Kids, dt);
             int bodies = 0;
             bool dressing = false;
             for (int p = 0; p < Kids.Length; p++)
@@ -264,7 +274,8 @@ namespace Den
                 Kids[p].Stance.Fires = p == party.Player && party.Arcade.Firing;
                 if (sits) Kids[p].Stance.Disc = TableHand.Own(g.Side, Games.Hands[g.Side].At);
                 // The camera has got to where their head is, or they stand between it and the shelf.
-                if ((shot == Shot.Fridge || shot == Shot.Door) && where[p] == View.Kitchen && g.Now != Doing.Snacking) Kids[p].Behind(Make.PrivateLayer(0), false, true); // they'd be all you see
+                if (shot == Shot.Pool && p == Me) Kids[p].Behind(Make.PrivateLayer(0), false, true); // the camera is where they stand
+                else if ((shot == Shot.Fridge || shot == Shot.Door) && where[p] == View.Kitchen && g.Now != Doing.Snacking) Kids[p].Behind(Make.PrivateLayer(0), false, true); // they'd be all you see
                 else if (p == Seer && selfies[p]) Kids[p].Behind(0);
                 else if (p == Seer && g.Lens == Lens.Eye && into >= 1f) Kids[p].Behind(Make.PrivateLayer(0), false, true); // through the finder you see none of yourself
                 else if (p == Seer) Kids[p].Behind(into >= 1f || (cam.transform.position - Kids[p].Face).magnitude < 0.5f ? Make.PrivateLayer(0) : 0, closer[p] < 0.5f);
@@ -281,6 +292,7 @@ namespace Den
                 cables[p].Show(g.Here && Kids[p].Stance.PadShown, Kids[p], g, plugs[p], outs[p], p % 2 == 0 ? -1f : 1f, dt);
                 if (g.Here) Kids[p].Balls(balls, bodies++ * DenKid.BallCount);
             }
+            Garage.Step(party, Kids, shot == Shot.Pool ? Me : -1, dt);
             Shop.Step(party, Kids, dt);
             Polaroid.Step(party, Kids, party.Holder == Seer && Own, dt);
             DenLook.Shade(balls, bodies * DenKid.BallCount);
@@ -357,10 +369,11 @@ namespace Den
                     if (seat == (int)Lamp.Floor) { Prop("FloorLamp"); break; }
                     if (seat == (int)Lamp.Table) { Cut(room, "SofaTable", "Gloss Steel Shade Glow", new Vector3(-0.29f, 0.762f, 0.45f), new Vector3(0.05f, 1.29f, 0.79f)); break; }
                     Vector3 knob = Floor.Switches[seat], round_ = new Vector3(0.05f, 0.07f, 0.05f);
-                    foreach (string wall in new[] { "Near", "Body" }) Cut(seat == (int)Lamp.Bed ? Nest.Fittings : room, wall, "Plastic Steel", knob - round_, knob + round_);
+                    foreach (string wall in new[] { "Near", "Body" }) Cut(seat == (int)Lamp.Bed ? Nest.Fittings : seat == (int)Lamp.Garage ? Garage.Room : room, wall, "Plastic Steel", knob - round_, knob + round_);
                     break;
                 case Use.Shelf: foreach (var box in Games.OnShelf) Under(box); break;
                 case Use.Arcade: Under(Nest.Place(Furniture.Cabinet)); break;
+                case Use.Pool: Cut(Garage.Room, "Body", "Felt Panel Rubber Paint Steel", new Vector3(Floor.PoolX - 1.17f, 0.03f, Floor.PoolZ - 0.675f), new Vector3(Floor.PoolX + 1.17f, 0.82f, Floor.PoolZ + 0.675f)); break;
                 case Use.Fridge: Under(Kitchen.Fridge); break;
                 case Use.Catalogue: foreach (var r in Shop.Book) Whole(r); break;
                 case Use.Camera: Under(Polaroid.Held); break;
@@ -411,6 +424,7 @@ namespace Den
             Vector3 screen = Floor.Tvs[Mathf.Max(0, g.Tv)].Screen, face = friend ? Kids[party.Number(other)].Face : screen;
             if (g.Side >= 0) return AtTable(party, p, g.Side);
             if (g.Benched) return AtBench(party, p);
+            if (g.Lounges) return party.Pool.Shooter(party) >= 0 ? AtPool(party, p) : Pool.On(0f, 0f, 0.3f);
             switch (g.Now)
             {
                 case Doing.Seated: case Doing.Unpacking: case Doing.Linked: case Doing.Sitting:
@@ -419,6 +433,7 @@ namespace Den
                 case Doing.Greeting: return friend ? face : cam.transform.position;
                 case Doing.Dressing: return cam.transform.position;
                 case Doing.Arcade: return Floor.ArcadeGlass;
+                case Doing.Pool: return AtPool(party, p);
                 case Doing.Snacking: return g.Clock < Den.Sim.Kitchen.ShutAt ? Floor.OnShelf(g.Snack) : g.Clock < Den.Sim.Kitchen.EatsAt(g.Snack) ? Floor.InMicro : new Vector3(g.At.x, 1.0f, g.At.y) + Quaternion.Euler(0f, Floor.EatTurn, 0f) * Vector3.forward * 3f;
                 case Doing.Reading: case Doing.Closing: return new Vector3(Floor.Thing("Catalogue").At.x + 0.02f, Floor.KitchenTop, Floor.Thing("Catalogue").At.y + 0.8f * g.Tip.x); // whatever their finger is on
                 case Doing.Mailing when g.Clock > 0f: return Floor.MailSlot;
@@ -471,6 +486,7 @@ namespace Den
             shutter.transform.SetPositionAndRotation(from, Quaternion.LookRotation(way));
             shutter.fieldOfView = Snap.Open(g.Lens);
             Yard.For(shutter);
+            Garage.For(shutter, false);
             // Twice as large as it has to be, which makes for clean edges.
             RenderTexture large = RenderTexture.GetTemporary(Film.Size * 2, Film.Size * 2, 24, RenderTextureFormat.ARGB32), small = RenderTexture.GetTemporary(Film.Size, Film.Size, 0, RenderTextureFormat.ARGB32), before = RenderTexture.active;
             shutter.targetTexture = large;
@@ -490,7 +506,7 @@ namespace Den
             Polaroid.Taking(false, from);
             Kids[p].Shown = true;
             if (outside) Walls(false);
-            Yard.For(cam);
+            Seen();
             Outdoors(seen);
             root.SetActive(here && !covered);
             return picture;
@@ -533,6 +549,17 @@ namespace Den
             return who >= 0 ? Kids[who].Face : new Vector3(Floor.NookX, Floor.TableTop + 0.1f, Floor.NookZ);
         }
 
+        /// <summary>In the garage: down the cue, what rolls, or whoever's turn it is.</summary>
+        Vector3 AtPool(Party party, int p)
+        {
+            var table = party.Pool;
+            int shooter = table.Shooter(party);
+            if (table.Game.Moving) return table.Game.At[0].Gone ? Pool.On(0f, 0f) : table.Ball(0);
+            if (shooter == p) return table.Ball(0) + Pool.Way(table.ShownWay) * 0.5f;
+            if (shooter < 0) return Pool.On(0f, 0f);
+            return Mathf.Repeat(Time.unscaledTime * 0.13f + p * 0.37f, 1f) < 0.6f ? table.Ball(0) : Kids[shooter].Face;
+        }
+
         // ---------------------------------------------------------------- camera
 
         /// <summary>Where the eyes of somebody at the table are: a little lower than they really are, to look the other one in the face past the rack, or further up, to look down on a board.</summary>
@@ -547,6 +574,8 @@ namespace Den
         static View Which(Vector2 at, View was)
         {
             if (Floor.InYard(at, was == View.Yard ? -0.15f : 0.15f)) return View.Yard;
+            if (Floor.InGarage(at, was == View.Garage ? -0.15f : 0.15f)) return View.Garage;
+            if (Floor.InGarage(at)) return View.Kitchen; // in the doorway, on the way in
             if (Floor.InKitchen(at, was == View.Kitchen ? -0.15f : 0.18f)) return View.Kitchen;
             if (Floor.InBedroom(at, was == View.Bedroom ? -0.15f : 0.12f)) return View.Bedroom;
             if (at.y > (was == View.Room || was == View.Kitchen ? -Floor.Deep - 0.12f : -Floor.Deep + 0.2f)) return View.Room;
@@ -627,7 +656,7 @@ namespace Den
             cam.transform.SetPositionAndRotation(eye, turn);
             cam.fieldOfView = open;
             Walls(Within(eye));
-            Yard.For(cam);
+            Seen();
             shown.Clear();
             Nest.Clear(eye, shown);
         }
@@ -649,7 +678,7 @@ namespace Den
             placed = false; Arrived = false; // back from there it's a cut
             side = View.Room;
             Walls(Within(to));
-            Yard.For(cam);
+            Seen();
             shown.Clear();
             Nest.Clear(to, shown);
         }
@@ -691,6 +720,11 @@ namespace Den
                 toAt = Floor.ArcadeEyes;
                 toLook = Floor.ArcadeLook;
                 toFov = ArcadeOpen(aspect);
+                kept = 0f;
+            }
+            else if (shot == Shot.Pool)
+            {
+                Cueing(party, aspect, out toAt, out toLook, out toFov);
                 kept = 0f;
             }
             else if (shot == Shot.Wardrobe)
@@ -772,6 +806,12 @@ namespace Den
                 Lookout.Bed(aspect, out toAt, out toLook, out toFov);
                 if (Yaw != 0f || rise != 0f) Lookout.Turn(ref toAt, ref toLook, ref toFov, aspect, 0f, mates, Mates(party, View.Bedroom), Yaw, rise, Lookout.InBedroom);
             }
+            else if (AtGarage)
+            {
+                // From where its near wall is missing.
+                Lookout.Garage(aspect, out toAt, out toLook, out toFov);
+                if (Yaw != 0f || rise != 0f) Lookout.Turn(ref toAt, ref toLook, ref toFov, aspect, 0f, mates, Mates(party, View.Garage), Yaw, rise, Lookout.InGarage);
+            }
             else if (AtYard)
             {
                 // Over the near fence, leaning after you. The same picture as Art/Den/yard.py look.
@@ -783,7 +823,7 @@ namespace Den
                 // From where the fourth wall would be, leaning after whoever walks about.
                 Vector2 mid = Vector2.zero;
                 int n = 0;
-                foreach (var g in party.Guests) if (g.Here && !Floor.InYard(g.At)) { mid += new Vector2(Mathf.Clamp(g.At.x, -3.6f, 3.9f), Mathf.Clamp(g.At.y, -2f, 2f)); n++; }
+                foreach (var g in party.Guests) if (g.Here && !Floor.InYard(g.At) && !Floor.InGarage(g.At)) { mid += new Vector2(Mathf.Clamp(g.At.x, -3.6f, 3.9f), Mathf.Clamp(g.At.y, -2f, 2f)); n++; }
                 if (n > 0) mid /= n;
                 float wide = Mathf.Tan(34.3f * Mathf.Deg2Rad); // what's to be seen from side to side stays the same on narrow windows
                 toFov = Mathf.Clamp(2f * Mathf.Atan(wide / aspect) * Mathf.Rad2Deg, 30f, 62f);
@@ -811,7 +851,7 @@ namespace Den
                 else if (saw == View.Kitchen && apart) placed = false;
                 saw = view;
             }
-            View there = shot == Shot.Table || shot == Shot.Shelf ? View.Nook : shot == Shot.Fridge || shot == Shot.Door ? View.Kitchen : shot == Shot.Wardrobe || shot == Shot.Arrange || shot == Shot.Track || shot == Shot.Arcade ? View.Bedroom
+            View there = shot == Shot.Pool ? View.Garage : shot == Shot.Table || shot == Shot.Shelf ? View.Nook : shot == Shot.Fridge || shot == Shot.Door ? View.Kitchen : shot == Shot.Wardrobe || shot == Shot.Arrange || shot == Shot.Track || shot == Shot.Arcade ? View.Bedroom
                 : shot != Shot.Room || view == View.Both || view == View.Kitchen && beside ? View.Room : view;
             if (there != side) { side = there; placed = false; }
             // And so there is in those rooms, if it's from another side: to somebody who eats, arranges things or picks a game.
@@ -820,7 +860,7 @@ namespace Den
             float edge = view == View.Kitchen ? Floor.KitchenLeft : -Floor.Wide;
             bool cut = !placed;
             if (cut) { own = 0f; placed = true; at = toAt; look = toLook; fov = toFov; atSpeed = lookSpeed = Vector3.zero; keep = kept; left = edge; }
-            float time = shot == Shot.Room ? Mathf.Lerp(0.42f, 0.07f, Mathf.Clamp01(turning * 4f)) : 0.34f;
+            float time = shot == Shot.Room ? Mathf.Lerp(0.42f, 0.07f, Mathf.Clamp01(turning * 4f)) : shot == Shot.Pool ? cueing : 0.34f;
             turning = Mathf.Max(0f, turning - dt);
             at = Vector3.SmoothDamp(at, toAt, ref atSpeed, time, 50f, Mathf.Max(dt, 1e-4f));
             look = Vector3.SmoothDamp(look, toLook, ref lookSpeed, time * 0.8f, 50f, Mathf.Max(dt, 1e-4f));
@@ -845,11 +885,16 @@ namespace Den
                 Lookout.Keep(ref eye, ref way, fov, aspect, Lookout.Bedroom);
                 eye = Vector3.Lerp(at, eye, keep); way = Vector3.Lerp(look, way, keep);
             }
+            else if (there == View.Garage && keep > 0f)
+            {
+                Lookout.Keep(ref eye, ref way, fov, aspect, Lookout.GarageGap);
+                eye = Vector3.Lerp(at, eye, keep); way = Vector3.Lerp(look, way, keep);
+            }
             cam.transform.position = eye;
             cam.transform.rotation = Quaternion.LookRotation(way - eye);
             cam.fieldOfView = fov;
             Walls(gap ? eye.z > Lookout.Shut : Within(eye));
-            Yard.For(cam);
+            Seen();
             shown.Clear();
             if (there == View.Bedroom)
             {
@@ -859,6 +904,29 @@ namespace Den
                 if (shot == Shot.Wardrobe) shown.Add(Floor.ClosetKnob);
             }
             Nest.Clear(eye, shown);
+        }
+
+        Vector3 cueAt, cueLook; // where the camera was behind the cue when they shot
+        float cueing = 0.42f;   // how fast it follows now
+
+        /// <summary>At the pool table. The one who shoots: behind the cue, or from above, and up a little to see how it goes. The other one: from where they stand.</summary>
+        void Cueing(Party party, float aspect, out Vector3 toAt, out Vector3 toLook, out float toFov)
+        {
+            var table = party.Pool;
+            bool mine = table.Shooter(party) == Me && !table.Idle;
+            Lookout.Cue(table, PoolTilt, aspect, out toAt, out toLook, out toFov);
+            if (PoolAbove || mine && table.Placing && table.Game.Winner < 0) { Lookout.Above(table, aspect, out toAt, out toLook, out toFov); cueing = 0.22f; cueAt = toAt; cueLook = toLook; return; }
+            if (mine && !table.Game.Moving && table.Game.Winner < 0) { cueing = table.Rest < 0.9f ? 0.28f : Mathf.MoveTowards(cueing, 0.055f, Time.unscaledDeltaTime * 0.3f); cueAt = toAt; cueLook = toLook; return; }
+            if (mine)
+            {
+                cueing = 0.42f;
+                toAt = cueAt; toAt.y = Mathf.Max(toAt.y, Pool.High + 0.72f);
+                Vector3 ball = table.Game.At[0].Gone ? Pool.On(0f, 0f) : table.Ball(0);
+                toLook = Vector3.Lerp(Pool.On(0f, 0f), ball, 0.5f);
+                return;
+            }
+            cueing = 0.42f;
+            Lookout.Watch(table, party.Guests[Me].At, aspect, out toAt, out toLook, out toFov);
         }
 
         bool walled;
@@ -872,6 +940,10 @@ namespace Den
             for (int p = 0; p < Kids.Length; p++) if (party.Guests[p].Here && p == Me && where[p] == room) mates[few++] = party.Guests[p].At;
             return few;
         }
+
+        bool garaged; // the camera's picture is one of the garage
+        /// <summary>What's outside of the house is only there if the camera can see it.</summary>
+        void Seen() { Yard.For(cam); garaged = Garage.For(cam, side == View.Garage && !Own); }
 
         static bool Within(Vector3 at) => at.z > Lookout.Shut || Floor.InYard(new Vector2(at.x, at.z)) || at.z > -Floor.Deep - Floor.NookDeep && at.y < Floor.NookTall && at.x > Floor.NookLeft && at.x < Floor.NookRight
             || at.y < Floor.BedTall - 0.1f && at.x < Floor.HallRight && (at.x > Floor.HallLeft ? at.z > Floor.HallEnd : at.x > Floor.BedLeft && at.z > Floor.BedNear);
@@ -904,6 +976,17 @@ namespace Den
             }
         }
 
+        /// <summary>Where a pixel, from the bottom left, is on the pool table, in the game's own metres. It doesn't have to be on the cloth.</summary>
+        public bool OnTable(Vector2 pixel, out Vector2 at)
+        {
+            Ray ray = cam.ScreenPointToRay(pixel);
+            at = Vector2.zero;
+            if (ray.direction.y > -0.05f) return false;
+            Vector3 p = ray.GetPoint((ray.origin.y - Pool.High - Pool.Ball) / -ray.direction.y);
+            at = Pool.Off(p);
+            return true;
+        }
+
         /// <summary>Where a pixel, from the bottom left, is in the arcade's picture: its own pixels, y up, from the middle. What's next to the glass counts as its edge.</summary>
         public bool OnArcade(Vector2 pixel, out Vector2 at)
         {
@@ -931,12 +1014,16 @@ namespace Den
         {
             Vector3 eye = cam.transform.position;
             if (Floor.InYard(new Vector2(eye.x, eye.z))) return Floor.Sees(eye, p);
+            bool inside = Floor.InGarage(new Vector2(eye.x, eye.z)), parked = Floor.InGarage(new Vector2(p.x, p.z));
+            if (inside) return Floor.Sees(eye, p);
+            if (garaged) return parked; // from outside, where its wall is missing
+            if (parked) return Floor.ThroughGarageDoor(eye, p, out _) && Floor.Sees(eye, p);
             if (Floor.InYard(new Vector2(p.x, p.z)) && !Floor.ThroughYardDoor(eye, p, out p)) return false;
             return !Own && !AtHall && !AtBedroom && !(view == View.Kitchen && walled) || Floor.Sees(eye, p);
         }
 
         /// <summary>The same for a lamp's switch: it's on a wall, so from outside you only get to it in the picture of its own room.</summary>
-        public bool Sees(Lamp lamp, Vector3 p) => Sees(p) && (Own || lamp <= Lamp.Table || (lamp == Lamp.Hall ? AtHall : lamp == Lamp.Bed ? AtBedroom : lamp == Lamp.Nook ? view == View.Nook || view == View.Both : view == View.Kitchen));
+        public bool Sees(Lamp lamp, Vector3 p) => Sees(p) && (Own || lamp <= Lamp.Table || (lamp == Lamp.Hall ? AtHall : lamp == Lamp.Bed ? AtBedroom : lamp == Lamp.Garage ? AtGarage : lamp == Lamp.Nook ? view == View.Nook || view == View.Both : view == View.Kitchen));
 
         /// <summary>What's under this pixel, from the bottom left, of the game on the table: a column of the rack, a square, a card. -1: nothing.</summary>
         public int Cell(Vector2 pixel, GameTable table)
