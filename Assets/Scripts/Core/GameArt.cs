@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Splash Page's (Art/Splash/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -111,6 +111,7 @@ public static class GameArt
         { typeof(RabbitHole), new Entry { Tagline = "Down, down, down. Mind the furniture", Draw = Tumblers, Start = 0.5f } }, // drawn by its own shaders
         { typeof(RobbersAndRobbers), new Entry { Tagline = "Same mansion, same night, two sacks", Draw = Burglars, Start = 0.5f } }, // painted by its own shaders
         { typeof(LaserTag), new Entry { Tagline = "Tag them. Break their tower. Mind your battery", Draw = Taggers, Start = 0.35f } }, // drawn by its own shaders
+        { typeof(SplashPage), new Entry { Tagline = "A manga that hits back", Draw = Panels, Start = 1f } }, // drawn by itself
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -964,6 +965,21 @@ public static class GameArt
         var at = new Shift(1.6f * hit * Sin(t * 60f), 0.8f * hit * Sin(t * 47f), 1.03f + 0.015f * Sin(t * 0.7f));
         c.Image(taggers[0], at);
         if (t >= 0.3f) c.Image(taggers[1 + who], at, Ramp(0.55f, 0.12f, since));
+    }
+
+    static readonly Texture2D[] panels = new Texture2D[4];
+
+    /// <summary>Splash Page: face to face, a kick, the panels, and what they were for. Art/Splash/menu.py drew them.</summary>
+    static void Panels(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.055f, 0.051f, 0.063f));
+        for (int i = 0; i < panels.Length; i++) if (panels[i] == null) panels[i] = Resources.Load<Texture2D>("Splash/Menu" + i);
+        foreach (var p in panels) if (p == null) return;
+        // One after the other, as if somebody turned the pages
+        float at = Mathf.Repeat(t, 3.7f);
+        int which = at < 0.9f ? 0 : at < 1.8f ? 1 : at < 2.6f ? 2 : 3;
+        float since = at - (which == 0 ? 0f : which == 1 ? 0.9f : which == 2 ? 1.8f : 2.6f), hit = which == 1 || which == 3 ? Mathf.Exp(-since * 8f) : 0f;
+        c.Image(panels[which], new Shift(4f * hit * Sin(t * 60f), 2.5f * hit * Sin(t * 47f), 1.03f + 0.05f * hit + 0.02f * since));
     }
 
     static readonly Texture2D[] walkers = new Texture2D[3];

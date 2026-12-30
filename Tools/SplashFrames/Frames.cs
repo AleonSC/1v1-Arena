@@ -4,6 +4,7 @@
 //     dotnet run -c Release --project Tools/SplashFrames -- out                  a sheet for every move, and the end of a round
 //     dotnet run -c Release --project Tools/SplashFrames -- out film 300 600 2   every 2nd step of a fight between two bots
 //     ... poses                                                                  every key drawing of both
+//     ... menu                                                                   the game's pictures for the menu, see Art/Splash/menu.py
 //     ... time                                                                   how much there is to draw, and how long it takes to
 using System;
 using System.Collections.Generic;
@@ -37,6 +38,7 @@ static class Frames
         if (what == "film") Film(int.Parse(args[2]), int.Parse(args[3]), int.Parse(args[4]));
         else if (what == "poses") Poses();
         else if (what == "time") Time();
+        else if (what == "menu") Menu();
         else Moves(args.Length > 2 ? args[2] : "");
     }
 
@@ -81,6 +83,31 @@ static class Frames
         Run("won", 0, 460, t => Tap(t, 20, Keys.Crescent), none, new[] { 36, 40, 70, 90, 130, 190 }, g => g.P[1].Hp = 60);
         Run("lost", 1, 460, t => Tap(t, 20, Keys.Crescent), none, new[] { 40, 80, 190 }, g => g.P[0].Hp = 60);
         Save(jobs);
+    }
+
+    /// <summary>Moments without anything over them.</summary>
+    static void Menu()
+    {
+        var jobs = new List<(string, Scene)>();
+        void At(int n, float gap, int by, int key, int when)
+        {
+            var g = new Game(); var page = new Page { Bare = true };
+            g.P[0].X = -gap / 2f; g.P[1].X = gap / 2f; g.P[0].Meter = g.P[1].Meter = 300f; page.Reset(g);
+            for (int t = 0, told = 0; t <= when; t++)
+            {
+                page.Before(g);
+                int k = t >= 30 && t < 34 ? key : 0;
+                g.Step(by == 0 ? k : 0, by == 1 ? k : 0);
+                for (; told < g.Moments.Count; told++) page.Happen(g, g.Moments[told]);
+                page.Draw(g, 1f, Rules.Frame, 1280f / 720f);
+            }
+            jobs.Add(("menu" + n, new Scene(page)));
+        }
+        At(0, 400f, 0, 0, 24);
+        At(1, 400f, 0, Keys.Crescent, 46);
+        At(2, 400f, 0, Keys.Splash, 91);
+        At(3, 400f, 0, Keys.Splash, 120);
+        Fine = 3; Save(jobs);
     }
 
     static void Film(int from, int to, int every)

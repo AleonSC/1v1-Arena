@@ -101,7 +101,7 @@ namespace Splash
             while (acc >= 0.999f) { acc -= 1f; Go(g); }
             float u = Mathf.Clamp01(acc);
             Cam = Vector2.Lerp(camWas, cam, u); Zoom = Mathf.Lerp(zoomWas, zoom, u); Roll = Mathf.Lerp(rollWas, roll, u);
-            Paint(g);
+            Paint(g, aspect);
         }
 
         /// <summary>One sixtieth of a second.</summary>
@@ -145,8 +145,8 @@ namespace Splash
             camWas = cam; zoomWas = zoom; rollWas = roll;
             Vector2 a = who[0].At, b = who[1].At;
             // Whoever lies there takes up room behind them
-            if (g.P[0].Act == Act.Down) a.x -= g.P[0].Face * 190f;
-            if (g.P[1].Act == Act.Down) b.x -= g.P[1].Face * 190f;
+            if (g.P[0].Act == Act.Down) a.x -= g.P[0].Face * 240f;
+            if (g.P[1].Act == Act.Down) b.x -= g.P[1].Face * 240f;
             float gap = Mathf.Abs(a.x - b.x), z = 0f, r = 0f, x = 0f, y = 0f;
             bool busy = false;
             for (int i = 0; i < 2; i++)
@@ -158,7 +158,7 @@ namespace Splash
                 {
                     case Move.Hail: if (p.Part == 0) { z = 0.26f; r = 2f; x = 30f; y = -20f; } else if (p.Part == 2) { z = 0.34f; y = -20f; } break;
                     case Move.Crescent: if (p.F < Rules.CrescentAt) { z = 0.16f; r = -2f; } else if (p.F < 26) { z = 0.34f; r = -5f; y = 14f; } break;
-                    case Move.Riser: if (p.Part == 0 && p.F < Rules.RiserAt) { z = 0.24f; r = 3f; y = 40f; } else if (p.Part == 0) { z = 0.26f; r = 6f; y = -40f; } break;
+                    case Move.Riser: if (p.Part == 0 && p.F < Rules.RiserAt) { z = 0.24f; r = 3f; y = 40f; } else if (p.Part == 0) { z = 0.14f; r = 6f; y = -95f; } break;
                     case Move.Vanish: if (p.F < Rules.VanishBack && p.Part == 0) { z = 0.14f; r = 3f; } else if (p.Part == 0) { z = 0.06f; r = -4f; x = 40f; y = -6f; } break;
                     case Move.Splash: if (p.F < Rules.SplashAt) { z = 0.3f; y = -10f; } else if (p.F < 44) { z = 0.06f; r = -4f; x = 90f; y = -10f; } break;
                     case Move.Drop: z = 0.1f; r = -2f; break;
@@ -169,9 +169,9 @@ namespace Splash
             float k = busy ? 0.2f : 0.08f, fits = W / (gap + 340f), size = Mathf.Min(Mathf.Clamp(900f / (gap + 560f), 0.74f, 1f) * (1f + z), Mathf.Max(0.74f, fits));
             zoom = Mathf.Lerp(zoom, size, k);
             float mid = (a.x + b.x) / 2f, edge = Mathf.Max(0f, Rules.Wall + 230f - W / 2f / zoom);
-            if (g.Over && over > 20 && g.Winner >= 0) mid = Mathf.Lerp(mid, who[g.Winner].At.x, 0.35f);
+            if (g.Over && over > 20 && g.Winner >= 0) mid = Mathf.Lerp(mid, who[g.Winner].At.x, 0.15f);
             cam.x = Mathf.Lerp(cam.x, Mathf.Clamp(mid + x, -edge, edge), k);
-            cam.y = Mathf.Lerp(cam.y, -250f + y + Mathf.Min(0f, (Mathf.Min(a.y, b.y) + 60f) * 0.34f), k);
+            cam.y = Mathf.Lerp(cam.y, -250f + y + Mathf.Min(0f, (Mathf.Min(a.y, b.y) + 40f) * 0.5f), k);
             roll = Mathf.Lerp(roll, r, k);
         }
 
@@ -485,7 +485,7 @@ namespace Splash
 
         void Layer(On on) { foreach (var m in marks) if (m.On == on) m.Draw(Sheet, Mathf.Clamp01((clock - m.Born) / m.Life), clock - m.Born); }
 
-        void Paint(Game g)
+        void Paint(Game g, float aspect)
         {
             var s = Sheet;
             s.Clear();
@@ -517,6 +517,7 @@ namespace Splash
             if (g.Cut > 0) Panels(g.CutBy, Rules.SplashHolds - g.Cut + Mathf.Clamp01(acc));
             else if (Blank(g.P[0]) || Blank(g.P[1])) s.Box(0f, 0f, W, H, Look.White); // the blink between the panels and what they were for
             else Hud(g);
+            if (H * aspect < W - 1f) { s.Box(-50f, -W, W + 100f, W, Look.K); s.Box(-50f, H, W + 100f, W, Look.K); } // a tall window: nothing above or below the page
         }
     }
 }
