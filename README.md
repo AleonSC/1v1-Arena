@@ -134,11 +134,11 @@ For friends who are somewhere else, without Steam.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Small Gods, Eye Spy, Say Cheese, Sold Separately, Pushover, Again, Post Haste, Pop 'Em, Kick the Can, Mixed Signals, Big Air, Draw the Line, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, Wish You Were Here, Moon Race, Splash Page, Pointed Out, Shotgun, Loose Ball, Short Circuit, Hang Time, Last Two Standing, Floor Model, Double Time, The Handoff and Sumo Ring the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Small Gods (until a rocket leaves), Eye Spy, Say Cheese, Sold Separately, Pushover, Again (until somebody gets away), Post Haste, Mixed Signals, Big Air, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, Moon Race, Pointed Out, Shotgun, Loose Ball, Wish You Were Here (the same beach, but only your own hints), Short Circuit (the same track, but your own remote), Hang Time, Last Two Standing, Floor Model, Double Time and Pop 'Em (in hard mode, after the balloons), where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Small Gods, Eye Spy, Say Cheese, Sold Separately, Pushover, Again, Post Haste, Pop 'Em, Kick the Can, Mixed Signals, Big Air, Draw the Line, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, Wish You Were Here, Moon Race, Splash Page, Pointed Out, Shotgun, Loose Ball, Short Circuit, Hang Time, Small Wheels, Last Two Standing, Floor Model, Double Time, Half Light, The Handoff and Sumo Ring the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Small Gods (until a rocket leaves), Eye Spy, Say Cheese, Sold Separately, Pushover, Again (until somebody gets away), Post Haste, Mixed Signals, Big Air, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, Moon Race, Pointed Out, Shotgun, Loose Ball, Wish You Were Here (the same beach, but only your own hints), Short Circuit (the same track, but your own remote), Hang Time, Small Wheels, Last Two Standing, Floor Model, Double Time, Half Light and Pop 'Em (in hard mode, after the balloons), where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull and shouts count at the moment they make them on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
-- In Apex Rush, Getaway, Express Lane, Sold Separately, Ricochet, Ace High, Buzz Off, Claim Jumpers, Loose Ends, Mixed Signals, Small Gods, Again, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, The Monologue, Golden Parachute, Skysunder, Wish You Were Here, Moon Race, Splash Page, Pointed Out, Shotgun, Loose Ball, Short Circuit, Hang Time, Last Two Standing, Double Time and Floor Model the joiner's machine runs the whole game a little ahead of the host's, so what they drive or fly, or their player, answers at once, and the host moves it with exactly what they pressed. Rams, hits on the other player, what the other one does and who wins count when the host says so.
+- In Apex Rush, Getaway, Express Lane, Sold Separately, Ricochet, Ace High, Buzz Off, Claim Jumpers, Loose Ends, Mixed Signals, Small Gods, Again, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, The Monologue, Golden Parachute, Skysunder, Wish You Were Here, Moon Race, Splash Page, Pointed Out, Shotgun, Loose Ball, Short Circuit, Hang Time, Small Wheels, Last Two Standing, Double Time, Floor Model and Half Light the joiner's machine runs the whole game a little ahead of the host's, so what they drive or fly, or their player, answers at once, and the host moves it with exactly what they pressed. Rams, hits on the other player, what the other one does and who wins count when the host says so.
 - In Golden Parachute a roll that was in time on the joiner's own screen counts, even if it reaches the host a moment late.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
 - In Updraft the joiner's plane leaves at the moment they let go on their own screen, and their gusts count from when they blew them.
@@ -927,6 +927,30 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 - **Hits:** stun, and every one stuns for a little longer. For a second after it nothing can touch you.
 - **Dodge:** at the last moment it slows time, makes all of your moves ready and leaves them hanging in the air.
 
+**Small Wheels (sports game):** two hands on fingerboards race over the furniture of a bedroom, from the top of the bookcase down to the rug, and do tricks on the way. Only somebody who gets there can win; if both do, the most points win.
+
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Push, brake, in the air lean | W S | Left stick up, down |
+| Steer, in the air lean | A D | Left stick |
+| Flick a trick | Hold click, drag down, then flick | Right stick down, then flick |
+| Ollie | Space, or flick up | A, or flick up |
+| Kickflip | J, or flick up left | Flick up left |
+| Heelflip | H, or flick up right | Flick up right |
+| Shove-it | K, or flick sideways | Flick sideways |
+| Rotate | Q E | LB RB |
+| Grab (hold) | Right click or L | RT |
+| Manual (hold) | Left Shift | B |
+| Back to the checkpoint | R | Y |
+
+- **Tricks:** the way you flick is the trick, how quick is how high. Kickflip and shove-it together are a tre flip. Rotating goes in half turns, at most a 360 a jump.
+- **The floor:** touch it and you are back at the last thing you reached, without your open combo.
+- **Combos:** different tricks multiply. It's yours once you have ridden on for a moment; a manual keeps it open.
+- **Same again:** everything pays for two jumps, and the same trick is worth less every time.
+- **Paint:** a combo you have landed paints its spots in your colour. Tricks off your rival's paint count double, and take it.
+- **First home:** every second you didn't need is worth points, and your rival has 30 seconds left.
+- **Ram them:** ride into your rival, faster than they are, and half of their open combo is yours.
+
 **Last Two Standing (shooter):** a shootout over the shoulder in a street that is mostly rubble. Whoever is taken down loses the round; best of three. Every hit also slows you down.
 
 | | Keyboard, mouse | Gamepad |
@@ -948,6 +972,7 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 - **Medkit:** a gadget, twice a round. 3 seconds of bandaging give 50 health. You walk slowly meanwhile, and a hit stops it.
 - **The other gadgets:** flashbang, smoke, frag grenade, grappling hook, a decoy that runs and shoots blanks, and an arm shield.
 - **Flare:** after 80 seconds you both see where the other one is. After 150, whoever has more health wins.
+
 **Double Time (rhythm shooter):** you run through a shooting range in the rain, on rails, to the beat of "Sector 7 Loop". Shoot the drones on the beat. First to the finish wins.
 
 | | Keyboard, mouse | Gamepad |
@@ -960,6 +985,19 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 - **Zaps:** a drone you miss crackles, and zaps you as you come past. That costs a bar and leaves its charge behind. With no bar left the next zap stuns you: the music dies, and you are counted back in.
 - **Board:** at the end of a leg, pull your sights the way the arrow points, on the beat, and fire. The closer to the middle, the faster you start the next leg.
 - **Reload:** energy cells line up with the drum. Press on the beat; a perfect one loads two.
+
+**Half Light (racing game):** two light cycles in a white half pipe under a blue sky, up to 1,000 mph. Now and then the pipe closes to a tunnel, and you can ride over the roof. First over the line wins. You are always the blue one, on both machines.
+
+| | Keyboard | Gamepad |
+|---|---|---|
+| Steer | A D | Left stick |
+| Brake (hold) | S | LT |
+
+- **Speed:** comes by itself. It stops at 960 mph: arrows, a slipstream, or being far behind take you to 1,000.
+- **Arrows:** give you 32 mph.
+- **Yellow gates:** they block a part of the pipe, and some turn. A crash costs four tenths of your speed.
+- **Walls of light:** beside your rival's you get faster. Touch it, and you lose a tenth of your speed.
+- **Tunnels:** ride all the way round. Where the roof ends, you slide back down, and that costs speed.
 
 **Moon Race (party):** two children's moon, made of cardboard boxes, tape and a bedsheet. Land, fill your bucket and get back up to your hoop. Most points after 3 minutes, or once both are home.
 
@@ -1562,9 +1600,11 @@ The arrows turn the cube too.
 | Loose Ball | Low behind the ball, giants above | Fewer kicks after 3 turns each of 20 seconds |
 | Short Circuit | The whole track from above | First to finish six laps |
 | Hang Time | Behind whoever you play, over the avenue | Stay out of the street, best of three (90 seconds a round; time-out: fewest hits taken) |
+| Small Wheels | Low behind your board, in a bedroom | More points of those who get to the rug (2 minutes, 30 seconds once somebody is home) |
 | Last Two Standing | Over the shoulder | Last one up, best of three (150 seconds a round; time-out: most health) |
 | Double Time | Through your own eyes, down a street in the rain | Be first at the finish, after three legs, three boards and three reloads (time-out after 120 seconds: whoever is further ahead) |
 | Floor Model | Guard: first person; furniture: from behind | Furniture: get out of a door, or the guard checks three wrong pieces; guard: check the right one, or the night ends (2 minutes) |
+| Half Light | Behind your bike | Be the first over the line (2 minutes; time-out: whoever is ahead) |
 | The Handoff (wildcard) | From the side | Nobody has to lose: see above |
 
 ## Add a scenario
@@ -1588,9 +1628,9 @@ sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` a
 
 Whenever what is sent changes (a new number in `HudData()`, another order), or the rules of Square Up, which both machines play out, add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs`, `EyeSpy.cs`, `SayCheese.cs`, `SoldSeparately.cs`, `Pushover.cs`, `Again.cs`, `PostHaste.cs`, `PopEm.cs`, `MixedSignals.cs`, `BigAir.cs`, `DrawTheLine.cs`, `SpareParts.cs`, `RabbitHole.cs`, `RobbersAndRobbers.cs`, `LaserTag.cs`, `RunItBack.cs`, `MoonRace.cs`, `SplashPage.cs`, `LooseBall.cs`, `HangTime.cs`, `LastTwoStanding.cs`, `FloorModel.cs`, `DoubleTime.cs`, `Handoff.cs` and `SumoRing.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs`, `EyeSpy.cs`, `SayCheese.cs`, `SoldSeparately.cs`, `Pushover.cs`, `Again.cs`, `PostHaste.cs`, `PopEm.cs`, `MixedSignals.cs`, `BigAir.cs`, `DrawTheLine.cs`, `SpareParts.cs`, `RabbitHole.cs`, `RobbersAndRobbers.cs`, `LaserTag.cs`, `RunItBack.cs`, `MoonRace.cs`, `SplashPage.cs`, `LooseBall.cs`, `HangTime.cs`, `SmallWheels.cs`, `LastTwoStanding.cs`, `FloorModel.cs`, `DoubleTime.cs`, `HalfLight.cs`, `Handoff.cs` and `SumoRing.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs` and `WizardDuel.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Updraft.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ApexRush.cs`, `Getaway.cs`, `ExpressLane.cs`, `SoldSeparately.cs`, `Ricochet.cs`, `AceHigh.cs`, `BuzzOff.cs`, `ClaimJumpers.cs`, `LooseEnds.cs`, `MixedSignals.cs`, `SmallGods.cs`, `Ripcord.cs`, `Again.cs`, `SpareParts.cs`, `RabbitHole.cs`, `RobbersAndRobbers.cs`, `LaserTag.cs`, `RunItBack.cs`, `GoldenParachute.cs`, `Skysunder.cs`, `WishYouWereHere.cs`, `MoonRace.cs`, `LooseBall.cs`, `SplashPage.cs`, `ShortCircuit.cs`, `HangTime.cs`, `LastTwoStanding.cs`, `DoubleTime.cs` and `FloorModel.cs` send the whole game; the joiner's runs so far ahead that what they press reaches the host in time for the very step they pressed it in. What they share, and what another game would need for it, is in `Core/Net/Sim/Foresight.cs` and `Follow.cs`; the rest is in each one's `Sim/Online.cs`. A new game does best to start from `Ricochet.cs`. `PopEm.cs`, `KickTheCan.cs` and `DrawTheLine.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it. `PostHaste.cs` does too, but the joiner's own master is ahead by exactly what the host hasn't heard of yet: `Posts/Sim/Hands.cs`. In `BigAir.cs` the whole game is. `Pushover.cs` has too many coins for that: it sends a third of them each time, those that move first, and the joiner sees it all a moment later (`Push/Sim/Scene.cs`).
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Updraft.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ApexRush.cs`, `Getaway.cs`, `ExpressLane.cs`, `SoldSeparately.cs`, `Ricochet.cs`, `AceHigh.cs`, `BuzzOff.cs`, `ClaimJumpers.cs`, `LooseEnds.cs`, `MixedSignals.cs`, `SmallGods.cs`, `Ripcord.cs`, `Again.cs`, `SpareParts.cs`, `RabbitHole.cs`, `RobbersAndRobbers.cs`, `LaserTag.cs`, `RunItBack.cs`, `GoldenParachute.cs`, `Skysunder.cs`, `WishYouWereHere.cs`, `MoonRace.cs`, `LooseBall.cs`, `SplashPage.cs`, `ShortCircuit.cs`, `HangTime.cs`, `SmallWheels.cs`, `LastTwoStanding.cs`, `DoubleTime.cs`, `FloorModel.cs` and `HalfLight.cs` send the whole game; the joiner's runs so far ahead that what they press reaches the host in time for the very step they pressed it in. What they share, and what another game would need for it, is in `Core/Net/Sim/Foresight.cs` and `Follow.cs`; the rest is in each one's `Sim/Online.cs`. A new game does best to start from `Ricochet.cs`. `PopEm.cs`, `KickTheCan.cs` and `DrawTheLine.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it. `PostHaste.cs` does too, but the joiner's own master is ahead by exactly what the host hasn't heard of yet: `Posts/Sim/Hands.cs`. In `BigAir.cs` the whole game is. `Pushover.cs` has too many coins for that: it sends a third of them each time, those that move first, and the joiner sees it all a moment later (`Push/Sim/Scene.cs`).
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
 
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`). Floor War's go the same way.
@@ -1869,6 +1909,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `HangTime.cs` ties it to the match. `HangView.cs` (what there is to see, and the camera), `HangCity.cs` (builds the avenue), `HangPerson.cs` and `HangPose.cs` (how the two move), `HangCloth.cs` (cape, coat and scarf), `HangThread.cs` (lines), `HangLook.cs` (models), `HangFilm.cs` (rain, grain and scratches), `HangHud.cs`, `HangType.cs`, `HangHands.cs`, `HangSounds.cs` and `HangAudio.cs` turn it into picture and sound
 - `Art/Hang/` + `Resources/Hang/` — its models (`pack.py` packs those of the mockup), shaders and the menu's picture (`menu.py`)
 - `Tools/HangPress/` — lets two bots chase each other and makes pictures of any moment without Unity: the top of `press.js` says how. `Mockups/HangTime/` is where it began, in a browser, with three other looks
+- `Scenarios/Wheels/` — Small Wheels. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Park.cs` (the course: what there is to ride on, the rails, the way), `Rider.cs` (rolling, jumps, tricks), `Game.cs` (points, paint, who bumps into whom, who wins), `Flick.cs` (tricks from a stick), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
+  `SmallWheels.cs` ties it to the match. `WheelsView.cs` (what there is to see), `WheelsRoom.cs` (the course and the room), `WheelsHand.cs` (how a hand rides), `WheelsPaint.cs` (what gets sprayed), `WheelsEye.cs` (the camera), `WheelsLook.cs` (models and colours), `WheelsHud.cs`, `WheelsType.cs`, `WheelsHands.cs` (keys, mouse and sticks), `WheelsSounds.cs` and `WheelsAudio.cs` turn it into picture and sound
+- `Art/Wheels/` + `Resources/Wheels/` — its room, hands, pictures and shaders. `bake.js` makes all but the shaders and the menu's picture from the mockup in `Mockups/SmallWheels/`, where it began: change it there, and in `Park.cs` if it is something to ride on
+- `Tools/WheelsPress/` — lets two bots race and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/Standing/` — Last Two Standing. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers, guns and gadgets), `Street.cs` (what stands in the street), `Soldier.cs` (one of the two), `Duel.cs` (a round), `Moves.cs` (walking, climbing, sliding), `Arms.cs` (shooting and gadgets), `Brain.cs` and `Paths.cs` (bot, and how it finds its way), `Online.cs`. Tested in `Tests/`.
   `LastTwoStanding.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into where somebody looks. `StandingView.cs` (what there is to see, and the camera), `StandingFilm.cs` (the intro, shot by shot), `StandingStreet.cs` (the street), `StandingPose.cs` (how the two move), `StandingPuffs.cs` (smoke, sparks and tracers), `StandingLook.cs` (models), `StandingHud.cs`, `StandingType.cs`, `StandingNoise.cs`, `StandingSounds.cs` and `StandingAudio.cs` turn it into picture and sound
 - `Art/Standing/` + `Resources/Standing/` — its models, textures, shaders, icons and menu pictures. [How to change them](Art/Standing/README.md)
@@ -1881,6 +1925,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `FloorModel.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into what either of them does. `ShowView.cs` (the store, both cameras, the light), `ShowPeople.cs` (furniture with legs, and the guard), `ShowLook.cs` (reads the models), `ShowWoods.cs` (which wood everything is made of, by night, in the light and with the lamps on), `ShowShade.cs` (what the flashlight falls on), `ShowFilm.cs`, `ShowHud.cs`, `ShowType.cs`, `ShowSounds.cs` and `ShowAudio.cs` turn it into picture and sound
 - `Art/Showroom/` + `Resources/Showroom/` — its models and grain (`pack.py` packs those of the mockup), shaders and the menu's pictures (`menu.py`)
 - `Tools/ShowPress/` — lets two bots play and makes pictures of any moment, from either side, without Unity: the top of `press.js` says how. `Mockups/FloorModel/` is where it began, with three other looks
+- `Scenarios/HalfPipe/` — Half Light. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Track.cs` (the pipe, its tunnels, gates and arrows, all worked out from a list of turns), `Rider.cs` (one of the two, and the light behind them), `Race.cs`, `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
+  `HalfLight.cs` ties it to the match. `HalfView.cs` (what there is to see), `HalfEye.cs` (the camera, and the film it draws on), `HalfRoad.cs` (builds the pipe as you go), `HalfBike.cs`, `HalfLook.cs` (colours), `HalfHud.cs`, `HalfSounds.cs` and `HalfAudio.cs` turn it into picture and sound
+- `Art/HalfPipe/` + `Resources/HalfPipe/` — the menu's picture (`menu.py`), its shaders and its clouds
+- `Tools/HalfPress/` — makes pictures of any moment without Unity: the top of `press.js` says how. `match.js` compares the game with the pictures of its mockup, `Mockups/HalfLight/pictures/day-*.jpg`, dot by dot: run it after changing how it looks. `clouds.js` works out the clouds
 - `Scenarios/Lunar/` — Moon Race. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Luna.cs` (the ground, the landing places and what there is to dig up), `Racer.cs` (one of the two, and their lander), `Game.cs`, `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `MoonRace.cs` ties it to the match. `LunarView.cs` (what there is to see), `LunarEye.cs` (the camera), `LunarBody.cs` (how the children move), `LunarLook.cs` (models, and the ground), `LunarHud.cs` and `LunarPaper.cs` (tape, paper plates and felt pen), `LunarSounds.cs`, `LunarMusic.cs` and `LunarAudio.cs` turn it into picture and sound
 - `Art/Lunar/` + `Resources/Lunar/` — its landers, children, room, shaders and menu picture. [How to change them](Art/Lunar/README.md). `Mockups/MoonRace/` is where it began, with three other looks
@@ -2662,6 +2710,18 @@ All in `Scenarios/Hang/Sim/Rules.cs`:
 
 How high the houses are is in `Avenue.cs`, how good the bot is in `Brain.cs`.
 
+## Tune Small Wheels
+All in `Scenarios/Wheels/Sim/Rules.cs`:
+- `Seconds`, `After`, `SecondLeft` — how long a race can take, how long once somebody is home, and what a second is worth
+- `Sprint`, `Push`, `Coast`, `Turn` — how it rolls
+- `Hop`, `Pop`, `Gravity`, `Drift`, `Reaching` — jumps, and how far leaning shifts them
+- `Spin`, `First`, `Next`, `MostHalves` — rotating
+- `Kick`, `Shove`, `Slack`, `Mix` — how long the tricks take, and how forgiving they are
+- `Uses`, `Link`, `Stale`, `Steal`, `MostTimes`, and all that end in `Pays` or `Second` — points
+- `Lost`, `Down`, `Safe` — falls
+
+The course is in `Park.cs`, how a flick is read in `Flick.cs`, how good the bot is in `Brain.cs`.
+
 ## Tune Last Two Standing
 All in `Scenarios/Standing/Sim/Rules.cs`:
 - `Slowest` — how fast somebody still is with hardly any health left. 1: wounds don't slow anybody
@@ -2673,6 +2733,7 @@ All in `Scenarios/Standing/Sim/Rules.cs`:
 - `Lob`, `FragReach`, `FragFor`, `Smoke`, `HookReach`, `ShieldHp`, `DecoyFor` — the other gadgets
 
 What stands in the street is in `Street.cs`, how good the bot is in `Brain.cs`; the tests let it play itself. How bright it is: the top of `Resources/Standing/Standing.cginc`.
+
 ## Tune Double Time
 All in `Scenarios/Sector/Sim/Rules.cs`:
 - `Seconds`, `Bpm` — how long there is, and how fast each leg is
@@ -2683,6 +2744,15 @@ All in `Scenarios/Sector/Sim/Rules.cs`:
 - `Shells` — how much the drum holds
 
 Where the targets stand is in `Chart` in `Song.cs`: they are on hits in the recording, so another song needs another chart. How good the bot is, is in `Brain.cs`.
+
+## Tune Half Light
+All in `Scenarios/HalfPipe/Sim/Rules.cs`:
+- `Pull`, `Pull2`, `Pull3`, `Cruise`, `Top` — how fast they get faster, and where that ends
+- `Pad`, `Crash`, `Touch`, `Draft` — what arrows, gates and walls of light do to the speed
+- `Behind`, `Far`, `Catch` — how much whoever is behind is helped
+- `Turn`, `TurnFast`, `Falls` — steering, and how hard the open pipe pulls to the bottom
+
+The track is in `Track.cs`: `turns`, `Tunnels`. Its tests say it is the same as the mockup's, so change both. How good the bot is: `Brain.cs`.
 
 ## Tune Moon Race
 All in `Scenarios/Lunar/Sim/Rules.cs`:

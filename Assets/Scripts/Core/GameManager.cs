@@ -90,9 +90,11 @@ public partial class GameManager : MonoBehaviour
         typeof(Shotgun), typeof(LooseBall),
         typeof(ShortCircuit),
         typeof(HangTime),
+        typeof(SmallWheels),
         typeof(LastTwoStanding),
         typeof(DoubleTime),
         typeof(FloorModel),
+        typeof(HalfLight),
     };
     /// <summary>What turns up between two of them now and then. It isn't on the TV.</summary>
     static readonly Type wildcard = typeof(Handoff);
