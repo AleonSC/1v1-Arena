@@ -760,6 +760,9 @@ public static class Controls
     /// <summary>What a game on the TV is about: Q, or Y (triangle) on the gamepad.</summary>
     public static bool InfoPressed() => FpsKeyPressed(HandBack) || PadInfoPressed();
 
+    /// <summary>Puts a heart on a game on the TV, or takes it off: F, or X (square) on the gamepad.</summary>
+    public static bool FavoritePressed() => FpsKeyPressed(DenHeart) || PadHeartPressed();
+
     // ================================================================ skating API
 
     /// <summary>
@@ -1416,7 +1419,7 @@ public static class Controls
     static readonly Key[] FpsAim = { Key.E };
     static readonly Key[] FpsCrouch = { Key.C, Key.LeftCtrl }, FpsDuck = { Key.C };
     static readonly Key[] FpsSprint = { Key.LeftShift }, FpsExtra = { Key.Q };
-    static readonly Key[] DriveBoost = { Key.LeftShift }, Music = { Key.M }, DenView = { Key.V }, DenEmote = { Key.T }, DenFlip = { Key.F };
+    static readonly Key[] DriveBoost = { Key.LeftShift }, Music = { Key.M }, DenView = { Key.V }, DenEmote = { Key.T }, DenFlip = { Key.F }, DenHeart = { Key.F };
     static readonly Key[] DevOpen = { Key.F2 }, DevShift = { Key.LeftShift, Key.RightShift }, DevCtrl = { Key.LeftCtrl, Key.RightCtrl, Key.LeftMeta, Key.RightMeta }, DevAlt = { Key.LeftAlt, Key.RightAlt }, DevDelete = { Key.Delete, Key.Backspace }, DevCopy = { Key.C },
         DevUndo = { Key.Z }, DevRedo = { Key.Y }, DevSnap = { Key.G };
     static readonly Key[][] DevFly = { new[] { Key.D }, new[] { Key.A }, new[] { Key.E }, new[] { Key.Q }, new[] { Key.W }, new[] { Key.S } }, DevNudge = { new[] { Key.RightArrow }, new[] { Key.LeftArrow }, new[] { Key.UpArrow }, new[] { Key.DownArrow } };
@@ -1655,6 +1658,7 @@ public static class Controls
         return false;
     }
     static bool PadInfoPressed() { var pad = Pad(); return pad != null && pad.buttonNorth.wasPressedThisFrame; }
+    static bool PadHeartPressed() { var pad = Pad(); return pad != null && pad.buttonWest.wasPressedThisFrame; }
 
     /// <summary>Esc, or Start on any gamepad.</summary>
     public static bool PausePressed()
@@ -2050,7 +2054,7 @@ public static class Controls
     static readonly KeyCode[] FpsAim = { KeyCode.E };
     static readonly KeyCode[] FpsCrouch = { KeyCode.C, KeyCode.LeftControl }, FpsDuck = { KeyCode.C };
     static readonly KeyCode[] FpsSprint = { KeyCode.LeftShift }, FpsExtra = { KeyCode.Q };
-    static readonly KeyCode[] DriveBoost = { KeyCode.LeftShift }, Music = { KeyCode.M }, DenView = { KeyCode.V }, DenEmote = { KeyCode.T }, DenFlip = { KeyCode.F };
+    static readonly KeyCode[] DriveBoost = { KeyCode.LeftShift }, Music = { KeyCode.M }, DenView = { KeyCode.V }, DenEmote = { KeyCode.T }, DenFlip = { KeyCode.F }, DenHeart = { KeyCode.F };
     static readonly KeyCode[] DevOpen = { KeyCode.F2 }, DevShift = { KeyCode.LeftShift, KeyCode.RightShift }, DevCtrl = { KeyCode.LeftControl, KeyCode.RightControl, KeyCode.LeftCommand, KeyCode.RightCommand }, DevAlt = { KeyCode.LeftAlt, KeyCode.RightAlt }, DevDelete = { KeyCode.Delete, KeyCode.Backspace }, DevCopy = { KeyCode.C },
         DevUndo = { KeyCode.Z }, DevRedo = { KeyCode.Y }, DevSnap = { KeyCode.G };
     static readonly KeyCode[][] DevFly = { new[] { KeyCode.D }, new[] { KeyCode.A }, new[] { KeyCode.E }, new[] { KeyCode.Q }, new[] { KeyCode.W }, new[] { KeyCode.S } }, DevNudge = { new[] { KeyCode.RightArrow }, new[] { KeyCode.LeftArrow }, new[] { KeyCode.UpArrow }, new[] { KeyCode.DownArrow } };
@@ -2198,6 +2202,7 @@ public static class Controls
     static bool PadSwapPressed() => false;
     static bool PadViewPressed() => false;
     static bool PadInfoPressed() => false;
+    static bool PadHeartPressed() => false;
 
     static bool FpsKeyHeld(KeyCode[] keys) { foreach (var k in keys) if (IsDown((int)k)) return true; return false; }
     static bool FpsKeyPressed(KeyCode[] keys) { foreach (var k in keys) if (WentDown((int)k)) return true; return false; }
