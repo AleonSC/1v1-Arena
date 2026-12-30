@@ -11,10 +11,13 @@ export MODEL_STORAGE=/path/to/Model-Storage   # the repository, with its large f
 |---|---|---|
 | The racers, start lights (`car.py`) or people (`crowd.py`) | `python3 export.py` | seconds |
 | What stands along the strip (`world.py`), or its light | `python3 light.py build`, then `ground` and `things` (side by side if you like), then `pack` | 5 minutes |
-| A shader, to see what it does without Unity | `python3 press.py 4` (4 seconds after green), then look at `work/press.png` | seconds |
+| Another place (`places.py`), or its light | the same with its name behind: `python3 light.py build City`, and so on. `City`, `Beach`, `Lake` or `Blossom`. All four side by side with `STRIP_THREADS=1` | half an hour |
+| A place's colours (`Looks.txt` in `Assets/Resources/Strip`) | nothing: the game reads them | |
+| A shader, to see what it does without Unity | `python3 press.py 4 Lake` (4 seconds after green, on the lake), then look at `work/press.png` | seconds |
 | The menu's picture (`menu.py`), or anything that is in it | `python3 menu.py`, then `python3 ../Den/tv.py covers` | a minute |
 
 - **From Model-Storage:** the racers (Supercar) and the finish gantry (Racing Game), the gas station, palms, water tower, cones and some parked cars (Custom Story Maker), the bus, van, saloon and concrete barriers (RE4R), and more parked cars (Forest Horror, Hanging Woman).
+- **The other places** need no Model-Storage: `salvage.py` cuts cars and palms out of the desert's `Strip.fbx`, and `places.py` makes the rest. Every place has its model, `…Light.png` and `…Places.txt` (where people stand); the desert's are `Strip.fbx`, `Light.png` and `Places.txt`. A new one needs a number, a caption and a song in `Sim/Tour.cs`, notes in `Sim/Chart.cs`, a band in `StripSongs.cs`, a name in `StripLook.cs` and its colours in `Looks.txt`.
 - **Measures** are at the top of `base.py`, and in `StripLook.cs`, `Strip.cginc` and `Sim/Rules.cs`. Change all of them.
 - **The comic look** is in the shaders. `Strip.cginc` makes everything flat colours and printed dots, `StripPage.shader` draws the ink lines over the finished picture. `press.py` runs these very files, but needs `glslangValidator` and `spirv-cross` for it, and neither a Model-Storage nor Unity.
 - **Light** is baked: on the ground into `Light.png`, on everything else into its vertices. The game adds only what moves: tail lights, exhausts, the start lights. The shaders keep no more of it than bright, middling and dark.

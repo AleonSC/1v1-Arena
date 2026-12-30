@@ -24,6 +24,9 @@ def ahead_(far):
     (x, y, z), turn = PLAN['screen'][:3], math.radians(PLAN['screen'][5]); return x + far * math.sin(turn), z + far * math.cos(turn), y
 
 
+BACKING = '#120c08'  # what's between the planks
+
+
 def wall(m, frame, length, holes, paper=('Wallpaper', NEUTRAL), tall=TALL, planks=('Panel', '#8f5f38'), rail='#6b4326'):
     """One wall, seen from the front (-y), from x = 0 to length: planks below, paper above. holes: (x0, x1, z0, z1)."""
     keep, m.place = m.place, m.place @ frame
@@ -36,6 +39,7 @@ def wall(m, frame, length, holes, paper=('Wallpaper', NEUTRAL), tall=TALL, plank
             z = max(z, hi)
         if (not gaps or gaps[0][0] > 0.05) and b - a > 0.2:  # what's narrower is all frame
             n = max(1, round((b - a) / 0.118)); w = (b - a) / n
+            for i in range(n + 1): x0, x1 = max(a, a + i * w - 0.002), min(b, a + i * w + 0.002); m.quad([(x0, 0, 0), (x1, 0, 0), (x1, 0, RAIL), (x0, 0, RAIL)], 'Panel', BACKING)  # in between them, or you'd see right through
             for i in range(n): m.box((a + (i + 0.5) * w, 0.004, RAIL / 2), (w - 0.003, 0.024, RAIL), planks[0], shade(planks[1], 0.9 + 0.2 * ((i * 7 + int(a * 10)) % 5) / 4), bevel=0.004, seg=1)
             m.box(((a + b) / 2, -0.010, 0.05), (b - a, 0.022, 0.10), 'Panel', rail, bevel=0.004, seg=1); m.box(((a + b) / 2, -0.014, RAIL), (b - a, 0.036, 0.045), 'Panel', rail, bevel=0.008)
     m.box((length / 2, -0.03, tall - 0.035), (length, 0.06, 0.07), 'Panel', TIMBER, bevel=0.02, seg=3)
@@ -110,14 +114,10 @@ def Shell():
     m.lathe([(0.05, 0), (0.085, 0.03), (0.09, 0.09), (0.05, 0.12), (0, 0.12)], 'Glow', '#ffd090', c=(-DOOR_X, -DEEP - 0.75, 2.30), seg=20, alpha=0.5)
     m.part = keep
 
-    # The sliding door: its frame and track, the leaf that stays and the one that slides, curtains and rod.
+    # The sliding door: its frame and track, curtains and rod. The two leaves are a model of their own: see Slider().
     for z in (wz - ww / 2, wz + ww / 2): block(m, RIGHT - 0.022, RIGHT + 0.10, w0, w1 + 0.03, z - 0.035, z + 0.035, 'Panel', TIMBER, bevel=0.006, seg=1)
     block(m, RIGHT - 0.026, RIGHT + 0.10, w1, w1 + 0.07, wz - ww / 2 - 0.035, wz + ww / 2 + 0.035, 'Panel', TIMBER, bevel=0.006, seg=1)
     block(m, RIGHT - 0.02, RIGHT + 0.10, 0, 0.022, wz - ww / 2, wz + ww / 2, 'Steel', '#a9adb1', bevel=0.004)
-    for x, a, b in ((RIGHT + 0.052, wz - 0.03, wz + ww / 2 - 0.03), (RIGHT + 0.010, wz - ww / 2 + 0.03, wz + 0.03)):
-        for z in (a + 0.032, b - 0.032): block(m, x - 0.018, x + 0.018, 0.022, w1, z - 0.032, z + 0.032, 'Panel', TIMBER, bevel=0.005, seg=1)
-        for y, h in ((0.022, 0.09), (w1 - 0.065, 0.065)): block(m, x - 0.016, x + 0.016, y, y + h, a, b, 'Panel', TIMBER, bevel=0.005, seg=1)
-    m.tube([spot(RIGHT - 0.008, wz - ww / 2 + 0.062, y) for y in (0.90,)] + [spot(RIGHT - 0.045, wz - ww / 2 + 0.062, y) for y in (0.92, 1.14)] + [spot(RIGHT - 0.008, wz - ww / 2 + 0.062, 1.16)], 0.008, 'Steel', BRASS, seg=10, smooth_path=4)
     m.tube([spot(RIGHT - CURTAIN, wz - ww / 2 - 0.26, w1 + 0.12), spot(RIGHT - CURTAIN, wz + ww / 2 + 0.26, w1 + 0.12)], 0.011, 'Steel', BRASS, seg=10)
     for z in (wz - ww / 2 - 0.27, wz + ww / 2 + 0.27): m.ball(spot(RIGHT - CURTAIN, z, w1 + 0.12), 0.024, 'Steel', BRASS, seg=14)
     for z in (wz - ww / 2 - 0.246, wz + ww / 2 + 0.246): m.tube([spot(RIGHT, z, w1 + 0.085), spot(RIGHT - CURTAIN * 0.6, z, w1 + 0.09), spot(RIGHT - CURTAIN, z, w1 + 0.112)], 0.007, 'Steel', BRASS, seg=8, smooth_path=4); m.cyl(spot(RIGHT - 0.004, z, w1 + 0.085), 0.022, 0.008, 'Steel', BRASS, rot=(0, 90, 0), seg=16)
@@ -126,10 +126,8 @@ def Shell():
 
 
 def Sky():
-    """Where you can see out: the sliding door's glass, and round the porch. What's to be seen there are two pictures, see yard.py and outside.py. alpha: 1 is glass, 0 the open air."""
+    """What you see round the porch: a picture, see outside.py. alpha: 1 is glass, 0 the open air."""
     m = Model('Sky'); m.part = 'Sky'
-    wz, ww, w0, w1 = WINDOW
-    for x, a, b in ((RIGHT + 0.052, wz, wz + ww / 2 - 0.05), (RIGHT + 0.010, wz - ww / 2 + 0.05, wz)): m.quad([spot(x, a, 0.05), spot(x, b, 0.05), spot(x, b, w1), spot(x, a, w1)][::-1], 'Garden', '#1c2348', alpha=1)
     x0, x1, z0, z1, low, high = DOOR_X - 1.75, DOOR_X + 2.05, DEEP + 0.16, DEEP + 2.0, -1.3, 2.9
     for (ax, az), (bx, bz) in (((x0, z0), (x0, z1)), ((x0, z1), (x1, z1)), ((x1, z1), (x1, z0))): m.quad([spot(ax, az, low), spot(bx, bz, low), spot(bx, bz, high), spot(ax, az, high)], 'Pane', '#1c2348', alpha=0)
     return m
@@ -279,6 +277,20 @@ def Door():
     return m
 
 
-MOVING = [Door]
+def Slider():
+    """The sliding door's two leaves, where they are when it's shut. 'Slide' is the near one, which the game pushes over 'Fixed' (DenYard.cs). Timber on the inside, painted like the rest of the house on the outside."""
+    m = Model('Slider'); wz, ww, w0, w1 = WINDOW; w1 += 0.02  # they reach into the frame, or there'd be light in between
+    for part, x, a, b in (('Fixed', RIGHT + 0.115, wz - 0.03, wz + ww / 2), ('Slide', RIGHT + 0.072, wz - ww / 2, wz + 0.03)):
+        m.part = part
+        for x0, x1, mat, col in ((x - 0.018, x, 'Panel', TIMBER), (x, x + 0.018, 'Paint', '#e9e2d0')):
+            for z in (a + 0.040, b - 0.040): block(m, x0, x1, 0.022, w1, z - 0.040, z + 0.040, mat, col, bevel=0.004, seg=1)
+            for y, h in ((0.022, 0.09), (w1 - 0.065, 0.065)): block(m, x0 + 0.001, x1 - 0.001, y, y + h, a + 0.06, b - 0.06, mat, col, bevel=0.004, seg=1)
+        m.quad([spot(x, a + 0.05, 0.08), spot(x, b - 0.05, 0.08), spot(x, b - 0.05, w1 - 0.04), spot(x, a + 0.05, w1 - 0.04)], 'Glass', '#ffffff')
+    z = wz - ww / 2 + 0.050  # a grip on the inside, and a plate on the outside, where there's no room for one: it slides past the other leaf
+    m.tube([spot(x - 0.018, z, 0.90), spot(x - 0.052, z, 0.92), spot(x - 0.052, z, 1.14), spot(x - 0.018, z, 1.16)], 0.008, 'Steel', BRASS, seg=10, smooth_path=4); block(m, x + 0.017, x + 0.0205, 0.90, 1.16, z - 0.015, z + 0.015, 'Steel', BRASS)
+    return m
+
+
+MOVING = [Door, Slider]
 if __name__ == '__main__':
     kit.clear(); t = Everything(); print(t.faces())

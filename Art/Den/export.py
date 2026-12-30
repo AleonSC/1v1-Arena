@@ -8,7 +8,7 @@ The room itself, with its lighting, is made by light.py.
 from base import *
 import bedroom, furniture, toys, cabinet, four, games, hall, kid, kitchen, polaroid, room, shop, wear
 
-ALL = {f.__name__: f for f in (bedroom.Bedroom, furniture.Furniture, toys.Toys, room.Door, hall.ClosetDoor, cabinet.Stick, four.Four, games.Games, kitchen.Kitchen, kitchen.Treats, kid.Kid, kid.Pad, wear.Wear, wear.Trophy, shop.Shop, shop.Mail, polaroid.Polaroid)}
+ALL = {f.__name__: f for f in (bedroom.Bedroom, furniture.Furniture, toys.Toys, room.Door, room.Slider, hall.ClosetDoor, cabinet.Stick, four.Four, games.Games, kitchen.Kitchen, kitchen.Treats, kid.Kid, kid.Pad, wear.Wear, wear.Trophy, shop.Shop, shop.Mail, polaroid.Polaroid)}
 
 
 def one(name):

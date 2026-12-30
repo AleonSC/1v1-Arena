@@ -14,7 +14,7 @@ public class StripImport : AssetPostprocessor
     string Name => Path.GetFileNameWithoutExtension(assetPath);
 
     // Raise this after changing anything below: Unity then imports the files again.
-    public override uint GetVersion() => 1;
+    public override uint GetVersion() => 2;
 
     void OnPreprocessModel()
     {
@@ -37,7 +37,7 @@ public class StripImport : AssetPostprocessor
     {
         if (!Ours) return;
         var t = (TextureImporter)assetImporter;
-        bool light = Name == "Light", menu = Name.StartsWith("Menu");
+        bool light = Name.EndsWith("Light"), menu = Name.StartsWith("Menu");
         t.textureType = TextureImporterType.Default;
         t.maxTextureSize = 4096;
         t.npotScale = TextureImporterNPOTScale.None;
