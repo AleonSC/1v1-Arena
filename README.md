@@ -783,6 +783,8 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 
 - **Parts:** 5 bodies, 8 drives (wheels, magnets, tracks, mecanum, legs, hover), 10 weapons in 3 sizes, 5 metals, a thickness for every plate, and an extra. 110 kg in all, or 138 on legs. With a mouse you can click them.
 - **Favorite:** saves the robot on your table, for good. Load it in any later match. There is one slot.
+- **Big hits:** each takes about 5 to 20% of the rival's bar, throws or stops them, and breaks something off. The number shows where it landed.
+- **How to land one:** anything that spins has to be wound up past the mark on its gauge; the faster, the harder. Then it needs 2 seconds. A hammer swings, a flipper throws, a ram takes a run, and jaws, saw and flames hold on for 2 seconds.
 - **Damage:** a hit bends, tears or goes through the plate right where it lands. What is behind that spot takes the rest: battery, brain, motors. Wheels, weapons and whole plates come off.
 - **You lose** when the frame, the battery or the brain is gone, when you can't move for 10 seconds, or in the pit.
 - **Arrow:** the green one on the floor in front of your robot shows which way it faces.
@@ -1156,7 +1158,7 @@ At half its spin a blade wakes its beast. From then on Action calls its power by
 - **Where a piece goes:** the six middles never come off. Those with the colours of the piece in your hand light up: it goes where they meet, with its colours matching.
 - **Right** snaps in for good. **Wrong** stays loose; click it to take it out again.
 - **Thump the table** when it's charged: wrong pieces, the one in their hand and the last one they fitted all jump out.
-- **Hold on:** their fist goes up first. Press the same button before it lands and you lose nothing.
+- **Hold on:** their fist goes up first, for three quarters of a second. Press the same button before it lands and you lose nothing. Their meter turns red once they can thump. Press too early, with no thump of your own ready, and you can't hold on for a second.
 
 The arrows turn the cube too.
 
@@ -1185,9 +1187,9 @@ The arrows turn the cube too.
 - **Nobody buzzes?** Then you both answer in secret, and everyone who's wrong loses a bolt.
 - **Numbers:** you both turn a dial, and the nearest wins. Exactly right also gives you a bolt back.
 **Updraft (balcony, then behind your own plane):** two players at the top of a skyscraper, one sheet of paper each. Fold a plane, throw it, and nudge it along with gusts of wind.
-1. **Fold (60 seconds):** six settings. Every change is flown at once in still air, and the chart says what's wrong with it. The plane in your hands turns to show the part you're changing, which lights up. Up/down to choose, left/right to change, Action when done. Or the mouse vs the bot and online.
+1. **Fold (60 seconds):** six settings. Every change is flown at once in still air, and the chart says what's wrong with it. The plane in your hands turns to show the part you're changing, which lights up. Up/down to choose, left/right to change, Action when done. Or the mouse. A drawing of the plane shows which part each setting is about; of your rival you only see whether they're done.
 2. **Throw:** aim, hold Action (or click) to wind up, let go. Hold too long and your hand shakes. The dots show how it will set off; gusts can still change that.
-3. **Fly:** you can't steer it, only blow at it. Press a direction for one gust that way: to the side it leans over and turns a bit, down it drops, up it climbs a little. Or click, and it blows from the plane towards the mouse. You have three gusts, and one comes back every 3 seconds. Vs the bot and online, Action shows your rival's plane.
+3. **Fly:** you can't steer it, only blow at it. Press a direction for one gust that way: to the side it leans over and turns a bit, down it drops, up it climbs a little. Or click, and it blows from the plane towards the mouse. You have three gusts, and one comes back every 3 seconds. The line along the bottom shows how far both planes are, and where the marked roofs come. Action shows your rival's plane.
 
 | Setting | More of it |
 |---|---|
@@ -1462,9 +1464,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `RipView.cs` (camera, what happens), `RipBlade.cs`, `RipBeast.cs`, `RipKid.cs` (the players on their ledges; `Core/Den/Sim/Stance.Blader.cs` has their poses), `RipCut.cs` (whoever is cut in), `RipPuffs.cs` (dust, clouds), `RipGlow.cs` (sparks, light), `RipAir.cs` (sky), `RipLook.cs` (materials and colours), `RipPage.cs` (turns the picture into a drawing), `RipHud.cs`, `RipSounds.cs` and `RipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Ripcord/` + `Resources/Ripcord/` — its blades, launcher, beasts and both places, made in Blender by script, the words that slam across the picture, and its shaders. `Tools/RipPress/` plays a match for `press.py` there, which draws it without Unity. [How to change them](Art/Ripcord/README.md)
 - `Scenarios/CubeRage/` — Cube Rage. `Sim/` is the game itself (no scene objects): `Table.cs` (both sides, orders, thumps, how pieces fly), `Puzzle.cs` (which piece goes where, and how it can be turned), `Pointer.cs` (the cursor: what it is on, and what a click does), `Body.cs` (hands, heads and eyes), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (what is sent, and the joiner's own copy).
-  `CubeView.cs` (what happens), `CubeDesk.cs` (one player's side, their cube and camera), `CubeLook.cs` (models, materials), `CubeHud.cs`, `CubeSounds.cs` and `CubeAudio.cs` turn that into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Cube.cs` has their poses. Tested in `Tests/`.
+  `CubeView.cs` (what happens), `CubeDesk.cs` (one player's side, their cube and camera), `CubeLook.cs` (models, materials), `CubeHud.cs` (what is written over it) with `CubeInk.cs` (its stickers, plates and keys), `CubeSounds.cs` and `CubeAudio.cs` turn that into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Cube.cs` has their poses. Tested in `Tests/`.
 - `Art/CubeRage/` + `Resources/CubeRage/` — its classroom (from the Model-Storage repository), baked daylight, cubes and menu picture, made in Blender by script, and their shaders. [How to change them](Art/CubeRage/README.md)
 - `Tools/CubePoses/` — writes the players' poses down for those pictures
+- `Tools/CubeFrames/` — Cube Rage's HUD at a few moments, without Unity: `python3 frames.py`
 - `Scenarios/Chute/` — Golden Parachute. `Sim/` is the game itself (no scene objects): `ChuteSim.cs` (falling, lunging, tugging, buckles), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (what is sent, and the joiner's own copy).
   `ChuteView.cs` (what happens), `ChuteAir.cs` (sky, clouds, wind), `ChuteProps.cs` (what floats about), `ChuteLook.cs` (models, materials), `ChuteHud.cs`, `ChuteSounds.cs` and `ChuteAudio.cs` turn that into picture and sound. The divers are the kids of the living room: `Core/Den/Sim/Stance.Fall.cs` has their poses. Tested in `Tests/`.
 - `Art/Chute/` + `Resources/Chute/` — its models, land and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Chute/README.md)
@@ -1499,7 +1502,8 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `YoureWelcome.cs` ties it to the match and `CatsState.cs` is what the joiner is sent; `CatsView.cs` (cameras, what happens), `CatsCat.cs`, `CatsOwner.cs` and `CatsWild.cs` (how everybody moves), `CatsBones.cs`, `CatsGrass.cs` (the lawn), `CatsLight.cs`, `CatsMarks.cs` (ring, hearts, feathers), `CatsLook.cs` (models, materials), `CatsHud.cs`, `CatsSounds.cs` and `CatsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Cats/` + `Resources/Cats/` — its garden, cats, owner, prey and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Cats/README.md)
 - `Scenarios/Updraft/` — Updraft. `Sim/` is the game itself (no scene objects, 240 steps a second): `Design.cs` (the six settings), `Craft.cs` (the folded sheet: weight, balance, every part of its wings), `Flight.cs` and `Flier.cs` (the air on each part, bumps, landing, tricks), `Wind.cs` (the wind around the houses, gusts, warm air), `Breath.cs` (the gusts players blow), `City.cs` (the houses), `Trial.cs` (the test glide and its advice), `Game.cs` (folding, throwing, the score), `Brain.cs` (bot; it folds and tests as a person does), `Online.cs` (the joiner), `Tape.cs` (what is sent), `Rules.cs` (every number to tune).
-  `FoldView.cs` (cameras, what happens), `FoldPlane.cs` (a design as a mesh), `FoldCity.cs` (town, harbour, birds), `FoldBalcony.cs`, `FoldAir.cs` (wind, trails, dust), `FoldLook.cs` (materials, light), `FoldHud.cs`, `FoldSounds.cs` and `FoldAudio.cs` turn that into picture and sound. Tested in `Tests/`.
+  `FoldView.cs` (cameras, what happens), `FoldPlane.cs` (a design as a mesh), `FoldCity.cs` (town, harbour, birds), `FoldBalcony.cs`, `FoldAir.cs` (wind, trails, dust), `FoldLook.cs` (materials, light), `FoldHud.cs` (what's written over it), `FoldPens.cs` (its letters, lines and signs), `FoldSketch.cs` (the drawing of the plane), `FoldSounds.cs` and `FoldAudio.cs` turn that into picture and sound. Tested in `Tests/`.
+- `Tools/FoldFrames/` — draws its HUD at a few moments of a round, with the game's own code and without Unity: `python3 Tools/FoldFrames/frames.py`
 - `Art/Updraft/` + `Resources/Updraft/` — what stands on its balcony and roofs, and its menu picture, made in Blender by script from the Model-Storage repository, and its shaders. [How to change them](Art/Updraft/README.md)
 - `Scenarios/Buzz/` — Buzz Off. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (flying, charge, crashes), `Course.cs` (the way round the house), `Things.cs` (train, pendulum, toast, fan, cat), `Solid.cs` (what a drone can hit: the drawn house itself), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `BuzzOff.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into flying; `BuzzView.cs` (house, what moves in it), `BuzzCamera.cs`, `BuzzDrone.cs`, `BuzzFx.cs` (flames, dust, sparks, guide lights), `BuzzLook.cs` (models, materials), `BuzzHud.cs`, `BuzzSounds.cs` and `BuzzAudio.cs` turn it into picture and sound. Tested in `Tests/`.
@@ -1524,9 +1528,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `ExpressLane.cs` ties it to the match and `MartState.cs` is one moment of it, from the simulation or the network. `MartView.cs` (cameras, shelves, what happens), `MartCart.cs` (a cart and whoever pushes it: the same people as in the living room, see `Core/Den/Sim/Stance.Shopping.cs`), `MartTower.cs` (tins), `MartLook.cs` (models, materials, signs), `MartHud.cs`, `MartSounds.cs` and `MartAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Mart/` + `Resources/Mart/` — its shop, goods, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Mart/README.md)
 - `Scenarios/Cause/` — Probable Cause. `Sim/` is the traffic stop itself (no scene objects, 60 steps a second): `StopSim.cs` (hands, eyes, questions, trouble, looks), `Car.cs` (the 16 hiding spots, where it all lies at first, and what can't be seen through), `Rules.cs` (every number to tune, and everything that's said), `Brains.cs` (both bots), `Layout.cs` (the car's plan for Blender). It's printed like a cop show's poster: `Cause.cginc` and `CauseSolid.shader` have the inks, `CauseNight.cs` has the lights. Nobody has arms: `DriverHand` and `OfficerHand` in `CausePose.cs` say where each hand floats.
-  `ProbableCause.cs` ties it to the match and `CauseState.cs` is one moment of it, from the simulation or the network. `CauseView.cs` (what happens), `CauseEye.cs` (cameras), `CauseWagon.cs` (the car, its lids and what swings in it), `CauseBody.cs` and `CausePose.cs` (the two people), `CauseRoom.cs` (what of the car they have to stay out of), `CauseMirrors.cs`, `CauseNight.cs` (torch, headlights, strobes), `CauseRoad.cs` (the bridge, the river, and who drives by), `CauseLook.cs` (models), `CauseHud.cs`, `CauseSounds.cs` and `CauseAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+  `ProbableCause.cs` ties it to the match and `CauseState.cs` is one moment of it, from the simulation or the network. `CauseView.cs` (what happens), `CauseEye.cs` (cameras), `CauseWagon.cs` (the car, its lids and what swings in it), `CauseBody.cs` and `CausePose.cs` (the two people), `CauseRoom.cs` (what of the car they have to stay out of), `CauseMirrors.cs`, `CauseNight.cs` (torch, headlights, strobes), `CauseRoad.cs` (the bridge, the river, and who drives by), `CauseLook.cs` (models), `CauseHud.cs` (what's written over it, for each of the two), `CausePrint.cs` (the slabs, keys and lights that's made of), `CauseSounds.cs` and `CauseAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Cause/` + `Resources/Cause/` — its car, bridge, people and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Cause/README.md)
 - `Tools/CauseFrames/` — draws any moment of Probable Cause, from both seats, with the game's own shaders and without Unity
+- `Tools/CauseHudFrames/` — draws its HUD at every kind of moment, with the game's own code and without Unity: `python3 Tools/CauseHudFrames/frames.py`
 - `Scenarios/Ends/` — Loose Ends. `Sim/` is the game itself (no scene objects, 60 steps a second): `Cleanup.cs` (jobs, straps, engines), `Crew.cs` (a player, floating), `Station.cs` (the rooms, and where everything goes), `Labels.cs` (the words, and who gets which), `Report.cs` (the inspection), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `LooseEnds.cs` ties it to the match and `Grip.cs` turns mouse, keys and sticks into floating. `EndsView.cs` (what happens), `EndsCrew.cs` (the players: the same people as in the living room, see `Core/Den/Sim/Stance.Floating.cs`), `EndsCable.cs`, `EndsEye.cs` (their cameras, and the inspector's), `EndsLook.cs` (models, materials, light), `EndsHud.cs`, `EndsSounds.cs` and `EndsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Ends/` + `Resources/Ends/` — its station, things, labels, Earth, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Ends/README.md)
@@ -1790,7 +1795,8 @@ All in `Scenarios/CubeRage/Sim/Rules.cs`:
 - `Seconds` — the time limit
 - `Lift`, `Impact`, `Free` — when the cubes are up, when they hit the table, and when you can start
 - `FirstCharge`, `Charge` — seconds until the first thump, and until each one after it
-- `WindUp` — how long a fist is up: the time to hold on
+- `WindUp` — how long a fist is up: the time to hold on. Online, `Grace` is how much longer the host waits at the most to hear whether the joiner did
+- `TooEarly` — how long somebody who pressed too early can't hold on
 - `Recover`, `Shaken` — how long hands are of no use after a thump
 - `Near`, `Far`, `Narrow`, `Wide`, `Apart` — where pieces land
 
@@ -2045,7 +2051,7 @@ Questions, answers and excuses are at the bottom of the same file. How long each
 
 **To change how a hand moves,** find what it's doing in `DriverHand` or `OfficerHand` in `CausePose.cs`. Each line returns a `Want`: where the hand goes, which way the fingers and the back of the hand point, one of the `Grasp` shapes, and how fast it gets there. To see it without Unity, use `Tools/CauseFrames` (see the top of its `Frames.cs`).
 
-**The colours** are the inks at the top of `Cause.cginc`; the ones on the screen's edges are at the top of `CauseHud.cs`.
+**The colours** are the inks at the top of `Cause.cginc`; the HUD has the same ones at the top of `CausePrint.cs`.
 
 ## Tune Loose Ends
 All in `Scenarios/Ends/Sim/Rules.cs`:
@@ -2243,7 +2249,10 @@ All in `Scenarios/Scrap/Sim/Rules.cs`:
 - `BuildSeconds`, `RebuildSeconds`, `FightSeconds`, `CountSeconds` — times
 - `Shapes`, `Drives`, `Weapons`, `Metals`, `Extras` — every part: weight, speed, grip, power, health
 - `MostMass`, `MostWalker`, `PlateStep` — how heavy a robot may be, and how much a step of armour weighs
-- `PartHealth`, `FrameHealth`, `Shock`, `ToFrame`, `Bolts` — how much a robot takes. Higher `FrameHealth`: longer fights
+- `Blow…` — the big hits: what each kind takes of the frame (0.1 is 10%). Lower `Blow`: longer fights
+- `BlowAt`, `BlowWait`, `WindUp` — how far a spinning weapon has to be wound up for one, seconds until the next, and how fast it winds up
+- `SwingWait`, `FlipWait`, `RamWait`, `JawsEvery`, `SawBites`, `FlameBites` — seconds between big hits of the others
+- `PartHealth`, `FrameHealth`, `Shock`, `ToFrame`, `Bolts` — how much a robot takes from everything else
 - `SawEvery`, `SawEnergy`, `PitLeft` — floor saws and pit
 
 The ready-made robots are `Presets` in `Build.cs`. After a change, run the test `AllAgainstAll`: it lets all of them fight each other and lists who wins.

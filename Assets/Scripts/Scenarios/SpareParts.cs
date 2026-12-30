@@ -22,7 +22,7 @@ public class SpareParts : Scenario
         Rules = new[]
         {
             ("Build", "Body, drive, weapon and armour, up to " + Rules.MostMass.ToString("0") + " kg. Walkers may weigh more."),
-            ("Damage", "Hits dent, tear and pierce plates right where they land. What's behind them breaks next."),
+            ("Big hits", "Wind up or take a run, then hit. Each big one throws them back and breaks something off."),
             ("Win", "Wreck the frame, the battery or the brain."),
             ("Counted out", "Can't move for " + Rules.CountSeconds.ToString("0") + " seconds? You lose."),
             ("The box", "Floor saws come up. The pit opens in the last " + Rules.PitLeft.ToString("0") + " seconds."),
@@ -201,7 +201,7 @@ public class SpareParts : Scenario
             if (e.Kind == Happening.Won) SlowMo.Play(0.22f, 1.5f);
             else if (box.Phase != Phase.Fight) continue;
             else if (e.Kind == Happening.Disarmed || e.Kind == Happening.Wheel) SlowMo.Play(0.35f, 0.35f);
-            else if (e.Kind == Happening.Strike && e.What != 3 && e.Power > 5200f) SlowMo.Play(0.45f, 0.18f);
+            else if (e.Kind == Happening.Toll && e.What == 1) SlowMo.Play(0.08f, Mathf.Clamp(0.05f + e.Power * 0.6f, 0.07f, 0.16f)); // a blow
         }
     }
 
