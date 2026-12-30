@@ -5,11 +5,29 @@
 #define STRIP_INCLUDED
 #include "UnityCG.cginc"
 
-sampler2D _StripLight;  // the light on the ground, all along the strip, worked out in Blender (Art/Strip/light.py): see LitAt
+sampler2D _StripLight;  // the light on the ground, all along the strip, worked out in Blender (Art/Strip/light.py): see LitAt. Each place has its own
 float4 _StripCars[2];   // both cars: x and z of the nose, how bright their headlights are, how bright their tail lights
 float4 _StripGlow[2];   // the light under each car (rgb), and the flash of its exhausts
 float4 _StripTree;      // what the start lights throw on everything near (rgb)
 float4 _StripBeat;      // beats since green, 1 on every beat and less until the next, how many pixels apart the dots are, and seconds
+
+// Where it is: Looks.txt has all of these for each place.
+float4 _StripSky0, _StripSky1, _StripSky2, _StripSky3, _StripSky4, _StripSky5; // the sky in six bands, from the ground up; w: how high up each begins
+float4 _StripCloud0, _StripCloud1, _StripCloud2, _StripCloud3; // clouds: away from the sun and towards it, then their undersides. Cloud0.w: how many more
+float4 _StripBall;      // sun or moon: how far to the right and up, how big; and 0: striped, 1: whole, 2: a crescent
+float4 _StripHalo;      // the ring round it; w: how much bigger that is
+float4 _StripBall0, _StripBall1, _StripBall2; // the sun low, high, and its stripes
+float4 _StripRay;       // what its rays add to the sky; w: how much of them there is
+float4 _StripNight;     // how many stars, and how much of a northern light
+float4 _StripShade, _StripMiddle, _StripBright; // what dark, middling and bright do to a colour; Bright.w is added
+float4 _StripFar0, _StripFar1; // the colour of what is far away: behind, and ahead. w: how much of it at most, and how soon
+float4 _StripLand0, _StripLand1; // the ground beside the road; w: how many strokes of the pen on it, and pebbles
+float4 _StripTar0, _StripTar1;   // the road. Tar1.w: how many cracks
+float4 _StripLine0, _StripLine1; // its lines: at the sides, and down the middle
+float4 _StripSea, _StripSea0, _StripSea1; // Sea.x: left of there is water, if Sea.y is 1. And its colours
+float4 _StripPetal;     // what lies about; w: how much
+float4 _StripDay;       // light on the ground without any lamps, and out where there are none; how much headlights still do; and 1 for a wet street with paving beside it
+float4 _StripRim;       // the light along the edges of the cars
 
 static const float TOP = 4;                                   // the brightest light the pictures and vertices hold
 static const float3 SUN = float3(0.0349, 0, 0.99939);         // nearly at the end of the road, half gone
@@ -48,11 +66,10 @@ half Dots(float2 at, half much, float wide)
 half Dots(float2 at, half much) { return Dots(at, much, max(_StripBeat.z, 3)); }
 
 // Three tones of one colour. light: 0 none, 1 plenty.
-static const half3 SHADE = half3(0.40, 0.28, 0.66), MIDDLE = half3(0.80, 0.70, 0.92), BRIGHT = half3(1.10, 1.03, 0.90);
 half3 Cel(half3 own, half light, float2 at)
 {
     half a = Dots(at, saturate((light - 0.17) / 0.16)), b = Dots(at, saturate((light - 0.52) / 0.20));
-    return lerp(lerp(own * SHADE, own * MIDDLE, a), own * BRIGHT + 0.03, b);
+    return lerp(lerp(own * _StripShade.rgb, own * _StripMiddle.rgb, a), own * _StripBright.rgb + _StripBright.w, b);
 }
 
 // What the outlines are found by: how far away something is, and near by which way it faces too. The sky is 1.
@@ -62,24 +79,24 @@ half Key(float3 p, half3 n)
     return 0.02 + 0.80 * saturate(log2(1 + far) / 9.6) + 0.15 * (dot(n, half3(0.55, 0.80, -0.25)) * 0.5 + 0.5) * saturate(1.3 - far / 55);
 }
 
-// The evening sky: flat bands with dots between them. d: which way, at: the pixel.
+// The sky: flat bands with dots between them. d: which way, at: the pixel.
 half3 Sky(float3 d, float2 at)
 {
     float flat = max(length(d.xz), 1e-4), k = dot(d.xz, SUN.xz) / flat * 0.5 + 0.5, h = d.y + (1 - k) * 0.16;
-    half3 c = half3(1.00, 0.80, 0.25);
-    c = lerp(c, half3(1.00, 0.55, 0.16), Dots(at, saturate((h - 0.030) / 0.045)));
-    c = lerp(c, half3(0.96, 0.27, 0.34), Dots(at, saturate((h - 0.105) / 0.055)));
-    c = lerp(c, half3(0.60, 0.16, 0.50), Dots(at, saturate((h - 0.205) / 0.070)));
-    c = lerp(c, half3(0.27, 0.13, 0.46), Dots(at, saturate((h - 0.340) / 0.090)));
-    return lerp(c, half3(0.13, 0.09, 0.32), Dots(at, saturate((h - 0.520) / 0.120)));
+    half3 c = _StripSky0.rgb;
+    c = lerp(c, _StripSky1.rgb, Dots(at, saturate((h - _StripSky1.w) / 0.045)));
+    c = lerp(c, _StripSky2.rgb, Dots(at, saturate((h - _StripSky2.w) / 0.055)));
+    c = lerp(c, _StripSky3.rgb, Dots(at, saturate((h - _StripSky3.w) / 0.070)));
+    c = lerp(c, _StripSky4.rgb, Dots(at, saturate((h - _StripSky4.w) / 0.090)));
+    return lerp(c, _StripSky5.rgb, Dots(at, saturate((h - _StripSky5.w) / 0.120)));
 }
 
-// What is far away takes the colour of the evening.
+// What is far away takes the colour of the air.
 half3 Air(half3 c, float3 p)
 {
     float3 to = p - _WorldSpaceCameraPos; float far = length(to);
     half toward = saturate(to.z / max(far, 1e-3) * 0.5 + 0.5);
-    return lerp(c, lerp(half3(0.36, 0.17, 0.48), half3(0.93, 0.38, 0.40), toward * toward), 0.82 * (1 - exp(-pow(far * 0.0021, 1.35))));
+    return lerp(c, lerp(_StripFar0.rgb, _StripFar1.rgb, toward * toward), _StripFar0.w * (1 - exp(-pow(far * _StripFar1.w, 1.35))));
 }
 
 // The light on the ground there, 0 to 1 and more. blur: 0 for the ground itself, 4 or so for what stands on it.
@@ -89,7 +106,7 @@ half LitAt(float2 xz, float blur)
     float2 uv = float2((z - ALONG.x) / ALONG.y, xz.x / ALONG.z + 0.5);
     half3 c = tex2Dlod(_StripLight, float4(uv, 0, blur)).rgb;
     float2 edge = min(uv, 1 - uv) * float2(40, 10);
-    return Grey(c) * 1.05 * saturate(min(edge.x, edge.y));
+    return lerp(_StripDay.y, Grey(c) * 1.05, saturate(min(edge.x, edge.y)));
 }
 
 // Light that moves: the cars' headlights and tail lights, their exhausts, and the start lights. rgb, and how much of it.
@@ -104,12 +121,12 @@ half4 Moving(float3 p, float3 n)
         {
             float far = length(d); float3 w = d / far;
             half cone = smoothstep(0.50, 0.03, abs(w.x)) * smoothstep(0.045, -0.015, w.y);
-            sum += half3(1.0, 0.95, 0.68) * (car.z * 1.7 * cone * saturate(dot(n, -w) * 7) / (1 + far * far * 0.0035));
+            sum += half3(1.0, 0.95, 0.68) * (_StripDay.z * car.z * 1.7 * cone * saturate(dot(n, -w) * 7) / (1 + far * far * 0.0035));
         }
         d.z += 4.6; // the back
         float r2 = dot(d, d);
         half behind = saturate(0.35 - d.z * 0.6), lit = saturate(dot(n, -d) / sqrt(r2 + 0.01) + 0.25);
-        sum += half3(1.0, 0.16, 0.12) * (car.w * 0.9 * behind * lit / (0.6 + r2 * 0.55));
+        sum += half3(1.0, 0.16, 0.12) * (_StripDay.z * car.w * 0.9 * behind * lit / (0.6 + r2 * 0.55));
         sum += half3(1.0, 0.62, 0.16) * (_StripGlow[i].w * 5 * saturate(0.6 - d.z * 0.6) * lit / (0.5 + r2 * 0.35));
     }
     float3 t = p - float3(0, 2.4, 8);

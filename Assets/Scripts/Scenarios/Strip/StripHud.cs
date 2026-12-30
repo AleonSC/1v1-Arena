@@ -145,6 +145,7 @@ namespace Strip
                     Lamps(run, c, new Vector2(r.center.x, 270f));
                     Help(p, c, run, new Vector2(r.x + r.width * (p == 0 ? 0.64f : 0.36f), 0f));
                 }
+                if (racing && turned < 0.5f) Where(run, r);
                 if (turned < 0.5f) Words(p, r);
                 Frame(r);
             }
@@ -298,6 +299,23 @@ namespace Strip
             UI.Comic(new Rect(at.x - 500f, at.y - 80f, 1000f, 150f), s.Said, big ? 108 : 86, Faded(s.Color == Yellow ? Red : White, a), TextAnchor.MiddleCenter, 7f);
             GUI.matrix = was;
             if (s.Small != "") Caption(at.x + 30f, at.y + 76f * size, s.Small.ToUpperInvariant(), White, 27, a);
+        }
+
+        /// <summary>As a new page of a comic begins: where this is. And what's on the radio.</summary>
+        static void Where(Runner run, Rect r)
+        {
+            var meet = run.Meet;
+            if (meet.Seed == 0 || meet.Shown >= 0f) return;
+            float left = -run.Now / meet.Chart.Beat - 2f, a = Mathf.Clamp01(left * 2.5f); // gone before the last yellow light
+            if (a <= 0f) return;
+            float come(float after) { float t = Mathf.Clamp01((run.Clock - after) * 3f); return (1f - t) * (1f - t) * (1f - t) * -900f; }
+            string where = Tour.Where[meet.Place], song = "SONG: " + Tour.Songs[meet.Place];
+            float wide = UI.MeasureComic(where, 44) + 48f, less = UI.MeasureComic(song, 28) + 36f, x = r.x + 56f + come(0.5f), y = 246f;
+            Box(new Rect(x, y, wide, 68f), Yellow, a);
+            UI.Comic(new Rect(x, y, wide, 68f), where, 44, Faded(Ink, a));
+            x = r.x + 86f + come(0.8f);
+            Box(new Rect(x, y + 78f, less, 46f), Paper, a);
+            UI.Comic(new Rect(x, y + 78f, less, 46f), song, 28, Faded(Ink, a));
         }
 
         /// <summary>What to do now, for as long as it's new.</summary>
