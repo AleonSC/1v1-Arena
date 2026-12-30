@@ -112,6 +112,13 @@ namespace Skate
                     hat[m.Who] = g == Grade.Perfect && s.Flow >= 4;
                     break;
                 }
+                case Happening.Burst:
+                    Shot(SkateNoise.Burst, 0.95f * near, pan, 1f, 0.03f);
+                    if (!mine) break;
+                    // The whole chord at once, up high.
+                    for (int i = 0; i < 4; i++) Note(SkateNoise.Bell, notes[chord][i] + 12, 0.16f, (i - 1.5f) * 0.3f);
+                    Note(SkateNoise.Bass, basses[chord], 0.6f, 0f); Note(SkateNoise.Kick, 0, 0.6f, 0f);
+                    break;
                 case Happening.Wrong: Shot(SkateNoise.Scrape, 0.75f * near, pan); if (mine) duck = 1f; break;
                 case Happening.Crack:
                     Shot(SkateNoise.Crack, 0.95f * near, pan, 1f, 0.03f); Shot(SkateNoise.Splash, 0.7f * near, pan);
@@ -149,7 +156,7 @@ namespace Skate
                 if (hat[p] && s.Glide >= 0.5f) { hat[p] = false; if (Time.timeScale > 0f) Note(SkateNoise.Hat, 0, 0.22f, 0f); }
             }
             float decided = race.Winner >= 0 ? 1f : 0f;
-            wind.Set((0.07f + 0.42f * fast * fast) * Master, 0.75f + 0.5f * fast);
+            wind.Set((0.07f + 0.42f * Mathf.Min(1.5f, fast * fast)) * Master, 0.75f + 0.5f * fast);
             crowd.Set(Mathf.Max(town, 0.8f * decided) * 0.34f * Master);
             rattle -= dt * (town + decided);
             if (rattle < 0f && Time.timeScale > 0f) { rattle = Random.Range(1.6f, 5f); Shot(SkateNoise.Rattle, 0.16f * Sfx.Volume, Random.Range(-0.7f, 0.7f), Random.Range(0.85f, 1.2f)); }

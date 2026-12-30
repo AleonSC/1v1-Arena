@@ -2,6 +2,7 @@
 
 Everything goes into one model, cut into stretches of 80 metres (parts S00, S01 ...) so that Unity only draws the ones in sight.
 places() lists what the game adds itself: onlookers, sails, and the glow round every lamp and bulb.
+The other maps (fjord.py, harbour.py, palace.py) are made the same way, with much of what's in here.
 """
 from base import *
 
@@ -148,8 +149,8 @@ def willow(seed):
     return m
 
 
-def tree(seed, tall=7.5, bulb=False):
-    """A bare elm. Returns it and where its lights hang."""
+def tree(seed, tall=7.5, bulb=False, bark=('#2c2723', '#40372f')):
+    """A bare elm. Returns it and where its lights hang. bark: its wood, and its thinnest twigs."""
     r = np.random.default_rng(seed)
     m = Model('t'); m.part = 'x'
     hang = []
@@ -158,8 +159,8 @@ def tree(seed, tall=7.5, bulb=False):
         q = p + d * l
         mid = (p + q) / 2 + Vector((r.normal(0, 0.05), r.normal(0, 0.05), 0.02)) * l
         if deep == 4:  # the thinnest: a sliver
-            e = d.orthogonal().normalized() * w; bm = bmesh.new(); bm.faces.new([bm.verts.new(v) for v in (p - e, p + e, q)]); m.add(bm, 'Twig', '#40372f', smooth=0); return
-        m.tube([p, mid, q] if deep < 3 else [p, q], [w, w * 0.85, w * 0.68] if deep < 3 else [w, w * 0.5], 'Twig', shade('#2c2723', 1.0 + 0.12 * deep), seg=max(3, 7 - 2 * deep), caps=False, smooth=80)
+            e = d.orthogonal().normalized() * w; bm = bmesh.new(); bm.faces.new([bm.verts.new(v) for v in (p - e, p + e, q)]); m.add(bm, 'Twig', bark[1], smooth=0); return
+        m.tube([p, mid, q] if deep < 3 else [p, q], [w, w * 0.85, w * 0.68] if deep < 3 else [w, w * 0.5], 'Twig', shade(bark[0], 1.0 + 0.12 * deep), seg=max(3, 7 - 2 * deep), caps=False, smooth=80)
         if deep >= 2 and bulb: hang.extend([tuple(mid), tuple(q)])
         if deep == 4: return
         n = 3 if deep < 3 else 2
@@ -388,7 +389,8 @@ def house(seed, w, floors, style, brick, trim=TRIM, shop=False, depth=8.0):
 STYLES = ['step', 'neck', 'bell', 'spout', 'cornice']
 
 
-def quays(m):
+def quays(m, TOWN=TOWN, BRIDGES=BRIDGES, seed=40):
+    """Quays from TOWN on, with houses, trees and lamps, and bridges over the ice at BRIDGES."""
     for side in (-1, 1):
         s = TOWN
         while s < LAST - 0.5:
@@ -407,7 +409,7 @@ def quays(m):
         m.join(_box((0, 0.2, STREET + 0.13), (0.46, 0.46, 0.08), 'Snow', SNOW), a, part(TOWN))
         # Houses, shoulder to shoulder except for a few alleys.
         s, i = TOWN + 5.5, 0
-        r = np.random.default_rng(40 + side)
+        r = np.random.default_rng(seed + side)
         last = None
         while s < LAST + 14:
             w = float(r.uniform(5.0, 7.0))
@@ -463,8 +465,8 @@ def bicycle(k):
     q = Model('bike'); q.part = 'x'; q.merge(m, at((0, 0, 0), (0, 7, 0))); return q
 
 
-def bridge(m, s, crowd=False, wide=5.4):
-    """A brick arch over the canal, picked out in bulbs."""
+def bridge(m, s, crowd=False, wide=5.4, look=('Brick', '#7d4636', '#6d3d31', '#5d3a30'), year='1652'):
+    """A brick arch over the canal, picked out in bulbs. look: what it's made of, and the colours of its sides, its parapet and its vault."""
     b = Model('b'); b.part = 'x'
     span, low, rise = 5.22, 0.72, 2.85  # half the opening, where the arch springs, how much it rises
     n = 18
@@ -478,7 +480,7 @@ def bridge(m, s, crowd=False, wide=5.4):
             inside = abs((a + c) / 2) < span
             la, lc = (under(a), under(c)) if inside else (0.0, 0.0)
             q = [(a, f * y, la), (c, f * y, lc), (c, f * y, deck(c) + 0.0), (a, f * y, deck(a) + 0.0)]
-            b.quad(q if f < 0 else q[::-1], 'Brick', '#7d4636')
+            b.quad(q if f < 0 else q[::-1], look[0], look[1])
         # The ring of stones round the arch, the ledge, the parapet and the snow on it.
         for i in range(n):
             (xa, za), (xb, zb) = arch[i], arch[i + 1]
@@ -495,12 +497,12 @@ def bridge(m, s, crowd=False, wide=5.4):
                 for i in range(4): bm.faces.new((vs[i], vs[(i + 1) % 4], vs[4 + (i + 1) % 4], vs[4 + i]))
                 bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
                 b.add(bm, mat, col, smooth=20)
-            bar(-0.06, 0.1, 0.14, 'Stone', '#b9b4a8'); bar(0.1, 0.72, 0.10, 'Brick', '#6d3d31'); bar(0.72, 0.86, 0.16, 'Stone', '#c2bcae'); bar(0.86, 0.96, 0.14, 'Snow', SNOW)
+            bar(-0.06, 0.1, 0.14, 'Stone', '#b9b4a8'); bar(0.1, 0.72, 0.10, look[0], look[2]); bar(0.72, 0.86, 0.16, 'Stone', '#c2bcae'); bar(0.86, 0.96, 0.14, 'Snow', SNOW)
     for a, c in zip(xs, xs[1:]):
         b.quad([(a, -y, deck(a)), (c, -y, deck(c)), (c, y, deck(c)), (a, y, deck(a))], 'Paving', '#8b8a8c')
-        if abs((a + c) / 2) < span: b.quad([(a, y, under(a)), (c, y, under(c)), (c, -y, under(c)), (a, -y, under(a))], 'Brick', '#5d3a30')
+        if abs((a + c) / 2) < span: b.quad([(a, y, under(a)), (c, y, under(c)), (c, -y, under(c)), (a, -y, under(a))], look[0], look[3])
     for q in (-1, 1): b.quad([(q * span, -y * q, 0), (q * span, y * q, 0), (q * span, y * q, low), (q * span, -y * q, low)], 'Stone', '#8f8b84')
-    b.box((0, -y - 0.12, 4.0), (0.8, 0.12, 0.8), 'Stone', '#c2bcae', 0.03, 1); b.text('1652', (0, -y - 0.19, 4.0), 0.3, 'Paint', '#3a3632', 0.01, fine=1); b.box((0, y + 0.12, 4.0), (0.8, 0.12, 0.8), 'Stone', '#c2bcae', 0.03, 1)
+    b.box((0, -y - 0.12, 4.0), (0.8, 0.12, 0.8), 'Stone', '#c2bcae', 0.03, 1); b.text(year, (0, -y - 0.19, 4.0), 0.3, 'Paint', '#3a3632', 0.01, fine=1); b.box((0, y + 0.12, 4.0), (0.8, 0.12, 0.8), 'Stone', '#c2bcae', 0.03, 1)
     place = stand(s, 0, 0, 180)  # whoever comes along sees its front
     m.join(b, place, part(s))
     m.part = part(s)
@@ -713,7 +715,10 @@ def onlookers():
         for s in np.arange(LENGTH + 36, LAST - 16, 0.9): people_at(s, side * dice.uniform(6.0, 7.6), STREET + 0.03, -90 * side + dice.normal(0, 22))
 
 
-def Canal():
+def up(s): return 0.95 if s < TOWN else STREET
+
+
+def Make():
     for l in (lamps, bulbs, folk, fronts): l.clear()
     m = Land()
     fields(m)
@@ -754,12 +759,12 @@ def Canal():
     return m
 
 
-def places():
+def places(mills=MILLS):
     """What the game puts there itself, a line each. Places are Unity's."""
     out = []
     for p, k in lamps: out.append(f'lamp {-p.x:.2f} {p.z:.2f} {-p.y:.2f} {k:.2f}')
     for p, c in bulbs: r, g, b = rgb(c); out.append(f'bulb {-p.x:.2f} {p.z:.2f} {-p.y:.2f} {r:.2f} {g:.2f} {b:.2f}')
-    for s, x, turned, k in MILLS:
+    for s, x, turned, k in mills:
         q = stand(s, x, 0.25, 90 if x < 0 else -90, k) @ Vector((0, -3.5, 12.35))
         a, b, way = course(s, x)
         out.append(f'sails {-q.x:.2f} {q.z:.2f} {-q.y:.2f} {math.degrees(way) + (90 if x < 0 else -90):.1f} {turned:.2f} {k:.2f}')

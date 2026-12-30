@@ -82,7 +82,7 @@ namespace Skate
     public sealed class SkateFx
     {
         struct Bit { public Vector3 At, Going; public Color Color; public float Size, Grow, Age, Life, Fall, Drag, Kind; }
-        struct Cut { public Vector3 At, Side; public float Born, Deep; public bool First; }
+        struct Cut { public Vector3 At, Side; public float Born, Deep; public bool First, Hot; public Color Color; }
         struct Arc { public Vector3 At, Way; public float Side, Age; public Color Color; }
 
         const int Bits = 900, Cuts = 220;
@@ -99,7 +99,7 @@ namespace Skate
         public SkateFx(Transform root)
         {
             spots = new Quads(root, "Powder and light", Bits + 140, SkateLook.Fx(1));
-            flat = new Quads(root, "Grooves", Cuts * 4 + 8 * 14, SkateLook.Fx(0));
+            flat = new Quads(root, "Grooves", Cuts * 4 + 8 * 14 + 320, SkateLook.Fx(0));
             for (int i = 0; i < 4; i++) cuts[i] = new Cut[Cuts];
             for (int i = 0; i < arcs.Length; i++) arcs[i].Age = 9f;
         }
@@ -134,6 +134,14 @@ namespace Skate
             for (int i = 0; i < 5 + 9 * strength; i++) Add(at + Vector3.up * 0.03f, out_ * Random.Range(0.3f, 1.8f) + way * Random.Range(-1f, 3f) + Vector3.up * Random.Range(0.5f, 2.4f) + Any * 0.5f, Light(c, 1.0f), Random.Range(0.012f, 0.026f), Random.Range(0.3f, 0.7f), 5f, 0.8f, 0f, Quads.Glow);
         }
 
+        /// <summary>Behind somebody who sprints: call for every bit of it.</summary>
+        public void Trail(Vector3 at, Vector3 going, Color c)
+        {
+            Vector3 p = at + new Vector3(Random.Range(-0.35f, 0.35f), Random.Range(0.05f, 1.3f), Random.Range(-0.35f, 0.35f));
+            Add(p, going * Random.Range(0.25f, 0.5f) + Any * 0.3f, Light(c, 0.8f), Random.Range(0.012f, 0.03f), Random.Range(0.35f, 0.75f), 0.4f, 1.8f, 0f, Quads.Glow);
+            if (Random.value < 0.4f) Add(new Vector3(p.x, 0.06f, p.z), going * 0.2f + Any * 0.6f + Vector3.up * 0.5f, White(0.2f), 0.1f, Random.Range(0.4f, 0.8f), 0.8f, 2f, 0.5f);
+        }
+
         public void Powder(Vector3 at, Vector3 going, float much)
         {
             for (int i = 0; i < 8 * much; i++) Add(at + Any * 0.2f, going * Random.Range(0.2f, 0.6f) + Any * 1.2f + Vector3.up * Random.Range(0.4f, 1.8f), White(0.26f), Random.Range(0.08f, 0.2f), Random.Range(0.5f, 1.1f), 1.6f, 2.2f, 0.45f);
@@ -163,8 +171,8 @@ namespace Skate
             }
         }
 
-        /// <summary>A blade on the ice, or in the air. which: 0 to 3.</summary>
-        public void Blade(int which, Vector3 at, Vector3 way, bool down, float deep)
+        /// <summary>A blade on the ice, or in the air. which: 0 to 3. light: what the groove glows with for a moment, if anything.</summary>
+        public void Blade(int which, Vector3 at, Vector3 way, bool down, float deep, Color? light = null)
         {
             var mine = cuts[which];
             ref var last = ref mine[lastCut[which]];
@@ -173,12 +181,14 @@ namespace Skate
             bool first = !cutting[which] || (at - last.At).sqrMagnitude > 9f;
             var run = first ? way : (at - last.At).normalized;
             lastCut[which] = (lastCut[which] + 1) % Cuts;
-            mine[lastCut[which]] = new Cut { At = at, Side = Vector3.Cross(Vector3.up, run), Born = time, Deep = deep, First = first };
+            mine[lastCut[which]] = new Cut { At = at, Side = Vector3.Cross(Vector3.up, run), Born = time, Deep = deep, First = first, Hot = light.HasValue, Color = light.GetValueOrDefault() };
             cutting[which] = true;
         }
 
         /// <summary>Glow that is only there for this picture: call between Begin and End.</summary>
         public void Glow(Vector3 at, float size, Color c, float strength) => spots.Dot(at, size, Light(c, strength), Quads.Glow);
+
+        float Hot(float born) { float k = Mathf.Clamp01(1f - (time - born) / 1.1f); return k * k; }
 
         public void Begin() => spots.Begin();
 
@@ -211,6 +221,10 @@ namespace Skate
                     float wa = 0.006f + 0.016f * a.Deep, wb = 0.006f + 0.016f * b.Deep;
                     flat.Band(a.At - a.Side * wa + Vector3.up * up, a.At + a.Side * wa + Vector3.up * up, b.At + b.Side * wb + Vector3.up * up, b.At - b.Side * wb + Vector3.up * up,
                         White(0.75f * (1f - (time - a.Born) / lasts) * (0.35f + 0.65f * a.Deep)), White(0.75f * Mathf.Max(0f, 1f - (time - b.Born) / lasts) * (0.35f + 0.65f * b.Deep)));
+                    if (!a.Hot) continue;
+                    // Behind a sprint they glow, broad at first and then gone.
+                    float ha = Hot(a.Born), hb = Hot(b.Born), va = 0.012f + 0.045f * ha, vb = 0.012f + 0.045f * hb;
+                    if (ha > 0f) flat.Band(a.At - a.Side * va + Vector3.up * up * 1.5f, a.At + a.Side * va + Vector3.up * up * 1.5f, b.At + b.Side * vb + Vector3.up * up * 1.5f, b.At - b.Side * vb + Vector3.up * up * 1.5f, Light(a.Color, 0.95f * ha), Light(a.Color, 0.95f * hb));
                 }
             for (int i = 0; i < arcs.Length; i++)
             {

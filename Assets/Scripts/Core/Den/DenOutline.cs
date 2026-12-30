@@ -114,7 +114,7 @@ namespace Den
                 work.SetGlobalVector(which, new Vector4(i == 0 ? 1f : 0f, i == 1 ? 1f : 0f, 0f, 0f));
                 foreach (var p in lines[i].Pieces)
                 {
-                    if (p.Of == null || !p.Of.enabled || !p.Of.gameObject.activeInHierarchy) continue; // the yard's are gone once you're in, and the album is while somebody reads it
+                    if (p.Of == null || !p.Of.enabled || !p.Of.gameObject.activeInHierarchy) continue; // the album, while somebody reads it
                     work.SetGlobalMatrix(into, p.Into);
                     work.SetGlobalVector(mid, p.Mid);
                     work.SetGlobalVector(half, p.Half);

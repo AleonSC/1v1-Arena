@@ -9,7 +9,9 @@ public static class NightHud
 {
     /// <summary>What HudData() of Until Sunrise holds, in this order. Kinds has a place for every trap that can be carried.</summary>
     public const int Monster = 0, Hearts = 1, Hurt = 2, HurtFrom = 3, Setting = 4, Crowded = 5, Sneaking = 6, LightOn = 7, Rush = 8, Beat = 9, Near = 10, Held = 11, Slowed = 12,
-        Pounce = 13, Hit = 14, Sprung = 15, Outcome = 16, Carried = 17, Kinds = 18, Night = Kinds + Survivor.MaxTraps, Slash = Night + 1, Size = Slash + 1;
+        Pounce = 13, Hit = 14, Sprung = 15, Outcome = 16, Carried = 17, Kinds = 18, Night = Kinds + Survivor.MaxTraps, Slash = Night + 1,
+        // The loose trap ahead of the survivor: 1 + its kind, how far off, and where. And the one just picked up: 1 + its kind, and what's left of the note about it, from 1 to 0.
+        Loose = Slash + 1, LooseFar = Loose + 1, LooseX = LooseFar + 1, LooseZ = LooseX + 1, Took = LooseZ + 1, TookLeft = Took + 1, Size = TookLeft + 1;
 
     static readonly Color White = Color.white;
     /// <summary>Black ink. On a machine that can't run the film, plain black.</summary>
@@ -111,14 +113,43 @@ public static class NightHud
         if (d[Sprung] > 0f) Words("It's caught! Run!", new Vector2(ctr.x, 345f), 112f * k, true, Faint(Mathf.Clamp01(d[Sprung] * 2f)), jump: 0.05f, boils: true);
         else if (d[Rush] > 0.05f) Words("RUN!", new Vector2(half.x + half.width * 0.735f, 372f), 262f * k, true, Faint(Mathf.Clamp01(d[Rush] * 5f)), 6f, 0.07f, true);
 
+        DrawPickup(d, half, carried);
         DrawHearts(half, hearts, d[Beat] * d[Near]);
         for (int i = 0; i < Survivor.MaxTraps; i++)
         {
             var c = new Vector2(half.xMax - 298f + i * 88f, 948f);
             if (i >= carried) UI.Circle(c, 5f, Faint(0.35f));
-            else Shape(d[Kinds + i] == 0f ? Jaws : Drop, c, i == 0 ? 90f : 66f, Faint(i == 0 ? 1f : 0.6f)); // the first is the one you'd set now
+            else Shape(Icon(d[Kinds + i]), c, i == 0 ? 90f : 66f, Faint(i == 0 ? 1f : 0.6f)); // the first is the one you'd set now
         }
-        Words(carried == 0 ? "Find a trap" : d[Kinds] == 0f ? "Bear trap" : "Tar", new Vector2(half.xMax - (carried == 0 ? 210f : 298f), 1012f), 36, false, White);
+        Words(carried == 0 ? "Find a trap" : Called(d[Kinds]), new Vector2(half.xMax - (carried == 0 ? 210f : 298f), 1012f), 36, false, White);
+    }
+
+    static string Called(float kind) => kind == 0f ? "Bear trap" : "Tar";
+    static Texture2D Icon(float kind) => kind == 0f ? Jaws : Drop;
+
+    /// <summary>A sign over the nearest trap in view that says what it is and how to take it, and a note once you have.</summary>
+    static void DrawPickup(float[] d, Rect half, int carried)
+    {
+        const float close = 5f, sees = 13f;
+        float x = half.center.x;
+        if (d[TookLeft] > 0f && d[Setting] <= 0f && d[Crowded] <= 0f)
+        {
+            float a = Mathf.Clamp01(d[TookLeft] * 5f), pop = 1f + 0.25f * Mathf.Clamp01(d[TookLeft] * 10f - 9f);
+            Shape(Icon(d[Took] - 1f), new Vector2(x, 655f), 96f * pop, Faint(a));
+            Words(d[Took] == 1f ? "You took a bear trap" : "You took a bucket of tar", new Vector2(x, 742f), 66f * pop, true, Faint(a), jump: 0.03f);
+            Keys(Controls.Say("Hold [Click] to set it", "Hold [RT] to set it"), new Vector2(x, 812f), 40, Faint(a));
+            return; // one thing at a time
+        }
+        bool full = carried >= Survivor.MaxTraps, near = d[LooseFar] < close;
+        if (d[Loose] <= 0f || d[Rush] > 0.05f || d[Setting] > 0f || d[Crowded] > 0f || full && !near || !NightFilm.Spot(1 - (int)d[Monster], new Vector3(d[LooseX], 0.85f, d[LooseZ]), out var at)) return;
+        float seen = Mathf.Clamp01((sees - d[LooseFar]) * 0.7f), size = near ? 1f : Mathf.Lerp(0.95f, 0.62f, (d[LooseFar] - close) / (sees - close)), bob = 6f * Mathf.Sin(Time.unscaledTime * 3.5f) * size;
+        // Always on the picture, even when it's right at your feet, and never on the clock or the hearts.
+        var c = new Vector2(Mathf.Clamp(half.x + at.x * half.width, half.x + 330f, half.xMax - 330f), Mathf.Clamp(at.y * half.height, 440f, 790f));
+        UI.Fang(new Rect(c.x - 17f * size, c.y + 4f + bob, 34f * size, 20f * size), Faint(seen));
+        if (near) Words(full ? "You can't carry more" : "Walk over it to take it", new Vector2(c.x, c.y - 26f), 40, false, Faint(full ? 0.75f : 1f));
+        float up = near ? 78f : 34f * size;
+        Words(Called(d[Loose] - 1f), new Vector2(c.x, c.y - up), 58f * size, true, Faint(seen * (full ? 0.6f : 1f)), jump: 0.03f);
+        Shape(Icon(d[Loose] - 1f), new Vector2(c.x, c.y - up - 74f * size), 78f * size, Faint(seen * (full ? 0.6f : 1f)));
     }
 
     // ---------------------------------------------------------------- the monster
@@ -296,6 +327,28 @@ public static class NightHud
             x += w + track / blow;
         }
         GUI.matrix = was;
+    }
+
+    /// <summary>A line with keys in it, in square brackets: each is drawn as a key.</summary>
+    static void Keys(string text, Vector2 centre, int tall, Color c)
+    {
+        const float room = 16f;
+        var parts = text.Split('[', ']'); // every other one is a key
+        float Long(string t) { float w = 0f; foreach (char l in t) w += Wide(l, tall, false); return w; }
+        float wide = 0f;
+        for (int i = 0; i < parts.Length; i++) wide += Long(parts[i]) + (i % 2 == 1 ? room * 2f : 0f);
+        float x = centre.x - wide / 2f;
+        for (int i = 0; i < parts.Length; i++)
+        {
+            float w = Long(parts[i]) + (i % 2 == 1 ? room * 2f : 0f);
+            if (i % 2 == 1)
+            {
+                var r = new Rect(x, centre.y - tall * 0.68f, w, tall * 1.36f);
+                foreach (var side in new[] { new Rect(r.x + 3f, r.y, r.width - 6f, 4f), new Rect(r.x + 3f, r.yMax - 6f, r.width - 6f, 6f), new Rect(r.x, r.y + 3f, 4f, r.height - 6f), new Rect(r.xMax - 4f, r.y + 3f, 4f, r.height - 6f) }) UI.Fill(side, c);
+            }
+            if (parts[i] != "") Words(parts[i], new Vector2(x + w / 2f, centre.y), tall, false, c);
+            x += w;
+        }
     }
 
     // ---------------------------------------------------------------- pictures

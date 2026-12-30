@@ -1,4 +1,4 @@
-"""Quick pictures while modelling: python3 look.py out.png <view> [samples] [width]. A view is how far along the canal, or: skater, folk, pieces, above"""
+"""Quick pictures while modelling: python3 look.py out.png <view> [samples] [width]. A view is how far along the canal, or several with commas between them, or: skater, folk, pieces"""
 import sys, time
 from base import *
 from look_sky import evening
@@ -45,28 +45,28 @@ if __name__ == '__main__' and view in ('skater', 'back', 'face', 'folk', 'pieces
 
 if __name__ == '__main__':
     import canal
-    m = canal.Canal()
+    m = maps.land().Make()
     print('triangles', m.faces(), 'lamps', len(canal.lamps), 'bulbs', len(canal.bulbs), 'folk', len(canal.folk), f'{time.time() - t:.0f}s', flush=True)
     byp = {}
     for (p, mat), b in m.bins.items(): byp[mat] = byp.get(mat, 0) + sum(len(f) - 2 for f in b['f'])
     print(byp)
-    s = float(view)
-    near = {canal.part(s + d) for d in (-20, 0, 40, 80, 160, 240)} if view != 'above' else None
-    m.bins = {k: v for k, v in m.bins.items() if k[0] in near}
-    # The ice, for now.
+    _, made = m.objects()
     ice = Model('ice'); ice.part = 'I'
-    ice.sweep(lambda q: [(-5, 0), (5, 0)], max(-24, s - 20), min(1020, s + 300), 2, 'Jewel', '#1c2a38')
-    m.objects(); ice.objects()
-    sc = evening(bpy.context.scene)
+    ice.sweep(lambda q: [(-5, 0), (5, 0)], -24, 1020, 2, 'Jewel', '#1c2a38'); ice.objects()  # the ice, for now
+    sc = evening(bpy.context.scene, maps.LIGHT['dim'])
+    lights = []
     for p, k in canal.lamps:
-        if (p - spot(s + 60, 0)).length > 170: continue
-        l = bpy.data.lights.new('L', 'POINT'); l.energy, l.shadow_soft_size, l.color = 260 * k, 0.12, (1, 0.60, 0.28)
-        o = bpy.data.objects.new('L', l); o.location = p; sc.collection.objects.link(o)
+        l = bpy.data.lights.new('L', 'POINT'); l.energy, l.shadow_soft_size, l.color = maps.LIGHT['lamp'] * 0.87 * k, 0.12, (1, 0.60, 0.28)
+        o = bpy.data.objects.new('L', l); o.location = p; sc.collection.objects.link(o); lights.append(o)
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam)
     cam.data.lens = 24; cam.data.clip_end = 2000
     h = float(sys.argv[5]) if len(sys.argv) > 5 else 2.2
-    cam.location = spot(s, 0, h)
-    aim = spot(s + 16, 0, h * 0.62) - cam.location
-    cam.rotation_euler = aim.to_track_quat('-Z', 'Y').to_euler()
-    shoot(sc, cam, out, wide, samples)
+    for one in view.split(','):
+        s = float(one)
+        near = {canal.part(s + d) for d in (-20, 0, 40, 80, 160, 240)}
+        for o in made: o.hide_render = o.name.split('_')[0] not in near
+        for o in lights: o.hide_render = (o.location - spot(s + 60, 0)).length > 170
+        cam.location = spot(s, 0, h)
+        cam.rotation_euler = (spot(s + 16, 0, h * 0.62) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        shoot(sc, cam, out.replace('.png', '_' + one + '.png') if ',' in view else out, wide, samples)
     print(f'{time.time() - t:.0f}s')

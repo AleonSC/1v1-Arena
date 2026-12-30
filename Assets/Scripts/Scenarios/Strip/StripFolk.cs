@@ -31,7 +31,8 @@ namespace Strip
         readonly Material look;
         readonly bool many;
 
-        public StripFolk()
+        /// <summary>place: whose fences they stand behind, as in Tour.</summary>
+        public StripFolk(int place)
         {
             look = StripLook.Get("Folk");
             many = SystemInfo.supportsInstancing;
@@ -39,8 +40,8 @@ namespace Strip
             var turns = new Quaternion[Kinds];
             var sizes = new Vector3[Kinds];
             var source = Resources.Load<GameObject>("Strip/Folk");
-            var places = Resources.Load<TextAsset>("Strip/Places");
-            if (source == null || places == null) { Debug.LogError("Missing: Resources/Strip/Folk or Places"); return; }
+            var places = Resources.Load<TextAsset>(StripLook.File(place, "Places"));
+            if (source == null || places == null) { Debug.LogError("Missing: Resources/Strip/Folk or " + StripLook.File(place, "Places")); return; }
             foreach (var f in source.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (f.name.Length < 2 || f.name[0] != 'P' || !char.IsDigit(f.name[1])) continue;

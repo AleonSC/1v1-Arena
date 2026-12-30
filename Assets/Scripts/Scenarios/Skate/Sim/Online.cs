@@ -151,7 +151,11 @@ namespace Skate.Sim
         int heard = -1, ahead;
 
         readonly bool watch;
-        public Guest(bool watch = false) : base(1) { this.watch = watch; }
+        /// <summary>seed: which race it is, if that's known already. The host's packets say so: see RoundOf.</summary>
+        public Guest(bool watch = false, int seed = 1) : base(seed) { this.watch = watch; }
+
+        /// <summary>The number of the race a packet is about, or 0 if it isn't a host's.</summary>
+        public static int RoundOf(float[] d) => d != null && d.Length == Host.StateSize ? (int)d[RoundAt] : 0;
 
         /// <summary>The host has said something at all.</summary>
         public bool Ready { get; private set; }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
@@ -30,11 +31,45 @@ namespace Strip
         /// <summary>Which shader draws which material.</summary>
         static readonly Dictionary<string, string> drawnBy = new Dictionary<string, string> { ["Lit"] = "StripWorld", ["Lamp"] = "StripGlow", ["Bulb"] = "StripGlow", ["Suit"] = "StripCar", ["Dirt"] = "StripGround", ["Folk"] = "StripFolk", ["Sky"] = "StripSky", ["Fx"] = "StripFx", ["Page"] = "StripPage" };
 
-        /// <summary>What never changes. Call when a round is set up: the scene may have been reloaded.</summary>
-        public static void Prepare()
+        /// <summary>The places by their numbers in Tour, as in Looks.txt. Each has a model, the light on its ground (Light) and where its people stand (Places).</summary>
+        static readonly string[] names = { "Desert", "City", "Beach", "Lake", "Blossom" };
+        /// <summary>The desert's files have the oldest names.</summary>
+        public static string Model(int place) => place == Sim.Tour.Desert ? "Strip" : names[place];
+        public static string File(int place, string what) => "Strip/" + (place == Sim.Tour.Desert ? "" : names[place]) + what;
+
+        static Dictionary<string, Vector4>[] colours;
+
+        /// <summary>One line of Looks.txt.</summary>
+        public static Vector4 Colour(int place, string name)
         {
-            var light = Resources.Load<Texture2D>("Strip/Light");
-            if (light == null) Debug.LogError("Missing picture: Resources/Strip/Light");
+            if (colours == null) Read();
+            return colours[place].TryGetValue(name, out var c) ? c : Vector4.zero;
+        }
+
+        static void Read()
+        {
+            colours = new Dictionary<string, Vector4>[names.Length];
+            for (int i = 0; i < names.Length; i++) colours[i] = new Dictionary<string, Vector4>();
+            var file = Resources.Load<TextAsset>("Strip/Looks");
+            if (file == null) { Debug.LogError("Missing: Resources/Strip/Looks"); return; }
+            int at = -1;
+            foreach (var line in file.text.Split('\n'))
+            {
+                var words = line.Trim().Split(' ');
+                if (words[0] == "place") at = Array.IndexOf(names, words[1]);
+                if (at < 0 || words.Length != 5 || words[0] == "#") continue;
+                float n(int i) => float.Parse(words[i], CultureInfo.InvariantCulture);
+                colours[at][words[0]] = new Vector4(n(1), n(2), n(3), n(4));
+            }
+        }
+
+        /// <summary>Has the shaders draw this place from now on: its colours, and the light on its ground. Call when a round is set up as well: the scene may have been reloaded.</summary>
+        public static void Show(int place)
+        {
+            if (colours == null) Read();
+            foreach (var c in colours[place]) Shader.SetGlobalVector("_Strip" + c.Key, c.Value);
+            var light = Resources.Load<Texture2D>(File(place, "Light"));
+            if (light == null) Debug.LogError("Missing picture: Resources/" + File(place, "Light"));
             Shader.SetGlobalTexture("_StripLight", light);
         }
 

@@ -4,10 +4,10 @@ using UnityEngine;
 
 /// <summary>
 /// A drag race in a comic, driven to a song: tap the gas on the beat to feed the engine, and change gear when the beat drops. First to
-/// two runs, each quicker than the one before.
+/// two runs, each quicker than the one before, in another place and to another song (Sim/Tour.cs).
 ///
 /// The race itself is in Sim/ (no scene objects, 120 steps a second), and what there is to play in Sim/Chart.cs, which the song is
-/// made from as well (StripMusic). Everything on screen is in StripView, inked by StripPage, with StripHud on top. Online, each
+/// made from as well (StripSongs). Everything on screen is in StripView, inked by StripPage, with StripHud on top. Online, each
 /// machine drives its own car against lights that both know beforehand: see Sim/Online.cs. The models are made in Blender: Art/Strip.
 /// </summary>
 public class Redline : Scenario
@@ -16,7 +16,7 @@ public class Redline : Scenario
     public override Briefing Briefing => new Briefing
     {
         View = "Racing Game",
-        Goal = $"Drive to the beat and cross the line first. First to {Rules.ToWin} runs.",
+        Goal = $"Drive to the beat and cross the line first. First to {Rules.ToWin} runs, each in a new place with a new song.",
         TimeUp = "",
         Rules = new[]
         {
@@ -45,13 +45,15 @@ public class Redline : Scenario
     StripAudio sound;
     readonly Pad[] pads = new Pad[2]; // presses that no step has used yet
     float[] sent, moves;
+    /// <summary>The place this machine saw last: the next match begins somewhere else.</summary>
+    static int last = -1;
 
     public override void BuildWorld()
     {
         if (NetSession.Mode == NetSession.Role.Client) run = guest = new Guest(NetSession.Watching);
         else
         {
-            int seed = Random.Range(1, 1000000);
+            int seed = Tour.Fresh(Random.Range(1, 1000000), last);
             run = host = new Host(seed, Bot.Active ? new Brain(Bot.Skill, seed) : null, NetSession.Mode == NetSession.Role.Host);
         }
         view = new StripView(transform);
@@ -89,6 +91,7 @@ public class Redline : Scenario
         }
         foreach (var e in run.Happened) { hud.React(run, e); sound.React(run, e); view.React(run, e); }
         run.Happened.Clear();
+        if (run.Meet.Seed != 0) last = run.Meet.Place;
         sound.Update(run, racing, dt);
         view.Update(run, soon, racing, dt);
         hud.Update(run, dt);

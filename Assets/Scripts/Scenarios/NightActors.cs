@@ -123,7 +123,7 @@ public class Survivor : NightActor
 
     Light torch;
     GameObject torchGlow, beam, beamSeen;
-    Transform upper, legL, legR, armL, armR, heldBear, heldTar;
+    Transform upper, legL, legR, shinL, shinR, armL, armR, foreL, foreR, heldBear, heldTar;
     float duck, safe, deathT, trackDue, dip, breath = 1f;
     Quaternion lastLook;
     bool trackLeft, lightHeld, mustRelease;
@@ -153,37 +153,65 @@ public class Survivor : NightActor
 
     void BuildBody(Color c)
     {
-        legL = Pivot(rig, new Vector3(-0.11f, 0.88f, 0));
-        legR = Pivot(rig, new Vector3(0.11f, 0.88f, 0));
-        foreach (var leg in new[] { legL, legR }) NightModels.Add(NightModels.Id.Leg, leg, Vector3.zero, Color.white);
+        legL = Pivot(rig, new Vector3(-0.095f, 0.88f, 0));
+        legR = Pivot(rig, new Vector3(0.095f, 0.88f, 0));
+        Transform Shin(Transform leg)
+        {
+            NightModels.Add(NightModels.Id.Leg, leg, Vector3.zero, Color.white, 0.12f);
+            var shin = Pivot(leg, new Vector3(0, -0.4f, 0.012f), "Shin");
+            NightModels.Add(NightModels.Id.Boot, shin, Vector3.zero, Color.white, 0.3f);
+            return shin;
+        }
+        shinL = Shin(legL);
+        shinR = Shin(legR);
         upper = Pivot(rig, new Vector3(0, 0.88f, 0));
-        NightModels.Add(NightModels.Id.Jacket, upper, Vector3.zero, c);
-        NightModels.Add(NightModels.Id.Gear, upper, Vector3.zero, Color.white);
-        armL = Pivot(upper, new Vector3(-0.27f, 0.5f, 0));
-        armR = Pivot(upper, new Vector3(0.27f, 0.5f, 0));
-        foreach (var arm in new[] { armL, armR }) NightModels.Add(NightModels.Id.Sleeve, arm, Vector3.zero, c);
-        NightModels.Add(NightModels.Id.Hand, armL, Vector3.zero, Color.white);
-        armR.localRotation = Quaternion.Euler(-75f, 0, 0); // holds up the flashlight
-        NightModels.Add(NightModels.Id.HeldTorch, armR, new Vector3(0, -0.56f, 0), Color.white, 0.4f).transform.localRotation = Quaternion.Euler(90f, 0, 0);
-        torchGlow = Looks.Glow(armR, new Vector3(0, -0.82f, 0), 1.1f, Color.white, "TorchGlow");
+        NightModels.Add(NightModels.Id.Jacket, upper, Vector3.zero, c, 0.15f);
+        NightModels.Add(NightModels.Id.Gear, upper, Vector3.zero, Color.white, 0.2f);
+        armL = Pivot(upper, new Vector3(-0.225f, 0.465f, 0));
+        armR = Pivot(upper, new Vector3(0.225f, 0.465f, 0));
+        Transform Fore(Transform arm)
+        {
+            NightModels.Add(NightModels.Id.Sleeve, arm, Vector3.zero, c, 0.15f);
+            var fore = Pivot(arm, new Vector3(0, -0.27f, 0), "Forearm");
+            NightModels.Add(NightModels.Id.Cuff, fore, Vector3.zero, c, 0.15f);
+            return fore;
+        }
+        foreL = Fore(armL);
+        foreR = Fore(armR);
+        NightModels.Add(NightModels.Id.Hand, foreL, Vector3.zero, Color.white);
+        var light = NightModels.Add(NightModels.Id.HeldTorch, foreR, new Vector3(-0.044f, -0.365f, 0.055f), Color.white, 0.4f).transform;
+        light.localRotation = Quaternion.Euler(90f, 0, 0);
+        torchGlow = Looks.Glow(light, new Vector3(0, 0, 0.25f), 1.1f, Color.white, "TorchGlow");
     }
 
     void BuildHands(Color c)
     {
-        var right = Pivot(hands, new Vector3(0.24f, -0.24f, 0.46f));
+        var right = Pivot(hands, new Vector3(0.24f, -0.225f, 0.46f));
         right.localRotation = Quaternion.Euler(-3f, -5f, 0);
         NightModels.Add(NightModels.Id.HeldTorch, right, Vector3.zero, Color.white, 0.45f);
-        NightModels.Add(NightModels.Id.HeldSleeve, right, Vector3.zero, c);
+        NightModels.Add(NightModels.Id.HeldSleeve, right, Vector3.zero, c, 0.15f);
 
-        heldBear = Pivot(hands, new Vector3(-0.3f, -0.3f, 0.62f));
-        NightTrap.BearModel(heldBear, out var jawA, out var jawB);
+        // The trap to be set next, in the other hand: a bear trap by one of its springs, a bucket by its handle.
+        Transform Left(Vector3 at, Vector3 turned)
+        {
+            var hand = Pivot(hands, at, "Left");
+            hand.localRotation = Quaternion.Euler(turned);
+            NightModels.Add(NightModels.Id.FistLeft, hand, Vector3.zero, Color.white);
+            NightModels.Add(NightModels.Id.HeldSleeveLeft, hand, Vector3.zero, c, 0.15f);
+            return hand;
+        }
+        heldBear = Left(new Vector3(-0.27f, -0.25f, 0.42f), new Vector3(-10f, 10f, 6f));
+        var bear = Pivot(heldBear, new Vector3(0, -0.008f, 0.195f));
+        NightTrap.BearModel(bear, out var jawA, out var jawB);
         jawA.localRotation = Quaternion.Euler(-70f, 0, 0);
         jawB.localRotation = Quaternion.Euler(0, 180f, 0) * Quaternion.Euler(-70f, 0, 0);
-        heldBear.localScale = Vector3.one * 0.3f;
-        heldBear.localRotation = Quaternion.Euler(-20f, 25f, 8f);
-        heldTar = Pivot(hands, new Vector3(-0.3f, -0.42f, 0.62f));
-        NightTrap.BucketModel(heldTar);
-        heldTar.localScale = Vector3.one * 0.42f;
+        bear.localScale = Vector3.one * 0.3f;
+        bear.localRotation = Quaternion.Euler(0, 90f, 0);
+        heldTar = Left(new Vector3(-0.31f, -0.2f, 0.56f), new Vector3(-4f, 8f, 4f));
+        var bucket = Pivot(heldTar, new Vector3(-0.084f, -0.252f, 0));
+        NightTrap.BucketModel(bucket);
+        bucket.localScale = Vector3.one * 0.42f;
+        bucket.localRotation = Quaternion.Euler(0, 90f, 0);
     }
 
     void ShowHeld()
@@ -283,12 +311,18 @@ public class Survivor : NightActor
         cam.transform.localRotation = Quaternion.Euler(-pitch + dip * 30f, 0, -input.Move.x * 0.8f);
         hands.localPosition = new Vector3(Mathf.Cos(stride * 0.5f) * 0.014f * speed01, bob * 0.35f - (Setting > 0f ? Mathf.Sin(Setting * Mathf.PI) * 0.06f : 0f), 0);
 
-        float swing = Mathf.Sin(stride) * 38f * speed01;
-        legL.localRotation = Quaternion.Euler(swing - duck * 55f, 0, 0);
-        legR.localRotation = Quaternion.Euler(-swing - duck * 55f, 0, 0);
-        armL.localRotation = Quaternion.Euler(-swing - 10f, 0, 0);
-        upper.localRotation = Quaternion.Euler(8f * speed01 + duck * 38f + dip * 60f, 0, 0);
-        rig.localPosition = new Vector3(0, -1f - duck * 0.36f, 0);
+        // Each leg swings forward with its knee bent, and takes the weight with it straight.
+        float swing = Mathf.Sin(stride) * 36f * speed01, lift = Mathf.Cos(stride) * speed01;
+        legL.localRotation = Quaternion.Euler(-swing - 10f * speed01 - duck * 62f, 0, 0);
+        legR.localRotation = Quaternion.Euler(swing - 10f * speed01 - duck * 62f, 0, 0);
+        shinL.localRotation = Quaternion.Euler(4f + 12f * speed01 + 62f * Mathf.Max(0f, lift) + duck * 101f, 0, 0);
+        shinR.localRotation = Quaternion.Euler(4f + 12f * speed01 + 62f * Mathf.Max(0f, -lift) + duck * 101f, 0, 0);
+        armL.localRotation = Quaternion.Euler(swing * 0.9f + 4f, 0, -7f);
+        foreL.localRotation = Quaternion.Euler(-14f - 62f * speed01 - 12f * Mathf.Sin(stride) * speed01, 0, 0);
+        armR.localRotation = Quaternion.Euler(-28f, 0, 5f); // holds up the flashlight
+        foreR.localRotation = Quaternion.Euler(-58f, -6f, 0);
+        upper.localRotation = Quaternion.Euler(9f * speed01 + duck * 38f + dip * 60f, Mathf.Sin(stride) * 6f * speed01, 0);
+        rig.localPosition = new Vector3(0, -1f - duck * 0.34f + Mathf.Abs(Mathf.Cos(stride)) * 0.03f * speed01, 0);
     }
 
     /// <summary>Clawed from `from`. Returns whether it landed: there's a moment of grace after each hit.</summary>
@@ -355,13 +389,14 @@ public class NightMonster : NightActor
     public bool Snareable => grounded && !Pouncing && held <= 0f && immune <= 0f;
     public bool OnGround => grounded && !Pouncing;
 
-    Transform torso, head, jaw, legL, legR, armL, armR, clawL, clawR, heart;
+    Transform torso, head, jaw, shroud, legL, legR, shinL, shinR, hoofL, hoofR, armL, armR, foreL, foreR, clawL, clawR, heart;
     readonly List<Material> hide = new List<Material>(); // everything the embers can show through
     readonly List<Transform> eyes = new List<Transform>();
     Light aura;
     NightTrap trap;
     float held, limp, tar, immune, pounceWait = 2f, clawWait, clawT = 9f, recover, recoverFactor = 1f, burn, growlWait = 4f, shudder, smoke, snarl;
     bool clawLeft, clawDue;
+    float drag; // how far its shroud trails behind
     Vector3 pounceDir;
 
     public void Init(UntilSunrise o, int index)
@@ -387,7 +422,18 @@ public class NightMonster : NightActor
     {
         legL = Pivot(rig, new Vector3(-0.17f, 1.15f, 0));
         legR = Pivot(rig, new Vector3(0.17f, 1.15f, 0));
-        foreach (var leg in new[] { legL, legR }) Limb(NightModels.Id.MonsterLeg, leg, Vector3.zero);
+        void Lower(Transform leg, out Transform shin, out Transform hoof)
+        {
+            Limb(NightModels.Id.MonsterLeg, leg, Vector3.zero);
+            shin = Pivot(leg, new Vector3(0, -0.46f, 0.17f), "Shin");
+            Limb(NightModels.Id.MonsterShin, shin, Vector3.zero);
+            hoof = Pivot(shin, new Vector3(0, -0.3f, -0.26f), "Hoof");
+            Limb(NightModels.Id.MonsterHoof, hoof, Vector3.zero, 0.35f);
+        }
+        Lower(legL, out shinL, out hoofL);
+        Lower(legR, out shinR, out hoofR);
+        shroud = Pivot(rig, new Vector3(0, 1.15f, 0), "Shroud");
+        Limb(NightModels.Id.Shroud, shroud, Vector3.zero, 0.05f);
 
         torso = Pivot(rig, new Vector3(0, 1.15f, 0));
         Limb(NightModels.Id.MonsterTorso, torso, Vector3.zero);
@@ -400,19 +446,21 @@ public class NightMonster : NightActor
         Limb(NightModels.Id.AntlerRight, head, new Vector3(0.07f, 0.2f, -0.04f), 0.35f);
         for (int s = -1; s <= 1; s += 2)
         {
-            Make.Glow(PrimitiveType.Sphere, head, new Vector3(s * 0.108f, 0.097f, 0.105f), Vector3.one * 0.038f, Color.white, "Eye");
-            eyes.Add(Looks.Glow(head, new Vector3(s * 0.112f, 0.097f, 0.11f), 0.5f, Color.white, "EyeGlow").transform);
+            Make.Glow(PrimitiveType.Sphere, head, new Vector3(s * 0.111f, 0.098f, 0.1f), Vector3.one * 0.034f, Color.white, "Eye");
+            eyes.Add(Looks.Glow(head, new Vector3(s * 0.12f, 0.098f, 0.118f), 0.5f, Color.white, "EyeGlow").transform);
         }
 
         armL = Pivot(torso, new Vector3(-0.36f, 0.86f, 0));
         armR = Pivot(torso, new Vector3(0.36f, 0.86f, 0));
-        foreach (var arm in new[] { armL, armR })
+        Transform Fore(Transform arm)
         {
             Limb(NightModels.Id.MonsterArm, arm, Vector3.zero);
-            var fore = Pivot(arm, new Vector3(0, -0.68f, 0));
-            fore.localRotation = Quaternion.Euler(-38f, 0, 0);
+            var fore = Pivot(arm, new Vector3(0, -0.68f, 0), "Forearm");
             Limb(NightModels.Id.MonsterForearm, fore, Vector3.zero, 0.35f);
+            return fore;
         }
+        foreL = Fore(armL);
+        foreR = Fore(armR);
     }
 
     void BuildHands()
@@ -575,13 +623,29 @@ public class NightMonster : NightActor
         // The body the survivor sees.
         float swing = Mathf.Sin(stride) * 40f * speed01;
         bool air = Pouncing;
-        legL.localRotation = Quaternion.Euler(air ? 50f : swing, 0, 0);
-        legR.localRotation = Quaternion.Euler(air ? 35f : -swing, 0, 0);
+        float lift = Mathf.Cos(stride) * speed01;
+        void Stride(Transform leg, Transform shin, Transform hoof, float to, float up, float back)
+        {
+            leg.localRotation = Quaternion.Euler(air ? back : to - 6f * speed01, 0, 0);
+            shin.localRotation = Quaternion.Euler(air ? 12f : 40f * Mathf.Max(0f, up), 0, 0);
+            hoof.localRotation = Quaternion.Euler(air ? 48f : 34f * Mathf.Max(0f, up) - 10f * speed01 * Mathf.Max(0f, -up), 0, 0);
+        }
+        Stride(legL, shinL, hoofL, -swing, lift, 50f);
+        Stride(legR, shinR, hoofR, swing, -lift, 35f);
+        drag = Mathf.Lerp(drag, air ? 46f : 15f * speed01, 1f - Mathf.Exp(-7f * dt));
+        shroud.localRotation = Quaternion.Euler(drag + 2f * Mathf.Sin(Time.time * 1.3f), Mathf.Sin(stride) * 5f * speed01, Mathf.Sin(stride) * 4f * speed01 + 1.5f * Mathf.Sin(Time.time * 0.9f));
         torso.localRotation = Quaternion.Euler(air ? 55f : 24f + 8f * speed01, jerk * 9f, Mathf.Sin(stride) * 5f * speed01);
         head.localRotation = Quaternion.Euler((air ? -45f : -20f) - pitch * 0.4f, Mathf.Sin(Time.time * 0.9f) * 7f, Mathf.Sin(Time.time * 1.7f) * 6f + jerk * 8f);
         jaw.localRotation = Quaternion.Euler(5f + 3f * Mathf.Sin(Time.time * 2.3f) + 30f * Mathf.Clamp01(snarl), 0, 0);
-        armL.localRotation = Quaternion.Euler(air ? -150f : -30f - swing * 0.5f - (clawLeft ? rake * 95f : 0f), 0, air ? -12f : -8f + (clawLeft ? rake * 28f : 0f));
-        armR.localRotation = Quaternion.Euler(air ? -150f : -30f + swing * 0.5f - (clawLeft ? 0f : rake * 95f), 0, air ? 12f : 8f - (clawLeft ? 0f : rake * 28f));
+        // Its arms hang forward, claws spread. One goes up and rakes down.
+        void Reach(Transform arm, Transform fore, float side, float to, float blow)
+        {
+            float twitch = 3f * Mathf.Sin(Time.time * 2.1f + side) + 5f * Mathf.Clamp01(snarl);
+            arm.localRotation = Quaternion.Euler(air ? -150f : -26f + to * 0.5f - twitch - blow * 100f, 0, side * (air ? 12f : 13f + twitch - blow * 32f));
+            fore.localRotation = Quaternion.Euler(air ? -14f : -48f - twitch + blow * 26f, 0, side * (air ? 0f : -9f));
+        }
+        Reach(armL, foreL, -1f, swing, clawLeft ? rake : 0f);
+        Reach(armR, foreR, 1f, -swing, clawLeft ? 0f : rake);
         rig.localPosition = new Vector3(0, -1f + Mathf.Abs(Mathf.Sin(stride)) * 0.08f * speed01 - limpDip, 0);
     }
 
@@ -620,9 +684,11 @@ public class NightMonster : NightActor
         torso.localRotation = Quaternion.Euler(Mathf.Lerp(24f, -32f, Mathf.Clamp01(burn * 5f)), Mathf.Sin(burn * 30f) * 9f, 0);
         head.localRotation = Quaternion.Euler(-35f, Mathf.Sin(burn * 23f) * 14f, 0);
         jaw.localRotation = Quaternion.Euler(42f, 0, 0);
+        foreL.localRotation = foreR.localRotation = Quaternion.Euler(-24f, 0, 0);
         armL.localRotation = Quaternion.Euler(-150f + Mathf.Sin(burn * 27f) * 14f, 0, -28f);
         armR.localRotation = Quaternion.Euler(-150f - Mathf.Sin(burn * 25f) * 14f, 0, 28f);
         rig.localPosition = new Vector3(0, -1f - 1.5f * t * t, 0);
+        shroud.localRotation = Quaternion.Euler(Mathf.Sin(burn * 9f) * 8f, 0, Mathf.Sin(burn * 7f) * 6f);
         rig.localScale = burn >= time ? Vector3.zero : new Vector3(Mathf.Lerp(0.5f, 1f, left), 1f, Mathf.Lerp(0.5f, 1f, left));
         cam.transform.localPosition = new Vector3(0, Mathf.Lerp(-0.7f, EyeHeight - 1f, left), 0);
         hands.localPosition = new Vector3(Mathf.Sin(burn * 31f) * 0.02f, 0.16f - t * 0.6f, 0.06f); // it sees its own claws burn

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Strip
 {
     /// <summary>
-    /// The song, and two engines under it. The band plays whatever happens; the guitar is the player's, and only heard while they hit
+    /// The song of the place they're in, and two engines under it. The band plays whatever happens; the guitar is the player's, and only heard while they hit
     /// the beat.
     /// </summary>
     public sealed class StripAudio
@@ -43,7 +43,7 @@ namespace Strip
             readonly AudioSource[] guitar = new AudioSource[2];
             readonly float[] has = { 1f, 1f }, wants = { 1f, 1f };
             readonly float ahead;
-            int run = -1;
+            Chart chart;
             float off, since;
             bool on, level; // level: put right for the last time before the notes begin
 
@@ -62,7 +62,7 @@ namespace Strip
 
             public void Update(Runner now, bool racing, float loud, float dt)
             {
-                if (run != now.Meet.Run) { Stop(); run = now.Meet.Run; level = false; wants[0] = wants[1] = has[0] = has[1] = 1f; }
+                if (chart != now.Meet.Chart) { Stop(); chart = now.Meet.Chart; level = false; wants[0] = wants[1] = has[0] = has[1] = 1f; }
                 bool goes = racing && Time.timeScale > 0f;
                 if (!goes) { if (on) Stop(); return; }
                 float at = now.Clock + ahead;
@@ -72,13 +72,13 @@ namespace Strip
                 level |= settle;
                 if (!on || Mathf.Abs(off) > (settle ? 0.015f : 0.05f))
                 {
-                    var clip = StripMusic.Get(run, 0);
+                    var clip = StripMusic.Get(chart, 0);
                     if (clip == null || at + 0.1f >= clip.length) { if (on && clip != null && !band.isPlaying) Stop(); return; }
                     Stop();
                     // All of them at the very same moment, a little later.
                     double when = AudioSettings.dspTime + 0.05;
                     band.clip = clip;
-                    foreach (var g in guitar) g.clip = StripMusic.Get(run, 1);
+                    foreach (var g in guitar) g.clip = StripMusic.Get(chart, 1);
                     Go(band, at + 0.05f, when); foreach (var g in guitar) Go(g, at + 0.05f, when);
                     on = true; off = since = 0f;
                 }
@@ -105,6 +105,7 @@ namespace Strip
         readonly Loop wind, crowd;
         readonly AudioSource[] shots = new AudioSource[20];
         readonly Song song;
+        Chart recorded;
         int nextShot, beat;
         float quiet, cheer;
 
@@ -120,7 +121,6 @@ namespace Strip
         public StripAudio(GameObject host)
         {
             StripSounds.Prepare();
-            StripMusic.Prepare(0); StripMusic.Prepare(1);
             song = new Song(host);
             for (int p = 0; p < 2; p++)
             {
@@ -163,7 +163,7 @@ namespace Strip
         {
             switch (m.Kind)
             {
-                case Happening.Run: quiet = 0f; StripMusic.Prepare(m.What + 1); return;
+                case Happening.Run: quiet = 0f; return;
                 case Happening.Amber: Shot(StripNoise.Amber, 0.32f, 0f, 1f, 0f); return;
                 case Happening.Green: Shot(StripNoise.Green, 0.4f, 0f, 1f, 0f); return;
                 case Happening.Won: case Happening.Match:
@@ -206,11 +206,18 @@ namespace Strip
         {
             StripSounds.Collect();
             if (Controls.MusicPressed()) Sfx.MusicOff = !Sfx.MusicOff;
+            // This run's song and the next one's. The joiner knows neither before the host has said which places it'll be.
+            if (run.Meet.Seed != 0 && recorded != run.Meet.Chart)
+            {
+                recorded = run.Meet.Chart;
+                StripMusic.Only(recorded, Next(run.Meet));
+                StripMusic.Record(recorded); StripMusic.Record(Next(run.Meet));
+            }
             float fast = 0f, near = 0.25f;
             // Both engines sink into the background while the slip is read.
             quiet = Mathf.MoveTowards(quiet, run.Meet.Shown >= 0f ? 1f : 0f, dt * 0.8f);
             song.Update(run, racing, Sfx.MusicVolume * 0.62f * (1f - 0.6f * quiet), dt);
-            if (run.Meet.Shown > 1f && run.Meet.Champion < 0) StripMusic.Get(run.Meet.Run + 1, 0); // has it ready before it's needed
+            if (run.Meet.Shown > 1f && run.Meet.Champion < 0) StripMusic.Get(Next(run.Meet), 0); // has it ready before it's needed
             // Without the music there is still a beat to go by.
             bool still = Sfx.MusicVolume < 0.01f;
             int now = Mathf.FloorToInt(run.Now / run.Meet.Chart.Beat);
@@ -241,6 +248,8 @@ namespace Strip
             wind.Set((0.03f + 0.42f * fast * fast) * Master, 0.75f + 0.6f * fast);
             crowd.Set(Mathf.Max(near, cheer) * 0.24f * Master);
         }
+
+        static Chart Next(Meet meet) => Chart.Of(meet.Run + 1, Tour.At(meet.Seed, meet.Run + 1));
 
         /// <summary>Plays the two recordings on either side of the revs, sped up or down to meet at them.</summary>
         static void Blend(Loop[] loops, float[] at, float revs, float volume, float pan)

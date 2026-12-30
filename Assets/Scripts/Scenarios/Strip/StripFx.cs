@@ -6,7 +6,7 @@ namespace Strip
     /// <summary>A mesh of loose quads for StripFx.shader, filled anew for every picture.</summary>
     public sealed class Quads
     {
-        public const float Spark = 0f, Glow = 1f, Chip = 2f, Flame = 3f, Smoke = 4f, Star = 5f; // shapes: see StripFx.shader
+        public const float Spark = 0f, Glow = 1f, Chip = 2f, Flame = 3f, Smoke = 4f, Star = 5f, Flake = 6f, Petal = 7f; // shapes: see StripFx.shader
 
         readonly Mesh mesh;
         readonly Vector3[] at;
@@ -75,22 +75,27 @@ namespace Strip
         struct Bit { public Vector3 At, Going; public Color Color; public float Size, Grow, Age, Life, Fall, Drag, Kind; }
         struct Rocket { public Vector3 At; public float Wait; public Color Color; }
 
-        const int Bits = 1000;
+        const int Bits = 1000, Flakes = 260;
         readonly Bit[] bits = new Bit[Bits];
         readonly Rocket[] rockets = new Rocket[10];
         readonly Quads spots;
         int next, nextRocket;
+        /// <summary>What comes down in this place: snow or petals. In a box round the camera, where each comes in on one side as it leaves on the other.</summary>
+        readonly Vector4[] flakes = new Vector4[Flakes]; // where in the box, 0 to 1, and one more number that makes it differ from the rest
+        Vector4 fall, how;
+        Color sand;
 
         public StripFx(Transform root)
         {
-            spots = new Quads(root, "Smoke and sparks", Bits + 60, StripLook.Get("Fx"));
+            spots = new Quads(root, "Smoke and sparks", Bits + 60 + 2 * Flakes, StripLook.Get("Fx"));
+            for (int i = 0; i < Flakes; i++) flakes[i] = new Vector4(Random.value, Random.value, Random.value, Random.value * 0.97f);
             for (int i = 0; i < rockets.Length; i++) rockets[i].Wait = -1f;
         }
 
         public void Destroy() => spots.Destroy();
 
         static Vector3 Any => Random.insideUnitSphere;
-        static readonly Color Fire = new Color(1f, 0.34f, 0.08f), Hot = new Color(1f, 0.86f, 0.24f), White = new Color(1f, 0.97f, 1f), Sand = new Color(0.98f, 0.78f, 0.55f), Soot = new Color(0.34f, 0.27f, 0.46f);
+        static readonly Color Fire = new Color(1f, 0.34f, 0.08f), Hot = new Color(1f, 0.86f, 0.24f), White = new Color(1f, 0.97f, 1f), Soot = new Color(0.34f, 0.27f, 0.46f);
 
         void Add(Vector3 at, Vector3 going, Color c, float size, float life, float kind, float fall = 9.8f, float drag = 0.5f, float grow = 0f)
         {
@@ -124,8 +129,8 @@ namespace Strip
         /// <summary>A beat without gas.</summary>
         public void Cough(Vector3 at, float speed) { for (int i = 0; i < 2; i++) Puff(at + Any * 0.05f, new Vector3(0f, 0.3f, speed * 0.88f) + Any * 0.5f, Soot, 0.09f, Random.Range(0.35f, 0.6f), 0.35f); }
 
-        /// <summary>Dust that a fast car pulls up off the road.</summary>
-        public void Dust(Vector3 at, float speed) => Puff(at, new Vector3(Random.Range(-1.8f, 1.8f), Random.Range(0.1f, 0.5f), speed * 0.35f), Sand, 0.10f, Random.Range(0.3f, 0.55f), 0.55f);
+        /// <summary>Dust that a fast car pulls up off the road, or snow, or whatever lies beside it here.</summary>
+        public void Dust(Vector3 at, float speed) => Puff(at, new Vector3(Random.Range(-1.8f, 1.8f), Random.Range(0.1f, 0.5f), speed * 0.35f), sand, 0.10f, Random.Range(0.3f, 0.55f), 0.55f);
 
         /// <summary>Paper shot up beside the finish.</summary>
         public void Confetti(Vector3 at)
@@ -134,7 +139,31 @@ namespace Strip
                 Add(at + Any * 0.4f, Any * 3.6f + Vector3.up * Random.Range(5f, 11f), Color.HSVToRGB(Random.value < 0.5f ? Random.Range(0.02f, 0.15f) : Random.Range(0.5f, 0.92f), 0.78f, 1f), Random.Range(0.05f, 0.10f), Random.Range(1.8f, 3.4f), Quads.Chip, 4f, 1.4f);
         }
 
-        /// <summary>Fireworks over the desert ahead, one after the other.</summary>
+        /// <summary>Goes to another place: Land1, Fall and How in Looks.txt.</summary>
+        public void Go(int place)
+        {
+            fall = StripLook.Colour(place, "Fall"); how = StripLook.Colour(place, "How");
+            sand = Color.Lerp(StripLook.Colour(place, "Land1"), Color.white, 0.25f);
+        }
+
+        /// <summary>Snow or petals round one camera: call between Begin and End. time: seconds since anything.</summary>
+        public void Weather(Vector3 eye, float time)
+        {
+            if (fall.w <= 0f) return;
+            var box = new Vector3(26f, 11f, 30f);
+            var corner = eye + new Vector3(-13f, -2f, 1f);
+            var color = new Color(fall.x, fall.y, fall.z, 1f);
+            float sideways = how.z * time;
+            for (int i = 0; i < Flakes * fall.w; i++)
+            {
+                var f = flakes[i];
+                float down = how.y * (0.7f + 0.6f * f.w) * time;
+                var at = new Vector3(corner.x + Mathf.Repeat(f.x * box.x + sideways + 0.4f * Mathf.Sin(time * 1.3f + i) - corner.x, box.x), corner.y + Mathf.Repeat(f.y * box.y - down - corner.y, box.y), corner.z + Mathf.Repeat(f.z * box.z - corner.z, box.z));
+                if (at.y > 0.02f) spots.Dot(at, how.x * (0.6f + 0.7f * f.y), color, how.w + f.w);
+            }
+        }
+
+        /// <summary>Fireworks over the horizon ahead, one after the other.</summary>
         public void Fireworks(Vector3 over, Color c, int n)
         {
             for (int i = 0; i < n; i++)
