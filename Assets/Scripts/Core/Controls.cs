@@ -140,6 +140,15 @@ public struct MoonInput
     public bool Burn, Gentle, Use, Drop;
 }
 
+/// <summary>A football that would rather not be kicked. See Controls.LocalBall.</summary>
+public struct BallInput
+{
+    /// <summary>Length ≤ 1.</summary>
+    public Vector2 Move;
+    /// <summary>Held down.</summary>
+    public bool Dash;
+}
+
 /// <summary>A burglar, seen from above. See Controls.LocalThief.</summary>
 public struct ThiefInput
 {
@@ -159,6 +168,15 @@ public struct ShopperInput
     public Vector2 Move;
     /// <summary>Held down.</summary>
     public bool Do, Shove, One, Two, Three, Four;
+}
+
+/// <summary>Somebody who swings on lines. See Controls.LocalHang.</summary>
+public struct HangInput
+{
+    /// <summary>-1 to 1: left, right.</summary>
+    public float Steer;
+    /// <summary>Held down.</summary>
+    public bool Swing, Kick, Yank, Dodge, Dive;
 }
 
 /// <summary>A ninja: runs, climbs, fights and sneaks. See Controls.LocalNinja.</summary>
@@ -326,6 +344,14 @@ public struct PointerEvent
 /// Moon Race uses Controls.LocalMoon():
 ///   W A S D, the mouse looks, Space burn and hop, Left Shift soft burn, E dig and climb in, Q drop
 ///   Gamepad:  left stick, right stick looks, A burn and hop, LT soft burn, X dig and climb in, B drop
+///
+/// Loose Ball uses Controls.LocalBall():
+///   W A S D, Space dash
+///   Gamepad:  left stick, A dash
+///
+/// Hang Time uses Controls.LocalHang():
+///   Space swing, A D steer, S drop faster, left click (or F) kick, right click (or E) yank, Left Shift dodge
+///   Gamepad:  A swing, left stick steer and drop faster, X (or RT) kick, Y (or LT) yank, B (or RB) dodge
 ///
 /// The fighting game uses Controls.Fight(player):
 ///   W A S D, F light, G heavy, H special, T throw (or J K L I), Left Shift (or Space) dash, Q weave
@@ -925,6 +951,37 @@ public static class Controls
         input.Gentle |= FpsKeyHeld(FpsSprint);
         input.Use |= FpsKeyHeld(FpsAim);
         input.Drop |= FpsKeyHeld(FpsExtra);
+        return input;
+    }
+
+    // ================================================================ ball API
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static BallInput LocalBall()
+    {
+        var input = new BallInput();
+        if (frozen) return input;
+        PadBall(ref input);
+        input.Move = Vector2.ClampMagnitude(input.Move + KeyAxis(), 1f);
+        input.Dash |= KeyHeld(Action);
+        return input;
+    }
+
+    // ================================================================ hang API
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static HangInput LocalHang()
+    {
+        var input = new HangInput();
+        if (frozen) return input;
+        PadHang(ref input);
+        var keys = KeyAxis();
+        input.Steer = Mathf.Clamp(input.Steer + keys.x, -1f, 1f);
+        input.Dive |= keys.y < -0.5f;
+        input.Swing |= KeyHeld(Action);
+        input.Kick |= MouseHeld() || FpsKeyHeld(FpsFire);
+        input.Yank |= AimMouseHeld() || FpsKeyHeld(FpsAim);
+        input.Dodge |= FpsKeyHeld(FpsSprint);
         return input;
     }
 
@@ -1551,6 +1608,14 @@ public static class Controls
         input.Drop |= p.buttonEast.isPressed;
     }
 
+    static void PadBall(ref BallInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        input.Move += p.leftStick.ReadValue() + p.dpad.ReadValue();
+        input.Dash |= p.buttonSouth.isPressed;
+    }
+
     static void PadThief(ref ThiefInput input)
     {
         var p = Pad();
@@ -1574,6 +1639,19 @@ public static class Controls
         input.Do |= p.buttonSouth.isPressed;
         input.Shove |= p.buttonWest.isPressed || p.rightTrigger.isPressed;
         input.One |= p.leftShoulder.isPressed; input.Two |= p.buttonNorth.isPressed; input.Three |= p.buttonEast.isPressed; input.Four |= p.rightShoulder.isPressed;
+    }
+
+    static void PadHang(ref HangInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        var stick = p.leftStick.ReadValue() + p.dpad.ReadValue();
+        input.Steer += stick.x;
+        input.Dive |= stick.y < -0.6f;
+        input.Swing |= p.buttonSouth.isPressed;
+        input.Kick |= p.buttonWest.isPressed || p.rightTrigger.isPressed;
+        input.Yank |= p.buttonNorth.isPressed || p.leftTrigger.isPressed;
+        input.Dodge |= p.buttonEast.isPressed || p.rightShoulder.isPressed;
     }
 
     static void PadSword(ref SwordInput input)
@@ -1818,8 +1896,10 @@ public static class Controls
     static void PadStaff(ref StaffInput input) { }
     static void PadNinja(ref NinjaInput input) { }
     static void PadMoon(ref MoonInput input) { }
+    static void PadBall(ref BallInput input) { }
     static void PadThief(ref ThiefInput input) { }
     static void PadShopper(ref ShopperInput input) { }
+    static void PadHang(ref HangInput input) { }
     static void PadSword(ref SwordInput input) { }
     static void PadCube(ref CubeInput input) { }
     static void PadFists(ref FistInput input) { }

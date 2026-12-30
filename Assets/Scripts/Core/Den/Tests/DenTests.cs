@@ -165,6 +165,15 @@ namespace Den.Tests
         }
 
         [Test]
+        public void ManyCanAskTheWayAtOnce()
+        {
+            // The tests of the other rooms run at the same time, and they all share what Floor remembers
+            var asks = Enumerable.Range(0, 400).Select(i => (From: new Vector2(-4.2f + 0.02f * (i % 7), -1f), To: new Vector2(1.72f + 0.01f * (i % 90), Floor.NookZ + 0.47f))).ToArray();
+            var one = asks.Select(a => Floor.Way(a.From, a.To)).ToArray();
+            System.Threading.Tasks.Parallel.For(0, 8 * asks.Length, i => Assert.AreEqual(one[i % asks.Length], Floor.Way(asks[i % asks.Length].From, asks[i % asks.Length].To)));
+        }
+
+        [Test]
         public void ABotFindsItsOwnWayToTheTv()
         {
             for (int taken = 0; taken < Floor.Seats.Length; taken++)
