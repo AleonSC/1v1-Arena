@@ -14,14 +14,14 @@ namespace Cosplay
         const float Pop = 1.5f;   // how long somebody who was photographed is happy about it
         const float Ceiling = 11f;
 
-        static readonly int coats = Shader.PropertyToID("_Coat"), legs = Shader.PropertyToID("_Legs"), lamps = Shader.PropertyToID("_Lamp"), glow = Shader.PropertyToID("_Glow"), spot = Shader.PropertyToID("_ConSpot"), time = Shader.PropertyToID("_ConTime");
+        static readonly int coats = Shader.PropertyToID("_Coat"), legs = Shader.PropertyToID("_Legs"), lamps = Shader.PropertyToID("_Lamp"), walks = Shader.PropertyToID("_Walk"), glow = Shader.PropertyToID("_Glow"), spot = Shader.PropertyToID("_ConSpot"), time = Shader.PropertyToID("_ConTime");
         static Color[] coat, trousers;
 
         readonly Camera eye, lens;
         readonly PlayerView whose;
         readonly bool many = SystemInfo.supportsInstancing;
         readonly Matrix4x4[] at = new Matrix4x4[Many], heads = new Matrix4x4[Many];
-        readonly Vector4[] coatOf = new Vector4[Many], legsOf = new Vector4[Many], lampOf = new Vector4[Many];
+        readonly Vector4[] coatOf = new Vector4[Many], legsOf = new Vector4[Many], lampOf = new Vector4[Many], walkOf = new Vector4[Many], headOf = new Vector4[Many];
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock(), one = new MaterialPropertyBlock();
         readonly float[] since = new float[Rules.List];
         Crowd crowd;
@@ -91,6 +91,7 @@ namespace Cosplay
         {
             CosplayLook.Load(14);
             clock += dt;
+            shoot.Life.Move(dt);
             frozen -= dt;
             for (int i = 0; i < since.Length; i++) since[i] += dt;
             for (int i = 0; i < blinks.Length; i++) blinks[i].Age += dt;
@@ -143,13 +144,14 @@ namespace Cosplay
                         {
                             int n = 0;
                             bool costume = look < v.Costumes;
-                            for (; i >= 0 && n < Many; i = crowd.Next[i], n++) Stand(i, n, costume ? v.Bodies[look % v.Bodies.Length] : null, costume && v.Heads[look / v.Bodies.Length].Closed);
+                            float stride = v.Stride(look);
+                            for (; i >= 0 && n < Many; i = crowd.Next[i], n++) Stand(i, n, costume ? v.Bodies[look % v.Bodies.Length] : null, costume && v.Heads[look / v.Bodies.Length].Closed, stride);
                             if (costume)
                             {
-                                Batch(CosplayLook.Head(look / v.Bodies.Length, level), heads, n, to);
-                                Batch(CosplayLook.Body(look % v.Bodies.Length, level), at, n, to);
+                                Batch(CosplayLook.Head(look / v.Bodies.Length, level), heads, headOf, n, to);
+                                Batch(CosplayLook.Body(look % v.Bodies.Length, level), at, walkOf, n, to);
                             }
-                            else Batch(CosplayLook.Visitor(look - v.Costumes, level), at, n, to);
+                            else Batch(CosplayLook.Visitor(look - v.Costumes, level), at, walkOf, n, to);
                         }
             }
 
@@ -170,37 +172,39 @@ namespace Cosplay
             }
         }
 
-        void Stand(int i, int n, Half body, bool bald)
+        void Stand(int i, int n, Half body, bool bald, float stride)
         {
             var p = shoot.People[i];
-            float hop = 0f;
+            float hop = Crowd.Bob(p);
             for (int e = 0; e < since.Length; e++)
             {
                 if (shoot.List[e] != i || since[e] > Pop) continue;
                 float k = since[e] / Pop;
-                hop = Mathf.Abs(Mathf.Sin(k * Mathf.PI * 3f)) * 0.45f * (1f - k);
+                hop += Mathf.Abs(Mathf.Sin(k * Mathf.PI * 3f)) * 0.45f * (1f - k);
             }
             var m = Crowd.Place(p, hop);
             at[n] = m;
             if (body != null) heads[n] = m * body.Neck;
             Color c = coat[p.Coat], l = trousers[p.Legs];
-            coatOf[n] = new Vector4(bald ? -1f : c.r, c.g, c.b, p.At.x); // where they stand goes along: a head sways with its body
-            legsOf[n] = new Vector4(l.r, l.g, l.b, p.At.y);
+            coatOf[n] = new Vector4(bald ? -1f : c.r, c.g, c.b, p.Home.x); // where they stood goes along: a head sways with its body
+            legsOf[n] = new Vector4(l.r, l.g, l.b, p.Home.y);
             lampOf[n] = p.Lamp;
+            walkOf[n] = new Vector4(p.Step, p.Going, stride, 0f);
+            headOf[n] = new Vector4(-1f, p.Going, 0f, 0f);
         }
 
-        void Batch(Mesh mesh, Matrix4x4[] where, int n, Camera to)
+        void Batch(Mesh mesh, Matrix4x4[] where, Vector4[] walk, int n, Camera to)
         {
             var m = CosplayLook.Of("ConPeople");
             if (many)
             {
-                block.SetVectorArray(coats, coatOf); block.SetVectorArray(legs, legsOf); block.SetVectorArray(lamps, lampOf);
+                block.SetVectorArray(coats, coatOf); block.SetVectorArray(legs, legsOf); block.SetVectorArray(lamps, lampOf); block.SetVectorArray(walks, walk);
                 Graphics.DrawMeshInstanced(mesh, 0, m, where, n, block, ShadowCastingMode.Off, false, 0, to);
                 return;
             }
             for (int i = 0; i < n; i++)
             {
-                one.SetVector(coats, coatOf[i]); one.SetVector(legs, legsOf[i]); one.SetVector(lamps, lampOf[i]);
+                one.SetVector(coats, coatOf[i]); one.SetVector(legs, legsOf[i]); one.SetVector(lamps, lampOf[i]); one.SetVector(walks, walk[i]);
                 Graphics.DrawMesh(mesh, where[i], m, 0, to, 0, one, ShadowCastingMode.Off, false);
             }
         }

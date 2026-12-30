@@ -4,8 +4,9 @@ using UnityEngine;
 
 namespace Cosplay.Sim
 {
-    /// <summary>Somebody at the convention. Look: a costume (see Venue.Name), or from Venue.Costumes on one of the visitors. Lamp: the light where they stand, see Spot.</summary>
-    public struct Person { public int Look; public Vector2 At; public float Yaw, Size; public byte Coat, Legs; public Vector4 Lamp; }
+    /// <summary>Somebody at the convention. Look: a costume (see Venue.Name), or from Venue.Costumes on one of the visitors. Lamp: the light where they stand, see Spot.
+    /// Home: where they were at first. Going: how much they walk, from 0 to 1, and Step how far they are with a left and a right step, from 0 to 2 pi; see Life.</summary>
+    public struct Person { public int Look; public Vector2 At, Home; public float Yaw, Size, Going, Step; public byte Coat, Legs; public Vector4 Lamp; }
 
     /// <summary>What came of a photo: nobody in it, too far away to see who it is, the wrong person, one from the list.</summary>
     public enum Photo { Nobody, Small, Wrong, Found }
@@ -30,6 +31,8 @@ namespace Cosplay.Sim
         /// <summary>Since the start, and since somebody on the list was photographed.</summary>
         public float Clock, Quiet;
 
+        /// <summary>What everybody else does meanwhile.</summary>
+        public readonly Life Life;
         uint dice;
 
         public Shoot(Venue venue, int seed)
@@ -37,7 +40,8 @@ namespace Cosplay.Sim
             Venue = venue; Seed = seed;
             dice = (uint)seed * 2654435761u ^ 0x5bd1e995u; if (dice == 0) dice = 1;
             for (int i = 0; i < 8; i++) Roll(2);
-            People = Deal();
+            People = Deal(out var walkers);
+            Life = new Life(People, venue.Walks, walkers);
             for (int i = 0; i < Owner.Length; i++) Owner[i] = -1;
         }
 
@@ -52,9 +56,10 @@ namespace Cosplay.Sim
             return a;
         }
 
-        Person[] Deal()
+        Person[] Deal(out List<Life.Walker> walkers)
         {
             var spots = Venue.Spots;
+            var walks = Venue.Walks;
             // Where those on the list are: near enough, nothing in front of them, and not all in one corner. Less picky each time round.
             var where = new List<int>();
             var order = Shuffled(spots.Length);
@@ -64,7 +69,9 @@ namespace Cosplay.Sim
                     if (where.Count == Rules.List) break;
                     var s = spots[i];
                     float far = s.At.magnitude;
-                    bool good = s.Shows >= 17 && Mathf.Abs(Mathf.Atan2(s.At.x, s.At.y)) * Mathf.Rad2Deg < Rules.Aside - 2f && far > Rules.Nearest && far < Rules.Furthest;
+                    bool good = s.Shows >= Rules.Shows && !walks.Taken[i] && !walks.Passed[i] && Mathf.Abs(Mathf.Atan2(s.At.x, s.At.y)) * Mathf.Rad2Deg < Rules.Aside - 2f && far > Rules.Nearest && far < Rules.Furthest;
+                    Vector2 across = new Vector2(s.At.y, -s.At.x) * (Life.Room / Mathf.Max(1f, far));
+                    good = good && Venue.Sees(s.At) && Venue.Sees(s.At + across) && Venue.Sees(s.At - across); // they shift about a little
                     // As many from the back as from the front, though there's more room at the back
                     if (pass == 0) good &= far < Rules.Nearest + (Rules.Furthest - Rules.Nearest) * (where.Count + 1f) / Rules.List;
                     foreach (int j in where) good &= j != i && (spots[j].At - s.At).magnitude > (pass < 2 ? Rules.Apart : 3f);
@@ -76,7 +83,7 @@ namespace Cosplay.Sim
             foreach (int i in where)
             {
                 Vector2 at = spots[i].At, way = at.normalized;
-                float before = at.magnitude * 0.135f;
+                float before = at.magnitude * Rules.InFront;
                 for (int j = 0; j < spots.Length; j++)
                 {
                     Vector2 d = at - spots[j].At;
@@ -94,10 +101,10 @@ namespace Cosplay.Sim
             for (int i = 0; i < spots.Length; i++)
             {
                 int entry = where.IndexOf(i);
-                if (gone[i] && entry < 0) continue;
+                if ((gone[i] || walks.Taken[i]) && entry < 0) continue;
                 var at = spots[i].At;
                 float face = Mathf.Atan2(-at.x, -at.y) * Mathf.Rad2Deg; // to the balcony
-                var p = new Person { At = at, Lamp = spots[i].Lamp, Size = Roll(0.94f, 1.06f), Coat = (byte)Roll(Roll(100) < 38 ? 6 : Coats), Legs = (byte)Roll(Trousers) };
+                var p = new Person { At = at, Home = at, Lamp = spots[i].Lamp, Size = Roll(0.94f, 1.06f), Coat = (byte)Roll(Roll(100) < 38 ? 6 : Coats), Legs = (byte)Roll(Trousers) };
                 if (entry >= 0) { List[turn[entry]] = all.Count; p.Look = listed[turn[entry]]; p.Yaw = face + Roll(-55f, 55f); p.Size = 1f; }
                 else if (Roll(100) < Rules.Decoys)
                 {
@@ -110,6 +117,21 @@ namespace Cosplay.Sim
                     p.Yaw = spots[i].Carpet ? -28f + 90f * Roll(4) + Roll(-25f, 25f) : Roll(0f, 360f); // on the carpet they go along it
                 }
                 all.Add(p);
+            }
+
+            // And those who walk, one after the other: alone, or close behind somebody
+            walkers = new List<Life.Walker>();
+            for (int l = 0; l < walks.Lanes.Length; l++)
+            {
+                float length = walks.Lanes[l].Length;
+                for (float at = 0f; at < length - Rules.Behind; at += Roll(100) < 65 ? Roll(Rules.Behind, 1.3f) : Roll(1.3f, 2.8f))
+                {
+                    var p = new Person { Size = Roll(0.94f, 1.06f), Coat = (byte)Roll(Roll(100) < 38 ? 6 : Coats), Legs = (byte)Roll(Trousers), Home = new Vector2(Roll(-9f, 9f), Roll(-9f, 9f)) };
+                    if (Roll(100) < Rules.Decoys) do p.Look = Roll(Venue.Costumes); while (Array.IndexOf(listed, p.Look) >= 0);
+                    else p.Look = Venue.Costumes + Roll(Venue.Visitors.Length);
+                    walkers.Add(new Life.Walker { Lane = l, From = at, Wide = Roll(-0.08f, 0.08f), Ease = Roll(0f, 6.28f) });
+                    all.Add(p);
+                }
             }
             return all.ToArray();
         }

@@ -15,3 +15,24 @@ Yellow line: the start. Yellow triangles: jumps. Coloured roads: the side lanes.
 
 - Switchback's last jump comes a little earlier in the game than on the plan, so that nobody lands in the turn-off to the PINES.
 - The roads are in `Scenarios/Racing/Sim/Layout.cs`, what stands along them in `Scenarios/Racing/Procedural/Worlds/`. To see the ones in the game without Unity: `Tools/ApexPress`.
+
+# An intro before the countdown
+
+**In the game now**, on all five tracks: `Scenarios/Racing/Sim/Intro.cs` has its times. 28 seconds, then the countdown. It can be skipped.
+
+![](pictures/5-intro.jpg)
+
+| | Second |
+|---|---|
+| The road is laid along its length, slab after slab, from one point. The camera stands still | 0 |
+| Cuts to wider and wider still shots; the world rises from the same point and follows the road, until the whole map is there | 2, 3.6, 5.2 |
+| Quiet, low on the road, going very slowly from its left side to its right | 8.8 |
+| The music starts, a car flies over the camera and lands | 12 |
+| The other cars out of their portals, a quick shot each | 13.6 |
+| They stand on the grid | 17.6 |
+| Red, slowly | 19.2 |
+| Blue, slowly | 22.4 |
+| Round your own car, until the camera is behind it | 25.6 |
+| 3, 2, 1 | 27.6 |
+
+The whole film with sound: `Tools/ApexIntro/film.sh 0 intro.mp4`. The first number is the track.
