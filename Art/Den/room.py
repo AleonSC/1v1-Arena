@@ -80,7 +80,7 @@ def near(m):
     wall(m, move(-RIGHT, DEEP, 0), WIDE + RIGHT, [(RIGHT - b, RIGHT - a, 0, t) for a, b, t in ((x0, x1, top), (nook.LEFT, nook.RIGHT, nook.TOP))])
     for x in (x0 - 0.045, x1 + 0.045): block(m, x - 0.048, x + 0.048, 0, top + 0.09, -DEEP - 0.045, -DEEP + 0.036, 'Panel', TIMBER, bevel=0.008)
     block(m, x0 - 0.1, x1 + 0.1, top, top + 0.1, -DEEP - 0.03, -DEEP + 0.040, 'Panel', TIMBER, bevel=0.008)
-    picture(m, 'PosterAces', spot(-2.52, -DEEP + 0.008, 1.74), 0.5, 0.75, rot=(0, 1.6, 0))
+    m.merge(lounge.Framed('PosterAces', *FILM, '#2b1a10'), Matrix.Translation(spot(-2.52, -DEEP + 0.020, 1.80)), part='Near')
     nook.Walls(m, wall, block); hall.Rooms(m, wall, block)
     m.part = keep
 
@@ -141,6 +141,10 @@ def Pinned(name, w, h, tape=True):
     return m
 
 
+def Framed(name, picture_, w, h):
+    m = Model(name); m.merge(lounge.Framed(picture_, w, h, '#2b1a10'), Matrix.Identity(4)); return m
+
+
 def Clock():
     m = Model('Clock'); m.lathe([(0.135, 0), (0.137, 0.016), (0.125, 0.03), (0.119, 0.03), (0.117, 0.014), (0, 0.014)], 'Plastic', '#c0392f', rot=(90, 0, 0), seg=36)
     bm = bmesh.new(); lay = bm.loops.layers.uv.new('uv'); u0, v0, u1, v1 = cell('Clock'); n = 36
@@ -163,6 +167,11 @@ def leaning(m):
     return m
 
 
+def sign_():
+    """Where the game's name hangs, over the fireplace."""
+    x, z, a = PLAN['things']['Fireplace']; return standing(x, DEEP - 0.232, 0, a)
+
+
 def Furniture():
     m = Model('Furniture'); T = PLAN['things']
     def put(model, name, y=0.0, dx=0.0, dz=0.0, dturn=0.0):
@@ -171,7 +180,7 @@ def Furniture():
     x, y, z = PLAN['screen'][:3]
     m.merge(props.Tv(), standing(x, z, y, PLAN['screen'][5]))
     put(props.Console(), 'Console'); x, z, a = T['Fireplace']
-    m.merge(lounge.Fireplace(), standing(x, DEEP, 0, a)); m.merge(lounge.Mantel(), standing(x, DEEP - 0.20, 1.318, a)); m.merge(lounge.Framed('PosterApex', 0.44, 0.66), standing(x, DEEP - 0.245, 1.93, a))
+    m.merge(lounge.Fireplace(), standing(x, DEEP, 0, a)); m.merge(lounge.Mantel(), standing(x, DEEP - 0.20, 1.318, a)); m.merge(lounge.Sign(), sign_())
     # The board over the bar.
     x, y, z = PLAN['cups']; m.merge(props.Trophies(), standing(x + 0.17, z, y, 90))
     # At the left end of the bar: a really small TV, and the console from before. Both plugs are in the side of the hatch.
@@ -191,6 +200,10 @@ def Furniture():
     x, z, a = T['TvStand']; room_.merge(m, standing(x, z, 0, a) @ standing(0.75, 2.17, 0, 180).inverted()); m = room_
     for _, _, model, place, part in movable(): m.merge(model, place, part=part)
     return m
+
+
+FILM = 0.42, 0.63  # how large, without its frame
+FILMS_UP = [('Poster' + n, label, x, 1.88) for n, label, x in (('DeadAir', 'Dead Air', -1.19), ('Taken', 'Taken', -0.51), ('Zombies', 'Grave Shift', 0.17), ('Hang', 'Hang Time', 0.85), ('Train', 'Last Train', 2.90), ('Dress', 'Dress Code', 3.53), ('Masquerade', 'Masquerade', 4.16))]
 
 
 def movable():
@@ -224,11 +237,12 @@ def movable():
     far, right, hall_ = move(0, -DEEP, 0) @ turn(z=180), move(-RIGHT, 0, 0) @ turn(z=90), spot(hall.X0 + 0.026, 0)
     behind = move(0, DEEP, 0)  # the near wall: there x is minus the room's
     def pin(name, label, frame, x, y, w, h, tilt=0.0, tape=True, part='Body'): put(name, label, Pinned(name, w, h, tape), frame @ at((x, -0.006, y), (0, tilt, 0)), part)
-    pin('PosterDeadAir', 'Poster: Dead Air', far, -1.00, 1.90, 0.50, 0.75, -1.2); pin('PosterZombies', 'Poster: Zombies', far, 0.56, 1.98, 0.50, 0.75, 2.0)
-    pin('PosterTightrope', 'Poster: Tightrope', far, 3.24, 1.92, 0.5, 0.75, 1.4); pin('PosterMasquerade', 'Poster: Masquerade', far, 3.92, 1.86, 0.48, 0.72, -2.2); pin('Calendar', 'Calendar', right, -1.72, 1.62, 0.27, 0.36, 0, False)
-    put('Clock', 'Wall clock', Clock(), move(-1.07, -DEEP, 2.21) @ turn(z=180))
+    pin('Calendar', 'Calendar', right, -1.72, 1.62, 0.27, 0.36, 0, False)
+    # Films, framed and level: one row on either side of the chimney.
+    for name, label, x, y in FILMS_UP: put(name, 'Poster: ' + label, Framed(name, name, *FILM), far @ at((x, -0.020, y)))
+    put('Clock', 'Wall clock', Clock(), move(3.55, -kitchen.FAR, 1.86) @ turn(z=180))  # in the kitchen, over the table
     # Down the hallway, next to the bedroom's door, and the family, across from it.
-    put('PosterHall', 'Poster: Zombies, hallway', Pinned('PosterZombies', 0.40, 0.60, False), Matrix.Translation(hall_ + Vector((0, 4.62, 1.50))) @ turn(z=-90) @ turn(y=2.5), 'Near')
+    for k, (name, label) in enumerate((('PosterApex', 'Apex Rush'), ('PosterFair', "Pop 'Em"), ('PosterPosts', 'Post Haste'), ('PosterMonologue', 'The Monologue'))): put(name, 'Poster: ' + label, Framed(name, name, 0.40, 0.60), Matrix.Translation(hall_ + Vector((0.006, 4.62 + 0.64 * k, 1.55))) @ turn(z=-90), 'Near')
     for name, z, y, w, h, who in hall.PHOTOS: put(name, 'Photo', hall.Photo(w, h, who), Matrix.Translation(spot(hall.X1 - 0.026, z, y)) @ turn(z=90), 'Near')
     # On the shelf in the nook.
     x, z, a = T['GameShelf']

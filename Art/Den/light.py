@@ -186,6 +186,7 @@ def shine(sets):
         # The fridge's, behind a door that's shut, and the one over the stove.
         _, inside, hood = kitchen.lights(); lamp('POINT', inside, 1.3, 0.04, (1.0, 0.93, 0.78)); lamp('AREA', hood, 1.1, 0.14, (1.0, 0.74, 0.44))
         for p, power, size, tone in nook.neon(): lamp('AREA', p, power, size, tone)  # the nook's sign
+        for p, power, size, tone in room.lounge.neon(room.sign_()): lamp('POINT', p, power, size, tone)  # the game's name, over the fireplace
         lamp('POINT', hall.lights()[1], 9, 0.06, (1.0, 0.86, 0.62))  # and in the bathroom somebody has left it on
         (x, front, wide), z = PLAN['fridge'][:3], 0; shut = bpy.data.meshes.new('Shut'); shut.from_pydata([kitchen.PLACE @ spot(x + s * wide / 2, front - 0.050, y) for s, y in ((1, z), (-1, z), (-1, 1.62), (1, 1.62))], [], [(0, 1, 2, 3)]); shut.materials.append(bpy.data.materials['Screen'])
         bpy.context.scene.collection.objects.link(bpy.data.objects.new('Shut_Screen', shut))
