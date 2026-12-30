@@ -15,3 +15,24 @@ Yellow line: the start. Yellow triangles: jumps. Coloured roads: the side lanes.
 
 - Switchback's last jump comes a little earlier in the game than on the plan, so that nobody lands in the turn-off to the PINES.
 - The roads are in `Scenarios/Racing/Sim/Layout.cs`, what stands along them in `Scenarios/Racing/Procedural/Worlds/`. To see the ones in the game without Unity: `Tools/ApexPress`.
+
+# An intro before the countdown
+
+A mock-up; **it isn't in the game**. Neon City, 30 seconds with the countdown.
+
+![](pictures/5-intro.jpg)
+
+| | Second |
+|---|---|
+| The road is laid along its length, slab after slab, from one point | 0 |
+| The city rises from the same point and follows the road round | 2.2 |
+| Quiet, low on the road, looking down it | 7.3 |
+| The music starts, a car flies over the camera and lands | 10.2 |
+| The other cars out of their portals, a quick shot each | 11.8 |
+| They stand on the grid | 15.8 |
+| Red, slowly | 17.4 |
+| Blue, slowly | 20.6 |
+| Behind the player's car | 23.8 |
+| 3, 2, 1 | 25.8 |
+
+The whole film with sound: `Tools/ApexIntro/film.sh 0 intro.mp4`. The first number is the track; only the city (0) has been looked at.

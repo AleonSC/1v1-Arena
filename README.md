@@ -1624,7 +1624,8 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `Resources/Apex*.shader`. `SoundBank.cs` makes the sounds in the background, `RaceAudio.cs` mixes them. Tested in `Tests/`.
 - `Tools/ApexPress/` — draws any moment of a race on any track without Unity, with the game's own models and shaders: `node press.js 1 1280 720 0 5 20` is Breakwater after 5 and 20 seconds. The top of `press.js` says what it needs
 - `Tools/SprayPress/` — Spray Rush without Unity: `dotnet run -c Release -- check` rides everything that moves, lets people run about and bots play on all five maps, and `node press.js Yard 1280 720 30 12.5,11.6,3,2,-4` makes a picture with the game's own shaders after two bots have painted for 30 seconds
-- `Mockups/ApexRush/` — the pictures the four newer tracks were picked from
+- `Tools/ApexIntro/` — a mock-up of an intro before the countdown, as a film with sound, drawn like `Tools/ApexPress/`: `./film.sh 0 intro.mp4`. `Intro.cs` holds its times, cars and cameras. Not in the game
+- `Mockups/ApexRush/` — the pictures the four newer tracks were picked from, and moments of the intro
 - `Scenarios/Fighting/` — Square Up, brought over from the [Fighting-Game](https://github.com/AleonSC/Fighting-Game) repository: `Moves.cs` (every pose and move), `Sim.cs` (rules, no Unity code), `Cpu.cs` (bot), `View.cs`, `Motion.cs` and `Shapes.cs` (drawing), `Stage.cs` (camera, health bars)
 - `Scenarios/Saber/` — Saber Duel: `SaberMoves.cs` (every attack in numbers), `SaberSim.cs` (rules, no scene objects), `SaberBot.cs`, `SaberPose.cs` (how each move looks), `Duelist.cs` (feet, arms, blade),
   `SaberRig.cs` (moves the Blender models), `SaberCloth.cs` (robes), `SaberLight.cs` + `Resources/SaberLit.*` (the blades light everything; bodies cast shadows), `SaberGlow.cs` (blades, streaks, sparks), `SaberView.cs` (camera, effects, hum),
