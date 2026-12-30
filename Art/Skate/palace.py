@@ -247,7 +247,7 @@ def wings(m, st):
     for side in (-1, 1):
         f, W, H = facade(690 + side, 3)  # its end, which looks at whoever comes along
         for k in range(4): f.merge(st[k] if k % 2 else u, at((-W / 2 + 0.3 + k * (W - 0.6) / 3, -0.10, H + 1.2), (0, 0, 0), 0.78))
-        place = stand(COURT + 13.7, side * (WALLS + W / 2 - 0.1), STREET, 180); m.join(f, place, part(COURT + 13.7)); fronts.append((place, W, H + 1.3)); lamps.append((place @ Vector((0, -1.6, 3.6)), 1.0))
+        place = stand(COURT + 13.7, side * (WALLS + W / 2 + 0.6), STREET, 180); m.join(f, place, part(COURT + 13.7)); fronts.append((place, W, H + 1.3)); lamps.append((place @ Vector((0, -1.6, 3.6)), 1.0))
         s, i = COURT + 14, 0
         while s < LAST + 4:
             bays = 4 if i % 3 != 1 else 3; porch = i % 3 == 1; W = bays * 4.0; mid = s + W / 2
