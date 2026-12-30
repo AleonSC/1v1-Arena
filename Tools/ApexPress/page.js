@@ -99,7 +99,7 @@ class Press {
       b.data.fill(0);
       for (const f of b.fields) {
         let v; for (const s of from) if (s && s[f.name] !== undefined) { v = s[f.name]; break; }
-        if (v === undefined) { this.missing = this.missing || new Set(); if (!this.missing.has(f.name)) { this.missing.add(f.name); if (p.name !== 'ArenaPost') console.log('nothing says what ' + f.name + ' is, for ' + p.name); } continue; }
+        if (v === undefined) { this.missing = this.missing || new Set(); if (!this.missing.has(f.name)) { this.missing.add(f.name); if (p.name !== 'ArenaPost' && !this.quiet) console.log('nothing says what ' + f.name + ' is, for ' + p.name); } continue; }
         if (typeof v === 'number') v = [v];
         if (f.type === g.FLOAT_MAT4) { for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) b.data[f.off + (f.row ? r * f.col + c : c * f.col + r)] = v[r * 4 + c]; continue; } // HLSL's rows are GLSL's columns
         const n = { [g.FLOAT]: 1, [g.FLOAT_VEC2]: 2, [g.FLOAT_VEC3]: 3, [g.FLOAT_VEC4]: 4 }[f.type], wide = f.count > 1 ? v.length / f.count : n;

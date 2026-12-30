@@ -1,6 +1,6 @@
 # Pointed Out: find the person, from both sides
 
-A mockup for a new game, played like Small Town: one of you hides in a huge crowd, the other looks for them. To the seeker it is an ordinary find-the-person picture. To the one who hides, the seeker's cursor is a mouse pointer as tall as a house, and its shadow falls towards them. Nothing of it is in Unity yet, and the name is only a working title.
+A mockup for a new game, played like Small Town: one of you hides in a huge crowd, the other looks for them. To the seeker it is an ordinary find-the-person picture. To the one who hides, the seeker's cursor is a mouse pointer as tall as a house, and its shadow falls towards them. It has been built since: `Assets/Scripts/Scenarios/Pointed/`. The name is only a working title.
 
 Open `index.html` in a browser: both sides at once, or either one against a simple bot. Or see `pictures/`:
 

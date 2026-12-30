@@ -1,0 +1,13 @@
+{
+    "name": "Pointed.Tests",
+    "rootNamespace": "Pointed.Tests",
+    "references": ["Pointed.Sim", "Foresight", "Foresight.Tests"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "POINTED_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "POINTED_TESTS" }
+    ]
+}

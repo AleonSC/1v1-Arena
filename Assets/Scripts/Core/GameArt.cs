@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Pointed Out's (Art/Pointed/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -113,6 +113,7 @@ public static class GameArt
         { typeof(LaserTag), new Entry { Tagline = "Tag them. Break their tower. Mind your battery", Draw = Taggers, Start = 0.35f } }, // drawn by its own shaders
         { typeof(RunItBack), new Entry { Tagline = "Film a run. Dare them to copy it", Draw = Copycats, Start = 0.5f } }, // moments of a real game
         { typeof(WishYouWereHere), new Entry { Tagline = "Steal the sea, one bucket at a time", Draw = Bathers, Start = 0.5f } }, // a poster by its own shaders
+        { typeof(PointedOut), new Entry { Tagline = "Find them in the crowd. Or be found", Draw = Pointers, Start = 0.6f } }, // moments of a real game
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1001,6 +1002,29 @@ public static class GameArt
         // Where the tape was cut, and now and then where it's worn
         if (cut > 0f) for (int i = 0; i < 5; i++) c.Box(0f, -150f + 300f * Mathf.Repeat(i * 0.37f + t * 1.9f, 1f), 900f, 3f + i % 3 * 3f, new Color(1f, 0.97f, 0.9f, 0.5f * cut));
         c.Box(0f, -170f + 340f * Mathf.Repeat(t * 0.13f, 1f), 900f, 2f, new Color(1f, 0.97f, 0.9f, 0.16f));
+    }
+
+    static readonly Texture2D[] pointers = new Texture2D[4];
+
+    /// <summary>Pointed Out: a cursor over a crowd, and then what that looks like from in there, coming closer. Art/Pointed/menu.py drew them.</summary>
+    static void Pointers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.11f, 0.09f, 0.18f));
+        for (int i = 0; i < pointers.Length; i++) if (pointers[i] == null) pointers[i] = Resources.Load<Texture2D>("Pointed/Menu" + i);
+        foreach (var p in pointers) if (p == null) return;
+        const float shot = 1.8f;
+        float since = Mathf.Repeat(t, shot * 2f);
+        if (since < shot)
+        {
+            c.Image(pointers[0], new Shift(0f, 0f));
+            float go = Mathf.SmoothStep(0f, 1f, since / shot);
+            c.Image(pointers[3], new Shift(Mathf.Lerp(46f, -34f, go), Mathf.Lerp(-22f, 52f, go) - 9f * Sin(go * Mathf.PI)));
+            return;
+        }
+        since -= shot;
+        bool near = since > shot * 0.45f;
+        float shake = Mathf.Exp(-(near ? since - shot * 0.45f : since) * 9f);
+        c.Image(pointers[near ? 2 : 1], new Shift(2f * shake * Sin(t * 60f), 2f * shake * Sin(t * 47f), 1.03f + 0.04f * since / shot));
     }
 
     static readonly Texture2D[] walkers = new Texture2D[3];
