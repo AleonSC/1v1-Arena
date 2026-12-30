@@ -15,7 +15,7 @@ public partial class GameManager
     static GameSort gameSort;       // the order of the list, which is kept
     GameList games;                 // made the first time it's needed
     int[] tvList = new int[0];      // the games in the list, from top to bottom
-    ulong tvListed;                 // the same, a bit each
+    GameSet tvListed;               // the same, as a set
     string tvSearch = "";
     readonly int[] tvLost = { -1, -1, -1, -1 }; // the game each player was on until somebody's search took it away. -1: none, or they've moved since
     bool tvAway = true;             // the menu isn't on: the next time it begins without a search
@@ -37,8 +37,8 @@ public partial class GameManager
         games ??= new GameList(System.Array.ConvertAll(ScenarioTypes, GameName), System.Array.ConvertAll(ScenarioTypes, GameArt.Tagline));
         var was = tvList;
         tvList = games.Show(tvSearch, gameSort, i => gameSort == GameSort.Picked ? (ballot.Has(ballot.Red, i) ? 1 : 0) + (ballot.Has(ballot.Blue, i) ? 1 : 0) : WinsOf(i));
-        tvListed = 0ul;
-        foreach (int i in tvList) tvListed |= 1ul << i;
+        tvListed = default;
+        foreach (int i in tvList) tvListed |= GameSet.Only(i);
         for (int p = 0; p < Party.Most; p++)
         {
             if (tvRow[p] > 0 && tvRow[p] <= was.Length) tvLost[p] = was[tvRow[p] - 1];

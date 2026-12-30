@@ -69,8 +69,8 @@ public partial class GameManager
     {
         ballot.Games = ScenarioTypes.Length;
         var left = PlayerPrefs.GetString(PicksKey, "").Split(',');
-        ulong picks = 0;
-        for (int i = 0; i < ScenarioTypes.Length; i++) if (Array.IndexOf(left, ScenarioTypes[i].Name) < 0) picks |= 1ul << i;
+        GameSet picks = default;
+        for (int i = 0; i < ScenarioTypes.Length; i++) if (Array.IndexOf(left, ScenarioTypes[i].Name) < 0) picks |= GameSet.Only(i);
         profile = Profile.Load(picks);
         ballot.Set(0, picks);
         profile.Nest.Open();
@@ -82,7 +82,7 @@ public partial class GameManager
     {
         profile.Picks = ballot.Picks[player];
         var left = new List<string>();
-        for (int i = 0; i < ScenarioTypes.Length; i++) if ((profile.Picks >> i & 1ul) == 0) left.Add(ScenarioTypes[i].Name);
+        for (int i = 0; i < ScenarioTypes.Length; i++) if (!profile.Picks.Has(i)) left.Add(ScenarioTypes[i].Name);
         PlayerPrefs.SetString(PicksKey, string.Join(",", left));
     }
 
@@ -190,7 +190,7 @@ public partial class GameManager
         var me = party.Guests[0];
         me.Match = 0; me.Against = me.View = -1;
         ballot.Set(0, profile.Picks);
-        ballot.Set(1, 0ul);
+        ballot.Set(1, default);
     }
 
     void StartHosting()
@@ -201,7 +201,7 @@ public partial class GameManager
         if (!net.Status.StartsWith("Hosting")) { ReturnToMenu(net.Status); over = Over.Phone; return; }
         hostAddresses = NetSession.LocalAddresses();
         rival = invited = Rival.Online;
-        for (int p = 1; p < Party.Most; p++) ballot.Set(p, 0ul);
+        for (int p = 1; p < Party.Most; p++) ballot.Set(p, default);
         menuMessage = "";
         phase = Phase.Lobby;
     }
@@ -756,9 +756,9 @@ public partial class GameManager
                 if (!party.Guests[other].Linked) return $"Player {other + 1} is plugging in";
                 break;
         }
-        if (ballot.Two && Ballot.Count(ballot.Picks[ballot.Blue]) == 0) return $"Player {ballot.Blue + 1} hasn't picked a game";
-        if (Ballot.Count(ballot.Picks[ballot.Red]) == 0) return ballot.Two ? $"Player {ballot.Red + 1} hasn't picked a game" : "Pick at least one game";
-        int apart = Ballot.Count(ballot.Apart);
+        if (ballot.Two && ballot.Picks[ballot.Blue].Empty) return $"Player {ballot.Blue + 1} hasn't picked a game";
+        if (ballot.Picks[ballot.Red].Empty) return ballot.Two ? $"Player {ballot.Red + 1} hasn't picked a game" : "Pick at least one game";
+        int apart = ballot.Apart.Count;
         return apart > 0 ? $"{apart} game{(apart == 1 ? "" : "s")} apart: pick the same ones" : null;
     }
 
@@ -771,7 +771,7 @@ public partial class GameManager
     void Begin()
     {
         rotation.Clear();
-        for (int i = 0; i < ScenarioTypes.Length; i++) if ((ballot.Both >> i & 1ul) != 0) rotation.Add(ScenarioTypes[i]);
+        for (int i = 0; i < ScenarioTypes.Length; i++) if (ballot.Both.Has(i)) rotation.Add(ScenarioTypes[i]);
         deck.Clear();
         Bot.Active = rival == Rival.Bot;
         Bot.Skill = difficulty / 2f;
