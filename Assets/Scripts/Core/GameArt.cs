@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Say Cheese's (Art/Cosplay/see.html) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Say Cheese's (Art/Cosplay/see.html) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -115,6 +115,7 @@ public static class GameArt
         { typeof(WishYouWereHere), new Entry { Tagline = "Steal the sea, one bucket at a time", Draw = Bathers, Start = 0.5f } }, // a poster by its own shaders
         { typeof(MoonRace), new Entry { Tagline = "One small step. Lots of tape", Draw = Astronomers, Start = 0.5f } }, // a moment of the game itself
         { typeof(SplashPage), new Entry { Tagline = "A manga that hits back", Draw = Panels, Start = 1f } }, // drawn by itself
+        { typeof(PointedOut), new Entry { Tagline = "Find them in the crowd. Or be found", Draw = Pointers, Start = 0.6f } }, // moments of a real game
         { typeof(SayCheese), new Entry { Tagline = "Same list, five thousand people, two phones", Draw = Photographers, Start = 1.2f } }, // its own hall
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
@@ -1036,6 +1037,29 @@ public static class GameArt
         int which = at < 0.9f ? 0 : at < 1.8f ? 1 : at < 2.6f ? 2 : 3;
         float since = at - (which == 0 ? 0f : which == 1 ? 0.9f : which == 2 ? 1.8f : 2.6f), hit = which == 1 || which == 3 ? Mathf.Exp(-since * 8f) : 0f;
         c.Image(panels[which], new Shift(4f * hit * Sin(t * 60f), 2.5f * hit * Sin(t * 47f), 1.03f + 0.05f * hit + 0.02f * since));
+    }
+
+    static readonly Texture2D[] pointers = new Texture2D[4];
+
+    /// <summary>Pointed Out: a cursor over a crowd, and then what that looks like from in there, coming closer. Art/Pointed/menu.py drew them.</summary>
+    static void Pointers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.11f, 0.09f, 0.18f));
+        for (int i = 0; i < pointers.Length; i++) if (pointers[i] == null) pointers[i] = Resources.Load<Texture2D>("Pointed/Menu" + i);
+        foreach (var p in pointers) if (p == null) return;
+        const float shot = 1.8f;
+        float since = Mathf.Repeat(t, shot * 2f);
+        if (since < shot)
+        {
+            c.Image(pointers[0], new Shift(0f, 0f));
+            float go = Mathf.SmoothStep(0f, 1f, since / shot);
+            c.Image(pointers[3], new Shift(Mathf.Lerp(46f, -34f, go), Mathf.Lerp(-22f, 52f, go) - 9f * Sin(go * Mathf.PI)));
+            return;
+        }
+        since -= shot;
+        bool near = since > shot * 0.45f;
+        float shake = Mathf.Exp(-(near ? since - shot * 0.45f : since) * 9f);
+        c.Image(pointers[near ? 2 : 1], new Shift(2f * shake * Sin(t * 60f), 2f * shake * Sin(t * 47f), 1.03f + 0.04f * since / shot));
     }
 
     static readonly Texture2D[] walkers = new Texture2D[3];
