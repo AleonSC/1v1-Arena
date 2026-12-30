@@ -467,7 +467,7 @@ public partial class GameManager
         else if (chosen.Need == Need.Buy)
         {
             int weeks = of.Savings.Coming(chosen.Name), saved = of.Savings.Cents;
-            string how = weeks == 0 ? "It's outside the front door" : weeks > 0 ? $"In the mail: {weeks} more round{(weeks == 1 ? "" : "s")}" : of.Savings.Sealed && of.Savings.Order.Contains(chosen.Name) ? "Ordered: mail the envelope" : "Shop by mail: " + Catalogue.Money(chosen.Price);
+            string how = weeks == 0 ? "It's outside the front door" : weeks > 0 ? $"In the mail: {weeks} more match{(weeks == 1 ? "" : "es")}" : of.Savings.Sealed && of.Savings.Order.Contains(chosen.Name) ? "Ordered: mail the envelope" : "Shop by mail: " + Catalogue.Money(chosen.Price);
             UI.Pixels(new Rect(foot.x, foot.y + 4, foot.width, 40), how, 34, Color.white);
             Pixel.Bar(new Rect(foot.x + 90, foot.y + 46, foot.width - 290, 20), weeks >= 0 ? 1f : Mathf.Clamp01(saved / (float)chosen.Price), Pixel.Green);
             UI.Pixels(new Rect(foot.xMax - 184, foot.y + 41, 170, 30), Catalogue.Money(saved) + " saved", 28, Pixel.Mist, TextAnchor.MiddleLeft);
