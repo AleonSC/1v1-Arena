@@ -17,7 +17,7 @@ public class KickTheCan : Scenario
     public override string Title => "Kick the Can";
     public override Briefing Briefing => new Briefing
     {
-        View = "Shared camera, and your own",
+        View = "Party Game",
         Goal = "Kick the can more often than they do.",
         TimeUp = "Most kicks, or the next one",
         Rules = new[]
@@ -33,12 +33,12 @@ public class KickTheCan : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Run", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Kick", "[Space] or [Click]", "[Enter] or [Right Shift]", "[A] or [RT]"),
-            new Briefing.Binding("String", "[R]", "[U]", "[X]"),
-            new Briefing.Binding("Bump", "[Q]", "[P]", "[Y]"),
-            new Briefing.Binding("Thumb", "[E]", "[O]", "[LT]"),
-            new Briefing.Binding("Rewind", "[C]", "[H]", "[B]"),
+            new Briefing.Binding("Run", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Kick", "[Space] or [Click]", "[A] or [RT]"),
+            new Briefing.Binding("String", "[R]", "[X]"),
+            new Briefing.Binding("Bump", "[Q]", "[Y]"),
+            new Briefing.Binding("Thumb", "[E]", "[LT]"),
+            new Briefing.Binding("Rewind", "[C]", "[B]"),
         },
     };
     public override float TimeLimit => Tin.Sim.Rules.Seconds;

@@ -61,7 +61,7 @@ half4 frag (v2f i) : SV_Target
     #endif
     float kind = _Look.z;
     half3 c;
-    if (kind > 2.5 && kind < 3.5) c = i.color.rgb * 3.4 * _SkateMood.x; // it shines by itself
+    if (kind > 2.5 && kind < 3.5) c = i.color.rgb * 3.4 * _SkateMood.x * _SkateCold.w; // it shines by itself
     else
     {
         half4 tex = tex2D(_Main, i.uv.xy);
@@ -71,7 +71,7 @@ half4 frag (v2f i) : SV_Target
         {
             half lit = tex.a * i.color.a;
             half3 room = Lin(tex.rgb);
-            c = room * light * 0.9 + room * lit * 1.9 * _SkateMood.x;
+            c = room * light * 0.9 + room * lit * 1.9 * _SkateMood.x * _SkateCold.w;
             // The evening in the glass.
             float3 view = normalize(_WorldSpaceCameraPos - i.world);
             float3 way = reflect(-view, n);
@@ -90,7 +90,7 @@ half4 frag (v2f i) : SV_Target
             #ifndef SKATE_MIRROR
             half3 b = Bumped(i.world, n, i.uv.xy);
             // The baked light has no direction: pretend that most comes from where the sky is bright, just for the bumps.
-            light *= clamp(1 + dot(b - n, normalize(SUN + float3(0, 0.35, 0))) * 0.9, 0.35, 1.8);
+            light *= clamp(1 + dot(b - n, normalize(SUN + float3(0, max(0.35, _SkateSun.y), 0))) * 0.9, 0.35, 1.8);
             float3 view = normalize(_WorldSpaceCameraPos - i.world);
             half facing = saturate(dot(b, view)), smooth = saturate(_Look.x * (0.55 + 0.9 * tex.a));
             c = paint * light;

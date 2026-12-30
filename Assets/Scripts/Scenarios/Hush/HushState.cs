@@ -58,6 +58,9 @@ namespace Hushed
         public float RideT;
         public readonly Seat[] Seats = { new Seat(), new Seat() };
         public readonly Folk[] People = new Folk[Rules.People];
+        /// <summary>How many shots each person has noticed: by the first player, + 4 times by the second.</summary>
+        readonly int[] noticed = new int[Rules.People];
+        public int Noticed(int person, int by) => noticed[person] >> 2 * by & 3;
 
         /// <summary>The latest things that happened: number n is at [n % HushSim.Kept].</summary>
         public readonly Moment[] Moments = new Moment[HushSim.Kept];
@@ -77,6 +80,7 @@ namespace Hushed
             {
                 var p = s.Crowd.All[i];
                 People[i] = new Folk { At = p.Up > 0f ? Geo.Flat(Station.OnStairs(p.End, p.Up)) : p.At, Yaw = p.Yaw, Gaze = p.Gaze, Up = p.Up, FarEnd = p.End > 0, Sees = p.Sees, Mood = p.Mood, Sits = p.Sits, Gone = p.Gone };
+                noticed[i] = p.Noticed[0] | p.Noticed[1] << 2;
             }
             s.Moments.CopyTo(Moments, 0);
             MomentCount = s.MomentCount;
@@ -155,6 +159,13 @@ namespace Hushed
             Pass(ref TrainT); Pass(ref RideT);
             Pass(Seats[0]); Pass(Seats[1]);
             for (int i = 0; i < People.Length; i++) { if (writing) People[i].Pack(data, at); else People[i].Unpack(data, at); at += 2; }
+            for (int i = 0; i < noticed.Length; i += 6)
+            {
+                int six = 0;
+                for (int k = i; k < i + 6 && k < noticed.Length; k++) six |= noticed[k] << 4 * (k - i);
+                Pass(ref six);
+                for (int k = i; k < i + 6 && k < noticed.Length; k++) noticed[k] = six >> 4 * (k - i) & 15;
+            }
             Pass(ref MomentCount);
             for (int i = 0; i < Moments.Length; i++)
             {
@@ -169,7 +180,10 @@ namespace Hushed
         {
             Pass(ref s.At); Pass(ref s.Vel); Pass(ref s.Yaw); Pass(ref s.Pitch); Pass(ref s.Health); Pass(ref s.Heat); Pass(ref s.Ready); Pass(ref s.Stray);
             Pass(ref s.Reload); Pass(ref s.SinceShot); Pass(ref s.SinceHurt); Pass(ref s.Pressed); Pass(ref s.T); Pass(ref s.Breath); Pass(ref s.Way);
-            int all = s.Ammo | s.Watchers << 4 | s.On << 10 | (int)s.Act << 13 | (s.Bleeding ? 1 << 17 : 0) | (s.Hurrying ? 1 << 18 : 0) | (s.Left ? 1 << 19 : 0) | s.Flurry << 20;
+            int more = s.Sneak | (int)s.Tell << 2;
+            Pass(ref more); Pass(ref s.Spot);
+            s.Sneak = more & 3; s.Tell = (Tell)(more >> 2 & 3);
+            int all = s.Ammo | Mathf.Min(s.Watchers, 63) << 4 | s.On << 10 | (int)s.Act << 13 | (s.Bleeding ? 1 << 17 : 0) | (s.Hurrying ? 1 << 18 : 0) | (s.Left ? 1 << 19 : 0) | s.Flurry << 20;
             Pass(ref all);
             s.Ammo = all & 15; s.Watchers = all >> 4 & 63; s.On = all >> 10 & 7; s.Act = (Act)(all >> 13 & 15);
             s.Bleeding = (all >> 17 & 1) != 0; s.Hurrying = (all >> 18 & 1) != 0; s.Left = (all >> 19 & 1) != 0; s.Flurry = all >> 20 & 3;

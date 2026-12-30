@@ -14,7 +14,7 @@ namespace Den.Tests
         {
             var p = new Party();
             g = p.Guests[0];
-            g.At = new Vector2(0f, 0.4f); g.Set(Doing.Free);
+            g.At = new Vector2(-2.1f, 0.9f); g.Set(Doing.Free);
             return p;
         }
 
@@ -34,6 +34,35 @@ namespace Den.Tests
             Assert.AreEqual(Emote.Dance, Emotes.At(Vector2.right));
             Assert.AreEqual(Emote.Bow, Emotes.At(Vector2.down));
             Assert.AreEqual(Emote.Facepalm, Emotes.At(new Vector2(-1f, 0f)));
+        }
+
+        [Test]
+        public void AMouseOnANamePicksIt()
+        {
+            for (int i = 1; i <= Emotes.Count; i++)
+            {
+                var e = (Emote)i;
+                Vector2 way = Emotes.Way(e), at = new Vector2(way.x * Emotes.Across, way.y * Emotes.Upright);
+                Assert.AreEqual(e, Emotes.Under(at));
+                Assert.AreEqual(e, Emotes.Under(at * 3f), "beyond it");
+                Assert.AreEqual(e, Emotes.Under(at * 0.6f), "on the way to it");
+                Assert.AreEqual(e, Emotes.Under(Emotes.Within(at * 3f)), "no further than the ring");
+                // All over the name, up to its edges, but for the corners it shares with the next one.
+                for (int x = -4; x <= 4; x++) for (int y = -2; y <= 2; y++)
+                {
+                    var spot = at + new Vector2(x * Emotes.Wide / 9f, y * Emotes.High / 5f);
+                    int names = 0;
+                    for (int j = 1; j <= Emotes.Count; j++)
+                    {
+                        Vector2 to = Emotes.Way((Emote)j);
+                        if (Mathf.Abs(spot.x - to.x * Emotes.Across) <= Emotes.Wide / 2f && Mathf.Abs(spot.y - to.y * Emotes.Upright) <= Emotes.High / 2f) names++;
+                    }
+                    if (names == 1) Assert.AreEqual(e, Emotes.Under(spot));
+                }
+            }
+            Assert.AreEqual(Emote.None, Emotes.Under(Vector2.zero));
+            Assert.AreEqual(Emote.None, Emotes.Under(new Vector2(40f, -30f)));
+            Assert.AreEqual(new Vector2(40f, -30f), Emotes.Within(new Vector2(40f, -30f)));
         }
 
         [Test]
@@ -63,7 +92,7 @@ namespace Den.Tests
             float Far(bool sprints, bool ducks = false, Lens lens = Lens.None)
             {
                 var p = Room(out var g);
-                g.At = new Vector2(-0.6f, 0.4f); g.Lens = lens;
+                g.At = new Vector2(-2.1f, 0.9f); g.Lens = lens;
                 g.Ducks = ducks; Run(p, g, 0.5f);
                 g.Sprints = sprints;
                 Run(p, g, 0.3f, Vector2.right); // up to speed

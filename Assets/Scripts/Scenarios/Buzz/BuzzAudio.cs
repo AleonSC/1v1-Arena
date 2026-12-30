@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Buzz
 {
     /// <summary>
-    /// The sound of a race: the rotors, what lives in the house, and an old carol that gets busier as the race does. With two at one
+    /// The sound of a race: the rotors, whatever is about in the map (see BuzzSetting), and a tune that gets busier as the race does. With two at one
     /// machine each is heard from their own side.
     /// </summary>
     public sealed class BuzzAudio
@@ -30,11 +30,14 @@ namespace Buzz
         }
 
         readonly Loop[] rotor = new Loop[2], rush = new Loop[2];
-        readonly Loop wind, train, fire, fan, purr;
+        readonly Loop wind;
+        readonly BuzzSetting setting;
+        readonly Loop[] hums; // null for those that only come now and then
+        readonly int[] rounds;
         readonly AudioSource[] music = new AudioSource[3], shots = new AudioSource[24];
         readonly float[] loud = new float[3], scrape = new float[2];
-        int nextShot, swings = int.MinValue, toasts = int.MinValue;
-        float toot = 9f, duck;
+        int nextShot;
+        float duck;
         bool playing;
 
         static float Master => Time.timeScale > 0f ? Sfx.Volume : 0f;
@@ -46,11 +49,14 @@ namespace Buzz
             return s;
         }
 
-        public BuzzAudio(GameObject host)
+        public BuzzAudio(GameObject host, BuzzSetting setting)
         {
-            BuzzSounds.Prepare();
+            this.setting = setting;
+            BuzzSounds.Prepare(setting);
             for (int i = 0; i < 2; i++) { rotor[i] = new Loop(host, BuzzNoise.Rotor); rush[i] = new Loop(host, BuzzNoise.Rush); }
-            wind = new Loop(host, BuzzNoise.Wind); train = new Loop(host, BuzzNoise.Train); fire = new Loop(host, BuzzNoise.Fire); fan = new Loop(host, BuzzNoise.Fan); purr = new Loop(host, BuzzNoise.Purr);
+wind = new Loop(host, BuzzNoise.Wind);
+            hums = new Loop[setting.Hums.Length]; rounds = new int[hums.Length];
+            for (int i = 0; i < hums.Length; i++) { rounds[i] = int.MinValue; if (setting.Hums[i].Every <= 0f) hums[i] = new Loop(host, setting.Hums[i].Noise); }
             for (int i = 0; i < 3; i++) music[i] = Source(host, true);
             for (int i = 0; i < shots.Length; i++) shots[i] = Source(host, false);
         }
@@ -72,7 +78,7 @@ namespace Buzz
         /// <summary>How loud a drone is, and from which side: at full for whoever flies here, by distance for the rival.</summary>
         static float Hear(Race race, int who, out float pan)
         {
-            pan = Shown(0) && Shown(1) ? who == 0 ? -0.5f : 0.5f : 0f;
+            pan = 0f;
             return Shown(who) ? 1f : 0.8f * From(race.D[who].Pos, race, 2.2f, out pan);
         }
 
@@ -89,7 +95,7 @@ namespace Buzz
                 best = k;
                 float yaw = race.D[i].Yaw * Mathf.Deg2Rad;
                 float side = (to.x * Mathf.Cos(yaw) - to.z * Mathf.Sin(yaw)) / Mathf.Max(0.6f, to.magnitude);
-                pan = Shown(1 - i) ? (i == 0 ? -0.5f : 0.5f) + side * 0.25f : side * 0.7f;
+                pan = side * 0.7f;
             }
             return best;
         }
@@ -103,8 +109,8 @@ namespace Buzz
             switch (m.Kind)
             {
                 case Happening.Crash: Shot(BuzzNoise.Crash, 0.8f * near, pan); if (mine) duck = 1f; break;
-                case Happening.Swat: Shot(BuzzNoise.Swat, 0.95f * near, pan); Shot(BuzzNoise.Crash, 0.5f * near, pan, 1.1f); if (mine) duck = 1f; break;
-                case Happening.Reach: Shot(BuzzNoise.Meow, 0.6f * From(m.At, race, 6f, out float side), side, 1f, 0.12f); break;
+                case Happening.Swat: Shot(setting.Hit, 0.95f * near, pan); Shot(BuzzNoise.Crash, 0.5f * near, pan, 1.1f); if (mine) duck = 1f; break;
+                case Happening.Reach: Shot(setting.Call, 0.6f * From(m.At, race, 6f, out float side), side, 1f, 0.12f); break;
                 case Happening.Back: Shot(BuzzNoise.Back, 0.4f * near, pan, 1f, 0f); break;
                 case Happening.Scrape:
                     if (Time.time < scrape[m.Who]) break;
@@ -140,20 +146,15 @@ namespace Buzz
             }
             float t = race.Time;
             wind.Ease(quiet * 0.26f * fast * fast, dt, 0.8f + 0.5f * fast);
-            var engine = Things.Car(0, t, out _);
-            float close = From(engine, race, 3.2f, out float side);
-            train.Ease(quiet * 0.55f * Fade(close), dt, 1f, side);
-            fire.Ease(Master * 0.5f * Fade(From(new Vector3(-1f, 3f, 20f), race, 9f, out side)), dt, 1f, side);
-            fan.Ease(quiet * 0.6f * Fade(From(Things.Fan, race, 3.4f, out side)), dt, 1f, side);
-            purr.Ease(quiet * 0.7f * Fade(From(Things.Shoulder, race, 4.2f, out side)), dt, 1f, side);
-
-            if (stage > 0)
+            for (int i = 0; i < hums.Length; i++)
             {
-                // The pendulum's ends are when it ticks; and what else goes by the same clock.
-                int swing = Mathf.FloorToInt((t + Things.PendulumEvery * 0.25f) / (Things.PendulumEvery * 0.5f)), pop = Mathf.FloorToInt(t / Things.ToastEvery);
-                if (swing != swings) { swings = swing; Shot((swing & 1) == 0 ? BuzzNoise.Tick : BuzzNoise.Tock, 0.8f * Fade(From(Things.PendulumFrom + Vector3.down * 4f, race, 5.5f, out side)), side, 1f, 0f); }
-                if (pop != toasts) { toasts = pop; Shot(BuzzNoise.Pop, 0.7f * Fade(From(Things.Toaster, race, 4.5f, out side)), side); }
-                if ((toot -= dt) < 0f && close > 0.25f) { toot = 11f; Shot(BuzzNoise.Toot, 0.3f * close, 0f); }
+                ref var h = ref setting.Hums[i];
+                float loud = h.Loud * Fade(From(h.At(t), race, h.Half, out float side));
+                if (hums[i] != null) { hums[i].Ease((h.Always ? Master : quiet) * loud, dt, 1f, side); continue; }
+                int round = Mathf.FloorToInt((t - h.From) / h.Every);
+                if (stage == 0 || round == rounds[i]) continue;
+                if (rounds[i] != int.MinValue) Shot(h.Noise, loud, side, 1f, 0f);
+                rounds[i] = round;
             }
             Music(race, stage, dt);
         }
@@ -161,12 +162,12 @@ namespace Buzz
         /// <summary>Things far away aren't heard at all.</summary>
         static float Fade(float k) => Mathf.Clamp01((k - 0.06f) * 1.07f);
 
-        /// <summary>The bells are always there, the strings come in with the race, and drums when it gets close or late.</summary>
+        /// <summary>The first of the three is always there, the second comes in with the race, and the third, drums, when it gets close or late.</summary>
         void Music(Race race, int stage, float dt)
         {
             if (!playing)
             {
-                for (int i = 0; i < 3; i++) if (music[i].clip == null && (music[i].clip = BuzzSounds.Get(BuzzNoise.Bells + i)) == null) return;
+                for (int i = 0; i < 3; i++) if (music[i].clip == null && (music[i].clip = BuzzSounds.Get(setting.Tune + i)) == null) return;
                 double at = AudioSettings.dspTime + 0.1; // all three at the very same moment, and never again
                 foreach (var m in music) m.PlayScheduled(at);
                 playing = true;

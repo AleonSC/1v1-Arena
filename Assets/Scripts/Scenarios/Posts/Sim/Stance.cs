@@ -240,14 +240,18 @@ namespace Posts.Sim
 
         static readonly float[] back = { 0.40f, 0.52f, 0.48f, 0.50f, 0.46f, 0.40f, 0.42f, 0.55f }; // from when it lands until it hangs there again, as it looks
 
+        /// <summary>The same for one that is on its way: a kick that hit nothing takes as long as they can't do anything.</summary>
+        static float After(in Limb l) => l.Kind == Blow.Kick && l.Went == Went.Air ? Rules.Free[(int)Blow.Kick] + Rules.Whiff[(int)Blow.Kick] : back[(int)l.Kind];
+
         const float Gone = 0.12f; // that long it takes to take one back that has been broken off
 
         /// <summary>How far a limb is out, 0 to 1.</summary>
         public static float Out(in Limb l)
         {
             float t = l.T, land = Rules.Lands[(int)l.Kind], e;
-            if (t > land + back[(int)l.Kind] || l.Broken < 1f && l.Broken > Gone) return 0f;
+            if (t > land + After(l) || l.Broken < 1f && l.Broken > Gone) return 0f;
             if (l.Kind == Blow.Hook) e = Ramp(0f, 0.42f * land, t) * (1f - Ramp(land + 0.20f, land + back[1], t));
+            else if (l.Kind == Blow.Kick && l.Went == Went.Air && t >= land) e = 1f - Ramp(land + 0.40f, land + After(l), t);
             else e = t < land ? Mathf.Pow(Mathf.Clamp01((t / land - 0.55f) / 0.45f), 1.55f) : 1f - Ramp(land + 0.07f, land + back[(int)l.Kind], t);
             return l.Broken < 1f ? e * (1f - Ramp(0f, Gone, l.Broken)) : e;
         }
@@ -263,7 +267,7 @@ namespace Posts.Sim
         static void Strike(Fighter f, Hung h, int i, in Limb l)
         {
             float t = l.T, land = Rules.Lands[(int)l.Kind], u = t / land;
-            if (t > land + back[(int)l.Kind] || l.Broken < 1f && l.Broken > Gone) return;
+            if (t > land + After(l) || l.Broken < 1f && l.Broken > Gone) return;
             float s = i == 0 ? -1f : 1f, e = Out(l), whole = l.Broken < 1f ? 1f - Ramp(0f, Gone, l.Broken) : 1f;
             // Something stopped it, or it goes on through where they were
             bool deep = l.Went != Went.Air && l.Went != Went.Coming || l.Went == Went.Coming && t <= land;
@@ -305,9 +309,10 @@ namespace Posts.Sim
                     var high = l.Spot + V(0f, -0.10f + 0.20f * on, -0.05f - 0.10f * on);
                     Send(h, i, Vector3.Lerp(low, high, rise * rise), e);
                     Mix(ref h.Elbow[i], V(s * 0.35f, -1f, 0.1f), e); Mix(ref h.Roll[i], -80f * s, e);
-                    h.Hips += V(s * 0.05f * wind, -0.15f * wind + 0.035f * e, 0.02f * wind + 0.12f * e);
+                    float aside = l.Spot.x - Mathf.Clamp(l.Spot.x, -0.12f, 0.12f); // somebody down there to a side: the body bends after them, and the feet stay
+                    h.Hips += V(s * 0.05f * wind + 0.6f * aside * e, -0.15f * wind + (0.035f - 0.5f * Mathf.Abs(aside)) * e, 0.02f * wind + 0.12f * e);
                     Mix(ref h.ChestTurn, V(24f, -y * 0.75f, 8f * s), wind); Mix(ref h.HipTurn, V(10f, -y * 0.4f, 0f), wind); h.HeadTurn.x -= 6f * wind;
-                    Mix(ref h.ChestTurn, V(-4f, y, -7f * s), e); Mix(ref h.HipTurn, V(-2f, y * 0.7f, 0f), e); Mix(ref h.HeadTurn, V(-6f, 0f, 0f), e);
+                    Mix(ref h.ChestTurn, V(-4f + 110f * Mathf.Abs(aside), y, -7f * s - 50f * aside), e); Mix(ref h.HipTurn, V(-2f, y * 0.7f, 0f), e); Mix(ref h.HeadTurn, V(-6f, 0f, 0f), e);
                     Mix(ref h.Tip[i], 40f, e); h.Foot[i].y += 0.04f * e;
                     break;
                 }
@@ -350,8 +355,8 @@ namespace Posts.Sim
                     float load = Hump(0.10f, 0.55f, 0.68f, 0.92f, u) * whole, up = (t < land ? Mathf.Pow(Mathf.Clamp01((u - 0.68f) / 0.32f), 1.4f) : 1f - Ramp(land + 0.08f, land + back[(int)Blow.Knee], t)) * whole;
                     h.Hips += V(0f, -0.03f * load, -0.03f * pull);
                     Mix(ref h.Foot[i], V(s * 0.15f, Ankle + 0.10f, -0.40f), load); Mix(ref h.Tip[i], 50f, load);
-                    Mix(ref h.Foot[i], V(s * 0.05f, Ankle + 0.56f, 0.42f), up); Mix(ref h.Tip[i], 40f, up); Mix(ref h.Knee[i], V(-s * 0.05f, 0.85f, 1f), up);
-                    h.Hips += V(-s * 0.05f, 0.05f, 0.07f) * up; Mix(ref h.Tip[1 - i], 24f, up); h.Foot[1 - i].y += 0.03f * up;
+                    Mix(ref h.Foot[i], V(s * 0.05f, Ankle + 0.60f, 0.52f), up); Mix(ref h.Tip[i], 40f, up); Mix(ref h.Knee[i], V(-s * 0.05f, 0.85f, 1f), up);
+                    h.Hips += V(-s * 0.05f, 0.05f, 0.10f) * up; Mix(ref h.Tip[1 - i], 24f, up); h.Foot[1 - i].y += 0.03f * up;
                     Mix(ref h.HipTurn, V(-14f, -s * 22f, 0f), up); Mix(ref h.ChestTurn, V(-2f, -s * 8f, 0f), up * 0.7f);
                     break;
                 }
@@ -371,20 +376,37 @@ namespace Posts.Sim
                 }
                 case Blow.Kick:
                 {
-                    float back = Hump(0f, 0.48f, 0.60f, 1f, u) * whole, w = Mathf.Max(back, e);
-                    var foot = Vector3.Lerp(h.Foot[i], V(s * 0.13f, Ankle + 0.20f, -0.36f), back);
-                    foot = Vector3.Lerp(foot, l.Spot + V(0f, 0f, l.Went == Went.Air ? Mathf.Lerp(-0.02f, 0.10f, (t - land) / 0.05f) : -0.02f), e);
-                    foot.y += 0.05f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(e));
+                    // Coiled up, then round from the side with the hip behind it. The other foot turns on its post. If nothing stops it, it takes all of them round with it
+                    int o = 1 - i;
+                    bool air = l.Went == Went.Air;
+                    float load = Hump(0f, 0.44f, 0.56f, 0.96f, u) * whole, w = Mathf.Max(load, e), past = t - land;
+                    float on = air ? Mathf.Clamp01(past / 0.24f) : 0f, spin = air ? (1f - (1f - on) * (1f - on)) * (1f - Ramp(0.32f, After(l) - 0.04f, past)) * whole : 0f;
+                    // Round a circle: 90 is out to the side, 0 straight ahead
+                    float round = past < 0f ? Mathf.Lerp(88f, 6f, e) : air ? Mathf.Lerp(6f, -96f, spin) : 6f - 10f * Ramp(0f, 0.06f, past), big = Mathf.Lerp(0.78f, 0.48f, Mathf.Clamp01(spin * 4f)), r = round * Mathf.Deg2Rad;
+                    var foot = Vector3.Lerp(h.Foot[i], V(s * 0.27f, Ankle + 0.25f, -0.27f), load);
+                    foot = Vector3.Lerp(foot, V(l.Spot.x + s * Mathf.Sin(r) * big, l.Spot.y + 0.10f * Mathf.Clamp01(round / 88f) + 0.06f * spin, l.Spot.z - 0.78f + Mathf.Cos(r) * big), e);
                     h.Foot[i] = foot;
-                    Mix(ref h.Tip[i], 42f, back); Mix(ref h.Tip[i], -8f, e); Mix(ref h.Out[i], 0f, w);
-                    h.Hips += V(-s * 0.075f * w, 0.02f * w, 0.16f * e - 0.02f * back);
-                    Mix(ref h.HipTurn, V(-8f * e + 8f * back, -s * 16f * e, 3f * s * w), w); Mix(ref h.ChestTurn, V(-6f * e + 15f * back, h.ChestTurn.y + s * 14f * e, 5f * s * w), w);
-                    h.HeadTurn.x += 10f * w;
-                    h.Hand[i] += V(s * 0.10f, -0.10f, 0f) * w; h.Hand[1 - i].y += 0.03f * w;
+                    Mix(ref h.Knee[i], V(s, 0.35f, 0.7f), load); Mix(ref h.Knee[i], Around(V(s * 0.55f, 1f, 0.25f), -s * 80f * spin), e);
+                    Mix(ref h.Tip[i], 40f, load); Mix(ref h.Tip[i], 34f, e); Mix(ref h.Out[i], -s * (20f + 95f * spin), e);
+                    float pivot = -s * (72f + 48f * spin);
+                    Mix(ref h.Out[o], pivot, e); Mix(ref h.Knee[o], Around(V(0f, 0f, 1f), pivot * 0.7f), e);
+                    Mix(ref h.Tip[o], 20f, e); h.Foot[o].y += 0.03f * e; // up on the ball of it
+                    h.Hips += V(-s * 0.07f * w, -0.05f * load + 0.015f * e, 0.15f * e * (1f - 0.7f * spin) - 0.03f * load);
+                    float hips = -s * (60f + 62f * spin), chest = -s * (38f + 84f * spin);
+                    Mix(ref h.HipTurn, V(8f, 24f + s * 24f, 0f), load); Mix(ref h.ChestTurn, V(15f, 26f + s * 26f, -5f * s), load);
+                    Mix(ref h.HipTurn, V(-6f, hips, 9f * s * (1f - spin)), e); Mix(ref h.ChestTurn, V(-3f + 14f * spin, chest, 17f * s * (1f - spin)), e);
+                    h.HeadTurn.x += 8f * w; h.HeadTurn.y -= s * 58f * spin * e; h.HeadTurn.z += 7f * s * e * (1f - spin);
+                    // The arm on that side swings down and back against it, the other one stays at the chin
+                    float turned = -s * 92f * spin;
+                    h.Hand[i] += V(s * 0.04f, 0.05f, 0.05f) * load;
+                    Mix(ref h.Hand[i], Around(V(s * 0.36f, -0.40f, -0.10f), turned), e); Mix(ref h.Elbow[i], Around(V(s * 0.6f, -0.3f, -1f), turned), e);
+                    Mix(ref h.Hand[o], Around(V(-s * Mathf.Lerp(0.09f, 0.34f, spin), Mathf.Lerp(0.07f, -0.10f, spin), 0.25f), turned), e); Mix(ref h.Elbow[o], Around(V(-s * 0.6f, -1f, 0f), turned), e);
                     break;
                 }
             }
         }
+
+        static Vector3 Around(Vector3 v, float degrees) => Quaternion.Euler(0f, degrees, 0f) * v;
 
         /// <summary>Right up to the other one, with the head beside theirs.</summary>
         static void Close(Hung h, float w)
@@ -398,8 +420,8 @@ namespace Posts.Sim
         static void Gripped(Hung h, float t, float w)
         {
             float shake = Mathf.Sin(t * 27f) * Ramp(0.08f, 0.25f, t);
-            Mix(ref h.HipTurn, V(24f, 8f, 0f), w); Mix(ref h.ChestTurn, V(58f, 6f + 5f * shake, 4f * shake), w); Mix(ref h.HeadTurn, V(62f, 0f, 5f * shake), w);
-            h.Hips = Vector3.Lerp(h.Hips, V(0.015f * shake, -0.09f, -0.13f), w);
+            Mix(ref h.HipTurn, V(24f, 8f, 0f), w); Mix(ref h.ChestTurn, V(66f, 6f + 5f * shake, 4f * shake), w); Mix(ref h.HeadTurn, V(62f, 0f, 5f * shake), w);
+            h.Hips = Vector3.Lerp(h.Hips, V(0.015f * shake, -0.13f, -0.13f), w);
             for (int k = 0; k < 2; k++)
             {
                 float q = k == 0 ? -1f : 1f;

@@ -334,9 +334,9 @@ public static class Fx { public static float Shaken; public static void Shake(Un
 public class NetSession { public static NetSession Instance; public UnityEngine.Vector2 LookOffset; }
 public static class GameManager
 {
-    /// <summary>Who is looking: 0, 1, or -1 for both on one screen.</summary>
+    /// <summary>Who is looking: 0, 1, or -1 for both, each at a screen of their own.</summary>
     public static int Who = 0;
-    public static UnityEngine.Rect? ViewportFor(int p) => Who < 0 ? new UnityEngine.Rect(p * 0.5f, 0f, 0.5f, 1f) : p == Who ? new UnityEngine.Rect(0f, 0f, 1f, 1f) : (UnityEngine.Rect?)null;
+    public static UnityEngine.Rect? ViewportFor(int p) => Who < 0 || p == Who ? new UnityEngine.Rect(0f, 0f, 1f, 1f) : (UnityEngine.Rect?)null;
 }
 namespace Abduction
 {

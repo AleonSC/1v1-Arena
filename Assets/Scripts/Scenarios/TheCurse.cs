@@ -14,23 +14,23 @@ public class TheCurse : Scenario
     public override string Title => "The Curse";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Horror",
         Goal = "Don't let it catch you, and don't be cursed at midnight.",
         TimeUp = "Whoever is cursed loses",
         Rules = new[]
         {
-            ("It", "Walks towards whoever is cursed, faster and faster. Only they see it."),
+            ("It", "Walks towards whoever is cursed, slowly at first. Only they see it."),
             ("Pass it on", $"Lunge at your rival. They can't give it back for {Rules.SafeTime:0} seconds."),
-            ("Find them", "The cursed run faster, and an arrow shows them the way."),
+            ("Arrows", "The cursed run faster. Blue points at the rival, red at it."),
             ("Lights", "They dim when it's near. Lightning shows it to both of you."),
             ("Doors", "Slam one to slow your rival. It just opens them."),
         },
         Controls = new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Pass the curse on", "[Click]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Slam a door", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Music", "[M]", "[M]", ""),
+            new Briefing.Binding("Pass the curse on", "[Click]", "[RT]"),
+            new Briefing.Binding("Slam a door", "[Space]", "[A]"),
+            new Briefing.Binding("Music", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;

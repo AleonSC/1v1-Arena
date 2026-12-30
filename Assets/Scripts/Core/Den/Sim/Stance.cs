@@ -320,7 +320,7 @@ namespace Den.Sim
                     a.FootL = new Vector3(-0.115f, Frame.Ankle, 0.225f); a.FootR = new Vector3(0.11f, Frame.Ankle, 0.185f);
                     a.FootTurnL = Q.Euler(0f, -10f, 0f); a.FootTurnR = Q.Euler(0f, 12f, 0f);
                     a.KneeL = new Vector3(-0.15f, 0.6f, 1f); a.KneeR = new Vector3(0.15f, 0.6f, 1f);
-                    a.HandL = new Vector3(-0.115f, Floor.TableTop + 0.030f, 0.265f); a.HandR = new Vector3(0.125f, Floor.TableTop + 0.030f, 0.255f);
+                    a.HandL = new Vector3(-0.115f, Floor.TableHigh + 0.030f, 0.265f); a.HandR = new Vector3(0.125f, Floor.TableHigh + 0.030f, 0.255f);
                     a.HandTurnL = Palm(new Vector3(0.62f, -0.10f, 0.80f), Vector3.down, false); a.HandTurnR = Palm(new Vector3(-0.55f, -0.10f, 0.84f), Vector3.down, true);
                     a.ElbowL = new Vector3(-1f, -0.55f, -0.25f); a.ElbowR = new Vector3(1f, -0.55f, -0.25f);
                     return a;
@@ -418,7 +418,11 @@ namespace Den.Sim
         }
 
         /// <summary>A place on the cabinet, for whoever stands in front of it.</summary>
-        static Vector3 OnPanel(Vector3 p) => new Vector3(Floor.ArcadeStand.y - p.z, p.y, p.x - Floor.ArcadeStand.x);
+        static Vector3 OnPanel(Vector3 p)
+        {
+            Vector2 at = Floor.Turned(new Vector2(p.x, p.z) - Floor.ArcadeStand, -Floor.ArcadeFace);
+            return new Vector3(at.x, p.y, at.y);
+        }
 
         static Aim Cheer(in Aim from, float t, float k)
         {
@@ -547,7 +551,7 @@ namespace Den.Sim
             if (g.Side >= 0 && g.Now == Doing.Seated) // short arms get to the far columns too
             {
                 Vector3 shoulder = a.Hips + a.HipsTurn * new Vector3(0f, Frame.Waist, 0f) + a.ChestTurn * new Vector3(Frame.ShoulderOut, Frame.Shoulder, 0f);
-                float over = Own && g.Mood == 0f ? Q.Ease(Lift) * Q.Ease(Floor.TableTop + 0.06f, Floor.TableTop + 0.3f, Disc.y) : 0f;
+                float over = Own && g.Mood == 0f ? Q.Ease(Lift) * Q.Ease(Floor.TableHigh + 0.06f, Floor.TableHigh + 0.3f, Disc.y) : 0f;
                 shrug = new Vector3(0.09f, 0.13f, 0.02f) * over;
                 a.ElbowR = Vector3.Lerp(a.ElbowR, new Vector3(0.75f, 0.8f, 0.1f), over);
                 Stretch(shoulder + shrug, a.HandR, out LongR);

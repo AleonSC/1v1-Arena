@@ -41,7 +41,7 @@ public class SprayPlayer : MonoBehaviour
         scenario = s; map = m; view = v; Index = index;
         paint = SprayNight.Paint[index];
         line = Color.Lerp(paint, Color.white, 0.62f);
-        Runner = new SprayRunner(m.Grid, m.Spawns[index]);
+        Runner = new SprayRunner(m, m.Spawns[index]);
         var middle = new Vector3(SprayMap.Size * 0.5f, 0, SprayMap.Size * 0.5f) - m.Spawns[index];
         Yaw = Mathf.Atan2(middle.x, middle.z) * Mathf.Rad2Deg;
         BuildView();
@@ -84,7 +84,7 @@ public class SprayPlayer : MonoBehaviour
 
     void BuildView()
     {
-        cam = Make.Cam(transform, "Eyes", SprayNight.Air);
+        cam = Make.Cam(transform, "Eyes", SprayNight.Of(map.Site).Air);
         cam.gameObject.AddComponent<PlayerView>().Player = Index;
         cam.fieldOfView = 80f;
         cam.nearClipPlane = 0.08f;
@@ -190,6 +190,7 @@ public class SprayPlayer : MonoBehaviour
         landTimer -= dt;
         dip = Mathf.Lerp(dip, 0f, 1f - Mathf.Exp(-9f * dt));
         squirt = Mathf.Lerp(squirt, 0f, 1f - Mathf.Exp(-16f * dt));
+        scenario.Move(); // what we may be standing on goes first
         var input = scenario.IsPlaying ? Controls.Fps(Index) : default(FpsInput);
 
         Yaw = Mathf.Repeat(Yaw + input.Look.x, 360f);
@@ -216,6 +217,17 @@ public class SprayPlayer : MonoBehaviour
         {
             Sfx.Play(Sound.Spring, 0.6f);
             Fx.Shockwave(scenario.transform, feet + Vector3.up * 0.05f, UI.Alpha(SprayNight.Pad, 0.6f), 0.3f, 1.4f);
+        }
+        if ((did & SprayRunner.Did.Puff) != 0)
+        {
+            Sfx.Play(Sound.ForcePush, 0.6f, 1.2f);
+            Fx.Shockwave(scenario.transform, feet + Vector3.up * 0.05f, UI.Alpha(SprayNight.Pad, 0.5f), 0.4f, 2f);
+        }
+        if ((did & SprayRunner.Did.Knock) != 0)
+        {
+            Sfx.Play(Sound.Bump, 0.9f, 0.8f);
+            Fx.Burst(scenario.transform, feet + Vector3.up, SprayNight.Mist, 14, 6f, 0.12f, 0.6f, 8f);
+            dip = 0.3f;
         }
         if ((did & SprayRunner.Did.Net) != 0)
         {
@@ -276,9 +288,10 @@ public class SprayPlayer : MonoBehaviour
     {
         var from = cam.transform.position;
         var dir = cam.transform.forward;
-        bool hit = map.Grid.Raycast(from, dir, Range, out var at);
-        Aiming = !hit ? Aim.Nothing : AimAt(at.Index);
-        ShowFrame(at);
+        bool hit = map.Raycast(from, dir, Range, out var at, out var on);
+        var grid = on != null ? on.Grid : map.Grid;
+        Aiming = !hit ? Aim.Nothing : AimAt(grid, at.Index);
+        ShowFrame(at, on != null ? on.At : Vector3.zero);
 
         // A quick click between two sprays still counts.
         queued = !scenario.IsPlaying ? 0f : input.Fire && !fireHeld ? SprayInterval : queued - dt;
@@ -294,8 +307,8 @@ public class SprayPlayer : MonoBehaviour
         Fx.Burst(scenario.transform, at.Point + at.Normal * 0.05f, paint, 5, 2.6f, 0.02f, 0.4f, 7f, glow: true, bias: at.Normal * 1.5f);
 
         bool rivals = Aiming == Aim.Rivals;
-        if (!map.Grid.Paint(at.Index, Index)) return;
-        view.Repaint(at.Index);
+        if (!grid.Paint(at.Index, Index)) return;
+        (on != null ? scenario.ViewOf(on) : view).Repaint(at.Index);
         Stole = rivals;
         HitMark = 0.14f;
         if (!rivals) return;
@@ -317,19 +330,20 @@ public class SprayPlayer : MonoBehaviour
         }
     }
 
-    Aim AimAt(int index)
+    Aim AimAt(VoxelGrid grid, int index)
     {
-        if (!map.Grid.Paintable(index)) return Aim.Fixed;
-        int owner = map.Grid.Owner(index);
+        if (!grid.Paintable(index)) return Aim.Fixed;
+        int owner = grid.Owner(index);
         return owner < 0 ? Aim.Bare : owner == Index ? Aim.Mine : Aim.Rivals;
     }
 
-    void ShowFrame(VoxelHit at)
+    /// <summary>corner: where the blocks it's one of begin.</summary>
+    void ShowFrame(VoxelHit at, Vector3 corner)
     {
         bool on = Aiming == Aim.Bare || Aiming == Aim.Rivals;
         if (frame.gameObject.activeSelf != on) frame.gameObject.SetActive(on);
         if (!on) return;
-        frame.position = new Vector3(at.X + 0.5f, at.Y + 0.5f, at.Z + 0.5f) + at.Normal * 0.51f;
+        frame.position = corner + new Vector3(at.X + 0.5f, at.Y + 0.5f, at.Z + 0.5f) + at.Normal * 0.51f;
         frame.rotation = Quaternion.LookRotation(at.Normal, Mathf.Abs(at.Normal.y) > 0.5f ? Vector3.forward : Vector3.up);
         if (framed == Aiming) return;
         framed = Aiming;

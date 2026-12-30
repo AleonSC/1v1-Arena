@@ -5,8 +5,7 @@ namespace Loops
 {
     /// <summary>
     /// The sound of the ship. Each machine makes its own from the game. The tune is half as long as the loop and starts with it, and the
-    /// more of them there are, the more instruments play. Split screen has two pairs of ears and one pair of speakers, so each player
-    /// is heard from their own side then.
+    /// more of them there are, the more instruments play.
     /// </summary>
     public sealed class LoopsAudio
     {
@@ -47,7 +46,7 @@ namespace Loops
         readonly Vector3[] ears = new Vector3[2];
         readonly int[] steps = new int[2 * (Rules.Selves + 1)];
         int nextShot, tapped;
-        bool shared, sang, left, wasOver;
+        bool sang, left, wasOver;
         float lastLeft = 99f, clock;
 
         static float Master => Time.timeScale > 0f ? Sfx.Volume : 0f;
@@ -73,7 +72,6 @@ namespace Loops
         void Listen(LoopsView view)
         {
             for (int p = 0; p < 2; p++) { here[p] = GameManager.ViewportFor(p).HasValue; ears[p] = view.Body(p, LoopsView.Live).Root; }
-            shared = here[0] && here[1];
         }
 
         /// <summary>How loud something is that far away, for whoever here is closest to it, and from which side.</summary>
@@ -86,7 +84,7 @@ namespace Loops
                 float d = (at - ears[p]).magnitude / wide, l = 1f / (1f + d * d);
                 if (l <= loud) continue;
                 loud = l;
-                pan = shared ? p == 0 ? -0.4f : 0.4f : 0.6f * Mathf.Clamp(view.Eye(p).transform.InverseTransformPoint(at).x / 6f, -1f, 1f);
+                pan = 0.6f * Mathf.Clamp(view.Eye(p).transform.InverseTransformPoint(at).x / 6f, -1f, 1f);
             }
             return loud;
         }

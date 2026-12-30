@@ -30,7 +30,6 @@ static class Frames
         public float[] Me, Rival, It;
         public int Holder, Outcome, Slam = -1;
         public float Clock = 74f, Seconds = 1.5f, Time = 2f, Flash, Walks, Runs, Passed = -1f, Safe;
-        public bool Both;
         public Action<CurseState> Also;
     }
 
@@ -41,8 +40,6 @@ static class Frames
         new Scene { Name = "caught", Me = new[] { -2.9f, -2.3f, -24f, 0f }, It = new[] { -3.2f, -1.6f, 156f }, Rival = new[] { 4.6f, -2.4f, -60f, 0f }, Holder = 0, Clock = 38f, Outcome = 1, Seconds = 0.75f },
         new Scene { Name = "over", Me = new[] { -2.9f, -2.3f, -24f, 0f }, It = new[] { -3.2f, -1.6f, 156f }, Rival = new[] { 4.6f, -2.4f, -60f, 0f }, Holder = 0, Clock = 38f, Outcome = 1, Seconds = 2f },
         new Scene { Name = "watching", Me = new[] { 4.6f, -2.4f, -60f, 0f }, It = new[] { -3.2f, -1.6f, 156f }, Rival = new[] { -2.9f, -2.3f, -24f, 0f }, Holder = 1, Clock = 38f, Outcome = 1, Seconds = 0.9f },
-        new Scene { Name = "split", Me = new[] { -3.3f, 0.2f, -28f, -9f }, It = new[] { -4.85f, 3.3f, 158f }, Rival = new[] { -5.2f, -1.2f, 40f, -4f }, Holder = 0, Both = true, Time = 20f, Slam = 1 },
-        new Scene { Name = "splitright", Me = new[] { 0.5f, -1.2f, -70f, -4f }, It = new[] { 3.5f, 0.5f, 220f }, Rival = new[] { -2.6f, 0.4f, 118f, 0f }, Holder = 1, Both = true, Time = 20f, Clock = 7.4f },
         new Scene { Name = "passed", Me = new[] { -3.3f, 0.2f, -28f, -2f }, It = new[] { -12f, 8f, 158f }, Rival = new[] { -3.9f, 1.4f, 150f, 0f }, Holder = 0, Time = 20f, Passed = 0.6f, Safe = 3f },
         new Scene { Name = "lightning", Me = new[] { -9f, 6.4f, 20f, 4f }, It = new[] { -8.1f, 8.6f, 200f }, Rival = new[] { 4.6f, -2.4f, -60f, 0f }, Holder = 1, Time = 30f, Flash = 0.55f },
         new Scene { Name = "parlour", Me = new[] { -8.2f, 1.6f, 252f, -10f }, It = new[] { 8f, 8f, 158f }, Rival = new[] { -10.6f, -1.2f, 60f, 0f }, Holder = 1, Time = 20f },
@@ -66,7 +63,6 @@ static class Frames
         {
             if (args.Length > 0 && !args.Contains(scene.Name)) continue;
             GameObject.All.RemoveRange(first, GameObject.All.Count - first);
-            GameManager.Both = scene.Both;
             var view = new CurseView(root);
             var s = new CurseState { Pace = 1f, Holder = scene.Holder, Passes = scene.Time > 5f ? 2 : 0, Held = 5f, Time = scene.Time - scene.Seconds };
             Vector4 P(float[] v) => new Vector4(v[0], v[1], v[2], v.Length > 3 ? v[3] : 0f);

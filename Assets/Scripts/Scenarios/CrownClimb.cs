@@ -16,7 +16,7 @@ public class CrownClimb : Scenario
     public override string Title => "Crown Climb";
     public override Briefing Briefing => new Briefing
     {
-        View = "2D platformer",
+        View = "Platformer",
         Goal = "Climb the tower and hold the crown for a second.",
         TimeUp = "Highest player wins",
         Rules = new[]
@@ -29,9 +29,9 @@ public class CrownClimb : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Move", "[A] [D]", "[Left] [Right]", "[Left stick]"),
-            new Briefing.Binding("Jump", "[Space]", "[Up]", "[A]"),
-            new Briefing.Binding("Bubble wave", "[Click]", "[Enter]", "[RT]"),
+            new Briefing.Binding("Move", "[A] [D]", "[Left stick]"),
+            new Briefing.Binding("Jump", "[Space]", "[A]"),
+            new Briefing.Binding("Bubble wave", "[Click]", "[RT]"),
         },
     };
     public override float TimeLimit => 120f;

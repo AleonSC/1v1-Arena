@@ -6,38 +6,50 @@ namespace Siege
 {
     public enum Act { Wall, Mend, Raze, Machine, Troop }
 
-    /// <summary>One button of the bar at the bottom.</summary>
+    /// <summary>One button of the bar at the bottom. They are on four tabs.</summary>
     public sealed class Tool
     {
-        public string Name, Key, What;
+        public string Name, What;
         public Act Act;
         /// <summary>Which Stuff, Kind or Troop.</summary>
         public int Which;
         public int Price;
 
-        static Tool Wall(Stuff s, string name, string key, string what) => new Tool { Act = Act.Wall, Which = (int)s, Name = name, Key = key, What = what, Price = Plot.Price(s, false) };
-        static Tool Machine(Kind k, string name, string key, string what) => new Tool { Act = Act.Machine, Which = (int)k, Name = name, Key = key, What = what, Price = Rules.Of(k).Price };
-        static Tool Troop(Troop t, string name, string key, string what) => new Tool { Act = Act.Troop, Which = (int)t, Name = name, Key = key, What = what, Price = Rules.Of(t).Price };
+        static Tool Wall(Stuff s, string name, string what) => new Tool { Act = Act.Wall, Which = (int)s, Name = name, What = what, Price = Plot.Price(s, false) };
+        static Tool Machine(Kind k, string name, string what) => new Tool { Act = Act.Machine, Which = (int)k, Name = name, What = what, Price = Rules.Of(k).Price };
+        static Tool Troop(Troop t, string name, string what) => new Tool { Act = Act.Troop, Which = (int)t, Name = name, What = what, Price = Rules.Of(t).Price };
 
-        /// <summary>From left to right. The keys are the Digit of a HandInput: 1 to 9, 0, Z, X, C, V, B.</summary>
+        /// <summary>In the order of the pictures in Scenes.SiegeTools().</summary>
         public static readonly Tool[] All =
         {
-            Wall(Stuff.Timber, "Timber", "1", "Light and cheap. Bends a long way, but burns"),
-            Wall(Stuff.Stone, "Stone", "2", "Strong and fireproof, but heavy: hold it up. Drag over timber to replace it"),
-            new Tool { Act = Act.Mend, Name = "Repair", Key = "3", What = "Click what's damaged. Half price" },
-            new Tool { Act = Act.Raze, Name = "Tear down", Key = "4", What = "Click what has to go. Pays back half" },
-            Machine(Kind.Archers, "Archers", "5", "Shoot at troops by themselves"),
-            Machine(Kind.Ballista, "Ballista", "6", "Fires straight. Goes through timber and picks off weapons"),
-            Machine(Kind.Catapult, "Catapult", "7", "Lobs boulders over the walls"),
-            Machine(Kind.Cannon, "Cannon", "8", "Smashes stone. Heavy, so it needs a good floor"),
-            Machine(Kind.FirePot, "Fire pots", "9", "Sets timber and the ground alight"),
-            Machine(Kind.Oil, "Boiling oil", "0", "Pours itself over troops below. Put it at the front"),
-            Machine(Kind.Mint, "Mint", "Z", "More gold every second"),
-            Machine(Kind.Masons, "Masons", "X", "Repair everything near them for free"),
-            Troop(Sim.Troop.Swords, "Swordsmen", "C", "Three of them, for the nearest wall"),
-            Troop(Sim.Troop.Sapper, "Sapper", "V", "Runs at the foundations and blows himself up"),
-            Troop(Sim.Troop.Ram, "Ram", "B", "Slow, and arrows hardly hurt it. Breaks stone"),
+            Wall(Stuff.Timber, "Timber", "Light and cheap. Bends a long way, but burns"),
+            Wall(Stuff.Stone, "Stone", "Strong and fireproof, but heavy: hold it up. Drag over timber to replace it"),
+            new Tool { Act = Act.Mend, Name = "Repair", What = "Click what's damaged. Half price" },
+            new Tool { Act = Act.Raze, Name = "Tear down", What = "Click what has to go. Pays back half" },
+            Machine(Kind.Archers, "Archers", "Shoot at troops by themselves"),
+            Machine(Kind.Ballista, "Ballista", "Fires straight. Goes through timber and picks off weapons"),
+            Machine(Kind.Catapult, "Catapult", "Lobs boulders over the walls"),
+            Machine(Kind.Cannon, "Cannon", "Smashes stone. Heavy, so it needs a good floor"),
+            Machine(Kind.FirePot, "Fire pots", "Sets timber and the ground alight"),
+            Machine(Kind.Oil, "Boiling oil", "Pours itself over troops below. Put it at the front"),
+            Machine(Kind.Mint, "Mint", "More gold every second"),
+            Machine(Kind.Masons, "Masons", "Repair everything near them for free"),
+            Troop(Sim.Troop.Swords, "Swordsmen", "Three of them, for the nearest wall"),
+            Troop(Sim.Troop.Sapper, "Sapper", "Runs at the foundations and blows himself up"),
+            Troop(Sim.Troop.Ram, "Ram", "Slow, and arrows hardly hurt it. Breaks stone"),
         };
+
+        /// <summary>What's on each tab, from left to right: 1 to 4 pick them.</summary>
+        public static readonly (string Name, int[] Tools)[] Tabs =
+        {
+            ("Build", new[] { 0, 1, 2, 3 }),
+            ("Weapons", new[] { 5, 6, 7, 8 }),
+            ("Workshop", new[] { 4, 9, 10, 11 }),
+            ("Troops", new[] { 12, 13, 14 }),
+        };
+
+        /// <summary>The tab a tool is on.</summary>
+        public static int TabOf(int tool) => System.Array.FindIndex(Tabs, t => System.Array.IndexOf(t.Tools, tool) >= 0);
     }
 
     /// <summary>
@@ -49,8 +61,6 @@ namespace Siege
         const float Reach = 1.5f, WeaponReach = 1.35f;
 
         public readonly int Side;
-        readonly int who;        // for Controls.LocalHand
-        readonly bool ownsView;  // alone on this machine, so the view follows this hand
         readonly System.Func<Order, Trouble> send;
 
         /// <summary>From the middle of the screen, in screen heights.</summary>
@@ -60,8 +70,12 @@ namespace Siege
         public Vector2 OnField { get; private set; }
         public int Picked { get; private set; }
         public Tool Tool => Tool.All[Picked];
-        /// <summary>The button under the cursor, or -1.</summary>
+        /// <summary>The tab that's open. The tool in hand may be on another.</summary>
+        public int Tab { get; private set; }
+        /// <summary>The button, or the tab, under the cursor, or -1. OnBar: it's somewhere on the bar, so not on the battlefield.</summary>
         public int Over { get; private set; } = -1;
+        public int OverTab { get; private set; } = -1;
+        public bool OnBar { get; private set; }
 
         // ---- building
         public readonly List<Piece> Plan = new List<Piece>();
@@ -105,11 +119,9 @@ namespace Siege
         float again;
         SiegeState state;
 
-        public SiegeHand(int side, int who, System.Func<Order, Trouble> send)
+        public SiegeHand(int side, System.Func<Order, Trouble> send)
         {
-            Side = side; this.who = who; this.send = send;
-            ownsView = who < 0;
-            Cursor = new Vector2(ownsView ? 0f : -Field.Way(side) * 0.45f, 0f);
+            Side = side; this.send = send;
         }
 
         /// <summary>Whether to draw a cursor for it: the mouse has its own.</summary>
@@ -119,28 +131,32 @@ namespace Siege
         public void Update(SiegeState now, SiegeView view, float dt, bool playing)
         {
             state = now;
-            var input = Controls.LocalHand(who);
+            var input = Controls.LocalHand(true);
             if (input.HasMouse && (input.Mouse - mouse).sqrMagnitude > 0f) { usesMouse = true; mouse = Cursor = input.Mouse; }
             if (input.Nudge.sqrMagnitude > 0.01f) { usesMouse = false; Cursor += input.Nudge * (0.8f * dt); }
             float wide = UI.W / UI.H / 2f;
             Cursor = new Vector2(Mathf.Clamp(Cursor.x, -wide, wide), Mathf.Clamp(Cursor.y, -0.5f, 0.5f));
             OnScreen = new Vector2((Cursor.x + wide) * UI.H, (0.5f - Cursor.y) * UI.H);
             OnField = view.Camera.ToField(Cursor);
-            if (ownsView) Look(input, view, dt);
-            Over = SiegeHud.ToolAt(this, OnScreen);
+            Look(input, view, dt);
+            Over = SiegeHud.ToolAt(Tab, OnScreen);
+            OverTab = SiegeHud.TabAt(OnScreen);
+            OnBar = SiegeHud.OnBar(OnScreen);
 
             bool pressed = input.Hold && !held, released = !input.Hold && held;
             held = input.Hold;
             state.Fill(plot, Side);
             if (!playing) { Drop(); view.StopPointing(); return; }
 
-            if (input.Digit >= 0) Pick(input.Digit == 0 ? 9 : input.Digit < 10 ? input.Digit - 1 : input.Digit);
-            if (input.Step != 0) Pick((Picked + input.Step + Tool.All.Length) % Tool.All.Length, false);
+            if (input.Step != 0) Open((Tab + input.Step + Tool.Tabs.Length) % Tool.Tabs.Length);
+            var tools = Tool.Tabs[Tab].Tools;
+            if (input.Digit > 0 && input.Digit <= tools.Length) Pick(tools[input.Digit - 1]);
+            if (input.Cross != 0) Along(input.Cross);
             if (input.Weapon) NextWeapon();
             if (input.Cancel) Cancel();
 
             if (Weapon != 0) Aim(view, pressed, released);
-            else if (pressed && Over >= 0) Pick(Over);
+            else if (pressed && OnBar) Press();
             else Build(pressed, released, dt);
         }
 
@@ -158,6 +174,30 @@ namespace Siege
 
         // ---------------------------------------------------------------- tools
 
+        /// <summary>Only shows what's on it: the tool or the weapon in hand stays there.</summary>
+        void Open(int tab)
+        {
+            if (tab == Tab) return;
+            Tab = tab;
+            Over = SiegeHud.ToolAt(Tab, OnScreen);
+            Sfx.PlayLocal(Sound.Click, 0.3f, 1.15f);
+        }
+
+        /// <summary>A click on the bar.</summary>
+        void Press()
+        {
+            if (OverTab >= 0) Open(OverTab);
+            else if (Over >= 0) Pick(Over);
+        }
+
+        /// <summary>The next tool on this tab, or the one before. Troops are only picked: they go when the button is pressed.</summary>
+        void Along(int way)
+        {
+            var tools = Tool.Tabs[Tab].Tools;
+            int at = Weapon != 0 ? -1 : System.Array.IndexOf(tools, Picked);
+            Pick(tools[at < 0 ? way > 0 ? 0 : tools.Length - 1 : (at + way + tools.Length) % tools.Length], false);
+        }
+
         void Pick(int tool, bool recruit = true)
         {
             if (tool < 0 || tool >= Tool.All.Length) return;
@@ -166,6 +206,7 @@ namespace Siege
             Drop();
             if (Picked != tool) Sfx.PlayLocal(Sound.Click, 0.4f);
             Picked = tool;
+            Tab = Tool.TabOf(tool);
         }
 
         void Recruit(Tool t)
@@ -265,7 +306,7 @@ namespace Siege
             if (!Dragging)
             {
                 Plan.Clear(); Price = 0; Trouble = Trouble.None;
-                if (Over >= 0 || !OnLand(OnField)) { Forget(); if (pressed && Over < 0 && tool.Act == Act.Troop) Recruit(tool); return; }
+                if (OnBar || !OnLand(OnField)) { Forget(); if (pressed && !OnBar && tool.Act == Act.Troop) Recruit(tool); return; }
                 // A weapon can be picked up whatever tool is in hand.
                 if (tool.Act != Act.Mend && tool.Act != Act.Raze && WeaponAt(OnField, out var weapon))
                 {
@@ -457,7 +498,7 @@ namespace Siege
 
             if (pressed)
             {
-                if (Over >= 0) { int tool = Over; if (Tool.All[tool].Act != Act.Troop) Drop(); Pick(tool); return; }
+                if (OnBar) { Press(); return; }
                 if (WeaponAt(OnField, out var other)) { if (other.Id == Weapon) Drop(); else Take(other.Id, true); return; }
                 Fire(e);
             }

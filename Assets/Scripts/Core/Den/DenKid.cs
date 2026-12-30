@@ -25,6 +25,7 @@ namespace Den
         Outfit worn;
         bool dressed, bright, angry;
         Mouth mouth = (Mouth)99;
+        float loud = 1f;
         float busy, wantBusy, nextBusy;
 
         /// <summary>Hats that have no room for hair under them, and what hair that stands up or out becomes there.</summary>
@@ -286,6 +287,14 @@ namespace Den
             for (int side = 0; bright && side < 2; side++) body.Glow(side == 0 ? "FootLightsL" : "FootLightsR", c.Pace > 0.2f ? (Mathf.Repeat(c.Steps / 1.02f + side * 0.5f, 1f) < 0.2f ? 4f : 0.5f) : 0.8f + 0.4f * Mathf.Sin(c.T * 2f + side * 3f));
         }
 
+        /// <summary>Somebody with a controller who drives a robot in Spare Parts, standing where Root is.</summary>
+        public void Show(in Driver d)
+        {
+            Stance.Take(d);
+            Pose();
+            blades.localRotation = Quaternion.Euler(0f, d.T * 140f % 360f, 0f);
+        }
+
         static bool OfArm(string part) => part.StartsWith("Arm") || part.StartsWith("Hand") || part.StartsWith("Wrist");
 
         /// <summary>
@@ -409,10 +418,31 @@ namespace Den
                 mouth = Stance.Mouth;
                 foreach (var m in mouths) foreach (var r in m.Value) r.gameObject.SetActive(!Masked && m.Key == mouth.ToString());
             }
+            if (Stance.Loud != loud) Open(loud = Stance.Loud);
             if (Stance.Angry == angry) return;
             angry = Stance.Angry;
             foreach (var r in calm) r.enabled = !angry;
             foreach (var r in cross) r.enabled = angry;
+        }
+
+        Dictionary<Transform, (Vector3 at, Vector3 size, Vector3 mid)> shut; // an open mouth as it was made, and its middle
+
+        /// <summary>An open mouth, this much larger than it was made.</summary>
+        void Open(float wide)
+        {
+            if (!mouths.TryGetValue(Mouth.Oh.ToString(), out var all)) return;
+            shut ??= new Dictionary<Transform, (Vector3, Vector3, Vector3)>();
+            foreach (var r in all)
+            {
+                Transform t = r.transform;
+                if (!shut.TryGetValue(t, out var was))
+                {
+                    var filter = r.GetComponent<MeshFilter>();
+                    shut[t] = was = (t.localPosition, t.localScale, t.localPosition + t.localRotation * Vector3.Scale(t.localScale, filter != null && filter.sharedMesh != null ? filter.sharedMesh.bounds.center : Vector3.zero));
+                }
+                t.localScale = was.size * wide;
+                t.localPosition = was.mid + (was.at - was.mid) * wide;
+            }
         }
 
         /// <summary>One side of the face-off before a match: see FaceOff.cs. t: its clock. from: where the camera is.</summary>
@@ -578,6 +608,23 @@ namespace Den
             Stance.Take(t, b);
             Pose();
             Blow(t, wind);
+        }
+
+        /// <summary>A player on their ledge in Ripcord: feet at `at`, facing `turn`, this large, wherever Root hangs. t: any clock. After Dress.</summary>
+        public void Show(Vector3 at, Quaternion turn, float size, float t, float wind, in Blader b)
+        {
+            Root.localPosition = at;
+            Root.localRotation = turn;
+            Root.localScale = Vector3.one * size;
+            Stance.Take(t, b);
+            Pose();
+            Blow(t, wind);
+        }
+
+        /// <summary>Everything they have on now: which part it is, what it's made of, and what draws it.</summary>
+        public IEnumerable<(string part, string made, Renderer r)> Worn()
+        {
+            foreach (var model in new[] { body, wear, pad }) foreach (var one in model.All) yield return one;
         }
 
         /// <summary>The middle of their right hand, and of the space between both.</summary>

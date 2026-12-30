@@ -5,8 +5,8 @@ using UnityEngine;
 namespace Strip.Sim
 {
     /// <summary>
-    /// Runs a Meet in real time and says where to draw the cars. The view can't tell a Host (also for two on one machine, or a
-    /// bot) from a Guest.
+    /// Runs a Meet in real time and says where to draw the cars. The view can't tell a Host (also against a bot)
+    /// from a Guest.
     ///
     /// The cars never touch each other. So online each player's machine drives its own car, to music
     /// that both have, and tells the other how it is doing. Nobody ever waits for the network, and a run is decided by each car's
@@ -81,7 +81,8 @@ namespace Strip.Sim
         /// <summary>Seconds between the joiner's clock and this one when their last message arrived.</summary>
         float lag;
 
-        public Host(int id, Brain brain = null, bool online = false) { this.brain = brain; this.online = online; this.id = id; }
+        /// <summary>id: tells this match from others, and picks its places (Tour).</summary>
+        public Host(int id, Brain brain = null, bool online = false) { this.brain = brain; this.online = online; this.id = id; Meet.Seed = id; }
 
         public override bool Running => running;
         public override bool Away(int car) => online && car == 1;
@@ -207,7 +208,7 @@ namespace Strip.Sim
 
             bool first = !Ready, next = word.Run != Meet.Run;
             Ready = true; running = on > 0.5f;
-            Meet.Run = word.Run; Meet.Tick = word.Tick; Meet.Since = word.Since; Meet.Shown = word.Shown;
+            Meet.Run = word.Run; Meet.Seed = word.Seed; Meet.Tick = word.Tick; Meet.Since = word.Since; Meet.Shown = word.Shown;
             Meet.Winner = word.Winner; Meet.Champion = word.Champion;
             for (int i = 0; i < 2; i++) { Meet.Wins[i] = word.Wins[i]; Meet.Slips[i] = word.Slips[i]; }
             // This car's own story ends here, whatever the host still has to hear about it.

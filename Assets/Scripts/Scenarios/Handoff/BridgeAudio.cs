@@ -85,7 +85,7 @@ namespace Bridge
                 if (deal.Open && Past(Rules.OpenAt))
                 {
                     Shot(BridgeNoise.Open, 0.8f);
-                    // Whoever listens hears their own luck; two at one screen hear both.
+                    // Whoever listens hears their own luck.
                     Shot(deal.Trusted ? BridgeNoise.Gold : deal.Seller < 0 ? BridgeNoise.Nothing : viewer >= 0 && viewer != deal.Seller ? BridgeNoise.Sold : BridgeNoise.Laugh, 0.85f, 0f, 1f, 0f);
                     for (int p = 0; p < 2; p++) if (!deal.Sides[p].Full) Shot(BridgeNoise.Moth, 0.5f, p == 0 ? 0.35f : -0.35f);
                 }

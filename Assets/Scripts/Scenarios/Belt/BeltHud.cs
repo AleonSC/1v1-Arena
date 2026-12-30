@@ -20,11 +20,11 @@ namespace Belt
         public void Reset() => seen = 0f;
         public void Tick(bool open, float dt) { if (open) seen += dt; }
 
-        static string Key(int p, string first, string second, string pad) => Controls.OnPad(p) ? pad : Controls.Say(Controls.SoloMachine || p == 0 ? first : second);
-        static string TakeKey(int p) => Key(p, "Click", "Enter", "RT");
-        static string TurnKey(int p) => Key(p, "R click", "O", "LT");
-        static string ThrowKey(int p) => Key(p, "Space", "R Shift", "A");
-        static string UseKey(int p) => Key(p, "E", "U", "RB");
+        static string Key(string keys, string pad) => Controls.Say(keys, pad);
+        static string TakeKey => Key("Click", "RT");
+        static string TurnKey => Key("R click", "LT");
+        static string ThrowKey => Key("Space", "A");
+        static string UseKey => Key("E", "RB");
 
         public void Draw(Sorting g, BeltView view, bool open)
         {
@@ -33,12 +33,9 @@ namespace Belt
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H);
-                GUI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
                 var own = new Rect(0f, 0f, r.width, r.height);
                 if (g.Over) Opened(g, p, own);
                 else if (open) Own(g, view, p, own);
-                GUI.EndGroup();
-                if (part.Value.x > 0f) UI.Fill(new Rect(r.x - 2f, 0f, 4f, UI.H), Color.black);
             }
             if (open && !g.Over) Speaker(g, view);
         }
@@ -86,14 +83,14 @@ namespace Belt
             var box = new Rect(x + (view.NotYet[p] == 0 ? no : 0f), y, 270f, 58f);
             UI.Panel(box, Back);
             if (ready < 1f) UI.Panel(new Rect(box.x, box.y, Mathf.Max(24f, box.width * ready), box.height), new Color(1f, 1f, 1f, 0.10f));
-            Cap(new Rect(box.x + 10f, box.y + 11f, 92f, 36f), ThrowKey(p), ready >= 1f);
+            Cap(new Rect(box.x + 10f, box.y + 11f, 92f, 36f), ThrowKey, ready >= 1f);
             UI.Text(new Rect(box.x + 110f, box.y, 156f, box.height), "Throw over", 23, ready >= 1f ? Color.white : new Color(1f, 1f, 1f, 0.5f), TextAnchor.MiddleLeft, true, 0);
 
             int tool = s.Tools[0];
             float pop = view.SinceTool[p] < 0.6f ? 6f * Mathf.Sin(view.SinceTool[p] * 12f) * Mathf.Exp(-view.SinceTool[p] * 5f) : 0f;
             box = new Rect(x + 286f + (view.NotYet[p] == 1 ? no : 0f), y - pop, 314f, 58f);
             UI.Panel(box, tool != 0 ? Color.Lerp(Back, Make.PlayerColors[p], 0.45f) : Back);
-            Cap(new Rect(box.x + 10f, box.y + 11f, 68f, 36f), UseKey(p), tool != 0);
+            Cap(new Rect(box.x + 10f, box.y + 11f, 68f, 36f), UseKey, tool != 0);
             UI.Text(new Rect(box.x + 90f, box.y, 210f, box.height), tool != 0 ? Names[tool] : "No sabotage yet", 23, tool != 0 ? Color.white : new Color(1f, 1f, 1f, 0.5f), TextAnchor.MiddleLeft, true, 0);
             if (s.Tools[1] != 0) UI.Text(new Rect(box.x, box.y, box.width - 16f, box.height), "+1", 23, BeltLook.Gold, TextAnchor.MiddleRight, true, 0);
             if (tool != 0 && view.SinceTool[p] < 5f) Line(new Rect(0f, y - 56f, r.width, 44f), Does[tool]);
@@ -115,9 +112,9 @@ namespace Belt
             int used = view.Used[p];
             bool odd = false;
             foreach (var it in s.Items) if (it.State == Is.Belt && it.X > Place.Mouth && (it.Shaky || it.Wrapped)) odd = true;
-            string says = (used & Stick.Take) == 0 ? "Hold " + TakeKey(p) + " to pick something up. Let go over its slot"
-                        : (used & Stick.Turn) == 0 && odd ? TurnKey(p) + ": turn it over. If it wobbles, look underneath"
-                        : (used & Stick.Throw) == 0 && seen > 25f ? ThrowKey(p) + ": throw your trash onto their belt"
+            string says = (used & Stick.Take) == 0 ? "Hold " + TakeKey + " to pick something up. Let go over its slot"
+                        : (used & Stick.Turn) == 0 && odd ? TurnKey + ": turn it over. If it wobbles, look underneath"
+                        : (used & Stick.Throw) == 0 && seen > 25f ? ThrowKey + ": throw your trash onto their belt"
                         : null;
             if (says != null) Line(r, says);
         }

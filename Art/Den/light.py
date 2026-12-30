@@ -4,15 +4,19 @@
     python3 light.py lamps      \\
     python3 light.py night       } one light set each (they can run side by side) -> work/
     python3 light.py extra      /
+    python3 light.py lamps1    how much of the lamps' light is whose: the floor lamp, the long table's, the nook's
+    python3 light.py lamps2    and the kitchen's, the hallway's, the bedroom's
     python3 light.py around     what it looks like all round
-    python3 light.py pack       -> Lamps.png, Night.png, Extra.png, Around.png
+    python3 light.py pack       -> Lamps.png, Lamps1.png, Lamps2.png, Night.png, Extra.png, Around.png
     python3 light.py air        how strong it is for whoever walks through it -> DenAir.cginc
 
     python3 light.py sky        after a change to Sky() in room.py and nothing else: puts only that into Room.fbx, so the light can stay as it is
 
-Four pictures come out, all as sqrt(8 * light / 6):
-  Lamps.png   the two lamps, in colour, on everything that never moves
-  Night.png   what's always there: fairy lights, lava lamp, arcade, the street outside
+Six pictures come out, all but Lamps1 and Lamps2 as sqrt(8 * light / 6):
+  Lamps.png   all the lamps together, in colour, on everything that never moves
+  Lamps1.png  whose share of that is how large, as sqrt(share): the floor lamp's in red, the long table's in green, the nook's in blue. Each of them has its own switch
+  Lamps2.png  the same for the kitchen's, the hallway's and the bedroom's
+  Night.png   what's always there: the lights on the games' shelf, the fire, the lava lamp, the yard outside
   Extra.png   the TV's glow in red, what the porch lets in through the open door in green, the small TV's glow in blue
   Around.png  what the room looks like all round, for reflections
 """
@@ -22,22 +26,27 @@ from base import *
 import bake, hall, kitchen, look, nook, props, room  # bake is Heist's: ../Heist/bake.py
 
 SIZE, HALF = 2048, 1024
-PANO, EYE = (1024, 512), (0.2, 1.1, 0.2)  # DenLook.cs knows where it was taken from
+PANO, EYE = (1024, 512), (1.9, 1.1, 0.0)  # Around in Den.cginc knows where it was taken from
 TOP = 6.0
 GAIN = 8.0  # the lamps are as weak as real ones: brightened until the walls come out right, so that no steps show in the dark
 BLEND = os.path.join(WORK, 'den.blend')
-ARCADE = PLAN['things']['Arcade'][0] - 0.42, PLAN['things']['Arcade'][1], 1.12  # in front of its screen: x, z and how high
+from room import FIRE, LAVA, ahead_
 DARK = ('Glow', 'Screen', 'Shade')  # they shine by themselves, or look as if
+LAMPS = {'lamps1': ('floor', 'table', 'nook'), 'lamps2': ('kitchen', 'hall', 'bed')}  # which of room.lamps() is told apart by which colour: Lamp in Dimmer.cs has the same order
+GREY = ('extra', *LAMPS)  # sets that are told apart like that, on grey surfaces
+
+
+def pieces_(v, f):
+    """(which loose piece each corner belongs to, where they begin, where they end)"""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    e = np.concatenate([f[:, :2], f[:, 1:]]); count, which = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(len(v), len(v))), directed=False)
+    lo, hi = np.full((count, 3), 1e9), np.full((count, 3), -1e9); np.minimum.at(lo, which, v); np.maximum.at(hi, which, v); return which, lo, hi
 
 
 def sizes(v, f):
     """How big each loose piece should be on the light map: floor and walls get their share, small things less."""
-    from scipy.sparse import coo_matrix
-    from scipy.sparse.csgraph import connected_components
-    e = np.concatenate([f[:, :2], f[:, 1:]])
-    count, which = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(len(v), len(v))), directed=False)
-    lo, hi = np.full((count, 3), 1e9), np.full((count, 3), -1e9)
-    np.minimum.at(lo, which, v); np.maximum.at(hi, which, v)
+    which, lo, hi = pieces_(v, f); count = len(lo)
     d = hi - lo; big, thick = d.max(1), np.sort(d, 1)[:, 1]
     k = np.full(count, 1.0)
     k[big < 0.3] = 0.6; k[big < 0.06] = 0.35; k[lo[:, 2] > TALL - 0.1] = 0.4; k[hi[:, 1] < -DEEP - 0.1] = 0.35; k[lo[:, 1] > DEEP - 0.05] = 0.6; k[lo[:, 1] > DEEP + 0.05] = 0.4
@@ -45,9 +54,9 @@ def sizes(v, f):
     k[(lo[:, 1] > DEEP + 0.05) & (big < 0.3)] = 0.5
     cook = (lo[:, 0] > WIDE + 0.05) & (hi[:, 2] < TALL - 0.1); k[cook] = 0.8; k[cook & (big < 0.3)] = 0.5
     k[(hi[:, 2] < 0.02) & (thick > 1)] = 1.5
-    k[(lo[:, 1] > DEEP + 0.05) & (d[:, 1] < 0.01) & (thick > 1) & (hi[:, 0] < 0.2 - nook.LEFT)] = 1.3  # the back of its shelf, where the shadow of every board shows
+    k[(lo[:, 1] > DEEP + 0.05) & (d[:, 1] < 0.01) & (d[:, 1] > 0.004) & (thick > 1) & (hi[:, 0] < 0.2 - nook.LEFT)] = 1.3  # the back of its shelf, where the shadow of every board shows
     mid = (lo + hi) / 2; T = PLAN['things']; near = lambda at_, far: np.linalg.norm(mid[:, :2] - np.array(at_)[:2], axis=1) < far
-    k[near(spot(*next(q for q in PLAN['litter'] if q[0] == 'Popcorn')[1:3]), 0.3) & (big < 0.05)] = 2.0  # popcorn: each piece with its own light and dark
+    k[near(spot(*PLAN['things']['CoffeeTable'][:2]), 0.3) & (big < 0.05)] = 2.0  # popcorn: each piece with its own light and dark
     back = (lo[:, 1] > DEEP + 0.05) & ((lo[:, 0] > -hall.X1 - 0.05) | (lo[:, 1] > -hall.TZ1 - 0.05))  # the hallway and what's off it: large and plain
     k[back] = 0.55; k[back & (big < 0.3)] = 0.4; k[back & (lo[:, 2] > hall.HIGH - 0.05)] = 0.35
     return k[which][:, None].astype(np.float32)
@@ -55,7 +64,7 @@ def sizes(v, f):
 
 def eyes():
     """Where somebody could be who looks at it all."""
-    all_ = [spot(x, z, y) for x in (-2.4, -1.2, 0, 1.2, 2.4) for z in (-2.2, -1, 0.2, 1.4) for y in (0.5, 1.2, 2.1)] + [spot(x, -2.9, y) for x in (-0.1, 1.4, -1.4) for y in (0.9, 1.5)]
+    all_ = [spot(x, z, y) for x in (-2.4, -1.2, 0, 1.2, 2.4, 3.4, 4.2) for z in (-2.2, -1, 0.2, 1.4) for y in (0.5, 1.2, 2.1)] + [spot(x, -2.9, y) for x in (-0.1, 1.4, -1.4) for y in (0.9, 1.5)] + [spot(x, z, y) for x, z in ((2.7, -2.9), (3.8, -2.9), (-0.2, -4.0), (0.7, -4.2), (2.0, -4.1), (3.0, -3.8), (3.8, -3.8)) for y in (0.5, 1.2, 2.1)] + [spot(x, z, y) for x, z in ((3.85, 2.2), (2.9, 2.2), (-0.6, -2.3), (3.3, -2.3)) for y in (0.9, 1.5)]
     all_ += [spot(x, z, y) for x in (-3.65, -4.3) for z in (-2.3, -1.1, 0, 1.1, 2.0) for y in (0.5, 1.2, 2.1)] + [kitchen.PLACE @ spot(x, z, y) for x, z, y in ((kitchen.FX + 0.15, -3.2, 0.55), (kitchen.FX + 0.15, -3.2, 1.0), (kitchen.FX + 0.15, -3.2, 1.3), (kitchen.MX + 0.085, -3.3, 1.05), (-1.6, -3.2, 2.0))]
     all_ += [spot(x, z, y) for x, z in ((-1.4, -3.0), (-1.4, -4.4), (-1.5, -5.2), (-1.4, -6.2), (-2.4, -3.0), (-2.4, -4.9), (-3.4, -4.0), (-4.2, -3.4), (-4.2, -4.4), (-5.0, -3.6), (-5.3, -4.5), (-5.3, -5.9), (-3.8, -5.8), (-2.4, -5.8), (-3.8, -2.9)) for y in (0.6, 1.2, 1.7)]
     return all_
@@ -142,7 +151,7 @@ def small_tv():
 
 
 def shine(sets):
-    """What gives light in these sets, and only that. In 'extra' the three are told apart by colour, on grey surfaces."""
+    """What gives light in these sets, and only that. In those of GREY the three are told apart by colour, on grey surfaces."""
     for o in bpy.data.objects:
         if o.name.endswith('_Glow'): o.visible_shadow = False  # the lamps are inside
     if 'pano' not in sets:
@@ -156,34 +165,37 @@ def shine(sets):
         if m.name == 'Glow':
             col = [n for n in nt.nodes if n.type == 'VERTEX_COLOR'][0]; k = nt.nodes.new('ShaderNodeMath'); k.operation = 'MULTIPLY'; k.inputs[1].default_value = 9.0
             nt.links.new(among(nt, col.outputs['Alpha'], -0.1 if 'pano' in sets else 5, 0.1), k.inputs[0]); nt.links.new(k.outputs[0], strength)
-        elif sets == ('extra',):
+        elif sets[0] in GREY:
             strength.default_value = 0
             if b.inputs['Base Color'].links:
                 g = nt.nodes.new('ShaderNodeRGBToBW'); nt.links.new(b.inputs['Base Color'].links[0].from_socket, g.inputs[0]); nt.links.new(g.outputs[0], b.inputs['Base Color'])
-    x, y, z = PLAN['screen'][:3]; T = PLAN['things']
-    if 'lamps' in sets:
-        for _, kind, p, e, s, c in room.lamps(): lamp(kind, p, e, s, c)
+    T = PLAN['things']
+    if 'lamps' in sets or sets[0] in LAMPS:
+        mine = LAMPS.get(sets[0]); tone = lambda which, c: c if mine is None else tuple(float(which == m) for m in mine)
+        for which, kind, p, e, s, c in room.lamps():
+            if mine is None or which in mine: lamp(kind, p, e, s, tone(which, c))
         # What comes through the shades. As light that bounced around inside them first, it would be all specks.
         reach = bpy.data.collections.new('AllButShades')
         for o in bpy.data.objects:
             if o.type == 'MESH' and not o.name.endswith('_Shade'): reach.objects.link(o)
-        for at_, power, size in ((spot(*T['FloorLamp'][:2], 1.44), 10, 0.13), (spot(*T['SideTable'][:2], 0.86), 5, 0.10), (spot(nook.TX, nook.TZ, nook.BULB[1] + 0.03), 2, 0.10)):
-            lamp('POINT', at_, power, size, (1.0, 0.60, 0.28)).light_linking.blocker_collection = reach
+        for which, at_, power, size in (('floor', spot(*T['FloorLamp'][:2], 1.44), 10, 0.13), ('table', spot(*room.table_lamp()) - Vector((0, 0, 0.04)), 5, 0.10), ('nook', spot(nook.TX, nook.TZ, nook.BULB[1] + 0.03), 2, 0.10)):
+            if mine is None or which in mine: lamp('POINT', at_, power, size, tone(which, (1.0, 0.60, 0.28))).light_linking.blocker_collection = reach
     if 'night' in sets:
-        for p, tone in room.fairies()[1]: lamp('POINT', p + Vector((0.03, 0.03, -0.036)), 0.035, 0.012, rgb(tone))  # they glow more than they light: near the wall, and any stronger, all you'd see is specks
-        for p, tone in nook.lights()[1]: lamp('POINT', p, 0.035, 0.012, rgb(tone))
+        for p, tone in nook.lights()[1]: lamp('POINT', p, 0.035, 0.012, rgb(tone))  # they glow more than they light: near the wall, and any stronger, all you'd see is specks
         # The fridge's, behind a door that's shut, and the one over the stove.
         _, inside, hood = kitchen.lights(); lamp('POINT', inside, 1.3, 0.04, (1.0, 0.93, 0.78)); lamp('AREA', hood, 1.1, 0.14, (1.0, 0.74, 0.44))
+        for p, power, size, tone in nook.neon(): lamp('AREA', p, power, size, tone)  # the nook's sign
         lamp('POINT', hall.lights()[1], 9, 0.06, (1.0, 0.86, 0.62))  # and in the bathroom somebody has left it on
         (x, front, wide), z = PLAN['fridge'][:3], 0; shut = bpy.data.meshes.new('Shut'); shut.from_pydata([kitchen.PLACE @ spot(x + s * wide / 2, front - 0.050, y) for s, y in ((1, z), (-1, z), (-1, 1.62), (1, 1.62))], [], [(0, 1, 2, 3)]); shut.materials.append(bpy.data.materials['Screen'])
         bpy.context.scene.collection.objects.link(bpy.data.objects.new('Shut_Screen', shut))
         wz, ww, w0, w1 = room.WINDOW
-        lamp('AREA', spot(WIDE + 0.5, wz, (w0 + w1) / 2 + 0.5), 26, 1.1, (0.30, 0.42, 1.0), spot(0.6, wz - 0.4, 0.2))  # the moon
-        lamp('POINT', spot(T['Shelf'][0] - 0.45, T['Shelf'][1] - 0.13, 1.05), 2.2, 0.06, (0.85, 0.22, 1.0)); lamp('POINT', spot(*ARCADE), 5, 0.12, (0.25, 0.75, 1.0)); lamp('POINT', spot(ARCADE[0] - 0.05, ARCADE[1], 1.72), 1.6, 0.10, (1.0, 0.62, 0.18)); lamp('AREA', spot(ARCADE[0] + 0.44, ARCADE[1] + 0.46, 0.8), 2.5, 0.7, (1.0, 0.12, 0.5), spot(ARCADE[0] + 0.44, ARCADE[1] + 2, 0.5))
+        lamp('AREA', spot(RIGHT + 0.7, wz, 2.0), 26, 1.1, (0.30, 0.42, 1.0), spot(2.0, wz - 0.4, 0.0))  # the moon
+        lamp('POINT', spot(*LAVA), 2.2, 0.06, (0.85, 0.22, 1.0)); lamp('POINT', spot(*FIRE), 15, 0.10, (1.0, 0.45, 0.16))
+        for q in (-0.70, -0.60, 0.68): lamp('POINT', spot(FIRE[0] - q, DEEP - 0.22, 1.56), 0.10, 0.012, (1.0, 0.62, 0.28))  # the candles on the mantel
     if 'extra' in sets:
-        lamp('AREA', spot(x, z - 0.04, y), 20, 0.48, (1, 0, 0), spot(x, z - 1, y)); lamp('POINT', spot(room.DOOR_X, DEEP + 0.75, 2.2), 60, 0.07, (0, 1, 0))
+        lamp('AREA', spot(*ahead_(0.04)), 20, 0.48, (1, 0, 0), spot(*ahead_(1))); lamp('POINT', spot(room.DOOR_X, DEEP + 0.75, 2.2), 60, 0.07, (0, 1, 0))
         (a, b, c), (u, _, v) = small_tv(); lamp('AREA', spot(a, c, b), 5, 0.13, (0, 0, 1), spot(a + u, c + v, b))
-    if 'pano' in sets: lamp('AREA', spot(x, z - 0.04, y), 6, 0.48, (0.5, 0.7, 1), spot(x, z - 1, y))
+    if 'pano' in sets: lamp('AREA', spot(*ahead_(0.04)), 6, 0.48, (0.5, 0.7, 1), spot(*ahead_(1)))
 
 
 def one(which, samples, only=None):
@@ -197,7 +209,7 @@ def one(which, samples, only=None):
     for m in bpy.data.materials:  # every surface as dull paint: what counts is how much light arrives
         if m.use_nodes:
             for b in [n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED']: b.inputs['Metallic'].default_value = 0; b.inputs['Specular IOR Level'].default_value = 0
-    size = HALF if which == 'extra' else SIZE
+    size = HALF if which in GREY else SIZE
     im = bpy.data.images.new('bake', size, size, float_buffer=True, alpha=True); im.colorspace_settings.name = 'Non-Color'
     for m in bpy.data.materials:
         if m.use_nodes: n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = im; m.node_tree.nodes.active = n
@@ -263,9 +275,14 @@ def pack():
         lit = np.stack([bake.denoise(quiet(near[..., i], all_), cover) for i in range(3)], -1)
         if which != 'extra': lit = calm(lit, cover)
         print(which, 'cover', cover.mean().round(2), 'mean light', raw[cover].mean(0) / GAIN, '99%', np.percentile(raw[cover], 99, 0) / GAIN); save(which.title(), bake.spread(code(lit / GAIN), cover))
+    # Whose light it is. Where hardly any gets to, that says nothing, so there it's as it is round it.
+    parts = [np.load(os.path.join(WORK, which + '.npz'))['light'].astype(np.float32) for which in LAMPS]; cover = parts[0][..., 3] > 0.5; raw = np.concatenate([d[..., :3] for d in parts], -1) * GAIN
+    all_light = raw.sum(-1); most = np.max(list(around_it(all_light, 1)), 0); cover &= (all_light > 1e-4) & (all_light > 0.4 * most * (np.min(list(around_it(all_light, 1)), 0) < 1e-4))
+    near = bake.spread(raw, cover, 3); lit = np.stack([bake.denoise(quiet(near[..., i], np.ones_like(cover)), cover) for i in range(6)], -1); share = np.sqrt(np.clip(lit / np.maximum(lit.sum(-1, keepdims=True), 1e-6), 0, 1))
+    for i, which in enumerate(LAMPS): print(which, 'share', (share[cover] ** 2).mean(0)[3 * i:3 * i + 3].round(3)); save(which.title(), bake.spread(share[..., 3 * i:3 * i + 3], cover))
     im = bpy.data.images.load(os.path.join(WORK, 'around.exr')); im.colorspace_settings.name = 'Non-Color'; a = bake.pixels(im)[:, :, :3].copy()
     save('Around', code(np.roll(a, PANO[0] // 2, 1)))  # turned so that its middle looks along +z, and u runs clockwise from above
-    print({n: os.path.getsize(os.path.join(OUT, n + '.png')) >> 10 for n in ('Lamps', 'Night', 'Extra', 'Around')}, 'KB')
+    print({n: os.path.getsize(os.path.join(OUT, n + '.png')) >> 10 for n in ('Lamps', 'Lamps1', 'Lamps2', 'Night', 'Extra', 'Around')}, 'KB')
 
 
 def air():
@@ -306,8 +323,8 @@ def air():
         for _ in range(12):
             out = np.stack([nnls(A * w[:, None], light[:, c] * w)[0] for c in range(light.shape[1])], 1); off = (light - A @ out).mean(1); w = np.where(off < 0, 0.6, 1) / np.sqrt((np.abs(off) + 0.03) * (0.3 + (A @ out).mean(1)))
         print('  off by', np.abs(A @ out - light).mean().round(3), 'of', light.mean().round(3)); return out
-    x, y, z = PLAN['screen'][:3]; lampz = [(T['FloorLamp'][0], 1.52, T['FloorLamp'][1]), (T['SideTable'][0], 0.90, T['SideTable'][1])]
-    pendant = nook.BULB; arcade, lava, screen, porch = (ARCADE[0], ARCADE[2], ARCADE[1]), (T['Shelf'][0] - 0.45, 1.05, T['Shelf'][1] - 0.13), (x, y, z - 0.04), (room.DOOR_X, 2.2, DEEP + 0.75)
+    up_ = lambda p: (p[0], p[2], p[1]); lampz = [(T['FloorLamp'][0], 1.52, T['FloorLamp'][1]), up_(room.table_lamp())]
+    pendant = nook.BULB; fire, lava, screen, porch = up_(FIRE), up_(LAVA), up_(ahead_(0.04)), (room.DOOR_X, 2.2, DEEP + 0.75)
     f3 = lambda v: 'float3(' + ', '.join('%.3f' % q for q in v) + ')'
     out = ['// Written by Art/Den/light.py: where the room\'s lamps are, and how strong they are on something in the middle of it.']
     add = lambda n, v: out.append(f'#define {n} {f3(v)}')
@@ -315,15 +332,15 @@ def air():
     a = fit(seen('Lamps'), [1 - up, up, term(lampz[0], 0.12), term(lampz[1], 0.12), term(pendant, 0.12) * under(pendant), term(globe, 0.12), term(dome, 0.12), term(bulb, 0.12)])
     for n, v in zip(('LAMPS_LOW', 'LAMPS_HIGH', 'FLOOR_LAMP', 'TABLE_LAMP', 'NOOK_LAMP', 'KITCHEN_LAMP', 'HALL_LAMP', 'BED_LAMP'), a): add(n, v)
     shut = (np.abs(P[:, 2] - inside[2]) < 0.29) & (P[:, 0] < kitchen.room((0, 0, PLAN['fridge'][1]))[0]) & (P[:, 1] < 1.6); keep = ~(shut | (P[:, 2] < -DEEP) & (P[:, 0] < beside[1]))  # what's in the fridge has a light of its own, and what's in the hallway gets some from the bathroom
-    a = fit(seen('Night')[keep], [t[keep] for t in (1 - up, up, term(arcade, 0.1), term(lava, 0.1), term(hood, 0.1) * under(hood))])
-    for n, v in zip(('NIGHT_LOW', 'NIGHT_HIGH', 'ARCADE', 'LAVA', 'HOOD'), a): add(n, v)
-    e = seen('Extra'); d = P - np.array(screen); cos = np.clip(-d[:, 2] / np.linalg.norm(d, axis=1) + 0.1, 0, 1)
+    a = fit(seen('Night')[keep], [t[keep] for t in (1 - up, up, term(fire, 0.1), term(lava, 0.1), term(hood, 0.1) * under(hood))])
+    for n, v in zip(('NIGHT_LOW', 'NIGHT_HIGH', 'FIRE', 'LAVA', 'HOOD'), a): add(n, v)
+    e = seen('Extra'); d = P - np.array(screen); looks = np.array(up_(ahead_(1))) - np.array(up_(ahead_(0))); cos = np.clip(d @ looks / np.linalg.norm(d, axis=1) + 0.1, 0, 1)
     a = fit(e[:, :1], [term(screen, 0.15) * cos, np.ones(len(P))])[:, 0]; out += [f'#define SCREEN {a[0]:.3f}', f'#define SCREEN_AIR {a[1]:.3f}']
     small, ahead = small_tv(); d = P - np.array(small); cos = np.clip(d @ np.array(ahead) / np.linalg.norm(d, axis=1) + 0.1, 0, 1)
     out.append(f'#define SMALL {fit(e[:, 2:], [term(small, 0.05) * cos])[0, 0]:.3f}')
     way = np.array(porch) - P; gap = P + way * ((DEEP - P[:, 2]) / way[:, 2])[:, None]; through = (np.abs(gap[:, 0] - room.DOOR_X) < 0.45) & (gap[:, 1] < 2.0)
     a = fit(e[through][:, 1:2], [term(porch, 0.1)[through]])[:, 0]; out.append(f'#define PORCH_LAMP {a[0]:.3f}')
-    for n, v in (('FLOOR_LAMP_AT', lampz[0]), ('TABLE_LAMP_AT', lampz[1]), ('NOOK_LAMP_AT', pendant), ('KITCHEN_LAMP_AT', globe), ('HALL_LAMP_AT', dome), ('BED_LAMP_AT', bulb), ('BATH_LAMP_AT', hall.GLOBE), ('HOOD_AT', hood), ('FRIDGE_AT', inside), ('MICRO_AT', kitchen.room((PLAN['micro'][6], PLAN['micro'][7] + 0.12, PLAN['micro'][8]))), ('ARCADE_AT', arcade), ('LAVA_AT', lava), ('SCREEN_AT', screen), ('SMALL_AT', small), ('SMALL_WAY', ahead), ('PORCH_AT', porch), ('DOOR', (room.DOOR_X, 0, DEEP))): add(n, v)
+    for n, v in (('FLOOR_LAMP_AT', lampz[0]), ('TABLE_LAMP_AT', lampz[1]), ('NOOK_LAMP_AT', pendant), ('KITCHEN_LAMP_AT', globe), ('HALL_LAMP_AT', dome), ('BED_LAMP_AT', bulb), ('BATH_LAMP_AT', hall.GLOBE), ('HOOD_AT', hood), ('FRIDGE_AT', inside), ('MICRO_AT', kitchen.room((PLAN['micro'][6], PLAN['micro'][7] + 0.12, PLAN['micro'][8]))), ('FIRE_AT', fire), ('SCREEN_WAY', looks), ('LAVA_AT', lava), ('SCREEN_AT', screen), ('SMALL_AT', small), ('SMALL_WAY', ahead), ('PORCH_AT', porch), ('DOOR', (room.DOOR_X, 0, DEEP))): add(n, v)
     out.append('#define PORCH half3(1.0, 0.72, 0.42)'); out.append('#define NOOK float4(%.3f, %.3f, %.3f, %.3f) // the way into the nook: from where to where, how high, and at which z' % (nook.LEFT, nook.RIGHT, nook.TOP, -DEEP))
     out.append('#define BETWEEN %.3f // the wall to the kitchen: what has a smaller x is in there' % between)
     out.append('#define HATCH float4(%.3f, %.3f, %.3f, %.3f) // its two openings, over the bar and the doorway: from which z to which, and from how low to how high' % (kitchen.HATCH0, kitchen.HATCH1, kitchen.BAR, kitchen.OPEN)); out.append('#define WAY float4(%.3f, %.3f, -1.000, %.3f)' % (kitchen.WAY0, kitchen.WAY1, kitchen.OPEN))

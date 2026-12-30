@@ -15,7 +15,7 @@ public class Ricochet : Scenario
     public override string Title => "Ricochet";
     public override Briefing Briefing => new Briefing
     {
-        View = "3D dodgeball",
+        View = "Sports Game",
         Goal = "Put out all " + Rules.Lights + " lights on their suit.",
         TimeUp = "Most lights left, or next hit wins",
         Rules = new[]
@@ -28,10 +28,10 @@ public class Ricochet : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Aim", "[Mouse]", "[I] [J] [K] [L]", "[Right stick]"),
-            new Briefing.Binding("Throw (hold for more)", "[Click] or [F]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Dodge and catch", "[Space] or [Right click]", "[Right Shift] or [O]", "[A] or [LT]"),
+            new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Aim", "[Mouse]", "[Right stick]"),
+            new Briefing.Binding("Throw (hold for more)", "[Click] or [F]", "[RT]"),
+            new Briefing.Binding("Dodge and catch", "[Space] or [Right click]", "[A] or [LT]"),
         },
     };
     public override float TimeLimit => Rules.Seconds;
@@ -108,8 +108,7 @@ public class Ricochet : Scenario
     {
         // Where the rival is from here: hands without a mouse keep their aim on them
         Court.Angles(p, Vector3.Lerp(sim.Poses[1 - p].At[Stance.Hips], sim.Poses[1 - p].Heart, 0.6f) - sim.Muzzle(p), out float yaw, out float pitch);
-        bool mouse = !Controls.OnPad(p) && (p == 0 || Controls.SoloMachine);
-        hands[p].Read(Controls.Fps(p), new Vector2(yaw, pitch), mouse, sim.R[p].Winding, Mathf.Min(0.1f, Time.unscaledDeltaTime));
+        hands[p].Read(Controls.Fps(p), new Vector2(yaw, pitch), !Controls.OnPad, sim.R[p].Winding, Mathf.Min(0.1f, Time.unscaledDeltaTime));
     }
 
     /// <summary>The clock waits while the end is looked at, and goes on into overtime.</summary>

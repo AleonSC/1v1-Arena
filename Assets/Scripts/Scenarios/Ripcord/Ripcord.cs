@@ -4,77 +4,72 @@ using Rip.Sim;
 using UnityEngine;
 
 /// <summary>
-/// Two spinning blades in a dish. Both players put theirs together from cards, then pull the cord as the needle is in the gold.
-/// From there on nobody touches anything: spin is health, whoever stops turning or flies out has lost, and at half its spin
-/// a blade wakes the beast inside it.
+/// Two spinning blades in a canyon, or on top of a volcano. Both players put theirs together from cards, then pull the cord as the
+/// needle is in the gold. From there on they stand at the edge and shout: attack, counterattack, defend, flee. The blade does it for a
+/// moment, and which of the two shouts beats the other decides what a blow is worth. Spin is health: whoever stops turning or falls
+/// off has lost, and at half its spin a blade wakes the beast inside it, whose power can be called then.
 ///
-/// The game itself is in Sim/ (no scene objects, 240 steps a second); everything on screen is in RipView. Online, the joiner runs
-/// the same game and is put right by the host's word: see Sim/Online.cs. The models are made in Blender: see Art/Ripcord.
+/// The game itself is in Sim/ (no scene objects, 120 steps a second); everything on screen is in RipView. Online, the joiner's machine
+/// runs the same game a little ahead of the host's: see Sim/Online.cs. The models are made in Blender: see Art/Ripcord.
 /// </summary>
 public class Ripcord : Scenario
 {
     public override string Title => "Ripcord";
     public override Briefing Briefing => new Briefing
     {
-        View = "Stadium camera",
-        Goal = "Out-spin the other blade, or knock it out of the dish.",
+        View = "Battle Game",
+        Goal = "Out-spin the other blade, or knock it off the edge.",
         TimeUp = "Most spin wins",
         Rules = new[]
         {
-            ("Build", "Take four cards. Each is a small edge."),
-            ("Pull", "One try: pull while the needle is in the gold."),
-            ("Hold your nerve", "Each swing is faster but worth more, up to the fourth."),
-            ("Hands off", "Then luck and physics decide. Every hit costs spin."),
-            ("Beasts", "At half spin, a blade's beast wakes and uses its power."),
+            ("Build and pull", "Take four cards, then pull the cord while the needle is in the gold."),
+            ("Shout", "Your blade does it for two seconds. Then you need to catch your breath."),
+            ("What beats what", "Attack beats flee, counter beats attack, defend beats counter, flee beats defend."),
+            ("Watch them", "Their shout stands over their head: answer it."),
+            ("Beasts", "At half spin your blade's beast wakes. Then you can call its power; defend stops it."),
         },
-        Controls = Controls.SoloMachine
-            ? new[]
-            {
-                new Briefing.Binding("Choose a card", "[Mouse] or [A] [D]", "[Mouse] or [A] [D]", "[Left stick]"), new Briefing.Binding("Take it", "[Click] or [Space]", "[Click] or [Space]", "[A]"),
-                new Briefing.Binding("Pull the cord", "[Click] or [Space]", "[Click] or [Space]", "[A]"), new Briefing.Binding("Music", "[M]", "[M]", ""),
-            }
-            : new[]
-            {
-                new Briefing.Binding("Choose a card", "[A] [D]", "[Left] [Right]", "[Left stick]"), new Briefing.Binding("Take it", "[Space]", "[Enter]", "[A]"),
-                new Briefing.Binding("Pull the cord", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Music", "[M]", "[M]", ""),
-            },
+        Controls = new[]
+        {
+            new Briefing.Binding("Attack", "[W]", "[Left stick] up"), new Briefing.Binding("Defend", "[A]", "[Left stick] left"),
+            new Briefing.Binding("Counterattack", "[D]", "[Left stick] right"), new Briefing.Binding("Flee", "[S]", "[Left stick] down"),
+            new Briefing.Binding("Take a card, pull the cord, call your beast", "[Space] or [Click]", "[A]"),
+            new Briefing.Binding("Choose a card", "[A] [D] or [Mouse]", "[Left stick]"), new Briefing.Binding("Music", "[M]", ""),
+        },
     };
 
     // One clock for the cards, one for the fight. While they pull it already shows the fight's.
-    Phase Stage => follower == null ? arena == null ? Phase.Pick : arena.Phase : follower.Told > arena.Phase ? follower.Told : arena.Phase;
+    Phase Stage => arena == null ? Phase.Pick : arena.Phase;
     public override float TimeLimit => Stage == Phase.Pick ? Rules.PickSeconds : Stage == Phase.Pull ? Rules.FightSeconds + 1f : Rules.FightSeconds;
     public override bool BuiltByJoiner => true;
+    public override float ShadowDistance => 48f;
+
+    /// <summary>Which of the two sits at this machine, when it is the joiner's.</summary>
+    const int Joined = 1;
 
     Arena arena;
-    Follower follower; // the joiner's; null for everyone else
-    Brain brain;       // the bot's; null without one
+    Brain brain;             // the bot's; null without one
+    Foresight.Hands line;    // the host's, for what the joiner does
+    RipFollower follower;    // the joiner's, and of whoever watches
     RipView view;
     RipHud hud;
     RipAudio sound;
-    readonly Tape tape = new Tape();
-    readonly Pad[] pads = new Pad[2];
     readonly List<PointerEvent> clicks = new List<PointerEvent>();
-    readonly List<Moment> happened = new List<Moment>();
-    float[] joiner; // what they last sent
-    Vector2 seen;
+    int held, tapped, point;
+    int happened, stride = 1;
     float leftover, over;
-    int pointed;
-    bool clashed;
+    bool open;
 
     public override void BuildWorld()
     {
-        int viewer = GameManager.LocalPlayer;
-        if (NetSession.Mode == NetSession.Role.Client) { follower = new Follower(); arena = follower.Arena; }
-        else
-        {
-            int seed = Random.Range(1, 1000000);
-            arena = new Arena(seed) { Remote = NetSession.Mode == NetSession.Role.Host };
-            if (Bot.Active) brain = new Brain(arena, 1, Bot.Skill, seed + 1);
-        }
-        view = new RipView(transform);
+        int seed = NetSession.Mode == NetSession.Role.Client ? 1 : Random.Range(1, 1000000);
+        arena = new Arena(seed);
+        if (NetSession.Mode == NetSession.Role.Host) line = new Foresight.Hands(seed, Pad.Taps);
+        if (Bot.Active) brain = new Brain(arena, 1, Bot.Skill, seed + 1);
+        int viewer = NetSession.Watching ? 2 : GameManager.LocalPlayer; // 2: neither
+        view = new RipView(transform, arena.Place);
         hud = new RipHud(viewer);
-        if (sound == null) sound = new RipAudio(gameObject, viewer);
-        view.Update(arena, false, 0f, 0f);
+        sound = new RipAudio(gameObject, viewer);
+        view.Update(arena, 1f, false, 0f, 0.02f);
     }
 
     void OnDestroy()
@@ -84,100 +79,87 @@ public class Ripcord : Scenario
         Resources.UnloadUnusedAssets();
     }
 
+    public override void StartRound() { base.StartRound(); open = true; }
+
     protected override void Update()
     {
         if (view == null) return;
         float dt = Mathf.Min(Time.deltaTime, 0.1f); // a long hitch slows the game down
-        bool live;
-        if (follower != null)
-        {
-            live = follower.Soon;
-            if (follower.Running)
-            {
-                bool click = Point(1, out int on);
-                follower.Point(on, click);
-                if (click || Controls.Pressed(1, Controls.Action)) follower.Pull();
-            }
-            follower.Run(dt);
-            happened.AddRange(follower.Happened);
-            follower.Happened.Clear();
-        }
-        else
-        {
-            live = CountingDown || IsPlaying || HasResult;
-            if (IsPlaying || HasResult) Run(dt);
-        }
-        foreach (var m in happened) { view.React(arena, m); hud.React(arena, m); sound.React(arena, m); React(m); }
-        happened.Clear();
-        sound.Update(arena, live, dt);
-        view.Update(arena, live, sound.Beat, dt);
-        hud.Update(arena, dt);
+        if (NetSession.Mode == NetSession.Role.Client) Follow(dt); else Run(dt);
         base.Update();
-    }
-
-    void React(Moment m)
-    {
-        // Only where nobody else's clock has to keep up.
-        if (NetSession.Mode != NetSession.Role.Offline) return;
-        if (m.Kind == Happening.Out || m.Kind == Happening.Toppled) SlowMo.Play(0.3f, 0.55f);
-        else if (m.Kind == Happening.Hit && !clashed) { clashed = true; SlowMo.Play(0.25f, 0.3f); } // the first one
-        else if (m.Kind == Happening.Hit && m.What > 9f) SlowMo.Play(0.12f, 0.07f);
     }
 
     /// <summary>The host's game, or the only one.</summary>
     void Run(float dt)
     {
-        if (IsPlaying)
+        if (open)
         {
-            Want(0);
-            if (NetSession.Mode == NetSession.Role.Host)
+            if (IsPlaying) Want(0); else held = tapped = 0;
+            int n = 0;
+            for (leftover += dt; leftover >= Rules.Dt; leftover -= Rules.Dt, n++)
             {
-                Want(1);
-                // Their pull was judged on their own screen: only that counts, or they'd be punished for the way it had to travel.
-                var hand = Follower.Hand(joiner, arena, ref seen);
-                if (arena.Phase == Phase.Pull) pads[1].Act = false;
-                pads[1].Act |= hand.Act; pads[1].Pulled = hand.Pulled;
-                if (hand.Point > 0) pads[1].Point = hand.Point;
+                Pad other = brain != null ? brain.Think() : line != null ? Pad.Unpack(line.For(arena.Tick + 1, new Pad(arena.Seats[1].Held, arena.Seats[1].Point).Pack())) : default;
+                arena.Step(new Pad(held | tapped, point), other);
+                tapped = 0; // was pressed for a moment only
             }
-            else if (!Bot.Active) Want(1);
+            stride = Mathf.Max(1, n);
         }
-        for (leftover += dt; leftover >= Rules.Dt; leftover -= Rules.Dt)
-        {
-            if (brain != null) pads[1] = brain.Think();
-            arena.Step(pads[0], pads[1]);
-            pads[0] = pads[1] = default; // a press is for one step
-            happened.AddRange(arena.Moments);
-            arena.Moments.Clear();
-        }
+        for (happened = Mathf.Max(happened, arena.Moments.Count - Arena.Kept); happened < arena.Moments.Count; happened++) React(arena.Moments[happened], true);
+        Show(leftover / Rules.Dt, CountingDown || open, dt);
     }
 
-    /// <summary>What a player on this machine, or the joiner by their keys, has pressed since the last step.</summary>
+    /// <summary>One frame of the joiner's, or of whoever watches.</summary>
+    void Follow(float dt)
+    {
+        if (follower == null) { Show(1f, CountingDown, dt); return; }
+        if (open && !NetSession.Watching) Want(Joined);
+        follower.Run(dt, new Pad(held | tapped, point).Pack());
+        tapped = 0;
+        if (!follower.Ready) { Show(1f, false, dt); return; }
+        if (arena != follower.Sim)
+        {
+            arena = follower.Sim;
+            happened = follower.EventCount;
+            held = tapped = point = 0;
+            view.Reset(arena); hud.Reset();
+        }
+        open = arena.Tick > 0 || follower.Pace > 0f;
+        int most = follower.Events.Length;
+        for (happened = Mathf.Max(happened, follower.EventCount - most); happened < follower.EventCount; happened++) React(follower.Events[happened % most], false);
+        Show(follower.Blend, true, open ? dt * follower.Pace : dt);
+    }
+
+    void React(in Moment m, bool ours)
+    {
+        view.React(arena, m); hud.React(arena, m); sound.React(arena, m);
+        if (!ours) return; // the joiner is told how fast time goes
+        if (m.Kind == Happening.Out || m.Kind == Happening.Toppled) SlowMo.Play(0.3f, 0.55f);
+        else if (m.Kind == Happening.Hit && m.What > 9f) SlowMo.Play(0.12f, 0.07f);
+    }
+
+    void Show(float between, bool live, float dt)
+    {
+        sound.Update(arena, live, dt);
+        view.Keys = hud.Keys(arena);
+        view.Update(arena, Mathf.Clamp01(between), live, sound.Beat, dt);
+        hud.Update(arena, dt);
+    }
+
+    static readonly int[] buttons = { Pad.Up, Pad.Down, Pad.Left, Pad.Right, Pad.Act }; // in the order of Controls
+
+    /// <summary>What the player at this machine is holding, and what they have pressed since the last step.</summary>
     void Want(int p)
     {
-        ref var pad = ref pads[p];
-        if (Controls.Pressed(p, Controls.Left)) pad.Move = -1;
-        if (Controls.Pressed(p, Controls.Right)) pad.Move = 1;
-        pad.Act |= Controls.Pressed(p, Controls.Action);
-        if (p != Mathf.Max(0, GameManager.LocalPlayer)) return;
-        bool click = Point(p, out int on);
-        if (on > 0) pad.Point = on;
-        // A click beside the cards takes nothing; to pull, anywhere will do.
-        pad.Act |= click && (on > 0 || arena.Phase == Phase.Pull);
-        if (click && arena.Phase == Phase.Pick && on > 0) pad.Point = on;
-    }
-
-    /// <summary>The mouse: whether it was clicked, and the card (from 1) it has just moved onto or clicked. Only for someone alone at this machine.</summary>
-    bool Point(int p, out int on)
-    {
-        on = 0;
-        if (!Controls.Pointer(p, out var at, clicks)) return false; // keeps still while the game is paused
-        bool click = false;
-        int now = RipHud.CardAt(arena, p, at);
-        foreach (var e in clicks) if (e.Down) { click = true; now = RipHud.CardAt(arena, p, e.Pos); }
-        int here = now + 10 * arena.Seats[p].Row;
-        if (click || here != pointed) on = now; // resting on a card doesn't stop the keys from choosing another
-        pointed = here;
-        return click;
+        held = 0;
+        for (int b = 0; b < buttons.Length; b++)
+        {
+            if (Controls.Held(p, b)) held |= buttons[b];
+            if (Controls.Pressed(p, b)) tapped |= buttons[b];
+        }
+        if (!Controls.Pointer(p, out var at, clicks)) { point = 0; return; }
+        point = RipHud.CardAt(arena, p, at);
+        // A click beside the cards takes nothing; after that, anywhere will do.
+        foreach (var e in clicks) if (e.Down && (arena.Phase != Phase.Pick || (point = RipHud.CardAt(arena, p, e.Pos)) > 0)) tapped |= Pad.Click;
     }
 
     protected override void Tick()
@@ -188,24 +170,23 @@ public class Ripcord : Scenario
         if (over > Rules.OverSeconds) DeclareWinner(arena.Winner);
     }
 
-    public override float[] HudData() => follower != null || NetSession.Mode != NetSession.Role.Host ? null : Follower.Write(arena, tape, CountingDown, IsPlaying || HasResult);
+    // ---------------------------------------------------------------- online
+
+    public override float[] HudData() => line?.Write(arena, open ? Time.timeScale : 0f, Mathf.Max(0f, leftover), stride);
+    public override void JoinerSent(float[] data) => line?.Hear(data, arena.Tick);
+    public override float[] JoinerData() => follower?.Send();
 
     public override void Mirrored(float[] data)
     {
-        if (follower == null || data == null) return;
-        if (follower.IsForAnother(data))
-        {
-            // Still the copy from another round. GameManager makes a new one for each, so this is only to be safe.
-            view.Destroy();
-            foreach (Transform child in transform) Destroy(child.gameObject);
-            happened.Clear();
-            BuildWorld();
-        }
-        follower.Receive(data);
+        if (data == null || view == null) return;
+        (follower = follower ?? new RipFollower(NetSession.Watching) { Picture = view }).Receive(data);
     }
 
-    public override float[] JoinerData() => follower?.Send();
-    public override void JoinerSent(float[] data) => joiner = data;
+    // ---------------------------------------------------------------- on screen
 
-    public override void DrawHud(float[] data) { if (arena != null) hud.Draw(arena); }
+    public override void DrawHud(float[] data)
+    {
+        if (view == null || UnityEngine.Event.current.type != EventType.Repaint) return;
+        hud.Draw(arena, view);
+    }
 }

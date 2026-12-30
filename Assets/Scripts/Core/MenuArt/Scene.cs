@@ -38,6 +38,8 @@ namespace MenuArt
         /// <summary>Far things fade into this.</summary>
         public Color Fog = Color.gray;
         public float FogFrom = 1000f, FogTo = 2000f;
+        /// <summary>Shot on old black and white film, which hardly sees red.</summary>
+        public bool BlackAndWhite;
         /// <summary>The layers are props for the menu to put anywhere: no shadows of them on the scenery.</summary>
         public bool Loose;
 

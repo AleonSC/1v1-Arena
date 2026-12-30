@@ -1,9 +1,9 @@
 """Quick pictures while modelling: python3 look.py out.png Phoenix+Iron+Flat Wyvern+Saw+Round ... side by side, each made of the parts named."""
 import sys, time
 from base import *
-import blades, launcher, stage
+import blades, launcher
 
-MAKE = {**blades.LAYERS, **blades.RINGS, **blades.TIPS, 'Launcher': launcher.Launcher, 'Cord': launcher.Cord, **launcher.CORDS, **stage.STAGE}
+MAKE = {**blades.LAYERS, **blades.RINGS, **blades.TIPS, 'Launcher': launcher.Launcher, 'Cord': launcher.Cord, **launcher.CORDS}
 
 if __name__ == '__main__':
     t = time.time()

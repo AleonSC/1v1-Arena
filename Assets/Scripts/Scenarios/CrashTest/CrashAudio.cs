@@ -4,8 +4,7 @@ using UnityEngine;
 namespace Crash
 {
     /// <summary>
-    /// The sound of the fight. Each machine makes its own from the state. Split screen has two pairs of ears and one pair
-    /// of speakers, so how far away and from which side a thing is heard is worked out here.
+    /// The sound of the fight. Each machine makes its own from the state. How far away and from which side a thing is heard is worked out here.
     /// </summary>
     public sealed class CrashAudio
     {
@@ -30,11 +29,11 @@ namespace Crash
             public void StartAt(double when) => source.PlayScheduled(when);
         }
 
-        struct Ear { public int Who; public Vector2 At; public float Yaw, Side; }
+        struct Ear { public int Who; public Vector2 At; public float Yaw; }
 
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
-        readonly Loop pulse, heat, hum, rail;
+        readonly Loop pulse, heat, hum, rail, rocket;
         readonly Loop[] breath = new Loop[2];
         readonly AudioSource[] shots = new AudioSource[18];
         readonly Ear[] ears = new Ear[2];
@@ -55,7 +54,7 @@ namespace Crash
         public CrashAudio(GameObject host)
         {
             CrashSounds.Prepare();
-            pulse = new Loop(host, CrashNoise.Pulse); heat = new Loop(host, CrashNoise.Heat); hum = new Loop(host, CrashNoise.Hum); rail = new Loop(host, CrashNoise.Rail);
+            pulse = new Loop(host, CrashNoise.Pulse); heat = new Loop(host, CrashNoise.Heat); hum = new Loop(host, CrashNoise.Hum); rail = new Loop(host, CrashNoise.Rail); rocket = new Loop(host, CrashNoise.Rocket);
             for (int i = 0; i < 2; i++) breath[i] = new Loop(host, CrashNoise.Breath);
             for (int i = 0; i < shots.Length; i++) shots[i] = Source(host, false);
         }
@@ -74,7 +73,7 @@ namespace Crash
                 if (v <= best) continue;
                 best = v;
                 float side = d < 0.4f ? 0f : Mathf.Sin(Mathf.DeltaAngle(ears[i].Yaw, Mathf.Atan2(to.x, to.y) * Mathf.Rad2Deg) * Mathf.Deg2Rad) * 0.7f * Mathf.Clamp01(d / 2f);
-                pan = Mathf.Clamp(side + ears[i].Side, -1f, 1f);
+                pan = side;
             }
             return best;
         }
@@ -99,7 +98,7 @@ namespace Crash
         /// <summary>Something only one of them hears: straight to their own ears.</summary>
         void Own(int who, CrashNoise n, float volume, float pitch = 1f)
         {
-            for (int i = 0; i < earCount; i++) if (ears[i].Who == who) Shot(n, volume, ears[i].Side, pitch, 0f);
+            for (int i = 0; i < earCount; i++) if (ears[i].Who == who) Shot(n, volume, 0f, pitch, 0f);
         }
 
         // ---------------------------------------------------------------- things that happen
@@ -120,6 +119,13 @@ namespace Crash
                 case Happening.Block: At(Any(CrashNoise.Block1, 2), m.At, 0.9f, 7f); break;
                 case Happening.Clash: At(CrashNoise.Clash, m.At, 0.95f, 8f); break;
                 case Happening.Beat: At(CrashNoise.Beat, m.At, 0.85f, 7f); break;
+                case Happening.Parry: At(CrashNoise.Parry, m.At, 1f, 9f); duck = Mathf.Max(duck, 0.6f); break;
+                case Happening.Feint: At(Any(CrashNoise.Swing1, 2), m.At, 0.2f, 2.5f, 0.8f); break;
+                case Happening.Stumble: At(CrashNoise.Drag, m.At, 0.6f, 5f); At(Any(CrashNoise.Step1, 3), m.At, 0.6f, 5f, 0.8f); break;
+                case Happening.SledAlarm: At(CrashNoise.Alarm, m.At, 0.6f, 16f); duck = Mathf.Max(duck, 0.6f); break;
+                case Happening.SledGo: At(CrashNoise.Bump, m.At, 0.8f, 14f, 0.7f); break;
+                case Happening.SledHit: At(CrashNoise.Rammed, m.At, 1f, 10f); At(Any(CrashNoise.Grunt1, 2), m.At, 0.8f, 6f, 0.9f); duck = 1f; break;
+                case Happening.SledStop: At(CrashNoise.Slam, m.At, 0.9f, 12f); break;
                 case Happening.Thunk: At(CrashNoise.Thunk, m.At, 0.75f, 5f); break;
                 case Happening.LimbLost: At(CrashNoise.Crack, m.At, 1f, 7f); duck = 1f; break;
                 case Happening.KnifeSwapped: At(CrashNoise.Swap, m.At, 0.7f); break;
@@ -138,10 +144,9 @@ namespace Crash
         void Listen(CrashState s)
         {
             earCount = 0;
-            bool shared = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
             for (int p = 0; p < 2; p++)
                 if (GameManager.ViewportFor(p).HasValue)
-                    ears[earCount++] = new Ear { Who = p, At = s.Fighters[p].At, Yaw = s.Fighters[p].Yaw, Side = shared ? (p == 0 ? -0.45f : 0.45f) : 0f };
+                    ears[earCount++] = new Ear { Who = p, At = s.Fighters[p].At, Yaw = s.Fighters[p].Yaw };
         }
 
         public void Update(CrashState s, float dt)
@@ -163,11 +168,24 @@ namespace Crash
             }
             rail.Set(near * 0.22f * master, 0.75f + 0.4f * speed, side);
 
+            // The big one: it comes, it's there, it has gone by.
+            float roar = 0f, from = 0f, pace = 0f;
+            if (Lab.SledGoes(s.Time))
+            {
+                float at = Lab.SledAt(s.Time), was = Lab.SledAt(s.Time - 0.05f);
+                roar = Hear(new Vector2(at, 0f), 4f, out from) * Mathf.Clamp01(Mathf.Abs(at - was) * 3f);
+                // Lower once it is on its way out.
+                float gone = 0f;
+                for (int i = 0; i < earCount; i++) gone = Mathf.Max(gone, Mathf.Clamp((ears[i].At.x - at) * Mathf.Sign(at - was), -1f, 1f));
+                pace = gone * 0.18f;
+            }
+            rocket.Set(roar * master, 1f + pace, from);
+
             for (int i = 0; i < 2; i++)
             {
-                float mine = 0f, at = 0f, tired = 1f - s.Fighters[i].Stamina, weak = Mathf.InverseLerp(0.5f, 0.1f, s.Fighters[i].Vitals);
-                for (int k = 0; k < earCount; k++) if (ears[k].Who == i) { mine = 1f; at = ears[k].Side; }
-                breath[i].Set(mine * master * Mathf.Max(0.05f, 0.4f * tired, 0.25f * weak), 0.75f + 0.55f * Mathf.Max(tired, weak * 0.7f), at);
+                float mine = 0f, tired = 1f - s.Fighters[i].Stamina, weak = Mathf.InverseLerp(0.5f, 0.1f, s.Fighters[i].Vitals);
+                for (int k = 0; k < earCount; k++) if (ears[k].Who == i) mine = 1f;
+                breath[i].Set(mine * master * Mathf.Max(0.05f, 0.4f * tired, 0.25f * weak), 0.75f + 0.55f * Mathf.Max(tired, weak * 0.7f));
                 heart[i] -= dt * (still ? 0f : 1f);
                 if (weak <= 0f || heart[i] > 0f || still) continue;
                 heart[i] = Mathf.Lerp(0.85f, 0.45f, weak);

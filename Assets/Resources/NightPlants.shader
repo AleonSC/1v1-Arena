@@ -24,7 +24,11 @@ Shader "Arena/Night Plants"
 
         void surf (Input IN, inout SurfaceOutputStandard o)
         {
-            o.Albedo = IN.color.rgb * _Color.rgb;
+            half3 c = IN.color.rgb;
+            #ifndef UNITY_COLORSPACE_GAMMA
+            c = GammaToLinearSpace(c); // painted for gamma colours
+            #endif
+            o.Albedo = c * _Color.rgb;
             o.Smoothness = 0.12;
         }
         ENDCG

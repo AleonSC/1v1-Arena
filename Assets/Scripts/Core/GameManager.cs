@@ -12,7 +12,7 @@ using UnityEngine;
 /// both players facing off (GameManager.FaceOff.cs).
 ///
 /// Modes, for as long as a match runs:
-///   Local  — both players on one keyboard, or one against the bot.
+///   Local  — one player against the bot.
 ///   Host   — this machine runs the game as Player 1; Player 2 sits at another one (on the same network, or over Tailscale).
 ///   Client — this machine is Player 2, or only watches; it shows whatever the host streams (see NetSession / Mirror).
 /// Online, up to four people share a living room, and two of these matches can run at once: see GameManager.Lobby.cs.
@@ -83,7 +83,13 @@ public partial class GameManager : MonoBehaviour
         typeof(MixedSignals),
         typeof(KickTheCan),
         typeof(BigAir),
-        typeof(DrawTheLine),
+        typeof(DrawTheLine), typeof(SpareParts), typeof(RabbitHole),
+        typeof(RobbersAndRobbers), typeof(LaserTag), typeof(RunItBack), typeof(WishYouWereHere), typeof(SayCheese),
+        typeof(MoonRace), typeof(SplashPage),
+        typeof(PointedOut),
+        typeof(Shotgun), typeof(LooseBall),
+        typeof(ShortCircuit),
+        typeof(HangTime),
     };
     /// <summary>What turns up between two of them now and then. It isn't on the TV.</summary>
     static readonly Type wildcard = typeof(Handoff);
@@ -137,22 +143,13 @@ public partial class GameManager : MonoBehaviour
     List<string> hostAddresses;
 
     /// <summary>
-    /// Where a player's first-person view goes on THIS machine (normalized viewport), or null if not shown.
-    /// Local: side-by-side split screen. Vs bot / host: Player 1 full screen. Joiner: Player 2 full screen. Spectators: whoever they look at.
+    /// Where a player's camera draws on this machine: the whole screen for whoever plays here, null for the other one.
+    /// Vs bot / host: Player 1. Joiner: Player 2. Spectators: whoever they look at.
     /// </summary>
-    public static Rect? ViewportFor(int player)
-    {
-        var mode = NetSession.Mode;
-        bool shown = mode == NetSession.Role.Client ? player == NetSession.Eyes
-                   : mode == NetSession.Role.Host || Bot.Active ? player == 0
-                   : true;
-        if (!shown) return null;
-        if (mode != NetSession.Role.Offline || Bot.Active) return new Rect(0, 0, 1, 1);
-        return new Rect(player * 0.5f, 0, 0.5f, 1);
-    }
+    public static Rect? ViewportFor(int player) => player == LocalPlayer ? new Rect(0, 0, 1, 1) : (Rect?)null;
 
-    /// <summary>The only human on this machine: 0, or 1 for the joiner. -1 when both players share it. For spectators, whoever they look at.</summary>
-    public static int LocalPlayer => !Controls.SoloMachine ? -1 : NetSession.Mode == NetSession.Role.Client ? NetSession.Eyes : 0;
+    /// <summary>The only human on this machine: 0, or 1 for the joiner. For spectators, whoever they look at.</summary>
+    public static int LocalPlayer => NetSession.Mode == NetSession.Role.Client ? NetSession.Eyes : 0;
 
     bool IsClient => NetSession.Mode == NetSession.Role.Client;
     bool IsHost => NetSession.Mode == NetSession.Role.Host;
@@ -215,11 +212,12 @@ public partial class GameManager : MonoBehaviour
         Sfx.Music = PlayerPrefs.GetFloat("musicVolume", Sfx.Music);
         Sfx.Muted = PlayerPrefs.GetInt("muted", 0) != 0;
         PostFx.On = PlayerPrefs.GetInt("postFx", 1) != 0;
+        NightFilm.Flicker = PlayerPrefs.GetInt("filmFlicker", 1) != 0;
         difficulty = Mathf.Clamp(PlayerPrefs.GetInt("difficulty", difficulty), 0, Difficulties.Length - 1);
         winScore = Mathf.Clamp(PlayerPrefs.GetInt("winScore", winScore), MinWinScore, MaxWinScore);
         wildcards = PlayerPrefs.GetInt("wildcards", 1) != 0;
         gameSort = (Den.Sim.GameSort)Mathf.Clamp(PlayerPrefs.GetInt("gameSort", 0), 0, Den.Sim.GameList.Sorts.Length - 1);
-        LoadProfiles();
+        LoadProfile();
     }
 
     static void SaveSettings()
@@ -230,6 +228,7 @@ public partial class GameManager : MonoBehaviour
         PlayerPrefs.SetFloat("musicVolume", Sfx.Music);
         PlayerPrefs.SetInt("muted", Sfx.Muted ? 1 : 0);
         PlayerPrefs.SetInt("postFx", PostFx.On ? 1 : 0);
+        PlayerPrefs.SetInt("filmFlicker", NightFilm.Flicker ? 1 : 0);
         PlayerPrefs.SetInt("difficulty", difficulty);
         if (NetSession.Mode != NetSession.Role.Client) PlayerPrefs.SetInt("winScore", winScore);
         PlayerPrefs.SetInt("wildcards", wildcards ? 1 : 0);
@@ -241,6 +240,7 @@ public partial class GameManager : MonoBehaviour
     void Update()
     {
         Controls.Notice();
+        FollowTabs();
         if (InRound) PauseKeys();
         else if (phase == Phase.MatchOver && Controls.PausePressed()) { Tally(); LeaveMatch(); return; } // and not out of the seat as well
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
@@ -253,6 +253,7 @@ public partial class GameManager : MonoBehaviour
         if (phase != Phase.FaceOff && !Rehearsing) CloseFaceOff();
         Tally();
         if (phase <= Phase.Briefing && phase != Phase.FaceOff) GameArt.Prepare(); // hanging a picture takes a moment, so not while playing
+        NightModels.Prepare(); // once, in the background
 
         // Host: the match also waits while Player 2 is disconnected.
         bool waitingForPeer = IsHost && !InDen && !NetSession.Instance.PeerConnected;
@@ -639,7 +640,7 @@ public partial class GameManager : MonoBehaviour
 
     void DrawGo(float w, float h)
     {
-        if (hudScenario == null || Wild) return; // nobody goes anywhere yet
+        if (hudScenario == null || Wild || hudScenario.OwnCountdown) return; // nobody goes anywhere yet
         float t = hudScenario.TimeLimit - hudTimeLeft;
         if (t > 0.8f) return;
         if (t > 0.5f && Pixel.Tick(0.1f)) return; // it flickers out
@@ -702,7 +703,7 @@ public partial class GameManager : MonoBehaviour
         UI.Blocks(board, "-", 40, Pixel.Mist);
         if (!(Bot.Active && champ == 1)) Pixel.Say(new Rect(0, h * 0.47f + 122f, w, 50), "Prize money: " + Den.Sim.Catalogue.Money(Prize), 47, Pixel.Gold);
         if (phaseTimer <= 0f && Pixel.Tick(1.2f))
-            Pixel.Say(new Rect(0, h * 0.66f, w, 50), NetSession.Watching ? $"They may want a rematch  ·  {PauseKey} to get up" : $"Press {(Controls.OnPadAs(-1) ? "A" : "Space or Enter")} for a rematch  ·  {PauseKey} for the living room", 47, Color.white);
+            Pixel.Say(new Rect(0, h * 0.66f, w, 50), NetSession.Watching ? $"They may want a rematch  ·  {PauseKey} to get up" : $"Press {(Controls.OnPad ? "A" : "Space or Enter")} for a rematch  ·  {PauseKey} for the living room", 47, Color.white);
     }
 
     static string Dots() => new string('.', 1 + (int)(Time.unscaledTime * 2f) % 3);

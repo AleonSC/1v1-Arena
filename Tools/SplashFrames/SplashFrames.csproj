@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Splash Page without Unity: the game's own rules and drawing, with a small renderer that does what Splash.shader does. See Frames.cs. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Root>$(MSBuildThisFileDirectory)../../</Root>
+    <Splash>$(Root)Assets/Scripts/Scenarios/Splash/</Splash>
+    <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Frames.cs;$(Root)Tools/Tests/Unity.cs" />
+    <Compile Include="$(Root)Assets/Scripts/Core/Net/Sim/*.cs" />
+    <Compile Include="$(Splash)Sim/*.cs;$(Splash)Sheet.cs;$(Splash)Look.cs;$(Splash)Poses.cs;$(Splash)Figure.cs;$(Splash)Marks.cs;$(Splash)Place.cs;$(Splash)Page.cs;$(Splash)PageHud.cs" />
+    <!-- Unity.cs uses it. -->
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+
+</Project>

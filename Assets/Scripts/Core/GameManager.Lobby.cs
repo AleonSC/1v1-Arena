@@ -76,7 +76,7 @@ public partial class GameManager
     /// <summary>Somebody has left the room. What they've changed in it stays that way.</summary>
     void Gone(int p)
     {
-        dimmer.Leave(p);
+        foreach (var d in dimmers) d.Leave(p);
         tapes[0] += tapes[p];
         tapes[p] = 0;
         readyFor[p] = 0;
@@ -145,7 +145,7 @@ public partial class GameManager
         HearArcade(body, least, -1);
     }
 
-    public const int PersonSize = 42 + Outfit.Floats + RaceSize;
+    public const int PersonSize = 52 + Outfit.Floats + RaceSize;
 
     /// <summary>Everything about a guest that the other machines have to know.</summary>
     float[] Person(int p)
@@ -154,8 +154,8 @@ public partial class GameManager
         told.Clear();
         told.Add((float)g.Now); told.Add(g.Clock); told.Add(g.At.x); told.Add(g.At.y); told.Add(g.Turn); told.Add(g.Pace); told.Add(g.Steps);
         told.Add(g.Seat); told.Add((float)g.Goal); told.Add(g.Mood); told.Add(g.Spin); told.Add(g.Sold ? 1f : 0f);
-        dimmer.Tell(p, out float touch, out float level);
-        told.Add(touch); told.Add(level); told.Add(tapes[p]);
+        foreach (var lamp in dimmers) { lamp.Tell(p, out float touch, out float level); told.Add(touch); told.Add(level); }
+        told.Add(tapes[p]);
         told.Add(FirstTo(p)); told.Add(Wildcards(p) ? 1f : 0f); told.Add(readyFor[p]);
         for (int i = 0; i < Ballot.Parts; i++) told.Add(Ballot.Part(ballot.Picks[p], i));
         told.Add(g.Match); told.Add(g.Against); told.Add(g.View); told.Add(g.Red); told.Add(g.Blue); told.Add(g.Game);
@@ -182,12 +182,13 @@ public partial class GameManager
         var now = (Doing)Whole(0, (int)Doing.Leaving);
         float clock = Next();
         if (now != g.Now || Mathf.Abs(clock - g.Clock) > 0.25f) { g.Set(now); g.Clock = clock; }
-        farAt[p] = new Vector2(Mathf.Clamp(Next(), Floor.KitchenLeft, Floor.Wide), Mathf.Clamp(Next(), Floor.HallEnd, Floor.Porch.y)); farTurn[p] = Next(); g.Pace = Mathf.Clamp(Next(), 0f, 5f); farSteps[p] = Next();
+        farAt[p] = new Vector2(Mathf.Clamp(Next(), Floor.KitchenLeft, Floor.YardRight), Mathf.Clamp(Next(), Floor.HallEnd, Floor.YardFar)); farTurn[p] = Next(); g.Pace = Mathf.Clamp(Next(), 0f, 5f); farSteps[p] = Next();
         g.Seat = Whole(-1, Floor.Seats.Length - 1);
         if (g.Seat < 0 && (g.Down || g.Now == Doing.Rising)) g.Seat = 0;
         g.Goal = (Use)Whole(0, (int)Use.Parcel); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;
         if (!here) { g.At = farAt[p]; g.Turn = farTurn[p]; g.Steps = farSteps[p]; }
-        dimmer.Hear(p, Next(), Next()); tapes[p] = Whole(0, 1 << 20);
+        foreach (var lamp in dimmers) lamp.Hear(p, Next(), Next());
+        tapes[p] = Whole(0, 1 << 20);
         firstTo[p] = Whole(MinWinScore, MaxWinScore); wildcardsOf[p] = Next() != 0f; readyFor[p] = Whole(0, Ballot.MostTerms);
         ballot.Set(p, Ballot.Join(Next(), Next(), Next()));
         g.Match = Whole(0, 255); g.Against = Whole(-1, Party.Most - 1); g.View = Whole(-1, Party.Most - 1);
@@ -343,7 +344,7 @@ public partial class GameManager
     void WatchKeys()
     {
         if (Controls.PausePressed()) LeaveMatch();
-        else if (Controls.LocalPressed(-1, Controls.Action)) SwapEyes();
+        else if (Controls.LocalPressed(Controls.Action)) SwapEyes();
     }
 
     /// <summary>See it as the other player does. Our copy of the game is made anew for that.</summary>
@@ -358,7 +359,7 @@ public partial class GameManager
     void DrawWatching(float h)
     {
         float x = 20f, y = h - 58f;
-        string how = $"{(Controls.OnPadAs(-1) ? "A" : "SPACE")}: other view  ·  {PauseKey}: get up";
+        string how = $"{(Controls.OnPad ? "A" : "SPACE")}: other view  ·  {PauseKey}: get up";
         const int size = 28;
         const float words = 114f, wide = 62f;
         Pixel.Box(new Rect(x, y, 16f + words + (wide + 6f) * 2f + 8f + UI.MeasurePixels(how, size) + 20f, 48f));

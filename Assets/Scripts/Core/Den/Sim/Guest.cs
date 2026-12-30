@@ -91,6 +91,8 @@ namespace Den.Sim
         public int Tv => Down && Seat >= 0 ? Floor.Seats[Seat].Tv : -1;
         /// <summary>Their side of the table with the rack: 0, 1, or -1 if they aren't there.</summary>
         public int Side => Down && Seat >= 0 && Floor.Seats[Seat].Kind == Rest.Stool ? Floor.Seats[Seat].Style : -1;
+        /// <summary>On the bench in the nook, to watch whoever plays at the table.</summary>
+        public bool Benched => Down && Seat >= 0 && Floor.Seats[Seat].Tv < 0 && Floor.Seats[Seat].Kind != Rest.Stool;
         /// <summary>Holds the controller where it can be seen.</summary>
         public bool Holding => Now == Doing.Linked || Now == Doing.Unpacking && Clock > Draws || Now == Doing.Packing && Clock < Stows;
         /// <summary>How far the plug has flown on its way to the console, 0 to 1.</summary>
@@ -190,7 +192,7 @@ namespace Den.Sim
             Set(Floor.Seats[seat].Plays ? Doing.Linked : Doing.Seated);
         }
 
-        /// <summary>Whatever they could use from where they stand, and which seat if it's one. The nearest wins; a seat has to be free.</summary>
+        /// <summary>Whatever they could use from where they stand, and which seat if it's one, or which lamp. The nearest wins; a seat has to be free.</summary>
         public Use Near(Party all, out int seat)
         {
             seat = -1;
@@ -208,7 +210,7 @@ namespace Den.Sim
             {
                 if (s.What == Use.Wardrobe && all.Dressing(this) || s.What == Use.Arcade && all.AtArcade(this) || s.What == Use.Fridge && all.AtFridge(this) || s.What == Use.Catalogue && all.Reading(this) || s.What == Use.Camera && all.Snapping(this)) continue; // there's one mirror, and one player at a time
                 float d = s.Far(At) / s.Reach;
-                if (d < least) { least = d; best = s.What; seat = -1; }
+                if (d < least) { least = d; best = s.What; seat = s.What == Use.Lights ? (int)s.Lamp : -1; }
             }
             return best;
         }
@@ -218,7 +220,9 @@ namespace Den.Sim
         {
             Goal = what;
             waited = 0f;
+            patience = Floor.InYard(At) ? 15f : 9f;
             Seat = what == Use.Seat ? seat : -1;
+            if (what == Use.Arcade && !Floor.HasArcade) what = Goal = Use.None;
             Set(what == Use.Mail ? Doing.Mailing : what == Use.Parcel ? Doing.Fetching : Doing.Walking);
         }
 
@@ -301,7 +305,7 @@ namespace Den.Sim
                         if (!face.HasValue) Turn = Toward(Turn, Facing(stick), 720f * dt);
                         bool back = face.HasValue && Mathf.Abs(Mathf.DeltaAngle(face.Value, Facing(stick))) > 100f;
                         Pace = Mathf.MoveTowards(Pace, Speed * push, dt * 11f);
-                        Vector2 next = Floor.Clear(At + stick / stick.magnitude * (Pace * dt));
+                        Vector2 next = Floor.Clear(At + Floor.ToYardDoor(At, stick / stick.magnitude) * (Pace * dt));
                         next = all.Aside(all.Apart(this, next), dt);
                         Steps += Mathf.Max((next - At).magnitude, Pace * dt * 0.25f) * (back ? -1f : 1f);
                         At = next;
@@ -346,7 +350,8 @@ namespace Den.Sim
                 case Doing.Arcade:
                     Pace = 0f;
                     At = Vector2.Lerp(At, Floor.ArcadeStand, 1f - Mathf.Exp(-dt * 12f));
-                    Turn = Toward(Turn, 90f, 420f * dt);
+                    if (!Floor.HasArcade) { Set(Doing.Free); break; } // it's just been put away
+                    Turn = Toward(Turn, Floor.ArcadeFace, 420f * dt);
                     break;
                 case Doing.Snacking:
                 {
@@ -434,8 +439,8 @@ namespace Den.Sim
             return true;
         }
 
-        /// <summary>The longest way there is takes them five seconds. Whoever is stuck for longer than this just does it.</summary>
-        const float Patience = 9f;
+        /// <summary>The longest way there is takes them five seconds, or ten from the far end of the yard. Whoever is stuck for longer than this just does it.</summary>
+        float patience = 9f;
 
         void Going(float dt, Party all)
         {
@@ -443,13 +448,13 @@ namespace Den.Sim
             {
                 var s = Floor.Seats[Seat];
                 if (all.Taken(Seat, this)) { Seat = -1; Set(Doing.Free); return; } // someone was quicker
-                if (Head(s.From, dt) || Clock > Patience) Set(Doing.Sitting);
+                if (Head(s.From, dt) || Clock > patience) Set(Doing.Sitting);
                 return;
             }
             foreach (var p in Floor.Spots)
             {
                 if (p.What != Goal) continue;
-                if (!Head(p.From, dt) && Clock < Patience) return;
+                if (!Head(p.From, dt) && Clock < patience) return;
                 if (Goal == Use.Wardrobe) { Spin = 0f; Set(Doing.Dressing); }
                 else if (Goal == Use.Arcade) Set(all.AtArcade(this) ? Doing.Free : Doing.Arcade); // or someone was quicker
                 else if (Goal == Use.Catalogue) Set(all.Reading(this) ? Doing.Free : Doing.Reading);

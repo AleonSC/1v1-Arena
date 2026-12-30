@@ -4,8 +4,7 @@ using UnityEngine;
 namespace Derelict
 {
     /// <summary>
-    /// The sound of the ship. Each machine makes its own from the state. Split screen has two pairs of ears and one pair of
-    /// speakers, so how far away and from which side a thing is heard is worked out here. Where the air is thin, so is the sound.
+    /// The sound of the ship. Each machine makes its own from the state. How far away and from which side a thing is heard is worked out here. Where the air is thin, so is the sound.
     /// </summary>
     public sealed class DeadAirAudio
     {
@@ -30,7 +29,7 @@ namespace Derelict
             public void StartAt(double when) => source.PlayScheduled(when);
         }
 
-        struct Ear { public bool Intruder; public Vector2 At; public float Yaw, Side, Air; }
+        struct Ear { public bool Intruder; public Vector2 At; public float Yaw, Air; }
 
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
@@ -74,7 +73,7 @@ namespace Derelict
                 if (v <= best) continue;
                 best = v;
                 float side = d < 0.4f ? 0f : Mathf.Sin(Mathf.DeltaAngle(ears[i].Yaw, ShipSim.Bearing(to)) * Mathf.Deg2Rad) * 0.7f * Mathf.Clamp01(d / 3f);
-                pan = Mathf.Clamp(side + ears[i].Side, -1f, 1f);
+                pan = side;
             }
             return best;
         }
@@ -96,7 +95,7 @@ namespace Derelict
         /// <summary>Something only one of them hears: straight to their own ears.</summary>
         void Own(bool intruder, ShipNoise n, float volume, float pitch = 1f)
         {
-            for (int i = 0; i < earCount; i++) if (ears[i].Intruder == intruder) Shot(n, volume, ears[i].Side, pitch, 0f);
+            for (int i = 0; i < earCount; i++) if (ears[i].Intruder == intruder) Shot(n, volume, 0f, pitch, 0f);
         }
 
         // ---------------------------------------------------------------- things that happen
@@ -152,12 +151,11 @@ namespace Derelict
             earCount = 0;
             var lair = Ship.AllBooths[s.Lair];
             float air = s.Air[s.Room];
-            bool shared = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
             for (int p = 0; p < 2; p++)
             {
                 if (!GameManager.ViewportFor(p).HasValue) continue;
                 bool intruder = p == s.Intruder;
-                ears[earCount++] = new Ear { Intruder = intruder, At = intruder ? s.At : lair.Middle, Yaw = intruder ? s.Yaw : lair.Way > 0 ? 0f : 180f, Side = shared ? (p == 0 ? -0.45f : 0.45f) : 0f, Air = intruder ? Mathf.Lerp(0.2f, 1f, air * 1.4f) : 1f };
+                ears[earCount++] = new Ear { Intruder = intruder, At = intruder ? s.At : lair.Middle, Yaw = intruder ? s.Yaw : lair.Way > 0 ? 0f : 180f, Air = intruder ? Mathf.Lerp(0.2f, 1f, air * 1.4f) : 1f };
             }
 
             bool still = s.Pace <= 0f || s.Outcome != 0;
@@ -182,15 +180,15 @@ namespace Derelict
             Loudest(klaxon, s.Klaxon, 0.75f, 9f, 1f, master, s, true);
             Loudest(wind, s.Outer, 0.95f, 9f, 1f, master, s, false);
             Loudest(steam, s.Steam, 0.55f, 5f, 1f, master, s, false);
-            float inside = 0f, side = 0f, screen = 0f, screenSide = 0f;
+            float inside = 0f, screen = 0f;
             for (int i = 0; i < earCount; i++)
             {
-                if (ears[i].Intruder) { inside = 0.10f + 0.34f * danger + 0.05f * Mathf.Clamp01(s.Going.magnitude / 4f); side = ears[i].Side; }
-                else { screen = s.Blackout > 0f ? 0f : 0.2f; screenSide = ears[i].Side; }
+                if (ears[i].Intruder) inside = 0.10f + 0.34f * danger + 0.05f * Mathf.Clamp01(s.Going.magnitude / 4f);
+                else screen = s.Blackout > 0f ? 0f : 0.2f;
             }
-            breath.Set(inside * master, 0.9f + 0.45f * danger, side);
-            tube.Set(screen * master, 1f, screenSide);
-            noise.Set(screen > 0f ? s.Near * 0.4f * master : 0f, 1f, screenSide);
+            breath.Set(inside * master, 0.9f + 0.45f * danger);
+            tube.Set(screen * master);
+            noise.Set(screen > 0f ? s.Near * 0.4f * master : 0f);
 
             Music(s, dt, Mathf.Max(danger * 0.8f, dread));
         }

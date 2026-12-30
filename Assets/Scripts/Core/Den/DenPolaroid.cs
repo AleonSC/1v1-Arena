@@ -38,6 +38,10 @@ namespace Den
         /// <summary>Somebody at this machine has the album open.</summary>
         public bool Read { set { if (album.activeSelf == value) album.SetActive(!value); } }
 
+        /// <summary>The camera and the album.</summary>
+        public Transform Held => held;
+        public Transform Book => album.transform;
+
         public DenPolaroid(Transform room, Transform fridge)
         {
             this.room = room;
@@ -158,8 +162,8 @@ namespace Den
             held.localRotation = turn;
         }
 
-        /// <summary>view: in which of our pictures it's right in front of the eye, or -1.</summary>
-        public void Step(Party party, DenKid[] kids, int view, float dt)
+        /// <summary>own: the room is seen through the eyes of whoever has it.</summary>
+        public void Step(Party party, DenKid[] kids, bool own, float dt)
         {
             int now = party.Holder;
             if (now >= 0 && !kids[now].Stance.CamShown) now = who; // it isn't in their hands before they've been drawn with it
@@ -176,7 +180,7 @@ namespace Den
             }
             if (moved < 1f) { float k = Q.Ease(moved); at = Vector3.Lerp(fromAt, at, k) + Vector3.up * (0.08f * Mathf.Sin(Mathf.PI * k)); turn = Quaternion.Slerp(fromTurn, turn, k); }
             Put();
-            int want = view >= 0 ? Make.PrivateLayer(view) : 0;
+            int want = own ? Make.PrivateLayer(0) : 0;
             if (want != layer) { layer = want; foreach (var r in parts) r.gameObject.layer = want; }
 
             float print = who >= 0 ? Snap.Print(since) : 0f;

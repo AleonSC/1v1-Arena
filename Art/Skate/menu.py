@@ -92,7 +92,7 @@ def menu(size=SIZE, samples=40, out=OUT):
     from PIL import Image
     kit.clear()
     sc = bpy.context.scene
-    m = canal.Canal()
+    m = canal.Make()
     near = {canal.part(S + d) for d in range(-190, 20, 20)}
     m.bins = {k: v for k, v in m.bins.items() if k[0] in near}
     m.objects()

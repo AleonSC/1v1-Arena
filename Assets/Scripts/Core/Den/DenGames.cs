@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Den.Sim;
 using UnityEngine;
 
@@ -17,9 +18,6 @@ namespace Den
         public int Chosen = -1;
         /// <summary>The side of the table that our own player sees it from, or -1. They're shown what they can do.</summary>
         public int Helps = -1;
-        /// <summary>Two of ours sit there, and neither waits for the other. Then the frames round what they point at have their colours.</summary>
-        public bool Both;
-        public readonly Color[] Tints = new Color[2];
         /// <summary>The shelf can be seen. If not, neither can what stands on it.</summary>
         public bool Shelved = true;
         /// <summary>The side whose cards our own player may see, or -1: see CardGame.Secret.</summary>
@@ -52,6 +50,9 @@ namespace Den
             marks = new[] { new DenMark(room), new DenMark(room) };
         }
 
+        /// <summary>The boxes that stand on the shelf.</summary>
+        public IEnumerable<Transform> OnShelf { get { for (int i = 0; i < boxes.Length; i++) if (away[i] == 0f) yield return boxes[i]; } }
+
         /// <summary>Which of the boards that's played on.</summary>
         static int On(Toy kind) => kind <= Toy.Flip ? (int)kind : kind <= Toy.FastChess ? 2 : kind <= Toy.FastDraughts ? 3 : kind == Toy.Pairs ? 4 : ToyBox.Carded(kind) ? 5 : 6;
 
@@ -69,7 +70,6 @@ namespace Den
                 bool on = i == On(kind);
                 boards[i].Show(on, since);
                 boards[i].Helps = Helps;
-                boards[i].Both = Both;
                 if (on) boards[i].Step(party, Hands, t, dt);
             }
             for (int i = 0; i < boxes.Length; i++)
@@ -79,7 +79,7 @@ namespace Den
                 pulled[i] = Mathf.MoveTowards(pulled[i], i == Chosen && away[i] == 0f ? 1f : 0f, dt * 6f);
                 float k = Q.Ease(away[i]), out_ = Q.Ease(pulled[i]);
                 bool flat = i != ToyBox.Deck; // the cards stay in their tray
-                Vector3 size = Floor.BoxSize(i), shelf = Floor.Box(i) + new Vector3(0f, 0.016f, 0.085f) * out_, under = flat ? new Vector3(Floor.NookX, 0.0125f + size.z * 0.5f, Floor.NookZ + size.y * 0.5f) : new Vector3(Floor.NookX, 0.012f, Floor.NookZ);
+                Vector3 size = Floor.BoxSize(i), shelf = Floor.Box(i) + new Vector3(0f, 0.016f, 0.085f) * out_, under = flat ? new Vector3(Floor.NookX, Floor.NookUp + 0.0125f + size.z * 0.5f, Floor.NookZ + size.y * 0.5f) : new Vector3(Floor.NookX, Floor.NookUp + 0.012f, Floor.NookZ);
                 Vector3 at = Vector3.Lerp(shelf, under, k);
                 at.y += Mathf.Sin(k * Mathf.PI) * 0.06f;
                 bool seen = Shelved || away[i] > 0f;
@@ -95,9 +95,9 @@ namespace Den
         void Mark(Party party, GameTable table, int side, DenMark mark, float t)
         {
             var board = table.Board;
-            if (Helps != side && !Both || kind == Toy.Four || !table.On(party) || table.Pouring || !board.Active(side) || table.Clock < board.Pause) { mark.Hide(); return; }
+            if (Helps != side || kind == Toy.Four || !table.On(party) || table.Pouring || !board.Active(side) || table.Clock < board.Pause) { mark.Hide(); return; }
             int hover = party.Guests[table.Who[side]].Hover;
-            Color can = Both ? Tints[side] : DenLook.Rgb(0xFFD34A), cannot = Both ? Color.Lerp(can, DenLook.Rgb(0x55555F), 0.55f) : DenLook.Rgb(0x9A9AA8);
+            Color can = DenLook.Rgb(0xFFD34A), cannot = DenLook.Rgb(0x9A9AA8);
             if (board is CardGame cards)
             {
                 if (cards.Marked(hover, out var at)) mark.Show(at + Vector3.up * 0.002f, new Vector2(Floor.CardLong + 0.009f, Floor.CardWide + 0.009f), board.Aim(hover) >= 0 ? can : cannot, t);

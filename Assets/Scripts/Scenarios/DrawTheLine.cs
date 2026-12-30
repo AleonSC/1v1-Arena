@@ -16,7 +16,7 @@ public class DrawTheLine : Scenario
     public override string Title => "Draw the Line";
     public override Briefing Briefing => new Briefing
     {
-        View = "Shared sheet of paper",
+        View = "Drawing Game",
         Goal = "Run to the folded corner of more sheets than they do.",
         TimeUp = "You swap. Most sheets wins",
         Rules = new[]
@@ -29,10 +29,10 @@ public class DrawTheLine : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Run", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Rub out (hold)", "[Space]", "[Enter] or [Right Shift]", "[A]"),
-            new Briefing.Binding("Move pencil", "[Mouse] or [W] [A] [S] [D]", "[Mouse] or [Arrows]", "[Left stick]"),
-            new Briefing.Binding("Draw (hold)", "[Click] or [Space]", "[Click] or [Enter]", "[A]"),
+            new Briefing.Binding("Run", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Rub out (hold)", "[Space]", "[A]"),
+            new Briefing.Binding("Move pencil", "[Mouse] or [W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Draw (hold)", "[Click] or [Space]", "[A]"),
         },
     };
     public override float TimeLimit => Rules.Turn;

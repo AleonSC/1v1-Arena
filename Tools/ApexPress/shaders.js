@@ -15,11 +15,17 @@ const UNITY = `
 #define SAMPLE_DEPTH_TEXTURE(t, u) t.SampleLevel(smp##t, u, 0.0).r
 #define SAMPLE_DEPTH_TEXTURE_PROJ(t, u) t.SampleLevel(smp##t, (u).xy / (u).w, 0.0).r
 #define UNITY_PROJ_COORD(a) a
+#define UNITY_DECLARE_TEX3D(t) Texture3D t; SamplerState smp##t
+#define UNITY_SAMPLE_TEX3D_LOD(t, u, l) t.SampleLevel(smp##t, u, l)
+#define UNITY_INITIALIZE_OUTPUT(t, o) o = (t)0;
 #define UNITY_MATRIX_VP unity_MatrixVP
 #define UNITY_MATRIX_V unity_MatrixV
 float4x4 unity_ObjectToWorld, unity_WorldToObject, unity_MatrixVP, unity_MatrixV;
 float3 _WorldSpaceCameraPos;
-float4 _ZBufferParams, _ScreenParams, _ProjectionParams, _Time;
+float4 _ZBufferParams, _ScreenParams, _ProjectionParams, _Time, _WorldSpaceLightPos0;
+struct appdata_base { float4 vertex : POSITION; float3 normal : NORMAL; float4 texcoord : TEXCOORD0; };
+struct appdata_full { float4 vertex : POSITION; float3 normal : NORMAL; float4 color : COLOR; float4 texcoord : TEXCOORD0; };
+float3 LinearToGammaSpace(float3 c) { return max(1.055 * pow(max(c, 0.0), 0.416666667) - 0.055, 0.0); }
 float3 UnityObjectToWorldNormal(float3 n) { return normalize(mul(n, (float3x3)unity_WorldToObject)); }
 float4 UnityObjectToClipPos(float4 p) { return mul(unity_MatrixVP, mul(unity_ObjectToWorld, float4(p.xyz, 1.0))); }
 float4 ComputeScreenPos(float4 p) { return float4(p.xy * 0.5 + p.w * 0.5, p.zw); }
@@ -30,6 +36,14 @@ v2f_img vert_img(float4 vertex : POSITION, float2 uv0 : TEXCOORD0) { v2f_img o; 
 #define V2F_SHADOW_CASTER float4 pos : SV_POSITION
 #define TRANSFER_SHADOW_CASTER_NORMALOFFSET(o) o.pos = UnityObjectToClipPos(v.vertex);
 #define SHADOW_CASTER_FRAGMENT(i) return 0.0;
+#define UNITY_VERTEX_INPUT_INSTANCE_ID
+#define UNITY_SETUP_INSTANCE_ID(v)
+#define UNITY_INSTANCING_BUFFER_START(b)
+#define UNITY_INSTANCING_BUFFER_END(b)
+#define UNITY_DEFINE_INSTANCED_PROP(t, n) t n;
+#define UNITY_ACCESS_INSTANCED_PROP(b, n) n
+float3 UnpackNormal(float4 c) { return c.xyz * 2.0 - 1.0; }
+float3 GammaToLinearSpace(float3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 `;
 const LIGHT = `
 #ifndef PRESS_LIGHT
@@ -58,13 +72,14 @@ float PressShade(float3 p, float3 n)
 `;
 
 const root = process.env.APEX_SHADERS || path.join(__dirname, '../../Assets/Resources'), keep = path.join(__dirname, 'out/shaders');
+let near = root; // files that are included stand next to the shader
 const inlined = (text, seen) => text.replace(/^[ \t]*#include "([^"]+)".*$/mg, (_, f) => {
   if (f === 'UnityCG.cginc') { if (seen.has(f)) return ''; seen.add(f); return UNITY; }
   if (f === 'AutoLight.cginc' || f === 'Lighting.cginc') return LIGHT;
-  return inlined(fs.readFileSync(path.join(root, f), 'utf8'), seen);
+  return inlined(fs.readFileSync(path.join(near, f), 'utf8'), seen);
 });
 // Samplers the old way, all at the top so that nothing uses one before it is there.
-const modern = text => text.replace(/\bsampler2D\s+(\w+)\s*;/g, 'Texture2D $1; SamplerState smp$1;');
+const modern = text => text.replace(/\bsampler2D(?:_float)?\s+([\w\s,]+);/g, (_, all) => all.split(',').map(n => n.trim()).map(n => `Texture2D ${n}; SamplerState smp${n};`).join(' '));
 
 function run(text, stage, entry, name, defines) {
   const key = crypto.createHash('sha1').update([text, stage, entry, defines].join('|')).digest('hex').slice(0, 16), file = path.join(keep, key);
@@ -76,16 +91,18 @@ function run(text, stage, entry, name, defines) {
     const names = []; for (let i = 0; i < 12; i++) names.push('--rename-interface-variable', stage === 'vert' ? 'out' : 'in', String(i), 'between' + i);
     if (stage === 'vert') for (let i = 0; i < 6; i++) names.push('--rename-interface-variable', 'in', String(i), 'corner' + i);
     const out = execFileSync('spirv-cross', ['--es', '--version', '300', ...names, file + '.spv'], { stdio: 'pipe' }).toString();
-    fs.writeFileSync(file + '.glsl', out);
-    return out;
+    const text3 = out.replace(/^(#version[^\n]*\n)/, '$1precision highp sampler3D;\n');
+    fs.writeFileSync(file + '.glsl', text3);
+    return text3;
   } catch (e) {
     const log = ((e.stdout || '') + (e.stderr || '')).split('\n').filter(l => !/^\S*\.hlsl$/.test(l)).slice(0, 12).join('\n'), line = log.match(/:(\d+):/);
     throw new Error(`${name} (${stage}, ${defines}): ${log}\n${line ? text.split('\n').slice(line[1] - 3, +line[1] + 1).join('\n') : ''}`);
   }
 }
 
-/** All passes of one shader: { mode, cull, blend, write, queue, vert, frag, attributes }. */
+/** All passes of one shader: { mode, cull, blend, write, unseen, stencil, queue, vert, frag, attributes }. */
 function shader(file, defines) {
+  near = path.dirname(path.join(root, file));
   const text = fs.readFileSync(path.join(root, file + '.shader'), 'utf8'), shared = (text.match(/CGINCLUDE([\s\S]*?)ENDCG/) || ['', ''])[1];
   const body = text.replace(/CGINCLUDE[\s\S]*?ENDCG/, ''), start = body.indexOf('SubShader');
   const queue = (() => { const q = body.match(/"Queue"\s*=\s*"(\w+)([+-]\d+)?"/); return q ? { Background: 1000, Geometry: 2000, AlphaTest: 2450, Transparent: 3000 }[q[1]] + Number(q[2] || 0) : 2000; })();
@@ -100,10 +117,10 @@ function shader(file, defines) {
     if (mode === 'ShadowCaster' && !/clip|discard|Missing/.test(m[1])) own = [];
     const vert = run(source, 'vert', entry('vertex'), file, own), frag = run(source, 'frag', entry('fragment'), file, own);
     // Which of a mesh's numbers each corner takes, in the order they are asked for.
-    const name = entry('vertex'), sign = source.match(new RegExp('\\b' + name + '\\s*\\(([^)]*)\\)'))[1], struct = sign.match(/^\s*(\w+)\s+\w+\s*$/);
+    const name = entry('vertex'), sign = source.match(new RegExp('\\b' + name + '\\s*\\(([^)]*)\\)'))[1], struct = sign.match(/^\s*(\w+)\s+\w+\s*(,\s*uint\s+\w+\s*:\s*SV_InstanceID\s*)?$/);
     const fields = struct ? [...source.matchAll(new RegExp('struct\\s+' + struct[1] + '\\s*\\{([\\s\\S]*?)\\}\\s*;', 'g'))].pop()[1] : sign;
     const attributes = [...fields.matchAll(/:\s*(POSITION|NORMAL|COLOR|TEXCOORD\d)/g)].map(a => a[1]);
-    passes.push({ mode, cull: (last(/Cull\s+(\w+)/g) || ['Back'])[0], write: (last(/ZWrite\s+(\w+)/g) || ['On'])[0] === 'On', test: (last(/ZTest\s+(\w+)/g) || ['LEqual'])[0] !== 'Always', blend: last(/Blend\s+(\w+)\s+(\w+)/g) || null, queue, vert, frag, attributes, name: file });
+    passes.push({ mode, cull: (last(/Cull\s+(\w+)/g) || ['Back'])[0], write: (last(/ZWrite\s+(\w+)/g) || ['On'])[0] === 'On', test: (last(/ZTest\s+(\w+)/g) || ['LEqual'])[0] !== 'Always', testBy: (last(/ZTest\s+\[(\w+)\]/g) || [null])[0], blend: last(/Blend\s+(\w+)\s+(\w+)/g) || null, unseen: !!last(/ColorMask\s+(0)/g), stencil: (s => s && Object.fromEntries(s[0].trim().split(/\s+/).reduce((a, w, i) => (i % 2 ? a[a.length - 1].push(w) : a.push([w]), a), [])))(last(/Stencil\s*\{([^}]*)\}/g)), queue, vert, frag, attributes, name: file });
     void whole;
   }
   return passes;

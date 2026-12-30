@@ -28,7 +28,7 @@ namespace Posts.Sim
         /// <summary>From when it lands until the other hand can go, and until they can do anything at all.</summary>
         public static readonly float[] Next = { 0.10f, 0.28f, 0.28f, 0.28f, 0.40f, 0.34f, 0.30f, 0.20f }, Free = { 0.22f, 0.36f, 0.34f, 0.36f, 0.40f, 0.34f, 0.30f, 0.20f };
         /// <summary>That much later if they weren't there any more, and if the block was aimed.</summary>
-        public static readonly float[] Whiff = { 0.10f, 0.22f, 0.20f, 0.26f, 0.40f, 0.26f, 0f, 0f };
+        public static readonly float[] Whiff = { 0.10f, 0.22f, 0.36f, 0.26f, 0.40f, 0.26f, 0f, 0f };
         public const float Parried = 0.24f;
         public static readonly float[] Hurts = { 5f, 16f, 9f, 11f, 14f, 0f, 14f, 0f };
         /// <summary>How long whoever is hit can't do a thing.</summary>
@@ -56,7 +56,7 @@ namespace Posts.Sim
         public const float Break = 0.45f, Struggle = 0.16f;
         /// <summary>For so long neither of them can do a thing after that.</summary>
         public const float Shoved = 0.34f;
-        /// <summary>After a kick that was blocked where it came from, a punch catches the leg for this long; and so long they are off balance then.</summary>
+        /// <summary>After a kick that was blocked where it came from, a punch with the hand on that side catches the leg for this long; and so long they are off balance then.</summary>
         public const float CatchFor = 0.35f, Reels = 0.9f;
         /// <summary>So steep a dodge is a duck: a punch out of it goes up. And up to there in a hop a punch flies.</summary>
         public const float Deep = 0.75f, Aloft = 0.36f;
@@ -88,7 +88,7 @@ namespace Posts.Sim
         public const float Slip = 0.5f, Under = 0.6f;
         /// <summary>Over a kick.</summary>
         public const float HopFor = 0.48f, HopHigh = 0.34f, Over = 0.13f;
-        /// <summary>Up is a hop as long as the stick is no further to a side than this; and from this far up on, to a side, one foot goes up. Eight ways, all about as wide.</summary>
+        /// <summary>Up is a hop as long as the stick is no further to a side than this; and from this far up on, to a side, the foot on the other side goes up. Eight ways, all about as wide.</summary>
         public const float Straight = 0.42f, Rising = 0.42f;
         /// <summary>One foot: how long it takes to go up, and to come down again, and from how far up on a kick goes past under it.</summary>
         public const float Lift = 0.10f, Lower = 0.12f, Lifted = 0.6f;

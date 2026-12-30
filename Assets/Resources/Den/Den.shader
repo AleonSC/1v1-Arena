@@ -1,6 +1,6 @@
 // Everything solid in the living room, and everyone in it. No Unity lights: its light comes from pictures baked in Blender (see Den.cginc).
 //   colour.rgb = paint. colour.a, on what moves: 1 takes _Tint, 0.5 takes _Trim (hair has everything between them), 0 neither.
-//   On lamps that belong to the room it says what feeds them: 0 = always on, 0.25 = the light switch, 0.5 = the porch
+//   On lamps that belong to the room it says what feeds them: 0 = always on, 0.2 = the floor lamp's switch, 0.25 = that of the room they're in, 0.35 = the switch of the lamp on the long table, 0.5 = the porch
 Shader "Arena/Den"
 {
     Properties
@@ -8,7 +8,7 @@ Shader "Arena/Den"
         _Main ("Texture, smoothness in alpha", 2D) = "gray" {}
         _Bumps ("Bumps", 2D) = "bump" {}
         _Look ("Smoothness, metal, texture (0 painted round grey, 0.75 a picture with smoothness in alpha, 1 a picture, 2 where the trim goes), kind (0 solid, 1 shines, 2 lamp shade, 3 cut out, 4 what's outside)", Vector) = (0.5, 0, 0, 0)
-        _Still ("Part of the room: 1 baked, 0.6 what was hidden behind something, 0.3 the bedroom, 0.2 what stands in there, 0.15 what has been moved out of the baked room, 0 everything else", Float) = 0
+        _Still ("Part of the room: 2 the yard, 1 baked, 0.6 what was hidden behind something, 0.3 the bedroom, 0.2 what stands in there, 0.15 what has been moved out of the baked room, 0 everything else", Float) = 0
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _Trim ("Second tint", Color) = (1, 1, 1, 1)
         _Glow ("Extra glow, and how strong lamps are", Color) = (0, 0, 0, 1)
@@ -75,8 +75,19 @@ Shader "Arena/Den"
                 return normalize(t * k * b.x + s * k * b.y + n * b.z);
             }
 
+            // Which lamp something at p goes with.
+            int Own(float3 p, half a)
+            {
+                if (a > 0.15 && a < 0.225) return 0;
+                if (a > 0.3 && a < 0.4) return 1;
+                if (p.z < NOOK.w) return p.x < BESIDE.x ? 5 : p.x < BESIDE.y ? 4 : 2;
+                return p.x < BETWEEN ? 3 : 0;
+            }
+
             half4 frag (v2f i) : SV_Target
             {
+                bool yard = _Still > 1.5;
+                if (Walled(i.world, yard)) discard; // it's out there and you're in here, or the other way round
                 half4 tex = tex2D(_Main, i.uv.xy);
                 half a = i.color.a;
                 half3 tint = a > 0.25 ? lerp(Lin(_Trim.rgb), Lin(_Tint.rgb), saturate(a * 2 - 1)) : 1;
@@ -84,16 +95,17 @@ Shader "Arena/Den"
                 {
                     if (_Look.w < 1.5) // it shines by itself
                     {
-                        half feed = _Still < 0.5 && abs(_Still - 0.15) > 0.02 ? 1 : a > 0.4 ? _DenPower.w : a > 0.15 ? _DenMood.z * 1.6 : 1;
+                        half feed = _Still < 0.5 && abs(_Still - 0.15) > 0.02 ? 1 : a > 0.4 ? _DenPorch : a > 0.15 ? _DenLamp[Own(i.world, a)].w * 1.6 : 1;
                         return Out(i.color.rgb * (_Still < 0.5 ? tint : 1) * (feed * _Glow.a) + i.color.rgb * 0.05 + Lin(_Glow.rgb), 1);
                     }
                     if (_Look.w < 2.5) // the bulb shows through
                     {
-                        half on = saturate(_DenMood.z * 4) * (0.55 + 0.35 * _DenMood.z); // however far it's turned down, bright enough for PostFx to make it glow (see DenRoom.Eye)
+                        half on = _DenLamp[Own(i.world, a)].w;
+                        on = saturate(on * 4) * (0.55 + 0.35 * on); // however far it's turned down, bright enough for PostFx to make it glow (see DenRoom.Eye)
                         half3 weave = lerp(1, Lin(tex.rgb) * 4.6, 0.3), bulb = i.color.rgb / max(max(i.color.r, max(i.color.g, i.color.b)), 0.01); // a dark shade glows too, in its own colour
-                        return Out(weave * (bulb * half3(1.4, 0.88, 0.80) * on + i.color.rgb * ((_Still > 0.5 ? Baked(i.uv.zw, i.world, i.normal, 0) : AirLight(i.world, i.normal)) * 0.1 + 0.03)), 1);
+                        return Out(weave * (bulb * half3(1.4, 0.88, 0.80) * on + i.color.rgb * ((_Still > 0.5 ? Baked(i.uv.zw, i.world, i.normal, 0, Here(i.world)) : AirLight(i.world, i.normal)) * 0.1 + 0.03)), 1);
                     }
-                    if (_Look.w > 3.5) return Out(Outside(_Main, i.world, normalize(i.normal), i.color) * _Glow.a, 1);
+                    if (_Look.w > 3.5) return Out(Outside(_Main, i.world, normalize(i.normal), i.color, yard) * _Glow.a, 1);
                     clip(tex.a - 0.5);
                 }
                 // The textures are painted round mid grey, so that colours come out as they were picked.
@@ -113,6 +125,10 @@ Shader "Arena/Den"
                 if (_DenStage.x > 2.5) return Out(Calm(InShop(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // out shopping
                 if (_DenStage.x > 1.5) return Out(Calm(InHouse(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // out playing, where the floor is lava
                 if (_DenStage.x > 0.5) return Out(Calm(OnStage(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // before a match, not in the room at all
+                // Out in the yard. In the doorway one light goes over into the other.
+                half outdoors = yard ? 1 : _Still > 0.5 ? 0 : smoothstep(YARD_DOOR.x - 0.2, YARD_DOOR.x + 0.2, i.world.x + plain.x * 0.1);
+                half3 airy = outdoors > 0 ? OutBack(i.world, plain, n, view, diff, spec, smooth, i.uv.zw, yard, _Still < 0.1) : 0;
+                if (outdoors >= 1) return Out(Calm(airy) + Lin(_Glow.rgb), 1);
                 half shut = 1, hid = _Still > 0.5 && _Still < 0.8;
                 if (_Still > 0.1 && _Still < 0.5)
                 {
@@ -124,24 +140,26 @@ Shader "Arena/Den"
                         if (shell > 0.5) BedOpen = Behind(i.world + plain * 0.01, BED_LAMP_AT);
                     }
                 }
-                half3 light = _Still > 0.5 ? Baked(i.uv.zw, i.world, plain, hid) : AirLight(i.world, n);
-                if (_Still < 0.5) light += half3(0.085, 0.07, 0.06) * _DenMood.x; // nobody gets lost in the dark
+                Mood here = Here(i.world);
+                half3 light = _Still > 0.5 ? Baked(i.uv.zw, i.world, plain, hid, here) : AirLight(i.world, n, here);
+                if (_Still < 0.5) light += half3(0.085, 0.07, 0.06) * here.fall; // nobody gets lost in the dark
                 light *= shut;
                 // Every room behind a wall has a lamp of its own.
                 half low = i.world.z < NOOK.w, cook = i.world.x < BETWEEN && low < 0.5, deep = max(cook, low), back = low > 0.5 && (i.world.x < BESIDE.y || i.world.z < BATH_WALL);
                 float3 own = cook > 0.5 ? KITCHEN_LAMP_AT : back < 0.5 ? NOOK_LAMP_AT : i.world.x < BESIDE.x ? BED_LAMP_AT : i.world.x < BESIDE.y ? HALL_LAMP_AT : BATH_LAMP_AT;
                 // The baked light has no direction: pretend it comes from the middle of the ceiling, just for the bumps.
-                if (_Still > 0.5) light *= clamp(1 + dot(n - plain, normalize((back > 0.5 ? own : float3(0, 2.4, 0)) - i.world)) * 1.4, 0.2, 2);
+                if (_Still > 0.5) light *= clamp(1 + dot(n - plain, normalize((back > 0.5 ? own : float3(0.75, 2.4, 0)) - i.world)) * 1.4, 0.2, 2);
                 // Something thin and round shows a sliver of everything: blurring what it mirrors keeps it from glittering.
                 half3 bend = fwidth(plain);
                 smooth *= saturate(1.1 - dot(bend, bend) * 2);
                 half rough = 1 - smooth, facing = saturate(dot(n, view));
-                half3 mirror = Around(i.world, reflect(-view, n), back > 0.5 ? 7 : 1 + rough * 5.5); // down the hallway it would show the wrong room, so there it's all steamed up
+                half3 mirror = Around(i.world, reflect(-view, n), back > 0.5 ? 7 : 1 + rough * 5.5, here.glass); // down the hallway it would show the wrong room, so there it's all steamed up
                 half3 shine = lerp(spec, saturate(smooth + metal), pow(1 - facing, 5)) / (1 + rough * rough * 3);
                 half3 c = diff * light + mirror * shine;
                 // The lamps and the TV, small and bright in whatever is smooth. In the nook you see its own lamp, and none of the others, and so it is in the other rooms.
                 float3 bulb[4] = { FLOOR_LAMP_AT, TABLE_LAMP_AT, SCREEN_AT, own };
-                half3 burn[4] = { half3(1, 0.7, 0.4) * _DenMood.z * 1.6 * (1 - deep), half3(1, 0.7, 0.4) * _DenMood.z * (1 - deep), _DenTv.rgb * _DenPower.z * 0.5 * (1 - deep), half3(1, 0.7, 0.4) * _DenMood.z * 1.2 * deep };
+                half mine = low > 0.5 && i.world.x > BESIDE.y && i.world.z < BATH_WALL ? 0.5 : _DenLamp[Own(i.world, 0)].w; // nobody switches the bathroom's off
+                half3 burn[4] = { half3(1, 0.7, 0.4) * _DenLamp[0].w * 1.6 * (1 - deep), half3(1, 0.7, 0.4) * _DenLamp[1].w * (1 - deep), _DenTv.rgb * here.tv * 0.5 * (1 - deep), half3(1, 0.7, 0.4) * mine * 1.2 * deep };
                 for (int k = 0; k < 4; k++)
                 {
                     float3 to = bulb[k] - i.world;
@@ -152,7 +170,7 @@ Shader "Arena/Den"
                 }
                 // Guests stand out a little from what's behind them.
                 if (_Still < 0.1) c += diff * light * pow(1 - facing, 3) * 0.55;
-                return Out(Calm(c) + Lin(_Glow.rgb), 1);
+                return Out(Calm(lerp(c, airy, outdoors)) + Lin(_Glow.rgb), 1);
             }
             ENDCG
         }
@@ -166,17 +184,25 @@ Shader "Arena/Den"
             #pragma fragment fragShadow
             #pragma multi_compile_shadowcaster
             #include "UnityCG.cginc"
+            #include "DenDoor.cginc"
 
-            struct v2s { V2F_SHADOW_CASTER; };
+            float _Still;
+
+            struct v2s { V2F_SHADOW_CASTER; float3 world : TEXCOORD1; };
 
             v2s vertShadow (appdata_base v)
             {
                 v2s o;
                 TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
+                o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
                 return o;
             }
 
-            half4 fragShadow (v2s i) : SV_Target { SHADOW_CASTER_FRAGMENT(i) }
+            half4 fragShadow (v2s i) : SV_Target
+            {
+                if (Walled(i.world, _Still > 1.5)) discard; // the camera's depth has to be of the same picture
+                SHADOW_CASTER_FRAGMENT(i)
+            }
             ENDCG
         }
     }

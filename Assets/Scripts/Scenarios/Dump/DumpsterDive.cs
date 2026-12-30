@@ -15,7 +15,7 @@ public class DumpsterDive : Scenario
     public override string Title => "Dumpster Dive";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Scavenging Game",
         Goal = "Dig up bananas and burn them. First to burn three wins.",
         TimeUp = "Most burnt wins",
         Rules = new[]
@@ -29,13 +29,13 @@ public class DumpsterDive : Scenario
         Controls = new[]
         {
             Briefing.Look,
-            new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Grab", "Hold [Right click]", "Hold [O]", "Hold [LT]"),
-            new Briefing.Binding("Aim, throw", "Hold [Click]", "Hold [Enter]", "Hold [RT]"),
-            new Briefing.Binding("Punch, press button", "[Click]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Jump", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Run", "Hold [Left Shift]", "Hold [Right Shift]", "Hold [A]"),
-            new Briefing.Binding("Music", "[M]", "[M]", ""),
+            new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Grab", "Hold [Right click]", "Hold [LT]"),
+            new Briefing.Binding("Aim, throw", "Hold [Click]", "Hold [RT]"),
+            new Briefing.Binding("Punch, press button", "[Click]", "[RT]"),
+            new Briefing.Binding("Jump", "[Space]", "[A]"),
+            new Briefing.Binding("Run", "Hold [Left Shift]", "Hold [A]"),
+            new Briefing.Binding("Music", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;

@@ -15,7 +15,7 @@ public class ClaimJumpers : Scenario
     public override string Title => "Claim Jumpers";
     public override Briefing Briefing => new Briefing
     {
-        View = "3D space mining",
+        View = "Mining Game",
         Goal = "First to fill their silo with " + Rules.Goal + " ore.",
         TimeUp = "Most ore in the silo, then on the line",
         Rules = new[]
@@ -28,12 +28,12 @@ public class ClaimJumpers : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Fly where you look", "[Mouse] + [W] [A] [S] [D]", "[I] [J] [K] [L] + [Arrows]", "[Sticks]"),
-            new Briefing.Binding("Cutter", "Hold [Click] or [F]", "Hold [Enter]", "Hold [RT]"),
-            new Briefing.Binding("Pull ore in", "Hold [Right click] or [E]", "Hold [O]", "Hold [LT]"),
-            new Briefing.Binding("Boost", "Hold [Space]", "Hold [Right Shift]", "Hold [A]"),
-            new Briefing.Binding("Throw charge", "[R]", "[U]", "[X]"),
-            new Briefing.Binding("Fling your ore", "[Q]", "[P]", "[Y]"),
+            new Briefing.Binding("Fly where you look", "[Mouse] + [W] [A] [S] [D]", "[Sticks]"),
+            new Briefing.Binding("Cutter", "Hold [Click] or [F]", "Hold [RT]"),
+            new Briefing.Binding("Pull ore in", "Hold [Right click] or [E]", "Hold [LT]"),
+            new Briefing.Binding("Boost", "Hold [Space]", "Hold [A]"),
+            new Briefing.Binding("Throw charge", "[R]", "[X]"),
+            new Briefing.Binding("Fling your ore", "[Q]", "[Y]"),
         },
     };
     public override float TimeLimit => Rules.Seconds;

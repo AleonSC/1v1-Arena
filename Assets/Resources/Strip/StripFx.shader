@@ -1,5 +1,5 @@
 // Smoke, flames, sparks and paper: loose quads that face the viewer. Each is a flat shape with an outline like everything else, and goes
-// by being eaten away from its edges. Only the light round a lamp is printed on top of what's there, in dots.
+// by being eaten away from its edges. Only the light round a lamp is printed on top of what's there, in dots, and so are snow and petals, without.
 Shader "Arena/StripFx"
 {
     SubShader
@@ -9,7 +9,7 @@ Shader "Arena/StripFx"
         #include "Strip.cginc"
 
         // color: as picked; alpha: how much of it is left. uv: from corner to corner, -1 to 1. uv1: how big it is, and its shape: 0 spark, 1 light round a lamp,
-        // 2 a chip, 3 and on flames, 4 and on smoke, 5 and on a star. What's behind the point is which of its many outlines.
+        // 2 a chip, 3 and on flames, 4 and on smoke, 5 and on a star, 6 and on a snowflake, 7 and on a petal. What's behind the point is which of its many outlines.
         struct appdata { float4 vertex : POSITION; half4 color : COLOR; float2 uv : TEXCOORD0; float2 uv1 : TEXCOORD1; };
         struct v2f { float4 pos : SV_POSITION; half4 color : TEXCOORD0; float3 uv : TEXCOORD1; float3 world : TEXCOORD2; float lit : TEXCOORD3; };
 
@@ -39,7 +39,7 @@ Shader "Arena/StripFx"
             half4 frag (v2f i) : SV_Target
             {
                 float r = length(i.uv.xy), kind = floor(i.uv.z + 0.002), each = saturate(i.uv.z - kind), turn = atan2(i.uv.y, i.uv.x) / 6.2832;
-                clip(abs(kind - 1) - 0.5);
+                clip(min(abs(kind - 1) - 0.5, 5.5 - kind));
                 half3 c = i.color.rgb;
                 float k; // how far inside its outline: 0 there, 1 in the middle
                 if (kind > 4.5) k = 1 - r / lerp(0.46, 1, abs(frac(turn * 5 + each) * 2 - 1));
@@ -73,8 +73,16 @@ Shader "Arena/StripFx"
 
             half4 frag (v2f i) : SV_Target
             {
-                clip(0.5 - abs(floor(i.uv.z + 0.002) - 1));
-                float r = length(i.uv.xy);
+                float kind = floor(i.uv.z + 0.002), r = length(i.uv.xy);
+                clip(kind > 5.5 ? 1 : 0.5 - abs(kind - 1));
+                if (kind > 5.5)
+                {
+                    // Too small for an outline: that would be all there is of it.
+                    float each = (i.uv.z - kind) * 40, s = sin(each), c = cos(each);
+                    if (kind > 6.5) r = length(float2(i.uv.x * c - i.uv.y * s, (i.uv.x * s + i.uv.y * c) * 2.1));
+                    clip(1 - r);
+                    return half4(Lin(i.color.rgb), 1);
+                }
                 half k = saturate(1 - r) * i.color.a;
                 return half4(Lin(i.color.rgb), Dots(i.pos.xy, saturate(k * 1.25)));
             }

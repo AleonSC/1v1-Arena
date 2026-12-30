@@ -7,31 +7,30 @@ using UnityEngine;
 
 namespace Buzz
 {
-    /// <summary>What a race sounds like. The first three are the music, one on top of the other.</summary>
-    public enum BuzzNoise
-    {
-        Bells, Strings, Drums,
-        Rotor, Rush, Wind, Train, Fire, Fan, Purr,
-        Hoop, Crash, Scrape, Bump, Shave, Tow, Drip, Meow, Swat, Back, Lap, Finish, Tick, Tock, Pop, Toot,
-        Count
-    }
-
-    /// <summary>Works all of them out in the background the first time the game is played, and keeps them. The tools are Heist's: see HeistSynth.</summary>
+    /// <summary>Works all of them out in the background the first time they are needed, and keeps them. The tools are Heist's: see HeistSynth.</summary>
     public static class BuzzSounds
     {
         static readonly AudioClip[] clips = new AudioClip[(int)BuzzNoise.Count];
         static readonly Queue<KeyValuePair<BuzzNoise, Samples>> made = new Queue<KeyValuePair<BuzzNoise, Samples>>();
-        static int next = -1, left;
-        static bool started;
+        static readonly Queue<BuzzNoise> wanted = new Queue<BuzzNoise>();
+        static readonly bool[] asked = new bool[(int)BuzzNoise.Count];
+        static int left;
 
         /// <summary>The clip, or null if it isn't ready yet.</summary>
         public static AudioClip Get(BuzzNoise noise) => clips[(int)noise];
 
-        public static void Prepare()
+        /// <summary>Only what can be heard in that map: a tune takes a while to work out.</summary>
+        public static void Prepare(BuzzSetting setting)
         {
-            if (started) return;
-            started = true;
-            left = (int)BuzzNoise.Count;
+            lock (wanted)
+            {
+                void Want(BuzzNoise n) { if (asked[(int)n]) return; asked[(int)n] = true; wanted.Enqueue(n); left++; }
+                for (int i = 0; i < 3; i++) Want(setting.Tune + i);
+                for (var n = BuzzNoise.Rotor; n <= BuzzNoise.Finish; n++) Want(n);
+                Want(setting.Call); Want(setting.Hit);
+                foreach (var h in setting.Hums) Want(h.Noise);
+                if (wanted.Count == 0) return;
+            }
             if (Application.platform == RuntimePlatform.WebGLPlayer) { Work(); return; } // has no threads
             int threads = Mathf.Clamp(SystemInfo.processorCount - 2, 1, 3);
             for (int i = 0; i < threads; i++) new Thread(Work) { IsBackground = true, Name = "Buzz Off sounds", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
@@ -41,12 +40,12 @@ namespace Buzz
         {
             while (true)
             {
-                int n = Interlocked.Increment(ref next);
-                if (n >= (int)BuzzNoise.Count) return;
+                BuzzNoise n;
+                lock (wanted) { if (wanted.Count == 0) return; n = wanted.Dequeue(); }
                 Samples samples = null;
-                try { samples = BuzzSynth.Make((BuzzNoise)n); }
+                try { samples = BuzzSynth.Make(n); }
                 catch (Exception e) { Debug.LogException(e); }
-                lock (made) made.Enqueue(new KeyValuePair<BuzzNoise, Samples>((BuzzNoise)n, samples));
+                lock (made) made.Enqueue(new KeyValuePair<BuzzNoise, Samples>(n, samples));
             }
         }
 
@@ -71,7 +70,7 @@ namespace Buzz
     }
 
     /// <summary>The sounds themselves, made from nothing but sines and noise.</summary>
-    public static class BuzzSynth
+    public static partial class BuzzSynth
     {
         const int Rate = Synth.Rate;
 
@@ -185,6 +184,8 @@ namespace Buzz
         public static Samples Make(BuzzNoise noise)
         {
             var hiss = new Hiss(1301 + (int)noise * 37);
+            var there = There(noise, hiss);
+            if (there != null) return there;
             Filter a, b;
             float p = 0;
             switch (noise)

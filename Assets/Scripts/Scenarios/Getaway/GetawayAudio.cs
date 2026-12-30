@@ -8,8 +8,7 @@ namespace Pursuit
 {
     /// <summary>
     /// The sound of the chase. Each machine makes its own from the state: engines, tyres and nitro are those of Apex Rush, the
-    /// rest is CitySynth's. Split screen has two pairs of ears and one pair of speakers, so how far away and from which side a
-    /// thing is heard is worked out here.
+    /// rest is CitySynth's. How far away and from which side a thing is heard is worked out here.
     /// </summary>
     public sealed class GetawayAudio
     {
@@ -91,7 +90,7 @@ namespace Pursuit
             }
         }
 
-        struct Ear { public int Car; public Vector3 At; public float Yaw, Side; }
+        struct Ear { public int Car; public Vector3 At; public float Yaw; }
 
         readonly Loop cruise, chase, siren, yelp, chopper, rain, alarm, wind;
         readonly Motor[] motors;
@@ -138,7 +137,7 @@ namespace Pursuit
                 best = v;
                 var flat = new Vector2(to.x, to.z);
                 float side = flat.magnitude < 0.4f ? 0f : Mathf.Sin(Mathf.Atan2(flat.x, flat.y) - ears[i].Yaw) * 0.7f * Mathf.Clamp01(flat.magnitude / 12f);
-                pan = Mathf.Clamp(side + ears[i].Side, -1f, 1f);
+                pan = side;
             }
             return best;
         }
@@ -160,7 +159,7 @@ namespace Pursuit
         /// <summary>Something only one of them hears: straight to their own ears.</summary>
         void Own(int car, CityNoise n, float volume, float pitch = 1f)
         {
-            for (int i = 0; i < earCount; i++) if (ears[i].Car == car) Shot(GetawaySounds.Get(n), volume, ears[i].Side, pitch, 0f);
+            for (int i = 0; i < earCount; i++) if (ears[i].Car == car) Shot(GetawaySounds.Get(n), volume, 0f, pitch, 0f);
         }
 
         // ---------------------------------------------------------------- things that happen
@@ -231,14 +230,13 @@ namespace Pursuit
             GetawaySounds.Collect();
             clock += dt;
             earCount = 0;
-            bool shared = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
             for (int p = 0; p < 2; p++)
             {
                 if (!GameManager.ViewportFor(p).HasValue) continue;
                 int car = s.CarOf(p);
                 var r = s.Rides[car];
                 // They listen from their seats, more or less.
-                ears[earCount++] = new Ear { Car = car, At = s.Outcome == Ending.None ? Vector3.Lerp(eyes[p].At, new Vector3(r.At.x, 1f, r.At.y), 0.7f) : eyes[p].At, Yaw = eyes[p].Yaw, Side = shared ? (p == 0 ? -0.4f : 0.4f) : 0f };
+                ears[earCount++] = new Ear { Car = car, At = s.Outcome == Ending.None ? Vector3.Lerp(eyes[p].At, new Vector3(r.At.x, 1f, r.At.y), 0.7f) : eyes[p].At, Yaw = eyes[p].Yaw };
             }
 
             bool still = s.Pace <= 0f && !starting, ended = s.Outcome != Ending.None;
@@ -280,7 +278,7 @@ namespace Pursuit
                 var r = s.Rides[c];
                 var at = new Vector3(r.At.x, 0.8f, r.At.y);
                 float heard = 0f, pan = 0f;
-                for (int i = 0; i < earCount; i++) if (ears[i].Car == c) { heard = 0.62f; pan = ears[i].Side; }
+                for (int i = 0; i < earCount; i++) if (ears[i].Car == c) heard = 0.62f;
                 if (heard <= 0f) heard = 0.85f * Hear(at, 13f, out pan);
                 motors[c].Update(r, starting && s.Pace <= 0f, clock, heard * master, pan, dt);
                 if (motors[c].Shifted && heard > 0.3f && master > 0f) Shot(SoundBank.Get(Noise.Shift), 0.22f * heard, pan, 0.9f, 0.05f);

@@ -30,9 +30,9 @@ namespace Den.Sim
         /// <summary>A hole in a wall: from where to where along it, and from how low to how high.</summary>
         public struct Hole { public float From, To, Low, High; }
 
-        const int bare = 0xcdc6b6, ceiling = 0xe6dfce, wood = 0xefe7d2, field = 0xe8dfc8, carpet = 0x808080;
+        const int bare = 0xcdc6b6, ceiling = 0xe6dfce, wood = 0x5a371f, field = 0xe8dfc8, carpet = 0x808080;
         /// <summary>How many metres of each there are to one picture. base.py has the same.</summary>
-        static float Tile(string made) => made == "Carpet" ? 1.2f : made == "Plaster" ? 2.5f : 1f;
+        static float Tile(string made) => made == "Carpet" ? 1.2f : made == "Plaster" ? 2.5f : made == "Panel" ? 0.9f : 1f;
         const float Rail = 0.86f, Board = 0.088f, Trim = 0.074f;
 
         /// <summary>What a model that goes into the wall needs taken out of it, half as wide as that is, and from how low to how high. bedroom.py has the same (HOLES).</summary>
@@ -91,7 +91,7 @@ namespace Den.Sim
             foreach (var w in new[] { left, far, right, near, pastLeft, pastRight })
             {
                 Plain(Of("Plaster", w.Near, w.Past), w, tall);
-                Dress(Of("Paint", w.Near, w.Past), Of("Plaster", w.Near, w.Past), w, tall);
+                Dress(Of("Paint", w.Near, w.Past), Of("Panel", w.Near, w.Past), w, tall);
             }
             return parts;
         }
@@ -155,20 +155,20 @@ namespace Den.Sim
         }
 
         /// <summary>What makes a plain wall look like somebody's house: grooved boards up to a rail, a tall skirting board, and a moulding under the ceiling. As panelled() in hall.py.</summary>
-        static void Dress(Part paint, Part plaster, Wall w, float tall)
+        static void Dress(Part paint, Part trim, Wall w, float tall)
         {
             float x = 0f;
             foreach (var h in w.Holes)
             {
                 if (h.Low > Rail) continue; // it's all above the rail
-                Boards(paint, w, x, h.From - Trim);
+                Boards(paint, trim, w, x, h.From - Trim);
                 x = h.To + Trim;
             }
-            Boards(paint, w, x, w.Long);
-            Run(plaster, w, 0f, w.Long, wood, (0f, tall - 0.092f), (0.010f, tall - 0.088f), (0.012f, tall - 0.070f), (0.026f, tall - 0.052f), (0.046f, tall - 0.030f), (0.052f, tall - 0.018f), (0.066f, tall - 0.014f), (0.066f, tall));
+            Boards(paint, trim, w, x, w.Long);
+            Run(trim, w, 0f, w.Long, wood, (0f, tall - 0.092f), (0.010f, tall - 0.088f), (0.012f, tall - 0.070f), (0.026f, tall - 0.052f), (0.046f, tall - 0.030f), (0.052f, tall - 0.018f), (0.066f, tall - 0.014f), (0.066f, tall));
         }
 
-        static void Boards(Part to, Wall w, float a, float b)
+        static void Boards(Part to, Part trim, Wall w, float a, float b)
         {
             if (b - a < 0.03f) return;
             int n = Mathf.Max(1, Mathf.RoundToInt((b - a) / Board));
@@ -186,13 +186,13 @@ namespace Den.Sim
                 Vector3 way = (w.Out * (x1 - x0) - w.Along * (o1 - o0)).normalized;
                 Quad(to, w.At(x0, 0.10f, o0), w.At(x1, 0.10f, o1), w.At(x1, Rail, o1), w.At(x0, Rail, o0), way, field);
             }
-            Run(to, w, a, b, wood, (0.022f, 0f), (0.022f, 0.105f), (0.017f, 0.118f), (0.017f, 0.124f), (0.010f, 0.136f));
-            Run(to, w, a, b, wood, (0.010f, Rail - 0.030f), (0.018f, Rail - 0.024f), (0.018f, Rail - 0.006f), (0.030f, Rail), (0.034f, Rail + 0.007f), (0.030f, Rail + 0.014f), (0f, Rail + 0.016f));
+            Run(trim, w, a, b, wood, (0.022f, 0f), (0.022f, 0.105f), (0.017f, 0.118f), (0.017f, 0.124f), (0.010f, 0.136f));
+            Run(trim, w, a, b, wood, (0.010f, Rail - 0.030f), (0.018f, Rail - 0.024f), (0.018f, Rail - 0.006f), (0.030f, Rail), (0.034f, Rail + 0.007f), (0.030f, Rail + 0.014f), (0f, Rail + 0.016f));
             foreach (float x in new[] { a, b }) // what the ends of the boards look like, next to a hole
             {
                 if (x <= 0f || x >= w.Long) continue; // in a corner nobody sees them, and past the near wall they go on
                 Vector3 way = x == a ? -w.Along : w.Along;
-                Quad(to, w.At(x, 0f, 0f), w.At(x, 0f, 0.022f), w.At(x, Rail, 0.022f), w.At(x, Rail, 0f), way, wood);
+                Quad(trim, w.At(x, 0f, 0f), w.At(x, 0f, 0.022f), w.At(x, Rail, 0.022f), w.At(x, Rail, 0f), way, wood);
             }
         }
     }

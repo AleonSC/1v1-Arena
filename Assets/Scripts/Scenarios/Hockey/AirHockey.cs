@@ -15,7 +15,7 @@ public class AirHockey : Scenario
     public override string Title => "Air Hockey";
     public override Briefing Briefing => new Briefing
     {
-        View = GameManager.LocalPlayer < 0 ? "From the side" : "From your end",
+        View = "Sports Game",
         Goal = $"First to {Rules.GoalsToWin} goals wins.",
         TimeUp = "Most goals wins. Tied? Golden goal",
         Rules = new[]
@@ -25,17 +25,14 @@ public class AirHockey : Scenario
             ("Fireball", "Knocks away whoever stops it. A shield puts it out."),
             ("Seven seconds", "Keep the puck longer and it's blown to your rival."),
         },
-        Controls = GameManager.LocalPlayer < 0
-            ? new[] { Briefing.Move, new Briefing.Binding("Use power-up", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Music", "[M]", "[M]", "") }
-            : new[]
-            {
-                new Briefing.Binding("Move", "[Mouse]", "[Mouse]", "[Left stick]"), new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Arrows]", ""),
-                new Briefing.Binding("Use power-up", "[Click]", "[Click]", "[A]"), new Briefing.Binding("Music", "[M]", "[M]", ""),
-            },
+        Controls = new[]
+        {
+            new Briefing.Binding("Move", "[Mouse]", "[Left stick]"), new Briefing.Binding("Move", "[W] [A] [S] [D]", ""),
+            new Briefing.Binding("Use power-up", "[Click]", "[A]"), new Briefing.Binding("Music", "[M]", ""),
+        },
     };
 
-    /// <summary>With two at one screen nobody gets the mouse: it's far quicker than keys.</summary>
-    public override bool UsesMouse => Controls.SoloMachine;
+    public override bool UsesMouse => true;
     public override float TimeLimit => Rules.MatchSeconds;
     public override bool Endless => run != null && run.Rink.Golden;
     public override bool BuiltByJoiner => true;
@@ -86,8 +83,7 @@ public class AirHockey : Scenario
             live = CountingDown || IsPlaying || HasResult;
             if (IsPlaying || HasResult)
             {
-                var one = Want(0, dt);
-                if (host.Run(dt, one, Bot.Active || NetSession.Mode == NetSession.Role.Host ? default : Want(1, dt))) tapped[0] = tapped[1] = false;
+                if (host.Run(dt, Want(0, dt), default)) tapped[0] = false;
             }
         }
         else
@@ -116,13 +112,12 @@ public class AirHockey : Scenario
     Pad Want(int player, float dt)
     {
         var f = Controls.Fps(player);
-        bool alone = Controls.SoloMachine;
         tapped[player] |= Controls.Pressed(player, Controls.Action);
         var pad = new Pad { Use = tapped[player] || Controls.Held(player, Controls.Action) || f.Fire };
         tapped[player] = pad.Use;
         ref var mallet = ref run.Rink.Mallet[player];
         if (f.Move.sqrMagnitude > 0.01f) { mouse[player] = false; pad.Aim = OnTable(player, f.Move); return pad; }
-        if (alone && f.Look != Vector2.zero)
+        if (f.Look != Vector2.zero)
         {
             if (!mouse[player]) hand[player] = mallet.At;
             mouse[player] = true;
@@ -136,7 +131,7 @@ public class AirHockey : Scenario
     }
 
     /// <summary>Right and up on that player's screen, as directions on the table.</summary>
-    static Vector2 OnTable(int player, Vector2 v) => !Controls.SoloMachine ? new Vector2(-v.y, v.x) : player == 0 ? v : -v;
+    static Vector2 OnTable(int player, Vector2 v) => player == 0 ? v : -v;
 
     protected override void Tick()
     {

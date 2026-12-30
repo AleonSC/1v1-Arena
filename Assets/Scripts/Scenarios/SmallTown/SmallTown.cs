@@ -16,7 +16,7 @@ public class SmallTown : Scenario
     public override string Title => "Small Town";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Hide and Seek",
         Goal = Roles(),
         RolesToCome = giant < 0,
         TimeUp = "The giant wins",
@@ -56,25 +56,23 @@ public class SmallTown : Scenario
         string find = $"find {Rules.Needed} gems without getting burnt", burn = "find the tiny thief and burn them with your laser";
         if (giant < 0) return $"One of you is the size of an ant: {find}. The other is a giant: {burn}.";
         int me = GameManager.LocalPlayer;
-        if (me >= 0) return $"You are {UI.Colored(me == giant ? "the giant" : "the tiny one", UI.Accent)}: {(me == giant ? burn : find)}.";
-        return $"{UI.Colored(Make.PlayerName(1 - giant), Make.PlayerColors[1 - giant])} is tiny: {find}. "
-            + $"{UI.Colored(Make.PlayerName(giant), Make.PlayerColors[giant])} is the giant: {burn}.";
+        return $"You are {UI.Colored(me == giant ? "the giant" : "the tiny one", UI.Accent)}: {(me == giant ? burn : find)}.";
     }
 
     Briefing.Binding[] Keys()
     {
-        var music = new Briefing.Binding("Music", "[M]", "[M]", "");
+        var music = new Briefing.Binding("Music", "[M]", "");
         if (giant < 0) return new[] { Briefing.Look, Briefing.Move, music };
         int tiny = 1 - giant;
         return new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Laser", "Hold [Click]", "Hold [Enter]", "Hold [RT]") { Only = giant },
-            new Briefing.Binding("Magnifying glass", "[Space]", "[Right Shift]", "[A]") { Only = giant },
-            new Briefing.Binding("Open a roof", "Hold [Right click]", "Hold [O]", "Hold [LT]") { Only = giant },
-            new Briefing.Binding("Dive, leave a crack", "[Space]", "[Right Shift]", "[A]") { Only = tiny },
-            new Briefing.Binding("Sneak", "Hold [C]", "Hold [H]", "Hold [B]") { Only = tiny },
-            new Briefing.Binding("Board train, decoy", "[Click]", "[Enter]", "[RT]") { Only = tiny },
+            new Briefing.Binding("Laser", "Hold [Click]", "Hold [RT]") { Only = giant },
+            new Briefing.Binding("Magnifying glass", "[Space]", "[A]") { Only = giant },
+            new Briefing.Binding("Open a roof", "Hold [Right click]", "Hold [LT]") { Only = giant },
+            new Briefing.Binding("Dive, leave a crack", "[Space]", "[A]") { Only = tiny },
+            new Briefing.Binding("Sneak", "Hold [C]", "Hold [B]") { Only = tiny },
+            new Briefing.Binding("Board train, decoy", "[Click]", "[RT]") { Only = tiny },
             music,
         };
     }

@@ -84,9 +84,7 @@ namespace Fair
                 if (!eyes[k].On) continue;
                 var part = eyes[k].Part;
                 var r = new Rect(part.x * w, 0f, part.width * w, UI.H);
-                GUI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
                 Own(g, show, eyes[k].Seen, k < 2 ? k : -1, r.width, r.height, own, open, ending);
-                GUI.EndGroup();
                 if (part.x > 0f) UI.Fill(new Rect(r.x - 3f, 0f, 6f, UI.H), Ink);
             }
             if (g.Hard && ending < 0.6f) { Plates(g, w); if (g.Struck < 0f) Way(g, show, w); }
@@ -100,7 +98,7 @@ namespace Fair
             return ahead;
         }
 
-        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second);
+        static string Key(string keys, string pad) => Controls.Say(keys, pad);
 
         void Own(Game g, FairShow show, in Seen from, int whose, float w, float h, bool[] own, bool open, float ending)
         {
@@ -159,7 +157,7 @@ namespace Fair
             bool near = p.Act == Act.Booth ? g.Time > 6f && g.Time < 14f : (g.P[1 - who].Pos - p.Pos).magnitude < Rules.Reach && g.Time > 3f;
             if (!near) return;
             var c = show.Cross(who, from);
-            UI.Comic(new Rect(c.x * w - 200f, (1f - c.y) * h + 50f, 400f, 40f), Key(who, "[E] SHOVE", "[O] SHOVE", "[LT] SHOVE"), 26, Paper, TextAnchor.MiddleCenter, 2.5f);
+            UI.Comic(new Rect(c.x * w - 200f, (1f - c.y) * h + 50f, 400f, 40f), Key("[E] SHOVE", "[LT] SHOVE"), 26, Paper, TextAnchor.MiddleCenter, 2.5f);
         }
 
         // ---------------------------------------------------------------- cards
@@ -172,7 +170,7 @@ namespace Fair
             switch (card)
             {
                 case Card.Cups: title = "NOW THE CUPS"; more = "Everybody runs. Jump on their heads!"; break;
-                case Card.Clowns: title = "NOW THE WATER GUNS"; more = "Roof to roof. Hold " + (whose < 0 ? "jump" : Key(whose, "[Space]", "[Right Shift]", "[A]")) + " to bounce higher"; break;
+                case Card.Clowns: title = "NOW THE WATER GUNS"; more = "Roof to roof. Hold " + (whose < 0 ? "jump" : Key("[Space]", "[A]")) + " to bounce higher"; break;
                 case Card.Holes: title = "NOW SKI BALL"; more = "Burst pipes! Steer, and take the ramps"; break;
                 case Card.Hoop: title = "NOW THE HOOP"; more = "Climb up. Then shoot straight down"; break;
                 case Card.Hammer: title = "AND NOW, THE HAMMER"; more = "First to shoot it gets " + Rules.Bonus; break;

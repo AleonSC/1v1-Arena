@@ -1,6 +1,6 @@
 {
     "name": "Sunder.Sim",
     "rootNamespace": "Sunder.Sim",
-    "references": [],
+    "references": ["Foresight"],
     "autoReferenced": true
 }

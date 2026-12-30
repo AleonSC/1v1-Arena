@@ -1,0 +1,6 @@
+{
+    "name": "Scrap.Sim",
+    "rootNamespace": "Scrap.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}

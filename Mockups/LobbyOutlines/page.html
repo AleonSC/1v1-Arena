@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Lobby outlines</title>
+<meta name="claude:search" content="An interactive mockup of the 1v1 Arena living room, drawn with the game's own models and shaders, that compares three rules for when the things a player can use get an outline: only the one within reach, everything nearby, or everything always. A character walks past the bar stools, front door, light switch, camera, phone and couch; pointing at something outlines it, and there is a first-person view.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Press+Start+2P&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#0b0a24;--navy:#141a63;--blue:#2b3fb8;--mist:#b7a6e6;--pale:#dcd6f7;--gold:#ffd84a;--rust:#e8542f;--red:#d8322c;--hl:var(--gold)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ink);color:#fff;font:22px/1.25 "Jersey 10",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:18px 16px 32px}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;margin-bottom:14px}
+h1{margin:0;font:400 clamp(20px,3.4vw,32px)/1.1 "Press Start 2P",monospace;color:var(--gold);text-shadow:0 3px 0 var(--rust)}
+button{font:inherit;color:#fff;background:var(--navy);border:3px solid #fff;outline:3px solid var(--ink);min-height:46px;padding:4px 14px;cursor:pointer;text-align:left}
+button:hover{background:var(--blue)}
+button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:4px solid var(--mist);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#stage{position:relative;aspect-ratio:16/9;background:#050512;overflow:hidden;touch-action:pan-y;cursor:crosshair;border:3px solid #fff}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;inset:0;pointer-events:none;font-size:calc(var(--u)*28);line-height:1}
+.box{position:absolute;transform:translate(-50%,0);white-space:nowrap;background:#141a63e6;border:calc(var(--u)*3) solid #fff;box-shadow:0 0 0 calc(var(--u)*3) var(--ink);padding:calc(var(--u)*7) calc(var(--u)*11);display:flex;gap:calc(var(--u)*11);align-items:center}
+.box[hidden]{display:none}
+.box b{font-weight:400;background:var(--red);border:calc(var(--u)*3) solid var(--ink);border-bottom-width:calc(var(--u)*6);padding:calc(var(--u)*2) calc(var(--u)*9)}
+#you{background:var(--red);padding:calc(var(--u)*4) calc(var(--u)*11)}
+#dot{position:absolute;width:8px;height:8px;margin:-4px;background:#fff;box-shadow:0 0 0 2px var(--ink)}
+#walk{gap:14px;margin:14px 0 18px;flex-wrap:nowrap}
+#at{flex:1;accent-color:var(--gold);height:44px}
+#modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#modes button{padding:12px 16px 14px}
+#modes strong{display:block;font-weight:400;font-size:30px;line-height:1.05;margin-bottom:4px}
+.foot{justify-content:space-between;margin-top:18px;color:var(--pale)}
+.foot p{margin:0;max-width:62ch}
+.sw i{display:inline-block;width:18px;height:18px;margin-right:9px;vertical-align:-2px;box-shadow:0 0 0 2px var(--ink)}
+@media(max-width:720px){#modes{grid-template-columns:1fr;gap:12px}#modes strong{font-size:26px}#hud{font-size:max(15px,calc(var(--u)*28))}body{font-size:20px}}
+</style></head><body><main>
+<header><h1>Lobby outlines</h1><div class="row" id="views"><button data-v="room">Room</button><button data-v="eye">First person</button></div></header>
+<div id="stage" role="img" aria-label="The living room, with the things you can use outlined"><canvas id="gl" width="1600" height="900"></canvas><div id="hud"><div id="dot" hidden></div><div class="box" id="you">YOU</div><div class="box" id="prompt" hidden></div><div class="box" id="note" hidden></div></div></div>
+<div class="row" id="walk"><button id="play">Pause</button><input type="range" id="at" min="0" value="0" aria-label="Walk through the room"></div>
+<div id="modes">
+<button data-m="reach"><strong>1. In reach only</strong>An outline on just the thing you're at or pointing at.</button>
+<button data-m="near"><strong>2. Nearby (my pick)</strong>Outlines fade in as you come close. The one in reach is boldest.</button>
+<button data-m="all"><strong>3. Everything</strong>Outlined all the time. The one in reach is boldest.</button>
+</div>
+<div class="row foot"><p>Point at things too. Only you see your outlines, and seats somebody sits in get none. Mockup made with the game's own room and shaders. Number 1 in gold was picked.</p><div class="row" id="colours"></div></div>
+</main>
+<script>
+{
+const D=/*DATA*/,$=i=>document.getElementById(i),W=1600,H=900,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const SAY={couch:'Sit on the couch',loveseat:'Sit on the couch',beanbag:'Flop into the bean bag',phone:'Phone a friend: play online',boombox:'Turn the tape over',switch:'Lights: hold to dim',stool0:'Sit at the bar: play on the small TV',stool1:'Sit at the bar: play on the small TV',stool2:'Sit at the bar',stool3:'Sit at the bar',yard:'Go out to the yard',door:'Leave',fridge:'Get something to eat',camera:'Take a picture',album:'Open the album'};
+const NAME=[];for(const n in D.ids)NAME[D.ids[n]]=n;
+const COL={Gold:'#ffd84a',White:'#ffffff','Player colour':'#ff5a4e'};
+let view='room',mode='near',colour='Gold',at=0,playing=!still,rest=0,over=0,last=0,pic={},mouse=null,tour=0;
+const S=new Float32Array(17),want=new Float32Array(17);
+const sheet=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c.getContext('2d',{willReadFrequently:true})},cp=sheet(),ci=sheet();let ids=null;
+
+const gl=$('gl').getContext('webgl',{preserveDrawingBuffer:true,alpha:false});
+const VS='attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0,1);}';
+const FS=`precision highp float;varying vec2 u;uniform sampler2D pic,map;uniform sampler2D how;uniform vec3 col;
+float str(vec2 q,out float id){id=floor(texture2D(map,q).r*255./15.+.5);return id<.5?0.:texture2D(how,vec2((id+.5)/32.,.5)).r;}
+void main(){vec2 px=vec2(1./1600.,1./900.);float me,o;float own=str(u,me);vec3 c=texture2D(pic,u).rgb;float line=0.;
+for(int r=1;r<=5;r++){float d=float(r)*.95;for(int k=0;k<16;k++){float a=(float(k)+.5*mod(float(r),2.))*.3926991;float v=str(u+vec2(cos(a),sin(a))*d*px,o);if(o!=me&&v>own-.001&&v>0.){float wide=2.3+1.9*v;line=max(line,min(1.,v*1.5)*(1.-smoothstep(wide-1.,wide+.6,d)));}}}
+c=mix(c,col,clamp(line,0.,1.));gl_FragColor=vec4(c,1.);}`;
+const prog=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(x));gl.attachShader(prog,x)}
+gl.linkProgram(prog);gl.useProgram(prog);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.bindAttribLocation(prog,0,'p');gl.vertexAttribPointer(gl.getAttribLocation(prog,'p'),2,gl.FLOAT,false,0,0);
+const U=n=>gl.getUniformLocation(prog,n),uc=U('col'),bytes=new Uint8Array(32);
+const tex=[0,1,2].map(i=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);const f=i?gl.NEAREST:gl.LINEAR;for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,f],[gl.TEXTURE_MAG_FILTER,f],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t});
+gl.uniform1i(U('pic'),0);gl.uniform1i(U('map'),1);gl.uniform1i(U('how'),2);let drawn='',shown=0;
+
+// The room as it is right now: the picture, and which thing each dot of it belongs to.
+function compose(){
+  if(view==='eye'){cp.drawImage(pic.eye,0,0);ci.drawImage(pic.eyei,0,0)}
+  else{const[x,y,w,h,sx,sy]=D.walk[at].cut;cp.drawImage(pic.base,0,0);ci.drawImage(pic.basei,0,0);cp.drawImage(pic.atlas,sx,sy,w,h,x,y,w,h);ci.clearRect(x,y,w,h);ci.drawImage(pic.atlasi,sx,sy,w,h,x,y,w,h)}
+  shown++;ids=ci.getImageData(0,0,W,H).data;
+  [cp,ci].forEach((c,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,c.canvas)});
+}
+const smooth=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+function under(m){if(!m)return 0;let best=0,least=1e9;const x=m[0]*W,y=m[1]*H;for(let r=0;r<=18;r+=6)for(let k=0;k<(r?8:1);k++){const a=k*Math.PI/4,i=((Math.round(y+Math.sin(a)*r)*W+Math.round(x+Math.cos(a)*r))*4),v=Math.round((ids[i]||0)/15);if(v&&r<least){least=r;best=v}}return best}
+function put(el,x,y,html){el.hidden=!html;if(!html)return;if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html}const w=$('stage').clientWidth,h=$('stage').clientHeight,half=el.offsetWidth/2+8;el.style.left=Math.min(w-half,Math.max(half,x*w))+'px';el.style.top=Math.min(h-el.offsetHeight-8,Math.max(8,y*h))+'px'}
+function step(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;requestAnimationFrame(step);
+  const eye=view==='eye',w=D.walk[at];
+  if(playing&&!eye){rest-=dt;if(rest<=0){at=(at+1)%D.walk.length;rest=D.walk[at].stop?1.7:.1;$('at').value=at;compose()}}
+  let m=mouse;
+  if(eye&&!m){const t=playing?Math.floor(now/1900)%4:0,n=['beanbag','yard','boombox','loveseat'][t],p=D.eye[n];if(n!==tour.n)tour={n,x:tour.x??p[0],y:tour.y??p[1]};const k=still?1:Math.min(1,dt*7);tour.x+=(p[0]-tour.x)*k;tour.y+=(p[1]-tour.y)*k;m=[tour.x,tour.y]}
+  over=under(m);const near=eye?null:w.near,d=eye?D.eyed:w.d;
+  for(let i=1;i<NAME.length;i++){const n=NAME[i];want[i]=n===near||i===over?1:mode==='all'?.42:mode==='near'?.5*(1-smooth(1.1,2.5,d[n]??9)):0;S[i]+=(want[i]-S[i])*(still?1:Math.min(1,dt*9));if(S[i]<.01)S[i]=0}
+  const c=COL[colour],rgb=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);
+  S.forEach((v,i)=>bytes[i]=Math.round(v*255));const key=shown+colour+bytes;
+  if(key!==drawn){drawn=key;gl.activeTexture(gl.TEXTURE2);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,32,1,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,bytes);gl.uniform3fv(uc,rgb);gl.viewport(0,0,W,H);gl.drawArrays(gl.TRIANGLES,0,3)}
+  const u=$('stage').clientHeight/1080;$('hud').style.setProperty('--u',u+'px');
+  put($('you'),eye?0:w.head[0],eye?0:w.head[1]-38/1080,eye?'':'YOU');
+  put($('prompt'),eye?0:w.head[0],eye?0:w.head[1]-106/1080,near?`<b>SPACE</b>${SAY[near]}`:'');
+  const p=over&&(eye?D.eye:D.room)[NAME[over]];put($('note'),p?p[0]:0,p?p[1]+28/1080:0,p&&NAME[over]!==near?`<b>CLICK</b>${SAY[NAME[over]]}`:'');
+  $('dot').hidden=!eye;if(eye){$('dot').style.left=m[0]*100+'%';$('dot').style.top=m[1]*100+'%'}
+}
+const marks=()=>{for(const[id,k,v]of[['views','v',view],['modes','m',mode],['colours','c',colour]])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset[k]===v);$('play').textContent=playing?'Pause':'Play';$('at').disabled=view==='eye';$('at').style.opacity=view==='eye'?.35:1};
+$('colours').innerHTML=Object.entries(COL).map(([n,c])=>`<button class="sw" data-c="${n}"><i style="background:${c}"></i>${n}</button>`).join('');
+$('views').onclick=e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;mouse=null;S.fill(0);compose();marks()}};
+$('modes').onclick=e=>{const b=e.target.closest('button');if(b){mode=b.dataset.m;marks()}};
+$('colours').onclick=e=>{const b=e.target.closest('button');if(b){colour=b.dataset.c;marks()}};
+$('play').onclick=()=>{playing=!playing;marks()};
+$('at').max=D.walk.length-1;$('at').oninput=e=>{at=+e.target.value;playing=false;compose();marks()};
+const where=e=>{const r=$('gl').getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+$('stage').onpointermove=$('stage').onpointerdown=e=>{mouse=where(e)};$('stage').onpointerleave=e=>{if(e.pointerType==='mouse')mouse=null};
+const load=s=>new Promise((y,n)=>{const i=new Image;i.onload=()=>y(i);i.onerror=n;i.src=s});
+Promise.all(Object.entries(D.pics).map(async([n,s])=>pic[n]=await load(s))).then(()=>{at=still?D.walk.findIndex(w=>w.near==='phone'&&w.stop):0;$('at').value=at;compose();marks();requestAnimationFrame(t=>{last=t;step(t)})});
+marks();
+}
+</script></body></html>

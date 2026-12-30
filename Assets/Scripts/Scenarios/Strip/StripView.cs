@@ -5,9 +5,9 @@ using UnityEngine;
 namespace Strip
 {
     /// <summary>
-    /// The picture, on every machine, from a Runner. The strip, the desert and the light on them were made in Blender (Art/Strip);
-    /// this puts two cars on it, works the start lights, keeps the cameras behind their drivers, and everything in time. The shaders
-    /// make a comic of it: see Strip.cginc and StripPage.
+    /// The picture, on every machine, from a Runner. The strips, one in every place (Tour), and the light on them were made in Blender
+    /// (Art/Strip); this puts two cars on one, works the start lights, keeps the cameras behind their drivers, and everything in time.
+    /// The shaders make a comic of it: see Strip.cginc and StripPage. Each run is somewhere else: the page turns, and there it is.
     /// </summary>
     public sealed class StripView
     {
@@ -27,23 +27,26 @@ namespace Strip
         readonly StripRacer[] cars = new StripRacer[2];
         readonly Bulb[,] bulbs = new Bulb[2, 7];
         readonly StripFx fx;
-        readonly StripFolk folk;
         readonly Mesh dome;
         readonly float[] viewers = new float[2];
         readonly Vector4[] lamps = new Vector4[2], glows = new Vector4[2];
         static readonly int carsId = Shader.PropertyToID("_StripCars"), glowId = Shader.PropertyToID("_StripGlow"), beatId = Shader.PropertyToID("_StripBeat"), treeId = Shader.PropertyToID("_StripTree"), onId = Shader.PropertyToID("_On");
-        float time, cheer, pulse, into = 9f;
+        float time, cheer, pulse, into = 9f, open = 9f;
         bool live, first = true;
 
-        /// <summary>0 to 1: how far the page is turned between two runs.</summary>
+        // Where it is: a number in Tour, or -1 as long as the joiner doesn't know. And the place after it, on its way from the disk while everyone reads the slip.
+        int place = -1, coming = -1;
+        Transform strip;
+        StripFolk folk;
+        ResourceRequest model, light;
+
+        /// <summary>0 to 1: how far the page is turned between two runs, or before anyone knows where the first one is.</summary>
         public float Dark { get; private set; }
 
         public StripView(Transform root)
         {
             this.root = root;
             Make.Atmosphere(new Color(0.35f, 0.25f, 0.4f), Dusk, new Color(0.3f, 0.25f, 0.35f), Dusk, 0f); // only for what Unity lights itself, which is nothing much
-            StripLook.Prepare();
-            StripLook.Put("Strip", root, StripLook.Stretch);
             StripLook.Put("Tree", root, (r, part) =>
             {
                 if (part.Length != 3 || part[0] != 'B') return;
@@ -59,7 +62,6 @@ namespace Strip
             look.sharedMaterial = StripLook.Get("Sky");
             StripLook.Plain(look);
 
-            folk = new StripFolk();
             fx = new StripFx(root);
             for (int p = 0; p < 2; p++)
             {
@@ -79,6 +81,29 @@ namespace Strip
         {
             fx.Destroy();
             if (dome != null) Object.Destroy(dome);
+        }
+
+        /// <summary>Leaves one place for another.</summary>
+        void Go(int to)
+        {
+            if (strip != null) { strip.gameObject.SetActive(false); Object.Destroy(strip.gameObject); }
+            place = to; coming = -1; model = light = null; // if they aren't here yet, Unity waits for them
+            StripLook.Show(place);
+            strip = StripLook.Put(StripLook.Model(place), root, StripLook.Stretch);
+            folk = new StripFolk(place);
+            fx.Go(place);
+        }
+
+        /// <summary>Has the place of the next run brought in, and lets go of the one before this. Neither is noticed while the slip is out.</summary>
+        void Fetch(Meet meet)
+        {
+            if (meet.Champion >= 0 || meet.Shown < 0.4f) return;
+            int next = Tour.At(meet.Seed, meet.Run + 1);
+            if (coming == next) return;
+            coming = next;
+            Resources.UnloadUnusedAssets();
+            model = Resources.LoadAsync<GameObject>("Strip/" + StripLook.Model(next));
+            light = Resources.LoadAsync<Texture2D>(StripLook.File(next, "Light"));
         }
 
         /// <summary>A ball round the viewer, seen from inside.</summary>
@@ -150,6 +175,13 @@ namespace Strip
             if (soon && !live) { live = true; into = 0f; }
             if (live) into += dt;
             var meet = run.Meet;
+            open += dt;
+            if (meet.Seed != 0)
+            {
+                if (meet.Place != place) Go(meet.Place);
+                Fetch(meet);
+            }
+            else open = 0f;
             fx.Begin();
             Vector2 a = default, b = default;
             for (int p = 0; p < 2; p++)
@@ -169,13 +201,13 @@ namespace Strip
             Lights(run, running, dt);
 
             int seen = 0;
-            foreach (var e in eyes) if (e != null) { Follow(e, run, running, dt); viewers[seen++] = e.Cam.transform.position.z; }
+            foreach (var e in eyes) if (e != null) { Follow(e, run, running, dt); viewers[seen++] = e.Cam.transform.position.z; fx.Weather(e.Cam.transform.position, time); }
             cheer = Mathf.MoveTowards(cheer, 0.2f, dt * 0.13f);
-            folk.Draw(viewers, seen, a, b, cheer);
+            folk?.Draw(viewers, seen, a, b, cheer);
             fx.End(dt);
 
             float left = meet.Champion < 0 && meet.Shown >= 0f ? Rules.SlipTime - meet.Shown : 9f;
-            Dark = Mathf.Max(Mathf.Clamp01(1f - left / 0.45f), first || !running ? 0f : Mathf.Clamp01(1f - into / 0.5f));
+            Dark = Mathf.Max(Mathf.Clamp01(1f - left / 0.45f), first || !running ? 0f : Mathf.Clamp01(1f - into / 0.5f), Mathf.Clamp01(1f - open / 0.5f));
             foreach (var e in eyes) if (e != null) e.Page.Turn = Dark;
         }
 
@@ -255,7 +287,7 @@ namespace Strip
             // Fx.Shake moves the camera from wherever it is put.
             eye.Cam.transform.localPosition = from;
             eye.Cam.transform.localRotation = look;
-            // A tall, narrow half of a split screen still sees both lanes.
+            // A tall, narrow window still sees both lanes.
             eye.Cam.fieldOfView = 2f * Mathf.Atan(Mathf.Tan(wide * 0.5f * Mathf.Deg2Rad) * Mathf.Clamp(1.2f / Mathf.Max(0.3f, shape), 1f, 1.35f)) * Mathf.Rad2Deg;
             eye.Burst = Mathf.MoveTowards(eye.Burst, 0f, dt * (0.6f + eye.Burst * 3.2f));
             eye.Page.Burst = eye.Burst;

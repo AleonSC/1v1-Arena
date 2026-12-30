@@ -28,7 +28,7 @@ namespace Den
         readonly Dictionary<string, Transform> theirs = new Dictionary<string, Transform>(); // models that somebody has added to the project
         readonly List<Renderer> under = new List<Renderer>(), underNear = new List<Renderer>(); // the room behind the props
         readonly List<Thing> things = new List<Thing>(), added = new List<Thing>();
-        bool within = true, beyond, bed, split, moved;
+        bool within = true, beyond, bed, moved;
 
         /// <summary>The one that somebody is working on.</summary>
         public Placement Chosen;
@@ -222,10 +222,10 @@ namespace Den
         // ------------------------------------------------------------------ what's in the picture
 
         /// <summary>Which walls are there, and which rooms: see DenRoom.Walls.</summary>
-        public void Look(bool within, bool beyond, bool bed, bool split)
+        public void Look(bool within, bool beyond, bool bed)
         {
-            if (within == this.within && beyond == this.beyond && bed == this.bed && split == this.split) return;
-            this.within = within; this.beyond = beyond; this.bed = bed; this.split = split;
+            if (within == this.within && beyond == this.beyond && bed == this.bed) return;
+            this.within = within; this.beyond = beyond; this.bed = bed;
             Look();
         }
 
@@ -245,7 +245,7 @@ namespace Den
             p.Box(out var mid, out _);
             if (Floor.InBedroom(p.Now.Spot)) return bed;
             if (mid.z > -Floor.Deep + 0.05f || within || beyond) return true;
-            return !p.Of.Hangs && mid.y < 0.9f && (mid.x > Floor.BathWall || bed || split); // the nook, or the hallway
+            return !p.Of.Hangs && mid.y < 0.9f + Floor.Step(mid.x, mid.z) && (mid.x > Floor.BathWall || bed); // the nook, or the hallway
         }
 
         /// <summary>One frame: the chosen one glows.</summary>

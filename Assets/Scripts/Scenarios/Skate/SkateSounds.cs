@@ -13,7 +13,7 @@ namespace Skate
         Chord1, Chord2, Chord3, Chord4, // D minor, B flat, F, C: what the notes are played over
         Wind, Glide, Crowd,
         Pluck, Bell, Bass, Kick, Snare, Hat,
-        Carve1, Carve2, Carve3, Scrape, Crack, Splash, Bump, Snow, Cheer, Horn, Rattle,
+        Carve1, Carve2, Carve3, Scrape, Crack, Splash, Bump, Snow, Cheer, Horn, Rattle, Burst,
         Count
     }
 
@@ -205,6 +205,14 @@ namespace Skate
                         a.Tune(1500 - 900 * Clamp01(t * 2), 0.9f); a.Run(w); b.Run(w);
                         for (int i = 0; i < 7; i++) { float k = t - 0.12f - i * 0.083f; if (k > 0) v += Sin((420 + 130 * (i * 3 % 7)) * k + 900 * k * k) * Exp(-k * 38) * 0.16f; } // drops
                         return (a.Band * 1.1f + b.Band * 0.5f) * Clamp01(t * 40) * Exp(-t * 6) + v;
+                    });
+                case SkateNoise.Burst: // both blades dig in, and the air opens up
+                    a = new Filter(500, 1.3f); b = new Filter(4200, 1.0f); c = new Filter(180, 1.2f);
+                    return HeistSynth.One(1.2f, 0.85f, t =>
+                    {
+                        float w = hiss.Next(), up = 1 - Exp(-t * 6);
+                        a.Tune(380 + 2300 * up, 1.4f); a.Run(w); b.Run(w); c.Run(w);
+                        return a.Band * Clamp01(t * 22) * Exp(-t * 3.1f) * 1.2f + b.Band * Exp(-t * 26) * 0.9f + (Sin(62 * t) * Exp(-t * 11) + c.Band * Exp(-t * 9)) * 0.9f;
                     });
                 case SkateNoise.Bump:
                     a = new Filter(300, 1.2f); b = new Filter(1500, 1);

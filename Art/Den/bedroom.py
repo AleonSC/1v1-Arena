@@ -23,7 +23,7 @@ def Door(m):
     lining(m, block, BX1, X0, WAY0, WAY1, WAYTOP); frame_round(m, block, BX1, WAY0, WAY1, WAYTOP, -1)
     m.merge(Leaf(WAY1 - WAY0 - 0.02, WAYTOP - 0.02), Matrix.Translation(spot(BX1 - 0.045, WAY0 + 0.010)) @ turn(z=85), part='Door')  # open, right back to the wall
     far, right = looks_out(BZ1, BX0, BX1), looks_left(BX1, BZ0, BZ1)
-    for frame, x, z, kind in ((far[0], far[1] - 0.70, 0.30, 'socket'), (right[0], BZ1 - WAY1 - 0.20, 1.14, 'switch')): plate(m, frame @ move(0, -0.013 if z < 0.8 else 0, 0), x, z, kind)
+    for frame, x, z, kind in ((far[0], far[1] - 0.70, 0.30, 'socket'), (right[0], BZ1 - PLAN['switches']['Bed'][1], PLAN['switches']['Bed'][2], 'switch')): plate(m, frame @ move(0, -0.013 if z < 0.8 else 0, 0), x, z, kind)
     vent(m, far[0] @ move(0, -0.013, 0), far[1] - 1.45, 0.24)
 
 
@@ -40,9 +40,9 @@ def Closet(m):
 
 
 def around(m, half, top):
-    """White wood round a hole in the wall, with a block at each corner."""
-    for s in (-1, 1): m.box((s * (half + 0.034), -0.008, top / 2), (0.076, 0.028, top), 'Paint', WOOD, bevel=0.007); m.box((s * (half + 0.034), -0.012, top + 0.036), (0.088, 0.036, 0.088), 'Paint', WOOD, bevel=0.006); m.box((s * (half + 0.034), -0.014, 0.075), (0.084, 0.034, 0.150), 'Paint', WOOD, bevel=0.006); m.lathe([(0.026, 0), (0.026, 0.004), (0.018, 0.008), (0.012, 0.004), (0, 0.007)], 'Paint', FIELD, c=(s * (half + 0.034), -0.029, top + 0.036), rot=(90, 0, 0), seg=24)
-    m.box((0, -0.008, top + 0.036), (2 * half, 0.028, 0.076), 'Paint', WOOD, bevel=0.007)
+    """Dark wood round a hole in the wall, with a block at each corner."""
+    for s in (-1, 1): m.box((s * (half + 0.034), -0.008, top / 2), (0.076, 0.028, top), 'Panel', TIMBER, bevel=0.007); m.box((s * (half + 0.034), -0.012, top + 0.036), (0.088, 0.036, 0.088), 'Panel', TIMBER, bevel=0.006); m.box((s * (half + 0.034), -0.014, 0.075), (0.084, 0.034, 0.150), 'Panel', TIMBER, bevel=0.006); m.lathe([(0.026, 0), (0.026, 0.004), (0.018, 0.008), (0.012, 0.004), (0, 0.007)], 'Panel', TIMBER, c=(s * (half + 0.034), -0.029, top + 0.036), rot=(90, 0, 0), seg=24)
+    m.box((0, -0.008, top + 0.036), (2 * half, 0.028, 0.076), 'Panel', TIMBER, bevel=0.007)
 
 
 def sheet(m, a, b, z0, z1, mat, col, **k):
@@ -60,10 +60,10 @@ def window(m, a, b, z0, z1, panes=(2, 3)):
     """A window from a to b: glass, with what's outside behind it, bars, a frame, and a catch."""
     a, b = Vector((*a, 0)), Vector((*b, 0)); w = (b - a).length; keep, m.place = m.place, m.place @ Matrix.Translation((a + b) / 2) @ Matrix.Rotation(math.atan2((b - a).y, (b - a).x), 4, 'Z')
     m.quad([(-w / 2, 0, z0), (w / 2, 0, z0), (w / 2, 0, z1), (-w / 2, 0, z1)], 'Pane', (1, 1, 1), alpha=1.0)
-    for s in (-1, 1): m.box((s * (w / 2 - 0.024), -0.014, (z0 + z1) / 2), (0.048, 0.034, z1 - z0), 'Paint', WOOD, bevel=0.005)
-    for z in (z0 + 0.026, z1 - 0.026): m.box((0, -0.014, z), (w, 0.034, 0.052), 'Paint', WOOD, bevel=0.005)
-    for i in range(1, panes[0]): m.box((-w / 2 + w * i / panes[0], -0.010, (z0 + z1) / 2), (0.018, 0.022, z1 - z0 - 0.08), 'Paint', WOOD, bevel=0.004)
-    for j in range(1, panes[1]): m.box((0, -0.010, z0 + (z1 - z0) * j / panes[1]), (w - 0.08, 0.022, 0.018), 'Paint', WOOD, bevel=0.004)
+    for s in (-1, 1): m.box((s * (w / 2 - 0.024), -0.014, (z0 + z1) / 2), (0.048, 0.034, z1 - z0), 'Panel', TIMBER, bevel=0.005)
+    for z in (z0 + 0.026, z1 - 0.026): m.box((0, -0.014, z), (w, 0.034, 0.052), 'Panel', TIMBER, bevel=0.005)
+    for i in range(1, panes[0]): m.box((-w / 2 + w * i / panes[0], -0.010, (z0 + z1) / 2), (0.018, 0.022, z1 - z0 - 0.08), 'Panel', TIMBER, bevel=0.004)
+    for j in range(1, panes[1]): m.box((0, -0.010, z0 + (z1 - z0) * j / panes[1]), (w - 0.08, 0.022, 0.018), 'Panel', TIMBER, bevel=0.004)
     m.place = keep
 
 
@@ -112,7 +112,7 @@ def WindowNook(m):
     for a, b in ((P[0], P[1]), (P[4], P[5])): boards(m, a, b, z, T, 3)
     for a, b, n, bars in ((P[1], P[2], 5, (2, 3)), (P[2], P[3], 9, (3, 3)), (P[3], P[4], 5, (2, 3))):
         boards(m, a, b, z, sill, n); sheet(m, a, b, up, T, 'Paint', cream); window(m, a, b, sill, up, bars)
-        d = Vector((b[0] - a[0], b[1] - a[1], 0)); mid = Vector(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0)); mm = m.place; m.place = mm @ Matrix.Translation(mid) @ Matrix.Rotation(math.atan2(d.y, d.x), 4, 'Z'); m.box((0, -0.030, sill - 0.008), (d.length + 0.010, 0.085, 0.024), 'Paint', WOOD, bevel=0.006); m.box((0, -0.012, up + 0.034), (d.length, 0.030, 0.070), 'Paint', WOOD, bevel=0.006); m.place = mm
+        d = Vector((b[0] - a[0], b[1] - a[1], 0)); mid = Vector(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0)); mm = m.place; m.place = mm @ Matrix.Translation(mid) @ Matrix.Rotation(math.atan2(d.y, d.x), 4, 'Z'); m.box((0, -0.030, sill - 0.008), (d.length + 0.010, 0.085, 0.024), 'Panel', TIMBER, bevel=0.006); m.box((0, -0.012, up + 0.034), (d.length, 0.030, 0.070), 'Panel', TIMBER, bevel=0.006); m.place = mm
     seat(m, H, 0.012, 0.030, z, None, None, 3)
     # The cushion follows the bay.
     c = [(-H + 0.012, 0.030), (H - 0.012, 0.030), (H - 0.012, 0.215), (0.392, 0.575), (-0.392, 0.575), (-H + 0.012, 0.215)]; m.slab(c, 0.078, 'Cloth', '#3f6f8f', m=move(0, 0, z), bevel=0.022)
@@ -143,7 +143,7 @@ def ReadingNook(m):
     H, T, D, z = 0.45, 2.0, 0.60, 0.40; night = '#2f4a5f'; around(m, H, T)
     for a, b in (((-H, 0), (-H, D)), ((H, D), (H, 0))): sheet(m, a, b, 0, T, 'Paint', night)
     sheet(m, (-H, D), (H, D), 0, T, 'Paint', night); m.quad([(-H, 0, T), (-H, D, T), (H, D, T), (H, 0, T)], 'Paint', night)
-    for s in (-1, 1): m.box((s * (H - 0.012), 0.012, T / 2), (0.026, 0.040, T), 'Paint', WOOD, bevel=0.004)
+    for s in (-1, 1): m.box((s * (H - 0.012), 0.012, T / 2), (0.026, 0.040, T), 'Panel', TIMBER, bevel=0.004)
     seat(m, H, 0.012, D, z, None, None, 2)
     m.slab([(x, y + D / 2 + 0.010) for x, y in rounded(2 * H - 0.020, D - 0.036, 0.05, 6)], 0.095, 'Cloth', '#d9b25a', m=move(0, 0, z), bevel=0.028); s = z + 0.095
     for h in (0.014, 0.082): e = [(x, y + D / 2 + 0.010, z + h) for x, y in rounded(2 * H - 0.022, D - 0.038, 0.05, 6)]; m.tube(e + e[:1], 0.005, 'Cloth', '#8a2f2a', seg=7, caps=False)
@@ -180,7 +180,7 @@ def RoundWindow(m):
     if bm.faces[:][0].normal.y > 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
     m.add(bm, 'Pane', (1, 1, 1), smooth=1, alpha=1.0)
     m.ring((0, 0.070, zc), r - 0.012, 0.014, 'Steel', BRASS, rot=(90, 0, 0), seg=60, sides=10)
-    for a in (0, 90): m.box((0, 0.072, zc), (2 * r - 0.03, 0.018, 0.016), 'Paint', WOOD, bevel=0.004, rot=(0, a, 0))
+    for a in (0, 90): m.box((0, 0.072, zc), (2 * r - 0.03, 0.018, 0.016), 'Panel', TIMBER, bevel=0.004, rot=(0, a, 0))
     # It opens, if you're strong: a hinge, two wing nuts, and a cord to hang things on.
     m.box((-0.306, -0.046, zc), (0.042, 0.018, 0.090), 'Steel', BRASS, bevel=0.004); m.cyl((-0.324, -0.056, zc), 0.0075, 0.098, 'Steel', BRASS, seg=14)
     for s in (-1, 1): q = Vector((0.312 * math.cos(s * 0.5), -0.050, zc + 0.312 * math.sin(s * 0.5))); m.cyl(q, 0.010, 0.022, 'Steel', BRASS, rot=(90, 0, 0), seg=14); m.box(q + Vector((0, -0.014, 0)), (0.048, 0.006, 0.014), 'Steel', BRASS, bevel=0.0025, rot=(0, 35 * s, 0))

@@ -4,8 +4,7 @@ using UnityEngine;
 namespace Cursed
 {
     /// <summary>
-    /// The sound of the house. Each machine makes its own from the state. Split screen has two pairs of ears and one pair
-    /// of speakers, so how far away and from which side a thing is heard is worked out here.
+    /// The sound of the house. Each machine makes its own from the state. How far away and from which side a thing is heard is worked out here.
     /// </summary>
     public sealed class CurseAudio
     {
@@ -26,7 +25,7 @@ namespace Cursed
             }
         }
 
-        struct Ear { public int Who; public Vector2 At; public float Yaw, Side; }
+        struct Ear { public int Who; public Vector2 At; public float Yaw; }
 
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
@@ -70,7 +69,7 @@ namespace Cursed
                 if (v <= best) continue;
                 best = v;
                 float side = d < 0.4f ? 0f : Mathf.Sin(Mathf.DeltaAngle(ears[i].Yaw, CurseSim.Bearing(to)) * Mathf.Deg2Rad) * 0.75f * Mathf.Clamp01(d / 3f);
-                pan = Mathf.Clamp(side + ears[i].Side, -1f, 1f);
+                pan = side;
             }
             return best;
         }
@@ -92,7 +91,7 @@ namespace Cursed
         /// <summary>Something only one of them hears: straight to their own ears.</summary>
         void Own(int who, CurseNoise n, float volume, float pitch = 1f)
         {
-            for (int i = 0; i < earCount; i++) if (ears[i].Who == who) Shot(n, volume, ears[i].Side, pitch, 0f);
+            for (int i = 0; i < earCount; i++) if (ears[i].Who == who) Shot(n, volume, 0f, pitch, 0f);
         }
 
         // ---------------------------------------------------------------- things that happen
@@ -106,7 +105,7 @@ namespace Cursed
             {
                 case Happening.Footstep: At(Tiled(m.At) ? CurseNoise.Tile1 + foot++ % 2 : CurseNoise.Step1 + foot++ % 3, m.At, 0.42f, 5f); break;
                 case Happening.ItStep:
-                    At(CurseNoise.Foot1 + foot++ % 3, m.At, 0.85f, 4.5f, 1f, s.Holder);
+                    At(CurseNoise.Foot1 + foot++ % 3, m.At, 0.9f, 8f, 1f, s.Holder);
                     // The other one only hears the boards give.
                     if (foot % 4 == 0) At(CurseNoise.Boards, m.At, 0.35f, 3.5f, Random.Range(0.8f, 1.2f), 1 - s.Holder);
                     break;
@@ -142,12 +141,11 @@ namespace Cursed
             if (Controls.MusicPressed()) Sfx.MusicOff = !Sfx.MusicOff;
 
             earCount = 0;
-            bool shared = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
             float fear = 0f, gap = (s.Bodies[0].At - s.Bodies[1].At).magnitude;
             for (int p = 0; p < 2; p++)
             {
                 if (!GameManager.ViewportFor(p).HasValue) continue;
-                ears[earCount++] = new Ear { Who = p, At = s.Bodies[p].At, Yaw = s.Bodies[p].Yaw, Side = shared ? (p == 0 ? -0.45f : 0.45f) : 0f };
+                ears[earCount++] = new Ear { Who = p, At = s.Bodies[p].At, Yaw = s.Bodies[p].Yaw };
                 fear = Mathf.Max(fear, s.Holder == p ? view.People[p].Dread : 0.75f * Mathf.InverseLerp(9f, 3f, gap));
             }
             if (s.Clock < 12f) fear = Mathf.Max(fear, 0.7f);
@@ -173,7 +171,7 @@ namespace Cursed
             }
 
             rain.Set((s.Pace > 0f || s.Outcome != 0 ? 0.20f : 0.10f) * Master);
-            Around(croak, s.It, s.Pause > 0f ? 0.5f : 0.8f, 3.6f, 1f, master, s.Holder);
+            Around(croak, s.It, s.Pause > 0f ? 0.5f : 0.8f, 6f, 1f, master, s.Holder);
             Around(clock, clockAt, 0.35f, 3f, 1f, master);
             // The music box runs down when it is in the room with it.
             Around(box, boxAt, 0.42f, 3f, Mathf.Lerp(0.55f, 1f, Mathf.InverseLerp(2.5f, 7f, (s.It - boxAt).magnitude)), master);

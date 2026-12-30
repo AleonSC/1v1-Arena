@@ -17,7 +17,7 @@ public class DropQuiz : Scenario
     public override string Title => "Drop Quiz";
     public override Briefing Briefing => new Briefing
     {
-        View = "Shared screen",
+        View = "Quiz Game",
         Goal = "Out-answer your rival. Lose all four bolts and your trapdoor opens.",
         Rules = new[]
         {
@@ -29,10 +29,10 @@ public class DropQuiz : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Buzz, then dare", "[Space]", "[Enter]", "[A]"),
-            new Briefing.Binding("Answer on that side", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Turn the dial", "[A] [D], faster [W] [S]", "[Left] [Right], faster [Up] [Down]", "[Left stick]"),
-            new Briefing.Binding("Music", "[M]", "[M]", ""),
+            new Briefing.Binding("Buzz, then dare", "[Space]", "[A]"),
+            new Briefing.Binding("Answer on that side", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Turn the dial", "[A] [D], faster [W] [S]", "[Left stick]"),
+            new Briefing.Binding("Music", "[M]", ""),
         },
     };
     public override bool Endless => true; // there are only eight bolts

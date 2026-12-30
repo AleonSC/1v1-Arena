@@ -15,7 +15,7 @@ public class Broadside : Scenario
     public override string Title => "Broadside";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Naval Combat",
         Goal = "Sink the other ship. Steer, shoot or bail: one at a time.",
         TimeUp = "Less water in the ship wins",
         Rules = new[]
@@ -29,19 +29,20 @@ public class Broadside : Scenario
         Controls = new[]
         {
             Briefing.Look,
-            new Briefing.Binding("Walk", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Switch wheel / guns", "[Right click] or [E]", "[O]", "[LT]"),
-            new Briefing.Binding("Let go / take hold", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Wheel: steer, sail", "[A] [D], [W] [S]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Shoot", "[Click]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Scoop (let go: throw)", "Hold [Click]", "Hold [Enter]", "Hold [RT]"),
-            new Briefing.Binding("Music", "[M]", "[M]", ""),
+            new Briefing.Binding("Walk", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Switch wheel / guns", "[Right click] or [E]", "[LT]"),
+            new Briefing.Binding("Let go / take hold", "[Space]", "[A]"),
+            new Briefing.Binding("Wheel: steer, sail", "[A] [D], [W] [S]", "[Left stick]"),
+            new Briefing.Binding("Shoot", "[Click]", "[RT]"),
+            new Briefing.Binding("Scoop (let go: throw)", "Hold [Click]", "Hold [RT]"),
+            new Briefing.Binding("Music", "[M]", ""),
         },
     };
     public override bool UsesMouse => true;
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
     public override float ShadowDistance => 70f;
+    public override bool ShowsClock => false; // it has its own: see ShipHud
 
     const float Dt = 1f / 60f;
     /// <summary>How long everyone watches a ship go down before the round is called.</summary>
@@ -71,7 +72,7 @@ public class Broadside : Scenario
         view.Update(now, 0f);
     }
 
-    void OnDestroy() => Resources.UnloadUnusedAssets();
+    void OnDestroy() { ShipPens.Forget(); Resources.UnloadUnusedAssets(); }
 
     protected override void Update()
     {

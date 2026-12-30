@@ -102,8 +102,8 @@ namespace Bmx
                 }
             }
             var apart = bikes[0].Middle - bikes[1].Middle;
-            bool together = apart.magnitude < 22f; // one map for both, sharp when they're close; far apart it follows the first one that somebody here rides
-            this.stage.Middle = together ? (bikes[0].Middle + bikes[1].Middle) * 0.5f : bikes[GameManager.LocalPlayer == 1 ? 1 : 0].Middle;
+            bool together = apart.magnitude < 22f; // one map for both, sharp when they're close; far apart it follows whoever is on this screen
+            this.stage.Middle = together ? (bikes[0].Middle + bikes[1].Middle) * 0.5f : bikes[GameManager.LocalPlayer].Middle;
             this.stage.Around = together ? apart.magnitude * 0.5f + 4f : 6f;
             this.stage.Update(dt);
             park.Draw(g, dt);

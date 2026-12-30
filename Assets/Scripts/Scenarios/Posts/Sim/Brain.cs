@@ -60,9 +60,10 @@ namespace Posts.Sim
             if (leaps && me.Act == Act.Hop && me.Edge > 0f) { s.Right = true; leaps = false; plan.Clear(); now = -99; return s; }
             if (catches && me.Catch > 0f && me.Catch < Rules.CatchFor - By(0.14f, 0.05f))
             {
-                s.Left = true; catches = false;
+                if (foe.Hand == Fighter.Left) s.Right = true; else s.Left = true; // the hand on that side
+                catches = false;
                 plan.Clear(); now = -99;
-                plan.Enqueue(Game.Num(Blow.Hook, Fighter.Right));
+                plan.Enqueue(Game.Num(Blow.Hook, foe.Hand)); // and the other one
                 return s;
             }
             bool busy = Defend(me, foe, ref s);
@@ -99,9 +100,9 @@ namespace Posts.Sim
             {
                 if (kind == Blow.Kick)
                 {
-                    // Over it, or only the foot it goes for. Their left leg comes from this one's right
+                    // Over it, or only the foot it goes for. Their left leg comes from this one's right, so away from it is left
                     bool right = foe.Hand == Fighter.Left, wrong = Chance(By(0.25f, 0.04f));
-                    lean = Chance(0.6f) ? Vector2.up : new Vector2(right != wrong ? 0.7f : -0.7f, 0.7f);
+                    lean = Chance(0.6f) ? Vector2.up : new Vector2(right != wrong ? -0.7f : 0.7f, 0.7f);
                     from = lands - By(0.17f, 0.20f) + Any(-1f, 1f) * By(0.09f, 0.03f);
                 }
                 else

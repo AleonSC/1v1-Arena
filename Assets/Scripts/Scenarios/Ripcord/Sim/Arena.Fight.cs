@@ -2,19 +2,30 @@ using UnityEngine;
 
 namespace Rip.Sim
 {
-    /// <summary>What happens in the dish: slopes, hits, the wall, and what the beasts do.</summary>
+    /// <summary>What happens on the ground: slopes, hits, walls and edges, and what the beasts do.</summary>
     public sealed partial class Arena
     {
         void Fight()
         {
             bool over = Phase == Phase.Over;
             for (int p = 0; p < 2; p++) Whirl(ref Tops[p], Specs[p]);
-            if (Hold > 0f) { Hold -= Rules.Dt; for (int p = 0; p < 2; p++) if (Tops[p].Awake) Tops[p].AwakeFor += Rules.Dt; return; }
+            if (!over) for (int p = 0; p < 2; p++) Listen(p);
+            if (Hold > 0f)
+            {
+                Hold -= Rules.Dt;
+                for (int p = 0; p < 2; p++)
+                {
+                    ref var t = ref Tops[p];
+                    if (t.Awake) t.AwakeFor += Rules.Dt;
+                    if (t.Said < Rules.Wind) t.Said = Mathf.Min(t.Said + Rules.Dt, Rules.Wind); // whoever answers a beast in time is ready for it
+                }
+                return;
+            }
             if (!over)
             {
                 Clock = Mathf.Max(0f, Clock - Rules.Dt);
                 Apart += Rules.Dt;
-                for (int p = 0; p < 2; p++) if (Tops[p].Awake) Power(p);
+                for (int p = 0; p < 2; p++) { Tops[p].Said = Mathf.Min(Tops[p].Said + Rules.Dt, 99f); if (Tops[p].Awake) Power(p); }
             }
             for (int p = 0; p < 2; p++) Move(p);
             if (!Tops[0].Out && !Tops[1].Out) Clash();
@@ -30,7 +41,7 @@ namespace Rip.Sim
             ref var t = ref Tops[p];
             var s = Specs[p];
             float dt = Rules.Dt, spin = Mathf.Clamp(t.Spin / 100f, 0f, 1.1f), r = t.At.magnitude;
-            if (t.Out) // gone through a gap, and down
+            if (t.Out) // over the edge, and down
             {
                 t.At += t.Vel * dt; t.Vel *= 1f - 0.8f * dt;
                 t.UpVel -= Rules.Gravity * dt; t.Up += t.UpVel * dt;
@@ -40,18 +51,19 @@ namespace Rip.Sim
 
             if (t.Up <= 0f)
             {
-                // Downhill; round the dish, which is the way a spinning tip drives off a slope; and wherever it is leaning.
-                var push = -outward * (Rules.Gravity * Dish.Slope(r)) + (round * Mathf.Min(1f, r / 1.1f) + t.Lean.normalized * 0.45f) * (s.Drive * spin);
+                // Downhill; round the arena, which is the way a spinning tip drives off a slope; and wherever it is leaning.
+                var push = -outward * (Rules.Gravity * Ground.Slope(r)) + (round * Mathf.Min(1f, r / 1.6f) + t.Lean.normalized * 0.45f) * (s.Drive * spin);
                 t.Vel += (push - t.Vel * (Rules.Drag + (t.Spin <= 0f ? 1.6f : 0f))) * dt;
-                if (Phase == Phase.Fight && !Tops[1 - p].Out)
+                if (Phase == Phase.Fight && !Tops[1 - p].Out && !Diving(p) && !Shelled(p) && !Obey(p))
                 {
-                    var way = (Tops[1 - p].At - t.At).normalized;
-                    float rush = Eager * Mathf.Clamp01((Apart - 0.12f) * 4f); // a hit throws them apart first
-                    t.Vel += way * (Mathf.Max(Rules.Seek * Mathf.Clamp01((Apart - 0.35f) * 0.8f), Rules.Rush * rush) * dt);
-                    t.Vel -= (t.Vel - way * Vector2.Dot(t.Vel, way)) * (Rules.Aim * rush * dt);
-                    // And they hold on to the slope: nobody should be out of it before it has begun.
-                    if (r > 2.6f) t.Vel -= outward * (Mathf.Max(0f, Vector2.Dot(t.Vel, outward)) * Mathf.Min(1f, Rules.Cling * Eager * dt));
+                    var them = Tops[1 - p].At - t.At;
+                    float far = Mathf.Max(0.01f, them.magnitude), rush = Eager * Mathf.Clamp01((Apart - 0.12f) * 4f); // a hit throws them apart first
+                    float pull = Mathf.Max(Rules.Seek * Mathf.Clamp01((Apart - Rules.SeekFrom) / Rules.SeekIn), Rules.Rush * rush);
+                    var way = them / far;
+                    t.Vel += way * (pull * dt);
+                    t.Vel -= (t.Vel - way * Vector2.Dot(t.Vel, way)) * (Rules.Aim * pull / Rules.Rush * dt);
                 }
+                Carve(ref t, outward, round, spin);
             }
             if (t.Up > 0f || t.UpVel > 0f)
             {
@@ -78,43 +90,64 @@ namespace Rip.Sim
             t.Lean *= to / lean;
 
             if (Phase == Phase.Over) return;
-            float shell = Shelled(p) ? 0f : 1f;
+            float shell = Shelled(p) || Doing(p) == Shout.Defend ? 0f : 1f;
             t.Spin -= (Rules.Fade * s.Lasts + Rules.Scrape * Mathf.Max(0f, to - 0.17f) * shell) * dt;
+        }
+
+        /// <summary>
+        /// Up on the bank a blade leans into the curve: what would take it over the edge takes it along the bank instead, as fast as it
+        /// was, and down again further on. The more spin it has, the better: only a tired one is easily thrown out.
+        /// </summary>
+        void Carve(ref Top t, Vector2 outward, Vector2 round, float spin)
+        {
+            float r = t.At.magnitude, out_ = Vector2.Dot(t.Vel, outward);
+            if (r <= Rules.HoldFrom || out_ <= 0f || Phase != Phase.Fight) return;
+            float along = Vector2.Dot(t.Vel, round), left = out_ * (1f - Mathf.Min(1f, Rules.HoldOn * Mathf.Max(0f, spin - 0.12f) * Rules.Dt));
+            along = (along < -1f ? -1f : 1f) * Mathf.Sqrt(along * along + out_ * out_ - left * left);
+            t.Vel = outward * left + round * along;
+        }
+
+        /// <summary>Up against something that doesn't give way. back: straight away from it.</summary>
+        void Against(int p, Vector2 back, Vector2 to)
+        {
+            ref var t = ref Tops[p];
+            var s = Specs[p];
+            t.At = to;
+            float into = -Vector2.Dot(t.Vel, back);
+            if (into <= 0f) return;
+            Vector2 along = new Vector2(back.y, -back.x) * s.Way;
+            t.Vel += back * (into * (1f + Rules.WallBack)) - along * (into * 0.18f); // its rim runs along the wall, and is thrown back the way it came
+            if (into < 1.5f) return;
+            if (Phase == Phase.Fight && !Shelled(p)) t.Spin -= into * Rules.WallHurt * s.Takes;
+            Say(Happening.Wall, p, t.At - back * s.Radius, into);
+        }
+
+        /// <summary>Over the edge.</summary>
+        void Fall(int p, Vector2 outward)
+        {
+            ref var t = ref Tops[p];
+            if (Specs[p].Net && !t.NetUsed)
+            {
+                t.NetUsed = true;
+                t.At = outward * ((Ground.Edge - Specs[p].Radius) * 0.96f); t.Vel = -outward * 7f;
+                t.UpVel = 3.6f; t.Up = 0.03f;
+                Say(Happening.Saved, p, t.At);
+                return;
+            }
+            t.Out = true;
+            t.Vel = outward * Mathf.Max(3f, Vector2.Dot(t.Vel, outward)) + t.Vel * 0.2f; t.UpVel = Mathf.Max(t.UpVel, 2.2f);
+            Say(Happening.Out, p, t.At, Place == Place.Volcano ? 1f : 0f);
         }
 
         void Rim(int p)
         {
             ref var t = ref Tops[p];
             var s = Specs[p];
-            float r = t.At.magnitude, edge = Dish.Wall - s.Radius;
+            float r = t.At.magnitude, edge = Ground.Edge - s.Radius;
             if (r < edge) return;
-            Vector2 outward = t.At / r;
-            if (Phase == Phase.Fight && (t.Up > Dish.WallHigh || Dish.Open(t.At, s.Radius * 0.72f)))
-            {
-                if (r < Dish.Wall - 0.12f) return;
-                if (s.Net && !t.NetUsed)
-                {
-                    t.NetUsed = true;
-                    t.At = outward * edge * 0.97f;
-                    t.Vel = -outward * 6.5f;
-                    t.UpVel = 3.4f; t.Up = 0.02f;
-                    Say(Happening.Saved, p, t.At);
-                    return;
-                }
-                t.Out = true;
-                t.Vel = outward * Mathf.Max(3f, Vector2.Dot(t.Vel, outward)) + t.Vel * 0.2f;
-                t.UpVel = Mathf.Max(t.UpVel, 2.2f);
-                Say(Happening.Out, p, t.At);
-                return;
-            }
-            t.At = outward * edge;
-            float into = Vector2.Dot(t.Vel, outward);
-            if (into <= 0f) return;
-            Vector2 round = new Vector2(-outward.y, outward.x) * s.Way;
-            t.Vel -= outward * (into * 1.6f) + round * (into * 0.22f); // its rim runs along the wall, and is thrown back the way it came
-            if (into < 1f) return;
-            if (Phase == Phase.Fight && !Shelled(p)) t.Spin -= into * 0.3f * s.Takes;
-            Say(Happening.Wall, p, t.At + outward * s.Radius, into);
+            var outward = t.At / r;
+            if (Phase != Phase.Fight || !Ground.Gap(t.At, s.Radius * 0.72f)) Against(p, -outward, outward * edge);
+            else if (r >= Ground.Edge - 0.12f) Fall(p, outward);
         }
 
         // ---------------------------------------------------------------- against each other
@@ -132,6 +165,8 @@ namespace Rip.Sim
             return 0.5f + 0.5f * Mathf.Cos(turn * Teeth[(int)Seats[p].Build.Beast]);
         }
 
+        readonly Turn[] turns = new Turn[2];
+
         void Clash()
         {
             ref var a = ref Tops[0];
@@ -147,38 +182,55 @@ namespace Rip.Sim
             if (into <= 0f) return;
             Apart = 0f;
             float eager = Eager;
+            Shout saidA = Doing(0), saidB = Doing(1);
+            bool shellA = Shelled(0), shellB = Shelled(1), diveA = Diving(0), diveB = Diving(1);
+            Meet(turns, into, out _);
+            Turn ta = turns[0], tb = turns[1];
 
             bool fighting = Phase == Phase.Fight;
             float spinA = Mathf.Clamp(a.Spin / 100f, 0f, 1.1f), spinB = Mathf.Clamp(b.Spin / 100f, 0f, 1.1f);
             float toothA = Bite(0, n), toothB = Bite(1, -n), bite = toothA * toothB;
             float weight = 1f / (1f / sa.Weight + 1f / sb.Weight);
-            float hard = weight * into * (1f + Rules.Bounce + Rules.Spring * eager) + Rules.Kick * bite * (spinA + spinB) * 0.5f;
+            float hard = weight * into * (1f + Rules.Bounce) + Rules.Kick * bite * (spinA + spinB) * 0.5f;
             // Two that turn the same way run against each other where they touch; one that turns the other way just rolls along.
             float slip = Vector2.Dot(a.Vel - b.Vel, along) + Rules.RimSpeed * (sa.Way * spinA + sb.Way * spinB);
             float rub = Mathf.Sign(slip) * Mathf.Min(Rules.RimGrip * (0.45f + bite) * hard, Mathf.Abs(slip) * weight * 0.6f);
             Vector2 blow = n * hard + along * rub;
 
-            bool shellA = Shelled(0), shellB = Shelled(1), diveA = Diving(0), diveB = Diving(1);
-            a.Vel -= blow * ((shellA || diveA ? 0.4f : sa.Pushed) / sa.Weight);
-            b.Vel += blow * ((shellB || diveB ? 0.4f : sb.Pushed) / sb.Weight);
-            if (shellA) b.Vel += n * (Rules.ShellThrow * sa.Power);
-            if (shellB) a.Vel -= n * (Rules.ShellThrow * sb.Power);
-            Lift(ref a, hard, shellA); Lift(ref b, hard, shellB);
-            a.Lean = Vector2.ClampMagnitude(a.Lean - n * (0.016f * hard), 0.42f);
-            b.Lean = Vector2.ClampMagnitude(b.Lean + n * (0.016f * hard), 0.42f);
+            // A dive against somebody who has dug in is only a dive against a rock.
+            bool bracedA = saidA == Shout.Defend, bracedB = saidB == Shout.Defend;
+            a.Vel -= blow * (ta.Push * (shellA || diveA ? 0.3f : sa.Pushed) / sa.Weight) + n * ta.Throw;
+            b.Vel += blow * (tb.Push * (shellB || diveB ? 0.3f : sb.Pushed) / sb.Weight) + n * tb.Throw;
+            if (shellA) b.Vel += n * (Rules.ShellThrow * sa.Power * (bracedB ? 0.3f : 1f));
+            if (shellB) a.Vel -= n * (Rules.ShellThrow * sb.Power * (bracedA ? 0.3f : 1f));
+            a.Vel = Vector2.ClampMagnitude(a.Vel, Rules.MostSpeed + Rules.MostTired * (1f - Mathf.Min(1f, spinA)) + ta.Throw * 0.35f);
+            b.Vel = Vector2.ClampMagnitude(b.Vel, Rules.MostSpeed + Rules.MostTired * (1f - Mathf.Min(1f, spinB)) + tb.Throw * 0.35f);
+            Lift(ref a, hard + ta.Throw, shellA || bracedA); Lift(ref b, hard + tb.Throw, shellB || bracedB);
+            a.Lean = Vector2.ClampMagnitude(a.Lean - n * (0.012f * hard + 0.02f * ta.Throw), 0.42f);
+            b.Lean = Vector2.ClampMagnitude(b.Lean + n * (0.012f * hard + 0.02f * tb.Throw), 0.42f);
 
             if (fighting)
             {
-                float LossTo(Spec me, Spec them, float tooth, bool shell, bool dive, bool theyDive) =>
-                    hard * Rules.Hurt * Mathf.Lerp(1f, Rules.Fresh, eager) * (0.5f + 0.9f * tooth) * them.Hurts * me.Takes * (shell ? Rules.ShellTakes : 1f) * (dive ? Rules.DiveTakes : 1f)
-                    * (theyDive ? 1f + (Rules.DiveHurts - 1f) * them.Power : 1f);
-                float lossA = LossTo(sa, sb, toothB, shellA, diveA, diveB), lossB = LossTo(sb, sa, toothA, shellB, diveB, diveA);
+                float LossTo(Spec me, Spec them, Turn how, float tooth, bool shell, bool dive, bool theyDive, bool theyShell, bool braced) =>
+                    hard * Rules.Hurt * Mathf.Lerp(1f, Rules.Fresh, eager) * (0.5f + 0.9f * tooth) * them.Hurts * me.Takes * how.Loss * (shell ? Rules.ShellTakes : 1f) * (dive ? Rules.DiveTakes : 1f)
+                    + (how.More + ((theyDive ? Rules.DiveHurts * them.Power : 0f) + (theyShell ? Rules.ShellHurts * them.Power : 0f)) * me.Takes * (braced ? Rules.DefendPower : 1f)) * (shell ? Rules.ShellTakes : 1f);
+                float lossA = LossTo(sa, sb, ta, toothB, shellA, diveA, diveB && !b.Reached, shellB && into > 1.5f, bracedA), lossB = LossTo(sb, sa, tb, toothA, shellB, diveB, diveA && !a.Reached, shellA && into > 1.5f, bracedB);
                 a.Spin += lossB * sa.Steals - lossA; b.Spin += lossA * sb.Steals - lossB;
-                if (!shellA) a.Spin -= sa.Way * rub * Rules.Rub * sa.Takes;
-                if (!shellB) b.Spin -= sb.Way * rub * Rules.Rub * sb.Takes;
+                if (!shellA && ta.Loss > 0.5f) a.Spin -= sa.Way * rub * Rules.Rub * sa.Takes;
+                if (!shellB && tb.Loss > 0.5f) b.Spin -= sb.Way * rub * Rules.Rub * sb.Takes;
+                for (int p = 0; p < 2; p++)
+                {
+                    if (!(p == 0 ? diveA && !a.Reached : diveB && !b.Reached)) continue;
+                    Tops[p].Reached = true;
+                    Say(Happening.Reached, 1 - p, Tops[1 - p].At, (int)Beast.Wyvern);
+                    if (p == 0 ? bracedB : bracedA) Brace(1 - p);
+                }
             }
             if (hard > 0.7f) Say(Happening.Hit, toothA * sa.Hurts >= toothB * sb.Hurts ? 0 : 1, a.At + n * sa.Radius, hard);
         }
+
+        /// <summary>They had dug in, and hardly felt what the other's beast did.</summary>
+        void Brace(int p) => Say(Happening.Read, p, Tops[p].At, (int)Outcome.Braced);
 
         void Lift(ref Top t, float hard, bool steady)
         {
@@ -190,15 +242,15 @@ namespace Rip.Sim
         // ---------------------------------------------------------------- beasts
 
         public Beast Of(int p) => Seats[p].Build.Beast;
-        bool Doing(int p, Beast beast, float seconds) => Phase == Phase.Fight && Tops[p].Awake && Of(p) == beast && Tops[p].SincePower >= 0f && Tops[p].SincePower < seconds;
-        public bool Shelled(int p) => Doing(p, Beast.Tortoise, Rules.ShellTime);
-        public bool Diving(int p) => Doing(p, Beast.Wyvern, Rules.DiveTime);
-        public bool Blowing(int p) => Doing(p, Beast.Phoenix, Rules.GustTime);
-        public bool Whirling(int p) => Doing(p, Beast.Octopus, Rules.WhirlTime);
+        bool Using(int p, Beast beast, float seconds) => Phase == Phase.Fight && Tops[p].Awake && Of(p) == beast && Tops[p].SincePower >= 0f && Tops[p].SincePower < seconds;
+        public bool Shelled(int p) => Using(p, Beast.Tortoise, Rules.ShellTime);
+        public bool Diving(int p) => Using(p, Beast.Wyvern, Rules.DiveTime) && !Tops[p].Reached;
+        public bool Blowing(int p) => Using(p, Beast.Phoenix, Rules.GustTime);
+        public bool Whirling(int p) => Using(p, Beast.Octopus, Rules.WhirlTime);
         /// <summary>How far the ring of a stomp has got, or -1.</summary>
-        public float Quake(int p) => Doing(p, Beast.Mammoth, Rules.QuakeReach / Rules.QuakeSpeed) ? Tops[p].SincePower * Rules.QuakeSpeed : -1f;
+        public float Quake(int p) => Using(p, Beast.Mammoth, Rules.QuakeReach / Rules.QuakeSpeed) ? Tops[p].SincePower * Rules.QuakeSpeed : -1f;
 
-        /// <summary>SincePower counts up from below 0: at 0 the first power goes off, and again every Rules.Every seconds.</summary>
+        /// <summary>SincePower is a little below 0 once the beast has been called. At 0 it does what it does, and when that has got to Rules.Every it can be called again.</summary>
         void Power(int p)
         {
             ref var t = ref Tops[p];
@@ -206,25 +258,42 @@ namespace Rip.Sim
             float dt = Rules.Dt, before = t.SincePower, strong = Specs[p].Power;
             var beast = Of(p);
             t.AwakeFor += dt;
-            t.SincePower += dt;
+            t.SincePower = Mathf.Min(t.SincePower + dt, Rules.Every[(int)beast]);
             bool now = before < 0f && t.SincePower >= 0f;
-            if (t.SincePower >= Rules.Every[(int)beast]) { t.SincePower = 0f; now = true; }
             if (now) { t.Reached = false; Say(Happening.Power, p, t.At, (int)beast); }
             Vector2 to = o.At - t.At;
             float far = Mathf.Max(0.01f, to.magnitude);
             Vector2 way = to / far;
+            bool braced = Doing(1 - p) == Shout.Defend, safe = Shelled(1 - p);
+            float gets = safe ? 0f : braced ? Rules.DefendPower : 1f; // how much of it gets through to them
+
+            void Reach()
+            {
+                Tops[p].Reached = true;
+                if (safe) return;
+                Say(Happening.Reached, 1 - p, Tops[1 - p].At, (int)beast);
+                if (braced) Brace(1 - p);
+            }
+
             switch (beast)
             {
-                case Beast.Phoenix: // beats its wings: away with them, up the slope
-                    if (!Blowing(p) || Shelled(1 - p)) break;
-                    o.Vel += way * (Rules.GustPush * strong * Mathf.Clamp01(1.35f - far * 0.13f) * Specs[1 - p].Pushed / Specs[1 - p].Weight * dt);
-                    if (!t.Reached) { t.Reached = true; o.Spin -= Rules.GustSpin * strong; Say(Happening.Reached, 1 - p, o.At, (int)beast); }
+                case Beast.Phoenix: // beats its wings: away with them
+                    if (!Blowing(p)) break;
+                    o.Vel += way * (Rules.GustPush * strong * gets * Mathf.Clamp01(1.3f - far * 0.07f) * Specs[1 - p].Pushed / Specs[1 - p].Weight * dt);
+                    if (t.Reached || t.SincePower < far / 26f) break;
+                    o.Spin -= Rules.GustSpin * strong * gets;
+                    Reach();
                     break;
 
                 case Beast.Wyvern: // throws the blade at them
-                    if (now) { float soon = Mathf.Clamp01(far / Rules.DiveSpeed); t.Vel = (to + o.Vel * (soon * 0.7f)).normalized * Rules.DiveSpeed; }
-                    else if (Diving(p) && !t.Reached && t.Up <= 0f) t.Vel = Vector2.MoveTowards(t.Vel, way * Rules.DiveSpeed, 26f * dt);
-                    if (Diving(p) && far < Specs[0].Radius + Specs[1].Radius + 0.02f) t.Reached = true;
+                    if (!Diving(p) || t.Up > 0f) break;
+                    float soon = Mathf.Clamp(far / Rules.DiveSpeed, 0f, 0.7f);
+                    var there = (to + o.Vel * (soon * 0.8f)).normalized;
+                    t.Vel = now ? there * Rules.DiveSpeed : Vector2.MoveTowards(t.Vel, there * Rules.DiveSpeed, 45f * dt);
+                    break;
+
+                case Beast.Tortoise: // draws in its head and slides at them like a boulder
+                    if (Shelled(p) && t.Up <= 0f) t.Vel = Vector2.MoveTowards(t.Vel, way * Rules.ShellSpeed, 14f * dt);
                     break;
 
                 case Beast.Stag: // a second wind
@@ -235,22 +304,22 @@ namespace Rip.Sim
 
                 case Beast.Mammoth: // stamps: a ring runs out over the floor
                     if (Quake(p) < 0f || t.Reached || Quake(p) < far) break;
-                    t.Reached = true;
-                    if (o.Up > 0.35f || Shelled(1 - p)) break; // it went by underneath
-                    o.Spin -= Rules.QuakeSpin * strong;
+                    if (o.Up > 0.35f) { t.Reached = true; break; } // it went by underneath
+                    o.Spin -= Rules.QuakeSpin * strong * gets;
+                    Reach();
+                    if (gets < 1f) break;
                     o.UpVel = Mathf.Max(o.UpVel, Rules.QuakeHop); o.Up = Mathf.Max(o.Up, 0.001f);
                     o.Vel += way * (Rules.QuakeShove * strong);
                     o.Lean = Vector2.ClampMagnitude(o.Lean + way * 0.12f, 0.42f);
-                    Say(Happening.Reached, 1 - p, o.At, (int)beast);
                     break;
 
                 case Beast.Octopus: // drags them in and drinks their spin
-                    if (!Whirling(p) || Shelled(1 - p)) break;
-                    o.Vel += (-way * Rules.WhirlPull * strong - o.Vel * 1.6f) * dt;
+                    if (!Whirling(p)) break;
                     t.Vel -= t.Vel * (1.1f * dt);
-                    float sip = Rules.WhirlSpin * strong * Mathf.Clamp01(1.6f - far * 0.28f) * dt;
-                    o.Spin -= sip; t.Spin += sip * 0.8f;
-                    if (!t.Reached) { t.Reached = true; Say(Happening.Reached, 1 - p, o.At, (int)beast); }
+                    o.Vel += (-way * Rules.WhirlPull * strong - o.Vel * 1.6f) * (gets * dt);
+                    float sip = Rules.WhirlSpin * strong * gets * Mathf.Clamp01(1.5f - far * 0.13f) * dt;
+                    o.Spin -= sip; t.Spin = Mathf.Min(t.Spin + sip * 0.8f, Rules.FullSpin);
+                    if (!t.Reached) Reach();
                     break;
             }
         }
@@ -265,7 +334,7 @@ namespace Rip.Sim
                 if (t.Awake || t.Out || t.Spin > Specs[p].WakeAt || t.Spin <= 0f) continue;
                 t.Awake = true;
                 t.AwakeFor = 0f;
-                t.SincePower = -Rules.FirstPower;
+                t.SincePower = Rules.Every[(int)Of(p)]; // ready to be called
                 Hold = Rules.WakeHold;
                 Say(Happening.Woke, p, t.At, (int)Of(p));
             }

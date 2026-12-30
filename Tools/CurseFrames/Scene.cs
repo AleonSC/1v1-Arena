@@ -185,11 +185,10 @@ public static class Fx
 
 public static class GameManager
 {
-    public static bool Both;
-    public static Rect? ViewportFor(int p) => Both ? new Rect(p * 0.5f, 0f, 0.5f, 1f) : p == 0 ? new Rect(0f, 0f, 1f, 1f) : (Rect?)null;
+    public static Rect? ViewportFor(int p) => p == 0 ? new Rect(0f, 0f, 1f, 1f) : (Rect?)null;
 }
 
-public static class Controls { public static string Say(int p, string first, string second, string pad) => p == 0 ? first : second; }
+public static class Controls { public static string Say(string keys, string pad) => keys; }
 
 /// <summary>Writes down what it's told to draw, for see.js.</summary>
 public static class UI

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// First-person, split-screen, at night in a foggy lot lit by street lamps. Zombies crawl out of
+/// First-person, at night in a foggy lot lit by street lamps. Zombies crawl out of
 /// the ground and swarm both players. No friendly fire: bullets pass through players.
 /// Last one standing wins. On time-out: most kills, then most health.
 /// </summary>
@@ -11,7 +11,7 @@ public class ZombieSurvival : Scenario
     public override string Title => "Zombie Survival";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Shooter",
         Goal = "Outlive your rival.",
         Rules = new[]
         {
@@ -24,8 +24,8 @@ public class ZombieSurvival : Scenario
         Controls = new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Shoot", "[Click]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Reload", "[R]", "[U]", "[X]"),
+            new Briefing.Binding("Shoot", "[Click]", "[RT]"),
+            new Briefing.Binding("Reload", "[R]", "[X]"),
             Briefing.Jump,
         },
     };
@@ -93,7 +93,7 @@ public class ZombieSurvival : Scenario
 
             var cam = Make.Cam(go.transform, "Eyes", Street.Fog);
             cam.transform.localPosition = new Vector3(0, 0.72f, 0);
-            cam.gameObject.AddComponent<PlayerView>().Player = p; // split screen / full screen as the mode requires
+            cam.gameObject.AddComponent<PlayerView>().Player = p;
             cam.fieldOfView = 72;
             cam.cullingMask &= ~(1 << Make.PrivateLayer(1 - p));
             cam.depthTextureMode |= DepthTextureMode.Depth; // for the soft edges of smoke and mist
@@ -362,13 +362,11 @@ public class ZombieSurvival : Scenario
     {
         if (d == null || d.Length < HudStride * 2) return;
         float h = UI.H;
-        int shown = 0;
 
         for (int i = 0; i < 2; i++)
         {
             var view = GameManager.ViewportFor(i);
             if (!view.HasValue) continue; // the bot's / remote player's view isn't on this screen
-            shown++;
             float health = d[i * HudStride], kills = d[i * HudStride + 1], hurt = d[i * HudStride + 2], muzzle = d[i * HudStride + 3], hit = d[i * HudStride + 4];
             float ammo = d[i * HudStride + 5], reload = d[i * HudStride + 6], hitKind = d[i * HudStride + 7];
             float biteAngle = d[i * HudStride + 8], bite = d[i * HudStride + 9], heal = d[i * HudStride + 10];
@@ -377,8 +375,7 @@ public class ZombieSurvival : Scenario
             var c = Make.PlayerColors[i];
             var danger = UI.Danger;
 
-            // Outer top corner, clear of the scoreboard in split screen.
-            UI.Text(new Rect(i == 1 && view.Value.x > 0f ? half.xMax - 430 : half.x + 30, 22, 400, 44), Make.PlayerName(i).ToUpper(), 28, c, i == 1 && view.Value.x > 0f ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, true, 2);
+            UI.Text(new Rect(half.x + 30, 22, 400, 44), Make.PlayerName(i).ToUpper(), 28, c, TextAnchor.MiddleLeft, true, 2);
             if (health <= 0f)
             {
                 UI.Fill(half, new Color(0.15f, 0f, 0f, 0.65f));
@@ -429,7 +426,6 @@ public class ZombieSurvival : Scenario
             UI.Text(new Rect(kp.x, kp.y + 6, kp.width, 26), "KILLS", 18, UI.Muted, TextAnchor.MiddleCenter, true, 0);
             UI.Text(new Rect(kp.x, kp.y + 30, kp.width, 56), ((int)kills).ToString(), 44, c, TextAnchor.MiddleCenter, true, 0);
         }
-        if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3, 0, 6, h), new Color(0.02f, 0.02f, 0.03f, 1f));
     }
 }
 

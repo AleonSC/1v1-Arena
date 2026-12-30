@@ -26,7 +26,7 @@ public class NightTrap : MonoBehaviour
     bool touched;
 
     static readonly Color Steel = new Color(0.3f, 0.29f, 0.29f), Pitch = new Color(0.025f, 0.022f, 0.025f);
-    static readonly Color FindMe = new Color(1f, 0.85f, 0.45f), Armed = new Color(0.45f, 1f, 0.6f);
+    static readonly Color FindMe = Color.white, Armed = Color.white;
 
     /// <summary>`viewer` is the survivor, the only one who sees the glow around it.</summary>
     public static NightTrap Create(UntilSunrise owner, Vector3 at, Kind kind, Stage stage, int viewer)
@@ -46,6 +46,7 @@ public class NightTrap : MonoBehaviour
         if (Type == Kind.Bear)
         {
             BearModel(transform, out jawA, out jawB);
+            NightModels.Add(NightModels.Id.BearChain, transform, Vector3.zero, Color.white, 0.5f, 0.55f);
             shut = set ? 0f : 1f;
             PoseJaws();
         }
@@ -139,8 +140,8 @@ public class NightTrap : MonoBehaviour
             if (marker != null) { Destroy(marker.gameObject); marker = null; }
             Sfx.Play(Sound.Snap);
             var at = transform.position + Vector3.up * 0.3f;
-            Fx.Sparks(owner.transform, at, new Color(1f, 0.75f, 0.4f, 1f), 22, 7f, 0.16f, 0.5f, 12f);
-            Fx.Flash(owner.transform, at, new Color(1f, 0.8f, 0.5f), 6f, 2.5f, 0.18f);
+            Fx.Sparks(owner.transform, at, Color.white, 22, 7f, 0.16f, 0.5f, 12f);
+            Fx.Flash(owner.transform, at, Color.white, 6f, 2.5f, 0.18f);
             for (int i = 0; i < 6; i++) Fx.Smoke(owner.transform, at, new Color(0.3f, 0.27f, 0.23f, 0.35f), 0.3f, 1.1f, 0.8f, Quaternion.Euler(0, i * 60f, 0) * new Vector3(2.2f, 0.4f, 0), 3f);
         }
         else if (first)

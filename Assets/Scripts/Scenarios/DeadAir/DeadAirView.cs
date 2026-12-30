@@ -514,7 +514,7 @@ namespace Derelict
             var e = Operator;
             var o = Ship.AllBooths[s.Lair];
             if (s.Outcome == 1) e.End = Mathf.MoveTowards(e.End, 1f, dt * 2.2f);
-            // The picture has to fit across, too: in split screen that takes a wider view.
+            // The picture has to fit across, too: in a narrow window that takes a wider view.
             float across = PictureWide * 0.5f * 1.13f / Seat, fov = Mathf.Max(35f, 2f * Mathf.Atan(across / Mathf.Max(0.3f, e.Cam.aspect)) * Mathf.Rad2Deg);
             float near = s.Outcome == 0 ? s.Near : 0f, shake = Mathf.Max(near * near, s.Cranked[s.Lair] > 0f && s.Outcome == 0 ? 0.6f : 0f), now = UnityEngine.Time.time;
             // They lean towards whatever they're about to do, and breathe.

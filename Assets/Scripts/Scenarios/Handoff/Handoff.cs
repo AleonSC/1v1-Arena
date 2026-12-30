@@ -15,7 +15,7 @@ public class Handoff : Scenario
     public override bool Wildcard => true;
     public override Briefing Briefing => new Briefing
     {
-        View = "Wildcard",
+        View = "Bluffing Game",
         Goal = "Swap briefcases on the bridge. Hand over a full one, or sell them out.",
         TimeUp = "Your last pick counts",
         Rules = new[]
@@ -28,12 +28,12 @@ public class Handoff : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Full case", "[A]", "[Left]", "[Left stick]"),
-            new Briefing.Binding("Empty case", "[D]", "[Right]", "[Left stick]"),
-            new Briefing.Binding("Make a promise", "[W]", "[Up]", "[Left stick]"),
-            new Briefing.Binding("Doubt them", "[S]", "[Down]", "[Left stick]"),
-            new Briefing.Binding("Ready", "[Space]", "[Enter]", "[A]"),
-            new Briefing.Binding("Music", "[M]", "[M]", ""),
+            new Briefing.Binding("Full case", "[A]", "[Left stick]"),
+            new Briefing.Binding("Empty case", "[D]", "[Left stick]"),
+            new Briefing.Binding("Make a promise", "[W]", "[Left stick]"),
+            new Briefing.Binding("Doubt them", "[S]", "[Left stick]"),
+            new Briefing.Binding("Ready", "[Space]", "[A]"),
+            new Briefing.Binding("Music", "[M]", ""),
         },
     };
     public override float TimeLimit => Rules.TalkTime;
@@ -65,7 +65,7 @@ public class Handoff : Scenario
             own = new Deal(seed);
             if (Bot.Active) brain = new Brain(own, 1, Bot.Skill, memory, seed + 1);
         }
-        int viewer = NetSession.Watching ? -2 : GameManager.LocalPlayer;
+        int viewer = NetSession.Watching ? -1 : GameManager.LocalPlayer;
         view = new BridgeView(transform);
         hud = new BridgeHud(viewer, view.Camera);
         if (sound == null) sound = new BridgeAudio(gameObject, viewer);

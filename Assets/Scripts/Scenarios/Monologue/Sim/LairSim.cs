@@ -1,3 +1,4 @@
+using Foresight;
 using UnityEngine;
 
 namespace Lair.Sim
@@ -12,7 +13,7 @@ namespace Lair.Sim
         /// <summary>Along the floor, and above it.</summary>
         public float X = Plan.Start, Y, Speed, Rise;
         public Doing Doing;
-        /// <summary>Seconds in what he is doing, and where it started.</summary>
+        /// <summary>Seconds in what he is doing, and where it started. Falling, or flattened: where he slides to.</summary>
         public float Since, From;
         public float Still, Safe;
         /// <summary>How long he can still say something cool, and about what.</summary>
@@ -21,10 +22,23 @@ namespace Lair.Sim
         internal float Rest, Quiet, Up, Down;
         internal bool WasUp, WasDown;
 
+        /// <summary>He has something cool to say as soon as he is back on his feet.</summary>
+        internal bool Tells;
+
         public bool Grounded => Y <= 0f && Rise <= 0f;
         public bool Busy => Doing != Doing.Free && Doing != Doing.Slide && Doing != Doing.Punch;
         /// <summary>Which floor the villain should be worrying about.</summary>
         public int Heading => Doing == Doing.Tube && Since > 0.4f ? Floor + 1 : Doing == Doing.Falling ? Floor - 1 : Floor;
+
+        public void Sync(Tape t)
+        {
+            int all = Floor | (Facing > 0 ? 8 : 0) | (int)Doing << 4 | (int)About << 8 | (WasUp ? 2048 : 0) | (WasDown ? 4096 : 0) | (Tells ? 8192 : 0);
+            t.Do(ref all);
+            Floor = all & 7; Facing = (all & 8) != 0 ? 1 : -1; Doing = (Doing)(all >> 4 & 15); About = (Trap)(all >> 8 & 7);
+            WasUp = (all & 2048) != 0; WasDown = (all & 4096) != 0; Tells = (all & 8192) != 0;
+            t.Do(ref X); t.Do(ref Y); t.Do(ref Speed); t.Do(ref Rise); t.Do(ref Since); t.Do(ref From); t.Do(ref Still); t.Do(ref Safe); t.Do(ref Chance);
+            t.Do(ref Rest); t.Do(ref Quiet); t.Do(ref Up); t.Do(ref Down);
+        }
     }
 
     public sealed class Villain
@@ -37,6 +51,15 @@ namespace Lair.Sim
         public float Lost, Busy;
         internal bool WasLeft, WasRight, WasUp, WasDown;
         public bool Talking => Talk > 0f;
+
+        public void Sync(Tape t)
+        {
+            int all = Hand | Speech << 2 | Sentence << 4 | (WasLeft ? 512 : 0) | (WasRight ? 1024 : 0) | (WasUp ? 2048 : 0) | (WasDown ? 4096 : 0);
+            t.Do(ref all);
+            Hand = all & 3; Speech = all >> 2 & 3; Sentence = all >> 4 & 31;
+            WasLeft = (all & 512) != 0; WasRight = (all & 1024) != 0; WasUp = (all & 2048) != 0; WasDown = (all & 4096) != 0;
+            t.Do(ref Into); t.Do(ref Roll); t.Do(ref Talk); t.Do(ref Lost); t.Do(ref Busy);
+        }
     }
 
     public struct TrapState
@@ -46,6 +69,13 @@ namespace Lair.Sim
         /// <summary>The laser: high enough to slide under, rather than low enough to jump.</summary>
         public bool High;
         internal bool Near, Told;
+
+        public void Sync(Tape t)
+        {
+            int all = (int)Phase | (High ? 4 : 0) | (Near ? 8 : 0) | (Told ? 16 : 0);
+            t.Do(ref all); t.Do(ref Since);
+            Phase = (Phase)(all & 3); High = (all & 4) != 0; Near = (all & 8) != 0; Told = (all & 16) != 0;
+        }
     }
 
     public struct Goon
@@ -55,23 +85,37 @@ namespace Lair.Sim
         public float X, Since, Reload;
         /// <summary>Which door he came out of.</summary>
         public float Door;
+
+        public void Sync(Tape t)
+        {
+            int all = (int)Doing | Floor << 3 | (Facing > 0 ? 64 : 0);
+            t.Do(ref all); t.Do(ref X); t.Do(ref Since); t.Do(ref Reload); t.Do(ref Door);
+            Doing = (GoonDoing)(all & 7); Floor = all >> 3 & 7; Facing = (all & 64) != 0 ? 1 : -1;
+        }
     }
 
     public enum Happening { None, Jump, Slide, Land, Swing, Knock, Spring, Strike, Caught, Quip, Said, Shot, Bash, Tube, Pick, Stopped, Fired }
 
-    /// <summary>Something to see or hear. What: a trap, a sentence, a quip or whether a shot hit; Floor and X: where.</summary>
-    public struct Moment
+    /// <summary>Something to see or hear. What: a trap, a sentence, a quip or whether a shot hit; Floor and X: where; When: in which step.</summary>
+    public struct Moment : IMoment
     {
         public Happening Kind;
-        public int What, Floor;
+        public int What, Floor, When;
         public float X;
+
+        public void Sync(Tape t)
+        {
+            int all = (int)Kind | What << 5 | Floor << 9;
+            t.Do(ref all); t.Do(ref When); t.Do(ref X);
+            Kind = (Happening)(all & 31); What = all >> 5 & 15; Floor = all >> 9 & 7;
+        }
     }
 
     /// <summary>
     /// The whole game without a single thing on screen. The hero runs up through five floors to the button; the villain
     /// either talks, which charges the laser, or springs traps, which doesn't.
     /// </summary>
-    public sealed class LairSim
+    public sealed class LairSim : ITold<Moment>
     {
         public const int Kept = 16;
 
@@ -83,15 +127,21 @@ namespace Lair.Sim
         public readonly Villain Villain = new Villain();
         public readonly TrapState[] Traps = new TrapState[Plan.Traps];
         public readonly Goon[] Goons = new Goon[Rules.Goons];
-        public readonly Moment[] Moments = new Moment[Kept];
-        public int MomentCount;
+        public Moments<Moment> Moments { get; } = new Moments<Moment>(Kept);
+        /// <summary>Steps taken, and seconds since it was decided.</summary>
+        public int Tick { get; private set; }
+        public float Over;
+        /// <summary>What the two pressed last.</summary>
+        public Pad HeroHeld, VillainHeld;
+        /// <summary>On the joiner's machine, which runs ahead of the host's: 1 when they are the hero, 2 when they are the villain. How it ends is not for that one to say; nor, to the villain, whether the hero got away.</summary>
+        public int Led;
 
-        readonly System.Random dice;
+        readonly Dice dice;
         int lastQuip;
 
         public LairSim(int seed)
         {
-            dice = new System.Random(seed);
+            dice = new Dice(seed);
             Villain.Speech = dice.Next(Speech.All.Length);
         }
 
@@ -113,19 +163,34 @@ namespace Lair.Sim
 
         void Tell(Happening kind, int what, float x, int floor)
         {
-            Moments[MomentCount % Kept] = new Moment { Kind = kind, What = what, X = x, Floor = floor };
-            MomentCount++;
+            Moments.Add(new Moment { Kind = kind, What = what, X = x, Floor = floor, When = Tick });
         }
         void Tell(Happening kind, int what = 0) => Tell(kind, what, Hero.X, Hero.Floor);
 
+        /// <summary>All of it, for the line.</summary>
+        public void Sync(Tape t)
+        {
+            int tick = Tick, all = Outcome | (Late ? 4 : 0) | lastQuip << 3;
+            t.Do(ref tick); t.Do(ref all); t.Do(ref Time); t.Do(ref Clock); t.Do(ref Over);
+            Tick = tick; Outcome = all & 3; Late = (all & 4) != 0; lastQuip = all >> 3 & 3;
+            HeroHeld.Sync(t); VillainHeld.Sync(t);
+            Hero.Sync(t); Villain.Sync(t); dice.Sync(t);
+            for (int i = 0; i < Traps.Length; i++) Traps[i].Sync(t);
+            for (int i = 0; i < Goons.Length; i++) Goons[i].Sync(t);
+            Moments.Sync(t);
+        }
+
         public void Step(Pad hero, Pad villain, float dt)
         {
+            Tick++;
             Time += dt;
-            if (Outcome != 0) { hero = villain = default; }
+            HeroHeld = hero; VillainHeld = villain;
+            HeroHeld.Hit = VillainHeld.Hit = false;
+            if (Outcome != 0) { hero = villain = default; Over += dt; }
             else
             {
                 Clock -= dt;
-                if (Clock <= 0f) { Clock = 0f; Outcome = 1; Late = true; Tell(Happening.Stopped, 1); }
+                if (Clock <= 0f) { Clock = 0f; if (Led == 0) { Outcome = 1; Late = true; Tell(Happening.Stopped, 1); } }
             }
             StepVillain(villain, dt);
             StepTraps(dt);
@@ -148,6 +213,7 @@ namespace Lair.Sim
                 {
                     v.Talk += dt;
                     if (v.Talk > Rules.Lead) v.Into += dt * (1f + Mathf.Min(Rules.RollMost, v.Roll * Rules.Roll));
+                    if (Led != 0 && v.Sentence == Words.Length - 1) v.Into = Mathf.Min(v.Into, Words[v.Sentence].Long * 0.999f);
                     if (v.Into >= Words[v.Sentence].Long)
                     {
                         Tell(Happening.Said, v.Sentence);
@@ -205,7 +271,7 @@ namespace Lair.Sim
                     if (kind == Trap.Henchmen) Send(floor, at);
                     if (kind == Trap.Press)
                     {
-                        if (here && off < Plan.Press * 0.5f + 0.12f && Hurt(Doing.Flat, kind)) { Hero.X = Mathf.Clamp(Hero.X, at - 0.7f, at + 0.7f); t.Near = false; }
+                        if (here && off < Plan.Press * 0.5f + 0.12f && Hurt(Doing.Flat, kind)) { Hero.From = Mathf.Clamp(Hero.X, at - 0.7f, at + 0.7f); t.Near = false; }
                         for (int g = 0; g < Goons.Length; g++) if (Up(g) && Goons[g].Floor == floor && Mathf.Abs(Goons[g].X - at) < Plan.Press * 0.5f) Knock(g);
                     }
                 }
@@ -232,9 +298,9 @@ namespace Lair.Sim
 
         bool Hurt(Doing how, Trap by)
         {
-            if (Hero.Safe > 0f || Outcome != 0) return false;
+            if (Hero.Safe > 0f || Outcome != 0 || Led == 2) return false;
             Begin(how);
-            Hero.Speed = 0f; Hero.Chance = 0f;
+            Hero.Speed = 0f; Hero.Chance = 0f; Hero.Tells = false;
             float lasts = how == Doing.Flat ? Rules.Flat : how == Doing.Hot ? Rules.Hot : how == Doing.Thrown ? Rules.Thrown + Rules.GetUp : Rules.GetUp;
             Hero.Safe = lasts + Rules.Safe;
             Tell(Happening.Caught, (int)by);
@@ -243,10 +309,11 @@ namespace Lair.Sim
 
         bool Drop(Trap kind, float at)
         {
-            if (Outcome != 0) return false;
+            if (Outcome != 0 || Led == 2) return false;
             Hero.Safe = 0f; // nobody is too tough for a hole in the floor
-            Hero.X = Mathf.Lerp(Hero.X, at, 0.3f);
-            return Hurt(kind == Trap.Sharks ? Doing.Thrown : Doing.Falling, kind);
+            Hurt(kind == Trap.Sharks ? Doing.Thrown : Doing.Falling, kind);
+            if (kind == Trap.Trapdoor) Hero.From = Mathf.Lerp(Hero.X, at, 0.3f);
+            return true;
         }
 
         void Offer(Trap about)
@@ -277,6 +344,7 @@ namespace Lair.Sim
                     return;
                 case Doing.Falling:
                     h.Y = -0.5f * Rules.Gravity * h.Since * h.Since;
+                    h.X = Mathf.MoveTowards(h.X, h.From, 2f * dt);
                     if (h.Y > -Plan.Pitch) return;
                     h.Floor--; h.Y = 0f; h.Rise = 0f; h.Facing = Plan.Way(h.Floor); Begin(Doing.Down); Tell(Happening.Land, 1);
                     return;
@@ -287,7 +355,7 @@ namespace Lair.Sim
                     h.Y = 0f; h.Rise = 0f; Begin(Doing.Down); Tell(Happening.Land, 1);
                     return;
                 case Doing.Down: if (h.Since >= Rules.GetUp) Begin(Doing.Free); break;
-                case Doing.Flat: if (h.Since >= Rules.Flat) Begin(Doing.Free); break;
+                case Doing.Flat: h.X = Mathf.MoveTowards(h.X, h.From, 6f * dt); if (h.Since >= Rules.Flat) Begin(Doing.Free); break;
                 case Doing.Hot: if (h.Since >= Rules.Hot) Begin(Doing.Free); break;
                 case Doing.Cool: if (h.Since >= Rules.CoolTime) Begin(Doing.Free); break;
                 case Doing.Punch: if (h.Since >= Rules.PunchTime) Begin(Doing.Free); break;
@@ -304,13 +372,15 @@ namespace Lair.Sim
             if (!h.Busy)
             {
                 if (pad.Hit) Act();
-                if (h.Up > 0f && h.Grounded && h.Doing != Doing.Punch && !h.Busy)
+                if (h.Tells && h.Grounded && !h.Busy) { h.Tells = false; if (h.Chance > 0f) Joke(); }
+                // A punch into the air is no reason to run into something.
+                if (h.Up > 0f && h.Grounded && !h.Busy)
                 {
                     h.Rise = Rules.Leap; h.Up = 0f;
-                    if (h.Doing == Doing.Slide) Begin(Doing.Free);
+                    if (h.Doing != Doing.Free) Begin(Doing.Free);
                     Tell(Happening.Jump);
                 }
-                else if (h.Down > 0f && h.Grounded && h.Doing == Doing.Free && h.Rest <= 0f) { Begin(Doing.Slide); h.Down = 0f; Tell(Happening.Slide); }
+                else if (h.Down > 0f && h.Grounded && !h.Busy && h.Doing != Doing.Slide && h.Rest <= 0f) { Begin(Doing.Slide); h.Down = 0f; Tell(Happening.Slide); }
             }
 
             if (!h.Grounded || h.Rise > 0f)
@@ -321,7 +391,7 @@ namespace Lair.Sim
 
             float was = h.X;
             h.X += h.Speed * dt;
-            Block(was);
+            Block(was, dt);
             h.Still = Mathf.Abs(h.X - was) > 0.6f * dt || !h.Grounded ? 0f : h.Still + dt;
 
             // Ends of the floor: a tube, or the button, or nothing.
@@ -331,7 +401,7 @@ namespace Lair.Sim
             if (h.X * way > end)
             {
                 h.X = end * way;
-                if (!h.Busy && Outcome == 0 && (last || h.Grounded))
+                if (!h.Busy && Outcome == 0 && (last ? Led == 0 : h.Grounded))
                 {
                     h.Speed = 0f; h.Chance = 0f;
                     if (last) { h.Y = 0f; h.Rise = 0f; h.Facing = 1; Outcome = 1; Begin(Doing.Slam); Tell(Happening.Stopped); }
@@ -343,14 +413,14 @@ namespace Lair.Sim
         }
 
         /// <summary>Some things are in the way: a press that is down, and henchmen who are up.</summary>
-        void Block(float was)
+        void Block(float was, float dt)
         {
             var h = Hero;
             for (int k = 0; k < Plan.PerFloor; k++)
             {
                 int i = h.Floor * Plan.PerFloor + k;
                 if (Plan.Kind(i) != Trap.Press || Traps[i].Phase != Phase.Strike || h.Doing == Doing.Flat) continue;
-                Stop(was, Plan.At(i), Plan.Press * 0.5f + 0.25f);
+                Stop(was, Plan.At(i), Plan.Press * 0.5f + 0.25f, dt);
             }
             for (int g = 0; g < Goons.Length; g++)
             {
@@ -360,14 +430,15 @@ namespace Lair.Sim
                 if (h.Doing == Doing.Slide) { Knock(g); continue; }
                 if (h.Rise < 0f && h.Y > 0.5f && h.Y < 1.7f && off < 0.6f) { Knock(g); h.Rise = Rules.Leap * 0.75f; continue; }
                 if (h.Doing == Doing.Hot) { Knock(g); continue; } // out of the way!
-                if (h.Y < 1.1f && !h.Busy) Stop(was, Goons[g].X, 0.55f);
+                if (h.Y < 1.1f && !h.Busy) Stop(was, Goons[g].X, 0.55f, dt);
             }
         }
 
-        void Stop(float was, float at, float half)
+        /// <summary>He can't get any nearer than that. If he already is, he is pushed out, but not at once.</summary>
+        void Stop(float was, float at, float half, float dt)
         {
             if (Mathf.Abs(Hero.X - at) >= half) return;
-            Hero.X = at + (was >= at ? half : -half);
+            Hero.X = Mathf.MoveTowards(was, at + (was >= at ? half : -half), Rules.SlidePace * dt);
             Hero.Speed = 0f;
         }
 
@@ -383,18 +454,20 @@ namespace Lair.Sim
                 Knock(g);
                 return;
             }
-            if (h.Chance > 0f && h.Grounded)
-            {
-                Begin(Doing.Cool); h.Speed = 0f;
-                h.Chance = 0f; h.Quiet = Rules.CoolRest; h.Safe = Mathf.Max(h.Safe, Rules.CoolTime + 0.2f);
-                lastQuip = (lastQuip + 1 + dice.Next(2)) % 3;
-                Tell(Happening.Quip, (int)h.About * 3 + lastQuip);
-                // He loses his place, and has to start the sentence again.
-                var v = Villain;
-                v.Lost = Rules.Fluster; v.Talk = v.Into = v.Roll = 0f;
-                return;
-            }
+            if (h.Chance > 0f) { if (h.Grounded) Joke(); else h.Tells = true; return; }
             if (h.Doing == Doing.Free) { Begin(Doing.Punch); Tell(Happening.Swing); }
+        }
+
+        void Joke()
+        {
+            var h = Hero;
+            Begin(Doing.Cool); // he skids to a halt for it
+            h.Chance = 0f; h.Quiet = Rules.CoolRest; h.Safe = Mathf.Max(h.Safe, Rules.CoolTime + 0.2f);
+            lastQuip = (lastQuip + 1 + dice.Next(2)) % 3;
+            Tell(Happening.Quip, (int)h.About * 3 + lastQuip);
+            // He loses his place, and has to start the sentence again.
+            var v = Villain;
+            v.Lost = Rules.Fluster; v.Talk = v.Into = v.Roll = 0f;
         }
 
         // ---------------------------------------------------------------- the henchmen
@@ -438,10 +511,10 @@ namespace Lair.Sim
                         if (g.Since - dt < Rules.BashAt && g.Since >= Rules.BashAt)
                         {
                             bool hit = sees && off < Rules.BashReach && d * g.Facing > -0.2f && h.Y < 0.9f && h.Doing != Doing.Slide && Hurt(Doing.Down, Trap.Henchmen);
-                            if (hit) h.X = Mathf.Clamp(h.X + g.Facing * 1.1f, -Plan.Tube + 0.5f, Plan.Tube - 0.5f);
+                            if (hit) h.Speed = g.Facing * Rules.Shove;
                             Tell(Happening.Bash, hit ? 1 : 0, g.X, g.Floor);
                         }
-                        if (g.Since >= Rules.BashTime) { g.Doing = GoonDoing.Walk; g.Since = 0f; g.Reload = Mathf.Max(g.Reload, 0.5f); }
+                        if (g.Since >= Rules.BashTime) { g.Doing = GoonDoing.Aim; g.Since = 0f; g.Reload = Mathf.Max(g.Reload, 0.5f); }
                         continue;
                 }
                 if (!sees)

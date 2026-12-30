@@ -89,6 +89,11 @@ public abstract class Scenario : MonoBehaviour
     /// <summary>Draw the scenario's HUD with IMGUI from HudData(). Called by GameManager.OnGUI.</summary>
     public virtual void DrawHud(float[] data) { }
 
+    /// <summary>The scenario draws the 3, 2, 1 itself, in DrawCountdown(), and there's no "GO!".</summary>
+    public virtual bool OwnCountdown => false;
+    /// <summary>`left`: seconds until the round starts. On both machines, right after DrawHud.</summary>
+    public virtual void DrawCountdown(float left) { }
+
     /// <summary>
     /// Joiner only: a snapshot arrived with this HudData(). For scenarios that draw their own world on both
     /// machines instead of leaving it to the Mirror. Copy what you need: the array is reused.

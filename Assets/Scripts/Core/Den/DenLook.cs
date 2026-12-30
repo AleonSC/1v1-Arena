@@ -17,7 +17,7 @@ namespace Den
             ["Panel"] = ("Heist/Wood", 0.42f, 0f, 0f), ["Wood"] = ("Heist/Wood", 0.55f, 0f, 0f), ["Steel"] = ("Heist/Metal", 0.6f, 0.85f, 0f), ["Leather"] = ("Heist/Leather", 0.45f, 0f, 0f),
             ["Plastic"] = ("Heist/Smooth", 0.55f, 0f, 0f), ["Gloss"] = ("Heist/Smooth", 0.9f, 0f, 0f), ["Rubber"] = ("Heist/Smooth", 0.3f, 0f, 0f), ["Paint"] = ("Heist/Smooth", 0.6f, 0f, 0f),
             ["Cloth"] = ("Heist/Fabric", 0.06f, 0f, 0f), ["Hair"] = ("Den/Hair", 0.42f, 0f, 0f), ["Skin"] = ("Heist/Plaster", 0.4f, 0f, 0f), ["Plaster"] = ("Heist/Plaster", 0.18f, 0f, 0f),
-            ["Mirror"] = ("Heist/Smooth", 1f, 1f, 0f), ["Glow"] = ("Heist/Smooth", 0.5f, 0f, 0f), ["Shade"] = ("Heist/Fabric", 0.05f, 0f, 0f), ["Sky"] = ("Den/Outside", 0f, 0f, 1f), ["Ware"] = ("Den/Ware", 0.5f, 0f, 1f), ["Masks"] = ("Den/Masks", 1f, 0f, 0.75f),
+            ["Stone"] = ("Heist/Stone", 0.12f, 0f, 0f), ["Mirror"] = ("Heist/Smooth", 1f, 1f, 0f), ["Glow"] = ("Heist/Smooth", 0.5f, 0f, 0f), ["Shade"] = ("Heist/Fabric", 0.05f, 0f, 0f), ["Sky"] = ("Den/Outside", 0f, 0f, 1f), ["Ware"] = ("Den/Ware", 0.5f, 0f, 1f), ["Masks"] = ("Den/Masks", 1f, 0f, 0.75f),
         };
 
         /// <summary>What an item of clothing is made of, if it isn't plain: texture, how often it repeats, smoothness, metalness, sort. people.py has the same.</summary>
@@ -30,8 +30,8 @@ namespace Den
         };
 
         static readonly Dictionary<string, Material> still = new Dictionary<string, Material>(), moving = new Dictionary<string, Material>();
-        static Shader solid, screen;
-        static readonly int power = Shader.PropertyToID("_DenPower"), tv = Shader.PropertyToID("_DenTv"), tv2 = Shader.PropertyToID("_DenTv2"), count = Shader.PropertyToID("_DenCount"), balls = Shader.PropertyToID("_DenBalls"), moods = Shader.PropertyToID("_DenMood"), boxes = Shader.PropertyToID("_DenBox"), warm = Shader.PropertyToID("_DenWarm");
+        static Shader solid, screen, glass;
+        static readonly int lampsAt = Shader.PropertyToID("_DenLamp"), airs = Shader.PropertyToID("_DenRoom"), roomLamps = Shader.PropertyToID("_DenRoomLamp"), porchAt = Shader.PropertyToID("_DenPorch"), tv = Shader.PropertyToID("_DenTv"), tv2 = Shader.PropertyToID("_DenTv2"), count = Shader.PropertyToID("_DenCount"), balls = Shader.PropertyToID("_DenBalls"), boxes = Shader.PropertyToID("_DenBox");
 
         static Shader Load(string name)
         {
@@ -43,18 +43,25 @@ namespace Den
 
         static void Shaders()
         {
-            if (solid == null) { solid = Load("Den"); screen = Load("DenScreen"); }
+            if (solid == null) { solid = Load("Den"); screen = Load("DenScreen"); glass = Load("DenGlass"); }
         }
 
         /// <summary>The lighting that never changes.</summary>
         public static void Prepare()
         {
             Shaders();
-            foreach (string name in new[] { "Lamps", "Night", "Extra", "Around", "Bare" }) Shader.SetGlobalTexture("_Den" + name, Resources.Load<Texture2D>("Den/" + name));
+            foreach (string name in Baked) Shader.SetGlobalTexture("_Den" + name, Resources.Load<Texture2D>("Den/" + name));
             Bedroom(Den.Sim.Plan.Start, none, none, 0);
             Glows(none, none);
             Moved(room0, room0, 0, room0, room0, 0);
         }
+
+        /// <summary>The light that was baked: the house's, and the yard's.</summary>
+        static readonly string[] Baked = { "Lamps", "Lamps1", "Lamps2", "Night", "Extra", "Around", "Bare", "YardLight" };
+
+        static readonly int fire = Shader.PropertyToID("_DenHearth");
+        /// <summary>How high the fire burns right now, about 1.</summary>
+        public static void Fire(float high) => Shader.SetGlobalFloat(fire, high);
 
         /// <summary>What isn't where it was when the light was baked: the boxes that things have left, and the ones they're in now. The same numbers as for Bedroom, so many of each at most (see Den.cginc).</summary>
         public const int Moves = 24;
@@ -87,12 +94,12 @@ namespace Den
             Shader.SetGlobalVectorArray(glowAt, lightAt); Shader.SetGlobalVectorArray(glows, lightOf);
         }
 
-        /// <summary>How strong the bulbs look that hang on the light switch.</summary>
-        public static float Bulbs { get; private set; } = 1f;
+        /// <summary>How strong a lamp's bulb looks right now.</summary>
+        public static float Bulb(Den.Sim.Lamp lamp) => bulbs[(int)lamp].w;
 
         const float Exposure = 1.9f;
 
-        /// <summary>How the room looks at one setting of the dimmer.</summary>
+        /// <summary>How a room looks at one setting of its dimmer.</summary>
         struct Mood
         {
             public float Lamps, Night, Screen; // how strong the light is, next to Exposure
@@ -114,17 +121,48 @@ namespace Den
             Cosy = new Mood { Lamps = 0.08f, Night = 0.11f, Screen = 0.5f, Fall = 1.1f, Gain = 0.6f, Bulbs = 0.5f, Mirrors = 0.7f, Warm = new Vector3(1.5f, 1f, 0.62f) },
             Full = new Mood { Lamps = 0.25f, Night = 0.30f, Screen = 0.8f, Fall = 0.35f, Gain = 0.95f, Bulbs = 0.85f, Mirrors = 0.8f, Warm = new Vector3(1.05f, 1f, 0.95f) };
 
-        /// <summary>How bright the lamps are, 0 to 1, what light the big TV and the small one give, and the porch.</summary>
-        public static void Light(float lamps, Vector3 big, Vector3 small, float porch)
+        static Mood At(float lamps)
         {
             const float mid = Den.Sim.Dimmer.Cosy;
-            var m = lamps < mid ? Mood.Mix(Off, Cosy, lamps / mid) : Mood.Mix(Cosy, Full, (lamps - mid) / (1f - mid));
-            Shader.SetGlobalVector(power, new Vector4(m.Lamps * Exposure, m.Night * Exposure, m.Screen * Exposure, porch * Exposure));
-            Shader.SetGlobalVector(moods, new Vector4(m.Fall, m.Gain, m.Bulbs * Mathf.Clamp01(lamps * 20f), m.Mirrors));
-            Shader.SetGlobalVector(warm, m.Warm);
-            Bulbs = m.Bulbs * Mathf.Clamp01(lamps * 20f);
+            return lamps < mid ? Mood.Mix(Off, Cosy, lamps / mid) : Mood.Mix(Cosy, Full, (lamps - mid) / (1f - mid));
+        }
+
+        /// <summary>How many lamps there are to switch: Den.Sim.Lamp says which. The first two share the living room, and each of the others has a room to itself.</summary>
+        public const int Lamps = 6;
+        const float Tall = 0.6f; // how much of the living room's light is the floor lamp's
+        static readonly Vector4[] bulbs = new Vector4[Lamps], rooms = new Vector4[Lamps - 1], roomLight = new Vector4[Lamps - 1];
+        static readonly float[] same = new float[Lamps];
+
+        /// <summary>How bright each of the lamps is, 0 to 1, what light the big TV and the small one give, and the porch.</summary>
+        public static void Light(float[] lamps, Vector3 big, Vector3 small, float porch)
+        {
+            for (int i = 0; i < Lamps; i++)
+            {
+                var m = At(lamps[i]);
+                bulbs[i] = m.Warm * (m.Lamps * Exposure);
+                bulbs[i].w = m.Bulbs * Mathf.Clamp01(lamps[i] * 20f);
+            }
+            for (int i = 0; i < Lamps - 1; i++)
+            {
+                // How well you see in the dark, and what else there is to see by, goes by how light it is in there.
+                var m = At(i > 0 ? lamps[i + 1] : Mathf.Lerp(lamps[1], lamps[0], Tall));
+                rooms[i] = new Vector4(m.Night * Exposure, m.Screen * Exposure, m.Fall, m.Gain);
+                roomLight[i] = i > 0 ? bulbs[i + 1] : Vector4.Lerp(bulbs[1], bulbs[0], Tall);
+                roomLight[i].w = (0.25f * m.Night + 0.75f * m.Lamps) * Exposure * m.Mirrors;
+            }
+            Shader.SetGlobalVectorArray(lampsAt, bulbs);
+            Shader.SetGlobalVectorArray(airs, rooms);
+            Shader.SetGlobalVectorArray(roomLamps, roomLight);
+            Shader.SetGlobalFloat(porchAt, porch * Exposure);
             Shader.SetGlobalVector(tv, big);
             Shader.SetGlobalVector(tv2, small);
+        }
+
+        /// <summary>All of them alike.</summary>
+        public static void Light(float lamps, Vector3 big, Vector3 small, float porch)
+        {
+            for (int i = 0; i < Lamps; i++) same[i] = lamps;
+            Light(same, big, small, porch);
         }
 
         /// <summary>The light that falls out of the fridge and out of the microwave, 0 to 1.</summary>
@@ -168,11 +206,24 @@ namespace Den
         /// <summary>What was hidden behind one of those when the light was baked.</summary>
         public const float Hidden = 0.6f;
 
-        /// <summary>The same for the bedroom, where nothing is baked, and for what has been moved.</summary>
+        /// <summary>The yard, which has a baked light of its own.</summary>
+        public const float Outdoors = 2f;
+
+        static Material pane;
+        /// <summary>Glass that you see through: the sliding door's.</summary>
+        static Material Pane()
+        {
+            if (pane != null) return pane;
+            Shaders();
+            return pane = new Material(glass) { name = "Glass", hideFlags = HideFlags.DontUnloadUnusedAsset };
+        }
+
+        /// <summary>The same for the bedroom, where nothing is baked, for what has been moved, and for the yard.</summary>
         public static Material Get(string name, float still)
         {
             if (name == "Pane") name = "Sky"; // a window that you look out of
-            if (name == "Sky" || name == "Screen") return Get(name, false);
+            if (name == "Glass") return Pane();
+            if (name == "Sky" && still < Outdoors || name == "Screen") return Get(name, false);
             string key = name + still;
             if (moving.TryGetValue(key, out var m) && m != null) return m;
             m = new Material(Get(name, false)) { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset };
@@ -254,7 +305,7 @@ namespace Den
 
         public static Color Rgb(uint hex) => new Color((hex >> 16 & 255) / 255f, (hex >> 8 & 255) / 255f, (hex & 255) / 255f);
 
-        /// <summary>A new copy of a model, facing +z. room: it never moves, and its light is baked. still: or it's in the bedroom.</summary>
+        /// <summary>A new copy of a model, facing +z. room: it never moves, and its light is baked. still: or it's in the bedroom, or it's the yard.</summary>
         public static DenModel Add(string name, Transform parent, bool room = false, float still = 0f)
         {
             var holder = new GameObject(name).transform;

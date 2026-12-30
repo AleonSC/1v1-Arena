@@ -1,0 +1,7 @@
+{
+    "name": "Pointed.Import",
+    "rootNamespace": "",
+    "references": [],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

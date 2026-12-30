@@ -33,9 +33,9 @@ namespace Strip.Tests
             }
         }
 
-        static Car Finish(Driver d, int run = 0)
+        static Car Finish(Driver d, int run = 0, int song = 0)
         {
-            var c = Car.Fresh(); var chart = Chart.Of(run);
+            var c = Car.Fresh(); var chart = Chart.Of(run, song);
             for (int i = 0; i < 9000 && !c.Done; i++) c.Step(d.Drive(c, chart), chart);
             return c;
         }
@@ -58,9 +58,10 @@ namespace Strip.Tests
         public void APerfectRunHitsEveryBeat()
         {
             for (int run = 0; run < Rules.MostRuns; run++)
+            for (int song = 0; song < Tour.Places; song++)
             {
-                var c = Finish(new Driver(), run);
-                Assert.That(c.Finish, Is.InRange(17f, 21f), "run " + run);
+                var c = Finish(new Driver(), run, song);
+                Assert.That(c.Finish, Is.InRange(17f, 21f), $"run {run}, song {song}");
                 Assert.That(c.Trap * 3.6f, Is.InRange(170f, 260f));
                 Assert.AreEqual(Rules.Gears, c.Gear); Assert.AreEqual(Rules.Gears, c.Perfects); Assert.AreEqual(0, c.Fouls + c.Ground);
                 Assert.AreEqual(c.Chances, c.Hits); Assert.AreEqual(c.Hits, c.Best); Assert.AreEqual(1f, c.Groove);
@@ -93,16 +94,72 @@ namespace Strip.Tests
         public void ChartsCanBePlayed()
         {
             for (int run = 0; run < Rules.MostRuns; run++)
+            for (int song = 0; song < Tour.Places; song++)
             {
-                var chart = Chart.Of(run);
+                var chart = Chart.Of(run, song);
                 Assert.AreEqual(Rules.Gears, chart.Shifts.Length); Assert.AreEqual(0f, chart.Shifts[0]);
                 Assert.Greater(chart.Green - Rules.Ambers * chart.Beat, Rules.RollTime + 0.2f);
-                if (run > 0) Assert.Greater(chart.Tempo, Chart.Of(run - 1).Tempo);
+                if (run > 0) for (int other = 0; other < Tour.Places; other++) Assert.Greater(chart.Tempo, Chart.Of(run - 1, other).Tempo);
                 for (int bar = 0; bar < Chart.Bars; bar++) Assert.AreEqual(8, chart.Bar(bar).Length);
                 // One press never counts for two, and there's a moment to breathe before the lever.
                 for (int i = 1; i < chart.Taps.Length; i++) Assert.GreaterOrEqual(chart.Taps[i] - chart.Taps[i - 1], 0.17f);
                 foreach (float s in chart.Shifts) if (s > 0f) foreach (float t in chart.Taps) Assert.That(Mathf.Abs(t - s), Is.GreaterThan(chart.Beat * 0.9f).Or.GreaterThan(Rules.Good + Rules.ShiftGood));
                 foreach (float s in chart.Shifts) Assert.AreEqual(0f, Mathf.Abs(s / chart.Beat - Mathf.Round(s / chart.Beat / 4f) * 4f), 1e-3f);
+            }
+        }
+
+        [Test]
+        public void EverySongIsPlayedDifferently()
+        {
+            for (int run = 0; run < Rules.MostRuns; run++)
+                for (int a = 0; a < Tour.Places; a++)
+                {
+                    var one = Chart.Of(run, a);
+                    // None of them is much more work than another, and all change gear on the same beats.
+                    Assert.That(one.Taps.Length, Is.InRange(Chart.Of(run).Taps.Length * 0.8f, Chart.Of(run).Taps.Length * 1.25f), $"run {run}, song {a}");
+                    for (int g = 0; g < Rules.Gears; g++) Assert.AreEqual(Chart.Of(run).Shifts[g] / Chart.Of(run).Beat, one.Shifts[g] / one.Beat, 1e-2f);
+                    for (int b = 0; b < a; b++)
+                    {
+                        int same = 0;
+                        for (int bar = 0; bar < 12; bar++) if (one.Bar(bar) == Chart.Of(run, b).Bar(bar)) same++;
+                        Assert.Less(same, 8, $"run {run}, songs {a} and {b}");
+                    }
+                }
+        }
+
+        [Test]
+        public void NoTwoRunsOfAMatchAreInTheSamePlace()
+        {
+            Assert.GreaterOrEqual(Tour.Places, Rules.MostRuns);
+            Assert.AreEqual(Tour.Places, Tour.Where.Length); Assert.AreEqual(Tour.Places, Tour.Songs.Length);
+            var first = new int[Tour.Places];
+            for (int seed = 1; seed < 1000; seed++)
+            {
+                var seen = new HashSet<int>();
+                for (int run = 0; run < Rules.MostRuns; run++) { int at = Tour.At(seed, run); Assert.That(at, Is.InRange(0, Tour.Places - 1)); Assert.IsTrue(seen.Add(at)); }
+                first[Tour.At(seed, 0)]++;
+                for (int last = -1; last < Tour.Places; last++) Assert.AreNotEqual(last, Tour.At(Tour.Fresh(seed, last), 0));
+            }
+            foreach (int n in first) Assert.Greater(n, 120); // each of them about as often
+        }
+
+        [Test]
+        public void BothSidesAreInTheSamePlace()
+        {
+            for (int seed = 1; seed < 40; seed += 7)
+            {
+                var net = new Net(seed, 0.05f, 0.02f);
+                Driver a = new Driver(), b = new Driver { Tap = 0.07f, Shift = 0.09f };
+                var places = new HashSet<int>();
+                Assert.AreEqual(0, net.Guest.Meet.Seed); // not told yet
+                for (int i = 0; i < 60 * 150 && net.Host.Meet.Champion < 0; i++)
+                {
+                    net.Frame(1f / 60f, a.Drive(net.Host.Meet.Cars[0], net.Host.Meet.Chart), b.Drive(net.Guest.Meet.Cars[1], net.Guest.Meet.Chart));
+                    if (!net.Guest.Ready || net.Guest.Meet.Run != net.Host.Meet.Run) continue;
+                    Assert.AreSame(net.Host.Meet.Chart, net.Guest.Meet.Chart);
+                    places.Add(net.Guest.Meet.Place);
+                }
+                Assert.AreEqual(0, net.Host.Meet.Champion); Assert.AreEqual(2, places.Count);
             }
         }
 
@@ -134,8 +191,9 @@ namespace Strip.Tests
         {
             for (int run = 0; run < 3; run++)
                 for (int gear = 1; gear < Rules.Gears; gear++)
+                for (int song = 0; song < Tour.Places; song++)
                 {
-                    var chart = Chart.Of(run); var d = new Driver { Stay = gear };
+                    var chart = Chart.Of(run, song); var d = new Driver { Stay = gear };
                     Assert.Less(Until(chart.Due(gear) - 0.45f, d, chart).Revs, Rules.GreenLow, $"run {run}, gear {gear}");
                     Assert.That(Until(chart.Due(gear), d, chart).Revs, Is.InRange(Rules.GreenLow, Rules.GreenHigh));
                     var over = Until(chart.Due(gear) + 0.4f, d, chart);
@@ -223,7 +281,7 @@ namespace Strip.Tests
 
         static float Drive(float skill, int seed, int run, out Car c)
         {
-            var brain = new Brain(skill, seed); var chart = Chart.Of(run);
+            var brain = new Brain(skill, seed); var chart = Chart.Of(run, seed % Tour.Places);
             c = Car.Fresh();
             while (!c.Done) c.Step(brain.Think(c, chart), chart);
             return c.Finish;

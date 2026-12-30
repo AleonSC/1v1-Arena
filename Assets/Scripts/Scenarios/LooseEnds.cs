@@ -15,7 +15,7 @@ public class LooseEnds : Scenario
     public override string Title => "Loose Ends";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person, no gravity",
+        View = "Repair Game",
         Goal = "Do more jobs right than your rival before Mission Control inspects.",
         TimeUp = "Each right job is +1, each wrong one -1",
         Rules = new[]
@@ -28,12 +28,12 @@ public class LooseEnds : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Float where you look", "[Mouse] + [W] [A] [S] [D]", "[I] [J] [K] [L] + [Arrows]", "[Sticks]"),
-            new Briefing.Binding("Take, put, plug in", "[Click] or [F]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Strap, undo straps", "Hold [Click] or [F]", "Hold [Enter]", "Hold [RT]"),
-            new Briefing.Binding("Push off a wall", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Hold on", "Hold [Space]", "Hold [Right Shift]", "Hold [A]"),
-            new Briefing.Binding("Throw, or shove", "[Right click] or [E]", "[O]", "[LT]"),
+            new Briefing.Binding("Float where you look", "[Mouse] + [W] [A] [S] [D]", "[Sticks]"),
+            new Briefing.Binding("Take, put, plug in", "[Click] or [F]", "[RT]"),
+            new Briefing.Binding("Strap, undo straps", "Hold [Click] or [F]", "Hold [RT]"),
+            new Briefing.Binding("Push off a wall", "[Space]", "[A]"),
+            new Briefing.Binding("Hold on", "Hold [Space]", "Hold [A]"),
+            new Briefing.Binding("Throw, or shove", "[Right click] or [E]", "[LT]"),
         },
     };
     public override float TimeLimit => Rules.Seconds;

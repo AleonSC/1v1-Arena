@@ -6,7 +6,7 @@ namespace Cubes
 {
     /// <summary>
     /// Everything on screen but the writing: the classroom and both sides of the table. It only reads the Table and what happened on
-    /// it, so it's the same for the host, the joiner, and two players at one screen.
+    /// it, so it's the same for the host and the joiner.
     /// </summary>
     public sealed class CubeView
     {

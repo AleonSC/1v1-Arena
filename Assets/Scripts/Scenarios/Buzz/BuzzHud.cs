@@ -1,28 +1,33 @@
+using System.Collections.Generic;
 using Buzz.Sim;
 using UnityEngine;
 
 namespace Buzz
 {
-    /// <summary>What's written over the picture: the charge, the way round the house, who is where on it, and what this place is called.</summary>
+    /// <summary>What's written over the picture: the charge, the way round, who is where on it, and what this place is called.</summary>
     public sealed class BuzzHud
     {
         static readonly Color Ink = new Color(0.05f, 0.03f, 0.03f, 0.74f), White = new Color(1f, 0.98f, 0.94f), Gold = new Color(1f, 0.76f, 0.26f), Green = new Color(0.45f, 1f, 0.62f), Ice = new Color(0.6f, 0.88f, 1f), Amber = new Color(1f, 0.58f, 0.24f);
 
         const float Shown = 2f;
 
-        /// <summary>What it says when they come there. The order is Area's.</summary>
-        static readonly (string name, string hint)[] cards =
+        static readonly Dictionary<Kind, string> crashes = new Dictionary<Kind, string>
         {
-            ("UNDER THE TREE", "mind the train"), ("MOUNT PAPER", "one tunnel, two of you"), (null, null), ("UNDER THE COUCH", "the cat is awake"), ("THE CLOCK", "round the pendulum, up through the works"),
-            (null, null), ("THE MANTELPIECE", "candles are hot"), ("THE DOLLHOUSE", "in at the attic, out at the front door"), (null, null), ("INSIDE THE WALL", "mind the wires"), ("UNDER THE SINK", "something leaks"),
-            (null, null), ("THE WORKTOP", "toast, and coffee"), (null, null), ("GINGERBREAD HOUSE", "don't eat the walls"), (null, null), ("THE AIR DUCT", "mind the fan"), ("THE TREE", "all the way down"),
+            [Kind.Train] = "RUN OVER!", [Kind.Pendulum] = "TICK. TOCK.", [Kind.Wheel] = "CLOCKWORK!", [Kind.Toast] = "TOASTED!", [Kind.Fan] = "SLICED!", [Kind.Bauble] = "BAUBLED!",
+            [Kind.Mower] = "MOWN!", [Kind.Tyre] = "TYRED OUT!", [Kind.Washing] = "HUNG OUT TO DRY!", [Kind.Bee] = "STUNG!", [Kind.Sail] = "MILLED!",
+            [Kind.Ball] = "GUTTER BALL!", [Kind.Mole] = "MOLED!", [Kind.Puck] = "ICED!", [Kind.Basket] = "DUNKED ON!", [Kind.Steel] = "TILT!", [Kind.Flipper] = "FLIPPED!",
+            [Kind.Saw] = "SAWN OFF!", [Kind.Press] = "DRILLED!", [Kind.Door] = "MIND THE DOOR!", [Kind.Creeper] = "ROLLED!", [Kind.Dice] = "SNAKE EYES!", [Kind.Hook] = "HOOKED!",
         };
 
+        readonly Map map;
+        readonly BuzzSetting setting;
         readonly float[] charge = new float[2], pop = new float[2], got = new float[2], hurt = new float[2], card = { 9f, 9f }, order = new float[2];
         readonly string[] said = new string[2];
         readonly Color[] saidColor = new Color[2];
         readonly int[] area = { -1, -1 }, place = new int[2];
         float time;
+
+        public BuzzHud(Map map, BuzzSetting setting) { this.map = map; this.setting = setting; }
 
         public void Reset()
         {
@@ -37,13 +42,13 @@ namespace Buzz
             {
                 case Happening.Crash:
                     hurt[m.Who] = 1f;
-                    Say(m.Who, m.What < 0f ? "CRASH!" : (Kind)(int)m.What switch { Kind.Train => "RUN OVER!", Kind.Pendulum => "TICK. TOCK.", Kind.Wheel => "CLOCKWORK!", Kind.Toast => "TOASTED!", Kind.Fan => "SLICED!", Kind.Bauble => "BAUBLED!", _ => "CRASH!" }, UI.Danger);
+                    Say(m.Who, m.What >= 0f && crashes.TryGetValue((Kind)(int)m.What, out string what) ? what : "CRASH!", UI.Danger);
                     break;
-                case Happening.Swat: hurt[m.Who] = 1f; Say(m.Who, "BAD KITTY!", UI.Danger); break;
-                case Happening.Reach: Say(m.Who, "CAT!", Amber, 0.7f); break;
+                case Happening.Swat: hurt[m.Who] = 1f; Say(m.Who, setting.Swatted, UI.Danger); break;
+                case Happening.Reach: Say(m.Who, setting.Reached, Amber, 0.7f); break;
                 case Happening.Hoop: got[m.Who] = 1f; break;
                 case Happening.Shave: if (pop[m.Who] < 0.2f) Say(m.Who, "SO CLOSE!", Ice, 0.55f); break;
-                case Happening.Drip: hurt[m.Who] = 0.6f; Say(m.Who, "COFFEE!", Amber); break;
+                case Happening.Drip: hurt[m.Who] = 0.6f; Say(m.Who, setting.Wet, Amber); break;
                 case Happening.Lost: Say(m.Who, "BACK TO THE COURSE", White); break;
                 case Happening.Lap: if (m.What == Rules.Laps - 1) Say(m.Who, "LAST LAP!", Gold, 1.6f); break;
             }
@@ -61,8 +66,8 @@ namespace Buzz
                 card[p] += dt;
                 if (racing && d.Flying && !d.Done)
                 {
-                    int here = (int)Course.Area(d.S + 6f); // half a second before they're in
-                    if (here != area[p] && cards[here].name != null) { area[p] = here; card[p] = 0f; }
+                    int here = map.Course.Area(d.S + 6f); // half a second before they're in
+                    if (here != area[p] && map.Places[here].Name != null) { area[p] = here; card[p] = 0f; }
                 }
                 int now = first < 0 ? place[p] : first == p ? 1 : 2;
                 if (now != place[p]) { place[p] = now; order[p] = 1f; }
@@ -78,11 +83,8 @@ namespace Buzz
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H);
-                GUI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
-                Own(race, view, view.Eye(p), hands[p], p, new Rect(0f, 0f, r.width, r.height), r.x, racing);
-                GUI.EndGroup();
+                Own(race, view, view.Eye(p), hands[p], p, r, r.x, racing);
             }
-            if (GameManager.LocalPlayer < 0) UI.Fill(new Rect(UI.W / 2f - 2f, 0f, 4f, UI.H), new Color(0.03f, 0.02f, 0.02f, 1f));
             Way(race);
         }
 
@@ -101,9 +103,9 @@ namespace Buzz
             if (card[p] < Shown && area[p] >= 0 && !d.Done)
             {
                 float a = Mathf.Clamp01(card[p] * 5f) * Mathf.Clamp01((Shown - card[p]) * 2.5f), y = UI.H * 0.24f - 10f * (1f - Mathf.Clamp01(card[p] * 5f));
-                UI.Title(new Rect(cx - 420f, y, 840f, 60f), cards[area[p]].name, r.width < 1200f ? 38 : 46, UI.Alpha(White, a));
+                UI.Title(new Rect(cx - 420f, y, 840f, 60f), map.Places[area[p]].Name, 46, UI.Alpha(White, a));
                 UI.Fill(new Rect(cx - 60f * a, y + 60f, 120f * a, 3f), UI.Alpha(mine, a));
-                UI.Text(new Rect(cx - 420f, y + 66f, 840f, 34f), cards[area[p]].hint, 22, UI.Alpha(White, 0.85f * a), TextAnchor.MiddleCenter, false, 2);
+                UI.Text(new Rect(cx - 420f, y + 66f, 840f, 34f), map.Places[area[p]].Hint, 22, UI.Alpha(White, 0.85f * a), TextAnchor.MiddleCenter, false, 2);
             }
             if (pop[p] > 0f && !string.IsNullOrEmpty(said[p]) && !d.Done)
             {
@@ -187,15 +189,16 @@ namespace Buzz
         }
 
         /// <summary>The way round, as a line: each place a piece of it, and the two of them on it.</summary>
-        static void Way(Race race)
+        void Way(Race race)
         {
             float w = Mathf.Min(760f, UI.W * 0.46f), x = UI.W / 2f - w / 2f, y = 152f;
             UI.Panel(new Rect(x - 26f, y - 24f, w + 52f, 48f), Ink);
-            int all = cards.Length;
+            var course = map.Course;
+            int all = map.Places.Length;
             for (int i = 0; i < all; i++)
             {
-                float from = Course.Start((Area)i) / Course.Length, to = i + 1 < all ? Course.Start((Area)(i + 1)) / Course.Length : 1f;
-                UI.Fill(new Rect(x + from * w + 1f, y - 3f, (to - from) * w - 2f, 6f), new Color(1f, 1f, 1f, cards[i].name != null ? 0.38f : 0.16f));
+                float from = course.Start(i) / course.Length, to = i + 1 < all ? course.Start(i + 1) / course.Length : 1f;
+                UI.Fill(new Rect(x + from * w + 1f, y - 3f, (to - from) * w - 2f, 6f), new Color(1f, 1f, 1f, map.Places[i].Name != null ? 0.38f : 0.16f));
             }
             for (int i = 0; i < 6; i++) UI.Fill(new Rect(x + w - 6f + i % 2 * 6f, y - 15f + i / 2 * 10f, 6f, 5f), White); // the line is chequered
             for (int i = 0; i < 6; i++) UI.Fill(new Rect(x + w - i % 2 * 6f, y - 10f + i / 2 * 10f, 6f, 5f), White);
@@ -204,7 +207,7 @@ namespace Buzz
             {
                 int p = front == 0 ? 1 - k : k; // whoever leads on top
                 ref var d = ref race.D[p];
-                float t = d.Done ? 1f : Mathf.Repeat(Mathf.Max(0f, d.S) / Course.Length, 1f);
+                float t = d.Done ? 1f : Mathf.Repeat(Mathf.Max(0f, d.S) / course.Length, 1f);
                 var at = new Vector2(x + w * t, y);
                 UI.Circle(at, 12f, White);
                 UI.Circle(at, 9.5f, Make.PlayerColors[p]);

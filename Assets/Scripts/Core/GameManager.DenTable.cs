@@ -6,8 +6,7 @@ using UnityEngine;
 /// The nook behind the living room's near wall: a shelf with games on it and a table to play them at, for two who wait while
 /// others are at the TVs. Two of the boxes hold more than one game and ask which it's going to be: chess and checkers, each with turns or
 /// without, and a deck of cards (see GameManager.DenCards.cs). For the tower of blocks see GameManager.DenTower.cs. The rules are in Den/Sim, the pieces in Den/DenGames.cs. This is how you pick a game and play it, what you
-/// hear of it and what's written over it. Once two sit there you see it through your own eyes; if somebody else at this machine is
-/// still walking about, the room stays on the screen with a small picture of the game.
+/// hear of it and what's written over it. Once two sit there you see it through your own eyes.
 /// </summary>
 public partial class GameManager
 {
@@ -40,26 +39,8 @@ public partial class GameManager
     /// <summary>They sit at the table and somebody sits across from them.</summary>
     bool InGame(Guest g) => g.Side >= 0 && party.Table.On(party);
 
-    /// <summary>The one of our own guests whose side of the table we see, or -1 if none of them plays there.</summary>
-    int TableEyes
-    {
-        get
-        {
-            if (Shares && facing >= 0) return facing;
-            for (int p = 0; p < Party.Most; p++) if (Mine(p) && InGame(party.Guests[p])) return p;
-            return -1;
-        }
-    }
-
-    /// <summary>Everyone who plays at this machine is at the table, and a game is on.</summary>
-    bool LocalAtTable
-    {
-        get
-        {
-            for (int p = 0; p < Party.Most; p++) if (Mine(p) && !InGame(party.Guests[p])) return false;
-            return true;
-        }
-    }
+    /// <summary>Our own guest, if they play at the table, or -1.</summary>
+    int TableEyes => InGame(party.Guests[Me]) ? Me : -1;
 
     /// <summary>In another room, with another table.</summary>
     void NewTable()
@@ -81,7 +62,6 @@ public partial class GameManager
         }
         table.Step(party, !visiting, dt);
         for (int p = 0; p < Party.Most; p++) if (Mine(p)) Ready(p, party.Guests[p]);
-        StepCurtain();
 
         // Every machine for its own: up go their arms, or down goes their head.
         if (table.Board.Winner < 0 || table.Pouring || tableSeen == table.Number || table.Clock < table.Board.Suspense) return;
@@ -91,7 +71,7 @@ public partial class GameManager
             int p = table.Who[side];
             if (p < 0 || party.Guests[p].Side != side || !(Mine(p) || rival == Rival.Bot && p == 1)) continue;
             party.Guests[p].Mood = side == table.Board.Winner ? 3f : -2.6f;
-            if (side != table.Board.Winner || table.Kind != Toy.Chess && table.Kind != Toy.FastChess || !Mine(p) || !(profiles[Slot(p)] is Profile of)) continue;
+            if (side != table.Board.Winner || table.Kind != Toy.Chess && table.Kind != Toy.FastChess || !Mine(p) || !(profile is Profile of)) continue;
             of.Record.Table(Record.Chess);
             Unlocked(p, of);
         }
@@ -124,10 +104,8 @@ public partial class GameManager
     {
         var table = party.Table;
         bool all = table.Board.Turnless, on = table.On(party);
-        den.Games.Both = all && on && Mine(table.Who[0]) && Mine(table.Who[1]);
         int side = !on ? -1 : !all ? table.Board.Turn : Mine(table.Who[0]) ? 0 : 1;
-        den.Games.Helps = side >= 0 && Mine(table.Who[side]) && !Curtain ? side : -1;
-        for (int i = 0; i < 2 && on; i++) den.Games.Tints[i] = Tint(table.Who[i]);
+        den.Games.Helps = side >= 0 && Mine(table.Who[side]) ? side : -1;
         den.Games.Eyes = CardEyes;
         den.Games.Chosen = over == Over.Shelf ? choosing : -1;
     }
@@ -153,10 +131,9 @@ public partial class GameManager
         {
             tableCheered = table.Number;
             int eyes = TableEyes;
-            bool both = rival == Rival.Friend && LocalAtTable;
             if (table.Board.Winner < 0) Sfx.PlayLocal(Sound.Ding, close ? 0.5f : 0.15f, 0.7f);
             else if (!close) Sfx.PlayLocal(Sound.Ding, 0.18f, 1.2f);
-            else Sfx.PlayLocal(both || party.Guests[eyes].Side == table.Board.Winner ? Sound.Win : Sound.Bump, 0.6f);
+            else Sfx.PlayLocal(party.Guests[eyes].Side == table.Board.Winner ? Sound.Win : Sound.Bump, 0.6f);
         }
         for (int tv = 0; tv < tvBusy.Length; tv++)
         {
@@ -196,15 +173,14 @@ public partial class GameManager
     void ShelfKeys(float dt)
     {
         if (!Mine(chooser) || !party.Guests[chooser].Here || homeward[chooser]) { Show(Over.None); return; } // they've gone home
-        int who = Devices(chooser);
         bool list = dealing >= 0;
         int back = list ? Controls.Up : Controls.Left, on = list ? Controls.Down : Controls.Right;
-        int way = (Controls.LocalHeld(who, on) ? 1 : 0) - (Controls.LocalHeld(who, back) ? 1 : 0);
-        if (Controls.LocalPressed(who, on) || Controls.LocalPressed(who, back)) { shelfHold = 0.35f; Finger(way); }
+        int way = (Controls.LocalHeld(on) ? 1 : 0) - (Controls.LocalHeld(back) ? 1 : 0);
+        if (Controls.LocalPressed(on) || Controls.LocalPressed(back)) { shelfHold = 0.35f; Finger(way); }
         else if (way != 0 && (shelfHold -= dt) <= 0f) { shelfHold = 0.18f; Finger(way); }
-        if (Controls.LocalPressed(who, Controls.Action)) { TakeGame(); return; }
-        if (list && Controls.LocalPressed(who, Controls.Left)) { CloseList(); return; }
-        if (!list && Controls.LocalPressed(who, Controls.Down) || Controls.SwapPressed()) { Show(Over.None); return; }
+        if (Controls.LocalPressed(Controls.Action)) { TakeGame(); return; }
+        if (list && Controls.LocalPressed(Controls.Left)) { CloseList(); return; }
+        if (!list && Controls.LocalPressed(Controls.Down) || Controls.SwapPressed()) { Show(Over.None); return; }
 
         if (!Controls.LocalPointer(out var pos, clicks)) return;
         var pixel = new Vector2(pos.x * Screen.height + Screen.width * 0.5f, (pos.y + 0.5f) * Screen.height);
@@ -312,9 +288,9 @@ public partial class GameManager
             else Pixel.Arrow(top - new Vector2(0f, Pixel.Tick(0.6f) ? 12f : 18f), 26f, 2, Pixel.Gold);
         }
         if (dealing >= 0) DrawList();
-        bool padded = Controls.OnPadAs(Devices(chooser)), second = Devices(chooser) == 1;
-        string how = dealing >= 0 ? padded ? "Stick to choose, A to take it, left to go back" : second ? "Up and down to choose, Enter to take it, left to go back" : "W and S to choose, Space to take it, or click  ·  Esc to go back"
-            : padded ? "Stick to choose, A to take it, down to leave" : second ? "Left and right to choose, Enter to take it, down to leave" : "A and D to choose, Space to take it, or click  ·  Esc to leave";
+        bool padded = Controls.OnPad;
+        string how = dealing >= 0 ? padded ? "Stick to choose, A to take it, left to go back" : "W and S to choose, Space to take it, or click  ·  Esc to go back"
+            : padded ? "Stick to choose, A to take it, down to leave" : "A and D to choose, Space to take it, or click  ·  Esc to leave";
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), how, 34, Color.white, TextAnchor.MiddleLeft);
     }
 
@@ -323,7 +299,7 @@ public partial class GameManager
     {
         var g = party.Guests[Me];
         nookButton = kitchenButton = closetButton = default;
-        if (den.AtNook || Mathf.Abs(den.Yaw) > 50f || g.At.y < -Floor.Deep || Floor.InKitchen(g.At) || g.Now != Doing.Free && g.Now != Doing.Greeting && g.Now != Doing.Walking || g.Now == Doing.Walking && (g.Goal == Use.Shelf || g.Goal == Use.Fridge || g.Goal == Use.Wardrobe)) return;
+        if (den.AtNook || den.AtYard || Mathf.Abs(den.Yaw) > 50f || g.At.y < -Floor.Deep || Floor.InKitchen(g.At) || g.Now != Doing.Free && g.Now != Doing.Greeting && g.Now != Doing.Walking || g.Now == Doing.Walking && (g.Goal == Use.Shelf || g.Goal == Use.Fridge || g.Goal == Use.Wardrobe)) return;
         bool Way(ref Rect button, Vector3 to, string what, float up)
         {
             if (!den.Find(to, out var at)) return false;
@@ -334,7 +310,7 @@ public partial class GameManager
             Pixel.Arrow(new Vector2(button.center.x, button.yMax + (Pixel.Tick(0.9f) ? 13f : 17f)), 18f, 2, Pixel.Gold);
             return go;
         }
-        if (Way(ref nookButton, new Vector3(Floor.NookX, 0.4f, -Floor.Deep + 0.6f), "GAME NOOK", 0f)) ToShelf(g);
+        if (Way(ref nookButton, new Vector3((Floor.NookLeft + Floor.NookWay) / 2f, 0.4f, -Floor.Deep + 0.6f), "GAME NOOK", 0f)) ToShelf(g);
         if (Way(ref closetButton, new Vector3((Floor.HallLeft + Floor.HallRight) / 2f, 0.4f, -Floor.Deep + 0.6f), "MY ROOM", 0f)) ToCloset(g);
         if (Way(ref kitchenButton, new Vector3(-Floor.Wide, Floor.HatchTall, (Floor.WayNear + Floor.WayFar) / 2f), "KITCHEN", 84f)) ToFridge(g);
     }
@@ -351,16 +327,16 @@ public partial class GameManager
         var g = party.Guests[p];
         if (party.Table.Board is CardGame cards) { CardKeys(p, g, cards, dt); return; }
         if (party.Table.Board is Tower tower) { TowerKeys(p, g, tower, dt); return; }
-        int who = Devices(p), eyes = TableEyes, side = party.Guests[eyes >= 0 ? eyes : p].Side;
-        int x = (Controls.LocalHeld(who, Controls.Right) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Left) ? 1 : 0), y = (Controls.LocalHeld(who, Controls.Up) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Down) ? 1 : 0);
-        bool four = party.Table.Kind == Toy.Four, pressed = Controls.LocalPressed(who, Controls.Right) || Controls.LocalPressed(who, Controls.Left) || !four && (Controls.LocalPressed(who, Controls.Up) || Controls.LocalPressed(who, Controls.Down));
+        int eyes = TableEyes, side = party.Guests[eyes >= 0 ? eyes : p].Side;
+        int x = (Controls.LocalHeld(Controls.Right) ? 1 : 0) - (Controls.LocalHeld(Controls.Left) ? 1 : 0), y = (Controls.LocalHeld(Controls.Up) ? 1 : 0) - (Controls.LocalHeld(Controls.Down) ? 1 : 0);
+        bool four = party.Table.Kind == Toy.Four, pressed = Controls.LocalPressed(Controls.Right) || Controls.LocalPressed(Controls.Left) || !four && (Controls.LocalPressed(Controls.Up) || Controls.LocalPressed(Controls.Down));
         int was = g.Hover;
         if (four) y = 0;
         if (pressed) { pointHold[p] = 0.32f; Point(g, Shifted(g.Hover, x * Rightwards(side), y * Upwards(side))); }
         else if ((x != 0 || y != 0) && (pointHold[p] -= dt) <= 0f) { pointHold[p] = 0.13f; Point(g, Shifted(g.Hover, x * Rightwards(side), y * Upwards(side))); }
-        if (Controls.LocalPressed(who, Controls.Action)) Act(g);
+        if (Controls.LocalPressed(Controls.Action)) Act(g);
         // Held down, once there's nothing further down to point at.
-        upHold[p] = Controls.LocalHeld(who, Controls.Down) && g.Hover == was && (four || Shifted(g.Hover, 0, -Upwards(side)) == g.Hover) ? upHold[p] + dt : 0f;
+        upHold[p] = Controls.LocalHeld(Controls.Down) && g.Hover == was && (four || Shifted(g.Hover, 0, -Upwards(side)) == g.Hover) ? upHold[p] + dt : 0f;
         if (upHold[p] > 0.6f) { upHold[p] = 0f; g.StandUp(); }
     }
 
@@ -442,7 +418,7 @@ public partial class GameManager
 
     static Rect SwapButton => new Rect(UI.W - 446f, 26f, 236f, 50f);
 
-    /// <summary>The mouse over the game. If both players are here, it's for whoever's turn it is, or without turns for the first one.</summary>
+    /// <summary>The mouse over the game.</summary>
     void TablePointing()
     {
         int eyes = TableEyes;
@@ -451,8 +427,7 @@ public partial class GameManager
         var top = new Vector2(pixel.x, Screen.height - pixel.y) / UI.Scale;
         if (MenuButton.Contains(top) || SwapButton.Contains(top)) return;
         var table = party.Table;
-        int turn = table.Board.Turnless ? eyes : table.Who[table.Board.Turn];
-        var g = party.Guests[turn >= 0 && Mine(turn) ? turn : eyes];
+        var g = party.Guests[eyes];
         if (table.Board is CardGame cards) { CardPointing(cards, g, top, pixel, pos); return; }
         if (table.Board is Tower tower) { TowerPointing(tower, g, pixel, pos); return; }
         int cell = den.Cell(pixel, table), at = table.Board is Pieces ? Pieces.Point(Mathf.Max(0, cell), Pieces.Picked(g.Hover)) : cell;
@@ -480,7 +455,7 @@ public partial class GameManager
         }
     }
 
-    string NameAt(int p) => rival == Rival.Bot && p == 1 ? "BOT" : rival == Rival.Friend || p != Me ? "P" + (p + 1) : "YOU";
+    string NameAt(int p) => rival == Rival.Bot && p == 1 ? "BOT" : p != Me ? "P" + (p + 1) : "YOU";
 
     /// <summary>Whose turn it is and what they have to do, or how it ended.</summary>
     string SayTable()
@@ -488,14 +463,14 @@ public partial class GameManager
         var table = party.Table;
         var board = table.Board;
         int turn = table.Who[board.Turn], won = board.Winner >= 0 ? table.Who[board.Winner] : -1;
-        bool you = rival != Rival.Friend, yours = you && turn == Me;
+        bool yours = turn == Me;
         if (table.Pouring) return "Next game";
         if (board is CardGame cards && (!board.Over || table.Clock < board.Suspense)) return turn < 0 ? "" : SayCards(cards);
         if (board is Tower tower) return SayTower(tower, turn, won);
         if (won >= 0)
         {
             string what = board is Poker ? "All the chips: " : board is Eights && board.Points(board.Winner) == 0 ? "No cards left: " : table.Kind == Toy.Four ? "Four in a row: " : board is Chess ? "Checkmate: " : board is Fast quick ? quick.Timed ? "Time's up: " : quick.Chess ? "Got the king: " : "" : board is Draughts ? "" : $"{board.Points(board.Winner)} to {board.Points(1 - board.Winner)}: ";
-            return you && won == Me ? what + (what == "" ? "You win!" : "you win!") : $"{what}{NameAt(won)} wins!";
+            return won == Me ? what + (what == "" ? "You win!" : "you win!") : $"{what}{NameAt(won)} wins!";
         }
         if (board.Over) return table.Kind == Toy.Four ? "Full: nobody wins" : board is Chess c0 && c0.Stale ? "Stalemate: a draw" : board is Fast ? "Time's up: a draw" : "A draw";
         if (board is Fast fast)
@@ -504,7 +479,7 @@ public partial class GameManager
             string clock = $"{left / 60}:{left % 60:00}";
             if (fast.Count == 0) return "No turns: go!";
             for (int side = 0; side < 2; side++)
-                if (fast.Danger(side) && !(you && table.Who[side] != Me)) return $"{clock}  {(you ? "Save your king!" : NameAt(table.Who[side]) + ": save your king!")}";
+                if (fast.Danger(side) && table.Who[side] == Me) return $"{clock}  Save your king!";
             return clock;
         }
         if (turn < 0) return "";
@@ -599,91 +574,9 @@ public partial class GameManager
         Pixel.Edge(MenuButton);
         if (Pixel.Button(SwapButton, "OTHER GAME")) OpenShelf(eyes);
         Pixel.Edge(SwapButton);
-        bool padded = Controls.OnPadAs(Devices(Me)), both = rival == Rival.Friend;
-        string how = both ? BothKeys(party.Table.Kind == Toy.Four ? "A D + Space" : "WASD + Space") : HowTo(padded) + (padded ? "" : party.Table.Board is Tower { Held: false } ? ", or use the mouse" : ", or click");
-        Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{how}  ·  {(padded ? "Y" : "Q")} for another game  ·  {(padded || both ? "Hold down to get up" : "Esc to get up")}", 34, Color.white, TextAnchor.MiddleLeft);
-    }
-
-    /// <summary>The game in a corner, for one who plays while somebody else at this machine is up and about.</summary>
-    void DrawSmallTable(float w)
-    {
-        int eyes = TableEyes;
-        if (eyes < 0) return;
-        const float edge = 14f, all = 470f;
-        var table = party.Table;
-        int side = party.Guests[eyes].Side;
-        float left = w - 34f - all, y = DrawSides(left, 100f) + 10f;
-        if (table.Board is Tower tower) { DrawSmallTower(tower, left, all, y); return; }
-        if (table.Kind > Toy.Pairs) return; // cards that small can't be read
-        int columns = table.Kind == Toy.Four ? Four.Wide : table.Kind == Toy.Pairs ? Pairs.Columns : 8, rows = table.Kind == Toy.Four ? Four.Tall : table.Kind == Toy.Pairs ? Pairs.Rows : 8, spare = table.Kind == Toy.Four ? 1 : 0;
-        float wide = table.Kind == Toy.Four ? 46f : table.Kind == Toy.Pairs ? 54f : 42f, high = table.Kind == Toy.Pairs ? 74f : wide;
-        var r = new Rect(left + (all - wide * columns) / 2f - edge, y, wide * columns + edge * 2f, high * (rows + spare) + edge * 2f);
-        Pixel.Box(r);
-        // As it's seen from their side: their own row is the lowest one.
-        Rect At(int row, int column) => new Rect(r.x + edge + wide * (side == 0 ? columns - 1 - column : column), r.yMax - edge - high * ((table.Kind == Toy.Four || side == 0 ? row : rows - 1 - row) + 1), wide, high);
-        int turn = table.Board.Turnless ? eyes : table.Who[table.Board.Turn], hover = turn >= 0 && !table.Board.Over && !table.Pouring ? party.Guests[turn].Hover : -1;
-        switch (table.Board)
-        {
-            case Four f:
-                UI.Fill(new Rect(r.x + edge, r.y + edge + high, wide * columns, high * rows), Pixel.Blue);
-                for (int c = 0; c < columns; c++)
-                    for (int row = 0; row < rows; row++)
-                    {
-                        int who = table.Pouring ? -1 : f.At(c, row);
-                        Pixel.Disc(At(row, c).center, 19f, who < 0 ? Pixel.Night : f.Lined(c, row) && Pixel.Tick(0.5f) ? Color.white : Piece(who));
-                    }
-                if (hover >= 0 && hover < columns) Pixel.Disc(At(rows, hover).center, 19f, Piece(f.Turn));
-                break;
-            case Flip f:
-                for (int c = 0; c < Flip.Cells; c++)
-                {
-                    var s = At(c / 8, c % 8);
-                    UI.Fill(Pixel.Grow(s, -1.5f), DenLook.Rgb(0x1D7A4C));
-                    if (f.At(c) >= 0) Pixel.Disc(s.center, 17f, Piece(f.At(c)));
-                    else if (hover >= 0 && Mine(turn) && f.Fits(c)) Pixel.Disc(s.center, 5f, UI.Alpha(Color.white, 0.5f));
-                    if (c == hover) Pixel.Ring(s, -4f, 4f, Pixel.Gold);
-                }
-                break;
-            case Pieces men:
-                int picked = hover < 0 ? -1 : Pieces.Picked(hover);
-                bool chess = table.Kind == Toy.Chess || table.Kind == Toy.FastChess;
-                for (int c = 0; c < Pieces.Cells; c++)
-                {
-                    var s = At(c / 8, c % 8);
-                    UI.Fill(s, (c / 8 + c % 8 & 1) == 0 == chess ? DenLook.Rgb(0xD8B483) : DenLook.Rgb(0x4A2F22));
-                    if (men.Whose(c) >= 0) DrawMan(s.center, men.Whose(c), men.Kind(c), c == picked && Pixel.Tick(0.5f));
-                    if (hover >= 0 && c == Pieces.Pointed(hover)) Pixel.Ring(s, -4f, 4f, Pixel.Gold);
-                }
-                for (int i = 0; i < 2; i++)
-                    if ((men as Fast)?.Flying(i) is Flight f)
-                    {
-                        DrawMan(Vector2.Lerp(At(f.From / 8, f.From % 8).center, At(f.Move.To / 8, f.Move.To % 8).center, f.Along), i, f.Piece.Kind, false);
-                        if (f.Rook != null) DrawMan(At(f.Move.RookTo / 8, f.Move.RookTo % 8).center, i, PieceKind.Rook, false);
-                    }
-                break;
-            case Pairs c:
-                bool shut = c.Two >= 0 && table.Clock > Pairs.Look - 0.2f;
-                for (int i = 0; i < Pairs.Cards; i++)
-                {
-                    if (c.Whose(i) >= 0) continue;
-                    var s = At(i / columns, i % columns);
-                    bool open = (i == c.One || i == c.Two) && !shut;
-                    UI.Fill(Pixel.Grow(s, -4f), open ? Cream : Pixel.Blue);
-                    if (open) UI.Pixels(s, CardName(c.Rank(i)), 37, c.Black(i) ? Pixel.Ink : DenLook.Rgb(0xC8202C));
-                    if (i == hover) Pixel.Ring(s, -4f, 4f, Pixel.Gold);
-                }
-                break;
-        }
-    }
-
-    /// <summary>A piece on the small board: a disc, and in chess the letter that players write it down with.</summary>
-    void DrawMan(Vector2 at, int side, PieceKind kind, bool bright)
-    {
-        Color c = Piece(side);
-        if (c == Dark) Pixel.Disc(at, 18f, Pixel.Mist);
-        Pixel.Disc(at, 17f, bright ? Color.white : c);
-        if (kind == PieceKind.Crowned) Pixel.Disc(at, 7f, Pixel.Gold);
-        else if (kind < PieceKind.Man) UI.Pixels(new Rect(at.x - 20f, at.y - 18f, 40f, 36f), "PNBRQK"[(int)kind].ToString(), 28, c == Cream || bright ? Pixel.Ink : Color.white);
+        bool padded = Controls.OnPad;
+        string how = HowTo(padded) + (padded ? "" : party.Table.Board is Tower { Held: false } ? ", or use the mouse" : ", or click");
+        Pixel.Say(new Rect(34, h - 60, w - 68, 40), $"{how}  ·  {(padded ? "Y" : "Q")} for another game  ·  {(padded ? "Hold down to get up" : "Esc to get up")}", 34, Color.white, TextAnchor.MiddleLeft);
     }
 
     static string CardName(int rank) => rank == 0 ? "A" : rank == 10 ? "J" : rank == 11 ? "Q" : rank == 12 ? "K" : (rank + 1).ToString();

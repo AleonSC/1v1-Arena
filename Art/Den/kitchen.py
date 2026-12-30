@@ -37,11 +37,13 @@ CHERRY, SUN = '#c8362c', '#e8b02a'
 
 def Room(m, wall, block):
     """Its walls, the half wall to the living room with the bar on it, and all that's in here. wall, block: room.py's."""
-    paper = dict(paper=('Plaster', BUTTER), planks=('Paint', CREAMY), rail='#d8c9a4')
+    paper = dict(paper=('Plaster', BUTTER), planks=('Paint', CREAMY), rail=TIMBER)
     wall(m, move(-LEFT, DEEP, 0) @ turn(z=-90), FAR + DEEP, [], **paper); wall(m, move(-LEFT, -FAR, 0) @ turn(z=180), RIGHT - LEFT, [], **paper)
     wall(m, move(-RIGHT, -DEEP, 0) @ turn(z=90), 2 * DEEP, [(DEEP - b, DEEP - a, y, OPEN) for a, b, y in ((WAY0, WAY1, 0), (HATCH0, HATCH1, BAR - 0.015))], **paper)
     m.quad([spot(RIGHT, FAR, TALL), spot(LEFT, FAR, TALL), spot(LEFT, -DEEP, TALL), spot(RIGHT, -DEEP, TALL)][::-1], 'Plaster', '#ece5d4', cuts=3)
     Openings(m, block); Lino(m); Lamp(m)
+    import hall
+    x, z, y = PLAN['switches']['Kitchen']; hall.plate(m, move(-RIGHT, -DEEP, 0) @ turn(z=90), DEEP - z, y, 'switch')
     k = Model('Counter'); Above(k, block); Counter(k, block); Fridge(k, block); Micro(k, block); m.merge(k, PLACE)
     k = Model('Boards'); Boards(k, block); m.merge(k, move(7.23, -2.82, 0) @ turn(z=90))  # onto the end wall
     x, z, a = PLAN['things']['KitchenTable']; m.merge(Table(), standing(x, z, 0, a))
@@ -52,14 +54,14 @@ def Room(m, wall, block):
 
 
 def Openings(m, block):
-    """White wood round the doorway and the hatch, on both sides and in between."""
+    """Dark wood round the doorway and the hatch, on both sides and in between."""
     for z0, z1, low in ((HATCH0, HATCH1, BAR - 0.015), (WAY0, WAY1, 0)):
-        for z in (z0, z1): block(m, RIGHT - 0.02, -WIDE + 0.02, low, OPEN, z - 0.022, z + 0.022, 'Paint', FRAME, bevel=0.006)
-        block(m, RIGHT - 0.02, -WIDE + 0.02, OPEN, OPEN + 0.05, z0 - 0.02, z1 + 0.02, 'Paint', FRAME, bevel=0.006)
+        for z in (z0, z1): block(m, RIGHT - 0.02, -WIDE + 0.02, low, OPEN, z - 0.022, z + 0.022, 'Panel', TIMBER, bevel=0.006)
+        block(m, RIGHT - 0.02, -WIDE + 0.02, OPEN, OPEN + 0.05, z0 - 0.02, z1 + 0.02, 'Panel', TIMBER, bevel=0.006)
         for x in (RIGHT, -WIDE):
-            for z in (z0 - 0.04, z1 + 0.04): block(m, x - 0.024, x + 0.024, low and low - 0.06, OPEN + 0.09, z - 0.045, z + 0.045, 'Paint', FRAME, bevel=0.008)
-            block(m, x - 0.028, x + 0.028, OPEN, OPEN + 0.09, z0 - 0.09, z1 + 0.09, 'Paint', FRAME, bevel=0.008)
-    block(m, RIGHT, -WIDE, 0, TALL, -DEEP - 0.012, -DEEP + 0.012, 'Paint', FRAME, bevel=0.004)  # where the wall is cut for whoever looks in from outside
+            for z in (z0 - 0.04, z1 + 0.04): block(m, x - 0.024, x + 0.024, low and low - 0.06, OPEN + 0.09, z - 0.045, z + 0.045, 'Panel', TIMBER, bevel=0.008)
+            block(m, x - 0.028, x + 0.028, OPEN, OPEN + 0.09, z0 - 0.09, z1 + 0.09, 'Panel', TIMBER, bevel=0.008)
+    block(m, RIGHT, -WIDE, 0, TALL, -DEEP - 0.012, -DEEP + 0.012, 'Panel', TIMBER, bevel=0.004)  # where the wall is cut for whoever looks in from outside
     block(m, RIGHT - 0.01, -WIDE + 0.01, 0, 0.012, WAY0, WAY1, 'Panel', '#7c4f2e', bevel=0.004)
 
 
@@ -96,7 +98,7 @@ def Bar(m, block):
     """The board along the hatch, its four stools on the living room's side, and a bowl of fruit. The red stools are the two you can play on: the small TV is in front of them, see room.py."""
     block(m, BAR0, BAR1, BAR - 0.040, BAR, HATCH0 - 0.03, HATCH1 + 0.03, 'Panel', BOARD, bevel=0.008)
     for z in (HATCH0 + 0.22, (HATCH0 + HATCH1) / 2, HATCH1 - 0.22):  # what holds it up
-        m.slab([(0, 0), (0, -0.20), (0.022, -0.20), (0.21, -0.022), (0.21, 0)][::-1], 0.030, 'Paint', FRAME, m=move(WIDE, -z, BAR - 0.041) @ turn(z=180) @ turn(x=90), bevel=0.004)
+        m.slab([(0, 0), (0, -0.20), (0.022, -0.20), (0.21, -0.022), (0.21, 0)][::-1], 0.030, 'Panel', TIMBER, m=move(WIDE, -z, BAR - 0.041) @ turn(z=180) @ turn(x=90), bevel=0.004)
     for k in range(4):
         x, z, a = PLAN['things']['Bar%d' % (k + 1)]; m.merge(BarStool(CHERRY if k < 2 else SUN), standing(x, z, 0, a))
     c = (-3.16, HATCH1 - 0.18); m.lathe([(0.10, 0), (0.13, 0.05), (0.125, 0.05), (0.09, 0.008), (0, 0.008)], 'Gloss', '#2c6aa6', c=spot(*c, BAR), seg=28)
@@ -115,7 +117,7 @@ def Lino(m):
 
 
 def Lamp(m):
-    """A globe under the ceiling. The switch by the door is for this one too."""
+    """A globe under the ceiling."""
     x, y, z = BULB; c = spot(x, z, 0); low = y + 0.10
     m.lathe([(0.075, 0), (0.075, 0.010), (0.030, 0.026), (0, 0.026)], 'Steel', BRASS, c=c + Vector((0, 0, TALL)), rot=(180, 0, 0), seg=28); m.cyl(c + Vector((0, 0, (low + TALL - 0.01) / 2)), 0.012, TALL - 0.01 - low, 'Steel', BRASS, seg=12)
     m.lathe([(0.056, 0), (0.060, 0.030), (0.040, 0.044), (0, 0.044)], 'Steel', BRASS, c=c + Vector((0, 0, y + 0.078)), seg=28)
@@ -279,7 +281,7 @@ def Chart(m):
 
 def lights():
     """For light.py: [(set, kind, where, power, size, colour)], and two that are always on: the one in the fridge, which nobody knows because its door is shut, and the one under the hood."""
-    return [('lamps', 'POINT', spot(BULB[0], BULB[2], BULB[1] - 0.02), 42, 0.09, (1.0, 0.74, 0.46))], spot(INSIDE[0], INSIDE[2], INSIDE[1]), spot(HOOD[0], HOOD[2], HOOD[1])
+    return [('kitchen', 'POINT', spot(BULB[0], BULB[2], BULB[1] - 0.02), 42, 0.09, (1.0, 0.74, 0.46))], spot(INSIDE[0], INSIDE[2], INSIDE[1]), spot(HOOD[0], HOOD[2], HOOD[1])
 
 
 # ---------------------------------------------------------------- what moves

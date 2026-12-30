@@ -1,68 +1,70 @@
 # 1v1 Arena
 
-2-player Unity game, on one keyboard, over LAN or online, with room for four friends in an online lobby. Each round is a different mini-game ("scenario") in any
+2-player Unity game, over LAN, online or against a bot, with room for four friends in an online lobby. Each round is a different mini-game ("scenario") in any
 perspective or theme. The round winner gets a point, then the game switches to a new scenario.
 First to 10 wins, or 15, 20 or 25 if you want more of it. Now and then a wildcard turns up in between: *The Handoff*.
 
 ## Run it
-1. Unity Hub → **Add project from disk** → select this folder (Unity 6 LTS).
+1. Unity Hub → **Add project from disk** → select this folder (Unity 6.7 LTS, 6000.7.1f1).
 2. Open any scene (the empty default is fine) and press **Play**. The game boots itself — no setup. Scripts that change while you play, after a git pull for instance, wait until you press Stop.
 
 ## The living room
-There is no main menu: you come home through the front door into a 90s living room, and your friends come in after you: one at the same machine, or up to three online.
-- **Walk** with W A S D or the arrows (or a gamepad), **use** things with Space / Enter, or just click on them. **Player 2** presses Enter (or A on a second gamepad) to come in.
+There is no main menu: you come home through the front door into a 90s living room, and up to three friends come in after you, online.
+- **Walk** with W A S D or the arrows (or a gamepad), **use** things with Space / Enter, or just click on them. What you're at, and what you point at, has a **golden outline**. Only you see yours.
 - **Look around:** Q and E, a drag with the right mouse button or the right stick turn the room. Walking goes by what you see, and all the other rooms are turned the same way, so nothing changes when you walk in. Sitting down puts the view back the way it was.
-- **First person:** **V**, the button at the top or a press on the right stick shows the room through your own eyes, and the same again takes you back out. Look with the mouse (or Q and E, or the right stick) and click to use what's in the middle of the screen. With two at one machine the screen splits, and player 2 looks around with I J K L. The game remembers which one you like.
-- **Sprint:** hold left Shift (Player 2: right Shift or numpad 0, gamepad: press the left stick) to walk quicker. Not while you crouch or have the camera in your hand.
-- **Crouch:** hold C or left Ctrl (Player 2: H or numpad 1, gamepad: B). You can creep about like that, and in first person your eyes go down too.
-- **Emotes:** hold **T** (Player 2: P or numpad minus, gamepad: X) for a wheel, push the way you'd walk to pick one, and let go: *Wave, Clap, Dance, Flex, Bow, Laugh, Facepalm* or *Shrug*. A tap does the last one again. You dance until you walk off, and all of them work crouched too.
+- **First person:** **V**, the button at the top or a press on the right stick shows the room through your own eyes, and the same again takes you back out. Look with the mouse (or Q and E, or the right stick) and click to use what's in the middle of the screen. The game remembers which one you like.
+- **Sprint:** hold left Shift (gamepad: press the left stick) to walk quicker. Not while you crouch or have the camera in your hand.
+- **Crouch:** hold C or left Ctrl (gamepad: B). You can creep about like that, and in first person your eyes go down too.
+- **Emotes:** hold **T** (gamepad: X) for a wheel, point at one with the mouse or push the way you'd walk, and let go or click: *Wave, Clap, Dance, Flex, Bow, Laugh, Facepalm* or *Shrug*. A tap does the last one again. You dance until you walk off, and all of them work crouched too.
 - **Sit down** on the couch in front of the TV, the floor, a bean bag or a bar stool. You pull out a controller and plug it in, and once everybody's plugged in the TV shows the match setup. Until then each TV replays a random game in low resolution: the last ten seconds of the latest round of it that was played on your machine. A game you haven't played yet only turns up if a round of it came with the game (in Unity, **Tools → 1v1 Arena → Ship My TV Highlights** puts yours in, with the shots for the list of games). Before your very first round, the TVs show the menu's pixel pictures. While others play at a TV, it shows the game they're in.
 - **Pick games:** they're one long list. Scroll with the mouse wheel, the bar next to it, or up and down; left goes back to the top and right to START, or READY. Point at a game and a window opens on the right with **four shots of it**, from the latest round of it on your machine. If you've never played it, they're the ones that came with the game, or else its menu picture. To make those: in Unity, **Tools → 1v1 Arena → Film Every Game** plays 15 seconds of every game that has no shots yet, against the bot, and puts them into `Resources/Den/Tv/Clips/`. It looks better if you play along. Leave the match to stop; next time it goes on from there.
 - **Search:** click the box above the list, or go up to it from *All games* and press Space, and type. It looks at the names, and from three letters on also at the line below the shots ("gun" finds Pop 'Em). Enter goes to what it found, the X clears it. The top row then picks everything that was found. With a gamepad: A opens the box, up and down change the letter, right adds one, left takes it away, and A is done. It only offers letters that a name can go on with.
 - **Sort:** the button next to it goes from *Oldest* to *Newest*, *A to Z*, *Picked* (what you've ticked on top) and *Most wins* (rounds won on this machine). It's remembered. The order only changes when you press it or search, never while you tick.
 - Each player ticks the games they want. A red 1 and a blue 2 on every game show who picked it. *Same as 1 / 2* takes over the other's list. Set **First to** to 10, 15, 20 or 25. **Handoff** below it turns the wildcard off or back on; online both are up to the first player. Next to it is what the winner gets paid: more games ticked, more money.
 - **READY:** the match starts once **both of you** have pressed it, and you can only do that when you've picked the same games. The button shows who is ready. Press it again to take it back. If the games, *First to* or *Handoff* change, nobody is ready any more. Against the bot it says START, and one press is enough.
-- **What's this game?** Click the **!** next to its name, or press **Q** (Player 2: right Shift; gamepad: Y) while you're on it. It shows the goal, the rules and the controls. The same button, Space or Esc closes it.
-- **The game nook**, for two who wait: an alcove in the wall behind you. Press **GAME NOOK** at the bottom of the screen or turn the room and walk in. Take **Connect Four, Reversi, Chess & Checkers**, the **deck of cards** or the **Wobbly Tower** off the shelf and sit down at the table: it starts once somebody sits across from you. Chess & Checkers asks which: **Chess, Speed Chess, Checkers** or **Speed Checkers**. So does the deck: **Pairs, Blackjack, Poker, War, Go Fish** or **Crazy Eights**.
+- **What's this game?** Click the **!** next to its name, or press **Q** (gamepad: Y) while you're on it. It shows the goal, the rules and the controls. The same button, Space or Esc closes it.
+- **The game nook**, for those who wait: a clubhouse in the wall behind you, a step up, with a brick wall and a neon sign. Press **GAME NOOK** at the bottom of the screen or turn the room and walk in. Take **Connect Four, Reversi, Chess & Checkers**, the **deck of cards** or the **Wobbly Tower** off the shelf and sit down at the table: it starts once somebody sits across from you. There's a **bench** for whoever would rather watch. Chess & Checkers asks which: **Chess, Speed Chess, Checkers** or **Speed Checkers**. So does the deck: **Pairs, Blackjack, Poker, War, Go Fish** or **Crazy Eights**.
   - W A S D (or the arrows, or a stick) choose a place, Space (Enter, A) does it, or click. In chess and checkers the first press picks a piece up and the second puts it down. **Q** (Y) takes another game off the shelf. Hold down or press Esc to get up.
   - **Speed Chess** (2 minutes) and **Speed Checkers** (90 seconds) have no turns: both move whenever they like, one piece at a time. A move takes a moment to travel and only takes what's still there when it lands, so you can dodge. In Speed Chess there's no check: take the king. In Speed Checkers jumps aren't forced: take every man. When time's up, the bigger army wins.
   - **Wobbly Tower:** pull a block out of the tower and put it on top; whoever brings it down loses. Choose one (it says whether it's loose, snug, tight, or carries everything), **hold** Space (Enter, A, or the mouse button) to pull, and let go when it wobbles: once it's calm, pull on. Then the block swings over the top: press when it's in the middle, because one that sticks out shakes the tower. If you get it all the way up to 26 levels, nobody loses.
   - Whoever loses begins the next one. Nobody there? **W** (up) calls a bot over, as good as the difficulty you've set.
 - **The hallway**, next to the nook: on the right as you walk down it is your own room, bare until you furnish it, with your clothes in its **closet**. Press **MY ROOM** or walk in. On the left the bathroom door is ajar, but you can only look in, and your parents' door at the end stays shut.
 - **Your own room** starts out empty. Everything for it comes from the catalogue's last pages: beds, desks, shelves, rugs, lamps, posters, instruments, a telescope and more. What comes out of the parcel finds itself a place.
-  - **Arrange it:** press **Q** (Y, Player 2: right Shift, standing still) in there, or the **ARRANGE** button. Pick something with A and D or click on it, move it, **Q** turns it, Space or a click puts it down, and **V** (right stick) stows it in the attic for later. Small things go on top of furniture, signs and posters on the walls.
+  - **Arrange it:** press **Q** (Y, standing still) in there, or the **ARRANGE** button. Pick something with A and D or click on it, move it, **Q** turns it, Space or a click puts it down, and **V** (right stick) stows it in the attic for later. Small things go on top of furniture, signs and posters on the walls.
   - **Expansions** push out the walls: one makes the room wider, one longer. There's also a **window nook**, a **reading nook** and a **round window** to put into the wall, and **Closet on Wheels** lets you move the closet.
   - **Use what's in it:** lamps switch on and off, the stereo, guitar and drums make noise, and there's a telescope, a hoop and a teddy.
-  - **Slot cars:** four track sets. Hold Space (Enter, A, RT, the mouse button) for speed and let go before the curves, or you fly off. Race a friend at the same machine or online, or the bot.
+  - **Slot cars:** four track sets. Hold Space (Enter, A, RT, the mouse button) for speed and let go before the curves, or you fly off. Race a friend online, or the bot.
   - **Virtual pets:** the *Pocket Pet* and the *Space Egg* hatch, get hungry, bored and dirty, sleep at night and grow up, also while you're away. How well you look after them decides what they become. They never die, but they do get offended.
-  - The room belongs to the first player at a machine; what player 2 orders goes in there too. Online, visitors see it as you've furnished it and can race and make noise, but not move anything.
+  - Online, visitors see it as you've furnished it and can race and make noise, but not move anything.
 - **The kitchen**, behind the bar on the left: press **KITCHEN** over its doorway or walk in, and open the fridge. Pick a snack and eat it. It helps you in your **next match**, whatever games come up, and until then everybody in the room can see what you had:
 
   | Snack | In your next match | In the room |
   |---|---|---|
   | **Pizza Slice** | the first round you lose doesn't count | slices circle round you |
   | **Hot Wings** | the next win is worth 2 points, yours or theirs | a red head, steam out of your ears, fire when you breathe |
-  | **Fortune Cookie** | before a round, swap the game for another one, once (**S**, Player 2: Down, or click) | sparks, and your fortune over your head |
+  | **Fortune Cookie** | before a round, swap the game for another one, once (**S**, or click) | sparks, and your fortune over your head |
   | **Grape Soda** | draws go to you | bubbles |
   | **Mac & Cheese** | when they need just one more and you're behind, your next win is worth 2 | a golden glow and flying macaroni |
   | **Garlic Bread** | whatever the other one ate does nothing | a green cloud and flies, and whoever comes near holds their nose |
 
   - One snack a match. A rematch from the winner's screen has none: go back to the room for that. In *The Handoff* they do nothing.
   - There are leftovers in the fridge to begin with. For more, order from the **last pages of the catalogue** ($1.25 to $2.75, there after 1 or 2 rounds). Fetch the parcel at the front door and it all goes in the fridge.
-- **The instant camera** is on the little ledge by the TV, next to the **photo album**. Take it and you see through its finder: look around as in first person, walk slowly, and take the picture with Space (Enter, A) or a click. **V** (Player 2: right Shift, gamepad: Y) turns it round for a **selfie**, at arm's length, with room for a friend next to you. Esc (B) puts it back. There's one camera, so whoever has it has it.
+- **The yard** is behind the sliding glass door on the right: it opens by itself, and you walk out onto the patio with its grill and picnic table, and a lawn with a fence all round. It's part of the house like any other room: nothing is loaded on the way, and you see who's out there through the glass, and from out there who's inside.
+- **The instant camera** is on the little ledge by the TV, next to the **photo album**. Take it and you see through its finder: look around as in first person, walk slowly, and take the picture with Space (Enter, A) or a click. **V** (gamepad: Y) turns it round for a **selfie**, at arm's length, with room for a friend next to you. Esc (B) puts it back. There's one camera, so whoever has it has it.
   - Pictures develop in front of your eyes and go into the **album**: 120 fit. Use the album to leaf through it. Take a closer look at one to write on it, throw it out or put it on the fridge.
   - Up to six favourites hang on the **fridge**. Move the picture to where you want it, **Q** (Y) picks one of six magnets, and Space or a click sticks it on. Press **Q** at the fridge to look at them, move them or take them off.
   - Online, whoever is in a picture gets it in their own album too. No picture is ever sent: every machine takes it again for itself. So the album and the fridge's door are each player's own. The files are in the folder `Polaroids`, next to the game's other saved data.
-- **The arcade cabinet** in the corner, from Pixel Clicker's studio intro, has a small demo of **Vector Sector** on it: one wave, as the DPS Soldier with the Burst SMG. Walk up to it, use it, and press Space to start.
-  - W A S D move, the mouse aims and fires, right click or E is the Mag Dump. No mouse? Hold Space (Enter, A) and the gun aims by itself; Player 2 has the arrows, Enter and Right Shift. On a gamepad it's both sticks, RT and LT. Esc (B) steps away.
-  - One plays at a time and everybody in the room sees it, online too. It remembers the best score.
-- **Wardrobe** (the closet in your room): hats, twelve masks that replace your whole head (after the hats), faces, hair, clothes, necklaces and medals, watches and bracelets, things for your back and controllers, some with absurdly long cords. About half has to be won: rounds, matches, streaks, a certain game, or by trusting each other in *The Handoff*. Trophies turn up on the shelf over the couch. *Owned only* (Q, right Shift for player 2, Y on a gamepad, or click) skips whatever you haven't got yet.
+- **The arcade cabinet**, from Pixel Clicker's studio intro, is for sale in the catalogue: *Vector Sector Cabinet*, $99.95, on two pages of its own. It goes into your own room, wherever you put it. It has a small demo of **Vector Sector** on it: one wave, as the DPS Soldier with the Burst SMG. Walk up to it, use it, and press Space to start.
+  - W A S D move, the mouse aims and fires, right click or E is the Mag Dump. No mouse? Hold Space (Enter, A) and the gun aims by itself. On a gamepad it's both sticks, RT and LT. Esc (B) steps away.
+  - One plays at a time and everybody who visits sees it, online too. It remembers the best score.
+- **Wardrobe** (the closet in your room): hats, twelve masks that replace your whole head (after the hats), faces, hair, clothes, necklaces and medals, watches and bracelets, things for your back and controllers, some with absurdly long cords. About half has to be won: rounds, matches, streaks, a certain game, or by trusting each other in *The Handoff*. Trophies turn up on the shelf over the couch. *Owned only* (Q, Y on a gamepad, or click) skips whatever you haven't got yet.
 - **Shop by mail:** a catalogue lies on the small table in the kitchen, next to a shoebox with your **life savings** ($21.35 of game money to start with). Tick what you want (wide-leg jeans are $20), seal the cash in the envelope and take it to the slot in the front door. A few rounds later there's a parcel on the doorstep: open the door, and unpack it. Clothes go straight on, snacks go in the fridge.
   - **Money:** every round you win pays 50 cents. Whoever wins the match gets a prize on top, from about $4 with one game ticked to $20 with all of them. The loser keeps what their rounds paid.
   - In the catalogue W A S D (or the arrows, or a stick) go from thing to thing and turn the pages, Space (Enter, A) ticks one, or click. Changed your mind? Opening the catalogue with a sealed envelope takes the money back out. Online, the others see your finger go to whatever you look at, and your hand turn the pages.
 - **VS entrance** (the last row in the wardrobe): how you come on when a match opens. *Classic* is a different taunt every time; or pick *Superhero, Moonwalk, Kickflip, Power Up, Ninja* or *Rock Star*. It plays next to the list while you choose, everybody has all of them, and online the others see yours.
 - **Grudges:** whoever sold somebody out last in *The Handoff* walks around with a snake next to their name.
-- Also: the boombox changes the music, the switch by the door the lights (tap for on or off, hold to dim), and the phone calls friends online.
+- **Lamps:** each has its own switch: tap for on or off, hold to dim. The floor lamp and the one on the long table are switched right at the lamp. The game nook, the kitchen, the hallway and the bedroom each have a switch on the wall by the way in.
+- Also: the boombox changes the music, and the phone calls friends online.
 
 ### Rearrange the lobby (dev only)
 In Unity's editor or a development build, while nobody is there over the network: press **F2** in the living room, or the **F2 DEV** button. Players never see it.
@@ -70,9 +72,9 @@ In Unity's editor or a development build, while nobody is there over the network
 - **Click** something to choose it, click again for what's behind it, and **drag** it anywhere: across the floor, onto a table or the bar, posters along the walls. The **wheel** turns it, with Shift it goes up and down, with Ctrl it changes size, with Alt it leans. The arrows nudge it.
 - **C** copies, **Del** removes, **Z** and **Y** undo and redo, **G** switches snapping (5 cm, 15 degrees).
 - **Add** from the list on the left: *LOBBY* is what's in the room already, *SHOP* everything from the catalogue for the bedroom, *YOURS* your own models. Those go into `Assets/Resources/LobbyProps/` (its `README.md` says how).
-- Seats go along with what they belong to, and people walk round whatever stands there (or through it: that's a button). The couch, the bean bags, the side table and the bookshelf can be moved but not removed. If nobody gets to something any more, it says so in red.
+- Seats go along with what they belong to, and people walk round whatever stands there (or through it: that's a button). The two couches, the bean bag, the long table, the bookshelf and the floor lamp can be moved but not removed. If nobody gets to something any more, it says so in red.
 - **F2**, **Esc** or **DONE** saves. In the editor that's `Assets/Resources/Den/Lobby.txt`: commit it and it's everybody's lobby. A development build keeps its own, for playing offline on that machine. **RESET ALL** puts everything back.
-- What's built in stays: walls, bar, TVs, arcade, kitchen and nook table. The lamps' light on the room is baked, so it stays where the lamps stood.
+- What's built in stays: walls, fireplace, bar, TVs, kitchen and nook table. The lamps' light on the room is baked, so it stays where the lamps stood.
 
 ### Three or four of you
 This needs everybody at a machine of their own (see *Play over LAN* and *Play online* below).
@@ -84,7 +86,7 @@ This needs everybody at a machine of their own (see *Play over LAN* and *Play on
 
 ## Play solo vs a bot
 Sit down, choose **VS BOT** on the TV and pick Easy, Medium or Hard. The bot comes over from next door.
-You are Player 1 (either key set works); the bot is Player 2 (blue).
+You are Player 1; the bot is Player 2 (blue).
 
 ## Play over LAN
 Everybody on the same network (Wi-Fi or cable), each at their own PC, no accounts or extra software:
@@ -127,11 +129,12 @@ For friends who are somewhere else, without Steam.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Small Gods, Eye Spy, Sold Separately, Pushover, Again, Post Haste, Pop 'Em, Kick the Can, Mixed Signals, Big Air, Draw the Line, The Handoff and Sumo Ring the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Small Gods (until a rocket leaves), Eye Spy, Sold Separately, Pushover, Again (until somebody gets away), Post Haste, Mixed Signals, Big Air and Pop 'Em (in hard mode, after the balloons), where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Small Gods, Eye Spy, Say Cheese, Sold Separately, Pushover, Again, Post Haste, Pop 'Em, Kick the Can, Mixed Signals, Big Air, Draw the Line, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, Wish You Were Here, Moon Race, Splash Page, Pointed Out, Shotgun, Loose Ball, Short Circuit, Hang Time, The Handoff and Sumo Ring the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Small Gods (until a rocket leaves), Eye Spy, Say Cheese, Sold Separately, Pushover, Again (until somebody gets away), Post Haste, Mixed Signals, Big Air, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, Moon Race, Pointed Out, Shotgun, Loose Ball, Wish You Were Here (the same beach, but only your own hints), Short Circuit (the same track, but your own remote), Hang Time and Pop 'Em (in hard mode, after the balloons), where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
-- In Ripcord the joiner's pull is judged on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
-- In Apex Rush, Getaway, Express Lane, Sold Separately, Ricochet, Ace High, Buzz Off, Claim Jumpers, Loose Ends, Mixed Signals, Small Gods and Again the joiner's machine runs the whole game a little ahead of the host's, so what they drive or fly, or their player, answers at once, and the host moves it with exactly what they pressed. Rams, hits on the other player, what the other one does and who wins count when the host says so.
+- In Ripcord the joiner's pull and shouts count at the moment they make them on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
+- In Apex Rush, Getaway, Express Lane, Sold Separately, Ricochet, Ace High, Buzz Off, Claim Jumpers, Loose Ends, Mixed Signals, Small Gods, Again, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, The Monologue, Golden Parachute, Skysunder, Wish You Were Here, Moon Race, Splash Page, Pointed Out, Shotgun, Loose Ball, Short Circuit and Hang Time the joiner's machine runs the whole game a little ahead of the host's, so what they drive or fly, or their player, answers at once, and the host moves it with exactly what they pressed. Rams, hits on the other player, what the other one does and who wins count when the host says so.
+- In Golden Parachute a roll that was in time on the joiner's own screen counts, even if it reaches the host a moment late.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
 - In Updraft the joiner's plane leaves at the moment they let go on their own screen, and their gusts count from when they blew them.
 - In Drop Quiz a buzz counts from when it was pressed on the joiner's own screen, so ping doesn't decide who was first.
@@ -148,20 +151,20 @@ For friends who are somewhere else, without Steam.
 ## Controls (the same 5 buttons in most scenarios)
 | | Move | Action |
 |---|---|---|
-| Player 1 | W A S D | Space |
-| Player 2 | Arrow keys | Enter |
+| Keyboard | W A S D or the arrows | Space or Enter |
+| Gamepad | Left stick or d-pad | A |
 
 Esc (or Start on a gamepad) pauses and shows the game's goal, rules and controls again: resume, keys, settings or leave the match, back to the living room.
-**KEYS** (when paused in a game): click a key, then press the one you want instead, on the keyboard or the mouse. It counts for that game only, and for that player only: every game remembers its own set for each profile. A key that already did something else in that game swaps places. The controls picture and the hints on the screen follow. **RESET** puts them back. Two at one keyboard each move their own, and can't take each other's. Gamepads, Esc and looking around with the mouse can't be moved.
+**KEYS** (when paused in a game): click a key, then press the one you want instead, on the keyboard or the mouse. It counts for that game and that profile only: every game remembers its own set for each profile. A key that already did something else in that game swaps places. The controls picture and the hints on the screen follow. **RESET** puts them back. Gamepads, Esc and looking around with the mouse can't be moved.
 **Settings** (under **MENU** in the living room, on the TV and when paused): master, effects and music volume, mute everything, mouse speed, glow on/off.
 **Every match opens with a face-off:** both players come on the way they picked in the wardrobe, stride up to each other in what they wear in the living room, and end up nose to nose under a big VS. Action skips it (online, both have to).
-**Between rounds** a window explains the next game and shows its controls on a picture of the keyboard, mouse and gamepad, with lines from the keys to labels that say what they do. With two of you at one keyboard, the edge of a key or a label shows whose it is. It waits until both players press Action or click their button; vs the bot, just you.
+**Between rounds** a window explains the next game and shows its controls on a picture, with lines from the keys to labels that say what they do. There is a tab for the keyboard and mouse and one for the controller: it turns to whichever you press something on, and you can pick one with a click, Tab, or LB and RB. It waits until both players press Action or click their button; vs the bot, just you.
 Menus also work with W A S D / arrows + Space / Enter, or a gamepad (stick or d-pad + A).
-**Hints on the screen** name the keys or the gamepad buttons, whichever you used last. They switch as soon as you touch the other one. With two of you, each sees their own.
+**Hints on the screen** name the keys or the gamepad buttons, whichever you used last. They switch as soon as you touch the other one.
 
 **Hard mode** (Saber Duel and Pop 'Em so far): the window shows a skull. Each player lights their half with Up (W / up arrow / stick up) or a click. It's only on if both do; the bot always agrees. It is asked again before every game.
 
-**Best of three** (Square Up, Saber Duel, Wizard Duel, Post Haste, Crash Test, Sumo Ring and Tightrope): whoever wins two rounds first has the game, and the point. The dots on either side of the clock show how many each has won.
+**Best of three** (Square Up, Saber Duel, Wizard Duel, Post Haste, Crash Test, Sumo Ring, Tightrope, Spare Parts, Splash Page and Hang Time): whoever wins two rounds first has the game, and the point. The dots on either side of the clock show how many each has won.
 - Every round starts from nothing: full health, first positions, a new clock. In Square Up you keep your fighter, and hard mode stays as you agreed on it.
 - A draw is fought again. After five rounds it's over, and whoever has won more has it.
 
@@ -173,94 +176,100 @@ Menus also work with W A S D / arrows + Space / Enter, or a gamepad (stick or d-
 
 **Zombie Survival (first-person):** mouse look, W A S D move/strafe, Space jump, Click (or F) shoot, R reload.
 Headshots do triple damage, glowing barrels explode, some zombies drop medkits.
-Local 2-player: P1 uses mouse + keyboard; P2 uses a gamepad, or Arrows move, I J K L look, Enter shoot, Right Shift jump, U (or numpad .) reload. Gamepad reload: X.
-Vs bot / online, each human gets a full-screen view and the mouse.
+Gamepad: sticks, RT shoot, A jump, X reload.
 
 **Sniper Showdown (first-person):** same keys as Zombie Survival, plus Right-click (or E) scope, C (or Left Ctrl) crouch, and R to pull the window shade in front of you down or up.
-P2: O (or numpad +) scope, H (or numpad 1) crouch, U (or numpad .) window shade. Gamepad: LT scope, B crouch, X window shade.
+Gamepad: LT scope, B crouch, X window shade.
 A lowered shade hides you, but only for 10 seconds, then it goes back up by itself. Bullets go through it, and one that does sends it up at once.
 You each get 10 bullets. A head shot kills, crouching steadies the scope, and your scope glints when it points at your rival.
 In the elevator, jump rides up and crouch rides down. Robots are decoys. For the last 40 seconds both positions are marked and the shades stay up.
 
-**Spray Rush (first-person):** same move, look and jump keys as Zombie Survival. Click (or hold) sprays the outlined block your colour. Gold outline = your rival's, spray it to steal it. It's midnight and paint glows: whoever paints a roof lights it up in their colour. Fall off and the net below throws you back up, high enough for any roof but the tower's top, so jump off on purpose to paint walls or get across.
+**Spray Rush (first-person):** same move, look and jump keys as Zombie Survival. Click (or hold) sprays the outlined block your colour. Gold outline = your rival's, spray it to steal it. It's midnight and paint glows: whoever paints a roof lights it up in their colour. Fall off and the net below throws you back up, high enough for any roof but the tower's top, so jump off on purpose to paint walls or get across. Each match picks one of five maps, never the same one twice in a row: the rooftops, a train yard (ride the trains, or be knocked off the track), docks (cranes carry containers across), a funfair (ride the big wheels) and a factory (vents blow you up high, belts carry you along). You can paint what moves too.
 - Jump at a ledge to climb it. Hold jump to go higher.
 - Jump along a wall to run on it, jump again to kick off. Yellow pads launch you.
 - Falling into the clouds only costs a second. The rooftops are different every round.
 
 **Archery Duel (first-person):** same keys as Sniper Showdown, with a bow. Hold shoot to draw, let go to loose, Right-click (or E) lowers the bow and keeps the arrow.
-P2: hold Enter to draw, O lower. Gamepad: RT draw, LT lower.
+Gamepad: RT draw, LT lower.
 Arrows take time to arrive and drop on the way: at full draw, the gold dot marks where the arrow will land.
 You each start with 12 arrows, and can pick up any that land in your castle (up to 15). A head shot kills, a body shot takes 40 and a leg shot 25 at full draw.
 The gate goes up and down by itself. Squires in steel helmets are decoys. For the last 40 seconds both positions are marked.
 
 **Until Sunrise (first-person):** one of you is the monster, the other must last two minutes until sunrise. Roles swap every round. Same movement keys as Zombie Survival.
-- **Survivor:** walk over a trap to pick it up (carry 3), hold Click to set it. C (or Left Ctrl) sneaks, R toggles the flashlight. P2: H sneak, U flashlight. Gamepad: B sneak, X flashlight.
+- **Survivor:** walk over a trap to pick it up (carry 3), hold Click to set it. C (or Left Ctrl) sneaks, R toggles the flashlight. Gamepad: B sneak, X flashlight.
 - **Monster:** Click claws, Space pounces over traps. Three hits kill. You see fresh footprints, but not from a sneaking survivor.
 - Bear traps hold the monster, then leave it limping. Tar slows it for as long as it stands in it. The monster can smash bear traps it spots, and can't pounce while slowed.
 - The survivor sees set traps glowing; the monster has to look for them.
+- It's shown as an old black and white horror film through a projector. **Film flicker** in the settings turns the flicker, jitter and dirt down.
 
 **Heist (first-person):** one of you robs a museum at night, the other guards it. Roles swap every time.
 
-| | Thief | Guard | P2 | Gamepad |
-|---|---|---|---|---|
-| Click (or F) | Hold: cut a case open, force an exit | Grab close up, else fire a dart | Enter | RT |
-| Space | Slide | Lunge | Right Shift | A |
-| R | Smoke (2) | Drop the grilles of this room | U | X |
-| Right-click (or E) | Cut the power (once) | Hold: security cameras | O | LT |
-| C (or Left Ctrl) | Sneak: silent, and under the lasers | | H | B |
+| | Thief | Guard | Gamepad |
+|---|---|---|---|
+| Click (or F) | Hold: cut a case open, force an exit | Grab close up, else fire a dart | RT |
+| Space | Slide | Lunge | A |
+| R | Smoke (2) | Drop the grilles of this room | X |
+| Right-click (or E) | Cut the power (once) | Hold: security cameras | LT |
+| C (or Left Ctrl) | Sneak: silent, and under the lasers | | B |
 
 - **Thief:** steal $4M (the Star is worth $2M), and the lockdown starts. You then have 45 seconds to force one of the two green exits.
 - **Guard:** the first two catches only cost you a flashbang and the thief a piece of loot. The third one sticks. Loot on the floor is yours if you walk over it.
 - Cameras, lasers, cut glass and running feet all give the thief away. No power means no cameras, lasers or grilles for seven seconds.
 
 **The Curse (first-person):** something walks towards whoever is cursed. It never stops, and only they can see it. Don't let it catch you, and don't be the cursed one at midnight (2 minutes).
-P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement keys as Zombie Survival, Enter lunge, Right Shift slam. Gamepad: RT lunge, A slam. M: music on/off.
-- **Cursed:** touch your rival to pass it on. They can't give it back for 4 seconds. You run faster, and an arrow on your camera shows where they are.
+W A S D move, Mouse look, Click lunge, Space slam a door. Gamepad: RT lunge, A slam. M: music on/off.
+- **Cursed:** touch your rival to pass it on. They can't give it back for 4 seconds. You run faster. The blue arrow on your camera shows where they are, the red one where it is.
 - **The televisions and night-lights** go dim when it comes near, whoever it's after. Lightning shows it to both of you.
 - **Doors:** slam one behind you. Your rival has to break through; it just opens them.
-- The longer you keep the curse, the faster it walks.
+- It stands still for the first 5 seconds and starts slow. The longer you keep the curse, the faster it walks.
 
-**Wizard Duel (over the shoulder):** mouse look, W A S D move. P2: Arrows move, I J K L look. Every spell has its own cooldown.
+**Wizard Duel (over the shoulder):** mouse look, W A S D move. Every spell has its own cooldown.
 
-| Spell | Player 1 | P2 | Gamepad | What it does |
-|---|---|---|---|---|
-| Spark | Click (hold) | Enter | RT | Small and quick, always ready |
-| Fireball | Right-click | O | LT | Flies slower, explodes and burns |
-| Freeze | E | U | RB | Locks your rival in ice; the next hit shatters it for extra damage |
-| Barrier | Q | H | LB | Stops spells from ahead. Raised just in time, it sends them back |
-| Lightning | R | P | X | Slow to cast, hits at once |
-| Levitation | F | Y | Y | A circle on the floor where you aim: whoever steps in hangs in the air, can't dodge, and drops |
-| Vortex | C | N | B | Drags your rival in, swallows spells, then bursts |
-| Blink | Space | Right Shift | A | A short jump through space, also out of a vortex |
+| Spell | Keyboard, mouse | Gamepad | What it does |
+|---|---|---|---|
+| Spark | Click (hold) | RT | Small and quick, always ready |
+| Fireball | Right-click | LT | Flies slower, explodes and burns |
+| Freeze | E | RB | Locks your rival in ice; the next hit shatters it for extra damage |
+| Barrier | Q | LB | Stops spells from ahead. Raised just in time, it sends them back |
+| Lightning | R | X | Slow to cast, hits at once |
+| Levitation | F | Y | A circle on the floor where you aim: whoever steps in hangs in the air, can't dodge, and drops |
+| Vortex | C | B | Drags your rival in, swallows spells, then bursts |
+| Blink | Space | A | A short jump through space, also out of a vortex |
 
 - Your own circle lifts you too. A fireball into your own vortex sets it off early.
 - Frozen? Hammer any spell to break out. Both cast lightning at once? The wands lock: hammer spark to win.
 
 **Crash Test (first-person):** a knife fight in a crash-test lab, among the dummies. Two minutes a round.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Jab where you point | Click (or F) | Enter | RT |
-| Shield up, and aim it | Hold Right-click (or E) | Hold O | Hold LT |
-| Crouch | Hold C (or Left Ctrl) | Hold H | Hold B |
-| Sprint: slightly faster, for a moment | Hold Left Shift | Hold Right Shift | Hold A or press the left stick |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Jab where you point | Click (or F) | RT |
+| Heavy stab | Hold Click | Hold RT |
+| Feint | Right-click while the arm is drawn back | LT while the arm is drawn back |
+| Shield up, and aim it | Hold Right-click (or E) | Hold LT |
+| Crouch | Hold C (or Left Ctrl) | Hold B |
+| Sprint: slightly faster, for a moment | Hold Left Shift | Hold A or press the left stick |
 
 - The ring is where the knife goes. It turns red and names the body part when it's in reach, counting how you both move. Shins are only in reach when you crouch.
 - A jab follows what you clicked: only a shield, a knife or getting out of reach stops it. A click just before your hand is back still counts.
-- **Arms** get slower and less steady with every hit. Lose the knife arm and the knife goes to the other hand, without a shield. Lose both and you lose.
-- **Legs** limp. Lose one and you can't sprint, lose both and you can only kneel.
-- **Block** with the shield, which costs breath, or stab at your rival's knife to knock it aside.
+- Every jab costs breath, and so does having one blocked. Short of breath you stab slower and weaker, until you've rested.
+- **Parry:** stab at a knife that's on its way. Your rival's knife and shield fly aside, long enough for a sure stab back. Two knives aimed at each other clash.
+- **Block** with the shield, which costs a little breath, and throws their arm wide.
+- **Heavy stab:** hold the button and the ring fills up. It hurts more and takes far more breath from a blocker, but any stab spoils it. A **feint** calls a stab off and gives back half its breath.
+- **Arms** get slower and less steady with every hit. Four and the arm is out: the knife goes to the other hand, without a shield. Lose both and you lose.
+- **Legs:** a stab makes them stumble, with no knife or shield for a moment. After that they stand firm for a while. Three and the leg is out: no more sprinting, and with both gone you kneel.
+- **The sled:** every 15 seconds an alarm goes, the gates sink, and a test car shoots across the middle, there and back in turn. It takes 40 of your 100. Lure your rival onto the rails, or trip them there.
 
 **Tightrope (third-person):** you each start at one end of a rope over a gorge, with a long stick in both hands. Tip the other one off.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Walk | W S | Up Down | Left stick |
-| Lean | A D | Left Right | Left stick |
-| Swing at the side on your left | Click (or Z) | , (or numpad 1) | LT |
-| Swing at the side on your right | Right-click (or C) | . (or numpad 3) | RT |
-| Block left | Hold Q | Hold K (or numpad 4) | Hold LB |
-| Block right | Hold E | Hold L (or numpad 6) | Hold RB |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Walk | W S | Left stick |
+| Lean | A D | Left stick |
+| Swing at the side on your left | Click (or Z) | LT |
+| Swing at the side on your right | Right-click (or C) | RT |
+| Block left | Hold Q | Hold LB |
+| Block right | Hold E | Hold RB |
 
 - **Balance:** leaning left? Press right, and the other way round. The bow at the bottom shows how far you lean and which key brings you back.
 - **Hits** tip your rival away from the stick and send them back a little. Hit them the way they already lean.
@@ -272,18 +281,19 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 
 **Broadside (first-person):** two wooden ships, and you're alone on yours. You steer, shoot or bail, only ever one at a time. Three minutes.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Walk the deck | W A S D | Arrows | Left stick |
-| Switch between the wheel and the guns | Right click (or E) | O (or numpad +) | LT |
-| Let go of the wheel or a gun, or take hold of the one next to you | Space | Right Shift | A |
-| At the wheel: rudder, sail | A D, W S | Left Right, Up Down | Left stick |
-| Shoot | Click (or F) | Enter | RT |
-| Load faster | Spam Click (or F) | Spam Enter | Spam RT |
-| Bail: scoop, let go to throw | Hold Click (or F) | Hold Enter | Hold RT |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Walk the deck | W A S D | Left stick |
+| Switch between the wheel and the guns | Right click (or E) | LT |
+| Let go of the wheel or a gun, or take hold of the one next to you | Space | A |
+| At the wheel: rudder, sail | A D, W S | Left stick |
+| Shoot | Click (or F) | RT |
+| Load faster | Spam Click (or F) | Spam RT |
+| Bail: scoop, let go to throw | Hold Click (or F) | Hold RT |
 
 - **Switching:** your sailor runs there by themselves, in about a second, to the side your rival is on and the gun that is loaded furthest. Press again to turn back, or let go to stop. From the deck it takes you back to what you held last.
 - **Wheel:** rudder and sail stay how you leave them. Set a course, then switch to the guns.
+- **Flags:** each ship is on a black flag beside the score. The sea on it rises as the ship fills, and stars mark its holes. At the bottom you see your speed, which guns are loaded, your rudder (the skull) and your sail.
 - **Guns:** two on each side. Reloading takes about four seconds, and only happens while you stand there. Spam the shoot button to do it in about two. Once the gun is loaded, clicks do nothing for a moment, so you don't waste the shot. Shots drop: put the mark with their distance on the hull.
 - **Holes** never close. The lower they are, the faster they leak. A full ship is slow, turns badly and sinks.
 - **Bucket:** let go of the wheel or the gun, and stand in the water in the middle of the ship. It keeps up with about three holes, but nobody is steering or shooting meanwhile.
@@ -292,17 +302,17 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 
 **Moonshadow (third person):** two ninja in a dark village, drawn like a PlayStation game. First to win two rounds. Before each round you pick a weapon, an ability and two tools; your rival can't see which.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Move, look | W A S D, mouse | Arrows, I J K L | Sticks |
-| Light, heavy attack | Click, Right click | Enter, O | RB, RT |
-| Block, parry | Q | U | LT |
-| Ability | E | H | LB |
-| Tools | R, F (or 1, 2) | Y, P | X, Y |
-| Lantern, door | X (or middle click) | N | Right stick press |
-| Jump (again in the air), climb | Space | Right Shift | A |
-| Dash, dodge | Left Shift | `.` | Left stick press |
-| Sneak (tap or hold), slide, drop | C (or Left Ctrl) | `,` | B |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Move, look | W A S D, mouse | Sticks |
+| Light, heavy attack | Click, Right click | RB, RT |
+| Block, parry | Q | LT |
+| Ability | E | LB |
+| Tools: pick one, use it | 1, 2 or the wheel, then F | X, Y use theirs at once |
+| Lantern, door | X (or middle click) | Right stick press |
+| Jump (again in the air), climb | Space | A |
+| Dash, dodge | Left Shift | Left stick press |
+| Sneak (tap or hold), slide, drop | C (or Left Ctrl) | B |
 
 - **Five villages:** one either side of a stream, one on posts in a lake, one across a gorge, a temple in the snow, and a town on the night of its festival. Every match is in one of them at random, never the same twice in a row. You never start in sight of each other.
 - **Creep, then fight:** both of you move at less than half speed until one *notices* the other: a click (light attack) right on their body, from any distance, with nothing in between. That starts combat for both, at full speed. If neither sees the other for eight seconds, you've lost each other and creep again.
@@ -325,13 +335,13 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 
 **Flesh Wound (from the side):** a sword fight without an attack button or hit points. Two falls win it.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Point the sword | Mouse | I J K L | Right stick |
-| Step | A D | Left, Right | Left stick |
-| Hand high, low | W S | Up, Down | Left stick |
-| Shield up (hold) | Right click | O | LT |
-| Lunge (or spring back) | Click | Enter | RT |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Point the sword | Mouse | Right stick |
+| Step | A D | Left stick |
+| Hand high, low | W S | Left stick |
+| Shield up (hold) | Right click | LT |
+| Lunge (or spring back) | Click | RT |
 
 - **Cut** by swinging through them, **stab** by pushing the point at them. Speed makes it go deep; a blade laid on somebody does nothing.
 - Whatever the steel reaches stops working: tendons weaken the arm, muscles the legs, arteries bleed. Lose the sword arm and the sword changes hands, without the shield.
@@ -339,18 +349,18 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Stuck:** a deep blade, or one in bone, won't come out by pulling. Flick the mouse (or stick) hard, over and over.
 - A knee or elbow forced the wrong way hard enough breaks.
 
-**Stopgap (first-person, split screen locally):** you both have to go, and the only outhouse is across a canyon. Three rocks stand in it, with gaps too wide to jump. Bridge them with whatever junk lies around. First to shut the door wins.
+**Stopgap (first-person):** you both have to go, and the only outhouse is across a canyon. Three rocks stand in it, with gaps too wide to jump. Bridge them with whatever junk lies around. First to shut the door wins.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Move | W A S D | Arrows | Left stick |
-| Small steps (hold) | C | H | B |
-| Look | Mouse | I J K L | Right stick |
-| Pick up, put down | Click (or F) | Enter | RT |
-| Throw (hold), or shove with empty hands | Right-click (or E) | O | LT |
-| Turn what you hold | R | U | X |
-| Tape what you look at to what you hold | Q | P | Y |
-| Jump | Space | Right Shift | A |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Move | W A S D | Left stick |
+| Small steps (hold) | C | B |
+| Look | Mouse | Right stick |
+| Pick up, put down | Click (or F) | RT |
+| Throw (hold), or shove with empty hands | Right-click (or E) | LT |
+| Turn what you hold | R | X |
+| Tape what you look at to what you hold | Q | Y |
+| Jump | Space | A |
 
 - **To lay a bridge:** hold something long near the edge and look at the next rock. Green shows where it will lie: let go and it slides into place and stays there. Red means too short.
 - **Too short?** Look at something else close by and tape it on. Two or three things in a row make a bridge, and it holds. The widest gap (never the first) needs that, or a telephone pole. You have four strips, and every plane brings one more.
@@ -360,12 +370,12 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Rude:** throw a sofa at your rival, shove them, or carry their bridge off.
 - **Falling in** costs a few seconds. What you built stays. A plane drops more junk, the same for both, every 15 seconds.
 
-**Redline (behind your car):** a drag race in a comic, driven to a song. No steering: tap the gas on the beat and shift when the beat drops. First to two runs wins, and every run is faster.
+**Redline (behind your car):** a drag race in a comic, driven to a song. No steering: tap the gas on the beat and shift when the beat drops. First to two runs wins. Every run is faster, and in another place with its own song: a desert town at sundown (rock), downtown at midnight (synthwave), a beach at noon (surf), a frozen lake under northern lights (drum and bass) and a mountain pass in blossom (eurobeat).
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Gas (tap) | Space | Enter | RT or A |
-| Shift up, down | W S | Up, Down | Left stick |
+| | Keyboard | Gamepad |
+|---|---|---|
+| Gas (tap) | Space | RT or A |
+| Shift up, down | W S | Left stick |
 
 - **Notes** come in from the right. Tap the gas when a disc fills the ring. Every hit gives the engine power, every miss and every extra tap takes some.
 - **Shift** when an arrow gets there: up into 1st, down into 2nd, up into 3rd, and so on. That is just when the needle is in the green. Perfect pulls harder for a moment. Early grinds the gears, and without a shift you're out of revs and lose speed until you do.
@@ -374,14 +384,14 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 
 **You're Welcome (third person):** you're both cats. Catch things in the garden and lay them at your owner's feet. The cat that has given her the most after 2½ minutes wins.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Move, look | W A S D, mouse | Arrows, I J K L | Sticks |
-| Pounce | Hold Click, let go | Hold Enter, let go | RT |
-| Swat | Right click | O | LT |
-| Jump (hold for higher) | Space | Right Shift | A |
-| Sneak (hold) | C | H | B |
-| Meow | R | U | X |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Move, look | W A S D, mouse | Sticks |
+| Pounce | Hold Click, let go | RT |
+| Swat | Right click | LT |
+| Jump (hold for higher) | Space | A |
+| Sneak (hold) | C | B |
+| Meow | R | X |
 
 - **Worth:** mouse 1, butterfly 2, sparrow 2, goldfish 2, rat 3. They only count once she has them.
 - **Sneak up:** prey hears you run and sees you come. Go slowly, from behind, or through the long grass. The ring shows where a pounce would land; it turns gold when it would catch something.
@@ -390,16 +400,16 @@ P1: W A S D move, Mouse look, Click lunge, Space slam a door. P2: same movement 
 - **Meow** and your owner comes to you. After a gift you have the zoomies for a moment.
 - For the last 30 seconds every mouse comes out. Level at the end? The next gift wins.
 
-**Floor War (from above, split screen locally):** two boxes of plastic soldiers fight for the floor at night. You point, they do the fighting. Each match is in a bedroom or in the sandbox, at random.
+**Floor War (from above):** two boxes of plastic soldiers fight for the floor at night. You point, they do the fighting. Each match is in a bedroom or in the sandbox, at random.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Aim | Mouse | Arrows | Left stick |
-| Pick a squad, send it | Click | Enter | A |
-| Last, next squad | Q E | Comma, Period | LB, RB |
-| Special | F | / | X |
-| Freeze, unfreeze | Right click | Right Shift | B |
-| Move the view | To the edge | To the edge | Right stick |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Aim | Mouse | Left stick |
+| Pick a squad, send it | Click | A |
+| Last, next squad | Q E | LB, RB |
+| Special | F | X |
+| Freeze, unfreeze | Right click | B |
+| Move the view | To the edge | Right stick |
 
 - **Win:** three spots with a flag are worth points. Hold two of the three; all three pay double. First to 75, or whoever still has soldiers.
 - **Rifles** do everything, and one of them finds mines. Special: grenades. **Bazookas** break blocks and thin sand walls. Special: a barrage. **Crawlers** are slow and hidden until they shoot. Special: a mine.
@@ -413,11 +423,11 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 
 **The Floor Is Lava (third person):** a race through the house, from your bed to the couch, without touching the floor. First on the couch wins.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Move, look | W A S D, mouse | Arrows, I J K L | Sticks |
-| Jump (hold for higher), let go | Space | Right Shift | A |
-| Throw a cushion, shove | Click | Enter | RT |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Move, look | W A S D, mouse | Sticks |
+| Jump (hold for higher), let go | Space | A |
+| Throw a cushion, shove | Click | RT |
 
 - **Lava** costs two seconds: you go back to where you last stood. Whoever is far behind runs a little faster.
 - **Jump against a ledge** and you climb it. Jump at a lamp, the toy plane or the ceiling fan to hang on; jump again to let go.
@@ -427,12 +437,12 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 
 **Getaway (behind your car):** a police chase through a rainy city at night. One of you is the cop, the other the robber. You swap every time.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Steer, gas, brake | W A S D | Arrows | Left stick, RT, LT |
-| Drift | Space | Enter | RB or B |
-| Nitro | Left Shift | Right Shift | A or LB |
-| Ability 1, 2, 3 | Q E F | `,` Right Ctrl `.` | Right stick to the right, X, Y |
+| | Keyboard | Gamepad |
+|---|---|---|
+| Steer, gas, brake | W A S D | Left stick, RT, LT |
+| Drift | Space | RB or B |
+| Nitro | Left Shift | A or LB |
+| Ability 1, 2, 3 | Q E F | Right stick to the right, X, Y |
 
 | | Robber: grab 4 bags, then get out | Cop: stop them |
 |---|---|---|
@@ -445,12 +455,11 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **Out of sight** the cop only knows where the robber was last seen, and somebody rings in now and then.
 - **Nitro** comes back by itself, faster from drifting and near misses.
 
-**Claim Jumpers (third person, split screen locally):** two astronauts, one asteroid belt. First to fill their ship's silo with 50 ore wins.
+**Claim Jumpers (third person):** two astronauts, one asteroid belt. First to fill their ship's silo with 50 ore wins.
 
 | | Look | Fly | Cutter (hold) | Draw ore in (hold) | Boost (hold) | Throw a charge | Fling your ore away |
 |---|---|---|---|---|---|---|---|
-| Player 1 | Mouse | W A S D | Click or F | Right click or E | Space | R | Q |
-| Player 2 | I J K L | Arrows | Enter | O | Right Shift | U | P |
+| Keyboard, mouse | Mouse | W A S D | Click or F | Right click or E | Space | R | Q |
 | Gamepad | Right stick | Left stick | Right trigger | Left trigger | A | X | Y |
 
 - **Mine:** hold the cutter on anything that glitters. Iron is worth 1, gold 3, crystal 5. It hooks onto your line, up to six pieces.
@@ -461,13 +470,13 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **Crystals** blow up when shot, or when they hit something hard. So don't take corners too fast with them.
 - With a minute left, a nugget worth 10 comes down in the middle.
 
-**Express Lane (third person, split screen locally):** a supermarket, two carts, two shopping lists. Put all ten things on yours in your cart and get them scanned at a register before your rival does.
+**Express Lane (third person):** a supermarket, two carts, two shopping lists. Put all ten things on yours in your cart and get them scanned at a register before your rival does.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Push, back up, turn | W A S D | Arrows | Left stick, RT, LT |
-| Take | E or Space | Right Ctrl or Enter | X |
-| Ride the cart (hold) | Left Shift | Right Shift | A |
+| | Keyboard | Gamepad |
+|---|---|---|
+| Push, back up, turn | W A S D | Left stick, RT, LT |
+| Take | E or Space | X |
+| Ride the cart (hold) | Left Shift | A |
 
 - **The list** is new every round, and so is what stands where. The number behind each thing is its aisle; BACK is the wall at the back. Your rival needs ten other things.
 - **Taking:** drive up to the shelf. A sign over it shows what you need there, once you're in the aisle.
@@ -477,45 +486,45 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - Towers of tins fall over, and slow down whoever does it.
 - Time-out after 3 minutes: most things in the cart wins.
 
-**Probable Cause (first person, split screen locally):** pulled over at night, on a bridge, with contraband all over the car. One of you is the driver, the other the officer. You swap every time. On one screen the officer can peek, so it's best online, on two computers, or against the bot.
+**Probable Cause (first person):** pulled over at night, on a bridge, with contraband all over the car. One of you is the driver, the other the officer. You swap every time.
 
-| Driver | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Look | Mouse | I J K L | Right stick |
-| Take, hide, throw (hold) | Click | Enter | RT |
-| Answer; stall | A W D; S | Left Up Right; Down | Left stick |
-| Hold it down in your lap (hold) | C | H | B |
-| Ready; "Look over there!" (twice) | Space | Right Shift | A |
+| Driver | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Look | Mouse | Right stick |
+| Take, hide, throw (hold) | Click | RT |
+| Answer; stall | A W D; S | Left stick |
+| Hold it down in your lap (hold) | C | B |
+| Ready; "Look over there!" (twice) | Space | A |
 
-| Officer | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Look | Mouse | I J K L | Right stick |
-| Walk; answer the radio | W A S D | Arrows | Left stick |
-| Ask, use, open (hold) | Click | Enter | RT |
-| Ready; slam the roof | Space | Right Shift | A |
-| Ask again, harder | R | U | X |
-| Bend down | C | H | B |
+| Officer | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Look | Mouse | Right stick |
+| Walk; answer the radio | W A S D | Left stick |
+| Ask, use, open (hold) | Click | RT |
+| Ready; slam the roof | Space | A |
+| Ask again, harder | R | X |
+| Bend down | C | B |
 
-1. **Before the stop (45 seconds):** ten pieces lie about in the open. The driver stuffs them into 16 hiding spots, two or three to a spot, and learns their story. The officer brings a dog, a crowbar or a headset.
+1. **Before the stop (45 seconds):** eight pieces lie about in the open. The driver stuffs them into 16 hiding spots, two or three to a spot, and learns their story. The officer brings a dog, a crowbar or a headset.
 2. **The stop (2½ minutes):** the officer asks five questions and runs the papers. The driver answers, stalls, and gets every piece back out and over the railing while the officer can't look. The far window opens with the first question.
 
-- **The driver wins** once all ten are in the river, or when time runs out. **The officer wins** by seeing it, by finding a piece, or with five answers and the papers: then they keep the car.
+- **The driver wins** once all eight are in the river, or when time runs out. **The officer wins** by seeing it, by finding a piece, or with five answers and the papers: then they keep the car.
 - **Distractions** have signs a moment before: headlights far down the bridge, static, a gust of wind, a click from the cruiser. Cars and trucks blind the officer; a call, a lost hat and a stuck siren keep them busy.
 - **Slamming the roof** takes 3 seconds off an answer and makes the driver drop what they're holding. **Asking again** mixes up the answers and ends the stalling. Both need time to recharge.
 - **A wrong answer, or none,** gets the officer a look: open one thing, two with the crowbar. The dog says which part of the car smells. The headset makes calls shorter and switches the siren off from anywhere. Full suspicion gets them a look too.
 - **As a look begins** there's a moment to get rid of what you're holding. After that, press on the heartbeat: whoever loses their nerve flinches, and the officer sees how close they are.
-- **Being seen** with a piece fills the officer's eye, and full means caught. In your lap it hardly shows. Noises and splashes make them suspicious.
+- **Being seen** with a piece fills the officer's eye, and full means caught. In your lap it hardly shows. Their torch lights what they can see. Noises make them suspicious, splashes a little, and it cools while they see nothing. Nobody hears what's thrown during "Look over there!"
 
-**Loose Ends (first person, split screen locally):** you're both cleaning up a space station, without any weight. Do more jobs *right* than your rival. Nobody says whether you did, until Mission Control inspects.
+**Loose Ends (first person):** you're both cleaning up a space station, without any weight. Do more jobs *right* than your rival. Nobody says whether you did, until Mission Control inspects.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Look | Mouse | I J K L | Right stick |
-| Float where you look | W A S D | Arrows | Left stick |
-| Take, put back, plug in | Click or F | Enter | RT |
-| Strap down, undo straps (hold) | Click or F | Enter | RT |
-| Push off a wall; hold on (hold) | Space | Right Shift | A |
-| Throw; shove with empty hands | Right click or E | O | LT |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Look | Mouse | Right stick |
+| Float where you look | W A S D | Left stick |
+| Take, put back, plug in | Click or F | RT |
+| Strap down, undo straps (hold) | Click or F | RT |
+| Push off a wall; hold on (hold) | Space | A |
+| Throw; shove with empty hands | Right click or E | LT |
 
 - **Three kinds of jobs:** food and tools go in their labelled places in the galley and the lab, cargo bags in their bays, loose cables in their ports.
 - **Read twice.** SOAP isn't SOUP, and 8B isn't B8. Everything fits everywhere, and the wrong place looks just as done.
@@ -525,12 +534,11 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **Throwing** something shoves you backwards, and hitting your rival with it knocks them off their work.
 - **After 3 minutes** Mission Control goes through every job: right is +1, wrong is -1. A tie goes to whoever has fewer wrong, then to whoever has more strapped down.
 
-**Ricochet (over the shoulder, split screen locally):** dodgeball in a glass box, in suits of light. Every hit puts out a part of the suit: five, and they fall to pieces. Balls bounce off every wall, the floor and the ceiling.
+**Ricochet (over the shoulder):** dodgeball in a glass box, in suits of light. Every hit puts out a part of the suit: five, and they fall to pieces. Balls bounce off every wall, the floor and the ceiling.
 
 | | Move | Aim | Throw (hold for more power) | Dodge and catch |
 |---|---|---|---|---|
-| Player 1 | W A S D | Mouse | Click or F | Space, right click or E |
-| Player 2 | Arrows | I J K L | Enter | Right Shift or O |
+| Keyboard, mouse | W A S D | Mouse | Click or F | Space, right click or E |
 | Gamepad | Left stick | Right stick | Right trigger | A or left trigger |
 
 - **Dodge standing still** (hold): your feet lock, and your body bends whichever way you push. Backwards goes right down, limbo style, and forwards is a jump. It lasts as long as your balance does.
@@ -542,15 +550,15 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **35 seconds left:** more balls, and all of them faster. **Level at the end:** one light each, next hit wins.
 - Without a mouse the aim stays on your rival; looking around moves it off them.
 
-**Small Gods (first person, split screen locally):** you sit across a table from each other, in a hallway that goes on for too long. Each of you has a tiny planet full of tiny people. Get yours to launch a rocket before theirs do.
+**Small Gods (first person):** you sit across a table from each other, in a hallway that goes on for too long. Each of you has a tiny planet full of tiny people. Get yours to launch a rocket before theirs do.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Look | Mouse | I J K L | Right stick |
-| Turn your planet | W A S D | Arrows | Left stick |
-| Sun (hold); on theirs: a meteor | Click or F | Enter | RT |
-| Rain (hold); on theirs: an ice age (hold) | Right click or E | O | LT |
-| A good idea (hold); on theirs: a bad one (hold) | Space | Right Shift | A |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Look | Mouse | Right stick |
+| Turn your planet | W A S D | Left stick |
+| Sun (hold); on theirs: a meteor | Click or F | RT |
+| Rain (hold); on theirs: an ice age (hold) | Right click or E | LT |
+| A good idea (hold); on theirs: a bad one (hold) | Space | A |
 
 - **Keep it green.** Dry land needs rain, wet land needs sun, and every spot drifts its own way. People spread over green land by themselves, and the more of them there are, the faster they get from huts to houses, chimneys and a rocket.
 - **Faith** comes from your people too. It pays for a meteor (14), an ice age (24), a good idea (30) and a bad one (32). Sun and rain are free.
@@ -560,14 +568,28 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **After 4 minutes** whoever's people have got further wins.
 - The lights go out now and then. The goose is nothing to worry about.
 
-**Eye Spy (an island to turn round, split screen locally):** a tiny island full of things, printed like an old picture book, and one list of nine. You both look for the same things, and each belongs to whoever picks it first. First to five wins.
+**Say Cheese (hidden object):** thousands of people in a convention centre, and one list of five cosplayers. You both look for the same ones from the balcony, and whoever photographs one first gets it. First to three wins.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Turn the island, tilt it | W A S D | Arrows | Left stick |
-| Move the magnifying glass | Mouse | I J K L | Right stick |
-| Pick what's under it | Click or F | Enter | RT |
-| Look closely (hold) | Right click or E | O | LT |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Aim the phone | Mouse | Right stick |
+| Zoom | Wheel or W S | Left stick |
+| Take a photo | Click or F | RT |
+
+- **Two in one:** everybody on the list wears two costumes at once, like a Pumpkin Astronaut. The hall is full of people with just one half of it.
+- **Zoom in:** they have to be big enough. The corners in the picture turn yellow when somebody is.
+- **Wrong person:** you can't take a photo for a moment.
+- **The loudspeakers:** when nobody has found anybody for a while, they say where one of them was seen, and a spotlight closes in.
+- **After 3 minutes** whoever has more wins. Level: the next photo does.
+
+**Eye Spy (an island to turn round):** a tiny island full of things, printed like an old picture book, and one list of nine. You both look for the same things, and each belongs to whoever picks it first. First to five wins.
+
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Turn the island, tilt it | W A S D | Left stick |
+| Move the magnifying glass | Mouse | Right stick |
+| Pick what's under it | Click or F | RT |
+| Look closely (hold) | Right click or E | LT |
 
 - Pushing the glass against the edge of your view turns the island too.
 - **Things hide** behind houses, under trees, on roofs and in the water. Every round has other things in other places.
@@ -575,15 +597,14 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **Nobody finds anything** for 24 seconds: a ring shows both of you where one of them is, and closes in.
 - **After 3 minutes** whoever has found the most wins. If you're level, the next find does.
 
-**Sold Separately (over the shoulder, split screen locally):** a toy commercial from 1994. Two kids, one backyard, one foam blaster. Ten darts, then it goes over to the other one, five turns each. Whoever has hit more has won.
+**Sold Separately (over the shoulder):** a toy commercial from 1994. Two kids, one backyard, one foam blaster. Ten darts, then it goes over to the other one, five turns each. Whoever has hit more has won.
 
 | | Move and lean | Aim | Shoot (one dart a click) | Dodge | Lean (hold) | Duck |
 |---|---|---|---|---|---|---|
-| Player 1 | W A S D | Mouse | Click or F | Space | Right click or E | C or Left Ctrl |
-| Player 2 | Arrows | I J K L | Enter | Right Shift | O | H |
+| Keyboard, mouse | W A S D | Mouse | Click or F | Space | Right click or E | C |
 | Gamepad | Left stick | Right stick | Right trigger | A | Left trigger | B |
 
-- **Shooting:** click over and over to rapid-fire. Every dart kicks, so a long burst goes wide. A turn lasts 18 seconds at most, and what's left in the drum by then is lost.
+- **Shooting:** click over and over to rapid-fire. Every dart kicks, so a long burst goes wide. A turn lasts 30 seconds at most, and what's left in the drum by then is lost.
 - **Watch the blaster:** its barrel, a glint and the mark on or beside you show where it points. The mark goes red just before a dart leaves.
 - **Lean** (hold): your feet lock and your body leans whichever way you push, for as long as you like. Forwards is a jump.
 - **Dodge:** sideways is a dive, forwards a slide, backwards a flip, and without a direction a jump. It works out of a lean, too, and a tap just before the last one is over counts for the next. You can't dive towards an edge of the mat that is too close.
@@ -598,19 +619,20 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **Level at the end:** one more turn each with three darts and no toys, up to three times.
 - Without a mouse the aim stays near your rival; looking around moves it off them.
 
-**Pushover (from your end of the machine, split screen locally):** a coin pusher for two. Each of you has a pile of coins in front of you, and a golden monkey sits in the middle. Shove it off their edge before they shove it off yours.
+**Pushover (from your end of the machine):** a coin pusher for two. Each of you has a pile of coins in front of you, and a golden monkey sits in the middle. Shove it off their edge before they shove it off yours.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Aim | Mouse or A D | Arrows | Left stick |
-| Shoot coins (hold) | Click or F | Enter | RT |
-| Ram | Space | Right Shift | A |
-| Gate | Right click | O | LT |
-| Magnet | E | U | RB |
-| Tilt | Q | H | LB |
-| Big coin | R | P | X |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Aim | Mouse or A D | Left stick |
+| Shoot coins (hold) | Click or F | RT |
+| Ram | Space | A |
+| Gate | Right click | LT |
+| Magnet | E | RB |
+| Tilt | Q | LB |
+| Big coin | R | X |
 
 - **Every coin is real:** whatever you shoot in shoves what lies there. What falls off your own edge lands in your tray, to be shot again.
+- **Coins to shoot:** you begin with 80. Below 25 you're given four a second. When the table is full, shooting makes coins at your own edge slide back into your tray.
 - **Ram:** shoves the whole lane in front of your chute, statue and all. Feed the lane with coins first.
 - **Gate:** comes up behind the statue for two seconds and stops a ram dead. A big coin smashes it.
 - **Tilt:** for a moment everything slides their way. **Magnet:** holds your half where it is, and pulls big coins over.
@@ -618,14 +640,14 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - When there is an answer to what they're doing, its button lights up.
 - **60 seconds left:** the table is waxed. Everything slides further and recharges faster. **After 2.5 minutes** whoever's half the statue stands on loses.
 
-**Again (third person, split screen locally):** your ship is stuck in the same 25 seconds. Every time they start over, your echoes do everything you did, and you do something else. First into the escape pod wins.
+**Again (third person):** your ship is stuck in the same 25 seconds. Every time they start over, your echoes do everything you did, and you do something else. First into the escape pod wins.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Run | W A S D | Arrows | Left stick |
-| Look | Mouse | I J K L | Right stick |
-| Hold on (hold); anywhere else: wait | E, right click or Space | O or Right Shift | LT or A |
-| Shove | Click or F | Enter | RT |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Run | W A S D | Left stick |
+| Look | Mouse | Right stick |
+| Hold on (hold); anywhere else: wait | E, right click or Space | LT or A |
+| Shove | Click or F | RT |
 
 - **Four things are in the way,** and somebody has to hold each of them: a lever for the door, a plate for the bridge, a shutter to lift and a wheel for the hatch. There's one of each on either side, and it doesn't matter whose you use.
 - **The line at the top always says what to do next,** and a number marks the place.
@@ -638,44 +660,43 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **If you both only wait,** time flies.
 - **After loop 9** whoever got further wins.
 
-**Post Haste (over the shoulder, split screen locally):** two old masters on wooden posts in a lake, in ink on paper. They stand face to face, and nobody can take a step. Knock the other one into the water.
+**Post Haste (over the shoulder):** two old masters on wooden posts in a lake, in ink on paper. They stand face to face, and nobody can take a step. Knock the other one into the water.
 
 | | Left / right punch | Hook, then a punch | Kick, then a punch | Block | Dodge (hold) and hop | Fake out (hold) | Test jab (hold), then a punch |
 |---|---|---|---|---|---|---|---|
-| Player 1 | F / H | T | G | W A S D | Space + W A S D | Left Shift | Space + Left Shift |
-| Player 2 | J / L | I | K | Arrows | Right Shift + Arrows | Right Ctrl or Enter | Right Shift + Right Ctrl |
+| Keyboard | Left / right arrow | Up arrow | Down arrow | W A S D | Space + W A S D | Left Shift | Space + Left Shift |
 | Gamepad | X / B | Y | A | Right stick | Left stick | Right trigger | Left trigger |
 
-Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it for a hook or a kick. On a gamepad you can block and dodge at the same time. On keys the same four do both, so let go of Space (or Right Shift) to block; if you have the keyboard to yourself, one hand can dodge with W A S D while the other blocks with the arrows. Pressing the right stick is the same as both punches at once.
+On a gamepad you can block and dodge at the same time. On keys the same four do both, so let go of Space to block.
 
 - **The flash:** the arm or leg that is about to hit lights up, with a ting. Gold is a jab, a kick or a knee. Green means a duck gets under it: a hook has a swirl round the fist, a superman punch and a clinch have a star. Purple is an uppercut, so lean.
-- **Dodge:** you stay out of the way as long as you push, and can sway from side to side. A quick flick works too. Don't stay there: hooks and kicks catch a lean, and a kick hurts more when you duck. You can punch out of it.
+- **Dodge:** you stay out of the way as long as you push, and can sway from side to side. A quick flick works too. Don't stay there: hooks and kicks catch a lean, and a kick hurts more when you duck. Down and to a side is still a duck. You can punch out of it.
 - **Jabs** are quick and go straight: lean to a side, or duck.
 - **Jab combo:** when a jab lands, the next two come faster, as long as each one lands. Take turns with your hands for the quickest one. The third leaves you open for a moment, so it's their turn. Hit by the first? Block at once and you catch the second.
 - **Hooks** swing all the way round. Leaning doesn't help, only ducking does.
 - **Uppercut:** punch while you duck. It comes up through a high block, and hurts more if they are ducking too. Lean to a side, or block down.
 - **Superman punch:** punch on the way up in a hop. You sail over a kick and hit back hard. Leaning doesn't help, but if they duck you're wide open.
 - **Clinch:** both punches at once. No block stops it: you have them by the neck, and your knee comes up. Jab first or duck, and you get nothing. Held? Both punches at once break you free, if you're quick about it.
-- **Leg catch:** block a kick downwards and punch right away. You have their leg, and for nearly a second they can't do a thing.
-- **Shin kicks** come in low: hop over them (dodge up), or lift the foot they go for. Whoever is ducking gets it in the face.
-- **Lift a foot:** dodge up and to a side (Space + W + A, or W + D) and that foot stays up as long as you push. Lift the one on the side the kick comes from; the other one is no help. Roll from side to side to change feet. You can punch out of it, but punches still get you.
-- **Block:** just push, there's nothing to hold. Towards where it comes from (left, right, or down for kicks and uppercuts) almost nothing gets through, the wrong way half of it does. Up covers you against all the others, but a fifth gets through. You can't punch while you block.
+- **Leg catch:** block a kick downwards and punch right away with the hand on the side it came from: right punch if it came in on your right. You have their leg, and for nearly a second they can't do a thing. The other hand only jabs.
+- **Shin kicks** come in low: hop over them (dodge up), or lift the foot they go for. Whoever is ducking gets it in the face. A kick that hits nothing spins you half around, wide open: long enough for a jab or a hook.
+- **Lift a foot:** dodge up and to a side (Space + W + A, or W + D). Your body goes that way and the other foot stays up as long as you push: up and left lifts the right one. Go away from the side the kick comes from; the other way is no help. Roll from side to side to change feet. You can punch out of it, but punches still get you.
+- **Block:** just push, there's nothing to hold. Towards where it comes from (left, right, or down for kicks and uppercuts) almost nothing gets through, the wrong way half of it does. Down and to a side counts as down. Up covers you against all the others, but a fifth gets through. You can't punch while you block.
 - **Counter:** hit right after a dodge or an aimed block and it hurts half as much again.
 - **Fake out:** landing a blow, dodging one and blocking one fill the gold bar under your health. Once it's full, hold fake out while a blow of yours is on its way and press another attack: that one comes instead, a little quicker than usual. The hook or the kick button is enough then, and it comes from your other side. That empties the bar.
 - **Test jab:** it flashes and starts like a real jab, but you take it back. It's free, so see what they do.
 - **Punching at nothing** leaves you open for longer than a blow that lands.
 - **After 90 seconds** whoever has more left wins. If you're level, the next blow does.
 
-**Pop 'Em (one shared booth; hard mode: over the shoulder, split screen locally):** the "pop balloons with darts" stall at a carnival, in an old black-and-white cartoon. During the countdown you both take aim with darts, then toss them aside and draw guns. A minute to outscore your rival.
+**Pop 'Em (one shared booth; hard mode: over the shoulder):** the "pop balloons with darts" stall at a carnival, in an old black-and-white cartoon. During the countdown you both take aim with darts, then toss them aside and draw guns. A minute to outscore your rival.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Aim | Mouse | I J K L | Right stick |
-| Shoot | Click or F | Enter | RT |
-| Reload (six shots) | R | U | X |
-| Shove your rival | Right click or E | O | LT |
-| Hard mode: move | W A S D | Arrows | Left stick |
-| Hard mode: jump | Space | Right Shift | A |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Aim | Mouse | Right stick |
+| Shoot | Click or F | RT |
+| Reload (six shots) | R | X |
+| Shove your rival | Right click or E | LT |
+| Hard mode: move | W A S D | Left stick |
+| Hard mode: jump | Space | A |
 
 - **Points:** a balloon is 10, one in your own color 30, its ghost another 10, and the booth man's hat 50. In the last 15 seconds everything counts double. If you're level, the next points win.
 - **Hard mode** is the whole carnival. Everybody panics, and you're on foot. Only bullets score, you can't shoot your rival, and whoever gets to a stop first shoots first:
@@ -693,17 +714,17 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 
 **Kick the Can (one shared camera):** claymation: a street, two kids and one tin can, all made of clay and moved by hand twelve times a second. Kick the can more often than your rival in 90 seconds. The cameraman films it all from down at the can's height, and runs after it.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Run | W A S D | Arrows | Left stick |
-| Kick (hold for a boot) | Space, F or click | Enter or Right Shift | A or RT |
-| String | R | U | X |
-| Bump the cameraman | Q | P | Y |
-| Thumb on the lens | E or right click | O | LT |
-| Rewind | C | H | B |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Run | W A S D | Left stick |
+| Kick (hold for a boot) | Space, F or click | A or RT |
+| String | R | X |
+| Bump the cameraman | Q | Y |
+| Thumb on the lens | E or right click | LT |
+| Rewind | C | B |
 
 - **Up is away from the lens.** When the camera swings round, so do your controls.
-- **The small picture** under your kicks is what the camera in your own hand sees: straight ahead, and its middle is where a kick goes. Bump and thumb don't touch it. With two players on one screen, each has one.
+- **The small picture** under your kicks is what the camera in your own hand sees: straight ahead, and its middle is where a kick goes. Bump and thumb don't touch it.
 - **Kicks:** each one that connects counts 1. A tap is quick and keeps the can close. A boot sends it flying, and the camera after it; if it hits your rival, they're on the ground for a second.
 - **Sabotage**, each of which takes a while to come back:
   - **String:** yanks the can over to you.
@@ -712,15 +733,15 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
   - **Rewind:** the can flies back to where it was 3 seconds ago.
 - Level when time runs out: the next kick wins.
 
-**Mixed Signals (your own conveyor belt, face to face, split screen locally):** all kinds of things come down a long belt. Drop each into the slot for its kind, and throw out what's broken. Nobody says what was wrong until the slots are opened.
+**Mixed Signals (your own conveyor belt, face to face):** all kinds of things come down a long belt. Drop each into the slot for its kind, and throw out what's broken. Nobody says what was wrong until the slots are opened.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Move your hand | Mouse or W A S D | Arrows (or I J K L) | Left stick (or right) |
-| Pick up (hold), let go | Click or F | Enter | RT |
-| Turn over, unwrap | Right click | O | LT |
-| Throw onto their belt | Space | Right Shift | A |
-| Sabotage | E or Q | U or H | RB or LB |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Move your hand | Mouse or W A S D | Left stick (or right) |
+| Pick up (hold), let go | Click or F | RT |
+| Turn over, unwrap | Right click | LT |
+| Throw onto their belt | Space | A |
+| Sabotage | E or Q | RB or LB |
 
 - **Five slots and the trash:** each match picks five kinds out of eight, such as TOYS, TOOLS or FOOD. Every 37 seconds two labels trade places, after a warning. What counts is the label when the thing goes in.
 - **Trash:** peels and bones are easy. Others look fine from above, with a hole or mold underneath. They wobble a little now and then: turn them over. Some good things wobble too.
@@ -729,19 +750,19 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 - **Sabotage:** 5 right in a row (nobody tells you which) earn a trick, up to 2 at a time. *Swap labels* trades two of their labels, *Gift wrap* wraps their next five things, *Reverse* runs their belt backward for 4 seconds.
 - **After 2½ minutes** the slots are opened one by one: right is +1, wrong is -1. A tie goes to whoever has more right.
 
-**Big Air (behind your bike, split screen locally):** two BMX bikes in a park with a wall all the way round it, and two minutes to outscore your rival. All of it is a doodle from the back of the class: ballpoint and highlighter on lined paper.
+**Big Air (behind your bike):** two BMX bikes in a park with a wall all the way round it, and two minutes to outscore your rival. All of it is a doodle from the back of the class: ballpoint and highlighter on lined paper.
 
-| | Player 1 | Player 2 | Gamepad |
-|---|---|---|---|
-| Steer · in the air: spin | A D | Left Right | Left stick |
-| Sprint · in the air: frontflip | W | Up | Left stick up |
-| Brake · in the air: backflip | S | Down | Left stick down |
-| Pedal harder (hold) | Left Shift | . (or numpad 5) | RT |
-| Bunny hop | E | / (or numpad 6) | RB |
-| Crouch, let go to jump | Space | Right Shift (or Enter) | A |
-| Barspin | F | J | X |
-| Tailwhip | G | K | Y |
-| Superman (hold) | H | L | B |
+| | Keyboard | Gamepad |
+|---|---|---|
+| Steer · in the air: spin | A D | Left stick |
+| Sprint · in the air: frontflip | W | Left stick up |
+| Brake · in the air: backflip | S | Left stick down |
+| Pedal harder (hold) | Left Shift | RT |
+| Bunny hop | E | RB |
+| Crouch, let go to jump | Space | A |
+| Barspin | F | X |
+| Tailwhip | G | Y |
+| Superman (hold) | H | B |
 
 - **It pedals by itself.** Ride at anything: walls, box, spine, volcano and rolls all send you up. Crouch on the way up and let go at the top for more height.
 - **Pedal harder** gets you up to speed quicker and is faster than a sprint, so you fly higher and win more collisions. But you turn wider.
@@ -757,19 +778,234 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 
 **Draw the Line (one sheet of paper, both of you look at it):** one of you runs across it, the other has the pencil and draws things in the way. After a minute you swap, on the same sheets.
 
-| | Player 1 | Player 2 | Gamepad |
-|---|---|---|---|
-| Run | W A S D | Arrows | Left stick |
-| Eraser (hold) | Space | Enter or Right Shift | A |
-| Move the pencil | Mouse or W A S D | Mouse or Arrows | Left stick |
-| Draw (hold) | Click or Space | Click or Enter | A |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Run | W A S D | Left stick |
+| Eraser (hold) | Space | A |
+| Move the pencil | Mouse or W A S D | Left stick |
+| Draw (hold) | Click or Space | A |
 
 - **Runner:** get to the folded corner and there's a new sheet. Most sheets wins, and how far you got on the last one counts too.
 - **Line:** a wall. The longer it is, the thicker it gets and the longer it takes to rub out. **Loop:** a hole, and whoever falls in is back at the start. **Scribble:** a tangle that slows you down. All of it smudges away after a while.
 - **Eraser:** rubs out whatever is in pencil, bit by bit. It wears down while it does, and comes back when you let go. What's printed on the sheet stays.
 - **Snap:** touch the pencil while it draws. The lead breaks, the line is gone, and it takes a moment to sharpen.
 - **Pencil:** what you draw counts once you lift it off the paper. Every stroke costs some lead to begin with, and more the longer it gets, so a few good lines beat a lot of little ones.
-- Two at one machine: the mouse belongs to whoever has the pencil.
+
+**Spare Parts (robot combat):** build a robot, then drive it by remote from outside a steel box until one of the two is scrap. Best of three; you get 90 seconds to build, and 40 to change it between rounds.
+
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Drive; pick and change parts | W A S D | Left stick (parts: D-pad) |
+| Weapon | Click or F | RT |
+| Spin the other way / get back up | Right click or E | LT |
+| Slide sideways (hold; mecanum, legs, hover) | Left Shift | A |
+| Ready | Space | A |
+| Save favorite; in the fight: camera | Q | Y |
+| Load favorite | R | X |
+
+- **Parts:** 5 bodies, 8 drives (wheels, magnets, tracks, mecanum, legs, hover), 10 weapons in 3 sizes, 5 metals, a thickness for every plate, and an extra. 110 kg in all, or 138 on legs. With a mouse you can click them.
+- **Favorite:** saves the robot on your table, for good. Load it in any later match. There is one slot.
+- **Big hits:** each takes about 5 to 20% of the rival's bar, throws or stops them, and breaks something off. The number shows where it landed.
+- **How to land one:** anything that spins has to be wound up past the mark on its gauge; the faster, the harder. Then it needs 2 seconds. A hammer swings, a flipper throws, a ram takes a run, and jaws, saw and flames hold on for 2 seconds.
+- **Damage:** a hit bends, tears or goes through the plate right where it lands. What is behind that spot takes the rest: battery, brain, motors. Wheels, weapons and whole plates come off.
+- **You lose** when the frame, the battery or the brain is gone, when you can't move for 10 seconds, or in the pit.
+- **Arrow:** the green one on the floor in front of your robot shows which way it faces.
+- **The box:** floor saws come up every 13 seconds, and the pit in the middle opens for the last 50.
+
+**Rabbit Hole (survival):** Alice and the White Rabbit fall down a hole that never ends, faster and faster, past things that turn, slide and change shape. Whoever still has a heart when the other has none wins.
+
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Fly | W A S D or mouse | Left or right stick |
+
+- **In the way:** clock hands, keyholes, doors, fans, rows of playing cards and a heart that grows and shrinks. There's always a way through.
+- **Hearts:** you have 3. Hitting something costs one, and nothing can hurt you for a moment after.
+- **Holes:** whoever crashes through something leaves a hole in it. The other can follow through it.
+- **Bumping:** fly into your rival to knock them off course.
+
+**Robbers and Robbers (stealth):** you both picked the same mansion on the same night. Whoever has more loot in their car when the owner comes home, after 4 minutes, wins.
+
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Move | W A S D | Left stick |
+| Run (loud) | Left Shift | LT |
+| Take, crack the vault, pick a pocket (hold) | Space | A |
+| Shove | E | X |
+| Point | Mouse | Right stick |
+| Throw (hold to aim, let go) | Click or F | RT |
+| Ring a phone / turn on the lights where you point | 1 / 2 | LB / RB |
+| Tip off the guards | 3 | Y |
+
+- **The car:** yours is on your side of the house. Only what's in it counts. The sack holds 7, and slows you down as it fills. Paintings, the harp and the big clock take both arms.
+- **What you see:** only what your burglar could see. The rest is violet, with the guards' torches and the noise they make.
+- **Guards:** three walk, one sleeps in the hall. Tiptoeing is silent. Caught, you drop everything and get thrown out; anybody can pick it up.
+- **Tricks:** 3 things to throw (one more every 24 seconds), 2 phone calls, 2 light switches, and 1 tip-off that sends a guard to where the other one is.
+- **Shoving:** they drop their best piece. Next to a suit of armour, everybody hears it. From behind, you can pick their pocket instead.
+- **The vault:** its dial is in the hall, and cracking it is slow. Red beams guard the gold and the diamond, the most valuable thing here. It glitters through walls, so everybody knows who has it.
+
+**Laser Tag (shooter):** inside an arcade game from 1983, all glowing lines. Whoever has more points after 2 minutes wins; if it's level, the next point does.
+
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Move | W A S D | Left stick |
+| Look | Mouse | Right stick |
+| Shoot | Click or F | RT |
+| Jump | Space | A |
+| Duck (hold) | C | B |
+
+- **Tag:** one hit is a point. Whoever is hit is out for 3 seconds: they can run, but not shoot or be hit, and nobody can hit them for a moment after.
+- **Towers:** each of you has one. Hit your rival's 5 times from inside the dashed ring around it for 3 points. It's back after 20 seconds.
+- **Power:** 10 shots. They come back slowly by themselves, and fast in the ring at your own tower.
+- **Small map:** shows your rival when they shoot, run close by or can be seen from where you are. Ducking is silent.
+
+**Run It Back (parkour):** a schoolyard in 1996 and one camcorder, in big pixels. You take turns: one records a run over whatever stands in the yard, and the other has to copy it. Whoever can't gets a letter, and whoever spells V-H-S loses.
+
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Run | W A S D | Left stick |
+| Look | Mouse | Right stick |
+| Jump (hold at a wall: run along it or climb up) | Space | A |
+| Slide | C | B |
+| Flip (in the air) | Click or F | RT |
+| Stop the tape (when you record) | R | X |
+| Skip a move (when you copy) | Q | Y |
+
+- **Moves:** something low is vaulted by itself when you jump at it. On a wall, jump again to kick off it, or flip. Back or sideways while you flip makes it a back or side flip. Slide just before a hard landing, and you roll.
+- **Recording:** 14 seconds, and three moves or more. Fall over, and the tape is ruined and your turn is gone.
+- **Copying:** the same moves, at the same places, at about the same time. Every move is graded; with less than 60% you get a letter.
+- **Tapes wear out:** at first you run after a ghost. Later it fades, and all you have are the stickers on the spots. In the end not even those.
+- **Filming:** whoever isn't running holds the camcorder. Keep them in the picture: only moves you filmed get a sticker on a worn tape.
+
+**Wish You Were Here (party):** a beach where taking the water is forbidden, and you both take it. Whoever has more in their tank after 2½ minutes wins; a tank that is full to the brim wins at once.
+
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Move | W A S D | Left stick |
+| Run (spills) | Left Shift | LT |
+| Take, put down, or swap a container; fill and pour (hold) | Space | A |
+| Paddle | E, click or F | X or RT |
+
+- **Containers:** eleven of them lie about, somewhere else every time, from a teapot (5 litres) to a bathtub (38). The more one holds, the slower you are.
+- **Spilling:** walking hardly spills anything, running does. A watering can, a cool box and a teapot spill least.
+- **The lifeguard:** a pelican watches a strip of the sea, which is lit up. Take water there for more than a moment and all you carry is gone. Now and then it nods off.
+- **The paddle:** knocks half of the water out of what your rival carries. Your hands are full with a wheelbarrow or a bathtub.
+
+**Shotgun (race):** Mom is paying, and there is one front seat. You both fill a bag in the store, and when "Mom's checked out" you run for the car, across a parking lot in the worst storm in years. First into the front passenger seat wins the round; best of three.
+
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Move | W A S D | Left stick |
+| Take (in the store), jump (outside) | Space | A |
+| Shove | E, click or F | X or RT |
+| Use what is in the bag | 1, 2, 3, 4 | LB, Y, B, RB |
+
+- **The store:** 18 seconds, and four things fit in a bag. Take with a full bag swaps one. A shove makes them drop something.
+- **What there is:** a melon to throw, milk to spill, an energy drink, an umbrella that takes one hit, bread that brings the geese, balloons to float on, the spare key that locks them out, and a TV aerial that brings lightning down on them.
+- **The lot:** cars back out, carts and people are in the way, and there are things to jump over. Where the ground glows, lightning strikes or a car comes down.
+- **The seat:** getting in takes a moment. A shove, and they start again.
+
+**Hang Time (fighting game):** a chase over a city in the rain, on film, in 1933. The Magpie (red) and The Gumshoe (blue) swing up an avenue that never ends, and kick and yank each other off their lines. Whoever falls into the street loses the round; best of three.
+
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Swing (hold) | Space | A |
+| Steer | A D | Left stick |
+| Drop faster (hold) | S | Left stick down |
+| Kick | Click or F | X or RT |
+| Yank | Right click or E | Y or LT |
+| Dodge | Left Shift | B or RB |
+
+- **Swinging:** hold on, and let go on the way up: that throws you higher. Steer to pick the side your next line goes to.
+- **Lines:** hold for about three and a half seconds, and half as long at the end of a round. Yours flickers before it snaps.
+- **Kick:** flies at your rival if they are close. It cuts their line, and throws you up.
+- **Yank:** reaches further, pulls them down and you up, but takes longer to be ready again.
+- **Hits:** stun, and every one stuns for a little longer. For a second after it nothing can touch you.
+- **Dodge:** at the last moment it slows time, makes all of your moves ready and leaves them hanging in the air.
+
+**Moon Race (party):** two children's moon, made of cardboard boxes, tape and a bedsheet. Land, fill your bucket and get back up to your hoop. Most points after 3 minutes, or once both are home.
+
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Steer the lander, walk | W A S D | Left stick |
+| Look | Mouse | Right stick |
+| Burn (hold); on foot: hop | Space | A |
+| Soft burn (hold) | Left Shift | LT |
+| Dig, plant the flag, climb in (hold) | E | X |
+| Drop the last sample | Q | B |
+
+- **Landing:** up to 100 points for a soft touch, one for every hundredth of the tank that's left, and 50, 30 or 10 within the rings of your colour. Come down too fast or too slanted and it falls to bits: no points for softness, 5 seconds of taping, and some fuel is gone.
+- **Samples:** five kinds, 20 kg at most. Heavier ones are worth more, take longer to dig up, slow you down and need more fuel on the way home. The first dial says how much your tank can lift.
+- **The flag:** the first one on the hill in the middle gets 30 points.
+- **Bumping:** hop into your rival and they fall over and drop the last thing they dug up.
+- **Take-off:** what fuel you landed with is what you go home with, and there's always a small reserve. Fly through your hoop. The first one home gets 40 points, and the other one has 45 seconds left at most. Samples that aren't home don't count.
+
+**Loose Ball (party):** a football match between giants, in the rain, and the two of you take turns at being the ball. Three turns each of 20 seconds. Whoever is kicked least wins; if it's the same, whoever stayed untouched longest.
+
+| | Keyboard | Gamepad |
+|---|---|---|
+| Roll | W A S D | Left stick |
+| Dash | Space | A |
+
+- **Orange lines:** where the next kick goes. It turns bright when they no longer aim: that's when to be somewhere else. Whoever misses lies on his back for a second.
+- **Late in a turn** more of them come after you, faster, and they swing back for less time.
+- **A kick** sends you flying, and for a moment you can't do a thing. Nobody kicks you again until just after.
+
+**Splash Page (fighting game):** a fight in a manga, ink on paper, with colour only in what hurts. Rai (red) against Gozu (blue), who are equally strong. Two knockouts win it.
+
+| | Keyboard | Gamepad |
+|---|---|---|
+| Move, jump | A D, W | Left stick |
+| Guard (hold) | S | Down |
+| Hail: a flurry (hold for more) | J or F | X |
+| Crescent: a big kick | K or G | Y or RB |
+| Riser: throws them into the air | L or H | B |
+| Vanish: appears behind them | I or T | A or LB |
+| Splash: everything you have | Q | LT |
+| Dash (away from them: hop back) | Space or Left Shift | RT |
+
+- **Combos:** a move that touches them can go straight on into another one. Each works once per combo, and every further blow does a little less.
+- **Guard:** holds off everything, but wears down. Once it breaks you stand there dizzy. Raised at the last moment it costs nothing and throws them off.
+- **In the air:** Hail or Crescent is a dive kick. Vanish and Splash work there too.
+- **Meter:** three bars, filled by blows given and taken. Vanish takes one and goes round a guard, Splash takes all three.
+
+**Pointed Out (hide and seek):** a convention hall with 3150 visitors, in pixels, and one of them is a player. For the seeker it's an ordinary find-the-person picture. For the hider the seeker's cursor is a mouse pointer as high as a house, and its shadow falls towards them. The roles swap every time.
+
+| Hider | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Walk | W A S D | Left stick |
+| Look | Mouse | Right stick |
+| Run | Left Shift | A |
+| Copy the look of somebody next to you | Right click or E | LT |
+| Wear it | Q | Y |
+
+| Seeker | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Move the view | W A S D, or the pointer past the edge | Left stick |
+| Pointer | Mouse | Right stick |
+| Point somebody out | Click or F | RT |
+| Look closely (hold) | Right click or E | LT |
+
+- **The hider** wins with 10 of the 15 golden tickets: stand by one for a second. Every one taken shows the seeker a ring that it was in.
+- **The seeker** wins by clicking on the hider, or when the 3 minutes are up. The card shows what the hider really looks like; a few visitors look nearly the same.
+- **A copied look** lasts 8 seconds, then takes 20 to come back. Your own sleeves show whose it is.
+- **A wrong click** turns the pointer into an hourglass for 4 seconds.
+- **Running** shoves people aside, and the seeker can see that.
+
+**Short Circuit (party):** two remote control cars on a small track, and you both see all of it. First to finish six laps wins. Each match is somewhere else: a road rug in a child's room, the backyard, or a chalk line on the sidewalk.
+
+| | Keyboard | Gamepad |
+|---|---|---|
+| Steer, pick a car | A, D | Left stick |
+| Gas | W | RT |
+| Brake, reverse | S | LT |
+| Drift (hold), ready | Space | B or RB (A is ready too) |
+| Boost (hold) | Left Shift | A or LB |
+
+- **Three cars:** you pick one before every race, on the workbench. The buggy lands every jump without losing speed, the monster truck shoves hardest and doesn't mind mud and bumps, and the rally car is the fastest. You can both take the same one.
+- **Steering:** left and right are the car's own. When it comes towards you, they are the other way round on the screen, as with a real one.
+- **Boost:** batteries on the track fill it. So does drifting, and flying over a ramp. The little screen on your remote shows how much you have.
+- **Off the track** it's slower. Too far off, and somebody puts your car back.
+- **In the way:** a cat walks across the rug. The backyard has a puddle of mud, bumps, tires, and a ball that rolls where you push it. The sidewalk's track crosses itself, so mind who comes from the side.
 
 **The Handoff (wildcard):** not one of the games on the TV, but there's a switch for it at the bottom left. It turns up by itself between two rounds. You meet on a foggy bridge to swap briefcases, and yours is full of gold or empty.
 
@@ -779,33 +1015,31 @@ Player 2 can also punch with 4 and 6 on the number pad, with 8 and 5 before it f
 | One empty | +1 for whoever sold out, -1 for the other (never below 0) |
 | Both empty | Nothing |
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Full, empty | A, D | Left, Right | Left stick |
-| Promise, doubt | W, S | Up, Down | Left stick |
-| Ready | Space | Enter | A |
+| | Keyboard | Gamepad |
+|---|---|---|
+| Full, empty | A, D | Left stick |
+| Promise, doubt | W, S | Left stick |
+| Ready | Space | A |
 
 - You have 20 seconds to talk, promise and lie. Both ready? Then it's over in three.
 - Nobody sees what you pick, only that you did. You can change it until time runs out. Pick nothing, and your case is full.
-- At one keyboard your pick isn't shown to you either. Changing it a few times throws them off.
 - It never comes at match point, or when it could win the match, and there are at least three normal rounds between two of them.
 - The bot remembers what you did last time.
 
 **Air Hockey:** first to 7 goals, or most after 2½ minutes. Level? Golden goal, and the goals keep growing.
-Vs bot / online, the mouse moves your mallet and Click uses a power-up (W A S D + Space work too). With two at one screen: the usual keys, seen from the side.
+The mouse moves your mallet and Click uses a power-up (W A S D + Space work too).
 - **Power-ups:** shoot the puck over a coin. It goes to whoever hit the puck last: fireball, ghost puck, shield, giant mallet, freeze or three pucks.
 - **The table** joins in every few seconds: bumpers, portals, a black hole, a windmill, sliding goals or wide goals. The scoreboard warns you first.
 - Keep the puck on your side for seven seconds and the table blows it over to your rival.
 
 **Castle Siege (side on):** build a castle, then bring down the other king. You start with a small keep, some gold and 40 seconds of truce.
 
-| | Build, aim, fire | Cancel | Next tool | Next weapon |
-|---|---|---|---|---|
-| Player 1 | Mouse | Right-click | Q, E | F |
-| Player 2 | Arrows + Enter | Right Shift | `,` `.` | `/` |
-| Gamepad | Left stick + A | B | LB, RB | X |
+| | Build, aim, fire | Cancel | Next tab | Tool on it | Next weapon |
+|---|---|---|---|---|---|
+| Keyboard, mouse | Mouse | Right-click | Q, E | 1 to 4 | F |
+| Gamepad | Left stick + A | B | LB, RB | D-pad left, right | X |
 
-Vs bot / online: 1 to 0 and Z X C V B pick a tool, W A S D and the wheel move the view, Space switches between your castle and the whole field.
+The tools are on four tabs: Build, Weapons, Workshop, Troops. Looking at another tab leaves the tool or weapon in your hand. W A S D and the wheel move the view, Space switches between your castle and the whole field.
 - **Walls:** drag from the ground or from a wall, in any of eight directions. Everything has weight. Floors need walls or braces under them, or they sag, glow red and break. The preview turns red if it won't hold.
 - **Timber** is cheap and bends, but burns. **Stone** is strong and fireproof, but heavy. Drag stone over timber to replace it.
 - **Weapons** go on a floor, and reload after each shot. Hold one and drag to aim, let go to fire. The dots show the way; the wind pushes boulders and fire pots most.
@@ -816,7 +1050,7 @@ Vs bot / online: 1 to 0 and Z X C V B pick a tool, W A S D and the wheel move th
 
 **Apex Rush:** three laps, first of you two over the line wins. The other six cars are traffic.
 Each race is on one of five tracks at random, never the same one twice in a row: Neon City (dusk), Breakwater (a harbour in a midnight storm), Switchback (a mountain pass at sunrise), Red Mesa (a desert strip on a hot afternoon) or High Orbit (space, first light).
-P1: W A S D drive, Space drift, Left Shift boost, E power-up, Q (or the mouse wheel) next power-up, F phase. P2: Arrows, Enter drift, Right Shift boost, Right Ctrl (or /) power-up, Comma (or numpad 2) next power-up, Period (or numpad 1) phase. Gamepad: stick, RT / LT pedals, LB or B drift, A or RB boost, X power-up, right stick left / right to scroll through them, Y phase. M: music on/off.
+W A S D drive, Space drift, Left Shift boost, E power-up, Q (or the mouse wheel) next power-up, F phase. Gamepad: stick, RT / LT pedals, LB or B drift, A or RB boost, X power-up, right stick left / right to scroll through them, Y phase. M: music on/off.
 - **Power-ups:** drive through a box. You can store three, and scroll to the one you want to use. With all three full, a box tops up your boost instead. Whoever is behind gets more turbos, rockets and wormholes, whoever is ahead more shields and mines.
   Wormhole: a portal opens in front of you, you shoot down a tunnel at 1200 km/h, and come out of another just ahead of your rival, or of the next car if your rival is behind.
   Turbo: two seconds flat out. Shield: seven seconds, stops one hit and wins every shove. Rocket: chases your rival, or the next car. Mine: dropped behind you. Pulse: kills the engine of everyone near, and sets off rockets and mines.
@@ -827,7 +1061,7 @@ P1: W A S D drive, Space drift, Left Shift boost, E power-up, Q (or the mouse wh
 - Drifting: steer and hold drift to throw the tail out. The car keeps its angle and follows the bend; steer into it for a tighter line, away from it for a wider one. The longer the drift, the bigger the slingshot when you let go: blue, gold, then pink. A wall or a hard shove costs you the charge.
 - Drifting and slipstreaming fill the boost bar. After a spin, brake also reverses.
 
-**Crown Climb:** A/D move, Space (or W) jump, Click (or F) for a big bubble wave that yanks your rival toward you if it touches them (2s cooldown). P2: Arrows, Up jump, Enter bubble.
+**Crown Climb:** A/D move, Space (or W) jump, Click (or F) for a big bubble wave that yanks your rival toward you if it touches them (2s cooldown).
 Hold jump to go higher, jump off walls (each wall once per airtime), stomp on your rival's head, use the springs.
 - Lava rises the whole time and speeds up if someone gets far ahead. Touch it and you're out.
 - Meadow, then the Works (pop-up spikes, swinging maces), then open sky: no walls, gusts of wind, and lightning that hits where the leader was standing.
@@ -837,16 +1071,14 @@ Hold jump to go higher, jump off walls (each wall once per airtime), stomp on yo
 
 | | Move, jump, crouch | Light, heavy, special, throw | Dash | Weave |
 |---|---|---|---|---|
-| Player 1 | W A S D | F, G, H, T | Left Shift or Space | Q |
-| Player 2 | Arrows | `,` `.` `/` `;` (or numpad 1, 2, 3, 5) | Right Shift or numpad 0 | Right Ctrl or numpad 4 |
+| Keyboard | W A S D | F, G, H, T | Left Shift or Space | Q |
 | Gamepad | Stick or d-pad | X, Y, B, A | Right trigger | Left trigger |
 
-**Saber Duel (3D, one shared screen):** Player 1 is red, Player 2 is blue.
+**Saber Duel (3D, one shared camera):** Player 1 is red, Player 2 is blue.
 
 | | Move | Slash | Heavy | Low sweep | The Force | Guard (hold) | Dodge |
 |---|---|---|---|---|---|---|---|
-| Player 1 | W A S D | F | G | T | Hold H + direction | Q | Left Shift or Space |
-| Player 2 | Arrows | `,` | `.` | `;` | Hold `/` + direction | Right Ctrl | Right Shift |
+| Keyboard | W A S D | F | G | T | Hold H + direction | Q | Left Shift or Space |
 | Gamepad | Left stick or d-pad | X | Y | A | Right stick | Left trigger | B |
 
 - Tap slash up to three times for a string of cuts. From further off, slash lunges and heavy leaps.
@@ -869,28 +1101,28 @@ Hold jump to go higher, jump off walls (each wall once per airtime), stomp on yo
   - Left arm: no Force or saber throw, and your guard wears down faster. Right arm: slower, weaker swings. A leg: you crawl, and can't dodge, lunge or leap. Both arms: you lose.
   - A stump bleeds for six seconds, which can't kill you. A slash that finishes you takes your head.
 
-**Skysunder (3D arena fighter, split screen locally):** Player 1 is Kiln, a walking furnace. Player 2 is Tarn, a knight of ice and deep water. Both fly, and always face each other.
+**Skysunder (3D arena fighter):** Player 1 is Kiln, a walking furnace. Player 2 is Tarn, a knight of ice and deep water. Both fly, and always face each other.
 
 The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 
-| | Gamepad | Player 1 | Player 2 |
-|---|---|---|---|
-| Move | Left stick | W A S D | Arrows |
-| Up / down | LB / LT | Space / Left Ctrl (or C) | Enter / Quote |
-| Melee (hold: Smash) | X | Left click (or G) | `,` |
-| Ki Blast (hold: heavy) | Y | Right click (or H) | `.` |
-| Perception (hold) | B | Q | `/` |
-| Guard (hold) | RB | E | Right Ctrl |
-| Dash | A | F | Right Shift |
-| Charge (hold) | RT | Left Shift | `;` |
-| Dragon Dash | RT + A | Shift + F | `;` + Right Shift |
-| Beam (hold: bigger) | RT + X or Y | Shift + click, or 3 / 4 | `;` + `,` or `.` |
-| Finale | RT + B | Shift + Q, or 5 | `;` + `/` |
-| Transform | D-pad up | Z | O |
-| Vanishing Assault | A + X | V | Right Shift + `,` |
-| Revenge Counter | Press right stick | R | P |
-| Look round | Right stick | | |
-| Hide the hints | Press left stick | | |
+| | Gamepad | Keyboard, mouse |
+|---|---|---|
+| Move | Left stick | W A S D |
+| Up / down | LB / LT | Space / Left Ctrl (or C) |
+| Melee (hold: Smash) | X | Left click (or G) |
+| Ki Blast (hold: heavy) | Y | Right click (or H) |
+| Perception (hold) | B | Q |
+| Guard (hold) | RB | E |
+| Dash | A | F |
+| Charge (hold) | RT | Left Shift |
+| Dragon Dash | RT + A | Shift + F |
+| Beam (hold: bigger) | RT + X or Y | Shift + click, or 3 / 4 |
+| Finale | RT + B | Shift + Q, or 5 |
+| Transform | D-pad up | Z |
+| Vanishing Assault | A + X | V |
+| Revenge Counter | Press right stick | R |
+| Look round | Right stick | |
+| Hide the hints | Press left stick | |
 
 - **Combos:** tap Melee up to five times. Ki Blast in the middle of it sends them flying (that's a Rush Chain), and so does holding Melee for a Smash. Hold ahead, back or a side to choose where they fly: ahead is up, back is down.
 - **Follow-ups:** while they fly, Ki Blast appears in their way and hits again (Vanishing Attack), Perception slams them down (Lightning Attack), and Dash flies after them (Dragon Homing).
@@ -900,6 +1132,7 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 - **Dash:** a quick step at your rival. Aside, back, up or down it can't be hit. **Dragon Dash** flies on by itself until it gets there; steer to go round, or press Dash to stop. **Vanishing Assault** puts you behind them from up to 16 m away.
 - **Five forms each:** fighting fills the gold bar, and Charge fills it faster. When it's full, Transform goes up a form, all the way to **White Heat** (shrugs off light blows, and its fists burn) or **The Deep** (turns a blast away every few seconds).
 - **Or your finale:** it needs a full gold bar too, and empties it. Eruption follows your rival and goes off under them; Maelstrom drags them in.
+- **Flying ahead** takes you straight to your rival, however high up they are.
 - **Gamepad:** the further you push the stick, the faster you fly.
 - **Beams** that meet head on lock: hammer Melee, Ki Blast or Perception to push yours through.
 - Smash someone into a basalt column and they go through it. M turns the music off.
@@ -910,12 +1143,11 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 - **Pistol:** hold Action. Drawing takes a second, everybody sees it and the crowd runs. A direction picks who to aim at; let go to shoot whoever is circled, or before it's ready to put it away. Shoot anybody but your rival and you lose.
 - Guests go home as midnight nears, so there are fewer and fewer to hide behind. The clock on the wall shows how long is left.
 
-**Rainbow's End (third person, split screen locally):** carry a sack of gold over floating islands to the pot at the end of the rainbow. Your rival does the same next to you, too far away to touch.
+**Rainbow's End (third person):** carry a sack of gold over floating islands to the pot at the end of the rainbow. Your rival does the same next to you, too far away to touch.
 
 | | Move | Look | Jump, lunge | Hold tight | Watch your rival |
 |---|---|---|---|---|---|
-| Player 1 | W A S D | Mouse | Space | Click (hold) | Right-click (hold) |
-| Player 2 | Arrows | I J K L | Right Shift | Enter (hold) | O (hold) |
+| Keyboard, mouse | W A S D | Mouse | Space | Click (hold) | Right-click (hold) |
 | Gamepad | Left stick | Right stick | A | RT | LT |
 
 - **The gold is loose.** The sack swings as you move, and coins fly out when you start, stop, turn or land too hard. Walk over fallen coins to pick them up.
@@ -924,31 +1156,30 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 - **Flags** give 10 coins each, the first time you pass. **Falling** costs 6 and takes you back to the last one.
 - **At the pot:** the first one there gets 10 extra coins, and the other has 20 seconds left. Most gold in the pot wins.
 
-**Thin Ice (behind your skater):** a race down a frozen canal, 940 metres from the fields into the old town. You skate by clicking.
+**Thin Ice (behind your skater):** a race over 940 metres of ice. You skate by clicking. Every race is on one of four maps, never the same twice in a row: the Old Canal at dusk, a fjord under the Northern Lights, an Icebound Harbour in the sun, or the Winter Palace at dawn.
 | | Left foot | Right foot | Steer |
 |---|---|---|---|
-| Vs bot / online | Left click | Right click | A D |
-| Player 1 (same keyboard) | Left click or F | Right click or G | A D |
-| Player 2 (same keyboard) | `,` | `.` | Left, Right |
+| Keyboard, mouse | Left click or F | Right click or G | A D |
 | Gamepad | LT | RT | Left stick |
 
 - **Rhythm:** a light glides from one circle to the other. Click that side while the light is inside. The better your timing, the harder you push.
 - **Streak:** every perfect push in a row, up to eight, makes them all stronger.
+- **Burst:** with all eight, push both feet at once to spend them on a short sprint: to pass, to escape or to save for the end. Afterwards you catch your breath before a new streak begins.
 - **Off the beat:** a push too soon or too late is weak, so clicking faster only slows you down. The same foot twice makes you stumble.
 - **Bends:** the beat gets quicker as you speed up, and quicker still in a bend. Miss it and you drift wide.
 - **Slipstream:** there's less wind right behind your rival. You can also shove them aside.
 - **Thin ice:** red lanterns mark it. Steer round, or it breaks under you and costs you almost half your speed. The snow along the banks slows you too.
 
-**Dumpster Dive (first-person, split screen locally):** you're both thrown into a pit full of rubbish. Five bananas are buried in it. Dig one out, carry it to the incinerator and press the button. First to burn three wins.
+**Dumpster Dive (first-person):** you're both thrown into a pit full of rubbish. Five bananas are buried in it. Dig one out, carry it to the incinerator and press the button. First to burn three wins.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Move, run | W A S D, hold Left Shift | Arrows, hold Right Shift | Left stick, hold A |
-| Look | Mouse | I J K L | Right stick |
-| Grab, and keep hold | Hold Right-click (or E) | Hold O | Hold LT |
-| Throw: hold to aim, let go | Click (or F) | Enter | RT |
-| Punch, press the button | Click (or F) | Enter | RT |
-| Jump | Space | Right Shift | A |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Move, run | W A S D, hold Left Shift | Left stick, hold A |
+| Look | Mouse | Right stick |
+| Grab, and keep hold | Hold Right-click (or E) | Hold LT |
+| Throw: hold to aim, let go | Click (or F) | RT |
+| Punch, press the button | Click (or F) | RT |
+| Jump | Space | A |
 
 - **Digging:** pull things off the heaps and throw them behind you. Flies buzz over every buried banana: look and listen.
 - **Throwing:** dots show the way it will go, and turn red when it would hit. Heavy things don't fly as far, but knock people over.
@@ -957,31 +1188,34 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 - **Incinerator:** a banana in the tray counts for whoever presses, so guard yours. The peel comes back out, and is slippery.
 - In the last minute every banana is marked. Time-out: whoever has burnt more wins.
 
-**Hush (over the shoulder, split screen locally):** a packed station, a silenced pistol under your coat, and your rival somewhere in the crowd. Hit them three times, or get them noticed. If you're both still standing when the last train comes, you both board it: a packed carriage, small hidden cuts, and nobody looks up until the next stop.
+**Hush (over the shoulder):** a packed station, a silenced pistol under your coat, and your rival somewhere in the crowd. Hit them three times, knife them from behind, or get them noticed. If you're both still standing when the last train comes, you both board it: a packed carriage, small hidden cuts, and nobody looks up until the next stop.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Move | W A S D | Arrows | Left stick |
-| Look | Mouse | I J K L | Right stick |
-| Shoot / cut | Click (or F) | Enter | RT |
-| Steady the pistol / block | Hold Right-click (or E) | Hold O | Hold LT |
-| Hurry / slip aside | Left Shift or Space | Right Shift | A |
-| Press on a wound | Hold R | Hold U | Hold X |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Move | W A S D | Left stick |
+| Look | Mouse | Right stick |
+| Shoot / quiet kill / cut | Click (or F) | RT |
+| Steady the pistol / block | Hold Right-click (or E) | Hold LT |
+| Hurry / slip aside | Left Shift or Space | A |
+| Press on a wound | Hold R | Hold X |
 
-- **Attention:** shooting, running, aiming or bleeding where people can see it fills your bar. Full, and the police have you. It empties while you blend in.
+- **Finding them:** nothing points at your rival, except for a moment after they shoot, run or are hit. Look for the scarf.
+- **Aiming:** stand still, steady the pistol and wait for the ring to close: the shot goes where the dot is. Moving or from the hip, it strays.
+- **Shots:** only people right beside you notice. One makes them curious (**?**): they look around more, and further. Two make them suspicious. After the third they fetch a guard (**!**) and show them where it was. Leave the area, and nobody finds you; stay, and the guard does. People forget a shot after 13 seconds.
+- **Quiet kill:** stroll up right behind your rival while nobody close by is looking, and click. They hear the blade, and live if they turn round or run at once.
+- **Attention:** running, aiming or bleeding where people can see it fills your bar. Full, and the guards have you. It empties while you blend in.
 - **Trains:** while one roars through (about 3 seconds), nobody notices a shot. The boards count down to it.
 - **The crowd:** good cover, but hitting one of them fills almost half your bar.
 - **Turning heads:** shoot a lamp or a window near your rival, and everybody around looks at them.
 - **Wounds:** a hit leaves a trail of blood until you stand still and press on it for 2 seconds, which also mends some of it. After each hit your coat's lining stops further shots for a moment.
-- **Knives:** tap for small cuts, up to three in a row. Blocking stops them but costs breath: out of breath, a block gives way and you're open. Block at the last moment to turn the knife aside, or slip out of reach. The lights go out in tunnels.
+- **Knives:** your wounds come with you on to the train, though nobody gets on with less than a quarter of their health. Tap for small cuts, up to three in a row. Blocking stops them but costs breath: out of breath, a block gives way and you're open. Block at the last moment to turn the knife aside, or slip out of reach. The lights go out in tunnels.
 - Time-out: whoever has more health at the next stop wins.
 
-**Ace High (3D dogfight, split screen locally):** Player 1 flies the red plane, Player 2 the blue one. Shoot your rival down three times.
+**Ace High (3D dogfight):** Player 1 flies the red plane, Player 2 the blue one. Shoot your rival down three times.
 
 | | Fly (up is up) | Guns | Rocket | Boost (hold) | Brake (hold) | Barrel roll | Flares |
 |---|---|---|---|---|---|---|---|
-| Player 1 | Mouse or W A S D | Click or F | Right click or E | Space | C | R | Q |
-| Player 2 | Arrows or I J K L | Enter | O | Right Shift | H | U | P |
+| Keyboard, mouse | Mouse or W A S D | Click or F | Right click or E | Space | C | R | Q |
 | Gamepad | Left stick | Right trigger | Left trigger | A | B | X | Y |
 
 - **Guns:** aim at the small ring ahead of your rival, where they will be when the bullets get there. Hold too long and the guns jam.
@@ -993,30 +1227,30 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 
 **Dead Air (first-person):** one of you is loose on a spaceship; the other watches a dot on an old monitor and kills them with the ship. Roles swap every time.
 
-| | Intruder | Operator | P2 | Gamepad |
-|---|---|---|---|---|
-| Mouse | Look (W A S D to run) | Move the cursor | Arrows or I J K L | Sticks |
-| Click (or F) | Hold: crank a hatch, force a door or vent, patch up at a locker | Throw what's under the cursor | Enter | RT |
-| Space | Hold: lock your boots to the deck | | Right Shift | A |
-| R | Drop a beacon (2): the dot shows that, not you | Sweep now | U | X |
-| Right-click (or E) | | Lights out in the room under the cursor | O | LT |
-| C (or Left Ctrl) | Crawl, through vents too | | H | B |
+| | Intruder | Operator | Gamepad |
+|---|---|---|---|
+| Mouse | Look (W A S D to run) | Move the cursor | Sticks |
+| Click (or F) | Hold: crank a hatch, force a door or vent, patch up at a locker | Throw what's under the cursor | RT |
+| Space | Hold: lock your boots to the deck | | A |
+| R | Drop a beacon (2): the dot shows that, not you | Sweep now | X |
+| Right-click (or E) | | Lights out in the room under the cursor | LT |
+| C (or Left Ctrl) | Crawl, through vents too | | B |
 
 - **The dot** is only where the intruder was at the last sweep. There is one every 3 seconds.
 - **Intruder:** the operator sits in one of six control rooms. Cranking a hatch takes 6 seconds; in a wrong one the terminal says how far away the right one is. You have 3 minutes.
 - **Operator:** four rooms have airlocks, which pull everyone out, and out of the next room if its door is open. The others have steam. Shut a door on them, or shut them in where the air is gone.
 - **Power:** everything costs some, and every shut door keeps costing. At zero they all fly open and your screen goes dark.
 
-**Blockfall (first-person parkour, split screen locally):** you're both at the bottom of a shaft that fills up with giant blocks. They come faster every 12 seconds. Last one not under one wins.
+**Blockfall (first-person parkour):** you're both at the bottom of a shaft that fills up with giant blocks. They come faster every 12 seconds. Last one not under one wins.
 
-| | Player 1 | P2 | Gamepad |
-|---|---|---|---|
-| Move | W A S D | Arrows | Left stick |
-| Look | Mouse | I J K L | Right stick |
-| Jump, climb, kick off a wall | Space | Right Shift | A |
-| Dash | C (or Q) | H (or P) | B (or Y) |
-| Shove, kick a block | Click (or F) | Enter | RT |
-| Aim your piece, let go to drop it | Hold Right-click (or E) | Hold O | Hold LT |
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Move | W A S D | Left stick |
+| Look | Mouse | Right stick |
+| Jump, climb, kick off a wall | Space | A |
+| Dash | C (or Q) | B (or Y) |
+| Shove, kick a block | Click (or F) | RT |
+| Aim your piece, let go to drop it | Hold Right-click (or E) | Hold LT |
 
 - **Where they land:** an outline shows it, and a square closes in as the block gets near. The map shows the whole pit.
 - **Climbing:** jump at an edge one block up and hold on. For more, kick off the wall and grab from there. Along a wall you can run.
@@ -1025,31 +1259,28 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 - **No hiding:** a roof over your head gives way after 3½ seconds. Walled in? Kick a block three times and it breaks.
 - **Gold block:** gives you one piece to drop wherever you aim. Your rival is told, so watch for theirs.
 
-**The Monologue (action movie, split screen locally):** one of you is the hero, the other the villain. You swap every time the game comes up.
+**The Monologue (action movie):** one of you is the hero, the other the villain. You swap every time the game comes up.
 
 | Hero | Run | Jump, slide | Punch, or say something cool |
 |---|---|---|---|
-| Player 1 | A, D | W, S | Space |
-| Player 2 | Left, Right | Up, Down | Enter |
+| Keyboard | A, D | W, S | Space |
 | Gamepad | Left stick | Left stick up, down | A |
 
 | Villain | Give the speech (hold) | Pick a trap | Spring it (laser: high, low) |
 |---|---|---|---|
-| Player 1 | Space | A, D | W, S |
-| Player 2 | Enter | Left, Right | Up, Down |
+| Keyboard | Space | A, D | W, S |
 | Gamepad | A | Left stick | Left stick up, down |
 
 - **Hero:** up five floors to the big red button. Jump trapdoors, sharks and low beams, slide under high beams, stay out from under the press.
 - **Villain:** the laser only charges while you talk. No hands free for traps then, and you see nothing but your own face. Let go to look at the cameras; you pick up where you left off.
 - **Henchmen** can't hit anybody who keeps moving. Punch them.
-- **The last word:** right after you escape a trap, say something cool. It costs the villain his place in the speech.
+- **The last word:** right after you escape a trap, say something cool. In the air it waits until he lands. It costs the villain his place in the speech.
 
 **Last Train (gunfight on a train roof, in turns):** You both pick three moves in secret, then all of them play out at the same time. Three hits win.
 
 | | Shoot | Duck and load | Step in and kick | Switch side |
 |---|---|---|---|---|
-| Player 1 | Space | S | W | A or D |
-| Player 2 | Enter | Down | Up | Left or Right |
+| Keyboard | Space | S | W | A or D |
 | Gamepad | A | Left stick down | Left stick up | Left stick sideways |
 
 - **Shoot beats kick, kick beats duck, duck beats shoot.**
@@ -1057,10 +1288,9 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 - **Switching** dodges a shot and a kick, but only once a turn.
 - **A kick** takes you a step closer, and only hits from close by.
 - **Tunnel:** the marked move is in a low tunnel. Duck or kick, or it hits you.
-- On one keyboard your cards lie face down: your rival only sees how many you have picked.
 - Every three turns the last carriage is let go, and you both run on to the next. After two minutes, more hearts win. Level? Both guns are loaded every turn, and the next hit wins.
 
-Vs bot / online you can use any of these, and J, K, L, I to attack.
+The arrows and Enter work too, and so do J K L I to attack.
 - **Block:** hold away. Add down for lows; stand for jumps and overheads. The fist or foot about to hit glows: white, block either way; green, crouch; orange, stand; purple, can't be blocked.
 - **Combo:** light, heavy, special, pressing each as the last one connects. Uppercut (away + heavy) launches: hold up as it hits to jump after them.
 - **Dash:** with a direction (none = away), or double tap. The start can't be hit. It also cuts an attack short. Double tap and hold to sprint.
@@ -1069,12 +1299,21 @@ Vs bot / online you can use any of these, and J, K, L, I to attack.
 - **Escape a throw:** press throw. **Get up fast:** press any attack as you land. **Double jump:** up again in the air.
 - **Clash:** equal hits cancel out. Press again within about a second: special beats heavy, heavy beats light.
 
-**Ripcord (stadium camera, cutting between angles in the fight):** two spinning blades in a dish. You build yours, pull the cord, and then it's out of your hands.
-1. **Build:** take a beast, a ring, a tip and a cord. Each is a small edge. You both get the same rings, tips and cords to choose from. Left/right and Action, or the mouse vs the bot and online.
+**Ripcord (drawn like an anime, the camera cuts in on what counts):** two spinning blades in a smooth bowl, in a canyon by day or on top of a volcano at night; which one is by chance. You build yours, pull the cord, and then stand at the edge and shout at it.
+1. **Build:** take a beast, a ring, a tip and a cord. Each is a small edge. You both get the same rings, tips and cords to choose from. Left/right and Action, or the mouse.
 2. **Pull:** press Action (or click) while the needle is in the gold. You get one try. Every swing is faster, but up to the fourth a clean pull is worth more.
-3. **Fight:** they go straight for each other. The opening clashes are wild but cost less, and few blades fly out that early. Spin is health: hits, and leaning on the floor, cost some. Stop spinning or fly out through a gap in the wall and you've lost.
+3. **Shout:** your blade does it for about two seconds, then you need about four to catch your breath (the bar under the keys). Their shout stands next to them: answer it.
+4. **Win:** spin is health. Hits cost some, and so does leaning on the floor. Whoever stops spinning or goes over an open edge (the striped parts; on the volcano, lava is below) has lost.
+5. **Use the bank:** the floor rises towards the edge. Blades ride round on it, and an attack that starts from high up comes down faster.
 
-At half its spin a blade wakes its beast, which floats above it and uses its power every few seconds:
+| Shout | Key / stick | Beats | Loses to |
+|---|---|---|---|
+| Attack! | W / up | Flee | Counterattack |
+| Counterattack! | D / right | Attack | Defend |
+| Defend! | A / left | Counterattack, beast powers | Flee |
+| Flee! (gets some spin back) | S / down | Defend | Attack |
+
+At half its spin a blade wakes its beast. From then on Action calls its power by name, once every eight to ten seconds:
 
 | Beast | Power |
 |---|---|
@@ -1089,37 +1328,35 @@ At half its spin a blade wakes its beast, which floats above it and uses its pow
 
 | | Move hand | Take / place | Spin the piece | Turn the cube | Thump / hold on |
 |---|---|---|---|---|---|
-| Player 1 | Mouse | Click, or drag | Right click, Q, E | W A S D, or drag beside the cube | Space |
-| Player 2 | Arrows | Enter | Comma, Period | I J K L | Right Shift |
+| Keyboard, mouse | Mouse | Click, or drag | Right click, Q, E | W A S D, or drag beside the cube | Space |
 | Gamepad | Left stick | A | LB, RB | Right stick | Y |
 
 - **Where a piece goes:** the six middles never come off. Those with the colours of the piece in your hand light up: it goes where they meet, with its colours matching.
 - **Right** snaps in for good. **Wrong** stays loose; click it to take it out again.
 - **Thump the table** when it's charged: wrong pieces, the one in their hand and the last one they fitted all jump out.
-- **Hold on:** their fist goes up first. Press the same button before it lands and you lose nothing.
+- **Hold on:** their fist goes up first, for three quarters of a second. Press the same button before it lands and you lose nothing. Their meter turns red once they can thump. Press too early, with no thump of your own ready, and you can't hold on for a second.
 
-Vs bot / online the arrows turn the cube too.
+The arrows turn the cube too.
 
-**Golden Parachute (behind you, split screen locally):** you both jump out of a plane, with one parachute between you. Have it on your back when it opens.
+**Golden Parachute (behind you):** you both jump out of a plane, with one parachute between you. Have it on your back when it opens.
 
 | | Steer | Dive (let go: brake) | Lunge / roll away / tug |
 |---|---|---|---|
-| Player 1 | W A S D | Hold Space | Click or F |
-| Player 2 | Arrows | Hold Right Shift | Enter |
+| Keyboard, mouse | W A S D | Hold Space | Click or F |
 | Gamepad | Left stick | Hold A | RT |
 
 - **Catch it:** it was thrown out first, so dive after it.
 - **Buckles:** four, and each takes a few seconds. The fourth opens the parachute and wins. At 420 m it opens by itself, for whoever has it.
 - **Lunge** at whoever has it and you both have hold of it: hammer the button. Every buckle helps to hold on.
 - **Roll** away from a lunge when you have it on.
+- **No shoving** in the first 3 seconds out of the plane.
 - **Geese, cows and falling pianos** cost you a buckle or the parachute. Balloons and blimps bounce you back up.
 
 **Drop Quiz (shared screen):** a quiz show. You each stand on a trapdoor held by four bolts, over a tank of slime.
 
 | | Buzz, then dare | Answer (the one on that side) | Turn the dial |
 |---|---|---|---|
-| Player 1 | Space | W A S D | A D, faster W S |
-| Player 2 | Enter | Arrows | ← →, faster ↑ ↓ |
+| Keyboard | Space | W A S D | A D, faster W S |
 | Gamepad | A | Left stick | Left stick |
 
 - **First to buzz answers.** Right: your rival loses a bolt. Wrong, or too slow: you do.
@@ -1127,9 +1364,9 @@ Vs bot / online the arrows turn the cube too.
 - **Nobody buzzes?** Then you both answer in secret, and everyone who's wrong loses a bolt.
 - **Numbers:** you both turn a dial, and the nearest wins. Exactly right also gives you a bolt back.
 **Updraft (balcony, then behind your own plane):** two players at the top of a skyscraper, one sheet of paper each. Fold a plane, throw it, and nudge it along with gusts of wind.
-1. **Fold (60 seconds):** six settings. Every change is flown at once in still air, and the chart says what's wrong with it. The plane in your hands turns to show the part you're changing, which lights up. Up/down to choose, left/right to change, Action when done. Or the mouse vs the bot and online.
+1. **Fold (60 seconds):** six settings. Every change is flown at once in still air, and the chart says what's wrong with it. The plane in your hands turns to show the part you're changing, which lights up. Up/down to choose, left/right to change, Action when done. Or the mouse. A drawing of the plane shows which part each setting is about; of your rival you only see whether they're done.
 2. **Throw:** aim, hold Action (or click) to wind up, let go. Hold too long and your hand shakes. The dots show how it will set off; gusts can still change that.
-3. **Fly:** you can't steer it, only blow at it. Press a direction for one gust that way: to the side it leans over and turns a bit, down it drops, up it climbs a little. Or click, and it blows from the plane towards the mouse. You have three gusts, and one comes back every 3 seconds. Vs the bot and online, Action shows your rival's plane.
+3. **Fly:** you can't steer it, only blow at it. Press a direction for one gust that way: to the side it leans over and turns a bit, down it drops, up it climbs a little. Or click, and it blows from the plane towards the mouse. You have three gusts, and one comes back every 3 seconds. The line along the bottom shows how far both planes are, and where the marked roofs come. Action shows your rival's plane.
 
 | Setting | More of it |
 |---|---|
@@ -1145,14 +1382,14 @@ Vs bot / online the arrows turn the cube too.
 
 **Taken (third person in the air, then first person):** one of you flies a UFO over a farm at night; the other is the farmer. When the battery is empty the alien has to land and search on foot. Roles swap every time. It's drawn like an old sci-fi comic.
 
-| | Alien, flying | Alien, on foot | Farmer | P2 | Gamepad |
-|---|---|---|---|---|---|
-| W A S D, mouse | Fly, look | Run, look | Run, look | Arrows, I J K L | Sticks |
-| Click (or F) | Hold: beam | Grab; hold: search a hideout; from afar: stun ray | Hold: hide, use, hot-wire. Hammer it when caught | Enter | RT |
-| Right-click (or E) | Heat view | Heat pulse | Hold: torch | O | LT |
-| Space | Land | Leap | Hold: sprint (or Left Shift) | Right Shift | A |
-| R | | | Shotgun, once found (2 shells) | U | X |
-| C (or Left Ctrl) | | | Crouch: no noise | H | B |
+| | Alien, flying | Alien, on foot | Farmer | Gamepad |
+|---|---|---|---|---|
+| W A S D, mouse | Fly, look | Run, look | Run, look | Sticks |
+| Click (or F) | Hold: beam | Grab; hold: search a hideout; from afar: stun ray | Hold: hide, use, hot-wire. Hammer it when caught | RT |
+| Right-click (or E) | Heat view | Heat pulse | Hold: torch | LT |
+| Space | Land | Leap | Hold: sprint (or Left Shift) | A |
+| R | | | Shotgun, once found (2 shells) | X |
+| C (or Left Ctrl) | | | Crouch: no noise | B |
 
 - **From the air:** the beam tears off roofs and takes haystacks, crates and cows. A cow charges the battery. Hold it on the farmer and a tracker sticks, which gives them away five times later on.
 - **On foot:** a heat pulse shows the farmer through walls, but not in a hideout until they've warmed it up. Drag them to your ship to win. You have until morning (3 minutes).
@@ -1160,23 +1397,22 @@ Vs bot / online the arrows turn the cube too.
 
 **Small Town (first person):** a model town on a table. One of you is the size of an ant and needs 10 of its 15 gems; the other is the giant standing over it, and burns them with the laser on their head, like an ant under a magnifying glass. Roles swap every time.
 
-| | Tiny one | Giant | P2 | Gamepad |
-|---|---|---|---|---|
-| W A S D, mouse | Run, look | Walk round the table; up and down: lean out over the town, or back; look | Arrows, I J K L | Sticks |
-| Click (or F) | Get on the train; elsewhere: send off a wind-up decoy (2) | Hold: fire the laser | Enter | RT |
-| Right-click (or E) | | Hold: lift the roof you look at with a floating hand | O | LT |
-| Space | Dive; hop out of a crack | Hold up the magnifying glass, or put it down | Right Shift | A |
-| C (or Left Ctrl) | Hold: sneak, crawl under cars | | H | B |
+| | Tiny one | Giant | Gamepad |
+|---|---|---|---|
+| W A S D, mouse | Run, look | Walk round the table; up and down: lean out over the town, or back; look | Sticks |
+| Click (or F) | Get on the train; elsewhere: send off a wind-up decoy (2) | Hold: fire the laser | RT |
+| Right-click (or E) | | Hold: lift the roof you look at with a floating hand | LT |
+| Space | Dive; hop out of a crack | Hold up the magnifying glass, or put it down | A |
+| C (or Left Ctrl) | Hold: sneak, crawl under cars | | B |
 
 - **Tiny one:** stand by a gem for a second to work it loose. The eye on your screen shows how close you are to being spotted: running in the open fills it fast, sneaking slowly. The laser can't get into the cracks in the table, houses have mouse holes, cars and trees shield you until they've burnt down, and next to a figure you pass for one if you hold still.
 - **Giant:** look for whatever moves. Whenever a gem is taken, a ring on the table shows you roughly where for 5 seconds. You can hold one roof up at a time, but can't walk while you do. The laser burns whoever stays in it for most of a second, but overheats after 4. Up on your toes (hold up) you see over the houses. The magnifying glass shows things 2.6 times larger and makes the laser hotter, for 7 seconds; then it needs a rest. When the 3 minutes are up you win.
 
-**Buzz Off (3D drone race, split screen locally):** two four-centimetre drones, twice round a house on Christmas night. First home wins.
+**Buzz Off (3D drone race):** two four-centimetre drones, two laps, first home wins. Every match is on another map: a house on Christmas night, a garden in summer, an arcade after closing time, or dad's garage.
 
 | | Fly (up is up) | Boost (hold) | Brake, turn tighter (hold) | Goggles |
 |---|---|---|---|---|
-| Player 1 | Mouse or W A S D | Space or click | C | R |
-| Player 2 | Arrows or I J K L | Right Shift or Enter | H | U |
+| Keyboard, mouse | Mouse or W A S D | Space or click | C | R |
 | Gamepad | Left stick | A or right trigger | B | X |
 
 - **Let go** and the drone follows the lights by itself. Steer to cut corners, reach hoops and dodge things.
@@ -1189,67 +1425,81 @@ Vs bot / online the arrows turn the cube too.
 ## Scenarios
 | Scenario | Perspective | Win condition |
 |---|---|---|
-| Zombie Survival | First person (split screen locally) | Last alive — endless, ever-growing horde |
-| Sniper Showdown | First person (split screen locally) | Rival dies or runs out of bullets (time-out: most health, then most bullets) |
-| Spray Rush | First person (split screen locally) | Most blocks in your colour after 1 minute |
-| Archery Duel | First person (split screen locally) | Rival dies or runs out of arrows (time-out: most health, then most arrows) |
-| Until Sunrise | First person (split screen locally) | Monster: kill the survivor. Survivor: last until sunrise (2 minutes) |
-| Heist | First person (split screen locally) | Thief: steal $4M and get out. Guard: catch them, or hold out until the police come (3 minutes) |
-| The Curse | First person (split screen locally) | It catches your rival, or they're the cursed one at midnight (2 minutes) |
-| Crash Test | First person (split screen locally) | Put your rival down, or take out both their arms, best of three (2 minutes a round; time-out: least hurt) |
-| Tightrope | Third person (split screen locally) | Rival falls off the rope, best of three (90 seconds a round; time-out: furthest along the rope) |
-| Air Hockey | From your end (from the side locally) | First to 7 goals (time-out: more goals, then golden goal) |
+| Zombie Survival | First person | Last alive — endless, ever-growing horde |
+| Sniper Showdown | First person | Rival dies or runs out of bullets (time-out: most health, then most bullets) |
+| Spray Rush | First person | Most blocks in your colour after 1 minute |
+| Archery Duel | First person | Rival dies or runs out of arrows (time-out: most health, then most arrows) |
+| Until Sunrise | First person | Monster: kill the survivor. Survivor: last until sunrise (2 minutes) |
+| Heist | First person | Thief: steal $4M and get out. Guard: catch them, or hold out until the police come (3 minutes) |
+| The Curse | First person | It catches your rival, or they're the cursed one at midnight (2 minutes) |
+| Crash Test | First person | Put your rival down, or take out both their arms, best of three (2 minutes a round; time-out: least hurt) |
+| Tightrope | Third person | Rival falls off the rope, best of three (90 seconds a round; time-out: furthest along the rope) |
+| Air Hockey | From your end | First to 7 goals (time-out: more goals, then golden goal) |
 | Castle Siege | 2.5D, side on | Kill the other king (5 minutes; time-out: healthiest king, then the biggest castle) |
-| Apex Rush | Chase camera (split screen locally) | First over the line after 3 laps (time-out: furthest ahead) |
+| Apex Rush | Chase camera | First over the line after 3 laps (time-out: furthest ahead) |
 | Crown Climb | 2D platformer up a tall tower, chased by lava | Hold the crown for about a second, or rival falls in the lava (time-out: highest) |
 | Sumo Ring | Top-down 3D | Knock rival off, best of three (40 seconds a round; time-out: closest to center) |
 | Square Up | 2D, side on | Knock out, best of three (99 seconds a round; time-out: most health) |
 | Saber Duel | 3D, side on, in the dark | Knock out, best of three (90 seconds a round; time-out: most health) |
-| Wizard Duel | Over the shoulder, in a candlelit hall (split screen locally) | Knock out, best of three (2 minutes a round; time-out: most health) |
-| Skysunder | Behind your fighter, in the air (split screen locally) | Knock out (3 minutes; time-out: most health) |
+| Wizard Duel | Over the shoulder, in a candlelit hall | Knock out, best of three (2 minutes a round; time-out: most health) |
+| Skysunder | Behind your fighter, in the air | Knock out (3 minutes; time-out: most health) |
 | Masquerade | Top-down 3D | Run three errands, or shoot your rival (90 seconds; time-out: most errands) |
-| Rainbow's End | Third person (split screen locally) | Most gold in the pot (3 minutes; time-out: whoever got further) |
-| Broadside | First person (split screen locally) | Sink the other ship while you keep yours afloat (3 minutes; time-out: less water) |
-| Thin Ice | Behind your skater (split screen locally) | First over the line (2½ minutes; time-out: furthest ahead) |
-| Ace High | Behind your plane (split screen locally) | First to three shoot-downs (3 minutes; time-out: most shoot-downs, then most health) |
-| Dumpster Dive | First person (split screen locally) | First to burn three bananas (4 minutes; time-out: most bananas) |
-| Dead Air | First person (split screen locally) | Intruder: find the control room the operator is in. Operator: kill them with the ship, or hold out (3 minutes) |
-| Blockfall | First person (split screen locally) | Last one standing (no time limit) |
-| The Monologue | The hero from the side, the villain in close-up (split screen locally) | Hero: hit the big red button. Villain: finish the speech (2 minutes; time-out: hero) |
-| Last Train | Over the shoulder while you pick, from the side while it plays out (split screen locally) | Three hits (2 minutes; time-out: most hearts, then the next hit) |
-| Ripcord | Stadium camera | Out-spin the other blade, or knock it out of the dish (75 seconds; time-out: most spin) |
-| Cube Rage | First person (split screen locally) | Rebuild your smashed cube first (3½ minutes; time-out: most pieces in place) |
-| Golden Parachute | Behind you (split screen locally) | Wear the only parachute when it opens (at 420 m at the latest) |
+| Rainbow's End | Third person | Most gold in the pot (3 minutes; time-out: whoever got further) |
+| Broadside | First person | Sink the other ship while you keep yours afloat (3 minutes; time-out: less water) |
+| Thin Ice | Behind your skater | First over the line (2½ minutes; time-out: furthest ahead) |
+| Ace High | Behind your plane | First to three shoot-downs (3 minutes; time-out: most shoot-downs, then most health) |
+| Dumpster Dive | First person | First to burn three bananas (4 minutes; time-out: most bananas) |
+| Dead Air | First person | Intruder: find the control room the operator is in. Operator: kill them with the ship, or hold out (3 minutes) |
+| Blockfall | First person | Last one standing (no time limit) |
+| The Monologue | The hero from the side, the villain in close-up | Hero: hit the big red button. Villain: finish the speech (2 minutes; time-out: hero) |
+| Last Train | Over the shoulder while you pick, from the side while it plays out | Three hits (2 minutes; time-out: most hearts, then the next hit) |
+| Ripcord | Anime camera | Out-spin the other blade, or knock it off the edge (100 seconds; time-out: most spin) |
+| Cube Rage | First person | Rebuild your smashed cube first (3½ minutes; time-out: most pieces in place) |
+| Golden Parachute | Behind you | Wear the only parachute when it opens (at 420 m at the latest) |
 | Drop Quiz | One screen for both | Your rival's four bolts come out first, and down they go (no time limit) |
-| Taken | Third person, then first person (split screen locally) | Alien: drag the farmer to your ship. Farmer: last until morning, or steal the ship (3 minutes) |
-| Small Town | First person, one of you tiny (split screen locally) | Tiny one: find 10 gems. Giant: burn them (3 minutes; time-out: giant) |
-| Hush | Over the shoulder (split screen locally) | Put your rival down, or get them noticed (100 seconds, the second half with knives; time-out: most health) |
-| Moonshadow | Third person (split screen locally) | Kill the other ninja, first to two rounds (3 minutes each; time-out: most health) |
+| Taken | Third person, then first person | Alien: drag the farmer to your ship. Farmer: last until morning, or steal the ship (3 minutes) |
+| Small Town | First person, one of you tiny | Tiny one: find 10 gems. Giant: burn them (3 minutes; time-out: giant) |
+| Hush | Over the shoulder | Put your rival down, loudly or quietly, or get them noticed (100 seconds, the second half with knives; time-out: most health) |
+| Moonshadow | Third person | Kill the other ninja, first to two rounds (3 minutes each; time-out: most health) |
 | Flesh Wound | From the side | Put your rival down with a sword, twice (90 seconds a bout; time-out: least blood lost) |
-| Redline | Behind your car (split screen locally) | First over the line, twice |
-| You're Welcome | Third person (split screen locally) | Give your owner the most (2½ minutes; level: the next gift) |
-| Updraft | Balcony, then behind your own plane (split screen locally) | Fold and throw the better paper plane, and nudge it with gusts: distance, air time, landing and tricks (60 seconds to fold) |
-| Buzz Off | Behind your drone, or through its goggles (split screen locally) | First to fly twice round the house (3½ minutes; time-out: furthest ahead) |
-| Stopgap | First person (split screen locally) | First across the canyon and into the outhouse (3 minutes; time-out: whoever got farther) |
-| Floor War | From above (split screen locally) | Hold two of three spots for 75 points, or leave them no soldiers (4 minutes; time-out: most points) |
-| The Floor Is Lava | Third person (split screen locally) | First on the couch (3 minutes; time-out: whoever got further) |
-| Getaway | Behind your car (split screen locally) | Robber: grab 4 bags and get out of the city. Cop: wreck or arrest them first (3 minutes) |
-| Claim Jumpers | Third person (split screen locally) | First to 50 ore in the silo (3 minutes; time-out: most ore, then most on the line) |
-| Express Lane | Third person (split screen locally) | Get everything on your list, then through a register (3 minutes; time-out: most things in the cart) |
-| Probable Cause | First person (split screen locally) | Driver: get 10 pieces of contraband off a bridge unseen. Officer: catch them at it, or finish your questions (about 3 minutes) |
-| Loose Ends | First person (split screen locally) | Most jobs done right when Mission Control inspects, minus the wrong ones (3 minutes) |
-| Ricochet | Over the shoulder (split screen locally) | Hit your rival five times, or catch what they throw (90 seconds; time-out: most lights, level: next hit) |
-| Small Gods | First person (split screen locally) | First to launch a rocket off your planet (4 minutes; time-out: whoever's people got further) |
-| Eye Spy | A tiny island each player turns round (split screen locally) | First to spot 5 of the 9 things on the shared list, or most after 3 minutes |
-| Sold Separately | Over the shoulder (split screen locally) | Most hits after five turns each, ten darts a turn (about 2 minutes; level: up to three short turns more) |
-| Pushover | From your end of the machine (split screen locally) | Shove the statue off their edge (2.5 minutes; time-out: whoever's half it stands on loses) |
-| Again | Third person (split screen locally) | First into the escape pod (9 loops of 25 seconds; time-out: whoever got further) |
-| Post Haste | Over the shoulder (split screen locally) | Knock your rival off their posts, best of three (90 seconds a round; time-out: most health, level: next blow) |
-| Pop 'Em | One shared booth (hard mode: over the shoulder, split screen locally) | Most points after a minute (hard mode: after six stops; level: next points) |
+| Redline | Behind your car | First over the line, twice |
+| You're Welcome | Third person | Give your owner the most (2½ minutes; level: the next gift) |
+| Updraft | Balcony, then behind your own plane | Fold and throw the better paper plane, and nudge it with gusts: distance, air time, landing and tricks (60 seconds to fold) |
+| Buzz Off | Behind your drone, or through its goggles | First to fly two laps (3½ minutes; time-out: furthest ahead) |
+| Stopgap | First person | First across the canyon and into the outhouse (3 minutes; time-out: whoever got farther) |
+| Floor War | From above | Hold two of three spots for 75 points, or leave them no soldiers (4 minutes; time-out: most points) |
+| The Floor Is Lava | Third person | First on the couch (3 minutes; time-out: whoever got further) |
+| Getaway | Behind your car | Robber: grab 4 bags and get out of the city. Cop: wreck or arrest them first (3 minutes) |
+| Claim Jumpers | Third person | First to 50 ore in the silo (3 minutes; time-out: most ore, then most on the line) |
+| Express Lane | Third person | Get everything on your list, then through a register (3 minutes; time-out: most things in the cart) |
+| Probable Cause | First person | Driver: get 8 pieces of contraband off a bridge unseen. Officer: catch them at it, or finish your questions (about 3 minutes) |
+| Loose Ends | First person | Most jobs done right when Mission Control inspects, minus the wrong ones (3 minutes) |
+| Ricochet | Over the shoulder | Hit your rival five times, or catch what they throw (90 seconds; time-out: most lights, level: next hit) |
+| Small Gods | First person | First to launch a rocket off your planet (4 minutes; time-out: whoever's people got further) |
+| Eye Spy | A tiny island each player turns round | First to spot 5 of the 9 things on the shared list, or most after 3 minutes |
+| Say Cheese | From a balcony, and through your phone | First to photograph 3 of the 5 cosplayers on the shared list, or most after 3 minutes |
+| Sold Separately | Over the shoulder | Most hits after five turns each, ten darts a turn (about 2 minutes; level: up to three short turns more) |
+| Pushover | From your end of the machine | Shove the statue off their edge (2.5 minutes; time-out: whoever's half it stands on loses) |
+| Again | Third person | First into the escape pod (9 loops of 25 seconds; time-out: whoever got further) |
+| Post Haste | Over the shoulder | Knock your rival off their posts, best of three (90 seconds a round; time-out: most health, level: next blow) |
+| Pop 'Em | One shared booth (hard mode: over the shoulder) | Most points after a minute (hard mode: after six stops; level: next points) |
 | Kick the Can | One shared camera, and a small picture from your own | Most kicks after 90 seconds (level: next kick) |
-| Mixed Signals | Your own conveyor belt, over the shoulder (split screen locally) | Most things sorted right when the slots are opened, minus the wrong ones (2½ minutes) |
-| Big Air | Behind your bike (split screen locally) | Most points for tricks after 2 minutes (level: next points) |
+| Mixed Signals | Your own conveyor belt, over the shoulder | Most things sorted right when the slots are opened, minus the wrong ones (2½ minutes) |
+| Big Air | Behind your bike | Most points for tricks after 2 minutes (level: next points) |
 | Draw the Line | One shared sheet of paper | Most sheets crossed in your own 60 seconds, then you swap |
+| Spare Parts | Chase camera or from the driver's booth | Wreck their robot, best of three (2.5 minutes a round; time-out: robot in better shape) |
+| Rabbit Hole | Behind your own fall, down the hole | Last one with a heart left (no time limit) |
+| Robbers and Robbers | A mansion without a roof, from above | More loot in your car when the owner comes home (4 minutes) |
+| Laser Tag | First person | Most points after 2 minutes (level: next point) |
+| Run It Back | Over the shoulder; when they run, through the camcorder | First to spell V-H-S loses |
+| Wish You Were Here | The whole beach, like a poster | More water in your tank after 2½ minutes, or a full tank |
+| Shotgun | The store from above, then over your shoulder | First into the front passenger seat, best of three (time-out: nearer to the car) |
+| Moon Race | Over your lander, then over your shoulder | More points after 3 minutes, or once both are home |
+| Splash Page | 2D, side on, drawn like a manga | Knock out, best of three (75 seconds a round; time-out: most health) |
+| Pointed Out | Hider: first person; seeker: the hall from above | Hider: 10 golden tickets; seeker: click on them, or time runs out (3 minutes) |
+| Loose Ball | Low behind the ball, giants above | Fewer kicks after 3 turns each of 20 seconds |
+| Short Circuit | The whole track from above | First to finish six laps |
+| Hang Time | Behind whoever you play, over the avenue | Stay out of the street, best of three (90 seconds a round; time-out: fewest hits taken) |
 | The Handoff (wildcard) | From the side | Nobody has to lose: see above |
 
 ## Add a scenario
@@ -1257,11 +1507,11 @@ Vs bot / online the arrows turn the cube too.
 2. Build the world in `BuildWorld()`, parenting everything under `transform` (auto-cleaned after the round).
    Make objects with `Make.Prim` and materials with `Make.Lit`. `GameObject.CreatePrimitive` on its own is pink in builds: Unity leaves out its material.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
-   for the mouse (vs bot / online only, so offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand(who)` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff(who)` is Tightrope's, `Controls.LocalNinja(who)` Moonshadow's, `Controls.LocalSword(who)` Flesh Wound's, `Controls.Gears(who)` Redline's pedal and lever, `Controls.LocalBike(who)` Big Air's.
+   for the mouse (offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand()` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff()` is Tightrope's, `Controls.LocalThief()` Robbers and Robbers' and Wish You Were Here's, `Controls.LocalMoon()` Moon Race's, `Controls.LocalBall()` Loose Ball's, `Controls.LocalShopper()` Shotgun's, `Controls.LocalPhone()` Say Cheese's, `Controls.LocalNinja()` Moonshadow's, `Controls.LocalSword()` Flesh Wound's, `Controls.Gears(playerIndex)` Redline's pedal and lever, `Controls.LocalBike()` Big Air's.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs. For best of three, override `WinsNeeded` with 2: the game then makes a new scenario for each round and keeps count. If players choose something at the start, take it over from the last round in `Follow(last)`, as `SquareUp.cs` does.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`. (A wildcard, which turns up between two rounds, goes in `wildcard` there. It can override `Points` and `Verdict`.)
-6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu. For a hard mode, fill in `HardMode` and `HardRules` there (the skull then appears by itself) and check `Hard` once the round starts. The keys in `Controls` there are also the ones players can move, so list all of them.
-7. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too). A hint that names a key goes through `Controls.Say(playerIndex, "[Space]", "[Enter]", "[A]")` (Player 1's key, Player 2's, the gamepad's button), so that it's right for whoever has moved theirs or has a gamepad in their hands; one that draws an arrow asks `Controls.Moved("Left")` first.
+6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu. For a hard mode, fill in `HardMode` and `HardRules` there (the skull then appears by itself) and check `Hard` once the round starts. The keys in `Controls` there are also the ones players can move, so list all of them. If it takes several presses in a row to do something, list those in `Moves`: they go under the picture.
+7. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too). A hint that names a key goes through `Controls.Say("[Space]", "[A]")` (the key, the gamepad's button), so that it's right for whoever has moved theirs or has a gamepad in their hands.
 8. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
 9. Picture, for the menu and the window between rounds: build a small scene in `Core/MenuArt/Scenes.*.cs`, then add its tagline and movement in `GameArt.cs`. Without it the tile shows a plain red-vs-blue picture. Then run `python3 Art/Den/tv.py covers`, which makes the pixel version for the TV's menu and the window between rounds; until then they show the smooth one.
@@ -1273,9 +1523,9 @@ sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` a
 
 Whenever what is sent changes (a new number in `HudData()`, another order), or the rules of Square Up, which both machines play out, add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs`, `EyeSpy.cs`, `SoldSeparately.cs`, `Pushover.cs`, `Again.cs`, `PostHaste.cs`, `PopEm.cs`, `MixedSignals.cs`, `BigAir.cs`, `DrawTheLine.cs`, `Handoff.cs` and `SumoRing.cs`
-send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs`, `WizardDuel.cs` and `Skysunder.cs` send the state of the fight, and the joiner plays on from it until the next one.
-`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Ripcord.cs` and `Updraft.cs` send the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ApexRush.cs`, `Getaway.cs`, `ExpressLane.cs`, `SoldSeparately.cs`, `Ricochet.cs`, `AceHigh.cs`, `BuzzOff.cs`, `ClaimJumpers.cs`, `LooseEnds.cs`, `MixedSignals.cs`, `SmallGods.cs` and `Again.cs` send the whole game; the joiner's runs so far ahead that what they press reaches the host in time for the very step they pressed it in. What they share, and what another game would need for it, is in `Core/Net/Sim/Foresight.cs` and `Follow.cs`; the rest is in each one's `Sim/Online.cs`. A new game does best to start from `Ricochet.cs`. `PopEm.cs`, `KickTheCan.cs` and `DrawTheLine.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it. `PostHaste.cs` does too, but the joiner's own master is ahead by exactly what the host hasn't heard of yet: `Posts/Sim/Hands.cs`. In `BigAir.cs` the whole game is. `Pushover.cs` has too many coins for that: it sends a third of them each time, those that move first, and the joiner sees it all a moment later (`Push/Sim/Scene.cs`).
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs`, `EyeSpy.cs`, `SayCheese.cs`, `SoldSeparately.cs`, `Pushover.cs`, `Again.cs`, `PostHaste.cs`, `PopEm.cs`, `MixedSignals.cs`, `BigAir.cs`, `DrawTheLine.cs`, `SpareParts.cs`, `RabbitHole.cs`, `RobbersAndRobbers.cs`, `LaserTag.cs`, `RunItBack.cs`, `MoonRace.cs`, `SplashPage.cs`, `LooseBall.cs`, `HangTime.cs`, `Handoff.cs` and `SumoRing.cs`
+send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs` and `WizardDuel.cs` send the state of the fight, and the joiner plays on from it until the next one.
+`AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Updraft.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ApexRush.cs`, `Getaway.cs`, `ExpressLane.cs`, `SoldSeparately.cs`, `Ricochet.cs`, `AceHigh.cs`, `BuzzOff.cs`, `ClaimJumpers.cs`, `LooseEnds.cs`, `MixedSignals.cs`, `SmallGods.cs`, `Ripcord.cs`, `Again.cs`, `SpareParts.cs`, `RabbitHole.cs`, `RobbersAndRobbers.cs`, `LaserTag.cs`, `RunItBack.cs`, `GoldenParachute.cs`, `Skysunder.cs`, `WishYouWereHere.cs`, `MoonRace.cs`, `LooseBall.cs`, `SplashPage.cs`, `ShortCircuit.cs` and `HangTime.cs` send the whole game; the joiner's runs so far ahead that what they press reaches the host in time for the very step they pressed it in. What they share, and what another game would need for it, is in `Core/Net/Sim/Foresight.cs` and `Follow.cs`; the rest is in each one's `Sim/Online.cs`. A new game does best to start from `Ricochet.cs`. `PopEm.cs`, `KickTheCan.cs` and `DrawTheLine.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it. `PostHaste.cs` does too, but the joiner's own master is ahead by exactly what the host hasn't heard of yet: `Posts/Sim/Hands.cs`. In `BigAir.cs` the whole game is. `Pushover.cs` has too many coins for that: it sends a third of them each time, those that move first, and the joiner sees it all a moment later (`Push/Sim/Scene.cs`).
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
 
 In Castle Siege the joiner's machine also works out what a click means, and sends the host orders like "build this" (`NetSession.Send`, `NetSession.RemoteOrders`). Floor War's go the same way.
@@ -1293,11 +1543,11 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Core/GameManager.Den.cs` — the living room: who's in it, joining and leaving, and what's unlocked. `GameManager.Lobby.cs` keeps it the same for everybody online: who's where, who plays whom, who watches. `GameManager.DenHud.cs` draws its prompts, wardrobe and phone, `GameManager.DenTv.cs` the match setup on the TV (`GameManager.DenFind.cs` its search and sort, `GameManager.DenReady.cs` who is ready) and what's on before that (`Core/Highlights.cs` films it, and `GameManager.Tour.cs` goes through all the games for that), `GameManager.DenShop.cs` the catalogue, the mail, the parcels and what a match pays, `GameManager.DenTable.cs` is how you pick a game in the nook and play it, `GameManager.DenCards.cs` the buttons and words for the card games, `GameManager.DenTower.cs` those for the Wobbly Tower, `GameManager.DenArcade.cs` the same for the arcade cabinet, `GameManager.DenKitchen.cs` the fridge, and what a snack does on screen in a match, `GameManager.DenPolaroid.cs` the instant camera, the album and the pictures on the fridge, `GameManager.DenDev.cs` the dev mode that rearranges the lobby
 - `Core/GameManager.FaceOff.cs` — the VS screen that opens a match. `Core/Den/Sim/FaceOff.cs` has its timing and camera (move the numbers at the top to make it longer or shorter), `Stance.FaceOff.cs` the poses, `Core/Den/DenStage.cs` + `Resources/Den/DenStage.shader` the stage, `Core/Den/FaceOffHud.cs` the names and the VS. The entrances to pick from: `Entrances.cs` (when, where, the camera and the light), `Stance.Entrance.cs` (the poses) and `Resources/Den/DenActs.cginc` (what's around them)
 - `Core/Den/Sim/` — the room without Unity: floor plan and walking (`Floor.cs`, `Guest.cs`), where you look in first person (`Gaze.cs`), what has been moved in the lobby (`Decor.cs`: the props, the saved layout, and where a dragged one ends up; `Floor.Arrange` takes seats and paths along), the emotes (`Emotes.cs`, their poses and crouching in `Stance.Emote.cs`, keys and wheel in `Core/GameManager.DenEmote.cs`), what keeps arms from snapping (`Aim.Swing` in `Stance.cs` takes them from one pose to another, `Stance.Steady.cs` holds back elbows and wrists that would flip), where the whole room and the ones next to it are seen from, so that nothing shows where a wall is missing and up is the same way in all of them (`Lookout.cs`), who's here, the front door and the controllers (`Party.cs`), the games in the nook (`GameTable.cs`: the table and its bot, `TableGame.cs`: what every game has to be able to do and how a bot looks ahead, `Four.cs`, `Flip.cs`: Reversi, `Pieces.cs`: what chess and checkers share, `Chess.cs`, `Draughts.cs`: checkers, `Fast.cs`: either of them without turns, with its rules in `BoardRules.cs` and its bot in `BoardBot.cs`, `Pairs.cs`, `Cards.cs`: what every card game shares, `Blackjack.cs`, `Poker.cs`, `War.cs`, `Fish.cs`, `Eights.cs`, the Wobbly Tower in `Tower.cs`: the rules, `Tower.Sway.cs`: how it wobbles when somebody pulls, `Tower.Shape.cs`: where every block is then, and `Tumble.cs`: how they fall, `TableHand.cs`: the hand with the piece in it), the arcade (`VectorSector.cs`: the game, `VectorPicture.cs`: what it looks like, in triangles), the kitchen (`Kitchen.cs`: the menu, how long a meal takes, and what a snack does to the score), the instant camera (`Snap.cs`: where it looks, what's in the picture, and what film does to the colours; `Album.cs`: the pictures, and which hang on the fridge), poses (`Stance.cs`, eating in `Stance.Eat.cs`, with the camera in `Stance.Snap.cs`), everything to wear and how it's won or what it costs (`Locker.cs`), how much room each mask takes up (`Mask.cs`) and how hands keep out of it (`Stance.Mask.cs`), what's on which page of the catalogue, the savings and the mail (`Shop.cs`), who picked which games (`Ballot.cs`), and which of them the list shows, in what order (`GameList.cs`). Tested in `Core/Den/Tests/`
-- `Core/Den/` + `Resources/Den/` — the room on screen: `DenRoom.cs`, `DenKid.cs` (characters and cords), `DenSkin.cs` (what makes them bend; `Den/Sim/Rig.cs` says where), `DenGames.cs` (the nook's shelf and what's on its table), `DenFour.cs`, `DenBoards.cs`, `DenPieces.cs` (chess and checkers), `DenCards.cs` and `DenTower.cs` (the pieces of each game), `DenArcade.cs` (what's on the arcade's glass, its bulbs and its stick), `DenKitchen.cs` (the doors and the food), `DenTreats.cs` (what's in the air round somebody who has had a snack), `DenPolaroid.cs` (the camera, its ledge, and the pictures on the fridge), `DenShop.cs` (the catalogue, the shoebox, the envelope and the parcels), `DenDecor.cs` (the lobby's props, wherever they've been put), `DenLook.cs` (materials), `DenTune.cs` (the boombox), `Profile.cs` (what each player owns and wears)
+- `Core/Den/` + `Resources/Den/` — the room on screen: `DenRoom.cs`, `DenKid.cs` (characters and cords), `DenSkin.cs` (what makes them bend; `Den/Sim/Rig.cs` says where), `DenGames.cs` (the nook's shelf and what's on its table), `DenFour.cs`, `DenBoards.cs`, `DenPieces.cs` (chess and checkers), `DenCards.cs` and `DenTower.cs` (the pieces of each game), `DenArcade.cs` (what's on the arcade's glass, its bulbs and its stick), `DenYard.cs` (the yard and the sliding door), `DenKitchen.cs` (the doors and the food), `DenTreats.cs` (what's in the air round somebody who has had a snack), `DenPolaroid.cs` (the camera, its ledge, and the pictures on the fridge), `DenShop.cs` (the catalogue, the shoebox, the envelope and the parcels), `DenDecor.cs` (the lobby's props, wherever they've been put), `DenOutline.cs` (the golden line round what you can use; which models it goes round is in `DenRoom.Outline`), `DenLook.cs` (materials), `DenTune.cs` (the boombox), `Profile.cs` (what each player owns and wears)
 - `Art/Den/` — its models, pictures and baked light, made in Blender by script. [How to change them](Art/Den/README.md)
 - `Core/GameManager.Menu.cs` — settings, and the backdrop between rounds
 - `Core/GameManager.Bouts.cs` — what happens between the rounds of a game that is best of three, and the dots by the clock. `Core/Bouts.cs` keeps count. How long the pause between two rounds is: `IntervalSeconds`
-- `Core/GameManager.Pause.cs` — pausing (on one machine or online) and the pause menu, which explains the game again
+- `Core/GameManager.Pause.cs` — pausing (against the bot or online) and the pause menu, which explains the game again
 - `Core/GameManager.Keys.cs` — KEYS in the pause menu: moving the keys of one game, for one player. What may go where, and how it's saved, is in `Core/Den/Sim/Keymap.cs`; `Core/Den/Profile.cs` keeps it with the rest of the player
 - `Core/GameArt.cs` — the menu's animated picture and tagline for each game
 - `Core/MenuArt/` — what those pictures are made of: `Scenes.*.cs` builds a clay scene per game, `Clay.cs` and `Scene.cs` are the shapes, `Render.cs` draws them on the processor,
@@ -1322,14 +1572,15 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Core/Pixel.cs` — the look of a 16-bit cartridge, which every menu, window and score has: its colours, windows, buttons and titles. What a game draws during a round is up to that game
 - `Core/UI.cs` — rounded panels, outlined text, slanted slabs and bars for the games' HUDs, plus keyboard/gamepad focus
 - `Scenarios/Zombies/` — Zombie Survival's street, zombies, survivors and effects (rules and players are in `ZombieSurvival.cs`)
-- `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (random rooftops), `SprayRunner.cs` (parkour movement), `SprayNet.cs` (the net below that throws you back up), `SprayPlayer.cs` (view, spray can, what the rival looks like), `SprayNav.cs` + `SprayBot.cs` (bot),
-  `SprayGlow.cs` (the light that paint throws), `SprayNight.cs` (colours, sky, mist, far towers) + `Resources/Spray/` (their shaders; `Town.shader` draws the blocks and the paint, `Net.shader` the net). `Mockups/SprayRush/` has the pictures it was made after
+- `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (what a map is, and the random rooftops), `SpraySites.cs` (the other four maps), `SprayMover.cs` (their trains, containers and gondolas), `SprayRunner.cs` (parkour movement), `SprayNet.cs` (the net below that throws you back up), `SprayPlayer.cs` (view, spray can, what the rival looks like), `SprayNav.cs` + `SprayBot.cs` (bot),
+  `SprayGlow.cs` (the light that paint throws), `SprayNight.cs` (each map's colours, sky and distance) + `Resources/Spray/` (their shaders; `Town.shader` draws the blocks and the paint, `Net.shader` the net). `Mockups/SprayRush/` has the pictures it was made after
 - `Scenarios/Duel/` — shared by Sniper Showdown and Archery Duel: `WalkGraph.cs` (where bots can walk), `WalkingDecoy.cs` (the wandering decoys), `Figure.cs` (the jointed people)
 - `Scenarios/Racing/` — Apex Rush. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (tyres, contact), `Drift.cs`, `Race.cs`
   (rules, collisions), `Items.cs` and `Wormholes.cs` (power-ups), `Driver.cs` (AI), `Layout.cs` (the five tracks), `Track.cs` and `Fork.cs` (side lanes), `Online.cs` (the race on the joiner's machine). `RaceView.cs` draws a `RaceState`,
   which comes from the simulation or, for spectators, from the network. `Procedural/` generates models, textures, sounds and music, and `Procedural/Worlds/` what stands around each track; the light is in
   `Resources/Apex*.shader`. `SoundBank.cs` makes the sounds in the background, `RaceAudio.cs` mixes them. Tested in `Tests/`.
 - `Tools/ApexPress/` — draws any moment of a race on any track without Unity, with the game's own models and shaders: `node press.js 1 1280 720 0 5 20` is Breakwater after 5 and 20 seconds. The top of `press.js` says what it needs
+- `Tools/SprayPress/` — Spray Rush without Unity: `dotnet run -c Release -- check` rides everything that moves, lets people run about and bots play on all five maps, and `node press.js Yard 1280 720 30 12.5,11.6,3,2,-4` makes a picture with the game's own shaders after two bots have painted for 30 seconds
 - `Mockups/ApexRush/` — the pictures the four newer tracks were picked from
 - `Scenarios/Fighting/` — Square Up, brought over from the [Fighting-Game](https://github.com/AleonSC/Fighting-Game) repository: `Moves.cs` (every pose and move), `Sim.cs` (rules, no Unity code), `Cpu.cs` (bot), `View.cs`, `Motion.cs` and `Shapes.cs` (drawing), `Stage.cs` (camera, health bars)
 - `Scenarios/Saber/` — Saber Duel: `SaberMoves.cs` (every attack in numbers), `SaberSim.cs` (rules, no scene objects), `SaberBot.cs`, `SaberPose.cs` (how each move looks), `Duelist.cs` (feet, arms, blade),
@@ -1341,17 +1592,21 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `SpellLight.cs` + `Resources/WizardLit.*` (spells light up the hall), `SpellGlow.cs` (bolts, fire, sparks), `WizardView.cs` (cameras, effects, sound), `WizardHud.cs` (spell bar). Robes and bones come from `Scenarios/Saber/`
 - `Art/Wizard/` — its models, made in Blender: `ember.blend`, `frost.blend` (the wizards), `props.blend` (barrier, ice, spell pictures), `hall.blend`. To change one by hand, edit it, then run
   `blender -b Art/Wizard/ember.blend -P Art/Wizard/export.py`, which writes the FBX in `Assets/Resources/Wizard/`. `build.py` makes them from scratch, and says at the top how to bake the hall's light again.
-- `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
+- `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number), `NightBodies.cs` (the ones that are alive: monster, survivor, hands), `NightFlesh.cs` (limbs, balls and boxes that melt into one skin) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
+  `NightFilm.cs` + `Resources/NightFilm.*` turn the picture into an old film and print the words on it, and `NightHud.cs` says what they are: leader, title card, hearts, traps, the sign over a trap you can pick up, "The End". Old film hardly sees red, so everything there is in greys and every light is white
+- `Tools/NightFrames/` — plays Until Sunrise up to a few moments and draws them, with its own code and shaders, for a look at it without Unity (`--models`: the monster and the survivor in plain light). `Mockups/UntilSunrise/` is where the look comes from
 - `Scenarios/Heist/` — Heist. `Sim/` is the game itself (no scene objects, 60 steps a second): `Museum.cs` (floor plan, walls, finding the way), `HeistSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
-  `HeistState.cs` is one moment of it, from the simulation or the network; `HeistView.cs`, `HeistPeople.cs`, `HeistHud.cs`, `HeistSounds.cs` and `HeistAudio.cs` turn that into picture and sound. Tested in `Tests/`.
+  `HeistState.cs` is one moment of it, from the simulation or the network; `HeistView.cs`, `HeistPeople.cs`, `HeistHud.cs` (what's on the alarm panel and the signs), `HeistPanel.cs` (its steel, windows, digits, buttons), `HeistSounds.cs` and `HeistAudio.cs` turn that into picture and sound. Tested in `Tests/`.
+- `Tools/HeistFrames/` — draws its HUD at every kind of moment, with the game's own code and without Unity: `python3 Tools/HeistFrames/frames.py`. `Mockups/HeistHud/` is where the look comes from
 - `Scenarios/Siege/` — Castle Siege. `Sim/` is the game itself (no scene objects, 60 steps a second): `Truss.cs` (what holds and what breaks), `Castle.cs`, `Battle*.cs` (rules, shots, troops), `Plot.cs` (what may be built, and whether it will hold), `Field.cs` (the four battlefields), `Rules.cs` (every number to tune), `Commander.cs` (bot).
-  `SiegeState.cs` is one moment of it, from the simulation or the network; `SiegeView.cs`, `SiegeEngines.cs`, `SiegeFx.cs`, `SiegeGhosts.cs` and `SiegeHud.cs` draw it, and `SiegeHand.cs` turns a cursor into orders. The models are in `Core/Art/SiegeArt*.cs`. Tested in `Tests/`.
+  `SiegeState.cs` is one moment of it, from the simulation or the network; `SiegeView.cs`, `SiegeCamera.cs`, `SiegeEngines.cs`, `SiegeFx.cs`, `SiegeGhosts.cs` and `SiegeHud.cs` draw it, and `SiegeHand.cs` turns a cursor into orders. The models are in `Core/Art/SiegeArt*.cs`, the kings' portraits in `Resources/Siege/`. Tested in `Tests/`.
+- `Tools/SiegeFrames/` — draws its HUD at a few moments of a battle, with the game's own code and without Unity: `python3 Tools/SiegeFrames/frames.py`. `dotnet run --project Tools/SiegeFrames -- test` goes through what its keys and tabs do. The layouts it was picked from are in `Mockups/CastleSiege/`.
 - `Art/Heist/` + `Resources/Heist/` — Heist's models, textures and baked light, made in Blender by script. [How to change them](Art/Heist/README.md)
 - `Scenarios/Curse/` — The Curse. `Sim/` is the game itself (no scene objects, 60 steps a second): `House.cs` (floor plan, furniture, finding the way), `CurseSim.cs` (rules), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `CurseState.cs` is one moment of it, from the simulation or the network; `CurseView.cs`, `CurseHud.cs` and `CurseAudio.cs` turn that into picture and sound. Everything is made from code when the game starts: `Rooms.cs` builds the house, `Figure.cs`, `Visitor.cs` and `Rig.cs`
   what walks, the players and their hands, `Shade.cs` the baked shadows, `CurseSounds.cs` the sounds. `Mood.cs` + `Resources/CurseLit.*` are the light, and `CurseTape.cs` + `Resources/CurseTape.*` turn it into an old home video. Tested in `Tests/`.
 - `Tools/CurseFrames/` — draws The Curse at a few moments, with its own code and shaders, for a look at it without Unity. `Mockups/Curse/` is where the look comes from
-- `Scenarios/CrashTest/` — Crash Test. `Sim/` is the fight itself (no scene objects, 60 steps a second): `CrashSim.cs` (rules), `Fighter.cs` (every bone of a fighter; the knife is tested against those, and the picture is made from them), `Rules.cs` (every number to tune), `Lab.cs` (floor and dummies), `Brain.cs` (bot).
+- `Scenarios/CrashTest/` — Crash Test. `Sim/` is the fight itself (no scene objects, 60 steps a second): `CrashSim.cs` (rules), `Fighter.cs` (every bone of a fighter; the knife is tested against those, and the picture is made from them), `Rules.cs` (every number to tune), `Lab.cs` (floor, dummies and the sled, which only depends on the time), `Brain.cs` (bot).
   `CrashState.cs` is one moment of it, from the simulation or the network; `CrashView.cs`, `CrashPeople.cs`, `CrashLook.cs`, `CrashHud.cs`, `CrashSounds.cs` and `CrashAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/CrashTest/` + `Resources/CrashTest/` — its lab, fighters and dummies, made in Blender by script. [How to change them](Art/CrashTest/README.md)
 - `Scenarios/Tightrope/` — Tightrope. `Sim/` is the game itself (no scene objects, 60 steps a second): `WireSim.cs` (walking, balance, swings, blocks, clashes, wind), `Walker.cs`, `Rules.cs` (every number to tune), `Brain.cs` (bot).
@@ -1360,7 +1615,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Hockey/` — Air Hockey. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rink.cs` (puck, mallets, power-ups, twists), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead), `Tape.cs` (the game as numbers).
   `AirHockey.cs` ties it to the match; `HockeyView.cs`, `HockeyFx.cs`, `HockeyBoard.cs`, `HockeyHud.cs`, `HockeySounds.cs` and `HockeyAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Hockey/` + `Resources/Hockey/` — its arcade, table and pieces, made in Blender by script. [How to change them](Art/Hockey/README.md)
-- `Scenarios/Sunder/` — Skysunder. `Sim/` is the fight itself (no scene objects, 60 steps a second): `Duel.cs` (moving, the chase), `Duel.Blows.cs` (fists, bolts, beams, forms, finales), `Fighter.cs`, `Basin.cs` (the columns), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+- `Scenarios/Sunder/` — Skysunder. `Sim/` is the fight itself (no scene objects, 60 steps a second): `Duel.cs` (moving, the chase), `Duel.Blows.cs` (fists, bolts, beams, forms, finales), `Fighter.cs`, `Basin.cs` (the columns), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the joiner's fight, ahead of the host's).
   `Skysunder.cs` ties it to the match; `SunderView.cs` (effects, sounds), `SunderGlow.cs` (light, fire, rings, beams), `SunderFighter.cs` and `SunderPose.cs` (the figures and how each move looks), `SunderSpring.cs` (what makes figures and cameras move smoothly), `SunderLook.cs` (paints of every form, light), `SunderCamera.cs`, `SunderHud.cs` and `SunderMusic.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Sunder/` + `Resources/Sunder/` — its fighters and arena, made in Blender by script, and their shaders. [How to change them](Art/Sunder/README.md)
 - `Scenarios/Masquerade/` — Masquerade. `Sim/` is the game itself (no scene objects, 60 steps a second): `BallSim.cs` (rules), `Mingler.cs` (how a guest moves; this is the disguise), `Ballroom.cs` (floor and errands), `Rules.cs` (every number to tune), `Brain.cs` (bot; it only goes by what can be seen and heard).
@@ -1370,11 +1625,13 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `RainState.cs` is one moment of it, from the simulation or the network; `RainView.cs` (cameras, effects, sounds), `RainLane.cs` (a course and what moves on it), `RainWalker.cs` (a carrier), `RainLook.cs` (models, materials) and `RainHud.cs` draw it. Tested in `Tests/`.
 - `Art/Rainbow/` + `Resources/Rainbow/` — its islands, carriers and gold, made in Blender by script, and their shaders. [How to change them](Art/Rainbow/README.md)
 - `Scenarios/Broadside/` — Broadside. `Sim/` is the game itself (no scene objects, 60 steps a second): `ShipSim.cs` (rules), `Ship.cs` (a ship and its sailor), `Hull.cs` (its shape, where you can walk), `Sea.cs` (waves, rocks), `Rules.cs` (every number to tune), `Brain.cs` (bot; walks and aims by the same rules).
-  `ShipState.cs` is one moment of it, from the simulation or the network. `ShipView.cs` (camera), `ShipBody.cs` (a ship), `ShipCrew.cs` (sailors and hands), `ShipAir.cs` (sea and weather), `ShipFx.cs`, `ShipLook.cs` (models, materials), `ShipHud.cs` and `ShipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
+  `ShipState.cs` is one moment of it, from the simulation or the network. `ShipView.cs` (camera), `ShipBody.cs` (a ship), `ShipCrew.cs` (sailors and hands), `ShipAir.cs` (sea and weather), `ShipFx.cs`, `ShipLook.cs` (models, materials), `ShipHud.cs` (what's written over it), `ShipPens.cs` (its torn flags, letters and keys) and `ShipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Broadside/` + `Resources/Broadside/` — its ships, sailors and rocks, made in Blender by script, and their shaders. [How to change them](Art/Broadside/README.md)
-- `Scenarios/Skate/` — Thin Ice. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (pushing, gliding, bumping, breaking through), `Course.cs` (the canal and where its ice is thin), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead).
-  `ThinIce.cs` ties it to the match; `SkateView.cs` (canal, cameras, holes), `SkaterPose.cs` (every bone of the stride), `SkaterModel.cs`, `SkateScarf.cs`, `SkateFolk.cs` (onlookers), `SkateFx.cs`, `SkateLook.cs` (materials), `SkateHud.cs`, `SkateSounds.cs` and `SkateAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Skate/` + `Resources/Skate/` — its canal, town, skaters and baked light, made in Blender by script, and their shaders. [How to change them](Art/Skate/README.md)
+- `Tools/ShipFrames/` — draws its HUD at a few moments, with the game's own code and without Unity: `node Tools/ShipFrames/frames.js`. `Mockups/BroadsideHud/` is where the look comes from
+- `Scenarios/Skate/` — Thin Ice. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (pushing, sprinting, gliding, bumping, breaking through), `Course.cs` (the maps: how each one bends, and where the ice is thin), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead).
+  `ThinIce.cs` ties it to the match; `SkateView.cs` (the map, cameras, holes), `SkateMood.cs` (each map's light, air and snow), `SkaterPose.cs` (every bone of the stride), `SkaterModel.cs`, `SkateScarf.cs`, `SkateFolk.cs` (onlookers), `SkateFx.cs`, `SkateLook.cs` (materials), `SkateHud.cs`, `SkateSounds.cs` and `SkateAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Skate/` + `Resources/Skate/` — its four maps, skaters and baked light, made in Blender by script, and their shaders. What each map has of its own is in a folder of that name. [How to change them, or add a map](Art/Skate/README.md)
+- `Tools/SkatePress/` — lets two bots race and makes pictures of any moment on any map without Unity: `node press.js fjord 1280 720 0 @300 burst+0.4 --hud`. The top of `press.js` says what it needs
 - `Scenarios/Aces/` — Ace High. `Sim/` is the dogfight itself (no scene objects, 60 steps a second): `Battle.cs` (guns, rockets, supplies, shoot-downs), `Plane.cs` (flying), `World.cs` (cliffs, clouds, airship), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `AceHigh.cs` ties it to the match and `Yoke.cs` turns mouse, keys and sticks into flying; `AcesView.cs` (world, effects), `AcesPlane.cs`, `AcesClouds.cs`, `AcesGlow.cs` (tracers, fire, smoke), `AcesLook.cs` (models, materials, light), `AcesCamera.cs`, `AcesHud.cs`, `AcesAudio.cs` (engines, wind) and `AcesMusic.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Aces/` + `Resources/Aces/` — its planes, islands, clouds and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Aces/README.md)
@@ -1387,20 +1644,21 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Blockfall/` — Blockfall. `Sim/` is the game itself (no scene objects, 60 steps a second): `FallSim.cs` (what falls, rows, shoving, the gold block), `Pit.cs` (what lies there), `Runner.cs` (running, climbing, being hit), `Rules.cs` (every number to tune, the seven pieces), `Brain.cs` (the bot).
   `FallState.cs` is one moment of it, from the simulation or the network. `FallScene.cs` (what there is to draw), `FallPose.cs` (bodies, hands, eyes), `FallFx.cs` and `FallReact.cs` (dust, sparks), `FallLook.cs` (models, drawing), `FallView.cs` (cameras), `FallHud.cs`, `FallSounds.cs` and `FallAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Blockfall/` + `Resources/Blockfall/` — its shaft, blocks and runners, made in Blender by script, and their shaders. [How to change them](Art/Blockfall/README.md)
-- `Scenarios/Monologue/` — The Monologue. `Sim/` is the game itself (no scene objects, 60 steps a second): `LairSim.cs` (rules), `Plan.cs` (the five floors and their traps), `Speech.cs` (every speech and one-liner), `Rules.cs` (every number to tune), `Brain.cs` (bot, plays either side).
-  `Monologue.cs` ties it to the match and swaps the roles. `LairState.cs` is one moment of it, from the simulation or the network; `LairView.cs` (effects), `LairEye.cs` (every camera shot), `LairPerson.cs` (the cast), `LairTraps.cs`, `LairLook.cs` (models, materials), `LairHud.cs`, `LairSounds.cs` and `LairAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Scenarios/Monologue/` — The Monologue. `Sim/` is the game itself (no scene objects, 60 steps a second): `LairSim.cs` (rules), `Plan.cs` (the five floors and their traps), `Speech.cs` (every speech and one-liner), `Rules.cs` (every number to tune), `Brain.cs` (bot, plays either side), `Online.cs` (the joiner's game, ahead of the host's).
+  `Monologue.cs` ties it to the match and swaps the roles. `LairState.cs` is one moment of it; `LairView.cs` (effects), `LairEye.cs` (every camera shot), `LairPerson.cs` (the cast), `LairTraps.cs`, `LairLook.cs` (models, materials), `LairHud.cs`, `LairSounds.cs` and `LairAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Monologue/` + `Resources/Monologue/` — its volcano, cast, traps and baked light, made in Blender by script, and their shaders. [How to change them](Art/Monologue/README.md)
 - `Scenarios/LastTrain/` — Last Train. `Sim/` is the game itself (no scene objects, 60 steps a second): `Board.cs` (which move beats which, who is hit), `TrainSim.cs` (turns, clock, carriages), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `LastTrain.cs` ties it to the match and `TrainState.cs` is what the joiner is sent (never the host's picks before both are done); `TrainView.cs` (train, effects), `TrainLand.cs` (desert), `TrainLine.cs` (where everyone stands), `TrainPose.cs` (every bone), `TrainPerson.cs`, `TrainCoat.cs`, `TrainEye.cs` (cameras), `TrainLook.cs` and `TrainInk.cs` (materials and their colours), `TrainReel.cs` (prints the picture as a show bill), `TrainBits.cs` (smoke, chips, flashes), `TrainHud.cs` and `TrainBills.cs` (the paper on the screen), `TrainSounds.cs` and `TrainAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Train/` + `Resources/Train/` — its train, gunmen and desert, made in Blender by script, the shaders that print them, and its cards, posters and menu picture. `Tools/TrainPress/` plays a match for `press.py` there, which draws it without Unity. [How to change them](Art/Train/README.md)
-- `Scenarios/Ripcord/` — Ripcord. `Sim/` is the game itself (no scene objects, 240 steps a second): `Rules.cs` (every card and number to tune), `Arena.cs` (choosing, pulling, who wins), `Arena.Fight.cs` (physics and beasts), `Dish.cs` (the floor and its gaps), `Brain.cs` (the bot), `Online.cs` (the joiner), `Tape.cs` (what is sent).
-  `RipView.cs` (camera, what happens), `RipBlade.cs`, `RipBeast.cs`, `RipGlow.cs` (sparks, smoke, light), `RipLook.cs` (materials and colours), `RipHud.cs`, `RipSounds.cs` and `RipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
-- `Art/Ripcord/` + `Resources/Ripcord/` — its blades, launcher, stadium and beasts, made in Blender by script, and their shaders. [How to change them](Art/Ripcord/README.md)
+- `Scenarios/Ripcord/` — Ripcord. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rules.cs` (every card and number to tune), `Arena.cs` (choosing, pulling, who wins), `Arena.Shout.cs` (shouts, and which beats which), `Arena.Fight.cs` (physics and beasts), `Ground.cs` (both places: the bowl, its bank, open edges), `Shots.cs` (where the camera goes), `Brain.cs` (the bot), `Online.cs` (the joiner).
+  `RipView.cs` (camera, what happens), `RipBlade.cs`, `RipBeast.cs`, `RipKid.cs` (the players on their ledges; `Core/Den/Sim/Stance.Blader.cs` has their poses), `RipCut.cs` (whoever is cut in), `RipPuffs.cs` (dust, clouds), `RipGlow.cs` (sparks, light), `RipAir.cs` (sky), `RipLook.cs` (materials and colours), `RipPage.cs` (turns the picture into a drawing), `RipHud.cs`, `RipSounds.cs` and `RipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
+- `Art/Ripcord/` + `Resources/Ripcord/` — its blades, launcher, beasts and both places, made in Blender by script, the words that slam across the picture, and its shaders. `Tools/RipPress/` plays a match for `press.py` there, which draws it without Unity. [How to change them](Art/Ripcord/README.md)
 - `Scenarios/CubeRage/` — Cube Rage. `Sim/` is the game itself (no scene objects): `Table.cs` (both sides, orders, thumps, how pieces fly), `Puzzle.cs` (which piece goes where, and how it can be turned), `Pointer.cs` (the cursor: what it is on, and what a click does), `Body.cs` (hands, heads and eyes), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (what is sent, and the joiner's own copy).
-  `CubeView.cs` (what happens), `CubeDesk.cs` (one player's side, their cube and camera), `CubeLook.cs` (models, materials), `CubeHud.cs`, `CubeSounds.cs` and `CubeAudio.cs` turn that into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Cube.cs` has their poses. Tested in `Tests/`.
+  `CubeView.cs` (what happens), `CubeDesk.cs` (one player's side, their cube and camera), `CubeLook.cs` (models, materials), `CubeHud.cs` (what is written over it) with `CubeInk.cs` (its stickers, plates and keys), `CubeSounds.cs` and `CubeAudio.cs` turn that into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Cube.cs` has their poses. Tested in `Tests/`.
 - `Art/CubeRage/` + `Resources/CubeRage/` — its classroom (from the Model-Storage repository), baked daylight, cubes and menu picture, made in Blender by script, and their shaders. [How to change them](Art/CubeRage/README.md)
 - `Tools/CubePoses/` — writes the players' poses down for those pictures
-- `Scenarios/Chute/` — Golden Parachute. `Sim/` is the game itself (no scene objects): `ChuteSim.cs` (falling, lunging, tugging, buckles), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (what is sent, and the joiner's own copy).
+- `Tools/CubeFrames/` — Cube Rage's HUD at a few moments, without Unity: `python3 frames.py`
+- `Scenarios/Chute/` — Golden Parachute. `Sim/` is the game itself (no scene objects): `ChuteSim.cs` (falling, lunging, tugging, buckles), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `ChuteView.cs` (what happens), `ChuteAir.cs` (sky, clouds, wind), `ChuteProps.cs` (what floats about), `ChuteLook.cs` (models, materials), `ChuteHud.cs`, `ChuteSounds.cs` and `ChuteAudio.cs` turn that into picture and sound. The divers are the kids of the living room: `Core/Den/Sim/Stance.Fall.cs` has their poses. Tested in `Tests/`.
 - `Art/Chute/` + `Resources/Chute/` — its models, land and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Chute/README.md)
 - `Scenarios/Quiz/` — Drop Quiz. `Sim/` is the game itself (no scene objects): `QuizSim.cs` (buzzing, daring, bolts), `Question.cs` (reads the list and picks the next one), `Maker.cs` (sums, series and other questions made on the spot), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (what is sent, and the joiner's own copy).
@@ -1413,31 +1671,34 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Taken/` + `Resources/Taken/` — its farm, ship, alien, farmer, cows and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Taken/README.md)
 - `Tools/TakenPress/` — plays Taken without Unity, for `Art/Taken/press.py`, which draws any moment of it with the game's own shaders.
 - `Mockups/Taken/` — four looks for Taken as an 80s sci-fi comic, as pictures. The first, `1-newsstand`, is the one in the game.
+- `Mockups/TakenCast/` — three better farmers and three better aliens for Taken, as pictures. The first of each is in the game.
 - `Scenarios/SmallTown/` — Small Town. `Sim/` is the game itself (no scene objects, 60 steps a second): `Town.cs` (houses, cracks, cars, where gems can lie, what hides you), `Layout.cs` (writes that out for Blender), `Paths.cs` (finding the way), `TownSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `SmallTown.cs` ties it to the match and swaps the roles. `TownState.cs` is one moment of it, from the simulation or the network; `TownView.cs` (town, cameras, what happens), `TownPeople.cs` (the tiny one and the giant), `TownGear.cs` (the laser, its beam, and what's to be seen in the magnifying glass), `TownLook.cs` (models, materials), `TownHud.cs`, `TownSounds.cs` and `TownAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/SmallTown/` + `Resources/SmallTown/` — its town, things, laser and magnifying glass, room and menu picture, made in Blender by script, and their shaders. [How to change them](Art/SmallTown/README.md)
-- `Scenarios/Hush/` — Hush. `Sim/` is the game itself (no scene objects, 60 steps a second): `HushSim.cs` (the platform: pistols, attention, trains), `HushSim.Train.cs` (the knife fight), `Crowd.cs` (fifty people with somewhere to go, and what they notice), `Station.cs` (the floor plan), `Rules.cs` (every number to tune), `Brain.cs` (bot).
+- `Scenarios/Hush/` — Hush. `Sim/` is the game itself (no scene objects, 60 steps a second): `HushSim.cs` (the platform: pistols, attention, trains), `HushSim.Quiet.cs` (the knife from behind), `HushSim.Train.cs` (the knife fight), `Crowd.cs` (eighty people with somewhere to go, and what they see), `Crowd.Tell.cs` (what they make of shots, and who fetches a guard), `Station.cs` (the floor plan), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `HushState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `HushView.cs` (what happens), `HushEye.cs` (cameras), `HushStage.cs` (station, trains, light), `HushPeople.cs`, `HushRiders.cs` (who does what on the train) and `HushPose.cs` (everybody), `HushLook.cs` (models, materials), `HushFx.cs` (smoke, sparks, blood), `HushHud.cs`, `HushAudio.cs` and `HushSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Hush/` + `Resources/Hush/` — its station, train, people and baked light, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Hush/README.md)
 - `Scenarios/Moonshadow/` — Moonshadow. `Sim/` is the game itself (no scene objects, 60 steps a second): `MoonSim.cs` (rounds, being seen and heard), `Ninja.cs`, `Moves.cs` (parkour), `Fight.cs`, `Tools.cs` (abilities and what is thrown), `Village.cs` (what villages are built from) and `VillageStream.cs`, `VillageLake.cs`, `VillageGorge.cs`, `VillageTemple.cs`, `VillageTown.cs` (every house, lantern and prop), `World.cs` (what can be stood on, seen and cut through), `Nav.cs` and `Brain.cs` (bot; it only goes by what it can see and hear), `Rules.cs` (every number to tune).
-  `MoonState.cs` is one moment of it, from the simulation or the network. `MoonView.cs` (cameras, effects), `MoonVillage.cs`, `MoonPlace.cs` (each village's models, water and snow), `MoonLight.cs` (lanterns, and the shadows they throw), `MoonNinja.cs`, `MoonPose.cs` and `MoonBody.cs` (how a ninja moves, down to the bones), `MoonLook.cs` (models, materials), `MoonScreen.cs` (216 lines and few colours), `MoonHud.cs`, `Armoury.cs` (the cards before a round), `MoonInk.cs` (what both are drawn with), `MoonSounds.cs` and `MoonAudio.cs` turn that into picture and sound. Tested in `Tests/`.
+  `MoonState.cs` is one moment of it, from the simulation or the network. `MoonView.cs` (cameras, effects), `MoonVillage.cs`, `MoonPlace.cs` (each village's models, water and snow), `MoonLight.cs` (lanterns, and the shadows they throw), `MoonNinja.cs`, `MoonPose.cs` and `MoonBody.cs` (how a ninja moves, down to the bones), `MoonLook.cs` (models, materials), `MoonScreen.cs` (216 lines and few colours), `MoonHud.cs`, `Armoury.cs` (the cards before a round), `MoonInk.cs` (what both are drawn with: brush strokes, moons, the blade, plates and keys), `MoonSounds.cs` and `MoonAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Moonshadow/` + `Resources/Moonshadow/` — its villages, ninja, weapons, icons and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Moonshadow/README.md)
 - `Tools/MoonPoses/` — writes its ninja's moves down, to look at them without Unity
+- `Tools/MoonFrames/` — draws its HUD and the cards before a round at a few moments, with the game's own code and without Unity: `python3 Tools/MoonFrames/frames.py`
 - `Scenarios/FleshWound/` — Flesh Wound. `Sim/` is the game itself (no scene objects, 600 steps a second): `Match.cs` (bouts, clock), `Duel.cs` (steel against steel, shields and bodies), `Fighter.cs` (limbs, joints, wounds), `Brain.cs` (bot; it plays through the same inputs as a person), `Geo.cs`, `Rules.cs` (every number to tune, and where everything in a body is).
   `FleshState.cs` is one moment of it, from the simulation or the network. `FleshView.cs` (camera, labels), `FleshArt.cs` (the picture, drawn exactly where the rules test), `Pen.cs` (smooth flat shapes in one mesh), `FleshHud.cs` and `FleshSounds.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Mockups/SwordDuel/` — the same rules in a browser page, to try ideas quickly. `Art/FleshWound/menu.js` has it draw the menu picture.
-- `Scenarios/Strip/` — Redline. `Sim/` is the race itself (no scene objects, 120 steps a second): `Chart.cs` (the notes, which the song is made from too), `Car.cs` (what a tap and a shift do), `Meet.cs` (start lights, runs, time slips), `Rules.cs` (every number to tune), `Brain.cs` (bot; it works the same pedal and lever), `Online.cs`.
-  `Redline.cs` ties it to the match; `StripView.cs` (strip, start lights, cameras), `StripRacer.cs` (a car), `StripFolk.cs` (onlookers), `StripFx.cs` (smoke, fire, confetti), `StripLook.cs` (models, materials), `StripPage.cs` (ink lines and printed dots over all of it), `StripHud.cs` and `StripPrint.cs` (notes, rev counter, big words, time slip), `StripMusic.cs` (writes the songs), `StripSounds.cs` and `StripAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Scenarios/Strip/` — Redline. `Sim/` is the race itself (no scene objects, 120 steps a second): `Tour.cs` (which place and song each run gets), `Chart.cs` (the notes, which the song is made from too), `Car.cs` (what a tap and a shift do), `Meet.cs` (start lights, runs, time slips), `Rules.cs` (every number to tune), `Brain.cs` (bot; it works the same pedal and lever), `Online.cs`.
+  `Redline.cs` ties it to the match; `StripView.cs` (strip, start lights, cameras), `StripRacer.cs` (a car), `StripFolk.cs` (onlookers), `StripFx.cs` (smoke, fire, confetti), `StripLook.cs` (models, materials), `StripPage.cs` (ink lines and printed dots over all of it), `StripHud.cs` and `StripPrint.cs` (notes, rev counter, big words, time slip), `StripSongs.cs` (writes the songs), `StripMusic.cs` (records them in the background), `StripSounds.cs` and `StripAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Strip/` + `Resources/Strip/` — its cars, strip, crowd and baked light, made in Blender by script, partly from the Model-Storage repository, the shaders that draw them as a comic, and the menu picture. [How to change them](Art/Strip/README.md)
 - `Scenarios/Cats/` — You're Welcome. `Sim/` is the game itself (no scene objects, 60 steps a second): `GiftSim.cs` (cats, clock), `Wild.cs` (mice, butterflies, sparrows, fish, the rat), `People.cs` (the owner), `Garden.cs` (where everything stands), `Bodies.cs`, `Paths.cs` (finding the way), `Rules.cs` (every number to tune), `Brain.cs` (bot; it plays through the same buttons as a person), `Layout.cs` (the garden's plan for Blender).
   `YoureWelcome.cs` ties it to the match and `CatsState.cs` is what the joiner is sent; `CatsView.cs` (cameras, what happens), `CatsCat.cs`, `CatsOwner.cs` and `CatsWild.cs` (how everybody moves), `CatsBones.cs`, `CatsGrass.cs` (the lawn), `CatsLight.cs`, `CatsMarks.cs` (ring, hearts, feathers), `CatsLook.cs` (models, materials), `CatsHud.cs`, `CatsSounds.cs` and `CatsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Cats/` + `Resources/Cats/` — its garden, cats, owner, prey and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Cats/README.md)
 - `Scenarios/Updraft/` — Updraft. `Sim/` is the game itself (no scene objects, 240 steps a second): `Design.cs` (the six settings), `Craft.cs` (the folded sheet: weight, balance, every part of its wings), `Flight.cs` and `Flier.cs` (the air on each part, bumps, landing, tricks), `Wind.cs` (the wind around the houses, gusts, warm air), `Breath.cs` (the gusts players blow), `City.cs` (the houses), `Trial.cs` (the test glide and its advice), `Game.cs` (folding, throwing, the score), `Brain.cs` (bot; it folds and tests as a person does), `Online.cs` (the joiner), `Tape.cs` (what is sent), `Rules.cs` (every number to tune).
-  `FoldView.cs` (cameras, what happens), `FoldPlane.cs` (a design as a mesh), `FoldCity.cs` (town, harbour, birds), `FoldBalcony.cs`, `FoldAir.cs` (wind, trails, dust), `FoldLook.cs` (materials, light), `FoldHud.cs`, `FoldSounds.cs` and `FoldAudio.cs` turn that into picture and sound. Tested in `Tests/`.
+  `FoldView.cs` (cameras, what happens), `FoldPlane.cs` (a design as a mesh), `FoldCity.cs` (town, harbour, birds), `FoldBalcony.cs`, `FoldAir.cs` (wind, trails, dust), `FoldLook.cs` (materials, light), `FoldHud.cs` (what's written over it), `FoldPens.cs` (its letters, lines and signs), `FoldSketch.cs` (the drawing of the plane), `FoldSounds.cs` and `FoldAudio.cs` turn that into picture and sound. Tested in `Tests/`.
+- `Tools/FoldFrames/` — draws its HUD at a few moments of a round, with the game's own code and without Unity: `python3 Tools/FoldFrames/frames.py`
 - `Art/Updraft/` + `Resources/Updraft/` — what stands on its balcony and roofs, and its menu picture, made in Blender by script from the Model-Storage repository, and its shaders. [How to change them](Art/Updraft/README.md)
-- `Scenarios/Buzz/` — Buzz Off. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (flying, charge, crashes), `Course.cs` (the way round the house), `Things.cs` (train, pendulum, toast, fan, cat), `Solid.cs` (what a drone can hit: the drawn house itself), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
-  `BuzzOff.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into flying; `BuzzView.cs` (house, what moves in it), `BuzzCamera.cs`, `BuzzDrone.cs`, `BuzzFx.cs` (flames, dust, sparks, guide lights), `BuzzLook.cs` (models, materials), `BuzzHud.cs`, `BuzzSounds.cs` and `BuzzAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Buzz/` + `Resources/Buzz/` — its house, drones, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Buzz/README.md)
+- `Scenarios/Buzz/` — Buzz Off. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (flying, charge, crashes), `Map.cs` (what a map is, and the list of them), `House.cs`, `Garden.cs`, `Arcade.cs`, `Garage.cs` (each one's course, hoops and what moves), `Things.cs` (the house's train, pendulum, toast, fan, cat), `Solid.cs` (what a drone can hit: the drawn map itself), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
+  `BuzzOff.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into flying; `BuzzView.cs` (the map, what moves in it), `BuzzSetting.cs` (each map's light, words and sounds), `BuzzCamera.cs`, `BuzzDrone.cs`, `BuzzFx.cs` (flames, dust, sparks, guide lights), `BuzzLook.cs` (models, materials), `BuzzHud.cs`, `BuzzSounds.cs`, `BuzzTunes.cs` and `BuzzAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Buzz/` + `Resources/Buzz/` — its maps, drones, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Buzz/README.md)
 - `Scenarios/Stopgap/` — Stopgap. `Sim/` is the game itself (no scene objects, 60 steps a second) with a small physics engine of its own, so that it can be tested without Unity: `World.cs` (bodies, contacts, friction), `Hull.cs` (shapes and where they touch), `Joints.cs` (hands and tape), `Hauler.cs` (a player), `GapSim.cs` (picking up, throwing, bridges that snap, the plane), `Laying.cs` (taping things into one, where a bridge would lie, and sliding it there), `Canyon.cs` (rims, rocks, the outhouse), `Junk.cs` (what there is, how heavy, what it is shaped like), `Rules.cs` (every number to tune), `Brain.cs` (bot; it plays through the same inputs as a person).
   `GapState.cs` is one moment of it, from the simulation or the network. `GapView.cs` (cameras), `GapLand.cs` (cliffs and rocks, different every round), `GapAir.cs` (sun, plane, vulture), `GapPose.cs` and `GapBody.cs` (how a tourist moves), `GapLook.cs` (models, materials, tape), `GapFx.cs` (dust, splinters, the lines that show where things land), `GapHud.cs`, `GapSounds.cs` and `GapAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Stopgap/` + `Resources/Stopgap/` — its junk, tourists, outhouse, plane and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Stopgap/README.md)
@@ -1458,9 +1719,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `ExpressLane.cs` ties it to the match and `MartState.cs` is one moment of it, from the simulation or the network. `MartView.cs` (cameras, shelves, what happens), `MartCart.cs` (a cart and whoever pushes it: the same people as in the living room, see `Core/Den/Sim/Stance.Shopping.cs`), `MartTower.cs` (tins), `MartLook.cs` (models, materials, signs), `MartHud.cs`, `MartSounds.cs` and `MartAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Mart/` + `Resources/Mart/` — its shop, goods, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Mart/README.md)
 - `Scenarios/Cause/` — Probable Cause. `Sim/` is the traffic stop itself (no scene objects, 60 steps a second): `StopSim.cs` (hands, eyes, questions, trouble, looks), `Car.cs` (the 16 hiding spots, where it all lies at first, and what can't be seen through), `Rules.cs` (every number to tune, and everything that's said), `Brains.cs` (both bots), `Layout.cs` (the car's plan for Blender). It's printed like a cop show's poster: `Cause.cginc` and `CauseSolid.shader` have the inks, `CauseNight.cs` has the lights. Nobody has arms: `DriverHand` and `OfficerHand` in `CausePose.cs` say where each hand floats.
-  `ProbableCause.cs` ties it to the match and `CauseState.cs` is one moment of it, from the simulation or the network. `CauseView.cs` (what happens), `CauseEye.cs` (cameras), `CauseWagon.cs` (the car, its lids and what swings in it), `CauseBody.cs` and `CausePose.cs` (the two people), `CauseRoom.cs` (what of the car they have to stay out of), `CauseMirrors.cs`, `CauseNight.cs` (torch, headlights, strobes), `CauseRoad.cs` (the bridge, the river, and who drives by), `CauseLook.cs` (models), `CauseHud.cs`, `CauseSounds.cs` and `CauseAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+  `ProbableCause.cs` ties it to the match and `CauseState.cs` is one moment of it, from the simulation or the network. `CauseView.cs` (what happens), `CauseEye.cs` (cameras), `CauseWagon.cs` (the car, its lids and what swings in it), `CauseBody.cs` and `CausePose.cs` (the two people), `CauseRoom.cs` (what of the car they have to stay out of), `CauseMirrors.cs`, `CauseNight.cs` (torch, headlights, strobes), `CauseRoad.cs` (the bridge, the river, and who drives by), `CauseLook.cs` (models), `CauseHud.cs` (what's written over it, for each of the two), `CausePrint.cs` (the slabs, keys and lights that's made of), `CauseSounds.cs` and `CauseAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Cause/` + `Resources/Cause/` — its car, bridge, people and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Cause/README.md)
 - `Tools/CauseFrames/` — draws any moment of Probable Cause, from both seats, with the game's own shaders and without Unity
+- `Tools/CauseHudFrames/` — draws its HUD at every kind of moment, with the game's own code and without Unity: `python3 Tools/CauseHudFrames/frames.py`
 - `Scenarios/Ends/` — Loose Ends. `Sim/` is the game itself (no scene objects, 60 steps a second): `Cleanup.cs` (jobs, straps, engines), `Crew.cs` (a player, floating), `Station.cs` (the rooms, and where everything goes), `Labels.cs` (the words, and who gets which), `Report.cs` (the inspection), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `LooseEnds.cs` ties it to the match and `Grip.cs` turns mouse, keys and sticks into floating. `EndsView.cs` (what happens), `EndsCrew.cs` (the players: the same people as in the living room, see `Core/Den/Sim/Stance.Floating.cs`), `EndsCable.cs`, `EndsEye.cs` (their cameras, and the inspector's), `EndsLook.cs` (models, materials, light), `EndsHud.cs`, `EndsSounds.cs` and `EndsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Ends/` + `Resources/Ends/` — its station, things, labels, Earth, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Ends/README.md)
@@ -1471,6 +1733,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Gods/` — Small Gods. `Sim/` is the game itself (no scene objects, 60 steps a second): `Creation.cs` (weather, people, miracles, meteors, rockets), `God.cs` (a player and their planet), `Globe.cs` (its 20 lots and 12 seas, and where everything is at the table), `Rules.cs` (every number to tune), `Words.cs` (planets and bad ideas), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `SmallGods.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into gestures. `GodsView.cs` (what happens, and what the tiny people say about it), `GodsWorld.cs` (a planet and all who live on it), `GodsBody.cs` (the two at the table), `GodsAir.cs` (rain, breath, steam, meteors), `GodsEye.cs` (cameras, and the last three shots), `GodsFilm.cs` (big pixels, few colours, worn tape), `GodsLook.cs` (models, materials, light), `GodsHud.cs`, `GodsSounds.cs` and `GodsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Gods/` + `Resources/Gods/` — its hallway, gods, goose, blocky textures and menu picture, made in Blender and Python by script, and their shaders. [How to change them](Art/Gods/README.md)
+- `Scenarios/Cosplay/` — Say Cheese. `Sim/` is the game itself (no scene objects): `Rules.cs` (all numbers), `Venue.cs` (reads the hall), `Shoot.cs` (who stands where, the list, who photographed whom), `Gaze.cs` (where a player looks, and who is in the picture), `Crowd.cs` (who is in sight, and how finely they're drawn), `Brain.cs` (bot). Tested in `Tests/`.
+  `SayCheese.cs` ties it to the match. `CosplayView.cs` (the hall, the crowd and the phone's camera), `CosplayLook.cs` (meshes and pictures), `CosplayHud.cs`, `CosplaySounds.cs` and `CosplayAudio.cs` turn it into picture and sound
+- `Art/Cosplay/` + `Resources/Cosplay/` — its hall, people, signs, shaders and pictures. [How to change them](Art/Cosplay/README.md). `Mockups/ConSpy/` is where it began, with three other looks
+- `Tools/ConPress/` — plays it up to a moment without Unity; `node Art/Cosplay/see.mjs moment` makes a picture of that
 - `Scenarios/Spy/` — Eye Spy. `Sim/` is the game itself (no scene objects): `Hunt.cs` (what lies where, the list, who found what), `Isle.cs` (reads the island), `Lens.cs` (a player's view and glass), `Finger.cs` (what is under it), `Sun.cs` (shadows), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `EyeSpy.cs` ties it to the match. `SpyView.cs` (draws the island and prints it), `SpyLook.cs` (inks, pictures, meshes), `SpyHud.cs`, `SpySounds.cs` and `SpyAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Spy/` + `Resources/Spy/` — its island, what's hidden on it and its menu picture, put together by script from the Model-Storage repository, and the shaders that print it. [How to change them](Art/Spy/README.md)
@@ -1508,10 +1774,61 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Doodle/` — Draw the Line. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (running, drawing, rubbing out, turns, and its way to the other machine), `Sheets.cs` (what's printed, and what a stroke turns into), `Route.cs` (the way to the corner), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `DrawTheLine.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into what a player wants. `DoodleArt.cs` (what there is to see), `Ink.cs` (lines and shapes, all of it triangles), `DoodleView.cs` (puts them on the screen), `DoodleHud.cs`, `DoodleSounds.cs` and `DoodleAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Doodle/press.py`, `Tools/DoodlePress/` — plays it with two bots and makes pictures of that without Unity, and the menu's picture in `Resources/Doodle/`. `Mockups/DrawTheLine/` is the first version, in a browser
+- `Scenarios/Scrap/` — Spare Parts. `Sim/` is the game itself (no scene objects, 60 steps a second, 4 of physics in each): `Rules.cs` (all numbers), `Build.cs` (what can be built, what it weighs and how that is spread), `Robot.cs`, `Box.cs` (rounds, building, saws, pit), `Box.Physics.cs` (hulls, wheels, contacts), `Box.Weapons.cs`, `Box.Damage.cs` (plates in 64 squares, and what is behind them), `Brain.cs` (bot), `Litter.cs` (what has come off), `Online.cs`. Tested in `Tests/`.
+  `SpareParts.cs` ties it to the match and loads favorites (`Core/Den/Profile.cs` keeps them). `ScrapView.cs` (cameras, what happens), `ScrapRobot.cs` (robots, dents and holes), `ScrapPlace.cs` (hall and workshop), `ScrapShop.cs` (makes the meshes), `ScrapFx.cs` (sparks, smoke, fire), `ScrapHud.cs`, `ScrapSounds.cs` and `ScrapAudio.cs` turn it into picture and sound. The drivers are the kids of the living room: `Core/Den/Sim/Stance.Booth.cs`
+- `Art/Scrap/` + `Resources/Scrap/` — its props and crowd, from the Model-Storage repository, its shaders and the menu's picture. [How to change them](Art/Scrap/README.md)
+- `Tools/ScrapPress/` — lets two bots fight and makes pictures of any moment without Unity: the top of `press.js` says how
+- `Scenarios/Rabbit/` — Rabbit Hole. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rules.cs` (all numbers), `Wall.cs` (everything that can be in the way, its shape and how it moves), `Tumble.cs` (falling, steering, hits, bumps), `Brain.cs` (bot), `Online.cs`.
+  `RabbitHole.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into where somebody flies. `RabbitView.cs` (camera, hole, what is in the way), `RabbitPerson.cs` (the two of them), `RabbitThings.cs` (what floats about), `RabbitSculptor.cs` (makes the meshes), `RabbitLook.cs`, `RabbitHud.cs`, `RabbitType.cs`, `RabbitSounds.cs` and `RabbitAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Resources/Rabbit/` — its shaders, and the menu's picture, which `Art/Rabbit/menu.py` makes. `Rabbit.cginc` has the shapes of `Wall.cs` once more: after changing one, change the other and run `node Tools/RabbitPress/shapes.js`, which compares them
+- `Tools/RabbitPress/` — lets two bots fall and makes pictures of any moment without Unity: the top of `press.js` says how. `Mockups/Bottomless/` is where it began, in a browser, with four other looks
+- `Scenarios/Robbers/` — Robbers and Robbers. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `House.cs` (rooms, walls, furniture, loot, phones, the guards' rounds), `Paths.cs` (how to get from one room to another), `Thief.cs` (what the two and the guards are up to), `Game.cs`, `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
+  `RobbersAndRobbers.cs` ties it to the match. `RobbersView.cs` (what there is to see, and who sees it), `RobbersEye.cs` (cameras, how far everybody sees), `RobbersBody.cs` (how they move), `RobbersMarks.cs` (rings, beams, the way a throw goes), `RobbersLook.cs` (models), `RobbersHud.cs` and `RobbersPaper.cs` (cut paper and lettering), `RobbersSounds.cs`, `RobbersMusic.cs` and `RobbersAudio.cs` turn it into picture and sound
+- `Art/Robbers/` + `Resources/Robbers/` — its house, people, loot, shaders and menu picture. [How to change them](Art/Robbers/README.md). `Mockups/RobbersAndRobbers/` is what it was modelled on
+- `Tools/RobbersPress/` — lets two bots rob the house and makes pictures of any moment without Unity: the top of `press.js` says how
+- `Scenarios/Laser/` — Laser Tag. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Field.cs` (what stands there, and what beams and feet run into), `Match.cs` (walking, shooting, towers, power), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
+  `LaserTag.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into where somebody looks. `LaserPen.cs` draws glowing lines, `LaserLetters.cs` writes with them, `LaserPerson.cs` (the players and the phaser), `LaserView.cs` (everything there is to see), `LaserHud.cs`, `LaserTube.cs` (the glow of the monitor), `LaserSounds.cs` and `LaserAudio.cs` turn it into picture and sound
+- `Resources/Laser/` — its shaders, and the menu's pictures, which `Art/Laser/menu.py` makes. There are no models: everything is drawn by script
+- `Tools/LaserPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how. `Mockups/LaserTag/` is where it began, in a browser, with three other looks
+- `Scenarios/Tapes/` — Run It Back. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Yard.cs` (what stands in the schoolyard), `Runner.cs` (how they run, and which move that was), `Reel.cs` (a recorded run), `Match.cs` (turns, grades, letters), `Brain.cs` (bot, and the runs it knows), `Online.cs`. Tested in `Tests/`.
+  `RunItBack.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into a run. `TapesView.cs` (what happens, cameras, the ghost), `Kid.cs`, `KidLook.cs` and `KidPose.cs` (the two, and how they move), `Camcorder.cs`, `Trail.cs` (the tape on the ground), `Bits.cs` (dust, sparks), `YardLook.cs` (the schoolyard), `Shape.cs` (for building models), `TapesLook.cs` (materials, light), `TapesDeck.cs` (makes the picture coarse, and wears it out), `TapesOsd.cs` and `Pix.cs` (lettering, dot by dot), `TapesSounds.cs` and `TapesAudio.cs` turn it into picture and sound
+- `Resources/Tapes/` — its shaders, and the menu's pictures, which `Art/Tapes/menu.py` makes. There are no models: everything is built by script
+- `Tools/TapesPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how. `Mockups/RunItBack/` is where it began, in a browser
+- `Scenarios/Beach/` — Wish You Were Here. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Shore.cs` (the water's edge, the tanks, the containers and what stands in the way), `Swimmer.cs` (one of the two), `Pelican.cs` (where it looks), `Game.cs`, `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
+  `WishYouWereHere.cs` ties it to the match. `BeachView.cs` (what there is to see), `BeachEye.cs` (the camera and the light), `BeachBody.cs` (how they move and hold things), `BeachLook.cs` (models), `BeachHud.cs` and `BeachPaper.cs` (cards and lettering), `BeachSounds.cs`, `BeachMusic.cs` and `BeachAudio.cs` turn it into picture and sound
+- `Art/Beach/` + `Resources/Beach/` — its beach, people, containers, shaders and menu picture. [How to change them](Art/Beach/README.md). `Mockups/BeachWater/` is where it began, with two other looks
+- `Tools/BeachPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how
+- `Scenarios/Dibs/` — Shotgun. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Goods.cs` (what is on the shelves), `Place.cs` (the store, the lot and all that moves there), `Runner.cs` (one of the two), `Game.cs`, `Brain.cs` (bot), `Online.cs`. `Tests/` has its tests.
+  `Shotgun.cs` ties it to the match. `DibsView.cs` (what there is to see), `DibsEye.cs` (the camera), `DibsBody.cs` (how they move), `DibsLook.cs` (models), `DibsHud.cs` and `DibsPaper.cs` (HUD and lettering), `DibsSounds.cs`, `DibsMusic.cs`, `DibsAudio.cs`. The models come from `Art/Dibs`, the light from `Resources/Dibs/DibsStorm.cginc`.
+- `Scenarios/Hang/` — Hang Time. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rules.cs` (all numbers), `Avenue.cs` (the buildings, and where a line can hold), `Chase.cs` (flying, lines, moves, who falls), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
+  `HangTime.cs` ties it to the match. `HangView.cs` (what there is to see, and the camera), `HangCity.cs` (builds the avenue), `HangPerson.cs` and `HangPose.cs` (how the two move), `HangCloth.cs` (cape, coat and scarf), `HangThread.cs` (lines), `HangLook.cs` (models), `HangFilm.cs` (rain, grain and scratches), `HangHud.cs`, `HangType.cs`, `HangHands.cs`, `HangSounds.cs` and `HangAudio.cs` turn it into picture and sound
+- `Art/Hang/` + `Resources/Hang/` — its models (`pack.py` packs those of the mockup), shaders and the menu's picture (`menu.py`)
+- `Tools/HangPress/` — lets two bots chase each other and makes pictures of any moment without Unity: the top of `press.js` says how. `Mockups/HangTime/` is where it began, in a browser, with three other looks
+- `Scenarios/Lunar/` — Moon Race. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Luna.cs` (the ground, the landing places and what there is to dig up), `Racer.cs` (one of the two, and their lander), `Game.cs`, `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
+  `MoonRace.cs` ties it to the match. `LunarView.cs` (what there is to see), `LunarEye.cs` (the camera), `LunarBody.cs` (how the children move), `LunarLook.cs` (models, and the ground), `LunarHud.cs` and `LunarPaper.cs` (tape, paper plates and felt pen), `LunarSounds.cs`, `LunarMusic.cs` and `LunarAudio.cs` turn it into picture and sound
+- `Art/Lunar/` + `Resources/Lunar/` — its landers, children, room, shaders and menu picture. [How to change them](Art/Lunar/README.md). `Mockups/MoonRace/` is where it began, with three other looks
+- `Tools/LunarPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how
+- `Scenarios/Splash/` — Splash Page. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Game.cs` (moves, guard, who is hit), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
+  `SplashPage.cs` ties it to the match. `Sheet.cs` draws flat shapes with dots and ink lines into one mesh, `Poses.cs` has the key drawings, `Figure.cs` (the two of them), `Marks.cs` (smears, bursts, lettering), `Place.cs` (what is behind them), `Page.cs` (which drawing when, what a move leaves behind, the camera), `PageHud.cs` (bars, moves, the panels before a Splash), `Look.cs` (colours), `Board.cs` (all of it on the screen), `SplashSounds.cs`, `SplashMusic.cs` and `SplashAudio.cs` turn it into picture and sound
+- `Art/Splash/` + `Resources/Splash/` — its shader, its letters (`letters.py`, after adding one to a sound) and the menu's pictures (`menu.py`). There are no models: everything is drawn by script
+- `Tools/SplashFrames/` — lets two bots fight and makes pictures of any moment or move without Unity: the top of `Frames.cs` says how. `Mockups/SplashPage/` is where it began, in a browser, with a second look in colour
+- `Scenarios/Pointed/` — Pointed Out. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Look.cs` (the 55 colours, and what a visitor can look like), `Hall.cs` (what stands where), `Crowd.cs` (everybody, from one number), `Match.cs`, `Brain.cs` (bot, for both roles), `Online.cs`. Tested in `Tests/`.
+  `PointedOut.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into what either of them does. `Folk.cs` (the 24 kinds of visitors), `HallShape.cs` (the hall, the pointer, the hourglass), `Clay.cs` (for building meshes), `PointView.cs` (who is where on the screen, and the pointer over it), `PointEye.cs` (draws it: no objects, every kind of visitor in one go), `PointLens.cs` (the two cameras), `PointInks.cs`, `PointHud.cs`, `PointSounds.cs` and `PointAudio.cs` turn it into picture and sound
+- `Resources/Pointed/` — its shader, and the menu's pictures, which `Art/Pointed/menu.py` makes. There are no models: everything is built by script
+- `Tools/PointPress/` — lets two bots play and makes pictures of any moment, from either side, without Unity: the top of `press.js` says how. `Mockups/PointedOut/` is where it began, in a browser
+- `Scenarios/Giants/` — Loose Ball. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Man.cs` (one of the ten, and what a player presses), `Game.cs` (turns, the ball, who comes after it, kicks), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
+  `LooseBall.cs` ties it to the match. `GiantsView.cs` (what there is to see), `GiantsEye.cs` (the camera and the light), `GiantsBody.cs` (how the men move), `GiantsBall.cs` (the ball and its face), `GiantsSign.cs` (the big sign), `GiantsLook.cs` (models and materials), `GiantsHud.cs` and `GiantsPaint.cs` (plates and lettering), `GiantsSounds.cs`, `GiantsMusic.cs` and `GiantsAudio.cs` turn it into picture and sound
+- `Art/Giants/` + `Resources/Giants/` — its giants, stadium, shaders and menu picture. [How to change them](Art/Giants/README.md). `Mockups/LooseBall/` is where it began, with three other looks
+- `Tools/GiantsPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how
+- `Scenarios/Rc/` — Short Circuit. `Sim/` is the race itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers, and what the three cars can do), `Track.cs` (the three tracks and what stands on them), `Car.cs` (a car, and the cat), `Game.cs`, `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
+  `ShortCircuit.cs` ties it to the match. `RcView.cs` (what there is to see), `RcEye.cs` (the camera, which never moves), `RcCar.cs` (springs and wheels), `RcMarks.cs` (tracks and dust), `RcLook.cs` (the places' light, models), `RcHud.cs` and `RcPaper.cs` (cards and lettering), `RcSounds.cs`, `RcMusic.cs` and `RcAudio.cs` turn it into picture and sound
+- `Art/Rc/` + `Resources/Rc/` — its places, cars, shaders and menu picture. [How to change them](Art/Rc/README.md). `Mockups/RemoteControl/` is where it began, with a fourth look
+- `Tools/RcPress/` — lets two bots race and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/Handoff/` — The Handoff. `Sim/` is the game itself (no scene objects): `Rules.cs` (points, times, how often it comes, what they can say), `Deal.cs` (what both of them do), `Brain.cs` (bot, and what it remembers), `Scene.cs` (who stands where, the cases, the camera), `Online.cs`.
   `Handoff.cs` ties it to the match; `BridgeView.cs` (what happens), `BridgeLook.cs` (models, materials, fog), `BridgeHud.cs`, `BridgeSounds.cs` and `BridgeAudio.cs` turn it into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Bridge.cs` has their poses. Tested in `Tests/`.
 - `Art/Handoff/` + `Resources/Handoff/` — its bridge, briefcase, moth and pictures, made in Blender by script, and their shaders. [How to change them](Art/Handoff/README.md)
 - `Tools/HandoffPoses/` — writes the players' poses down for those pictures
+- `Tools/CardPress/` — makes a web page of every game's window between rounds, with the game's own code and without Unity, to look at and comment on
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
 
 ## Tune the spin-outs
@@ -1564,7 +1881,8 @@ All in `Scenarios/Sunder/Sim/Rules.cs`. Times are in frames, 60 a second:
 - `FlyPush`, `FlyStop` — how soon they get going, and how soon they stop; less = more of a glide
 - `Early` — how long a button pressed too early still counts
 - `SurgeRegen`, `SurgeGather`, `SurgeDealt`, `SurgeTaken` — how fast the gold bar fills; more = forms come sooner
-- `Tap` — how soon Melee has to be let go of for a light blow; held for longer it's a Smash
+- `Tap`, `TapOn` — how soon Melee has to be let go of for a light blow, at first and in the middle of a combo; held for longer it's a Smash
+- `Steep`, `Steepest` — how far above or below their rival a fighter (and the camera) stops turning to them
 - `ParryWindow`, `CounterFrom`, `SuperWindow` — how exact a guard at the last moment, a slip away or a Super Counter has to be
 - `SenseDrain`, `SenseBlow`, `SenseBeam`, `RevengeCost` — what Perception and a Revenge Counter cost
 - `EruptDamage`, `SwirlDamage`, `SwirlBurst`, `ClashDamage` — finales and beam locks
@@ -1615,10 +1933,11 @@ All in `Scenarios/Skate/Sim/Rules.cs`:
 - `Perfect`, `Good` — how far off the beat a push may be; more = easier. The circles on screen grow along
 - `Drive`, `Wind` — how hard a push drives, and what holds a skater back at speed
 - `FlowWorth`, `MostFlow` — how much a streak adds
+- `BurstDrive`, `BurstTime`, `Breath` — how hard and how long a sprint drives, and how long after it a new streak has to wait. `Together` is how far apart the two pushes may be
 - `Shelter`, `ChaseEach`, `ChaseMost` — how much easier it is behind; 0 = every skater for themselves
 - `CrackKeeps`, `CrackTime` — what breaking through costs
 
-Where the ice is thin is in `Course.cs` (`spots`). In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot keeps time.
+Where the ice is thin is in `Course.cs`. In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot keeps time.
 
 ## Tune Ace High
 All in `Scenarios/Aces/Sim/Rules.cs`:
@@ -1670,6 +1989,7 @@ All in `Scenarios/Monologue/Sim/Rules.cs`:
 - `Seconds` — how long until help arrives
 - `Pace`, `Leap`, `SlideTime`, `TubeTime` — how fast the hero runs, jumps, slides and gets up a floor
 - `GetUp`, `Flat`, `Hot`, `Thrown`, `Safe` — what each mistake costs, and how long nothing can hurt him after
+- `Shove` — how hard a henchman's rifle butt throws him back
 - `Warn`, `Strike`, `Rest` — how long each trap warns, lasts and takes to be ready again
 - `Chance`, `CoolRest`, `Fluster` — how long you have for a one-liner, how often you get one, and how long it throws the villain
 - `Roll`, `RollMost` — how much quicker the speech goes when he doesn't stop
@@ -1694,16 +2014,19 @@ All in `Scenarios/Ripcord/Sim/Rules.cs`:
 - `Swings`, `Tight`, `Gold` — how fast the needle is, how much waiting pays, how wide the gold is
 - `LeastSpin`, `PowerSpin` — what a pull is worth: a bigger `PowerSpin` makes timing matter more and luck less
 - `Fade`, `Scrape`, `Hurt` — how long a fight lasts
-- `WakeAt` — when beasts wake; `Every` and the lines under it — how often they use their power, and how strong it is
+- `Told`, `Breath` — how long a blade does as it's told, and from one shout to the next; the lines under them — what each shout is worth
+- `WakeAt` — when beasts wake; `Every` and the lines under it — how often their power can be called, and how strong it is
+- `Drive`, `Rush`, `DropSpeed` — how fast blades go round, how fast they attack, and how much more from the top of the bank
 
-The order of the cards is the order of the pictures in `Cards.png`: after adding one, see `Art/Ripcord/README.md`.
+How wide the arena is, how steep its bank and where its edge is open: `Sim/Ground.cs`, then `python3 export.py Canyon Volcano` in `Art/Ripcord`. The order of the cards is the order of the pictures in `Cards.png`: after adding one, see `Art/Ripcord/README.md`.
 
 ## Tune Cube Rage
 All in `Scenarios/CubeRage/Sim/Rules.cs`:
 - `Seconds` — the time limit
 - `Lift`, `Impact`, `Free` — when the cubes are up, when they hit the table, and when you can start
 - `FirstCharge`, `Charge` — seconds until the first thump, and until each one after it
-- `WindUp` — how long a fist is up: the time to hold on
+- `WindUp` — how long a fist is up: the time to hold on. Online, `Grace` is how much longer the host waits at the most to hear whether the joiner did
+- `TooEarly` — how long somebody who pressed too early can't hold on
 - `Recover`, `Shaken` — how long hands are of no use after a thump
 - `Near`, `Far`, `Narrow`, `Wide`, `Apart` — where pieces land
 
@@ -1716,6 +2039,8 @@ All in `Scenarios/Chute/Sim/Rules.cs`:
 - `Slow`, `Fast`, `SlowLaden`, `FastLaden`, `Glide` — how fast they fall and steer, without it and with it on
 - `Catching`, `CatchingMost` — how much quicker whoever is behind falls
 - `LungeSpeed`, `LungeEvery`, `RollTime`, `RollEvery` — lunging, and rolling away from it
+- `FirstLunge`, `RollSoon` — how long nobody can lunge after the jump, or roll after winning the parachute (they're still clicking)
+- `RollLate` — online: how late the joiner's roll may reach the host and still count
 - `Fasten` — seconds for each buckle
 - `TugTime`, `TugReady`, `Pull`, `Surprise`, `PerBuckle` — the tug of war: how long, how much of that is for getting ready, what a press is worth, and where it starts
 - `LayerEvery`, `Spread` — how much there is in the way
@@ -1762,7 +2087,10 @@ All in `Scenarios/Hush/Sim/Rules.cs`:
 - `People`, `Police` — how packed it is, and how many of them count for more
 - `ReadyStill` to `MostStray` — how far shots stray, from standing and steady to running
 - `Bullet`, `Lining`, `PressTime`, `Mend` — what a hit costs, how long the next one doesn't count, and what pressing on a wound does
-- `SeenShot` to `BumpCost`, `Forget` — what people notice, and how fast they forget it
+- `ShotNear` to `Found` — how close people notice a shot, how many are enough, how long they remember, and how far one has to get from the guard they fetch
+- `SeenHurry` to `BumpCost`, `Forget` — what else people notice, and how fast they forget it
+- `SneakReach` to `SneakAfterRun` — the quiet kill
+- `AtLeast` — the least health anybody gets on the train with
 - `FirstTrain`, `TrainEvery`, `LoudFrom`, `LoudTo` — when trains come, and how long they hide the noise
 - `CutHurt`, `CutTime`, `Flurry`, `ParryWindow`, `StaggerTime` and the costs in breath (`CutCost`, `BlockCost`, `SlipCost`) — the knife fight
 
@@ -1857,7 +2185,7 @@ All in `Scenarios/Buzz/Sim/Rules.cs`:
 - `TowSteal`, `TowSpeed`, `ChaseMost` — how much it helps to be behind
 - `CrashAt`, `ScrapeCosts`, `TumbleTime`, `HoldTime`, `SetBack` — what counts as a crash, and what it costs
 
-How often the train, the toast and the cat come is in `Things.cs`. The way round and the hoops are in `Course.cs`: after moving any, see [Art/Buzz](Art/Buzz/README.md).
+How often the train, the toast and the cat come is in `Things.cs`; what moves on the other maps is in `Garden.cs`, `Arcade.cs` and `Garage.cs`. Each map's way round and hoops are in its own file: after moving any, see [Art/Buzz](Art/Buzz/README.md). `Tools/BuzzPress` draws the race without Unity: see the top of `press.js`.
 
 ## Tune Stopgap
 All in `Scenarios/Stopgap/Sim/Rules.cs`, unless it says otherwise:
@@ -1946,19 +2274,19 @@ All in `Scenarios/Cause/Sim/Rules.cs`:
 - `Pieces` — how much there is; each needs a place in `Car.Loose`
 - `Holds` in `Car.Spots` — how many go into a hiding spot; each needs a place in `CauseWagon.others`
 - `TakeTime`, `OutAgain`, `ThrowTime` — how fast the driver's hands are
-- `Seen…`, `SureTime`, `Cone`, `SightRange`, `GlimpseWorth` — how plain a piece is to see, how long until the officer is sure, and what a glimpse is worth
+- `Seen…`, `SureTime`, `SureFades`, `Cone`, `SightRange`, `GlimpseWorth` — how plain a piece is to see, how long until the officer is sure and how fast they forget, how wide they see (the torch follows), and what a glimpse is worth
 - `Questions`, `AnswerTime`, `StallTime`, `PapersAfter`, `PapersTime` — the talk
 - `SlapWait`, `SlapShaves`, `PressWait`, `LookTheres`, `LookAwayTime` — both players' tricks
-- `NoiseWorth`, `HonkWorth`, `SplashWorth` — what makes the officer suspicious
+- `NoiseWorth`, `HonkWorth`, `SplashWorth`, `SuspicionCools` — what makes the officer suspicious, and how fast that passes
 - `FirstTrouble`, `TroubleLeast`, `TroubleMost`, `Warning`, `CarBlinds`, `TruckBlinds`, `CallLength` — how often something comes up, how early there are signs of it, and how long it takes
 - `LooksWith`, `SearchEasy`, `SearchHard`, `Askew`, `Decoys` — a look after a lie
 - `BeatSlow`, `BeatFast`, `BeatWindow`, `NerveHit`, `NerveMiss` — the driver's heart
 
-Questions, answers and excuses are at the bottom of the same file. How long each spot takes, how loud it is and how much fits is in `Car.cs`; if you move one, the car has to be made again: see `Art/Cause/README.md`. In `Brains.cs`, the `By(easy, hard)` pairs set how good the bots are.
+Questions, answers and excuses are at the bottom of the same file. How long each spot takes, how loud it is and how much fits is in `Car.cs`; if you move one, the car has to be made again: see `Art/Cause/README.md`. In `Brains.cs`, the `By(easy, hard)` pairs set how good the bots are; `Slow` is how much slower than a computer the driver's hands are.
 
 **To change how a hand moves,** find what it's doing in `DriverHand` or `OfficerHand` in `CausePose.cs`. Each line returns a `Want`: where the hand goes, which way the fingers and the back of the hand point, one of the `Grasp` shapes, and how fast it gets there. To see it without Unity, use `Tools/CauseFrames` (see the top of its `Frames.cs`).
 
-**The colours** are the inks at the top of `Cause.cginc`; the ones on the screen's edges are at the top of `CauseHud.cs`.
+**The colours** are the inks at the top of `Cause.cginc`; the HUD has the same ones at the top of `CausePrint.cs`.
 
 ## Tune Loose Ends
 All in `Scenarios/Ends/Sim/Rules.cs`:
@@ -2003,6 +2331,20 @@ All in `Scenarios/Gods/Sim/Rules.cs`:
 - `Count`, `Aborted`, `Despair` — the rocket
 
 The bad ideas and the planets' names are in `Words.cs`; what the tiny people say is at the bottom of `GodsView.cs`. How big the pixels are and how worn the tape is: `GodsFilm.cs`.
+
+## Tune Say Cheese
+All in `Scenarios/Cosplay/Sim/Rules.cs`:
+- `List`, `ToWin` — how many are on the shared list, and how many win
+- `Seconds`, `Extra` — how long a round is, and how long the next photo decides when it's level
+- `Wait`, `Shutter` — how long before you can take another photo, after a wrong one and after any other
+- `Quiet`, `SpotFrom`, `SpotTo`, `Closing` — when the loudspeakers help, and how fast the spotlight closes in
+- `Nearest`, `Furthest`, `Apart` — where those on the list stand
+- `Decoys` — how many others wear two costumes in one as well. More make it harder
+- `Aside`, `Down`, `Up`, `Tall` — how far you can look from the balcony
+- `PhoneTall`, `ZoomFrom`, `ZoomTo` — how much the phone shows, and its zoom
+- `Big`, `Slack` — how big somebody has to be in the picture, and how near its middle
+
+How long the bot takes is in `Brain.cs`. The costumes are in `Art/Cosplay/folk.py`, and the hall in `Art/Cosplay/hall.py`.
 
 ## Tune Eye Spy
 All in `Scenarios/Spy/Sim/Rules.cs`:
@@ -2150,6 +2492,152 @@ All in `Scenarios/Doodle/Sim/Rules.cs`:
 - `WallDry`, `HoleDry` — how long until something counts. `WallLife`, `HoleLife`, `MudLife` — until it's gone
 
 The sheets are at the top of `Sheets.cs`. How good the bot is, running and drawing, is in `Brain.cs`.
+
+## Tune Spare Parts
+All in `Scenarios/Scrap/Sim/Rules.cs`:
+- `BuildSeconds`, `RebuildSeconds`, `FightSeconds`, `CountSeconds` — times
+- `Shapes`, `Drives`, `Weapons`, `Metals`, `Extras` — every part: weight, speed, grip, power, health
+- `MostMass`, `MostWalker`, `PlateStep` — how heavy a robot may be, and how much a step of armour weighs
+- `Blow…` — the big hits: what each kind takes of the frame (0.1 is 10%). Lower `Blow`: longer fights
+- `BlowAt`, `BlowWait`, `WindUp` — how far a spinning weapon has to be wound up for one, seconds until the next, and how fast it winds up
+- `SwingWait`, `FlipWait`, `RamWait`, `JawsEvery`, `SawBites`, `FlameBites` — seconds between big hits of the others
+- `PartHealth`, `FrameHealth`, `Shock`, `ToFrame`, `Bolts` — how much a robot takes from everything else
+- `SawEvery`, `SawEnergy`, `PitLeft` — floor saws and pit
+
+The ready-made robots are `Presets` in `Build.cs`. After a change, run the test `AllAgainstAll`: it lets all of them fight each other and lists who wins.
+
+## Tune Rabbit Hole
+All in `Scenarios/Rabbit/Sim/Rules.cs`:
+- `Hearts`, `Safe` — how many mistakes, and seconds of peace after each
+- `StartSpeed`, `DeepSpeed`, `DeepAt` — how fast they fall, and how soon it gets there
+- `Gap`, `DeepGap` — seconds from one thing in the way to the next
+- `EndlessFrom`, `EndlessSpeed`, `EndlessGap` — from how deep on it gets impossible in the end
+- `Speed`, `Answer` — how fast they fly sideways, and how quickly they answer
+- `Bounce`, `Apart` — bumping into each other
+- `Hole` — how big a hole somebody leaves
+
+How the things in the way move, and how wide their gaps are, is in `Of` in `Wall.cs`. How good the bot is, is in `Brain.cs`.
+
+## Tune Robbers and Robbers
+All in `Scenarios/Robbers/Sim/Rules.cs`:
+- `Seconds`, `HurryLeft` — how long the night is
+- `Tiptoe`, `Run`, `RunLoud`, `Sack`, `Heavy` — how fast and how loud you are, and what the sack does to that
+- `Throws`, `Phones`, `Lights`, `Tips`, `Refill` — how many tricks there are. `ThrowLoud`, `RingLoud`, `LitLoud`: how far away guards notice
+- `Stroll`, `Hasten`, `Chase`, `Torch`, `SureNear`, `SureFar`, `Lose`, `Bored` — the guards. Easier: a slower `Chase`, or a larger `SureNear`
+- `ShoveAgain`, `Stumble`, `Safe`, `PocketFor` — what you can do to each other
+- `CrackFor`, `BeamOn`, `BeamRound` — the vault
+
+What everything is worth is in `Pieces` in `House.cs`. How good the bot is is in `Brain.cs`; `ItIsFairAndWorthPlaying` in `Tests/` lets it play itself.
+
+## Tune Laser Tag
+All in `Scenarios/Laser/Sim/Rules.cs`:
+- `Seconds`, `Overtime` — how long it takes
+- `Tag`, `Out`, `Safe` — what a hit is worth, and seconds out and safe after one
+- `Hits`, `Prize`, `Down`, `Reach` — the towers: how many hits, what that's worth, seconds until it's back, and from how close
+- `Shots`, `Wait`, `Trickle`, `Refill`, `Ring` — power: how many shots, seconds between two, how fast they come back, and how close to your tower that is fast
+- `Run`, `Creep`, `Jump`, `Gravity` — how they move
+- `Heard` — how close somebody who runs shows on the small map
+
+What stands where is in `Field.cs`: it's the same from both ends. How good the bot is, is in `Brain.cs`.
+
+## Tune Run It Back
+All in `Scenarios/Tapes/Sim/Rules.cs`:
+- `Tape`, `Fewest` — how long a tape is, and how many moves have to be on it
+- `Pass`, `Points`, `Moves` — how well it has to be copied, what each grade is worth, and how much of it goes by the moves (the rest is how close they stay)
+- `NearPerfect` to `TimeGood` — how close, in metres and seconds, counts as what
+- `Word`, `Tapes` — what they spell, and after how many tapes it ends anyway
+- `Run`, `Jump`, `Gravity`, `WallTime`, `UpSpeed`, `Slide`, `FlipTime`, `HardFall` and the rest — how they move
+- `Away`, `Wide`, `InX`, `InY` — the camcorder, and how far in the middle somebody has to be to count as filmed
+- `Miss`, `Trouble` — how often the bot misses a move on a new, a worn and a wrecked tape, and which moves are harder for it
+
+What stands where is in `Yard.cs`. The runs the bot knows are at the top of `Brain.cs`; if you move something, `Tests/` says which of them no longer work. How coarse the picture is, is `High` in `TapesDeck.cs`.
+
+## Tune Wish You Were Here
+All in `Scenarios/Beach/Sim/Rules.cs`:
+- `Seconds`, `HurryLeft`, `Tank` — how long the sun is up, and how many litres win at once
+- `Walk`, `Run`, `Heavy`, `Wade` — how fast they are, and what a full container and the sea do to that
+- `SpillWalk`, `SpillRun` — what part of the water they spill a second
+- `Knock`, `KnockOwn`, `SwingReach`, `SwingAgain`, `Safe` — the paddle
+- `GazeHalf`, `GazeSpeed`, `Sure`, `Doze…`, `ToldFor` — the pelican. Easier: a larger `Sure`, or a smaller `GazeHalf`
+
+What every container holds, how fast it fills, how slow it makes you and how much it spills is in `Vessels` in `Shore.cs`. How good the bot is, is in `Brain.cs`; the tests let it play itself.
+
+## Tune Shotgun
+All in `Scenarios/Dibs/Sim/Rules.cs`:
+- `Shop`, `HurryLeft`, `Sprint` — how long Mom takes to pay, when she says so, and how long the run may take at most
+- `InShop`, `Run` — how fast they are; `Board` — how long it takes to get in
+- What every item does has its numbers there, too: how long a drink, an umbrella or the balloons last, how wide the milk is, how long the doors stay locked
+- `BoltWarn`, `BoltWide`, `WreckWarn`, `WreckWide` — lightning and the falling car
+
+What lies on the shelves, where cars back out and what is in the way is in `Place.cs`. How good the bot is, is in `Brain.cs`; the tests let it play itself.
+
+How bright the storm is: `Storm`, `Cold` and `Film` in `Resources/Dibs/DibsStorm.cginc`. Explosions: `Boom` in `DibsView.cs`.
+
+## Tune Hang Time
+All in `Scenarios/Hang/Sim/Rules.cs`:
+- `Seconds` — how long a round can take
+- `Gravity`, `Run`, `Steer`, `Dive` — how they fly
+- `Leap`, `LeapLow` — how much further up letting go throws them, and how much more close to the street
+- `Line`, `LineTires` — how long a line holds, and how soon that gets less
+- `KickReach`, `KickWait`, `KickSpeed`, `YankReach`, `YankWait`, `DodgeWait`, `DodgeFor` — the moves
+- `Late`, `Slow`, `SlowFor` — how late a dodge has to be to slow time, and by how much
+- `KickStun`, `YankStun`, `Worse`, `Safe` — how long a hit stuns, how much more every time, and the peace after it
+
+How high the houses are is in `Avenue.cs`, how good the bot is in `Brain.cs`.
+
+## Tune Moon Race
+All in `Scenarios/Lunar/Sim/Rules.cs`:
+- `Seconds`, `LastCall` — how long there is, and how long once somebody is home
+- `Soft`, `RingPoints`, `RingRadius`, `Flag`, `First` — points
+- `Gravity`, `Push`, `Gentle`, `Burn`, `BurnGentle`, `Lean` — how the lander flies. Easier: less `Gravity`, or more `Push`
+- `FallSoft`, `FallHard`, `FallWreck` (and the same for `Slide` and `Tilt`) — what is a soft landing, a hard one and a crash
+- `Bag`, `Heavy`, `Dig`, `DigKilo` — how much they can carry, and what each kilo costs
+- `LiftPush`, `LiftBurn`, `Kilo`, `Reserve`, `HoopHigh`, `HoopWide` — the way home
+
+What every sample is worth and weighs is in `Stuffs` in `Luna.cs`. How good the bot is, is in `Brain.cs`; the tests let it play itself.
+## Tune Loose Ball
+All in `Scenarios/Giants/Sim/Rules.cs`:
+- `Turn`, `Turns` — how long a turn is, and how many there are for both together
+- `Speed`, `Grip`, `Dash`, `DashFor`, `DashEvery` — how the ball rolls and dashes
+- `Punt`, `Stun`, `Grace` — a kick, and how long nobody kicks again
+- `Chase`, `Chasers`, `AtOnce` (and `…Late`) — how fast they are, how many come after you, and how many kick at once
+- `Wind`, `Locked`, `Lead`, `Lunge` — how long they swing back, when they stop aiming, and how far they jump. Easier: a longer `Wind`, or a shorter `Lunge`
+
+How good the bot is, is in `Brain.cs`; the tests let it play itself.
+
+## Tune Pointed Out
+All in `Scenarios/Pointed/Sim/Rules.cs`:
+- `Seconds`, `Tickets`, `Needed` — how long it takes, how many tickets there are, and how many win
+- `TicketTime`, `TicketReach` — how long and how near the hider has to stand for one
+- `HintTime`, `HintWide` — the ring that shows the seeker where a ticket went. Harder for the seeker: a wider one
+- `WearTime`, `WearWait`, `CopyReach` — how long a copied look lasts, how long it takes to come back, and from how near it's copied
+- `Hourglass` — seconds a wrong click costs
+- `Visitors`, `Lookalikes`, `Apart` — the crowd, and how many look nearly like the hider
+- `Walk`, `Run` — how fast the hider is
+
+What stands where is in `Hall.cs`. How good the bot is, is in `Brain.cs`; the tests let it play itself.
+
+## Tune Splash Page
+All in `Scenarios/Splash/Sim/Rules.cs`, in steps of 1/60 s and in a page's units (a fighter is 390 tall):
+- `Seconds`, `Health` — how long a round takes
+- `HailFirst`, `CrescentAt`, `RiserAt`, `VanishAt`, `SplashAt`, `DropAt` — how soon each move hits. `...Reach`: from how far, `...Hurts`: how much it takes
+- `Weaker`, `Weakest` — how much less every further blow of a combo does
+- `Guard`, `GuardBack`, `BrokenFor`, `Sharp` — how much a guard holds, how fast it mends, how long you are dizzy, and how late it has to go up to cost nothing
+- `Gain`, `GainHurt`, `VanishCost`, `SplashCost` — the meter
+- `Walk`, `JumpUp`, `DashBy`, `BackBy`, `BackSafe` — how they move
+
+How good the bot is, is in `Brain.cs`.
+
+## Tune Short Circuit
+All in `Scenarios/Rc/Sim/Rules.cs`:
+- `Laps`, `PickFor`, `CountFor`, `RaceFor` — how long a race is, and how long you can look at the cars
+- `Kits` — the three cars: `Top` speed, how hard they `Pull`, `Turn` and `Hold` the road, `Mass`, and what grass (`Rough`), `Mud`, `Bumps` and landing (`Lands`) leave of their speed. The first three numbers are only the bars on the cards
+- `Boost…`, `Battery…` — how long a full boost lasts, how much faster it is, and what fills it
+- `Drift…` — how much sharper a drift turns, and how much less it holds
+- `Cat…`, `DizzyFor`, `SafeFor`, `Ball…` — what gets in the way
+- `Far`, `FetchFor` — how far off the track you can go, and how long it takes to be put back
+
+Where the tracks run is in `Track.cs`, and a second time in `Art/Rc/sets.py`: the places are pictures, so [take them again](Art/Rc/README.md) after moving anything. How good the bot is, is in `Brain.cs`; the tests let it race itself.
 
 ## Tune The Handoff
 To try it at once: **Tools → 1v1 Arena → Next Round Is The Handoff** in Unity. Then all in `Scenarios/Handoff/Sim/Rules.cs`:

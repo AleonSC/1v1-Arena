@@ -84,7 +84,7 @@ namespace Den.Sim
                 var p = new Decoration { Name = part[0].Trim(), Label = part[1].Trim(), Own = true, Home = new Posed(new Vector3(at[0], at[1], at[2]), at[3], at[4]), Mid = new Vector3(mid[0], mid[1], mid[2]), Half = new Vector3(half[0], half[1], half[2]) };
                 p.Beyond = part.Length > 5 && part[5].Trim() == "near";
                 p.Hangs = p.Home.At.y > 0.9f && p.Half.z < 0.03f;
-                p.Top = p.Name == "Couch" || p.Name == "SideTable" ? 0.57f : 0f;
+                p.Top = p.Name == "Couch" || p.Name == "Loveseat" ? 0.57f : p.Name == "SofaTable" ? 0.76f : p.Name == "CoffeeTable" ? 0.405f : 0f;
                 Add(p);
             }
             foreach (var f in Furniture.All)
@@ -216,7 +216,7 @@ namespace Den.Sim
                 if (part[0] == "move")
                 {
                     if (own == null) continue;
-                    if (own.Of.Low) now = new Posed(new Vector3(now.At.x, own.Of.Home.At.y, now.At.z), now.Turn);
+                    if (own.Of.Low) now = new Posed(new Vector3(now.At.x, own.Of.Home.At.y + Floor.Step(now.At.x, now.At.z), now.At.z), now.Turn);
                     own.Now = now;
                     if (part.Length > 3) own.Solid = part[3] == "solid";
                 }
@@ -268,9 +268,9 @@ namespace Den.Sim
 
         struct Room { public float Left, Right, Near, Far, Tall, Skin; } // Skin: how far its wallpaper or its boards stand out from there
         static Room[] Rooms(bool all) => all
-            ? new[] { In(-Floor.Wide, Floor.Wide, -Floor.Deep, Floor.Deep, Floor.Tall), In(Floor.KitchenLeft, Floor.KitchenRight, Floor.KitchenNear, Floor.KitchenFar, Floor.Tall, 0.012f), In(Floor.NookLeft, Floor.NookRight, -Floor.Deep - Floor.NookDeep, -Floor.Deep, Floor.NookTall),
+            ? new[] { In(-Floor.Wide, Floor.RightWall, -Floor.Deep, Floor.Deep, Floor.Tall), In(Floor.KitchenLeft, Floor.KitchenRight, Floor.KitchenNear, Floor.KitchenFar, Floor.Tall, 0.012f), In(Floor.NookLeft, Floor.NookRight, -Floor.Deep - Floor.NookDeep, -Floor.Deep, Floor.NookTall),
                       In(Floor.HallLeft, Floor.HallRight, Floor.HallEnd, -Floor.Deep, Floor.BedTall, 0.026f) } // the bedroom has a mode of its own
-            : new[] { In(-Floor.Wide, Floor.Wide, -Floor.Deep, Floor.Deep, Floor.Tall), In(Floor.KitchenLeft, Floor.KitchenRight, Floor.KitchenNear, Floor.KitchenFar, Floor.Tall, 0.012f) };
+            : new[] { In(-Floor.Wide, Floor.RightWall, -Floor.Deep, Floor.Deep, Floor.Tall), In(Floor.KitchenLeft, Floor.KitchenRight, Floor.KitchenNear, Floor.KitchenFar, Floor.Tall, 0.012f) };
         static Room In(float left, float right, float near, float far, float tall, float skin = 0.006f) => new Room { Left = left, Right = right, Near = near, Far = far, Tall = tall, Skin = skin };
 
         /// <summary>Out of the walls of whichever room it's in, or nearest to.</summary>
@@ -320,7 +320,7 @@ namespace Den.Sim
                 }
             if (best >= 0f) return true;
             if (!Try(0f, ref to)) return false;
-            to.At.y = p.Of.Low ? p.Of.Home.At.y : Floor.Ground(to.At.x, to.At.z) + lift;
+            to.At.y = p.Of.Low ? p.Of.Home.At.y + Floor.Step(to.At.x, to.At.z) : Floor.Ground(to.At.x, to.At.z) + lift;
             return true;
         }
 
@@ -362,8 +362,9 @@ namespace Den.Sim
             foreach (var s in Floor.Seats)
                 if (!Floor.Reaches(s.From)) Say(s.Kind == Rest.Couch ? "the couch" : s.Kind == Rest.Beanbag ? "a bean bag" : s.Kind == Rest.Floor ? "a seat on the rug" : s.Kind == Rest.Bar ? "a bar stool" : "the game table");
             foreach (var s in Floor.Spots)
-                if (!Floor.Reaches(s.From)) Say(s.What == Use.Wardrobe ? "the closet" : s.What == Use.Phone ? "the phone" : s.What == Use.Boombox ? "the boombox" : s.What == Use.Lights ? "the light switch" : s.What == Use.Door ? "the front door" : s.What == Use.Shelf ? "the games"
+                if (!(s.What == Use.Arcade && !Floor.HasArcade) && !Floor.Reaches(s.From)) Say(s.What == Use.Wardrobe ? "the closet" : s.What == Use.Phone ? "the phone" : s.What == Use.Boombox ? "the boombox" : s.What == Use.Lights ? s.Lamp == Lamp.Floor ? "the floor lamp" : s.Lamp == Lamp.Table ? "the table lamp" : "a light switch" : s.What == Use.Door ? "the front door" : s.What == Use.Shelf ? "the games"
                     : s.What == Use.Arcade ? "the arcade" : s.What == Use.Fridge ? "the fridge" : s.What == Use.Catalogue ? "the catalogue" : "the camera");
+            if (!Floor.Reaches(Floor.YardOut)) Say("the sliding door");
             if (!Floor.Reaches(Floor.EatStand)) Say("where they eat");
             if (!Floor.Reaches(Floor.UnboxStand)) Say("where they open parcels");
             return all;

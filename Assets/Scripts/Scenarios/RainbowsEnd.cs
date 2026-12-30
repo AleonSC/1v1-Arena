@@ -15,7 +15,7 @@ public class RainbowsEnd : Scenario
     public override string Title => "Rainbow's End";
     public override Briefing Briefing => new Briefing
     {
-        View = "Third person",
+        View = "Platformer",
         Goal = "Carry your gold to the pot at the rainbow's end. Most gold in the pot wins.",
         TimeUp = "Furthest along wins",
         Rules = new[]
@@ -29,9 +29,9 @@ public class RainbowsEnd : Scenario
         Controls = new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Jump, lunge", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Hold tight", "Hold [Click]", "Hold [Enter]", "Hold [RT]"),
-            new Briefing.Binding("Watch rival", "Hold [Right click]", "Hold [O]", "Hold [LT]"),
+            new Briefing.Binding("Jump, lunge", "[Space]", "[A]"),
+            new Briefing.Binding("Hold tight", "Hold [Click]", "Hold [RT]"),
+            new Briefing.Binding("Watch rival", "Hold [Right click]", "Hold [LT]"),
         },
     };
     public override bool UsesMouse => true;

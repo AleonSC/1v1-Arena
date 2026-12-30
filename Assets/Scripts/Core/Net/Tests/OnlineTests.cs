@@ -50,6 +50,8 @@ namespace Foresight.Tests
         protected virtual float RivalSpeed => 4f;
         /// <summary>How far, at most times, the host's word may put the joiner's own player elsewhere.</summary>
         protected virtual float Jump => 0.02f;
+        /// <summary>And how much more both may be for each second that something takes over the line, in games where one throws the other about.</summary>
+        protected virtual float OwnSpeed => 0f;
 
         // ----
 
@@ -172,10 +174,10 @@ namespace Foresight.Tests
                 + $"{late} of {steps} steps without what was pressed; ahead by {lead}; put right by 99.5% within {Part(jumps, 0.995f):0.000}, at most {Part(jumps, 1f):0.00}; {shown.Count} events, {real.Count} on the host's; a word is up to {longest} numbers");
             foreach (string kind in real.Concat(shown).Select(e => What(e).kind).Distinct()) TestContext.WriteLine($"  {kind}: {Many(real, kind, 0)}/{Many(real, kind, 1)}, shown {Many(shown, kind, 0)}/{Many(shown, kind, 1)}");
             Assert.Greater(steps, 40 / Dt);
-            Assert.Less(Part(off, 0.99f), OwnOff);
+            Assert.Less(Part(off, 0.99f), OwnOff + OwnSpeed * (float)latency);
             Assert.Less(Part(aim, 0.99f), 0.05f);
             Assert.Less(Part(rival, 0.5f), RivalOff + RivalSpeed * latency);
-            Assert.Less(Part(jumps, 0.995f), Jump, "they jump");
+            Assert.Less(Part(jumps, 0.995f), Jump + OwnSpeed * (float)latency, "they jump");
             Assert.Less(late, steps / 100);
             foreach (string kind in Counted)
                 for (int who = 0; who < 2; who++)

@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using Posts.Sim;
 using UnityEngine;
+using RangeAttribute = NUnit.Framework.RangeAttribute;
 
 namespace Posts.Tests
 {
@@ -260,7 +261,7 @@ namespace Posts.Tests
 
         // ---------------------------------------------------------------- one foot
 
-        static readonly Stick FootL = Bend(-1f, 1f), FootR = Bend(1f, 1f);
+        static readonly Stick FootL = Bend(1f, 1f), FootR = Bend(-1f, 1f); // the foot that goes up: the body goes with the stick
 
         [Test]
         public void AFootThatIsUpIsOutOfTheWayOfItsOwnKickOnly([Values(0, 1)] int hand, [Values(0, 90)] int wait)
@@ -293,6 +294,19 @@ namespace Posts.Tests
         }
 
         [Test]
+        public void TheBodyGoesWithTheStickAndTheOtherFootComesUp([Values(-1f, 1f)] float side)
+        {
+            var g = new Game();
+            Vector3 hips = g.Poses[0].At[Stance.Hips], left = g.Poses[0].At[Stance.FootL], right = g.Poses[0].At[Stance.FootR];
+            Vector3 mine = g.F[0].Turn * Vector3.right;
+            Run(g, 0.4f, _ => Bend(side, 1f));
+            var p = g.Poses[0].At;
+            Assert.Greater(Vector3.Dot(p[Stance.Hips] - hips, mine) * side, 0.03f);
+            float l = p[Stance.FootL].y - left.y, r = p[Stance.FootR].y - right.y;
+            Assert.Greater(side < 0f ? r : l, 0.1f); Assert.Less(side < 0f ? l : r, 0.07f);
+        }
+
+        [Test]
         public void TheFeetTakeTurnsAndComeDownAgain()
         {
             var g = new Game();
@@ -318,7 +332,7 @@ namespace Posts.Tests
                 {
                     bool up = n >= 10 + Mathf.Max(0, apart) && n < 50 + Mathf.Max(0, apart), over = n >= 10 + Mathf.Max(0, -apart) && n < 50 + Mathf.Max(0, -apart);
                     g.Step(new Stick { Dodge = true, Move = Vector2.ClampMagnitude(new Vector2(over ? side : 0f, up ? 1f : 0f), 1f) }, Still);
-                    if (n == 40) Assert.IsTrue(g.F[0].Clear(Blow.Kick, side > 0f ? 0 : 1));
+                    if (n == 40) Assert.IsTrue(g.F[0].Clear(Blow.Kick, side > 0f ? 1 : 0));
                     if (n > 40) Assert.AreNotEqual(Act.Hop, g.F[0].Act);
                     for (int k = 0; k < Stance.Bones; k++) { if (n > 0) most = Mathf.Max(most, (g.Poses[0].At[k] - was[k]).magnitude); was[k] = g.Poses[0].At[k]; }
                 }
@@ -360,6 +374,21 @@ namespace Posts.Tests
             Assert.AreEqual(Rules.Wrong, Lost(kind == Blow.Kick ? Block(side, 0f) : Block(0f, -1f)), 1e-3f);
             Assert.AreEqual(1f, Lost(Still), 1e-3f);
             Assert.AreEqual(1f, Lost(Block(fits.x * 0.3f, fits.y * 0.3f)), 1e-3f); // a thumb that only rests on it
+        }
+
+        [Test]
+        public void ABlockDownAndToASideIsOnlyDown([Values(-1f, 1f)] float x, [Values(0, 1)] int hand)
+        {
+            // As two keys have it, and a little to either side of that: never two at once
+            foreach (float tilt in new[] { 0.8f, 0.95f, 1f, 1.05f, 1.2f })
+            {
+                var way = new Vector2(x, -tilt).normalized;
+                bool Aimed(Blow kind) => One(kind, hand, Block(way.x, way.y), out _).Any(e => e.Kind == Ev.Block && e.M == (int)Went.Aimed);
+                bool down = tilt >= 1f, side = !down && x > 0f == (hand == 0);
+                Assert.AreEqual(down, Aimed(Blow.Kick), "a kick at " + tilt);
+                Assert.AreEqual(side, Aimed(Blow.Jab), "a jab at " + tilt);
+                Assert.AreEqual(side, Aimed(Blow.Hook), "a hook at " + tilt);
+            }
         }
 
         [Test]
@@ -670,6 +699,22 @@ namespace Posts.Tests
         }
 
         [Test]
+        public void ADuckToASideIsStillADuck([Values(-0.7f, 0.7f)] float x, [Values(0, 1)] int hand)
+        {
+            // Under what goes for the head, and right into what comes from below, which can be seen to get there
+            var low = Bend(x, -0.7f);
+            foreach (var kind in new[] { Blow.Jab, Blow.Hook }) Assert.AreEqual(1, Count(One(kind, hand, low, out _), Ev.Miss, 1));
+            var g = new Game();
+            float near = 9f, off = 0f;
+            Vector3 left = g.Poses[0].At[Stance.FootL], right = g.Poses[0].At[Stance.FootR];
+            var all = Run(g, 1.5f, n => { off = Mathf.Max(off, Mathf.Max((g.Poses[0].At[Stance.FootL] - left).magnitude, (g.Poses[0].At[Stance.FootR] - right).magnitude)); if (g.F[1].SinceHurt < 0.001f) near = (g.Poses[0].At[Stance.Fist(Blow.Uppercut, hand)] - g.Poses[1].Skull).magnitude; return new Stick { Dodge = n < 26, Move = new Vector2(0f, n < 26 ? -1f : 0f), Left = hand == 0 && n > 21 && n < 25, Right = hand == 1 && n > 21 && n < 25 }; }, _ => low);
+            Assert.AreEqual(1, all.Count(e => e.Kind == Ev.Hit && e.Who == 1 && Game.Kind(e.N) == Blow.Uppercut));
+            Assert.AreEqual(Rules.Hurts[(int)Blow.Uppercut] * Rules.Crouched, Rules.Health - g.F[1].Health, 1e-3f);
+            Assert.Less(near, 0.25f);
+            Assert.Less(off, 0.08f); // and nobody leaves their posts for it
+        }
+
+        [Test]
         public void APunchOutOfAHopFlies()
         {
             var g = new Game();
@@ -845,19 +890,28 @@ namespace Posts.Tests
         public void APunchAfterABlockedKickCatchesTheLeg([Values(0, 1)] int hand, [Values(false, true)] bool stillDown)
         {
             // Then a hook gets there before they are steady again, and no arms are in the way
-            var all = Kicked(hand, n => { var s = Press(n, Blow.Jab, 0, 6); if (n > 16) s = Press(n, Blow.Hook, 1, 20); else if (stillDown) s.Arms = Vector2.down; return s; }, out var g);
+            var all = Kicked(hand, n => { var s = Press(n, Blow.Jab, 1 - hand, 6); if (n > 16) s = Press(n, Blow.Hook, hand, 20); else if (stillDown) s.Arms = Vector2.down; return s; }, out var g);
             Assert.AreEqual(1, Count(all, Ev.Catch, 0));
             Assert.AreEqual(Blow.Hook, Only(all, Ev.Hit, 0));
             Assert.AreEqual(Rules.Health - Rules.Hurts[1], g.F[0].Health, 1e-3f);
         }
 
         [Test]
+        public void OnlyTheHandOnTheSideOfTheKickCatchesTheLeg([Values(0, 1)] int kick, [Values(0, 1)] int punch)
+        {
+            var all = Kicked(kick, n => Press(n, Blow.Jab, punch, 6), out _);
+            bool same = punch != kick; // they face each other
+            Assert.AreEqual(same ? 1 : 0, Count(all, Ev.Catch, 0));
+            Assert.AreEqual(same ? 0 : 1, all.Count(e => e.Kind == Ev.Throw && e.Who == 1 && Game.Kind(e.N) == Blow.Jab)); // the other one is a jab
+        }
+
+        [Test]
         public void OnlyAnAimedBlockOfAKickCatchesALeg()
         {
-            Stick Jab(int n) => Press(n, Blow.Jab, 0, 6);
+            Stick Jab(int n) => Press(n, Blow.Jab, 1, 6);
             Assert.AreEqual(0, Count(Kicked(0, Jab, out _, 2f, Cover), Ev.Catch)); // up
-            Assert.AreEqual(0, Count(Kicked(0, n => Press(n, Blow.Jab, 0, Steps(Rules.CatchFor) + 8), out _), Ev.Catch)); // too late
-            Assert.AreEqual(0, Count(Kicked(0, n => Press(n, Blow.Hook, 0, 4), out _), Ev.Catch)); // a hook is a counter, as always
+            Assert.AreEqual(0, Count(Kicked(0, n => Press(n, Blow.Jab, 1, Steps(Rules.CatchFor) + 8), out _), Ev.Catch)); // too late
+            Assert.AreEqual(0, Count(Kicked(0, n => Press(n, Blow.Hook, 1, 4), out _), Ev.Catch)); // a hook is a counter, as always
             var g = new Game();
             Assert.AreEqual(0, Count(Run(g, 2f, n => Press(n, Blow.Jab, 0), n => n < 25 ? Block(1f, 0f) : Press(n, Blow.Jab, 0, 28)), Ev.Catch)); // no leg
         }
@@ -869,7 +923,7 @@ namespace Posts.Tests
             var game = new Game();
             for (int n = 0; n < 110; n++)
             {
-                game.Step(Press(n, Blow.Kick, 0), n < 36 ? Block(0f, -1f) : Press(n, Blow.Jab, 0, 40));
+                game.Step(Press(n, Blow.Kick, 0), n < 36 ? Block(0f, -1f) : Press(n, Blow.Jab, 1, 40));
                 if (game.F[0].Act == Act.Reel && game.F[0].T > 0.08f && game.F[0].T < 0.2f) for (int k = 0; k < 2; k++) leg = Mathf.Min(leg, (game.Poses[1].At[k == 0 ? Stance.HandL : Stance.HandR] - game.Poses[0].At[Stance.FootL]).magnitude);
             }
             Assert.Less(leg, 0.20f);
@@ -884,7 +938,7 @@ namespace Posts.Tests
             }
             Assert.Greater(seen, 20);
             Assert.Less(neck, 0.23f);
-            Assert.Less(knee, 0.25f);
+            Assert.Less(knee, 0.15f);
         }
 
         [Test]
@@ -975,6 +1029,58 @@ namespace Posts.Tests
             });
             if (kind == Blow.Kick) aim = hand == 0 ? (g.Poses[1].At[Stance.FootR] + g.Poses[1].At[Stance.CalfR]) * 0.5f : aim;
             Assert.Less((at - aim).magnitude, kind == Blow.Kick ? 0.24f : 0.25f, "{0} against {1}", at, aim);
+        }
+
+        [Test]
+        public void AKickThatHitsNothingTakesThemRoundWithIt([Values(0, 1)] int hand)
+        {
+            // How far round the hips go from where they stand, and only if nothing stops them
+            float Round(Stick other)
+            {
+                var g = new Game();
+                float start = g.Poses[0].Turn[Stance.Hips].eulerAngles.y, most = 0f;
+                Run(g, 2f, n => { most = Mathf.Max(most, Mathf.Abs(Mathf.DeltaAngle(start, g.Poses[0].Turn[Stance.Hips].eulerAngles.y))); return Press(n, Blow.Kick, hand); }, _ => other);
+                Assert.AreEqual(Act.Stand, g.F[0].Act);
+                Assert.Less(Mathf.Abs(Mathf.DeltaAngle(start, g.Poses[0].Turn[Stance.Hips].eulerAngles.y)), 1f);
+                return most;
+            }
+            float missed = Round(hand == 0 ? FootR : FootL), met = Round(Still);
+            TestContext.WriteLine("round " + missed + ", met " + met);
+            Assert.Greater(missed, met + 30f);
+        }
+
+        [Test]
+        public void WhoeverKicksNothingIsWideOpen([Values(0, 1)] int hand, [Values(Blow.Jab, Blow.Hook)] Blow kind)
+        {
+            // A blow right after it lands before they can do a thing, and counts as a counter
+            var g = new Game();
+            int at = -1;
+            var all = Run(g, 2.2f, n => { if (n > 0 && at >= 0) return Cover; return Press(n, Blow.Kick, hand); }, n =>
+            {
+                if (at < 0 && g.F[0].Limbs[hand].Kind == Blow.Kick && g.F[0].Limbs[hand].Went == Went.Air) at = n;
+                return at < 0 ? hand == 0 ? FootR : FootL : Press(n, kind, 0, at + 4);
+            });
+            Assert.AreEqual(1, all.Count(e => e.Kind == Ev.Hit && e.Who == 0 && e.M == 1));
+        }
+
+        [Test]
+        public void AKickThatMissesGoesPastBothLegs([Values(0, 1)] int hand)
+        {
+            var g = new Game();
+            float least = 9f; int when = 0;
+            int leg = hand == 0 ? Stance.CalfL : Stance.CalfR;
+            for (int n = 0; n < 110; n++)
+            {
+                g.Step(Press(n, Blow.Kick, hand), hand == 0 ? FootR : FootL);
+                foreach (int other in new[] { Stance.CalfL, Stance.CalfR })
+                    for (int a = 0; a <= 10; a++) for (int b = 0; b <= 10; b++)
+                    {
+                        float far = (Vector3.Lerp(g.Poses[0].At[leg], g.Poses[0].At[leg + 1], a / 10f) - Vector3.Lerp(g.Poses[1].At[other], g.Poses[1].At[other + 1], b / 10f)).magnitude;
+                        if (far < least) { least = far; when = n; }
+                    }
+            }
+            TestContext.WriteLine("as near as " + least + " at " + when);
+            Assert.Greater(least, 0.07f);
         }
 
         /// <summary>The least that is between a fist and the middle of a head, over a whole blow.</summary>

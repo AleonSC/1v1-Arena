@@ -10,12 +10,12 @@ using UnityEngine;
 public class DenImport : AssetPostprocessor
 {
     const string Folder = "Assets/Resources/Den/";
-    static readonly string[] Baked = { "Lamps", "Night", "Extra", "Around", "Bare" };
+    static readonly string[] Baked = { "Lamps", "Lamps1", "Lamps2", "Night", "Extra", "Around", "Bare", "YardLight" };
 
     bool Ours => assetPath.StartsWith(Folder);
 
     // Raise this after changing anything below: Unity then imports the files again.
-    public override uint GetVersion() => 5;
+    public override uint GetVersion() => 7;
 
     void OnPreprocessModel()
     {
@@ -69,7 +69,7 @@ public class DenImport : AssetPostprocessor
         else
         {
             if (!bumps) t.sRGBTexture = true;
-            t.wrapMode = name == "Outside" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            t.wrapMode = name == "Outside" || name == "ArcadeAd" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             t.mipmapEnabled = true;
             t.anisoLevel = 8;
             t.textureCompression = TextureImporterCompression.CompressedHQ;

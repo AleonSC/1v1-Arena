@@ -57,7 +57,7 @@ Shader "Arena/BuzzFx"
                     size = max(size, least);
                     float3 side = normalize(cross(float3(0, 1, 0), to)), up = normalize(cross(to, side));
                     p += (side * v.uv.x + up * v.uv.y) * size;
-                    c *= 1 - (1 - exp(-pow(far * 0.021, 1.4))) * 0.75;
+                    c *= 1 - (1 - exp(-pow(far * 0.021 * _BuzzMood.z, 1.4))) * 0.75;
                 }
                 o.pos = mul(UNITY_MATRIX_VP, float4(p, 1));
                 o.color = c;

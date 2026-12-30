@@ -3,68 +3,16 @@ using Den.Sim;
 using UnityEngine;
 
 /// <summary>
-/// The card games at the table in the nook: the buttons for what you can do, what's written next to the cards, and, for two at one screen,
-/// whose cards are open. The rest of the table is in GameManager.DenTable.cs, the rules are in Den/Sim, and the cards themselves in
+/// The card games at the table in the nook: the buttons for what you can do, and what's written next to the
+/// cards. The rest of the table is in GameManager.DenTable.cs, the rules are in Den/Sim, and the cards themselves in
 /// Den/DenCards.cs.
 /// </summary>
 public partial class GameManager
 {
     readonly int[] asked = new int[Party.Most]; // how far the game was when they were last asked for a move
 
-    // ------------------------------------------------------------------ two at one screen
-
-    int peeker = -1, facing = -1; // of two who share a screen: whose cards are open, and through whose eyes the table is seen
-
-    /// <summary>Both players look at this screen, and each has cards that the other mustn't see.</summary>
-    bool Shares => rival == Rival.Friend && party.Table.Board is CardGame c && c.Secret && party.Table.On(party) && Mine(party.Table.Who[0]) && Mine(party.Table.Who[1]);
-
-    /// <summary>It's somebody's turn who has to say first that the other one looks away.</summary>
-    bool Curtain => Shares && !party.Table.Pouring && ((CardGame)party.Table.Board).Blind && peeker < 0;
-
     /// <summary>The side whose cards can be seen on this screen, or -1.</summary>
-    int CardEyes
-    {
-        get
-        {
-            int p = Shares ? peeker : TableEyes;
-            return p < 0 ? -1 : party.Guests[p].Side;
-        }
-    }
-
-    /// <summary>Their cards are closed again as soon as it's the other one's turn, and they've seen what came of theirs.</summary>
-    void StepCurtain()
-    {
-        if (!Shares) { peeker = facing = -1; return; }
-        var table = party.Table;
-        int turn = table.Who[table.Board.Turn];
-        if (table.Pouring) { peeker = -1; return; }
-        if (peeker >= 0 && (turn == peeker && ((CardGame)table.Board).Blind || table.Clock <= table.Board.Pause)) return;
-        peeker = -1;
-        facing = turn;
-    }
-
-    /// <summary>Whoever's turn it is wants to see their cards.</summary>
-    void Peek(int p)
-    {
-        if (p != facing) { Sfx.PlayLocal(Sound.Bump, 0.35f, 1.3f); return; }
-        peeker = p;
-        asked[p] = -1;
-        Sfx.PlayLocal(Sound.Pickup, 0.35f, 1.2f);
-    }
-
-    static Rect PeekButton => new Rect(UI.W / 2f - 260f, UI.H / 2f + 46f, 520f, 72f);
-
-    void DrawCurtain(float w, float h)
-    {
-        var r = new Rect(w / 2f - 430f, h / 2f - 150f, 860f, 300f);
-        Pixel.Window(r);
-        Pixel.Title(new Rect(r.x, r.y + 24f, r.width, 60f), $"P{facing + 1}: YOUR TURN", 56, facing % Pixel.Team.Length);
-        UI.Pixels(new Rect(r.x, r.y + 104f, r.width, 48f), $"P{party.Table.Who[1 - party.Guests[facing].Side] + 1}, look away!", 37, Color.white);
-        bool hot = PeekButton.Contains(Event.current.mousePosition);
-        Pixel.Plate(PeekButton, hot ? Pixel.Gold : Pixel.Night, hot);
-        string key = Controls.OnPadAs(Devices(facing)) ? "A" : Devices(facing) == 1 ? "Enter" : "Space";
-        UI.Pixels(PeekButton, $"{key} to see your cards", 37, hot ? Pixel.Ink : Color.white);
-    }
+    int CardEyes { get { int p = TableEyes; return p < 0 ? -1 : party.Guests[p].Side; } }
 
     // ------------------------------------------------------------------ what they can do
 
@@ -82,7 +30,7 @@ public partial class GameManager
     int Choose(CardGame game, Guest g)
     {
         var table = party.Table;
-        if (g.Side < 0 || game.Turn != g.Side || game.Over || table.Pouring || !table.On(party) || Curtain || table.Clock <= game.Pause) return 0;
+        if (g.Side < 0 || game.Turn != g.Side || game.Over || table.Pouring || !table.On(party) || table.Clock <= game.Pause) return 0;
         int n = game.Offers(g.Hover);
         for (int i = 0; i < n; i++)
         {
@@ -146,20 +94,15 @@ public partial class GameManager
     /// <summary>The keys of a guest who plays cards.</summary>
     void CardKeys(int p, Guest g, CardGame game, float dt)
     {
-        int who = Devices(p);
-        bool act = Controls.LocalPressed(who, Controls.Action), closed = Shares && game.Blind && peeker != p;
-        int x = (Controls.LocalHeld(who, Controls.Right) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Left) ? 1 : 0), y = (Controls.LocalHeld(who, Controls.Up) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Down) ? 1 : 0);
-        bool pressed = Controls.LocalPressed(who, Controls.Right) || Controls.LocalPressed(who, Controls.Left) || Controls.LocalPressed(who, Controls.Up) || Controls.LocalPressed(who, Controls.Down);
+        bool act = Controls.LocalPressed(Controls.Action);
+        int x = (Controls.LocalHeld(Controls.Right) ? 1 : 0) - (Controls.LocalHeld(Controls.Left) ? 1 : 0), y = (Controls.LocalHeld(Controls.Up) ? 1 : 0) - (Controls.LocalHeld(Controls.Down) ? 1 : 0);
+        bool pressed = Controls.LocalPressed(Controls.Right) || Controls.LocalPressed(Controls.Left) || Controls.LocalPressed(Controls.Up) || Controls.LocalPressed(Controls.Down);
         int was = g.Hover;
-        if (closed) { if (act && Curtain) Peek(p); }
-        else
-        {
-            if (pressed) { pointHold[p] = 0.32f; Point(g, game.Beside(g.Side, g.Hover, x, y)); }
-            else if ((x != 0 || y != 0) && (pointHold[p] -= dt) <= 0f) { pointHold[p] = 0.13f; Point(g, game.Beside(g.Side, g.Hover, x, y)); }
-            if (act) Act(g);
-        }
+        if (pressed) { pointHold[p] = 0.32f; Point(g, game.Beside(g.Side, g.Hover, x, y)); }
+        else if ((x != 0 || y != 0) && (pointHold[p] -= dt) <= 0f) { pointHold[p] = 0.13f; Point(g, game.Beside(g.Side, g.Hover, x, y)); }
+        if (act) Act(g);
         // Held down, once there's nothing further down.
-        upHold[p] = y < 0 && g.Hover == was && (closed || game.Beside(g.Side, g.Hover, 0, -1) == g.Hover) ? upHold[p] + dt : 0f;
+        upHold[p] = y < 0 && g.Hover == was && game.Beside(g.Side, g.Hover, 0, -1) == g.Hover ? upHold[p] + dt : 0f;
         if (upHold[p] > 0.6f) { upHold[p] = 0f; g.StandUp(); }
     }
 
@@ -169,8 +112,6 @@ public partial class GameManager
         bool moved = (pos - mouseWas).sqrMagnitude > 1e-7f, down = false;
         mouseWas = pos;
         foreach (var e in clicks) down |= e.Down;
-        if (Curtain) { if (down && PeekButton.Contains(top)) Peek(facing); return; }
-        if (Shares && game.Blind && (peeker < 0 || party.Guests[peeker] != g)) return; // they still look at what they've done
         int n = Choose(game, g);
         for (int i = 0; i < n; i++)
         {
@@ -216,7 +157,7 @@ public partial class GameManager
     string Does(int side, string what, string you = "You")
     {
         int p = party.Table.Who[side];
-        return rival != Rival.Friend && p == Me ? you + " " + what : $"{NameAt(p)} {what}s";
+        return p == Me ? you + " " + what : $"{NameAt(p)} {what}s";
     }
 
     /// <summary>What's going on in a card game that isn't over yet.</summary>
@@ -225,7 +166,7 @@ public partial class GameManager
         var table = party.Table;
         float clock = table.Clock;
         int turn = table.Who[game.Turn];
-        bool yours = rival != Rival.Friend && turn == Me;
+        bool yours = turn == Me;
         string name = NameAt(turn), next = yours ? "Your turn" : $"{name}'s turn{Dots()}";
         switch (game)
         {
@@ -242,7 +183,7 @@ public partial class GameManager
                     return p.Folded ? $"{Does(1 - p.Won, "fold")}: {Does(p.Won, "win", "you")} {p.Pot}" : $"{Does(p.Won, "win")} {p.Pot}: {HandName(p.Worthy(p.Won, 5)).ToLower()}";
                 }
                 string did = p.Last == Poker.Raise ? "raise" : p.Last == Poker.AllIn ? "go all in" : "";
-                if (did != "" && p.ToCall(p.Turn) > 0) did = p.Last == Poker.AllIn ? $"{NameAt(table.Who[1 - p.Turn])} {(rival != Rival.Friend && table.Who[1 - p.Turn] == Me ? "are" : "is")} all in" : Does(1 - p.Turn, did); else did = "";
+                if (did != "" && p.ToCall(p.Turn) > 0) did = p.Last == Poker.AllIn ? $"{NameAt(table.Who[1 - p.Turn])} {(table.Who[1 - p.Turn] == Me ? "are" : "is")} all in" : Does(1 - p.Turn, did); else did = "";
                 return yours ? did != "" ? $"{did}: {p.ToCall(p.Turn)} to call" : p.ToCall(p.Turn) > 0 ? $"{p.ToCall(p.Turn)} to call" : "Check or bet?" : did != "" ? did + Dots() : next;
             case War w:
                 if (w.Wars > 0) return w.Wars > 1 ? "WAR AGAIN!" : "WAR!";
@@ -318,9 +259,8 @@ public partial class GameManager
                 Pixel.Suit(at, 45f, e.Next, e.Next % 2 == 0 ? DenLook.Rgb(0xC8202C) : Pixel.Ink);
                 break;
         }
-        if (Curtain) { DrawCurtain(w, h); return; }
         int mover = table.Who[game.Turn];
-        if (mover >= 0 && Mine(mover) && !(Shares && game.Blind && peeker != mover)) DrawChoices(Choose(game, party.Guests[mover]));
+        if (mover >= 0 && Mine(mover)) DrawChoices(Choose(game, party.Guests[mover]));
     }
 
     void BlackjackNotes(Blackjack b, int eyes, float clock)

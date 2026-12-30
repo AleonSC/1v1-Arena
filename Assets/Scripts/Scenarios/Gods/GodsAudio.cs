@@ -4,8 +4,7 @@ using UnityEngine;
 namespace Gods
 {
     /// <summary>
-    /// The sound of the hallway. Each machine makes its own from the game. Split screen has two pairs of ears and one pair of
-    /// speakers, so each god is heard from their own side then.
+    /// The sound of the hallway. Each machine makes its own from the game.
     /// </summary>
     public sealed class GodsAudio
     {
@@ -35,7 +34,7 @@ namespace Gods
         readonly AudioSource[] shots = new AudioSource[20];
         readonly bool[] here = new bool[2];
         int nextShot;
-        bool shared, dark, looked, sung;
+        bool dark, looked, sung;
         float lastCount = 99f, lastLeft = 999f;
 
         static float Master => Time.timeScale > 0f ? Sfx.Volume : 0f;
@@ -64,12 +63,10 @@ namespace Gods
         void Listen()
         {
             for (int p = 0; p < 2; p++) here[p] = GameManager.ViewportFor(p).HasValue;
-            shared = here[0] && here[1];
         }
 
         /// <summary>How loud something close to this god is: what one does oneself is louder.</summary>
-        float Near(int who) => shared || here[who] ? 1f : 0.6f;
-        float Pan(int who) => shared ? who == 0 ? -0.45f : 0.45f : 0f;
+        float Near(int who) => here[who] ? 1f : 0.6f;
 
         void Shot(GodsNoise n, float volume, float pan = 0f, float pitch = 1f, float vary = 0.05f)
         {
@@ -84,9 +81,9 @@ namespace Gods
         }
 
         /// <summary>Close to somebody, or to their planet.</summary>
-        void By(int who, GodsNoise n, float volume, float pitch = 1f, float vary = 0.05f) => Shot(n, volume * Near(who), Pan(who), pitch, vary);
+        void By(int who, GodsNoise n, float volume, float pitch = 1f, float vary = 0.05f) => Shot(n, volume * Near(who), 0f, pitch, vary);
         /// <summary>Something only one of them hears.</summary>
-        void Own(int who, GodsNoise n, float volume, float pitch = 1f) { if (here[who]) Shot(n, volume, Pan(who), pitch, 0f); }
+        void Own(int who, GodsNoise n, float volume, float pitch = 1f) { if (here[who]) Shot(n, volume, 0f, pitch, 0f); }
 
         // ---------------------------------------------------------------- things that happen
 
@@ -129,17 +126,17 @@ namespace Gods
             for (int p = 0; p < 2; p++)
             {
                 var g = c.G[p];
-                float near = Near(p) * Master, pan = Pan(p);
-                bulb[p].Set(on && g.Act == Act.Sun ? 0.30f * near : 0f, 1f + 0.05f * p, pan);
-                rain[p].Set(on && g.Act == Act.Rain ? 0.42f * near : 0f, 1f, pan);
-                breath[p].Set(on && g.Act == Act.Ice ? 0.60f * near : 0f, p == 0 ? 1f : 0.88f, pan);
-                whisper[p].Set(on && (g.Act == Act.Good || g.Act == Act.Bad) ? 0.60f * near : 0f, g.Act == Act.Good ? 1.15f : 0.85f, pan);
+                float near = Near(p) * Master;
+                bulb[p].Set(on && g.Act == Act.Sun ? 0.30f * near : 0f, 1f + 0.05f * p);
+                rain[p].Set(on && g.Act == Act.Rain ? 0.42f * near : 0f, 1f);
+                breath[p].Set(on && g.Act == Act.Ice ? 0.60f * near : 0f, p == 0 ? 1f : 0.88f);
+                whisper[p].Set(on && (g.Act == Act.Good || g.Act == Act.Bad) ? 0.60f * near : 0f, g.Act == Act.Good ? 1.15f : 0.85f);
                 // One hears one's people better the longer one looks at them
                 float talk = Mathf.Clamp01(g.Folk / 30f) * (g.On.Planet == p ? 1f : 0.45f);
-                babble[p].Set(on && here[p] ? 0.24f * talk * Master : 0f, 1.25f, pan);
+                babble[p].Set(on && here[p] ? 0.24f * talk * Master : 0f, 1.25f);
                 float close = 0f;
                 for (int k = 0; k < Creation.Rocks; k++) if (!c.R[k].Free && c.R[k].From != p) close = Mathf.Max(close, Mathf.Min(1f, c.R[k].Age / c.R[k].Flight));
-                falling[p].Set(on && close > 0f ? (0.10f + 0.45f * close * close) * near : 0f, 1.5f - 0.7f * close, pan);
+                falling[p].Set(on && close > 0f ? (0.10f + 0.45f * close * close) * near : 0f, 1.5f - 0.7f * close);
             }
             float count = 0f;
             for (int p = 0; p < 2; p++) if (c.G[p].Count > 0f && (count == 0f || c.G[p].Count < count)) count = c.G[p].Count;

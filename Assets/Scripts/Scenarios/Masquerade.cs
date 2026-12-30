@@ -14,7 +14,7 @@ public class Masquerade : Scenario
     public override string Title => "Masquerade";
     public override Briefing Briefing => new Briefing
     {
-        View = "Top-down",
+        View = "Stealth Game",
         Goal = "Run three errands unnoticed, or find your rival and shoot them.",
         TimeUp = "Most errands wins",
         Rules = new[]
@@ -27,11 +27,11 @@ public class Masquerade : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Walk, aim", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Bow (errand)", "Tap [Space]", "Tap [Enter]", "Tap [A]"),
-            new Briefing.Binding("Draw the pistol", "Hold [Space]", "Hold [Enter]", "Hold [A]"),
-            new Briefing.Binding("Shoot", "Let go", "Let go", "Let go"),
-            new Briefing.Binding("Put it away", "Let go early", "Let go early", "Let go early"),
+            new Briefing.Binding("Walk, aim", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Bow (errand)", "Tap [Space]", "Tap [A]"),
+            new Briefing.Binding("Draw the pistol", "Hold [Space]", "Hold [A]"),
+            new Briefing.Binding("Shoot", "Let go", "Let go"),
+            new Briefing.Binding("Put it away", "Let go early", "Let go early"),
         },
     };
     public override float TimeLimit => Rules.Seconds;

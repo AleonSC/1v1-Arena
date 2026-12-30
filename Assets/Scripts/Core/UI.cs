@@ -27,7 +27,7 @@ public static class UI
     public const float H = 1080f;
 
     static Texture2D roundBig, roundSmall, circle, vignette, spatter, scope, glow, slant, triangle, fang, tick, heart, gash, splat, cartridge, cartridgeTip, cartridgeShape;
-    static Font titleFont, noteFont, pixelFont, blockFont, comicFont, handFont, captionFont;
+    static Font titleFont, noteFont, pixelFont, blockFont, comicFont, handFont, captionFont, filmFont, filmTitleFont, signFont;
     static GUIStyle panelBig, panelSmall, cornerStyle, fieldStyle;
     static readonly Dictionary<int, GUIStyle> textStyles = new Dictionary<int, GUIStyle>();
 
@@ -56,6 +56,9 @@ public static class UI
         comicFont = Resources.Load<Font>("Fonts/Bangers-Regular");
         handFont = Resources.Load<Font>("Fonts/GochiHand-Regular");
         captionFont = Resources.Load<Font>("Fonts/ComicNeue-Bold");
+        filmFont = Resources.Load<Font>("Fonts/Federant-Regular");
+        filmTitleFont = Resources.Load<Font>("Fonts/NewRocker-Regular");
+        signFont = Resources.Load<Font>("Fonts/BarlowCondensed-SemiBold");
         roundBig = Rounded(64, 18);
         roundSmall = Rounded(24, 8);
         circle = Rounded(256, 128, true);
@@ -210,6 +213,17 @@ public static class UI
         GUI.color = old;
         Fill(new Rect(r.x + cut, r.y, r.width - cut * 2f, r.height), c);
         Slant(new Rect(r.xMax - cut, r.y, cut, r.height), c);
+    }
+    /// <summary>The same with a slant of its own: how far its upper edge is to the right of its lower one, or to the left if that's below 0. `r` goes round all of it.</summary>
+    public static void Slab(Rect r, Color c, float lean)
+    {
+        float cut = Mathf.Min(Mathf.Abs(lean), r.width * 0.5f);
+        bool right = lean >= 0f;
+        var old = GUI.color; GUI.color = c;
+        GUI.DrawTextureWithTexCoords(new Rect(r.x, r.y, cut, r.height), slant, right ? new Rect(1f, 1f, -1f, -1f) : new Rect(1f, 0f, -1f, 1f));
+        GUI.DrawTextureWithTexCoords(new Rect(r.xMax - cut, r.y, cut, r.height), slant, right ? new Rect(0f, 0f, 1f, 1f) : new Rect(0f, 1f, 1f, -1f));
+        GUI.color = old;
+        Fill(new Rect(r.x + cut, r.y, r.width - cut * 2f, r.height), c);
     }
     /// <summary>Upward-pointing triangle filling a rect.</summary>
     public static void Triangle(Rect r, Color c) => Tex(r, triangle, c);
@@ -418,8 +432,26 @@ public static class UI
 
     public static float MeasureTitle(string text, int size) => Style(size, TextAnchor.UpperLeft, Lettering.Title).CalcSize(new GUIContent(text)).x;
 
+    /// <summary>The same lettering, upright.</summary>
+    public static void Heavy(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter)
+    {
+        r.y -= size * 0.07f;
+        Line(r, text, Style(size, align, Lettering.Heavy), color);
+    }
+    public static float MeasureHeavy(string text, int size) => Style(size, TextAnchor.UpperLeft, Lettering.Heavy).CalcSize(new GUIContent(text)).x;
+
+    /// <summary>One line of the narrow lettering that's on machines and road signs.</summary>
+    public static void Sign(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter)
+    {
+        r.y -= size * 0.05f;
+        Line(r, text, Style(size, align, Lettering.Sign), color);
+    }
+    public static float MeasureSign(string text, int size) => Style(size, TextAnchor.UpperLeft, Lettering.Sign).CalcSize(new GUIContent(text)).x;
+
     /// <summary>One line of the plainer lettering that goes under it.</summary>
     public static void Note(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleLeft) => Line(r, text, Style(size, align, Lettering.Note), color);
+
+    public static float MeasureNote(string text, int size) => Style(size, TextAnchor.UpperLeft, Lettering.Note).CalcSize(new GUIContent(text)).x;
 
     /// <summary>The same for more than a line: it's wrapped to the width of `r`.</summary>
     public static void NoteText(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.UpperLeft) => Line(r, text, Style(size, align, Lettering.NoteText), color);
@@ -471,6 +503,10 @@ public static class UI
     }
     public static float MeasureHand(string text, int size) => Style(size, TextAnchor.UpperLeft, Lettering.Hand).CalcSize(new GUIContent(text)).x;
 
+    /// <summary>One line of an old film's lettering. big: the jagged kind of its title.</summary>
+    public static void Film(Rect r, string text, int size, Color color, bool big, TextAnchor align = TextAnchor.MiddleCenter) => Line(r, text, Style(size, align, big ? Lettering.FilmTitle : Lettering.Film), color);
+    public static float MeasureFilm(string text, int size, bool big) => Style(size, TextAnchor.UpperLeft, big ? Lettering.FilmTitle : Lettering.Film).CalcSize(new GUIContent(text)).x;
+
     static void Line(Rect r, string text, GUIStyle style, Color color)
     {
         var old = GUI.color; GUI.color = color;
@@ -478,7 +514,7 @@ public static class UI
         GUI.color = old;
     }
 
-    enum Lettering { Regular, Bold, Title, Note, Pixels, PixelText, Blocks, Comic, NoteText, Hand, Caption }
+    enum Lettering { Regular, Bold, Title, Note, Pixels, PixelText, Blocks, Comic, NoteText, Hand, Caption, Film, FilmTitle, Heavy, Sign }
 
     static GUIStyle Style(int size, TextAnchor align, Lettering lettering)
     {
@@ -491,7 +527,7 @@ public static class UI
                 fontStyle = lettering == Lettering.Bold ? FontStyle.Bold : lettering == Lettering.Title ? FontStyle.Italic : FontStyle.Normal,
             };
             if (lettering >= Lettering.Title)
-                st.font = lettering switch { Lettering.Title => titleFont, Lettering.Note => noteFont, Lettering.NoteText => noteFont, Lettering.Blocks => blockFont, Lettering.Comic => comicFont, Lettering.Hand => handFont, Lettering.Caption => captionFont, _ => pixelFont };
+                st.font = lettering switch { Lettering.Title => titleFont, Lettering.Note => noteFont, Lettering.NoteText => noteFont, Lettering.Blocks => blockFont, Lettering.Comic => comicFont, Lettering.Hand => handFont, Lettering.Caption => captionFont, Lettering.Film => filmFont, Lettering.FilmTitle => filmTitleFont, Lettering.Heavy => titleFont, Lettering.Sign => signFont, _ => pixelFont };
             st.normal.textColor = Color.white;
             textStyles[key] = st;
         }
@@ -600,6 +636,15 @@ public static class UI
     {
         hot = Hot(r);
         bool clicked = GUI.Button(r, GUIContent.none, GUIStyle.none) || Submitted(r);
+        if (clicked) Sfx.PlayLocal(Sound.Click);
+        return clicked;
+    }
+
+    /// <summary>The same, but only for the mouse: for what has a key of its own, and shouldn't be in the way of the buttons.</summary>
+    public static bool Click(Rect r, out bool hot)
+    {
+        hot = !byKeys && r.Contains(Event.current.mousePosition);
+        bool clicked = GUI.Button(r, GUIContent.none, GUIStyle.none);
         if (clicked) Sfx.PlayLocal(Sound.Click);
         return clicked;
     }

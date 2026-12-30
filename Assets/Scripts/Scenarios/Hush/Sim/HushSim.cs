@@ -25,6 +25,11 @@ namespace Hushed.Sim
         public float Pressed;
         /// <summary>How many eyes are on them, and what a shot would hit: 0 nothing, 1 the rival, 2 somebody else, 3 something that breaks.</summary>
         public int Watchers, On;
+        /// <summary>Whether they could knife the rival from behind now: 0 no, 1 but for somebody who is looking, 2 yes.</summary>
+        public int Sneak;
+        /// <summary>The furthest anybody has got with reporting them, and where a guard would look.</summary>
+        public Tell Tell;
+        public Vector2 Spot;
 
         // The train.
         public Act Act;
@@ -38,7 +43,7 @@ namespace Hushed.Sim
         public int Flurry;
 
         internal bool Landed, Fired, Pushed, Fluttered;
-        internal float Slow = 1f, Buffer, BreathIn, SinceGuard = 9f;
+        internal float Slow = 1f, Buffer, BreathIn, SinceGuard = 9f, SinceRun = 9f;
         public bool Free => Act == Act.None || Act == Act.Guard;
     }
 
@@ -69,7 +74,7 @@ namespace Hushed.Sim
 
     /// <summary>
     /// The game itself, without anything on screen. First a gunfight on a crowded platform, in which being noticed loses as
-    /// surely as being hit; then both get on the train, and it's knives (see HushSim.Train.cs).
+    /// surely as being hit, or a knife from behind (see HushSim.Quiet.cs); then both get on the train, and it's knives (see HushSim.Train.cs).
     /// </summary>
     public sealed partial class HushSim
     {
@@ -141,7 +146,7 @@ namespace Hushed.Sim
             pads[0] = a; pads[1] = b;
             Time += dt;
             if (Outcome == 0) Clock = Mathf.Max(0f, Clock - dt);
-            foreach (var s in Seats) { s.SinceShot += dt; s.SinceHurt += dt; }
+            foreach (var s in Seats) { s.SinceShot += dt; s.SinceHurt += dt; s.SinceRun = s.Hurrying ? 0f : s.SinceRun + dt; }
 
             if (Phase == Phase.Train) { Ride(dt); return; }
             Schedule();
@@ -157,9 +162,10 @@ namespace Hushed.Sim
             for (int i = 0; i < 2; i++) Walk(Seats[i], pads[i], dt);
             Apart();
             Crowd.Watch(++tick);
-            for (int i = 0; i < 2; i++) { Notice(i, dt); Seats[i].On = Under(i, out _, out _); }
+            for (int i = 0; i < 2; i++) { Notice(i, dt); Seats[i].On = Meets(i); Seats[i].Sneak = Behind(i); }
             int hitA = Hands(0, dt), hitB = Hands(1, dt); // both, before anybody falls
             Judge(hitA, hitB);
+            if (Outcome == 0) Quiet(dt);
             if (Outcome == 0 && Clock <= Rules.TrainSeconds + Rules.BoardingSeconds)
             {
                 Phase = Phase.Boarding;
@@ -170,7 +176,7 @@ namespace Hushed.Sim
         /// <summary>Before the start: people wander, the players wait.</summary>
         public void Idle(float dt) { Crowd.Step(dt); }
 
-        static void Stop(Seat s, float dt) { s.Vel *= Mathf.Exp(-8f * dt); s.At = Station.Settle(s.At + s.Vel * dt); s.Hurrying = false; s.Ready = Mathf.Max(0f, s.Ready - dt * 4f); }
+        void Stop(Seat s, float dt) { s.Vel *= Mathf.Exp(-8f * dt); s.At = Station.Settle(s.At + s.Vel * dt); s.Hurrying = false; s.Ready = Mathf.Max(0f, s.Ready - dt * 4f); s.Sneak = 0; s.Tell = Tell.None; if (s.Act == Act.Cut) { if (How == How.Quiet) s.T += dt; else s.Act = Act.None; } }
 
         // ---------------------------------------------------------------- trains
 
@@ -204,6 +210,7 @@ namespace Hushed.Sim
             s.Ready = Mathf.MoveTowards(s.Ready, ready ? 1f : 0f, dt * 5f);
             float speed = pad.Hurry && move.y > -0.3f ? Rules.Hurry : ready ? Rules.ReadyWalk : Rules.Stroll;
             var want = (Geo.RightOf(s.Yaw) * move.x + Geo.Heading(s.Yaw) * move.y) * speed;
+            if (s.Act == Act.Cut) want = Lunge(s, dt);
             s.Vel = Vector2.Lerp(s.Vel, want, 1f - Mathf.Exp(-Rules.Quickness * dt));
             s.At = Station.Settle(s.At + s.Vel * dt);
             s.Hurrying = s.Vel.magnitude > Rules.Stroll + 0.7f;
@@ -259,12 +266,13 @@ namespace Hushed.Sim
             {
                 if (!p.Sighted(i)) continue;
                 s.Watchers++;
-                float d = (p.At - s.At).magnitude, k = Count(p);
+                float d = (p.At - s.At).magnitude, k = Count(p) * (1f + Rules.Keener * p.Noticed[i]);
                 if (s.Hurrying) much += Rules.SeenHurry * k;
                 if (s.Bleeding && d < Rules.BloodFar) much += Rules.SeenBlood * k;
                 if (s.Ready > 0.5f && d < Rules.ReadyFar && Mathf.Abs(Geo.Wrap(Geo.YawOf(p.At - s.At) - s.Yaw)) < 80f) much += Rules.SeenReady * k;
             }
             if (much > 0f) Attract(i, much * dt);
+            if (Crowd.Finds(i)) Attract(i, Rules.Found * dt, true);
             s.Hot = Mathf.Max(0f, s.Hot - dt);
             if (s.Hot <= 0f && s.Heat > 0f) s.Heat = Mathf.Max(0f, s.Heat - Rules.Forget * (s.Watchers == 0 ? 2f : 1f) * dt);
         }
@@ -281,6 +289,25 @@ namespace Hushed.Sim
             var from = eye + way * skip;
             float t = Cast(i, from, way, out int on, out which);
             at = from + way * Mathf.Max(t, 0.8f);
+            return on;
+        }
+
+        /// <summary>From the middle of the body, so that nobody shoots through a pillar they lean on, to what is under the mark.</summary>
+        Vector3 Line(int i, out Vector3 from)
+        {
+            var s = Seats[i];
+            Under(i, out var aim, out _);
+            from = Geo.Up(s.At, MuzzleHigh);
+            var way = aim - from; var ahead = Geo.Way(s.Yaw, s.Pitch);
+            return way.magnitude < 0.5f || Vector3.Dot(way.normalized, ahead) < 0.5f ? ahead : way.normalized;
+        }
+        const float MuzzleHigh = 1.16f;
+
+        /// <summary>What a shot that doesn't stray would hit.</summary>
+        int Meets(int i)
+        {
+            var way = Line(i, out var from);
+            Cast(i, from, way, out int on, out _);
             return on;
         }
 
@@ -314,6 +341,8 @@ namespace Hushed.Sim
             bool pull = pad.Fire && !s.Fired;
             s.Fired = pad.Fire;
             s.Again = Mathf.Max(0f, s.Again - dt);
+            if (s.Act == Act.Cut) return 0;
+            if (pull && s.Sneak == 2 && s.Again <= 0f) { Draw(i); return 0; }
             if (s.Reload > 0f)
             {
                 s.Reload -= dt;
@@ -331,32 +360,17 @@ namespace Hushed.Sim
         int Shoot(int i)
         {
             var s = Seats[i];
-            Under(i, out var aim, out _);
-            var from = Sight.Muzzle(s.At, s.Yaw);
-            var way = aim - from;
-            var ahead = Geo.Way(s.Yaw, s.Pitch);
-            way = way.magnitude < 0.5f || Vector3.Dot(way.normalized, ahead) < 0.5f ? ahead : way.normalized;
+            var way = Line(i, out var from);
             // Somewhere in a cone.
             float off = s.Stray * Mathf.Sqrt((float)luck.NextDouble()) * Mathf.Deg2Rad, round = Roll(0f, 2f * Mathf.PI);
             var side = Vector3.Cross(Vector3.up, way).normalized; var up = Vector3.Cross(way, side);
             way = (way + (side * Mathf.Cos(round) + up * Mathf.Sin(round)) * Mathf.Tan(off)).normalized;
             s.Ammo--; s.Again = Rules.Again; s.SinceShot = 0f;
             s.Stray = Mathf.Min(Rules.MostStray, s.Stray + Rules.Kick);
-            float t = Cast(i, Geo.Up(s.At, from.y), way, out int on, out int which);
-            // From the middle of the body, so that nobody shoots through a pillar they lean on.
-            var hit = Geo.Up(s.At, from.y) + way * t;
-            Say(Happening.Shot, i, on, from, hit);
-
-            float seen = Rules.ShotAlone;
-            foreach (var p in Crowd.All)
-            {
-                if (p.Away) continue;
-                float d = (p.At - s.At).magnitude;
-                if (p.Sighted(i)) seen += Rules.SeenShot * Count(p) * Mathf.Lerp(1f, 0.35f, Mathf.InverseLerp(2.5f, Rules.SeeFar, d));
-                else if (d < Rules.HearNear && Station.Sight(p.At, s.At)) seen += Rules.HeardShot;
-            }
-            if (!Loud) { Say(Happening.Noticed, i, Mathf.RoundToInt(seen * 100f), Geo.Up(s.At, 1.8f)); Crowd.Startle(s.At, Rules.HearNear, 1.6f); }
-            Attract(i, seen);
+            float t = Cast(i, from, way, out int on, out int which);
+            var hit = from + way * t;
+            Say(Happening.Shot, i, on, Sight.Muzzle(s.At, s.Yaw), hit);
+            if (!Loud) Crowd.Hear(i);
 
             if (on == 0) { Say(Happening.HitWall, i, 0, hit, way); return 0; }
             if (on == 3) { Smash(i, which); return 0; }
@@ -391,6 +405,7 @@ namespace Hushed.Sim
                 var s = Seats[i];
                 s.Health = Mathf.Max(0f, s.Health - Rules.Bullet); s.SinceHurt = 0f; s.Bleeding = true; s.Pressed = 0f;
                 s.Stray = Mathf.Min(Rules.MostStray, s.Stray + 3f);
+                if (s.Act == Act.Cut) { s.Act = Act.None; s.Again = Rules.SneakRest; }
                 if (s.Health < 1f) s.Health = 0f;
             }
             bool a = Seats[0].Health <= 0f, b = Seats[1].Health <= 0f;

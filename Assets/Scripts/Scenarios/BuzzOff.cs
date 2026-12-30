@@ -3,9 +3,10 @@ using Buzz.Sim;
 using UnityEngine;
 
 /// <summary>
-/// A drone race on Christmas night. The drones are four centimetres across, so the course goes where nothing else fits: under the
-/// couch, up through the grandfather clock, down the dollhouse's stairs, inside the wall, through the air duct and round the tree.
-/// The rules are in Buzz/Sim (numbers in Rules.cs, the way in Course.cs), how it looks in Buzz/BuzzView.cs, and the models come from
+/// A drone race. The drones are four centimetres across, so the course goes where nothing else fits: under the couch, up through the
+/// grandfather clock, down the dollhouse's stairs. Every match is on another map (Buzz/Sim/Map.cs): the house on Christmas night, the
+/// garden, the arcade or the garage.
+/// The rules are in Buzz/Sim (numbers in Rules.cs), how it looks in Buzz/BuzzView.cs and Buzz/BuzzSetting.cs, and the models come from
 /// Art/Buzz. This fits it into the arena.
 ///
 /// Online the whole race is sent, and the joiner's machine runs its own a little ahead of it, with their hands on their drone: see
@@ -16,8 +17,8 @@ public class BuzzOff : Scenario
     public override string Title => "Buzz Off";
     public override Briefing Briefing => new Briefing
     {
-        View = "3D drone race",
-        Goal = "Fly " + Rules.Laps + " laps round the house before your rival does.",
+        View = "Racing Game",
+        Goal = "Fly " + Rules.Laps + " laps before your rival does. Every match is somewhere else.",
         TimeUp = "Furthest ahead wins",
         Rules = new[]
         {
@@ -25,14 +26,14 @@ public class BuzzOff : Scenario
             ("Boost", "Runs on charge. Hoops give the most."),
             ("More charge", "Skim a wall without touching, or stay on your rival's tail."),
             ("Crashes", "Scrapes slow you. Head-on costs two seconds."),
-            ("Watch out", "Train, pendulum, toast, fan and cat won't stop for you."),
+            ("Watch out", "Whatever moves won't stop for you. And something always lies in wait."),
         },
         Controls = new[]
         {
-            new Briefing.Binding("Fly (up is up)", "[Mouse] or [W] [A] [S] [D]", "[Arrows] or [I] [J] [K] [L]", "[Left stick]"),
-            new Briefing.Binding("Boost", "Hold [Space] or [Click]", "Hold [Right Shift] or [Enter]", "Hold [A] or [RT]"),
-            new Briefing.Binding("Brake, turn tighter", "Hold [C]", "Hold [H]", "Hold [B]"),
-            new Briefing.Binding("Goggles", "[R]", "[U]", "[X]"),
+            new Briefing.Binding("Fly (up is up)", "[Mouse] or [W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Boost", "Hold [Space] or [Click]", "Hold [A] or [RT]"),
+            new Briefing.Binding("Brake, turn tighter", "Hold [C]", "Hold [B]"),
+            new Briefing.Binding("Goggles", "[R]", "[X]"),
         },
     };
     public override float TimeLimit => Rules.TimeLimit;
@@ -43,8 +44,9 @@ public class BuzzOff : Scenario
     /// <summary>Which of the two sits at this machine, when it is the joiner's.</summary>
     const int Joined = 1;
 
+    static int last = -1; // the map of the match before
+
     Race race;
-    Solid walls;
     BuzzView view;
     BuzzHud hud;
     BuzzAudio sound;
@@ -60,20 +62,32 @@ public class BuzzOff : Scenario
 
     public override void BuildWorld()
     {
-        walls = BuzzLook.Walls();
-        race = new Race(walls);
-        if (NetSession.Mode == NetSession.Role.Host) line = new Foresight.Hands(Random.Range(1, 1000000), Stick.Taps, wide: true);
-        view = new BuzzView(transform, walls);
-        view.Reset(race);
-        hud = new BuzzHud();
-        hud.Reset();
-        var ear = view.Eye(0) ?? view.Eye(1);
-        sound = new BuzzAudio(ear != null ? ear.Camera.gameObject : gameObject);
+        if (NetSession.Mode == NetSession.Role.Client) return; // the host says which map it is: see Mirrored
+        last = Map.Another(last, Random.value);
+        Build(Map.Of(last), BuzzLook.Walls(Map.Of(last)));
+        if (NetSession.Mode == NetSession.Role.Host) line = new Foresight.Hands(Random.Range(1, 1000000), Stick.Taps, last, true);
         if (Bot.Active) brain = new Brain(Bot.Skill, Random.Range(1, 1000000));
         Show(0.02f);
     }
 
-    void OnDestroy() => view?.Destroy();
+    void Build(Map map, Solid walls)
+    {
+        var setting = BuzzSetting.Of(map);
+        race = new Race(map, walls);
+        view = new BuzzView(transform, map, walls, setting);
+        view.Reset(race);
+        hud = new BuzzHud(map, setting);
+        hud.Reset();
+        var ear = view.Eye(0) ?? view.Eye(1);
+        sound = new BuzzAudio(ear != null ? ear.Camera.gameObject : gameObject, setting);
+    }
+
+    void OnDestroy()
+    {
+        if (view == null) return;
+        view.Destroy();
+        Resources.UnloadUnusedAssets(); // the next match is on another map
+    }
 
     public override void StartRound()
     {
@@ -166,8 +180,15 @@ public class BuzzOff : Scenario
 
     public override void Mirrored(float[] data)
     {
-        if (data == null || view == null) return;
-        (follower = follower ?? new BuzzFollower(walls, NetSession.Watching) { Picture = view }).Receive(data);
+        if (data == null || data.Length < 40) return;
+        if (follower == null)
+        {
+            var map = Map.Of(Foresight.Word.Of(data).About);
+            var walls = BuzzLook.Walls(map);
+            Build(map, walls);
+            follower = new BuzzFollower(map, walls, NetSession.Watching) { Picture = view };
+        }
+        follower.Receive(data);
     }
 
     // ---------------------------------------------------------------- on screen

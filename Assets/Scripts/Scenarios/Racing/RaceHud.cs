@@ -119,7 +119,7 @@ namespace Racing
 
             if (panel.left <= 0) return;
             float k = panel.left / panel.length;
-            int size = Mathf.RoundToInt((view.width < 1200 ? 72 : 100) * (1 + 0.6f * Mathf.Pow(k, 8)));
+            int size = Mathf.RoundToInt(100 * (1 + 0.6f * Mathf.Pow(k, 8)));
             UI.Text(new Rect(view.x, UI.H * 0.27f, view.width, 180), panel.message, size, UI.Alpha(panel.color, Mathf.Clamp01(k * 3)), TextAnchor.MiddleCenter, true, 4);
         }
 
@@ -130,7 +130,7 @@ namespace Racing
             if (seen <= 0) return;
             Theme theme = Theme.Of(track);
             UI.Glow(new Vector2(view.center.x, UI.H * 0.64f + 60), 420, new Color(0, 0, 0, 0.5f * seen));
-            UI.Text(new Rect(view.x, UI.H * 0.64f, view.width, 90), track.Layout.name, view.width < 1200 ? 60 : 84, UI.Alpha(Color.Lerp(theme.left, Color.white, 0.2f), seen), TextAnchor.MiddleCenter, true, 3);
+            UI.Text(new Rect(view.x, UI.H * 0.64f, view.width, 90), track.Layout.name, 84, UI.Alpha(Color.Lerp(theme.left, Color.white, 0.2f), seen), TextAnchor.MiddleCenter, true, 3);
             UI.Text(new Rect(view.x, UI.H * 0.64f + 86, view.width, 40), track.Layout.hour, 28, UI.Alpha(theme.right, seen), TextAnchor.MiddleCenter, true, 2);
         }
 
@@ -138,17 +138,16 @@ namespace Racing
         {
             PlayerState me = state.players[player];
             Color mine = Make.PlayerColors[player];
-            bool right = view.x > 0; // in split screen, hug the outer edge, clear of the scoreboard
-            float x = right ? view.xMax - 430 : view.x + 30;
-            var align = right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
+            float x = view.x + 30;
+            var align = TextAnchor.MiddleLeft;
             int place = Mathf.Max(1, (int)me.place), lap = Mathf.Min((int)me.laps + 1, Race.LapCount);
-            UI.Glow(new Vector2(right ? view.xMax - 90 : view.x + 90, 100), 330, new Color(0, 0, 0, 0.45f));
+            UI.Glow(new Vector2(view.x + 90, 100), 330, new Color(0, 0, 0, 0.45f));
             UI.Text(new Rect(x, 14, 400, 104), place + Suffix[place < 4 ? place : 0], 88, mine, align, true, 3);
 
             // A dash for every lap.
             for (int i = 0; i < Race.LapCount; i++)
             {
-                var dash = new Rect(right ? view.xMax - 30 - (Race.LapCount - i) * 58 : x + i * 58, 122, 50, 8);
+                var dash = new Rect(x + i * 58, 122, 50, 8);
                 UI.Panel(dash, i < me.laps ? mine : i == lap - 1 ? Color.white : new Color(1, 1, 1, 0.25f));
             }
             UI.Text(new Rect(x, 134, 400, 40), $"LAP {lap} / {Race.LapCount}", 28, Color.white, align);
@@ -202,7 +201,7 @@ namespace Racing
         static void Charge(in CarState car, Panel panel, Rect view)
         {
             const float high = 15, apart = 8;
-            float wide = view.width < 1200 ? 76 : 104; // clear of the speed in split screen
+            float wide = 104;
             float flash = panel.slung / SlungTime;
             if (!car.drifting && flash <= 0) return;
             int level = car.drifting ? Car.LevelOf(car.charge) : panel.sling;
@@ -242,13 +241,13 @@ namespace Racing
                 float down = i == 1 ? -0.5f : 0.5f; // level with the top of the big one, and with its bottom
                 Holder(new Vector2(c.x + (SlotSize + SmallSlot) * 0.5f + 12, c.y + down * (SlotSize - SmallSlot)), SmallSlot, slot, 0, false);
             }
-            string key = Controls.Say(player, "Q", "COMMA", "R STICK");
+            string key = Controls.Say("Q", "R STICK");
             if (others) UI.Text(new Rect(c.x + (SlotSize + SmallSlot) * 0.5f + 12 - 60, c.y + SlotSize * 0.5f + 4, 120, 30), key, 20, UI.Alpha(Color.white, 0.8f), TextAnchor.MiddleCenter, true, 1);
 
             float pop = panel.pop / PopTime, size = SlotSize * (1 + 0.28f * pop * pop);
             Holder(c, size, held, pop, true);
             if (!held.Ready) return;
-            key = Controls.Say(player, "E", "R CTRL", "X");
+            key = Controls.Say("E", "X");
             UI.Text(new Rect(c.x - 150, c.y - size * 0.5f - 40, 300, 32), Name(held.item), 24, ItemColors[(int)held.item], TextAnchor.MiddleCenter, true, 2);
             UI.Text(new Rect(c.x - 150, c.y + size * 0.5f + 4, 300, 30), key, 20, UI.Alpha(Color.white, 0.8f), TextAnchor.MiddleCenter, true, 1);
         }
@@ -292,7 +291,7 @@ namespace Racing
             float icon = size * 0.8f;
             UI.Image(new Rect(box.center.x - icon * 0.5f, box.center.y - icon * 0.5f, icon, icon), phaseIcon, on || ready ? Color.Lerp(tint, Color.white, 0.35f) : new Color(1, 1, 1, 0.35f));
             UI.Text(new Rect(box.center.x - 80, box.y - 34, 160, 28), "PHASE", 18, UI.Alpha(on || ready ? tint : Color.white, on || ready ? 1 : 0.5f), TextAnchor.MiddleCenter, true, 1);
-            string key = Controls.Say(player, "F", "PERIOD", "Y");
+            string key = Controls.Say("F", "Y");
             UI.Text(new Rect(box.center.x - 80, box.yMax + 4, 160, 30), key, 20, UI.Alpha(Color.white, ready ? 0.8f : 0.4f), TextAnchor.MiddleCenter, true, 1);
         }
 

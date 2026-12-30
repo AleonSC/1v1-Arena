@@ -5,7 +5,7 @@ namespace Skate
 {
     /// <summary>
     /// The sound of a race. The music has no tempo of its own: every push plays its next note, so a skater who keeps the rhythm hears
-    /// a tune, with drums once it goes really well. With two at one machine each is heard from their own side.
+    /// a tune, with drums once it goes really well.
     /// </summary>
     public sealed class SkateAudio
     {
@@ -77,9 +77,8 @@ namespace Skate
         /// <summary>How loud somebody is, and from which side: at full for whoever plays here, by distance for the rival.</summary>
         static float Hear(Runner run, int who, out float pan)
         {
-            bool one = GameManager.ViewportFor(0).HasValue, two = GameManager.ViewportFor(1).HasValue;
-            pan = one && two ? who == 0 ? -0.5f : 0.5f : 0f;
-            if (who == 0 ? one : two) return 1f;
+            pan = 0f;
+            if (Shown(who) == 1) return 1f;
             Vector2 a = run.At(who), b = run.At(1 - who);
             float d = (a - b).magnitude;
             pan = Mathf.Clamp((a.y - b.y) / Mathf.Max(1f, d), -1f, 1f) * 0.6f;
@@ -113,6 +112,13 @@ namespace Skate
                     hat[m.Who] = g == Grade.Perfect && s.Flow >= 4;
                     break;
                 }
+                case Happening.Burst:
+                    Shot(SkateNoise.Burst, 0.95f * near, pan, 1f, 0.03f);
+                    if (!mine) break;
+                    // The whole chord at once, up high.
+                    for (int i = 0; i < 4; i++) Note(SkateNoise.Bell, notes[chord][i] + 12, 0.16f, (i - 1.5f) * 0.3f);
+                    Note(SkateNoise.Bass, basses[chord], 0.6f, 0f); Note(SkateNoise.Kick, 0, 0.6f, 0f);
+                    break;
                 case Happening.Wrong: Shot(SkateNoise.Scrape, 0.75f * near, pan); if (mine) duck = 1f; break;
                 case Happening.Crack:
                     Shot(SkateNoise.Crack, 0.95f * near, pan, 1f, 0.03f); Shot(SkateNoise.Splash, 0.7f * near, pan);
@@ -147,10 +153,10 @@ namespace Skate
                 // People stand along the last half, thickest at the line.
                 town = Mathf.Max(town, 0.12f + 0.45f * Mathf.InverseLerp(430f, 560f, s.S) + 0.43f * Mathf.InverseLerp(800f, 920f, s.S));
                 // A sleigh bell half way to the next push, when it goes really well.
-                if (hat[p] && s.Glide >= 0.5f) { hat[p] = false; if (Time.timeScale > 0f) Note(SkateNoise.Hat, 0, 0.22f, (p == 0 ? -0.35f : 0.35f) * (Shown(1 - p))); }
+                if (hat[p] && s.Glide >= 0.5f) { hat[p] = false; if (Time.timeScale > 0f) Note(SkateNoise.Hat, 0, 0.22f, 0f); }
             }
             float decided = race.Winner >= 0 ? 1f : 0f;
-            wind.Set((0.07f + 0.42f * fast * fast) * Master, 0.75f + 0.5f * fast);
+            wind.Set((0.07f + 0.42f * Mathf.Min(1.5f, fast * fast)) * Master, 0.75f + 0.5f * fast);
             crowd.Set(Mathf.Max(town, 0.8f * decided) * 0.34f * Master);
             rattle -= dt * (town + decided);
             if (rattle < 0f && Time.timeScale > 0f) { rattle = Random.Range(1.6f, 5f); Shot(SkateNoise.Rattle, 0.16f * Sfx.Volume, Random.Range(-0.7f, 0.7f), Random.Range(0.85f, 1.2f)); }

@@ -98,8 +98,8 @@ static class Frames
             case "kickr": return Press(n, Blow.Kick, 1);
             case "left": return Hold(-1f, 0f, true);
             case "right": return Hold(1f, 0f, true);
-            case "footl": return Hold(-0.7f, 0.7f, true);
-            case "footr": return Hold(0.7f, 0.7f, true);
+            case "footl": return Hold(0.7f, 0.7f, true);
+            case "footr": return Hold(-0.7f, 0.7f, true);
             case "duck": return Hold(0f, -1f, true);
             case "hop": return new Stick { Dodge = n > 30, Move = new Vector2(0f, n > 32 ? 1f : 0f) };
             case "block": return Hold(0f, 1f, false);
@@ -113,7 +113,7 @@ static class Frames
             case "fly": return new Stick { Dodge = n > 10 && n < 24, Move = new Vector2(0f, n > 10 && n < 24 ? 1f : 0f), Right = n > 18 && n < 22 }; // out of a hop
             case "clinch": return new Stick { Left = n > 19 && n < 23, Right = n > 20 && n < 23 };
             case "breaks": return new Stick { Left = n > 59 && n < 63, Right = n > 59 && n < 63, Arms = new Vector2(0f, n < 40 ? 1f : 0f) }; // held, and out of it
-            case "catches": return new Stick { Arms = new Vector2(0f, n < 56 ? -1f : 0f), Left = n > 57 && n < 61, High = n > 74 && n < 78, Right = n > 76 && n < 80 }; // a kick, its leg, and a hook
+            case "catches": return new Stick { Arms = new Vector2(0f, n < 56 ? -1f : 0f), Right = n > 57 && n < 61, High = n > 74 && n < 78, Left = n > 76 && n < 80 }; // a left kick, its leg, and a hook
             case "fake": return n < 30 ? Press(n, Blow.Jab, 0) : new Stick { Fake = true, High = n > 32 && n < 36 }; // a left jab turns into a right hook
         }
         throw new ArgumentException("What is " + what + "?");

@@ -21,7 +21,8 @@ using UnityEngine;
 /// Small Gods' (see Art/Gods/README.md), Again's (see Art/Loops/README.md),
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
-/// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py) and the Handoff's (Art/Handoff/menu.py).
+/// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Say Cheese's (Art/Cosplay/see.html), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -63,7 +64,7 @@ public static class GameArt
         { typeof(CrashTest), new Entry { Tagline = "Knives out, dummies watching", Scene = new Exhibit(Scenes.Crash), Draw = Stabs, Start = 0.62f } },
         { typeof(Skysunder), new Entry { Tagline = "Five forms. One sky", Scene = new Exhibit(Scenes.Sunder), Draw = Rivals, Start = 1.1f } },
         { typeof(Masquerade), new Entry { Tagline = "Which guest is your rival?", Draw = Masks, Start = 1.05f } }, // made in Blender, not of clay
-        { typeof(Ripcord), new Entry { Tagline = "One pull, then hope", Draw = Spinners, Start = 0.35f } }, // and this
+        { typeof(Ripcord), new Entry { Tagline = "Pull the cord, then shout", Draw = Spinners, Start = 0.35f } }, // and this
         { typeof(CubeRage), new Entry { Tagline = "Smash it. Now fix it.", Draw = Smashers, Start = 0.75f } }, // and this
         { typeof(GoldenParachute), new Entry { Tagline = "Two divers, one parachute", Draw = Plungers, Start = 0.5f } }, // and this
         { typeof(DropQuiz), new Entry { Tagline = "Wrong answer? Down you go", Draw = Dunces, Start = 0.6f } }, // and this
@@ -106,6 +107,20 @@ public static class GameArt
         { typeof(KickTheCan), new Entry { Tagline = "One can. Two kids. All clay", Draw = Kicked, Start = 0.5f } }, // filmed with its own shaders
         { typeof(BigAir), new Entry { Tagline = "Land it, or lose it all", Draw = Flyers, Start = 0.3f } }, // its own models
         { typeof(DrawTheLine), new Entry { Tagline = "One sheet of paper. One of you has the pencil", Draw = Pencilled, Start = 0.4f } }, // drawn by the game itself
+        { typeof(SpareParts), new Entry { Tagline = "Build a robot. Wreck theirs", Draw = Scrapped, Start = 0.4f } }, // a moment of a real fight
+        { typeof(RabbitHole), new Entry { Tagline = "Down, down, down. Mind the furniture", Draw = Tumblers, Start = 0.5f } }, // drawn by its own shaders
+        { typeof(RobbersAndRobbers), new Entry { Tagline = "Same mansion, same night, two sacks", Draw = Burglars, Start = 0.5f } }, // painted by its own shaders
+        { typeof(LaserTag), new Entry { Tagline = "Tag them. Break their tower. Mind your battery", Draw = Taggers, Start = 0.35f } }, // drawn by its own shaders
+        { typeof(RunItBack), new Entry { Tagline = "Film a run. Dare them to copy it", Draw = Copycats, Start = 0.5f } }, // moments of a real game
+        { typeof(WishYouWereHere), new Entry { Tagline = "Steal the sea, one bucket at a time", Draw = Bathers, Start = 0.5f } }, // a poster by its own shaders
+        { typeof(MoonRace), new Entry { Tagline = "One small step. Lots of tape", Draw = Astronomers, Start = 0.5f } }, // a moment of the game itself
+        { typeof(SplashPage), new Entry { Tagline = "A manga that hits back", Draw = Panels, Start = 1f } }, // drawn by itself
+        { typeof(PointedOut), new Entry { Tagline = "Find them in the crowd. Or be found", Draw = Pointers, Start = 0.6f } }, // moments of a real game
+        { typeof(SayCheese), new Entry { Tagline = "Same list, five thousand people, two phones", Draw = Photographers, Start = 1.2f } }, // its own hall
+        { typeof(Shotgun), new Entry { Tagline = "Grab the good stuff. Run for the front seat", Draw = Runaways, Start = 0.5f } }, // a moment of the game, by its own shaders
+        { typeof(LooseBall), new Entry { Tagline = "It's not a foul if you're the ball", Draw = Footballers, Start = 0.5f } }, // a scene in its own stadium
+        { typeof(ShortCircuit), new Entry { Tagline = "Small cars. Large egos. Mind the cat", Draw = RemoteRacers, Start = 0.4f } }, // a moment of a real race
+        { typeof(HangTime), new Entry { Tagline = "Keep swinging. It's a long way down", Draw = Swingers, Start = 0.4f } }, // drawn by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -532,28 +547,41 @@ public static class GameArt
         }
     }
 
-    /// <summary>The monster leans in; the flashlight shakes.</summary>
+    /// <summary>The monster leans in; the flashlight shakes. An old film of it, through a projector.</summary>
     static void Night(Canvas c, float t)
     {
-        c.Layer(0, new Shift(3f * Sin(t * 0.4f), 0f, 1.03f));
-        c.Glow(60f, 30f, 150f, new Color(1f, 0.5f, 0.2f, 0.12f + 0.04f * Sin(t * 0.8f)));
-        float loom = 0.5f + 0.5f * Sin(t * 1.1f);
-        var beast = new Shift(-5f * loom + 0.6f * Sin(t * 19f), 4f * loom, 1f + 0.045f * loom, 60f, 150f);
+        // 18 pictures a second, and none of them quite where the last one was.
+        int tick = Mathf.FloorToInt(t * 18f);
+        float f = tick / 18f, wx = 0.7f * Sin(tick * 0.9f), wy = Odd(tick, 1f) * 1.6f - 0.8f;
+        c.Layer(0, new Shift(3f * Sin(f * 0.4f) + wx, wy, 1.03f));
+        float loom = 0.5f + 0.5f * Sin(f * 1.1f);
+        var beast = new Shift(-5f * loom + 0.6f * Sin(f * 19f) + wx, 4f * loom + wy, 1f + 0.045f * loom, 60f, 150f);
         c.Layer(1, beast);
-                float burn = 0.75f + 0.2f * Sin(t * 13f) * Sin(t * 5f);
-        for (int i = 0; i < 2; i++) c.Glow(c.Mark(i, beast), 25f, new Color(1f, 0.35f, 0.08f, burn));
-        var small = new Shift(1.2f * Sin(t * 17f), 0f);
+        float burn = 0.75f + 0.2f * Sin(f * 13f) * Sin(f * 5f);
+        for (int i = 0; i < 2; i++) c.Glow(c.Mark(i, beast), 20f, new Color(1f, 1f, 1f, burn));
+        var small = new Shift(1.2f * Sin(f * 17f) + wx, wy);
         c.Layer(2, small);
         // The beam, as a row of ever wider glows.
         Vector2 from = c.Mark(2, small), to = c.Mark(0, beast) + new Vector2(20f, 40f);
         for (int i = 0; i < 9; i++)
         {
             float k = (i + 0.5f) / 9f;
-            c.Glow(Vector2.Lerp(from, to, k), 10f + 44f * k, new Color(1f, 0.93f, 0.7f, 0.34f * (1f - 0.6f * k) * (0.9f + 0.1f * Sin(t * 23f))));
+            c.Glow(Vector2.Lerp(from, to, k), 10f + 44f * k, new Color(1f, 1f, 0.97f, 0.3f * (1f - 0.6f * k) * (0.9f + 0.1f * Sin(f * 23f))));
         }
-        c.Glow(from, 15f, new Color(1f, 0.97f, 0.85f, 0.9f));
+        c.Glow(from, 15f, new Color(1f, 1f, 0.97f, 0.9f));
         for (int i = 0; i < 4; i++) // ground mist
-            c.Glow(Mathf.Repeat(i * 110f + t * (7f + 3f * i), 440f) - 220f, 128f, 95f, new Color(0.55f, 0.45f, 0.65f, 0.2f));
+            c.Glow(Mathf.Repeat(i * 110f + f * (7f + 3f * i), 440f) - 220f, 128f, 95f, new Color(0.8f, 0.8f, 0.78f, 0.2f));
+
+        // Scratches run on for half a second, dirt lasts one picture.
+        var r = c.Reach;
+        for (int i = 0; i < 3; i++) c.Box((Odd(i + tick / 9 * 5, 2f) * 2f - 1f) * r.x + Odd(tick, 3f), 0f, 0.7f, r.y * 2f, i == 1 ? new Color(0f, 0f, 0f, 0.35f) : new Color(1f, 1f, 0.97f, 0.3f));
+        for (int i = 0; i < 9; i++)
+        {
+            int seed = i + tick * 9 % 4001;
+            c.Dot((Odd(seed, 4f) * 2f - 1f) * r.x, (Odd(seed, 5f) * 2f - 1f) * r.y, 0.4f + 1.5f * Mathf.Pow(Odd(seed, 6f), 4f), i % 3 == 0 ? new Color(0f, 0f, 0f, 0.7f) : new Color(1f, 1f, 0.97f, 0.75f));
+        }
+        c.Box(0f, 0f, r.x * 2f, r.y * 2f, new Color(0f, 0f, 0f, 0.13f * Odd(tick, 7f)));
+        for (int i = 0; i < 4; i++) c.Shade((i % 2 * 2 - 1) * r.x, (i / 2 * 2 - 1) * r.y, r.x * 1.3f, r.y * 1.3f, 0.75f); // the lamp hardly reaches the corners
     }
 
     /// <summary>The thief tiptoes; the guard's torch finds them; the lasers flicker and the alarm goes round.</summary>
@@ -734,21 +762,18 @@ public static class GameArt
     /// <summary>Two blades that keep knocking into each other, and the beasts that go with them. menu.py says where things are.</summary>
     static void Spinners(Canvas c, float t)
     {
-        c.Box(0f, 0f, 900f, 900f, new Color(0.05f, 0.06f, 0.09f));
+        c.Box(0f, 0f, 900f, 900f, new Color(0.95f, 0.70f, 0.40f));
         for (int i = 0; i < tops.Length; i++) if (tops[i] == null) tops[i] = Resources.Load<Texture2D>("Ripcord/Menu" + i);
         if (tops[0] == null || tops[1] == null || tops[2] == null) return;
         const float again = 1.1f;
         float since = Mathf.Repeat(t, again), hit = Mathf.Exp(-since * 7f), breath = 0.5f + 0.5f * Sin(t * 2.3f);
         int n = Mathf.FloorToInt(t / again);
         c.Image(tops[0], new Shift(-1.5f * Sin(t * 0.4f), 0.8f * hit, 1.04f));
-        var fire = new Color(1f, 0.5f, 0.12f); var frost = new Color(0.4f, 0.8f, 1f);
-        c.Glow(-76f, -50f, 105f, UI.Alpha(fire, 0.24f + 0.10f * breath));
-        c.Glow(78f, -40f, 105f, UI.Alpha(frost, 0.22f + 0.10f * (1f - breath)));
-        c.Image(tops[1], new Shift(1.5f * Sin(t * 0.7f), -2f + 3f * Sin(t * 1.4f), 1f + 0.012f * breath, 0f, -45f));
-        var blades = new Shift(1.4f * Sin(t * 23f) * (0.35f + hit), 0.7f * Sin(t * 31f), 1f + 0.035f * hit, 0f, 60f);
+        c.Image(tops[1], new Shift(1.5f * Sin(t * 0.7f), -2f + 3f * Sin(t * 1.4f), 1f + 0.012f * breath, 0f, -20f));
+        var blades = new Shift(1.4f * Sin(t * 23f) * (0.35f + hit), 0.7f * Sin(t * 31f), 1f + 0.035f * hit, 0f, 75f);
         c.Image(tops[2], blades);
 
-        var touch = blades.Of(0f, 47f);
+        var touch = blades.Of(-2f, 62f);
         c.Glow(touch, 26f + 40f * hit, new Color(1f, 0.85f, 0.5f, 0.95f * hit));
         c.Glow(touch, 10f + 14f * hit, new Color(1f, 1f, 0.95f, hit));
         if (since > 0.6f) return;
@@ -758,7 +783,7 @@ public static class GameArt
             for (int k = 0; k < 3; k++)
             {
                 float s = Mathf.Max(0f, since - 0.012f * k);
-                c.Spark(touch + new Vector2(Mathf.Sin(way) * fast * s, -Mathf.Cos(way) * fast * s + 210f * s * s), (4.2f - k) * left, Color.Lerp(new Color(1f, 0.55f, 0.15f), new Color(1f, 0.95f, 0.75f), left));
+                c.Spark(touch + new Vector2(Mathf.Sin(way) * fast * s, -Mathf.Cos(way) * fast * s + 210f * s * s), (4.2f - k) * left, Color.Lerp(new Color(0.95f, 0.25f, 0.08f), new Color(1f, 0.95f, 0.6f), left * left));
             }
         }
     }
@@ -893,6 +918,214 @@ public static class GameArt
             float life = Mathf.Repeat(since * (0.7f + 0.4f * Odd(k, 1f)) + Odd(k, 2f), 1f);
             c.Spark(gold + new Vector2(-46f * Odd(k, 3f) * life + 26f * (Odd(k, 4f) - 0.5f), -10f - 78f * life), 6f * Sin(life * Mathf.PI) * (0.5f + 0.5f * Odd(k, 5f)), new Color(1f, 0.93f, 0.68f, 0.9f));
         }
+    }
+
+    static Texture2D scrapped;
+
+    /// <summary>Blue has just been thrown by red, and hangs in the air among the sparks.</summary>
+    static void Scrapped(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.10f, 0.13f));
+        if (scrapped == null) scrapped = Resources.Load<Texture2D>("Scrap/Menu");
+        const float again = 2.6f;
+        float since = Mathf.Repeat(t, again), hit = Mathf.Exp(-since * 6f), shake = 2.6f * hit * Sin(t * 60f);
+        var at = new Shift(shake, 0.6f * shake, 1.03f + 0.05f * hit, 0f, 0f);
+        if (scrapped != null) c.Image(scrapped, at);
+        var from = at.Of(Scene.Size * 0.02f, Scene.Size * 0.08f);
+        c.Glow(from, 40f + 80f * hit, new Color(1f, 0.72f, 0.30f, 0.10f + 0.8f * hit));
+        for (int k = 0; k < 22; k++)
+        {
+            float life = since / (0.7f + 1.1f * Odd(k, 1f)), way = Odd(k, 2f) * Mathf.PI * 2f, far = (60f + 120f * Odd(k, 3f)) * (1f - Mathf.Exp(-life * 2.2f));
+            if (life >= 1f) continue;
+            c.Spark(from + new Vector2(Mathf.Cos(way) * far, Mathf.Sin(way) * far * 0.7f - 30f * life + 90f * life * life), (3f + 5f * Odd(k, 4f)) * (1f - life), new Color(1f, 0.85f - 0.35f * life, 0.45f - 0.3f * life, 1f));
+        }
+    }
+
+    static Texture2D bathers;
+
+    /// <summary>Red carts a bathtub home while blue makes off with a goldfish bowl. It bobs as they run, and water flies out.</summary>
+    static void Bathers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.96f, 0.62f, 0.22f));
+        if (bathers == null) bathers = Resources.Load<Texture2D>("Beach/Menu");
+        var at = new Shift(2f * Sin(t * 0.9f), 2.2f * Mathf.Abs(Sin(t * 5f)), 1.05f, 0f, 0f);
+        if (bathers != null) c.Image(bathers, at);
+        for (int k = 0; k < 12; k++)
+        {
+            float life = Mathf.Repeat(t * (0.8f + 0.5f * Odd(k, 1f)) + Odd(k, 2f), 1f), side = k % 2 == 0 ? -0.20f : 0.24f;
+            var spot = at.Of(Scene.Size * (side + 0.10f * Odd(k, 3f) * (0.3f + life)), Scene.Size * (0.04f - 0.55f * life + 0.75f * life * life));
+            c.Dot(spot.x, spot.y, 3.2f * (1f - 0.5f * life) * Mathf.Clamp01((1f - life) * 5f), new Color(0.72f, 0.95f, 0.92f, 0.9f));
+        }
+    }
+
+    static Texture2D runaways;
+
+    /// <summary>They run, and what they run from blows up behind them: the picture shakes, sparks fly up, and it rains across it.</summary>
+    static void Runaways(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.02f, 0.10f, 0.14f));
+        if (runaways == null) runaways = Resources.Load<Texture2D>("Dibs/Menu");
+        float hit = Mathf.Exp(-Mathf.Repeat(t - 0.5f, 2.2f) * 3f);
+        var at = new Shift(2.6f * hit * Sin(t * 61f), 2.6f * hit * Sin(t * 53f + 1f) + 1.4f * Mathf.Abs(Sin(t * 5.4f)), 1.05f + 0.03f * hit, 0f, 0f);
+        if (runaways != null) c.Image(runaways, at);
+        c.Glow(-30f, -40f, 120f, new Color(1f, 0.55f, 0.20f, 0.35f * hit));
+        for (int k = 0; k < 12; k++)
+        {
+            float life = Mathf.Repeat(t * (0.5f + 0.4f * Odd(k, 1f)) + Odd(k, 2f), 1f);
+            var spot = at.Of(Scene.Size * (-0.12f + (Odd(k, 3f) - 0.5f) * (0.3f + life)), Scene.Size * (0.12f - 0.6f * life));
+            c.Dot(spot.x, spot.y, 2.6f * (1f - 0.5f * life) * Mathf.Clamp01((1f - life) * 5f), new Color(1f, 0.62f, 0.25f, 0.95f));
+        }
+        for (int k = 0; k < 14; k++)
+        {
+            float life = Mathf.Repeat(t * 2.4f + Odd(k, 5f), 1f), x = (Odd(k, 6f) - 0.5f) * 380f;
+            c.Box(x - 14f * life, -170f + 340f * life, 1.2f, 26f, new Color(0.62f, 0.86f, 0.95f, 0.30f));
+        }
+    }
+
+    static Texture2D lunar;
+
+    /// <summary>Red's cardboard lander leaves its legs behind and blue is still running. It shakes, and scraps of paper come down.</summary>
+    static void Astronomers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.03f, 0.03f, 0.08f));
+        if (lunar == null) lunar = Resources.Load<Texture2D>("Lunar/Menu");
+        var at = new Shift(1.1f * Sin(t * 31f), 1.1f * Sin(t * 37f + 1f), 1.05f, 0f, 0f);
+        if (lunar != null) c.Image(lunar, at);
+        for (int k = 0; k < 16; k++)
+        {
+            float life = Mathf.Repeat(t * (0.22f + 0.12f * Odd(k, 1f)) + Odd(k, 2f), 1f);
+            var spot = at.Of(Scene.Size * (0.46f * Odd(k, 3f) + 0.02f * Sin(t * 3f + k)), Scene.Size * (-0.45f + 0.85f * life));
+            c.Dot(spot.x, spot.y, 2.2f + 1.4f * Mathf.Abs(Sin(t * 5f + k)), k % 3 == 0 ? new Color(0.95f, 0.66f, 0.20f, 0.9f) : k % 3 == 1 ? new Color(0.80f, 0.62f, 0.40f, 0.9f) : new Color(0.84f, 0.86f, 0.92f, 0.9f));
+        }
+    }
+
+    static Texture2D footballers;
+
+    /// <summary>Blue's turn: it rolls for its life while a boot comes for it. Every step shakes the ground, and it rains.</summary>
+    static void Footballers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.05f, 0.08f, 0.07f));
+        if (footballers == null) footballers = Resources.Load<Texture2D>("Giants/Menu");
+        const float again = 1.2f;
+        float hit = Mathf.Exp(-Mathf.Repeat(t, again) * 6f);
+        var at = new Shift(0.8f * hit * Sin(t * 60f), 27f + 3f * hit * Sin(t * 47f), 1.02f + 0.025f * hit, 0f, 0f);
+        if (footballers != null) c.Image(footballers, at);
+        for (int k = 0; k < 26; k++)
+        {
+            float life = Mathf.Repeat(t * (1.6f + 0.5f * Odd(k, 1f)) + Odd(k, 2f), 1f);
+            var spot = at.Of(Scene.Size * (0.52f * Odd(k, 3f) - 0.05f * life), Scene.Size * (-0.55f + 1.1f * life));
+            c.Box(spot.x, spot.y, 1.1f, 15f, new Color(0.85f, 0.93f, 1f, 0.28f));
+        }
+    }
+
+    static Texture2D remoteRacers;
+
+    /// <summary>Two remote control cars over the ramp on the road rug, red just ahead. It jolts when they land, and sparks fly off the boost.</summary>
+    static void RemoteRacers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.20f, 0.50f, 0.18f));
+        if (remoteRacers == null) remoteRacers = Resources.Load<Texture2D>("Rc/Menu");
+        const float again = 2.4f;
+        float since = Mathf.Repeat(t, again), hit = Mathf.Exp(-since * 6f), shake = 2.2f * hit * Sin(t * 70f);
+        var at = new Shift(shake + 3f * Sin(t * 0.8f), 0.6f * shake, 1.05f + 0.03f * hit, 0f, 0f);
+        if (remoteRacers != null) c.Image(remoteRacers, at);
+        for (int k = 0; k < 14; k++)
+        {
+            float life = Mathf.Repeat(t * (1.1f + 0.7f * Odd(k, 1f)) + Odd(k, 2f), 1f);
+            var spot = at.Of(Scene.Size * (-0.37f - 0.16f * life + 0.03f * Odd(k, 3f)), Scene.Size * (0.25f + 0.07f * (Odd(k, 4f) - 0.5f) + 0.05f * life));
+            c.Spark(spot, 6f * (1f - life), new Color(1f, 0.85f - 0.35f * life, 0.35f, 0.9f * (1f - life)));
+        }
+    }
+
+    static Texture2D burglars;
+
+    /// <summary>Red shoves blue, whose sack goes everywhere, and a guard has noticed. It jolts with every shove, and the loot glitters.</summary>
+    static void Burglars(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.24f, 0.15f, 0.34f));
+        if (burglars == null) burglars = Resources.Load<Texture2D>("Robbers/Menu");
+        const float again = 2.8f;
+        float since = Mathf.Repeat(t, again), hit = Mathf.Exp(-since * 7f), shake = 2.4f * hit * Sin(t * 60f);
+        var at = new Shift(shake, 0.5f * shake, 1.03f + 0.04f * hit, 0f, 0f);
+        if (burglars != null) c.Image(burglars, at);
+        for (int k = 0; k < 9; k++)
+        {
+            float life = Mathf.Repeat(t * (0.5f + 0.3f * Odd(k, 1f)) + Odd(k, 2f), 1f);
+            var spot = at.Of(Scene.Size * (0.34f * Odd(k, 3f) + 0.06f), Scene.Size * (0.30f * Odd(k, 4f) - 0.12f));
+            c.Spark(spot, 7f * Sin(life * Mathf.PI), new Color(1f, 0.95f, 0.72f, 0.85f));
+        }
+    }
+
+    static readonly Texture2D[] taggers = new Texture2D[3];
+
+    /// <summary>Laser Tag: red shoots, and a moment later blue shoots back. Art/Laser/menu.py drew all three.</summary>
+    static void Taggers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.004f, 0.005f, 0.012f));
+        for (int i = 0; i < taggers.Length; i++) if (taggers[i] == null) taggers[i] = Resources.Load<Texture2D>("Laser/Menu" + i);
+        if (taggers[0] == null || taggers[1] == null || taggers[2] == null) return;
+        const float again = 1.5f; // from one shot to the next
+        float since = Mathf.Repeat(t - 0.3f, again), hit = Mathf.Exp(-since * 9f);
+        int who = Mathf.FloorToInt((t - 0.3f) / again) & 1;
+        var at = new Shift(1.6f * hit * Sin(t * 60f), 0.8f * hit * Sin(t * 47f), 1.03f + 0.015f * Sin(t * 0.7f));
+        c.Image(taggers[0], at);
+        if (t >= 0.3f) c.Image(taggers[1 + who], at, Ramp(0.55f, 0.12f, since));
+    }
+
+    static readonly Texture2D[] copycats = new Texture2D[3];
+
+    /// <summary>Run It Back: three moves from the tape, with a jump and a line of noise at every cut. Art/Tapes/menu.py drew them.</summary>
+    static void Copycats(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.16f, 0.12f, 0.25f));
+        for (int i = 0; i < copycats.Length; i++) if (copycats[i] == null) copycats[i] = Resources.Load<Texture2D>("Tapes/Menu" + i);
+        if (copycats[0] == null || copycats[1] == null || copycats[2] == null) return;
+        const float shot = 2.2f;
+        float since = Mathf.Repeat(t, shot), cut = t < shot ? 0f : Mathf.Max(0f, 1f - since / 0.22f);
+        int now = Mathf.FloorToInt(t / shot) % 3;
+        var at = new Shift(10f * cut * Sin(t * 90f), 26f * cut * cut, 1.02f + 0.03f * since / shot);
+        c.Image(copycats[now], at);
+        // Where the tape was cut, and now and then where it's worn
+        if (cut > 0f) for (int i = 0; i < 5; i++) c.Box(0f, -150f + 300f * Mathf.Repeat(i * 0.37f + t * 1.9f, 1f), 900f, 3f + i % 3 * 3f, new Color(1f, 0.97f, 0.9f, 0.5f * cut));
+        c.Box(0f, -170f + 340f * Mathf.Repeat(t * 0.13f, 1f), 900f, 2f, new Color(1f, 0.97f, 0.9f, 0.16f));
+    }
+
+    static readonly Texture2D[] panels = new Texture2D[4];
+
+    /// <summary>Splash Page: face to face, a kick, the panels, and what they were for. Art/Splash/menu.py drew them.</summary>
+    static void Panels(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.055f, 0.051f, 0.063f));
+        for (int i = 0; i < panels.Length; i++) if (panels[i] == null) panels[i] = Resources.Load<Texture2D>("Splash/Menu" + i);
+        foreach (var p in panels) if (p == null) return;
+        // One after the other, as if somebody turned the pages
+        float at = Mathf.Repeat(t, 3.7f);
+        int which = at < 0.9f ? 0 : at < 1.8f ? 1 : at < 2.6f ? 2 : 3;
+        float since = at - (which == 0 ? 0f : which == 1 ? 0.9f : which == 2 ? 1.8f : 2.6f), hit = which == 1 || which == 3 ? Mathf.Exp(-since * 8f) : 0f;
+        c.Image(panels[which], new Shift(4f * hit * Sin(t * 60f), 2.5f * hit * Sin(t * 47f), 1.03f + 0.05f * hit + 0.02f * since));
+    }
+
+    static readonly Texture2D[] pointers = new Texture2D[4];
+
+    /// <summary>Pointed Out: a cursor over a crowd, and then what that looks like from in there, coming closer. Art/Pointed/menu.py drew them.</summary>
+    static void Pointers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.11f, 0.09f, 0.18f));
+        for (int i = 0; i < pointers.Length; i++) if (pointers[i] == null) pointers[i] = Resources.Load<Texture2D>("Pointed/Menu" + i);
+        foreach (var p in pointers) if (p == null) return;
+        const float shot = 1.8f;
+        float since = Mathf.Repeat(t, shot * 2f);
+        if (since < shot)
+        {
+            c.Image(pointers[0], new Shift(0f, 0f));
+            float go = Mathf.SmoothStep(0f, 1f, since / shot);
+            c.Image(pointers[3], new Shift(Mathf.Lerp(46f, -34f, go), Mathf.Lerp(-22f, 52f, go) - 9f * Sin(go * Mathf.PI)));
+            return;
+        }
+        since -= shot;
+        bool near = since > shot * 0.45f;
+        float shake = Mathf.Exp(-(near ? since - shot * 0.45f : since) * 9f);
+        c.Image(pointers[near ? 2 : 1], new Shift(2f * shake * Sin(t * 60f), 2f * shake * Sin(t * 47f), 1.03f + 0.04f * since / shot));
     }
 
     static readonly Texture2D[] walkers = new Texture2D[3];
@@ -1253,6 +1486,45 @@ public static class GameArt
         if (pop > 0f) c.Image(strip[3], new Shift(0f, 0f, pop * (1f + 0.12f * Sin(Mathf.Clamp01(go / 0.3f) * Mathf.PI)), 0f, -52f), Mathf.Clamp01(pop * 2f));
     }
     static readonly float[] RedLamps = { -101f, -147f }, BlueLamps = { 79f, 138f };
+
+    static readonly Texture2D[] tumbling = new Texture2D[3];
+
+    /// <summary>Rabbit Hole: the two of them on their way to a keyhole. Art/Rabbit/menu.py drew them.</summary>
+    static void Tumblers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.03f, 0.10f, 0.08f));
+        for (int i = 0; i < tumbling.Length; i++) if (tumbling[i] == null) tumbling[i] = Resources.Load<Texture2D>("Rabbit/Menu" + i);
+        if (tumbling[0] == null || tumbling[1] == null || tumbling[2] == null) return;
+        const float turn = Mathf.PI * 2f / 3.6f;
+        // The hole comes a little nearer and goes back; they swim about in front of it
+        c.Image(tumbling[0], new Shift(-2f * Sin(t * turn), 1.5f * Sin(t * turn + 1f), 1.07f + 0.035f * Sin(t * turn)));
+        c.Image(tumbling[2], new Shift(5f * Sin(t * turn + 0.6f), 6f * Sin(t * turn + 2f), 1f + 0.03f * Sin(t * turn + 1f), 70f, -40f));
+        c.Image(tumbling[1], new Shift(5f * Sin(t * turn + 2.6f), 6f * Sin(t * turn + 4.4f), 1f + 0.03f * Sin(t * turn + 3f), -66f, 42f));
+        for (int i = 0; i < 22; i++) // what flies past them
+        {
+            float age = Mathf.Repeat(t / 1.8f + Odd(i, 1f), 1f), way = Odd(i, 2f) * Mathf.PI * 2f, far = 24f + 210f * age * age;
+            c.Glow(far * Mathf.Cos(way), far * Mathf.Sin(way), 0.8f + 2.2f * age, new Color(1f, 0.95f, 0.82f, 0.8f * Sin(age * Mathf.PI)));
+        }
+    }
+
+    static readonly Texture2D[] swinging = new Texture2D[3];
+
+    /// <summary>Hang Time: one on their line over the avenue, the other flies at them. Art/Hang/menu.py drew them.</summary>
+    static void Swingers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.10f, 0.095f));
+        for (int i = 0; i < swinging.Length; i++) if (swinging[i] == null) swinging[i] = Resources.Load<Texture2D>("Hang/Menu" + i);
+        if (swinging[0] == null || swinging[1] == null || swinging[2] == null) return;
+        const float turn = Mathf.PI * 2f / 3.4f;
+        c.Image(swinging[0], new Shift(3f * Sin(t * turn), 0f, 1.08f + 0.03f * Sin(t * turn + 1f)));
+        c.Image(swinging[2], new Shift(56f + 5f * Sin(t * turn + 0.5f), 4f + 2f * Sin(t * turn * 2f), 0.86f));
+        c.Image(swinging[1], new Shift(-54f + 7f * Sin(t * turn + 3.4f), 3f * Sin(t * turn * 2f + 1f), 0.86f));
+        for (int i = 0; i < 26; i++) // rain
+        {
+            float fall = Mathf.Repeat(t * (1.7f + 0.6f * Odd(i, 1f)) + Odd(i, 2f), 1f), x = -190f + 380f * Odd(i, 3f) - 22f * fall, y = -150f + 300f * fall;
+            c.Box(x, y, 0.7f, 15f, new Color(1f, 1f, 0.95f, 0.20f));
+        }
+    }
 
     static readonly Texture2D[] buzzing = new Texture2D[3];
 
@@ -1638,6 +1910,22 @@ public static class GameArt
         c.Image(spy[0], new Shift(0f, 0f, 1.06f + 0.02f * Sin(t * turn)));
         c.Image(spy[1], new Shift(-1.5f * Sin(t * turn), 2f + 2f * Sin(t * turn + 1.4f)));
         c.Image(spy[2], new Shift(-9f + 13f * Sin(t * turn + 0.6f), -4f + 8f * Sin(t * turn * 2f)));
+    }
+
+    static readonly Texture2D[] cheese = new Texture2D[3];
+
+    /// <summary>Say Cheese: a full hall, two of the people in it, and a phone that has found one. Every now and then it flashes. Art/Cosplay/see.html took them.</summary>
+    static void Photographers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.08f, 0.08f));
+        for (int i = 0; i < cheese.Length; i++) if (cheese[i] == null) cheese[i] = Resources.Load<Texture2D>("Cosplay/Menu" + i);
+        if (cheese[0] == null || cheese[1] == null || cheese[2] == null) return;
+        const float round = 3.6f, turn = Mathf.PI * 2f / round;
+        float since = Mathf.Repeat(t, round), flash = Mathf.Clamp01(1f - since / 0.3f), kick = Mathf.Clamp01(1f - since / 0.2f);
+        c.Image(cheese[0], new Shift(3f * Sin(t * turn), 0f, 1.10f + 0.02f * Sin(t * turn + 1f)));
+        c.Image(cheese[1], new Shift(-4f * Sin(t * turn), 2f - 5f * Mathf.Abs(Sin(t * turn * 2f)), 1.02f));
+        c.Image(cheese[2], new Shift(3f * Sin(t * turn + 0.8f), 3f * Sin(t * turn * 2f) + 5f * kick, 1f));
+        if (flash > 0f) c.Box(0f, 0f, 900f, 900f, new Color(1f, 0.98f, 0.92f, 0.7f * flash * flash));
     }
 
     static readonly Texture2D[] selves = new Texture2D[3];

@@ -9,7 +9,7 @@ they aren't in it: they can stand anywhere, so the game lights them like the pla
 """
 import random
 from base import *
-import props
+import cabinet, props
 from props import loft, rounded
 from stored import stored
 
@@ -641,6 +641,11 @@ def MiniHoop(m):
     ball = c + Vector((0, 0, -0.055)); m.ball(ball, 0.084, 'Rubber', '#e07a2a', seg=32); [m.ring(ball, 0.0838, 0.0018, 'Rubber', INK, rot=rt, seg=40, sides=5) for rt in ((0, 14, 0), (90, 0, 20), (90, 0, 110))]
 
 
+def Arcade(m):
+    """Its bulbs and its START button are parts of their own, ArcadeBulb0 and so on, for the game to light. The stick that moves is Stick.fbx."""
+    m.merge(cabinet.Cabinet('Arcade'), Matrix.Identity(4))
+
+
 ALL = [globals()[n] for n in SIZE if n in globals()]  # the rest are in toys.py and bedroom.py
 
 
@@ -653,7 +658,7 @@ def one(f, m=None):
 
 
 def Furniture():
-    m = Model('Furniture'); [one(f, m) for f in ALL]; stray = {p for p, _ in m.bins} - set(SIZE)
+    m = Model('Furniture'); [one(f, m) for f in ALL]; stray = {p for p, _ in m.bins if not p.startswith('Arcade')} - set(SIZE)
     if stray: raise ValueError(f'{stray} belong to no piece, so the game would show them in the living room all the time: merge() needs part=m.part')
     return m
 

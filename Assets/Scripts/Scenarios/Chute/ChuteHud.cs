@@ -60,15 +60,12 @@ namespace Chute
                     o.Press = Mathf.MoveTowards(o.Press, 0f, dt * 9f);
                 }
             }
-            int shown = 0;
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
-                shown++;
                 Draw(s, new Rect(part.Value.x * UI.W, 0f, part.Value.width * UI.W, UI.H), p);
             }
-            if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3f, 0f, 6f, UI.H), new Color(0.02f, 0.03f, 0.05f, 1f));
         }
 
         void Draw(ChuteState s, Rect v, int p)
@@ -81,8 +78,8 @@ namespace Chute
                 Marks(s, v, p);
                 Height(s, new Rect(v.x + 30f, 250f, 26f, 600f), p);
                 Straps(s, v, p);
-                if (s.Grabber >= 0) Tug(s, v, p); else Moves(s, new Rect(v.xMax - 26f - 214f, UI.H - 92f, 214f, 50f), p);
-                if (o.NewsLeft > 0f) UI.Text(new Rect(v.x, 262f, v.width, 52f), o.News, v.width < 1000f ? 32 : 40, UI.Alpha(o.NewsColor, Mathf.Clamp01(o.NewsLeft * 4f)), TextAnchor.MiddleCenter, true, 2);
+                if (s.Grabber >= 0) Tug(s, v, p); else Moves(s, new Rect(v.xMax - 26f - 290f, UI.H - 92f, 290f, 50f), p);
+                if (o.NewsLeft > 0f) UI.Text(new Rect(v.x, 262f, v.width, 52f), o.News, 40, UI.Alpha(o.NewsColor, Mathf.Clamp01(o.NewsLeft * 4f)), TextAnchor.MiddleCenter, true, 2);
             }
             // From the sky to the field in the blink of an eye.
             float cut = s.Phase == Phase.Open ? Mathf.Clamp01((s.PhaseTime - Rules.OpenTime + ChuteView.Cut) / ChuteView.Cut) : s.Phase == Phase.Land ? 1f - Mathf.Clamp01(s.PhaseTime / ChuteView.Cut) : 0f;
@@ -90,7 +87,7 @@ namespace Chute
             if (s.Phase == Phase.Open && s.PhaseTime > 0.35f)
             {
                 bool won = s.Winner == p;
-                UI.Text(new Rect(v.x, 190f, v.width, 80f), won ? "SAFE!" : "UH-OH", v.width < 1000f ? 64 : 80, UI.Alpha(won ? Gold : Red, Mathf.Clamp01((s.PhaseTime - 0.35f) * 6f)), TextAnchor.MiddleCenter, true, 3);
+                UI.Text(new Rect(v.x, 190f, v.width, 80f), won ? "SAFE!" : "UH-OH", 80, UI.Alpha(won ? Gold : Red, Mathf.Clamp01((s.PhaseTime - 0.35f) * 6f)), TextAnchor.MiddleCenter, true, 3);
             }
         }
 
@@ -188,7 +185,7 @@ namespace Chute
         {
             float wide = Mathf.Min(620f, v.width - 180f);
             var r = new Rect(v.center.x - wide / 2f, UI.H - 236f, wide, 46f);
-            // Red pulls to the left and blue to the right, on either screen.
+            // Red pulls to the left and blue to the right.
             float blue = 0.5f + 0.5f * Mathf.Clamp(s.Grabber == 0 ? -s.Tug : s.Tug, -1f, 1f), x = r.xMax - r.width * blue;
             UI.Panel(new Rect(r.x - 10f, r.y - 10f, r.width + 20f, r.height + 20f), Ink);
             UI.Fill(new Rect(r.x, r.y, x - r.x, r.height), Make.PlayerColors[0]);
@@ -198,7 +195,7 @@ namespace Chute
             UI.Circle(new Vector2(x, r.center.y), 27f, Gold);
             UI.Circle(new Vector2(x, r.center.y), 19f, new Color(0.35f, 0.20f, 0.03f));
             UI.Bar(new Rect(r.x, r.yMax + 16f, r.width, 9f), s.TugLeft / Rules.TugTime, Color.white);
-            string key = Controls.Say(p, "[Click]", "[Enter]", "[RT]");
+            string key = Controls.Say("[Click]", "[RT]");
             float hop = 7f * own[p].Press;
             bool ready = s.TugLeft <= Rules.TugTime - Rules.TugReady;
             UI.Text(new Rect(v.x, r.y - 78f + hop, v.width, 56f), ready ? "HAMMER  " + key + " !" : "GET READY TO HAMMER  " + key, ready ? 40 : 32, ready ? Color.Lerp(Color.white, Gold, own[p].Press) : UI.Muted, TextAnchor.MiddleCenter, true, 3);
@@ -211,7 +208,9 @@ namespace Chute
             bool ready = t >= 0.999f;
             UI.Panel(r, Ink);
             UI.Text(new Rect(r.x + 16f, r.y + 10f, 90f, 30f), has ? "ROLL" : "LUNGE", 20, ready ? Color.white : UI.Muted, TextAnchor.MiddleLeft, true, 1);
-            UI.Bar(new Rect(r.x + 100f, r.y + 19f, r.width - 116f, 12f), t, ready ? (has ? Green : Gold) : Color.Lerp(Gold, Ink, 0.5f));
+            string key = Controls.Say("Click", "RT");
+            UI.Text(new Rect(r.x + 98f, r.y + 10f, 72f, 30f), key, UI.Fits(key, 72f, 20), ready ? Gold : UI.Muted, TextAnchor.MiddleCenter, true, 1);
+            UI.Bar(new Rect(r.x + 180f, r.y + 19f, r.width - 196f, 12f), t, ready ? (has ? Green : Gold) : Color.Lerp(Gold, Ink, 0.5f));
         }
     }
 }

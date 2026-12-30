@@ -204,6 +204,26 @@ def granite():
     save('Granite', np.dstack([t * 1.02, t, t * 0.99]), 0.97 + 0.03 * big, big * 0.02, 0.3)
 
 
+def concrete():
+    """Cast stone: grit, a few pores, and the weather."""
+    a, b, c = noise(3, 5, seed=90), noise(60, 4, 0.7, seed=91), noise(220, 2, seed=92); d, _, who = cells(900, 93); r = np.random.default_rng(94)
+    pore = step(0.0042, 0.002, d) * (r.random(900) < 0.55)[who]; grit = r.normal(0, 1, 900)[who] * step(0.010, 0.006, d)
+    save('Concrete', 0.5 + 0.10 * (a - 0.5) + 0.12 * (b - 0.5) + 0.08 * (c - 0.5) + 0.035 * grit - 0.16 * pore, 0.5 + 0.2 * a, b * 0.12 + c * 0.05 - pore * 0.5, 1.0, 1024)
+
+
+def lawn():
+    """Grass from above: short strokes this way and that, the ones on top lighter."""
+    r = np.random.default_rng(95); k = 2; im = Image.new('L', (N * k, N * k), 70); d = ImageDraw.Draw(im); n = N * k
+    for i in range(26000):
+        x, y, a, L = r.uniform(0, n), r.uniform(0, n), r.uniform(0, 2 * np.pi), r.uniform(26, 70); t = int(np.clip(70 + 120 * i / 26000 + r.normal(0, 16), 30, 235)); b = r.uniform(-0.5, 0.5)
+        q = [(x, y), (x + np.cos(a) * L * 0.55, y + np.sin(a) * L * 0.55), (x + np.cos(a + b) * L, y + np.sin(a + b) * L)]
+        for ox in (-n, 0, n):
+            for oy in (-n, 0, n):
+                if -80 < x + ox < n + 80 and -80 < y + oy < n + 80: d.line([(u + ox, v + oy) for u, v in q], fill=t, width=int(r.integers(3, 7)))
+    h = np.asarray(im.resize((N, N), Image.LANCZOS)) / 255.0; g = noise(4, 4, seed=96) - 0.5
+    save('Lawn', np.dstack([h * 0.9 + 0.12 + g * 0.10, h * 0.85 + 0.16, h * 0.7 + 0.16 - g * 0.05]), 0.3 + 0.4 * h, h * 0.7, 1.0, 1024)
+
+
 # ---------------------------------------------------------------- printed things
 
 def fonts():
@@ -479,7 +499,7 @@ def weft(u, v):
     return sand if a + b < 0.42 else blue if a + b < 0.8 else red
 
 
-ALL = [smooth, grain, weave, pile, paper, card, ginger, sheet, brushed, plaster, brick, granite, wraps, prints, twig, fluff, rug]
+ALL = [smooth, grain, weave, pile, paper, card, ginger, sheet, brushed, plaster, brick, granite, concrete, lawn, wraps, prints, twig, fluff, rug]
 if __name__ == '__main__':
     for f in ALL:
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f(); print(f.__name__, flush=True)

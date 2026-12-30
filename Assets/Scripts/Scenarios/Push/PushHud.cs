@@ -47,18 +47,18 @@ namespace Push
             GUI.color = was;
         }
 
-        static string Key(int player, string first, string second, string pad) => Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second);
+        static string Key(string keys, string pad) => Controls.Say(keys, pad);
 
         static string KeyOf(int p, Act a)
         {
             switch (a)
             {
-                case Act.Shoot: return Key(p, "Click", "Enter", "RT");
-                case Act.Ram: return Key(p, "Space", "R Shift", "A");
-                case Act.Gate: return Key(p, "R click", "O", "LT");
-                case Act.Magnet: return Key(p, "E", "U", "RB");
-                case Act.Tilt: return Key(p, "Q", "H", "LB");
-                default: return Key(p, "R", "P", "X");
+                case Act.Shoot: return Key("Click", "RT");
+                case Act.Ram: return Key("Space", "A");
+                case Act.Gate: return Key("R click", "LT");
+                case Act.Magnet: return Key("E", "RB");
+                case Act.Tilt: return Key("Q", "LB");
+                default: return Key("R", "X");
             }
         }
 
@@ -80,10 +80,7 @@ namespace Push
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * w, 0f, part.Value.width * w, UI.H);
-                GUI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
                 Own(s, view, p, new Rect(0f, 0f, r.width, r.height), open);
-                GUI.EndGroup();
-                if (part.Value.x > 0f) UI.Fill(new Rect(r.x - 2f, 0f, 4f, UI.H), Color.black);
             }
             Tug(s, w);
             var all = new Rect(0f, 0f, w, UI.H);
@@ -125,7 +122,7 @@ namespace Push
             Tray(me, view, p, r);
 
             float y = 236f;
-            int big = r.width < 1200f ? 50 : 62;
+            int big = 62;
             float blocked = view.SinceBlocked[p], smashed = view.SinceSmashed[p], clang = view.SinceClang[p], first = Mathf.Min(blocked, Mathf.Min(smashed, clang));
             if (view.SinceRush > 2.4f)
             {
@@ -161,31 +158,23 @@ namespace Push
         static void Cap(Rect r, string key, Color c)
         {
             UI.Panel(r, c, true);
-            UI.Text(r, key, 22, PushLook.Ink, TextAnchor.MiddleCenter, true, 0);
+            UI.Text(r, key, UI.Fits(key, r.width - 10f, 22), PushLook.Ink, TextAnchor.MiddleCenter, true, 0);
         }
 
         const float Size = 88f;
         const int Many = (int)Act.Count;
 
         /// <summary>
-        /// Where a tool's box goes, the tray being number 0: in a row along the bottom of half a screen. On a whole one that would
-        /// cover your own chute, but there is room for a column at the side.
+        /// Where a tool's box goes, the tray being number 0: in a row at the bottom right, its key and name under it. In the
+        /// middle if the window is too narrow for that.
         /// </summary>
         static Rect Place(int k, Rect r, out Rect cap, out Rect name)
         {
-            const float gap = 12f;
-            if (r.width > 1300f)
-            {
-                var box = new Rect(r.xMax - 40f - Size - (k == 0 ? 34f : 0f), 330f + k * (Size + 22f), Size + (k == 0 ? 34f : 0f), Size);
-                float x = r.xMax - 40f - Size - 34f - 100f;
-                if (k > 0) x += 34f;
-                cap = new Rect(x, box.y + 16f, 88f, 30f); name = new Rect(x - 30f, box.y + 50f, 148f, 24f);
-                return box;
-            }
-            float left = r.center.x - (Many * Size + (Many - 1) * gap + 42f) / 2f, y = r.yMax - 176f;
-            var at = k == 0 ? new Rect(left, y, Size + 34f, Size) : new Rect(left + 42f + k * (Size + gap), y, Size, Size);
-            cap = new Rect(at.center.x - 41f, y + Size + 8f, 82f, 28f); name = new Rect(at.center.x - 60f, y + Size + 38f, 120f, 24f);
-            return at;
+            const float gap = 12f, more = 34f, all = Many * Size + (Many - 1) * gap + more; // the tray is wider
+            float left = Mathf.Max(r.center.x - all / 2f, r.xMax - 40f - all), y = r.yMax - 176f;
+            var box = k == 0 ? new Rect(left, y, Size + more, Size) : new Rect(left + more + k * (Size + gap), y, Size, Size);
+            cap = new Rect(box.center.x - 41f, y + Size + 8f, 82f, 28f); name = new Rect(box.center.x - 60f, y + Size + 38f, 120f, 24f);
+            return box;
         }
 
         void Tools(Scene s, PushView view, int p, Rect r, Act answer)
@@ -221,7 +210,7 @@ namespace Push
             UI.Panel(box, low ? Color.Lerp(Back, UI.Alpha(UI.Danger, 0.85f), empty ? UI.Pulse(14f) : 0.4f) : Back);
             float pop = 1f + 0.16f * bump[p];
             Icon(0, new Rect(box.x + 4f, box.y + 14f, 60f, 60f), Color.white);
-            UI.Text(new Rect(box.x + 56f, box.y, 66f, box.height), ((int)me.Tray).ToString(), Mathf.RoundToInt(38f * pop), low ? Color.white : PushLook.Gold, TextAnchor.MiddleCenter, true, 3);
+            UI.Text(new Rect(box.x + 56f, box.y, 66f, box.height), ((int)me.Tray).ToString(), Mathf.RoundToInt((me.Tray < 100f ? 38f : 31f) * pop), low ? Color.white : PushLook.Gold, TextAnchor.MiddleCenter, true, 3);
             Cap(cap, KeyOf(p, Act.Shoot), Color.white);
             UI.Text(name, Names[0], 17, Color.white, TextAnchor.MiddleCenter, true, 2);
             if (view.Haul[p] > 0 && view.SinceCaught[p] < 1.1f)
@@ -234,7 +223,7 @@ namespace Push
         {
             if (NetSession.Watching || p == 1 && Bot.Active || seen > 50f || view.SinceEmpty[p] < 0.9f) return;
             int used = view.Used[p];
-            string says = (used & 1) == 0 ? "Hold " + KeyOf(p, Act.Shoot) + " to shoot coins, " + Key(p, "mouse or A / D", "arrows", "stick") + " to aim"
+            string says = (used & 1) == 0 ? "Hold " + KeyOf(p, Act.Shoot) + " to shoot coins, " + Key("mouse or A / D", "stick") + " to aim"
                         : (used & 2) == 0 ? KeyOf(p, Act.Ram) + ": ram the pile forwards"
                         : (used & 16) == 0 && ready[p * Many + (int)Act.Tilt] > 0f ? KeyOf(p, Act.Tilt) + ": tilt the table, then ram"
                         : null;

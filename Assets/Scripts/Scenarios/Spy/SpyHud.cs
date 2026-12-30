@@ -38,24 +38,22 @@ namespace Spy
         float Shown(int entry) => Mathf.Clamp01((opened - 0.15f - entry * 0.09f) / 0.32f);
         public int Turned { get { int n = 0; for (int i = 0; i < Rules.List; i++) if (Shown(i) >= 0.5f) n++; return n; } }
 
-        static string Key(int player, string first, string second, string pad) => "[" + (Controls.OnPad(player) ? pad : Controls.Say(Controls.SoloMachine || player == 0 ? first : second)) + "]";
+        static string Key(string keys, string pad) => "[" + Controls.Say(keys, pad) + "]";
 
         // ---------------------------------------------------------------- all of it
 
         public void Draw(Hunt hunt, Lens[] lenses, bool open)
         {
             float w = UI.W, h = UI.H;
-            bool shared = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * w, 0f, part.Value.width * w, h);
-                GUI.BeginGroup(new Rect(r.x, 0f, r.width, h - High)); // so that nothing of one player's reaches into the other's half
+                GUI.BeginGroup(new Rect(r.x, 0f, r.width, h - High)); // so that nothing reaches into the strip below
                 if (open) Own(hunt, lenses[p], p, r.width, h, r.x);
                 GUI.EndGroup();
             }
-            if (shared) { UI.Fill(new Rect(w / 2f - 7f, 0f, 14f, h), Card); UI.Fill(new Rect(w / 2f - 3f, 0f, 6f, h), Ink); }
             Strip(hunt, w, h);
         }
 
@@ -109,7 +107,7 @@ namespace Spy
             float tip = Mathf.Clamp01((11f - opened) * 2f) * Mathf.Clamp01((opened - 1.2f) * 3f);
             if (tip > 0f && !NetSession.Watching && !(Bot.Active && p == 1))
             {
-                string s = Key(p, "A] [D", "Left] [Right", "Left stick") + " turn   " + Key(p, "Right click", "O", "LT") + " look closely   " + Key(p, "Click", "Enter", "RT") + " pick";
+                string s = Key("A] [D", "Left stick") + " turn   " + Key("Right click", "LT") + " look closely   " + Key("Click", "RT") + " pick";
                 float wide = Mathf.Min(w - 20f, UI.Measure(s, 24, true) + 44f);
                 var r = new Rect((w - wide) / 2f, h - High - 62f, wide, 44f);
                 UI.Fill(r, UI.Alpha(Ink, 0.88f * tip));

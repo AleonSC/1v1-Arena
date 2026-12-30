@@ -4,6 +4,7 @@ using System.Linq;
 using Moon.Sim;
 using NUnit.Framework;
 using UnityEngine;
+using RangeAttribute = NUnit.Framework.RangeAttribute;
 
 namespace Moon.Tests
 {

@@ -15,7 +15,7 @@ public class LastTrain : Scenario
     public override string Title => "Last Train";
     public override Briefing Briefing => new Briefing
     {
-        View = "Third person, turns",
+        View = "Turn-Based Duel",
         Goal = "Hit your rival three times.",
         TimeUp = "Most hearts wins. Tied? Next hit",
         Rules = new[]
@@ -28,11 +28,11 @@ public class LastTrain : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Shoot", "[Space]", "[Enter]", "[A]"),
-            new Briefing.Binding("Duck and load", "[S]", "[Down]", "[Left stick]"),
-            new Briefing.Binding("Step in, kick (up close)", "[W]", "[Up]", "[Left stick]"),
-            new Briefing.Binding("Switch side", "[A] [D]", "[Left] [Right]", "[Left stick]"),
-            new Briefing.Binding("Music", "[M]", "[M]", ""),
+            new Briefing.Binding("Shoot", "[Space]", "[A]"),
+            new Briefing.Binding("Duck and load", "[S]", "[Left stick]"),
+            new Briefing.Binding("Step in, kick (up close)", "[W]", "[Left stick]"),
+            new Briefing.Binding("Switch side", "[A] [D]", "[Left stick]"),
+            new Briefing.Binding("Music", "[M]", ""),
         },
     };
     public override float TimeLimit => Rules.Seconds;

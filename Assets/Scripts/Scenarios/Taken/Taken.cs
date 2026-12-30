@@ -16,7 +16,7 @@ public class Taken : Scenario
     public override string Title => "Taken";
     public override Briefing Briefing => new Briefing
     {
-        View = "Third, then first person",
+        View = "Hide and Seek",
         Goal = Roles(),
         RolesToCome = pilot < 0,
         TimeUp = "The farmer wins",
@@ -56,27 +56,25 @@ public class Taken : Scenario
         string take = "wreck the farm from the air, then land and drag the farmer to your ship", last = "hide until morning, or steal the alien's ship";
         if (pilot < 0) return $"One of you is the alien: {take}. The other is the farmer: {last}.";
         int me = GameManager.LocalPlayer;
-        if (me >= 0) return $"You are {UI.Colored(me == pilot ? "the alien" : "the farmer", UI.Accent)}: {(me == pilot ? take : last)}.";
-        return $"{UI.Colored(Make.PlayerName(pilot), Make.PlayerColors[pilot])} is the alien: {take}. "
-            + $"{UI.Colored(Make.PlayerName(1 - pilot), Make.PlayerColors[1 - pilot])} is the farmer: {last}.";
+        return $"You are {UI.Colored(me == pilot ? "the alien" : "the farmer", UI.Accent)}: {(me == pilot ? take : last)}.";
     }
 
     Briefing.Binding[] Keys()
     {
-        var music = new Briefing.Binding("Music", "[M]", "[M]", "");
+        var music = new Briefing.Binding("Music", "[M]", "");
         if (pilot < 0) return new[] { Briefing.Look, Briefing.Move, music };
         int farmer = 1 - pilot;
         return new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Beam, grab, search", "[Click]", "[Enter]", "[RT]") { Only = pilot },
-            new Briefing.Binding("Heat view, heat pulse", "[Right click]", "[O]", "[LT]") { Only = pilot },
-            new Briefing.Binding("Land, leap", "[Space]", "[Right Shift]", "[A]") { Only = pilot },
-            new Briefing.Binding("Hide, use, break loose", "[Click]", "[Enter]", "[RT]") { Only = farmer },
-            new Briefing.Binding("Torch: dazzle it", "Hold [Right click]", "Hold [O]", "Hold [LT]") { Only = farmer },
-            new Briefing.Binding("Sprint", "Hold [Shift]", "Hold [Right Shift]", "Hold [A]") { Only = farmer },
-            new Briefing.Binding("Shotgun (find it)", "[R]", "[U]", "[X]") { Only = farmer },
-            new Briefing.Binding("Crouch (silent)", "Hold [C]", "Hold [H]", "Hold [B]") { Only = farmer },
+            new Briefing.Binding("Beam, grab, search", "[Click]", "[RT]") { Only = pilot },
+            new Briefing.Binding("Heat view, heat pulse", "[Right click]", "[LT]") { Only = pilot },
+            new Briefing.Binding("Land, leap", "[Space]", "[A]") { Only = pilot },
+            new Briefing.Binding("Hide, use, break loose", "[Click]", "[RT]") { Only = farmer },
+            new Briefing.Binding("Torch: dazzle it", "Hold [Right click]", "Hold [LT]") { Only = farmer },
+            new Briefing.Binding("Sprint", "Hold [Shift]", "Hold [A]") { Only = farmer },
+            new Briefing.Binding("Shotgun (find it)", "[R]", "[X]") { Only = farmer },
+            new Briefing.Binding("Crouch (silent)", "Hold [C]", "Hold [B]") { Only = farmer },
             music,
         };
     }

@@ -259,8 +259,9 @@ namespace Posts.Sim
             var kind = test ? Blow.Jab : Kind(f.Queued);
             if (kind == Blow.Jab && !test)
             {
-                // What a plain punch is depends on where they are. A leg can be caught while the arms are still down there
-                if (f.Catch > 0f) { Throw(f, Blow.Catch, hand, 0); return; }
+                // What a plain punch is depends on where they are. A leg can be caught while the arms are still down there,
+                // with the hand on the side it came from: their left leg with this one's right. The other hand only jabs
+                if (f.Catch > 0f && hand == 1 - F[1 - f.Who].Hand) { Throw(f, Blow.Catch, hand, 0); return; }
                 if (f.Act == Act.Hop && f.T <= Rules.Aloft && !s.Block) { Throw(f, Blow.Superman, hand, 0); return; }
                 if (f.Act == Act.Dodge && f.Way.y < -Rules.Deep) kind = Blow.Uppercut;
             }
@@ -292,7 +293,7 @@ namespace Posts.Sim
         {
             f.Limbs[2 + hand] = f.Limbs[hand];
             if (f.Limbs[hand].Broken > 1f) f.Limbs[2 + hand].Broken = 0f;
-            f.Limbs[hand] = new Limb { Kind = kind, Spot = kind == Blow.Kick ? Stance.Shin(hand) : kind == Blow.Catch ? Stance.Shin(1 - hand) : kind == Blow.Grab ? Stance.Nape : Stance.Face, Broken = 9f, Test = how == 1 };
+            f.Limbs[hand] = new Limb { Kind = kind, Spot = kind == Blow.Kick ? Stance.Shin(hand) : kind == Blow.Catch ? Stance.Shin(hand) : kind == Blow.Grab ? Stance.Nape : Stance.Face, Broken = 9f, Test = how == 1 };
             f.Leap = kind == Blow.Superman ? Mathf.Clamp01(f.T / Rules.HopFor) : 0f;
             f.Change(Act.Blow);
             f.Hand = hand; f.Late = 0f; f.Queued = -1; f.Rushed = how == 2;
@@ -345,7 +346,7 @@ namespace Posts.Sim
             {
                 bool grab = l.Kind == Blow.Grab;
                 to = f.Mine(grab ? Poses[rival.Who].At[Stance.Neck] : Poses[rival.Who].Face);
-                float wide = l.Kind == Blow.Jab || l.Kind == Blow.Uppercut ? 0.12f : 0.42f; // a hook gets whoever only sways
+                float wide = l.Kind == Blow.Jab || l.Kind == Blow.Uppercut && rival.Low <= Rules.Under ? 0.12f : 0.42f; // a hook gets whoever only sways, and an uppercut whoever is down there to a side
                 if (grab || l.Kind == Blow.Uppercut) to = new Vector3(Mathf.Clamp(to.x, -wide, wide), Mathf.Clamp(to.y, 1.05f, 1.75f), Mathf.Clamp(to.z, 0.55f, 1.05f));
                 else to = new Vector3(Mathf.Clamp(to.x, -wide, wide), Mathf.Clamp(to.y, 1.35f, 1.95f), Mathf.Clamp(to.z, 0.75f, 1.05f));
             }
@@ -363,7 +364,8 @@ namespace Posts.Sim
             if (aim.magnitude < Rules.Push || aim.y > Mathf.Abs(aim.x) * 1.1f) return kind == Blow.Uppercut ? Went.Hit : Went.Blocked; // up: both arms in front of the face, and that one comes between them
             // Their left hand comes from this one's right
             float side = hand == Fighter.Left ? aim.x : -aim.x;
-            bool fits = kind == Blow.Kick || kind == Blow.Uppercut ? -aim.y >= Rules.Push && -aim.y >= Mathf.Abs(aim.x) : side >= Rules.Push && side >= Mathf.Abs(aim.y) * 0.9f;
+            bool low = -aim.y >= Mathf.Abs(aim.x) * 0.99f; // down and to a side at once is only down, and never both. Two keys are exactly in between
+            bool fits = kind == Blow.Kick || kind == Blow.Uppercut ? low && -aim.y >= Rules.Push : !low && side >= Rules.Push && side >= aim.y * 0.9f;
             return fits ? Went.Aimed : Went.Wrong;
         }
 

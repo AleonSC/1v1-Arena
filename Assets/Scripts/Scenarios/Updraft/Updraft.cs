@@ -17,7 +17,7 @@ public class Updraft : Scenario
     public override string Title => "Updraft";
     public override Briefing Briefing => new Briefing
     {
-        View = "Behind your plane",
+        View = "Flying Game",
         Goal = "Fold a better paper plane than your rival, throw it, and nudge it along.",
         TimeUp = "Most points wins",
         Rules = new[]
@@ -28,22 +28,14 @@ public class Updraft : Scenario
             ("Wind", "Birds circle where warm air rises. Behind tall houses it's rough."),
             ("Points", $"{Rules.PerMetre:0} a metre, {Rules.PerSecond:0} a second, plus tricks. Landing on a marked roof: {Rules.Marked[0]} to {Rules.Marked[2]}, double inside the ring."),
         },
-        Controls = Controls.SoloMachine
-            ? new[]
-            {
-                new Briefing.Binding("Choose a setting", "[W] [S] or [Mouse]", "[W] [S] or [Mouse]", "[Left stick]"), new Briefing.Binding("Change it", "[A] [D] or [Click]", "[A] [D] or [Click]", "[Left stick]"),
-                new Briefing.Binding("Done folding", "[Space]", "[Space]", "[A]"), new Briefing.Binding("Aim", "[Mouse] or [W] [A] [S] [D]", "[Mouse] or [W] [A] [S] [D]", "[Left stick]"),
-                new Briefing.Binding("Throw (hold, let go)", "[Click] or [Space]", "[Click] or [Space]", "[A]"), new Briefing.Binding("Blow a gust", "[W] [A] [S] [D] or [Click]", "[W] [A] [S] [D] or [Click]", "[Left stick]"),
-                new Briefing.Binding("Watch rival's plane", "[Space]", "[Space]", "[A]"),
-                new Briefing.Binding("Music", "[M]", "[M]", ""),
-            }
-            : new[]
-            {
-                new Briefing.Binding("Choose a setting", "[W] [S]", "[Up] [Down]", "[Left stick]"), new Briefing.Binding("Change it", "[A] [D]", "[Left] [Right]", "[Left stick]"),
-                new Briefing.Binding("Done folding", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Aim", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-                new Briefing.Binding("Throw (hold, let go)", "[Space]", "[Enter]", "[A]"), new Briefing.Binding("Blow a gust", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-                new Briefing.Binding("Music", "[M]", "[M]", ""),
-            },
+        Controls = new[]
+        {
+            new Briefing.Binding("Choose a setting", "[W] [S] or [Mouse]", "[Left stick]"), new Briefing.Binding("Change it", "[A] [D] or [Click]", "[Left stick]"),
+            new Briefing.Binding("Done folding", "[Space]", "[A]"), new Briefing.Binding("Aim", "[Mouse] or [W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Throw (hold, let go)", "[Click] or [Space]", "[A]"), new Briefing.Binding("Blow a gust", "[W] [A] [S] [D] or [Click]", "[Left stick]"),
+            new Briefing.Binding("Watch rival's plane", "[Space]", "[A]"),
+            new Briefing.Binding("Music", "[M]", ""),
+        },
     };
 
     // One clock for folding, one for throwing, and one for the flight. A second more than there is, or it would say "GO!" each time.
@@ -78,6 +70,7 @@ public class Updraft : Scenario
             if (Bot.Active) brain = new Brain(game, 1, Bot.Skill, round + 1);
         }
         view = new FoldView(transform, game, viewer);
+        hud?.Destroy();
         hud = new FoldHud(viewer);
         if (sound == null) sound = new FoldAudio(gameObject, viewer);
         for (int p = 0; p < 2; p++) view.Dress(p, GameManager.Dressed(p));
@@ -88,10 +81,9 @@ public class Updraft : Scenario
     {
         if (view == null) return;
         view.Destroy();
+        hud.Destroy();
         Resources.UnloadUnusedAssets();
     }
-
-    int Watched => viewer < 0 ? -1 : view.Watched;
 
     protected override void Update()
     {
@@ -112,10 +104,10 @@ public class Updraft : Scenario
             live = CountingDown || IsPlaying || HasResult;
             if (IsPlaying || HasResult) Run(dt);
         }
-        foreach (var m in happened) { view.React(game, m); hud.React(game, m); sound.React(game, m, Watched); React(m); }
+        foreach (var m in happened) { view.React(game, m); hud.React(game, m); sound.React(game, m, view.Watched); React(m); }
         happened.Clear();
         view.Update(game, dt);
-        sound.Update(game, live, Watched, dt);
+        sound.Update(game, live, view.Watched, dt);
         hud.Update(game, dt);
         base.Update();
     }
@@ -155,8 +147,9 @@ public class Updraft : Scenario
         bool act = Controls.Pressed(p, Controls.Action);
         if (game.Phase == Phase.Fold)
         {
-            if (Controls.Pressed(p, Controls.Up)) pad.Row = -1;
-            if (Controls.Pressed(p, Controls.Down)) pad.Row = 1;
+            // Through the settings as they stand on the screen.
+            if (Controls.Pressed(p, Controls.Up)) pad.Point = FoldHud.Next(game.Seats[p].Row, -1) + 1;
+            if (Controls.Pressed(p, Controls.Down)) pad.Point = FoldHud.Next(game.Seats[p].Row, 1) + 1;
             int side = (Controls.Held(p, Controls.Right) ? 1 : 0) - (Controls.Held(p, Controls.Left) ? 1 : 0);
             if (Controls.Pressed(p, Controls.Left)) pad.Change = -1;
             if (Controls.Pressed(p, Controls.Right)) pad.Change = 1;
@@ -164,7 +157,7 @@ public class Updraft : Scenario
             if (held[p] > 0.42f) { held[p] -= 0.11f; pad.Change = side; }
             pad.Act |= act;
             pad.Hold = pad.Looks = false; pad.Push = Vector2.zero;
-            if (p == Mathf.Max(0, viewer)) Point(p, ref pad);
+            if (p == viewer) Point(p, ref pad);
             return;
         }
         pad.Push = new Vector2((Controls.Held(p, Controls.Right) ? 1f : 0f) - (Controls.Held(p, Controls.Left) ? 1f : 0f), (Controls.Held(p, Controls.Up) ? 1f : 0f) - (Controls.Held(p, Controls.Down) ? 1f : 0f));
@@ -183,7 +176,7 @@ public class Updraft : Scenario
     /// </summary>
     void Blow(int p, ref Pad pad)
     {
-        if (viewer >= 0 && view.Watched != p) return;
+        if (view.Watched != p) return;
         if (Controls.Pressed(p, Controls.Left) || Controls.Pressed(p, Controls.Right) || Controls.Pressed(p, Controls.Up) || Controls.Pressed(p, Controls.Down)) pad.Blow = pad.Push;
         if (viewer != p || !Controls.Pointer(p, out _, clicks)) return;
         foreach (var e in clicks)
@@ -194,7 +187,7 @@ public class Updraft : Scenario
         }
     }
 
-    /// <summary>The mouse on the panel. Only for someone alone at this machine.</summary>
+    /// <summary>The mouse on the settings.</summary>
     void Point(int p, ref Pad pad)
     {
         if (!Controls.Pointer(p, out var at, clicks)) return;

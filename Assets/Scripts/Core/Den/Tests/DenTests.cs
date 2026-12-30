@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Den.Sim;
 using NUnit.Framework;
 using UnityEngine;
@@ -60,12 +61,93 @@ namespace Den.Tests
         {
             foreach (var s in Floor.Spots)
             {
+                if (s.What == Use.Arcade) continue; // there's none until it's bought: see ArcadeTests
                 Assert.IsFalse(Floor.Blocked(s.From, Floor.Body - 0.02f), s.What + " can't be stood at");
                 var p = new Party();
                 var g = p.Guests[0];
                 g.At = s.From; g.Set(Doing.Free);
                 Assert.AreEqual(s.What, g.Near(p, out _), "nothing else should be nearer");
             }
+        }
+
+        [Test]
+        public void TheYardIsWalkedOutToThroughTheSlidingDoor()
+        {
+            Vector2[] yard = Floor.YardThings.Select(t => Floor.Clear(t.At + (new Vector2(8f, 0.3f) - t.At).normalized * 1.0f)).Append(Floor.YardOut).ToArray();
+            foreach (var at in yard) Assert.IsTrue(Floor.InYard(at) && !Floor.Blocked(at) && Floor.Reaches(at), at.ToString());
+            // On foot from everywhere to everywhere, and nobody's in the way of anything out there.
+            foreach (var from in KitchenTests.Everywhere)
+                foreach (var to in yard)
+                {
+                    Assert.IsTrue(Walks(from, to), $"out from {from} to {to}");
+                    Assert.IsTrue(Walks(to, from), $"in from {to} to {from}");
+                }
+            // Whatever they want from out there, they go in for it.
+            foreach (var from in yard)
+                foreach (int seat in new[] { 1, 5, 8, 12, 13 })
+                {
+                    var p = new Party();
+                    var g = p.Guests[0];
+                    g.At = from; g.Set(Doing.Free); g.Go(Use.Seat, seat);
+                    for (float t = 0f; t < 14f && g.Now == Doing.Walking; t += Frame60) g.Step(Frame60, Vector2.zero, p);
+                    Assert.AreEqual(Doing.Sitting, g.Now, $"from {from} to seat {seat} they got to {g.At}");
+                }
+            // Nobody walks through the wall, the shut half of the door or the fence.
+            foreach (float a in Enumerable.Range(0, 24).Select(i => i * Mathf.PI / 12f))
+                foreach (var from in new[] { Floor.YardIn, Floor.YardOut, new Vector2(4.2f, 0.75f), new Vector2(5.4f, 0.75f), new Vector2(4.2f, -2.2f), new Vector2(5.4f, 2.0f) })
+                {
+                    var at = Floor.Clear(from);
+                    for (int i = 0; i < 900; i++)
+                    {
+                        var was = at;
+                        at = Floor.Clear(at + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 0.03f);
+                        Assert.Less((at - was).magnitude, 0.2f, $"a jump from {was} to {at}");
+                        if (at.x > Floor.RightWall - 0.05f && at.x < Floor.YardLeft + 0.05f) Assert.Less(Mathf.Abs(at.y - Floor.YardWay), Floor.YardWide / 4f, $"through the wall at {at}");
+                        Assert.IsTrue(at.x < Floor.YardRight && (!Floor.InYard(at) || at.y > Floor.YardNear && at.y < Floor.YardFar));
+                    }
+                }
+        }
+
+        static bool Walks(Vector2 from, Vector2 to)
+        {
+            from = Floor.Clear(from); to = Floor.Clear(to);
+            for (int i = 0; i < 1500; i++)
+            {
+                if ((from - to).magnitude < 0.06f) return true;
+                Vector2 way = Floor.Way(from, to) - from;
+                from = Floor.Clear(from + way / Mathf.Max(way.magnitude, 1e-4f) * Mathf.Min(0.03f, way.magnitude), Floor.Body - 0.04f);
+            }
+            return false;
+        }
+
+        [Test]
+        public void WhoeverWalksUpToTheSlidingDoorGetsThroughIt()
+        {
+            // Straight at any part of the glass, from either side, on the stick alone.
+            foreach (bool outside in new[] { false, true })
+                for (float z = -0.40f; z <= 1.01f; z += 0.1f)
+                {
+                    var p = new Party();
+                    var g = p.Guests[0];
+                    g.At = Floor.Clear(new Vector2(outside ? 5.5f : 4.1f, z)); g.Set(Doing.Free);
+                    for (float t = 0f; t < 2.5f; t += Frame60) g.Step(Frame60, new Vector2(outside ? -1f : 1f, 0f), p);
+                    Assert.AreEqual(!outside, Floor.InYard(g.At), $"at {z} they got to {g.At}");
+                }
+            // Along the wall and past it, nothing pulls at them.
+            var q = new Party();
+            q.Guests[0].At = new Vector2(4.35f, 1.0f); q.Guests[0].Set(Doing.Free);
+            for (float t = 0f; t < 1.2f; t += Frame60) q.Guests[0].Step(Frame60, new Vector2(0f, -1f), q);
+            Assert.IsFalse(Floor.InYard(q.Guests[0].At));
+        }
+
+        [Test]
+        public void YouSeeTheYardThroughTheGlassAndNoWall()
+        {
+            Vector3 room = new Vector3(3.2f, 1.2f, 0.3f), yard = new Vector3(8f, 1f, 0.3f);
+            Assert.IsTrue(Floor.Sees(room, yard)); Assert.IsTrue(Floor.Sees(yard, room));
+            Assert.IsFalse(Floor.Sees(room, new Vector3(5.4f, 1f, 3f))); Assert.IsFalse(Floor.Sees(new Vector3(5.4f, 1f, -2f), new Vector3(4f, 1f, -2f)));
+            Assert.IsTrue(Floor.Sees(new Vector3(3.6f, 1.2f, 0.8f), new Vector3(9f, 1f, -3f)), "the near end of it, which is further than the living room goes");
+            Assert.IsFalse(Floor.Sees(new Vector3(Floor.NookX, 1.2f, Floor.NookZ), new Vector3(5.6f, 1f, 3f)));
         }
 
         [Test]
@@ -80,6 +162,15 @@ namespace Den.Tests
             g.Go(Use.Seat, 1);
             Run(p, 2f);
             Assert.AreNotEqual(1, g.Seat);
+        }
+
+        [Test]
+        public void ManyCanAskTheWayAtOnce()
+        {
+            // The tests of the other rooms run at the same time, and they all share what Floor remembers
+            var asks = Enumerable.Range(0, 400).Select(i => (From: new Vector2(-4.2f + 0.02f * (i % 7), -1f), To: new Vector2(1.72f + 0.01f * (i % 90), Floor.NookZ + 0.47f))).ToArray();
+            var one = asks.Select(a => Floor.Way(a.From, a.To)).ToArray();
+            System.Threading.Tasks.Parallel.For(0, 8 * asks.Length, i => Assert.AreEqual(one[i % asks.Length], Floor.Way(asks[i % asks.Length].From, asks[i % asks.Length].To)));
         }
 
         [Test]
@@ -335,6 +426,37 @@ namespace Den.Tests
         }
 
         [Test]
+        public void FromTheBenchYouOnlyWatch()
+        {
+            int bench = System.Array.FindIndex(Floor.Seats, s => s.Kind == Rest.Couch && s.Tv < 0), red = System.Array.FindIndex(Floor.Seats, s => s.Kind == Rest.Stool);
+            Assert.AreEqual(3, Floor.Seats.Length - bench, "the last three");
+            for (int seat = bench; seat < Floor.Seats.Length; seat++)
+            {
+                var p = Seated(red, seat, red + 1);
+                var g = p.Guests[1];
+                Assert.AreEqual(Doing.Seated, g.Now); Assert.IsTrue(g.Benched); Assert.AreEqual(-1, g.Side); Assert.AreEqual(-1, g.Tv); Assert.AreEqual(-1, p.Port(g));
+                Assert.IsFalse(p.Guests[0].Benched); Assert.AreEqual(0, GameTable.Sitting(p, 0)); Assert.AreEqual(2, GameTable.Sitting(p, 1), "the other two play");
+                Assert.IsFalse(Floor.Blocked(Floor.Seats[seat].From)); Assert.IsTrue(Floor.InNook(g.At));
+                g.StandUp(); Run(p, 3f);
+                Assert.AreEqual(Doing.Free, g.Now); Assert.Less((g.At - Floor.Seats[seat].From).magnitude, 0.01f);
+            }
+        }
+
+        [Test]
+        public void TheNookIsAStepUpAndItsRailIsInTheWay()
+        {
+            Assert.AreEqual(Floor.NookUp, Floor.Ground(Floor.NookX, Floor.NookZ)); Assert.AreEqual(Floor.NookUp, Floor.Ground(0.7f, -Floor.Deep - 0.01f));
+            foreach (float x in new[] { Floor.NookLeft - 0.2f, 0.7f, 3f }) Assert.AreEqual(0f, Floor.Ground(x, -Floor.Deep + 0.05f), $"in front of it at {x}");
+            Assert.AreEqual(0f, Floor.Ground(-1.4f, -3f), "the hallway isn't");
+            // Whoever walks in goes up without a jump, and whoever stands at the rail stays down.
+            float was = 0f;
+            for (float z = -2f; z > -2.8f; z -= 0.02f) { float now = Floor.Ground(0.7f, z, 0.12f); Assert.That(now - was, Is.InRange(0f, 0.013f), $"at {z}"); was = now; }
+            Assert.AreEqual(Floor.NookUp, was);
+            Assert.AreEqual(0f, Floor.Ground(3f, Floor.Clear(new Vector2(3f, -2.4f)).y, 0.12f));
+            Assert.IsFalse(Floor.Open(new Vector2(3f, -1.95f), new Vector2(3f, -3.1f), Floor.Body)); Assert.IsTrue(Floor.Open(new Vector2(0.7f, -1.95f), new Vector2(0.7f, -2.9f), Floor.Body));
+        }
+
+        [Test]
         public void WhoeverSitsCanLookRoundButNotRightBehind()
         {
             var p = new Party();
@@ -354,14 +476,16 @@ namespace Den.Tests
         {
             var p = new Party();
             var g = p.Guests[0];
-            g.At = Floor.ArcadeStand; g.Turn = 90f; g.Set(Doing.Arcade);
+            ArcadeTests.Bought();
+            g.At = Floor.ArcadeStand; g.Turn = Floor.ArcadeFace; g.Set(Doing.Arcade);
             Assert.IsTrue(Gaze.Open(g));
             var gaze = new Gaze();
             gaze.Face(-120f);
             Vector3 neck = new Vector3(g.At.x, 0.95f, g.At.y);
             for (int i = 0; i < 90; i++) { g.Step(Frame60, Vector2.zero, p, gaze.Yaw); gaze.Step(g, new Vector2(-3f, 2f), gaze.Eye(neck), Frame60); }
-            Assert.AreEqual(90f, g.Turn, 1f, "the body stays at the panel");
+            Assert.AreEqual(0f, Mathf.DeltaAngle(Floor.ArcadeFace, g.Turn), 1f, "the body stays at the panel");
             Assert.Greater(Vector3.Dot(gaze.Way, (Floor.ArcadeGlass - gaze.Eye(neck)).normalized), 0.99f, "what they press is for the game");
+            Floor.Furnish(new Placed[0]);
         }
 
         [Test]
@@ -388,7 +512,7 @@ namespace Den.Tests
             var gaze = new Gaze();
             var body = new Stance();
             for (float yaw = 0f; yaw < 360f; yaw += 30f)
-                foreach (var from in new[] { new Vector2(-1f, -0.4f), new Vector2(1.7f, 1f), new Vector2(-1.9f, 1.4f), new Vector2(-1.5f, -2f), new Vector2(1.2f, -2f), new Vector2(-0.24f, -3.1f), new Vector2(0.7f, -3.65f), new Vector2(-1.4f, -3.5f), new Vector2(-1.4f, -6f), new Vector2(-3.4f, -4f), new Vector2(-4.6f, -3f), new Vector2(-2.6f, 1f), new Vector2(-3.6f, 1f), new Vector2(-4.2f, -1f) })
+                foreach (var from in new[] { new Vector2(-1f, -0.4f), new Vector2(1.7f, 1f), new Vector2(-1.9f, 1.4f), new Vector2(-1.5f, -2f), new Vector2(1.2f, -2f), new Vector2(-0.24f, -3.1f), new Vector2(0.7f, -4.15f), new Vector2(3.1f, -3.4f), new Vector2(3.1f, -2.1f), new Vector2(-1.4f, -3.5f), new Vector2(-1.4f, -6f), new Vector2(-3.4f, -4f), new Vector2(-4.6f, -3f), new Vector2(-2.6f, 1f), new Vector2(-3.6f, 1f), new Vector2(-4.2f, -1f) })
                 {
                     g.At = Floor.Clear(from); g.Turn = yaw; g.Set(Doing.Free);
                     gaze.Face(yaw);
@@ -414,8 +538,8 @@ namespace Den.Tests
         /// <summary>Where DenRoom sees the room from, turned that far and that much higher, with one of ours there.</summary>
         static void Turned(float yaw, float rise, Vector2 who, float aspect, out Vector3 at, out Vector3 look, out float fov)
         {
-            fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(33f * Mathf.Deg2Rad) / aspect) * Mathf.Rad2Deg, 30f, 62f);
-            at = new Vector3(-0.70f + who.x * 0.14f, 2.35f, -5.75f + who.y * 0.06f); look = new Vector3(-0.95f + who.x * 0.20f, 0.65f, 0.6f + who.y * 0.06f);
+            fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(34.3f * Mathf.Deg2Rad) / aspect) * Mathf.Rad2Deg, 30f, 62f);
+            at = new Vector3(0.45f + who.x * 0.14f, 2.35f, -5.75f + who.y * 0.06f); look = new Vector3(0.25f + who.x * 0.20f, 0.65f, 0.6f + who.y * 0.06f);
             if (yaw != 0f || rise != 0f) Lookout.Orbit(ref at, ref look, ref fov, who, -5.95f, yaw, rise, Floor.Tall - Lookout.Under);
             float aside = Lookout.Aside(at, look, fov, aspect, Lookout.Front(-Floor.Wide), new[] { who }, 1);
             at.x += aside; look.x += aside;
@@ -442,7 +566,7 @@ namespace Den.Tests
                         {
                             Turned(yaw, rise, who, aspect, out var at, out var look, out float fov);
                             string where = $"turned {yaw}, {rise} higher, {aspect:0.00} wide, for {who}: from {at} to {look}";
-                            Assert.That(Mathf.Abs(at.x), Is.LessThan(Floor.Wide), where);
+                            Assert.That(at.x, Is.InRange(-Floor.Wide, Floor.RightWall), where);
                             Assert.That(at.y, Is.LessThan(Floor.Tall), where);
                             Assert.That(at.z, Is.LessThan(Floor.Deep), where);
                             if (at.z > Lookout.Shut) continue; // it's inside, and all the walls are there
@@ -453,7 +577,7 @@ namespace Den.Tests
                                 Assert.That(way.z, Is.GreaterThan(0f), where);
                                 if (at.z > -Floor.Deep) continue; // in the gap itself
                                 Vector3 gap = at + way * ((-Floor.Deep - at.z) / way.z);
-                                Assert.That(gap.x, Is.InRange(-Floor.Wide - 0.01f, Floor.Wide + 0.01f), where);
+                                Assert.That(gap.x, Is.InRange(-Floor.Wide - 0.01f, Floor.RightWall + 0.01f), where);
                                 Assert.That(gap.y, Is.InRange(-0.01f, Floor.Tall + 0.01f), where);
                             }
                         }
@@ -536,7 +660,7 @@ namespace Den.Tests
         {
             ("kitchen", new Vector2(-3.5f, 1.0f)), ("kitchen", new Vector2(-3.9f, -0.6f)), ("kitchen", new Vector2(-4.0f, -1.2f)),
             ("hall", new Vector2(-1.4f, -2.8f)), ("hall", new Vector2(-1.65f, -3.5f)), ("hall", new Vector2(-1.4f, -6.5f)),
-            ("nook", new Vector2(0.67f, -2.65f)), ("nook", new Vector2(-0.24f, -3.1f)), ("nook", new Vector2(0.67f, -3.63f)), ("nook", new Vector2(1.58f, -3.63f)),
+            ("nook", new Vector2(0.67f, -2.65f)), ("nook", new Vector2(-0.24f, -3.1f)), ("nook", new Vector2(0.72f, -4.18f)), ("nook", new Vector2(2.2f, -3.63f)), ("nook", new Vector2(3.7f, -3.0f)),
             ("bedroom", new Vector2(-2.3f, -3.5f)), ("bedroom", new Vector2(-3.8f, -4.4f)), ("bedroom", new Vector2(-5.2f, -5.8f)),
         };
 
@@ -597,8 +721,8 @@ namespace Den.Tests
         [Test]
         public void TheRoomsOwnPictureStaysAsItWas()
         {
-            Vector3 at = new Vector3(-0.70f, 2.35f, -5.75f), look = new Vector3(-0.95f, 0.65f, 0.6f), was = at, saw = look;
-            Lookout.Keep(ref at, ref look, 40.1f, 16f / 9f, Lookout.Front(-Floor.Wide));
+            Vector3 at = new Vector3(0.45f, 2.35f, -5.75f), look = new Vector3(0.25f, 0.65f, 0.6f), was = at, saw = look;
+            Lookout.Keep(ref at, ref look, 42f, 16f / 9f, Lookout.Front(-Floor.Wide));
             Assert.That((at - was).magnitude, Is.LessThan(0.4f), "nearly");
             Assert.That(Vector3.Dot((look - at).normalized, (saw - was).normalized), Is.GreaterThan(0.999f));
             was = at = new Vector3(2.6f, 2.35f, -1.3f); saw = look = new Vector3(-0.3f, 0.75f, 0.2f);
@@ -990,6 +1114,32 @@ namespace Den.Tests
             b.Blue = 2; b.Set(2, b.All);
             Assert.IsTrue(seen.Add(b.Terms(10, true)), "somebody else");
             foreach (int terms in seen) Assert.That(terms, Is.InRange(1, Ballot.MostTerms));
+        }
+
+        [Test]
+        public void EveryLampIsSwitchedByItselfFromItsOwnRoom()
+        {
+            var seen = new HashSet<Lamp>();
+            foreach (var s in Floor.Spots)
+            {
+                if (s.What != Use.Lights) continue;
+                Assert.IsTrue(seen.Add(s.Lamp), s.Lamp + " has two switches");
+                var p = new Party();
+                var g = p.Guests[0];
+                g.At = s.From; g.Set(Doing.Free);
+                Assert.AreEqual(Use.Lights, g.Near(p, out int lamp));
+                Assert.AreEqual((int)s.Lamp, lamp);
+                Assert.IsTrue(Floor.Sees(new Vector3(s.From.x, 1.1f, s.From.y), Floor.Switches[lamp]), s.Lamp + " is switched through a wall");
+                // Nobody in another room gets at it.
+                for (float x = s.At.x - 1f; x <= s.At.x + 1f; x += 0.04f)
+                    for (float z = s.At.y - 1f; z <= s.At.y + 1f; z += 0.04f)
+                    {
+                        g.At = new Vector2(x, z);
+                        if (Floor.Blocked(g.At, Floor.Body - 0.02f) || g.Near(p, out lamp) != Use.Lights || lamp != (int)s.Lamp) continue;
+                        Assert.IsTrue(Floor.Sees(new Vector3(x, 1.1f, z), Floor.Switches[lamp]), $"{s.Lamp} is switched through a wall from {x:0.00}, {z:0.00}");
+                    }
+            }
+            Assert.AreEqual(Floor.Switches.Length, seen.Count);
         }
 
         static void Hold(Dimmer d, int p, float seconds)

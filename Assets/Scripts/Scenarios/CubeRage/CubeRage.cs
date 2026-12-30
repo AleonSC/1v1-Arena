@@ -16,7 +16,7 @@ public class CubeRage : Scenario
     public override string Title => "Cube Rage";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Puzzle Game",
         Goal = "You both smash your cube. Rebuild yours first.",
         TimeUp = "More pieces in place wins",
         Rules = new[]
@@ -27,19 +27,12 @@ public class CubeRage : Scenario
             ("Thump", "Once charged, it knocks out the last piece they fitted."),
             ("Hold on", "Their fist goes up? Press the same button in time."),
         },
-        Controls = Controls.SoloMachine
-            ? new[]
-            {
-                new Briefing.Binding("Take or place a piece", "[Click]", "[Click]", "[A]"), new Briefing.Binding("Spin the piece", "[Right click] or [Q] [E]", "[Right click] or [Q] [E]", "[LB] [RB]"),
-                new Briefing.Binding("Turn the cube", "[W] [A] [S] [D]", "[W] [A] [S] [D]", "[Right stick]"), new Briefing.Binding("Thump, hold on", "[Space]", "[Space]", "[Y]"),
-                new Briefing.Binding("Move the hand", "[Mouse]", "[Mouse]", "[Left stick]"), new Briefing.Binding("Music", "[M]", "[M]", ""),
-            }
-            : new[]
-            {
-                new Briefing.Binding("Move the hand", "[Mouse]", "[Arrows]", "[Left stick]"), new Briefing.Binding("Take or place a piece", "[Click]", "[Enter]", "[A]"),
-                new Briefing.Binding("Spin the piece", "[Right click] or [Q] [E]", "[Comma] [Period]", "[LB] [RB]"), new Briefing.Binding("Turn the cube", "[W] [A] [S] [D]", "[I] [J] [K] [L]", "[Right stick]"),
-                new Briefing.Binding("Thump, hold on", "[Space]", "[Right Shift]", "[Y]"), new Briefing.Binding("Music", "[M]", "[M]", ""),
-            },
+        Controls = new[]
+        {
+            new Briefing.Binding("Take or place a piece", "[Click]", "[A]"), new Briefing.Binding("Spin the piece", "[Right click] or [Q] [E]", "[LB] [RB]"),
+            new Briefing.Binding("Turn the cube", "[W] [A] [S] [D]", "[Right stick]"), new Briefing.Binding("Thump, hold on", "[Space]", "[Y]"),
+            new Briefing.Binding("Move the hand", "[Mouse]", "[Left stick]"), new Briefing.Binding("Music", "[M]", ""),
+        },
     };
 
     public override float TimeLimit => Rules.Seconds;
@@ -52,7 +45,7 @@ public class CubeRage : Scenario
     CubeView view;
     CubeHud hud;
     CubeAudio sound;
-    readonly Pointer[] hands = new Pointer[2]; // of whoever plays on this machine
+    readonly Pointer[] hands = new Pointer[2]; // only the one of whoever plays on this machine
     readonly Online.Log log = new Online.Log();
     readonly List<Moment> happened = new List<Moment>();
     float[] joiner, sent; // what they last sent, and what goes to them
@@ -74,7 +67,7 @@ public class CubeRage : Scenario
         if (sound == null) sound = new CubeAudio(gameObject, viewer);
         for (int p = 0; p < 2; p++)
         {
-            hands[p] = !watching && (viewer < 0 || viewer == p) ? new Pointer(p) : null;
+            hands[p] = !watching && viewer == p ? new Pointer(p) : null;
             view.Desks[p].Mine = hands[p] != null;
         }
         view.Update(Game, 0f);
@@ -127,22 +120,16 @@ public class CubeRage : Scenario
     {
         var table = Game;
         var desk = view.Desks[p];
-        var input = Controls.LocalCube(GameManager.LocalPlayer < 0 ? p : -1);
+        var input = Controls.LocalCube();
         var touch = new Cubes.Sim.Touch
         {
             HasMouse = input.HasMouse, Nudge = input.Nudge, Press = input.Press, Release = input.Release, Hold = input.Hold,
             Spin = input.Spin, TurnX = input.TurnX, TurnY = input.TurnY, Act = input.Act,
         };
-        if (input.HasMouse)
-        {
-            // From the middle of the screen to the middle of their half of it.
-            var mine = GameManager.ViewportFor(p) ?? new Rect(0f, 0f, 1f, 1f);
-            touch.Mouse = input.Mouse - new Vector2((mine.center.x - 0.5f) * Screen.width / Mathf.Max(1, Screen.height), mine.center.y - 0.5f);
-        }
+        if (input.HasMouse) touch.Mouse = input.Mouse;
         bool Give(Order o) => follower != null ? follower.Do(o) : IsPlaying && own.Do(p, o);
         hands[p].Update(table, desk.Sight, touch, Give, dt);
         desk.OnPiece = hands[p].OnPiece; desk.OnSlot = hands[p].OnSlot;
-        if (hands[p].Refused) hud.Refuse(p);
     }
 
     protected override void Tick()

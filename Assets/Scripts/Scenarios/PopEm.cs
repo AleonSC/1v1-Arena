@@ -16,7 +16,7 @@ public class PopEm : Scenario
     public override string Title => "Pop 'Em";
     public override Briefing Briefing => new Briefing
     {
-        View = "Carnival shooting",
+        View = "Shooter",
         Goal = "Score more with your bullets than they do.",
         TimeUp = "Most points, or one last balloon",
         Rules = new[]
@@ -38,12 +38,12 @@ public class PopEm : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Aim", "[Mouse]", "[I] [J] [K] [L]", "[Right stick]"),
-            new Briefing.Binding("Shoot", "[Click] or [F]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Reload", "[R]", "[U]", "[X]"),
-            new Briefing.Binding("Shove", "[Right click] or [E]", "[O]", "[LT]"),
-            new Briefing.Binding("Hard mode: move", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Hard mode: jump", "[Space]", "[Right Shift]", "[A]"),
+            new Briefing.Binding("Aim", "[Mouse]", "[Right stick]"),
+            new Briefing.Binding("Shoot", "[Click] or [F]", "[RT]"),
+            new Briefing.Binding("Reload", "[R]", "[X]"),
+            new Briefing.Binding("Shove", "[Right click] or [E]", "[LT]"),
+            new Briefing.Binding("Hard mode: move", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Hard mode: jump", "[Space]", "[A]"),
         },
     };
     public override float TimeLimit => Hard ? Fair.Sim.Rules.HardSeconds : Fair.Sim.Rules.Seconds;
@@ -141,8 +141,7 @@ public class PopEm : Scenario
 
     void Read(int p)
     {
-        bool mouse = !Controls.OnPad(p) && (p == 0 || Controls.SoloMachine);
-        hands[p].Read(Controls.Fps(p), sim, p, mouse, Mathf.Min(0.1f, Time.unscaledDeltaTime));
+        hands[p].Read(Controls.Fps(p), sim, p, !Controls.OnPad, Mathf.Min(0.1f, Time.unscaledDeltaTime));
     }
 
     /// <summary>The clock waits while the end is looked at, and goes on into overtime.</summary>
@@ -212,7 +211,7 @@ public class PopEm : Scenario
         show.Advance(dt);
         hud.Tick(sim, dt);
 
-        // At the booth both of them look at the same picture. The rest of the fair is too large for that
+        // At the booth both of them look at the same picture. In the rest of the fair each has their own
         for (int i = 0; i < 3; i++) eyes[i].Show(sim.Hard ? i < 2 ? GameManager.ViewportFor(i) : null : i == 2 ? new Rect(0f, 0f, 1f, 1f) : (Rect?)null);
         if (soon || open) opened = Mathf.MoveTowards(opened, 1f, Mathf.Min(0.05f, Time.unscaledDeltaTime) / 0.9f);
         if (sim.Over) ending = Mathf.Max(0f, ending) + Time.deltaTime;

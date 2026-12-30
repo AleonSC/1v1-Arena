@@ -1,5 +1,5 @@
 // Plays Last Train with two bots and writes down what there is to see at certain moments. Art/Train/press.py turns that into pictures.
-//     TrainPress <work> <seed> <skill> <width> <height> <who: solo, client or split> <moment> [<moment> ...]
+//     TrainPress <work> <seed> <skill> <width> <height> <who: solo or client> <moment> [<moment> ...]
 // A moment is a second, or something that happens and which one of its kind, with how long after it: shot2+0.05
 using System;
 using System.Collections.Generic;
@@ -54,7 +54,7 @@ public static class Press
         Read(Path.Combine(work, "resources.txt"));
         int seed = int.Parse(a[1]); float skill = F(a[2]);
         Screen.width = int.Parse(a[3]); Screen.height = int.Parse(a[4]);
-        GameManager.Split = a[5] == "split"; GameManager.LocalPlayer = a[5] == "split" ? -1 : a[5] == "client" ? 1 : 0; Controls.SoloMachine = !GameManager.Split; Controls.Pad = Environment.GetEnvironmentVariable("PAD") == "1"; Bot.Active = a[5] == "solo";
+        GameManager.LocalPlayer = a[5] == "client" ? 1 : 0; Controls.Pad = Environment.GetEnvironmentVariable("PAD") == "1"; Bot.Active = a[5] == "solo";
         var wanted = new List<(string name, float at)>(); var after = new Dictionary<string, List<(string name, float by)>>(); var seen = new Dictionary<string, int>();
         foreach (string x in a.Skip(6))
         {
@@ -117,7 +117,7 @@ public static class Press
         }
         // Whose it is, for the picture on the menu: TrainPerson puts one of each of these there, one person after the other.
         var whose = new Dictionary<Transform, int>(); int last = -1;
-        foreach (var k in root.kids) { if (k.name == "Gunman") last++; if (k.name is "Gunman" or "Colt" or "HatRed" or "HatBlue" or "Bullet" or "Coat") whose[k] = last; }
+        foreach (var k in root.kids) { bool body = k.name.StartsWith("Gunman"); if (body) last++; if (body || k.name is "Colt" or "HatRed" or "HatBlue" or "Bullet" or "Coat") whose[k] = last; }
         string Whose(Transform t) { for (; t != null; t = t.parent) if (whose.TryGetValue(t, out int who)) return " _Who=" + who; return ""; }
         foreach (var r in root.gameObject.GetComponentsInChildren<Renderer>())
         {

@@ -83,7 +83,7 @@ namespace Bmx
         {
             Camera.transform.localPosition = eye;
             Camera.transform.localRotation = Quaternion.LookRotation(look - eye);
-            float shape = aspect < 1.25f ? Mathf.Min(1.3f, 1.25f / aspect) : 1f; // half a screen sees as much to the sides, or nearly
+            float shape = aspect < 1.25f ? Mathf.Min(1.3f, 1.25f / aspect) : 1f; // a narrow window sees as much to the sides, or nearly
             Camera.fieldOfView = Mathf.Min(100f, 2f * Mathf.Atan(Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * shape) * Mathf.Rad2Deg);
         }
 

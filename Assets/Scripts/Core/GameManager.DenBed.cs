@@ -7,7 +7,7 @@ using UnityEngine;
 /// The bedroom of whoever's room this is: what they've bought for it, where they put it, and what it does when somebody presses a button at it. The rules are in
 /// Den/Sim/Furniture.cs, what it looks like in Den/DenNest.cs. The slot-car races and the pets that have to be looked after are in GameManager.DenToys.cs.
 ///
-/// It belongs to this machine's first player. Whatever the second one sends off for ends up in there too. In somebody else's room you see theirs, and can't move a thing.
+/// It belongs to whoever plays at this machine. In somebody else's room you see theirs, and can't move a thing.
 /// </summary>
 public partial class GameManager
 {
@@ -15,13 +15,13 @@ public partial class GameManager
     ulong theirsOff;    // and which lamps are off in there, a bit for each piece
     byte[] nestWas;     // how we last heard of it
 
-    Nest Bedroom => visiting && theirs != null ? theirs : profiles[0].Nest;
-    ulong LampsOff => visiting ? theirsOff : profiles[0].LampsOff;
+    Nest Bedroom => visiting && theirs != null ? theirs : profile.Nest;
+    ulong LampsOff => visiting ? theirsOff : profile.LampsOff;
     /// <summary>Somebody who plays here may change it.</summary>
     bool OurBedroom => !visiting;
 
     /// <summary>Whether the first player has it.</summary>
-    static bool Owns(int piece) => piece == Furniture.Closet || profiles[0].Record.Has(Catalogue.Of(Furniture.All[piece].Name));
+    static bool Owns(int piece) => piece == Furniture.Closet || profile.Record.Has(Catalogue.Of(Furniture.All[piece].Name));
 
     /// <summary>Everything where it belongs, for whoever sees it and whoever walks there.</summary>
     void Furnish()
@@ -42,9 +42,9 @@ public partial class GameManager
     {
         int piece = Furniture.Find(name);
         if (piece < 0) return null;
-        var of = profiles[0];
+        var of = profile;
         // There's one of everything, and one bedroom: nobody else has to send off for it.
-        foreach (var one in profiles) if (one.Record.Bought.Add(name)) one.SaveRecord();
+        if (profile.Record.Bought.Add(name)) profile.SaveRecord();
         string where;
         if (Furniture.All[piece].Goes == Goes.Work)
         {
@@ -124,28 +124,27 @@ public partial class GameManager
     {
         var g = party.Guests[arranger];
         if (!OurBedroom || !g.Here || homeward[arranger] || g.Now != Doing.Free) { CloseArrange(); return; }
-        int who = Devices(arranger);
-        int x = (Controls.LocalHeld(who, Controls.Right) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Left) ? 1 : 0), y = (Controls.LocalHeld(who, Controls.Up) ? 1 : 0) - (Controls.LocalHeld(who, Controls.Down) ? 1 : 0);
-        bool pressed = Controls.LocalPressed(who, Controls.Left) || Controls.LocalPressed(who, Controls.Right) || Controls.LocalPressed(who, Controls.Up) || Controls.LocalPressed(who, Controls.Down), step = pressed;
+        int x = (Controls.LocalHeld(Controls.Right) ? 1 : 0) - (Controls.LocalHeld(Controls.Left) ? 1 : 0), y = (Controls.LocalHeld(Controls.Up) ? 1 : 0) - (Controls.LocalHeld(Controls.Down) ? 1 : 0);
+        bool pressed = Controls.LocalPressed(Controls.Left) || Controls.LocalPressed(Controls.Right) || Controls.LocalPressed(Controls.Up) || Controls.LocalPressed(Controls.Down), step = pressed;
         if (pressed) { shoveHold = held != null ? 0.26f : 0.4f; arrangeByMouse = false; }
         else if ((x != 0 || y != 0) && (shoveHold -= dt) <= 0f) { shoveHold = held != null ? 0.035f : 0.14f; step = true; }
 
-        if (Controls.LocalAway(who)) { if (held != null) PutBack(); else CloseArrange(); return; }
+        if (Controls.LocalAway()) { if (held != null) PutBack(); else CloseArrange(); return; }
         if (held == null)
         {
             if (step && x != 0 && owned.Count > 0) { Point(chosen + x); Sfx.PlayLocal(Sound.Click, 0.3f, 1.3f); }
-            if (Controls.LocalPressed(who, Controls.Action) && owned.Count > 0) PickUp(owned[chosen]);
-            else if (Controls.InfoPressed(who)) CloseArrange();
+            if (Controls.LocalPressed(Controls.Action) && owned.Count > 0) PickUp(owned[chosen]);
+            else if (Controls.InfoPressed()) CloseArrange();
             else if (Controls.ViewPressed() && owned.Count > 0 && Bedroom.Where(owned[chosen]) >= 0) { PickUp(owned[chosen]); Store(); }
         }
         else
         {
             if (step && (x != 0 || y != 0)) { heldAt += new Vector2(x, y) * Shove; Hover(); }
-            if (Controls.LocalPressed(who, Controls.Action)) PutDown();
-            else if (Controls.InfoPressed(who)) TurnIt();
+            if (Controls.LocalPressed(Controls.Action)) PutDown();
+            else if (Controls.InfoPressed()) TurnIt();
             else if (Controls.ViewPressed()) Store();
         }
-        if (over == Over.Arrange && who != 1) ArrangeMouse();
+        if (over == Over.Arrange) ArrangeMouse();
     }
 
     /// <summary>Out of the room, or out of storage, and into their hands.</summary>
@@ -222,7 +221,7 @@ public partial class GameManager
     void LetGo()
     {
         held = null; whyNot = null;
-        profiles[0].SaveNest();
+        profile.SaveNest();
         Furnish();
         // Nobody ends up inside of the bookcase.
         foreach (var g in party.Guests) if (g.Here && g.Now == Doing.Free && Floor.InBedroom(g.At)) g.At = Floor.Clear(g.At);
@@ -297,8 +296,8 @@ public partial class GameManager
         Pixel.Edge(MenuButton);
 
         // Whatever can be done with what's in their hands, for whoever has a mouse.
-        bool padded = Controls.OnPadAs(Devices(arranger));
-        string turn = padded ? "Y" : Devices(arranger) == 1 ? "R SHIFT" : "Q", away = padded ? "B" : "Esc", store = padded ? "right stick" : "V";
+        bool padded = Controls.OnPad;
+        string turn = padded ? "Y" : "Q", away = padded ? "B" : "Esc", store = padded ? "right stick" : "V";
         if (held != null)
         {
             var b = new Rect(w - 196f, 86f, 160f, 50f);
@@ -335,16 +334,33 @@ public partial class GameManager
             UI.Pixels(note, line, 37, Color.white);
         }
         string keys = owned.Count == 0 ? $"{away}: back" : held != null
-            ? $"{(padded ? "Stick" : Devices(arranger) == 1 ? "Arrows" : "WASD or mouse")}: move it  ·  {(Turns ? turn + ": turn it  ·  " : "")}{KeyName(arranger)}: put it down  ·  {store}: up into the attic  ·  {away}: leave it where it was"
-            : $"{(padded ? "Stick" : Devices(arranger) == 1 ? "Arrows" : "A and D")}: which one  ·  {KeyName(arranger)}{(padded || Devices(arranger) == 1 ? "" : " or click")}: pick it up  ·  {store}: up into the attic  ·  {away}: done";
+            ? $"{(padded ? "Stick" : "WASD or mouse")}: move it  ·  {(Turns ? turn + ": turn it  ·  " : "")}{ActKey}: put it down  ·  {store}: up into the attic  ·  {away}: leave it where it was"
+            : $"{(padded ? "Stick" : "A and D")}: which one  ·  {ActKey}{(padded ? "" : " or click")}: pick it up  ·  {store}: up into the attic  ·  {away}: done";
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), keys, 34, Color.white);
     }
 
-    static Texture2D furnitureSheet;
+    static Texture2D furnitureSheet, arcadeAd;
+
+    /// <summary>The page about the arcade cabinet, or a part of it.</summary>
+    static void ArcadeAd(Rect r, Rect part, float alpha)
+    {
+        if (arcadeAd == null) arcadeAd = Resources.Load<Texture2D>("Den/ArcadeAd");
+        if (arcadeAd == null) return;
+        var old = GUI.color;
+        GUI.color = new Color(1f, 1f, 1f, alpha * old.a);
+        GUI.DrawTextureWithTexCoords(r, arcadeAd, part);
+        GUI.color = old;
+    }
 
     /// <summary>The photo of a piece out of the catalogue: Furniture.png, 340 pixels each, six in a row.</summary>
     static void FurniturePhoto(Rect r, int piece, float alpha)
     {
+        if (piece >= 0 && Furniture.All[piece].Model == Furniture.Cabinet)
+        {
+            // There was no room for it on the sheet: it has an ad to itself, and this is the middle of that.
+            ArcadeAd(r, new Rect(0.14f, 0.27f, 0.72f, 0.72f * 1064f / 1480f), alpha);
+            return;
+        }
         if (furnitureSheet == null) furnitureSheet = Resources.Load<Texture2D>("Den/Furniture");
         if (furnitureSheet == null) return;
         var old = GUI.color;
@@ -360,8 +376,8 @@ public partial class GameManager
 
     void TellNest(System.IO.BinaryWriter w)
     {
-        profiles[0].Nest.Write(w);
-        w.Write(profiles[0].LampsOff);
+        profile.Nest.Write(w);
+        w.Write(profile.LampsOff);
     }
 
     void HearNest(System.IO.BinaryReader r)

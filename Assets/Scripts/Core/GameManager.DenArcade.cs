@@ -4,9 +4,9 @@ using Den.Sim;
 using UnityEngine;
 
 /// <summary>
-/// The arcade cabinet in the living room: walk up to it and play a wave of Vector Sector. The game is Den/Sim/VectorSector.cs, what's
+/// The arcade cabinet, which they can buy for the bedroom: walk up to it and play a wave of Vector Sector. The game is Den/Sim/VectorSector.cs, what's
 /// on the glass Den/DenArcade.cs. This is how it's played, what you hear of it and what's written over it. You play it through your own
-/// eyes; if somebody else at this machine is up and about, the room stays on the screen with the game in its corner.
+/// eyes.
 ///
 /// Online the machine of whoever plays runs it, and the room's owner passes on what it says: see GameManager.Lobby.cs.
 /// </summary>
@@ -24,22 +24,6 @@ public partial class GameManager
 
     /// <summary>The one of our own guests who plays at the cabinet, or -1.</summary>
     int ArcadePlayer { get { int p = party.Player; return p >= 0 && Mine(p) && !homeward[p] ? p : -1; } }
-
-    /// <summary>Whether that's what the screen should show: nobody else who plays here has to see where they're walking.</summary>
-    bool LocalAtArcade
-    {
-        get
-        {
-            int player = ArcadePlayer;
-            if (player < 0) return false;
-            for (int p = 0; p < Party.Most; p++)
-            {
-                var g = party.Guests[p];
-                if (p != player && Mine(p) && (homeward[p] || g.Here && !(g.Down && !InGame(g)))) return false;
-            }
-            return true;
-        }
-    }
 
     /// <summary>In another room, with another cabinet. Its best score is whatever that room's owner says.</summary>
     void NewArcade()
@@ -89,7 +73,7 @@ public partial class GameManager
     VectorSector.Keys ArcadeKeys(int p, float dt, out Vector2? cross)
     {
         cross = null;
-        var input = Controls.LocalBlaster(Devices(p));
+        var input = Controls.LocalBlaster();
         var game = party.Arcade;
         var keys = new VectorSector.Keys { Move = input.Move, Aim = input.Aim, Fire = input.Fire, Dump = input.Dump, Start = input.Start };
         mouseRest += dt;
@@ -165,25 +149,13 @@ public partial class GameManager
         if (player < 0) return;
         if (Pixel.Button(AwayButton, "STEP AWAY")) party.Guests[player].Set(Doing.Free);
         Pixel.Edge(AwayButton);
-        Pixel.Say(new Rect(34, h - 60, w - 68, 40), HowToShoot(player), 34, Color.white, TextAnchor.MiddleLeft);
+        Pixel.Say(new Rect(34, h - 60, w - 68, 40), HowToShoot(), 34, Color.white, TextAnchor.MiddleLeft);
     }
 
-    string HowToShoot(int p)
+    static string HowToShoot()
     {
-        int who = Devices(p);
         string away = "to step away";
-        if (Controls.OnPadAs(who)) return $"Sticks move and aim  ·  RT fires, or hold A to aim by itself  ·  LT for the Mag Dump  ·  B {away}";
-        if (who == 1) return $"Arrows move  ·  Hold Enter to fire  ·  Right Shift for the Mag Dump  ·  Esc {away}";
-        return shot == DenRoom.Shot.Arcade ? $"WASD move  ·  Mouse aims and fires, or hold Space  ·  Right click for the Mag Dump  ·  Esc {away}" : $"WASD move  ·  Hold Space to fire  ·  E for the Mag Dump  ·  Esc {away}";
-    }
-
-    /// <summary>The game in a corner, for one who plays while somebody else at this machine is up and about. Through their own eyes they have it in front of them.</summary>
-    void DrawSmallArcade(float w)
-    {
-        if (ArcadePlayer < 0 || den.ViewOf(ArcadePlayer) >= 0) return;
-        const float wide = 640f, high = wide * VectorSector.ViewTall / VectorSector.ViewWide, edge = 10f;
-        var r = new Rect(w - 34f - wide - edge * 2f, 100f, wide + edge * 2f, high + edge * 2f);
-        Pixel.Box(r);
-        GUI.DrawTexture(new Rect(r.x + edge, r.y + edge, wide, high), den.Arcade.Picture);
+        if (Controls.OnPad) return $"Sticks move and aim  ·  RT fires, or hold A to aim by itself  ·  LT for the Mag Dump  ·  B {away}";
+        return $"WASD move  ·  Mouse aims and fires, or hold Space  ·  Right click for the Mag Dump  ·  Esc {away}";
     }
 }

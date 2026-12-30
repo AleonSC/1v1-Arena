@@ -5,12 +5,10 @@ using UnityEngine;
 public sealed class Callout
 {
     /// <summary>What it says. Before and After are said quietly: "hold", Guard.</summary>
-    public readonly List<(string Before, string Name, string After, Color Color)> Lines = new List<(string, string, string, Color)>();
+    public readonly List<(string Before, string Name, string After)> Lines = new List<(string, string, string)>();
     /// <summary>The keys it's about, by their names on the board.</summary>
     public string[] Keys;
     public bool Pad;
-    /// <summary>Whose it is: 0, 1, or 2 for both.</summary>
-    public int Owner;
     public Color Color;
 
     public Vector2 Size;
@@ -47,6 +45,8 @@ public static class Callouts
     public const int Rows = 5;
     const int Slots = 7, Beam = 30;
     const float Between = 8f, Inset = 9f;
+    /// <summary>What a line costs that has to bend: straight is better, but not if it runs into something.</summary>
+    public const float Bend = 30f;
     const float InTheWay = 100f, OnTop = 1000f; // lines, and labels
     static readonly float[] RowCost = { 0f, 1.2f, 5f, 14f, 30f }; // the picture has to shrink for them
 
@@ -102,7 +102,10 @@ public static class Callouts
         for (int i = labels.Count - 1; i >= 0; i--, last = last.Before) chosen[i] = last.Spot;
 
         for (int pass = 0; pass < 4 && Repair(spots, chosen); pass++) { }
-        if (Total(chosen) >= InTheWay * 0.5f) Shuffle(spots, chosen);
+        // Something is still in the way, or a line bends that has a straight way out.
+        bool bent = false;
+        for (int i = 0; i < labels.Count; i++) bent |= chosen[i].Way.Cost > spots[i][0].Way.Cost + Bend * 0.5f;
+        if (bent || Total(chosen) >= InTheWay * 0.5f) Shuffle(spots, chosen);
         for (int i = 0; i < labels.Count; i++)
         {
             labels[i].Way = chosen[i].Way;

@@ -1,13 +1,13 @@
 """Makes every model of Ripcord, one FBX each, in Assets/Resources/Ripcord, and the pictures on the cards:
 
     python3 export.py                  all of them
-    python3 export.py Phoenix Dish     only these
+    python3 export.py Phoenix Canyon   only these
     python3 export.py Cards            only the cards; Cards:Flat+Gum paints only those two anew
 """
 from base import *
-import beasts, blades, launcher, stage
+import beasts, blades, launcher, places
 
-ALL = {**blades.LAYERS, **blades.RINGS, **blades.TIPS, 'Launcher': launcher.Launcher, 'Cord': launcher.Cord, **launcher.CORDS, **stage.STAGE}
+ALL = {**blades.LAYERS, **blades.RINGS, **blades.TIPS, 'Launcher': launcher.Launcher, 'Cord': launcher.Cord, **launcher.CORDS}
 ROWS = (list(blades.LAYERS), list(blades.RINGS), list(blades.TIPS), list(launcher.CORDS))  # as the enums in Rules.cs go
 CELL = 256
 
@@ -15,16 +15,23 @@ CELL = 256
 def model(n):
     kit.clear()
     m = ALL[n]()
-    if n in stage.STAGE:
-        if n != 'Crowd':
-            m.hollow(strong=0.6, reach=1.3, rays=32)
-    else:
-        m.hollow()
-        if n in blades.LAYERS or n in blades.RINGS:
-            m.blur(0.0 if n in blades.LAYERS else 0.4)
+    m.hollow()
+    if n in blades.LAYERS or n in blades.RINGS:
+        m.blur(0.0 if n in blades.LAYERS else 0.4)
     root, meshes = m.objects()
     kit.export(n, [root] + meshes)
     print(f'{n:9} {m.faces():6} triangles in {len(meshes):2} parts  {os.path.getsize(os.path.join(OUT, n + ".fbx")) >> 10:5} KB', flush=True)
+
+
+def place(n):
+    kit.clear()
+    root = bpy.data.objects.new(n, None)
+    bpy.context.scene.collection.objects.link(root)
+    made = places.PLACES[n]()
+    for ob in made:
+        ob.parent = root
+    kit.export(n, [root, *made])
+    print(f'{n:9} {sum(len(p.vertices) - 2 for o in made for p in o.data.polygons):6} triangles in {len(made):2} parts  {os.path.getsize(os.path.join(OUT, n + ".fbx")) >> 10:5} KB', flush=True)
 
 
 def spirit(n):
@@ -93,10 +100,12 @@ def cards(only=None):
 
 
 if __name__ == '__main__':
-    names = sys.argv[1:] or list(ALL) + [n + 'Spirit' for n in beasts.FROM] + ['Cards']
+    names = sys.argv[1:] or list(ALL) + [n + 'Spirit' for n in beasts.FROM] + list(places.PLACES) + ['Cards']
     for n in names:
         if n.startswith('Cards'):
             cards(n[6:].split('+') if ':' in n else None)
+        elif n in places.PLACES:
+            place(n)
         elif n.endswith('Spirit'):
             spirit(n[:-6])
         else:

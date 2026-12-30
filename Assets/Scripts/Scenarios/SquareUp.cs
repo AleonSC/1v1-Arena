@@ -14,7 +14,7 @@ public class SquareUp : Scenario
     public override string Title => "Square Up";
     public override Briefing Briefing => new Briefing
     {
-        View = "2D fighting game",
+        View = "Fighting Game",
         Goal = "Pick a fighter, then knock your rival out.",
         TimeUp = "Most health wins",
         Rules = new[]
@@ -28,13 +28,13 @@ public class SquareUp : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Move, jump, crouch", "[W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Light", "[F]", "[Comma]", "[X]"),
-            new Briefing.Binding("Heavy", "[G]", "[Period]", "[Y]"),
-            new Briefing.Binding("Special", "[H]", "[Slash]", "[B]"),
-            new Briefing.Binding("Throw", "[T]", "[Semicolon]", "[A]"),
-            new Briefing.Binding("Dash", "[Left Shift]", "[Right Shift]", "[RT]"),
-            new Briefing.Binding("Weave (down or up)", "[Q]", "[Right Ctrl]", "[LT]"),
+            new Briefing.Binding("Move, jump, crouch", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Light", "[F]", "[X]"),
+            new Briefing.Binding("Heavy", "[G]", "[Y]"),
+            new Briefing.Binding("Special", "[H]", "[B]"),
+            new Briefing.Binding("Throw", "[T]", "[A]"),
+            new Briefing.Binding("Dash", "[Left Shift]", "[RT]"),
+            new Briefing.Binding("Weave (down or up)", "[Q]", "[LT]"),
         },
     };
     public override int WinsNeeded => 2;
@@ -250,10 +250,9 @@ public class SquareUp : Scenario
         "Dash to dodge. Tap toward just before a hit to parry it. Hold weave, then down to duck or up to hop.",
     };
 
-    /// <summary>"You" and "Bot", or "P1" and "P2" when sharing a screen.</summary>
+    /// <summary>"You" and "Bot" or "Rival", or "P1" and "P2" for whoever watches.</summary>
     static string Who(int p)
     {
-        if (!Controls.SoloMachine) return "P" + (p + 1);
         if (NetSession.Watching) return "P" + (Make.Seats[p] + 1);
         return p == GameManager.LocalPlayer ? "You" : Bot.Active ? "Bot" : "Rival";
     }

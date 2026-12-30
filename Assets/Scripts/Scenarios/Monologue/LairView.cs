@@ -22,7 +22,7 @@ namespace Lair
         readonly LairPerson hero, villain;
         readonly LairPerson[] goons = new LairPerson[Rules.Goons];
         readonly HeistModel[] guns = new HeistModel[Rules.Goons];
-        readonly float[] deep = new float[Rules.Goons], shot = new float[Rules.Goons];
+        readonly float[] deep = new float[Rules.Goons], shot = new float[Rules.Goons], turned = new float[Rules.Goons], ran = new float[Rules.Goons];
         readonly Renderer heroShade, villainShade, ray, rayHalo, strikeRay;
         readonly Renderer[] goonShades = new Renderer[Rules.Goons];
         readonly LairTraps traps;
@@ -42,7 +42,8 @@ namespace Lair
         LairEye.Cast where;
         int heard = -1, frame;
         float opening = Opening, heroYaw = 120f, villainYaw = 190f, wearing, burnt, sprung = 9f, startled, boom, blast;
-        bool faceOn;
+        bool faceOn, fell;
+        Doing did;
 
         public Camera Camera(int player) => cameras[player];
         public LairEye Eye(int player) => eyes[player];
@@ -200,20 +201,24 @@ namespace Lair
         {
             var h = s.Hero;
             var at = new Vector3(h.X, s.Height, 0f);
-            string move = "stand";
-            float time = -1f, quick = 1f, blend = 0.1f, want = h.Facing * 120f, tall = 1f;
-            bool air = !h.Grounded;
+            string move = "stand", above = null;
+            float time = -1f, aboveTime = -1f, quick = 1f, blend = 0.1f, want = h.Facing * 120f, tall = 1f;
+            bool air = !h.Grounded, runs = Mathf.Abs(h.Speed) > 0.8f;
+            if (h.Doing != did) { fell = did == Doing.Falling || did == Doing.Thrown; did = h.Doing; }
             switch (h.Doing)
             {
-                case Doing.Free:
+                case Doing.Free: case Doing.Punch:
                     if (air) { move = "jump"; time = Mathf.Clamp01(0.5f - 0.5f * h.Rise / Rules.Leap) * LairPerson.Lasts("jump"); }
-                    else if (Mathf.Abs(h.Speed) > 0.8f) { move = "run"; quick = Mathf.Max(0.55f, Mathf.Abs(h.Speed) / Rules.Pace); want = h.Facing * 110f; }
+                    else if (runs) { move = "run"; quick = Mathf.Max(0.55f, Mathf.Abs(h.Speed) / Rules.Pace); want = h.Facing * 110f; }
+                    if (h.Doing == Doing.Free) break;
+                    // With his legs still running, or in the air.
+                    want = h.Facing * 105f; blend = 0.06f;
+                    if (air || runs) { above = "punch"; aboveTime = h.Since; } else { move = "punch"; time = h.Since; }
                     break;
                 case Doing.Slide: move = "slide"; time = h.Since; blend = 0.06f; want = h.Facing * 105f; break;
-                case Doing.Punch: move = "punch"; time = h.Since; blend = 0.04f; want = h.Facing * 105f; break;
                 case Doing.Tube: move = "up"; at.y = (h.Floor + Ride(h.Since)) * Plan.Pitch; want = 180f + 25f * Mathf.Sin(h.Since * 5f); break;
                 case Doing.Falling: case Doing.Thrown: move = "flail"; quick = 1.3f; break;
-                case Doing.Down: move = "getup"; time = h.Since / Rules.GetUp * LairPerson.Lasts("getup"); blend = 0.05f; want = h.Facing * 135f; break;
+                case Doing.Down: move = fell ? "getup" : "floored"; time = h.Since / Rules.GetUp * LairPerson.Lasts(move); blend = fell ? 0.1f : 0.05f; want = h.Facing * 135f; break; // out of the air, or off his feet
                 case Doing.Flat:
                     // Rolled out like pastry, until he pops up again.
                     float up = (h.Since - 1.75f) / 0.4f;
@@ -241,7 +246,8 @@ namespace Lair
             heroYaw = Mathf.MoveTowards(a, b, dt * 1300f);
             hero.Tall = tall;
             if (h.Doing == Doing.Cool && h.Since > 0.42f && h.Since < 0.85f) hero.Mouth = 0.35f + 0.35f * Mathf.Sin(h.Since * 40f);
-            hero.Update(move, time, at, heroYaw, dt, quick, blend);
+            hero.Air = air || move == "flail" || move == "up";
+            hero.Update(move, time, at, heroYaw, dt, quick, blend, above, aboveTime);
 
             // The glasses stay on until something happens to his face.
             if (h.Doing == Doing.Cool && h.Since > 0.3f) wearing = 3.5f;
@@ -320,17 +326,17 @@ namespace Lair
             {
                 for (int k = 0; k < 7; k++) Fx.Smoke(root, p.HipsAt + Random.insideUnitSphere * 0.3f, new Color(0.85f, 0.85f, 0.9f, 0.35f), 0.3f, 1f, 0.5f, Random.insideUnitSphere);
             }
-            if (!p.Shown && here) deep[i] = 4.9f;
+            if (!p.Shown && here) { deep[i] = 4.9f; turned[i] = 180f; ran[i] = g.X; }
             p.Shown = here;
             guns[i].Shown = here;
             LairLook.Lay(goonShades[i], new Vector3(g.X, g.Floor * Plan.Pitch, deep[i]), 0f, 1.05f, here && deep[i] < 4f);
             if (!here) return;
             shot[i] += dt;
             float lane = i % 2 * 0.5f - 0.05f;
-            deep[i] = Mathf.MoveTowards(deep[i], lane, dt * (g.Doing == GoonDoing.Out ? 0f : 6.5f));
+            deep[i] = Mathf.MoveTowards(deep[i], lane, dt * (g.Doing == GoonDoing.Out ? 0f : 5f));
             var at = new Vector3(g.X, g.Floor * Plan.Pitch, deep[i]);
             string move = "aim";
-            float time = -1f, yaw = g.Facing * 118f, blend = 0.1f;
+            float time = -1f, yaw = g.Facing * 118f, blend = 0.1f, quick = 1f;
             bool coming = deep[i] > lane + 0.4f;
             if (g.Doing == GoonDoing.Out)
             {
@@ -339,12 +345,16 @@ namespace Lair
                 move = "ko"; time = g.Since; blend = 0.04f;
                 at.x -= g.Facing * 1.5f * (1f - (1f - t) * (1f - t)); at.y += 0.9f * 4f * t * (1f - t) * 0.6f;
             }
-            else if (s.Outcome != 0) { move = s.Outcome == 1 ? "panic" : "bored"; if (s.Outcome == 1) { at.x += Mathf.Sin(s.Over * 2.2f + i * 2f) * 1.6f; yaw = Mathf.Cos(s.Over * 2.2f + i * 2f) > 0f ? 110f : -110f; } }
+            else if (s.Outcome != 0) { move = s.Outcome == 1 ? "panic" : "bored"; if (s.Outcome == 1) { at.x += (Mathf.Sin(s.Over * 2.2f + i * 2f) - Mathf.Sin(i * 2f)) * 1.6f; yaw = Mathf.Cos(s.Over * 2.2f + i * 2f) > 0f ? 110f : -110f; } }
             else if (g.Doing == GoonDoing.Bash) { move = "bash"; time = g.Since; blend = 0.05f; }
             else if (coming || g.Doing == GoonDoing.Walk || g.Doing == GoonDoing.Enter) { move = "charge"; if (coming) yaw = 180f - g.Facing * 25f; }
             else if (s.Hero.Floor != g.Floor || s.Hero.Doing == Doing.Tube) move = "bored";
             else if (shot[i] < 0.18f) { move = "shoot"; blend = 0.02f; }
-            p.Update(move, time, at, yaw, dt, 1f, blend);
+            // As fast as their feet go; and round by the front, as he does.
+            if (move == "charge" && dt > 0f) quick = coming ? 1.6f : Mathf.Clamp(Mathf.Abs(at.x - ran[i]) / dt / Rules.GoonPace, 0.5f, 1.6f);
+            ran[i] = at.x;
+            turned[i] = Mathf.MoveTowards(turned[i], Mathf.Repeat(yaw, 360f), dt * 900f);
+            p.Update(move, time, at, turned[i], dt, quick, blend);
             Vector3 right = p.Fist(true), left = p.Fist(false);
             var way = move == "ko" || move == "panic" ? p.Knuckles(true) : left - right;
             if (way.sqrMagnitude < 1e-4f) way = Vector3.right;

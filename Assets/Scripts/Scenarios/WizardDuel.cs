@@ -15,7 +15,7 @@ public class WizardDuel : Scenario
     public override string Title => "Wizard Duel";
     public override Briefing Briefing => new Briefing
     {
-        View = "Over the shoulder",
+        View = "Fighting Game",
         Goal = "Beat the other wizard with your spells.",
         TimeUp = "Most health wins",
         Rules = new[]
@@ -29,10 +29,10 @@ public class WizardDuel : Scenario
         Controls = new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Spark, Fireball", "[Click] [Right click]", "[Enter] [O]", "[RT] [LT]"),
-            new Briefing.Binding("Barrier, Freeze", "[Q] [E]", "[H] [U]", "[LB] [RB]"),
-            new Briefing.Binding("Lightning, Levitate", "[R] [F]", "[P] [Y]", "[X] [Y]"),
-            new Briefing.Binding("Vortex, Blink", "[C] [Space]", "[N] [Right Shift]", "[B] [A]"),
+            new Briefing.Binding("Spark, Fireball", "[Click] [Right click]", "[RT] [LT]"),
+            new Briefing.Binding("Barrier, Freeze", "[Q] [E]", "[LB] [RB]"),
+            new Briefing.Binding("Lightning, Levitate", "[R] [F]", "[X] [Y]"),
+            new Briefing.Binding("Vortex, Blink", "[C] [Space]", "[B] [A]"),
         },
     };
     public override bool UsesMouse => true;

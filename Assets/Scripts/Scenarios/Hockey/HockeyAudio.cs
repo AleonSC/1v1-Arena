@@ -52,9 +52,9 @@ namespace Hockey
         }
 
         /// <summary>Which ear a spot on the table is nearer to.</summary>
-        float Pan(Vector2 at) => viewer < 0 ? at.y / Rules.HalfLength * 0.6f : at.x / Rules.HalfWidth * (viewer == 0 ? 0.5f : -0.5f);
+        float Pan(Vector2 at) => at.x / Rules.HalfWidth * (viewer == 0 ? 0.5f : -0.5f);
         /// <summary>What happens at the far end is a little quieter.</summary>
-        float Near(Vector2 at) => viewer < 0 ? 1f : 1f - 0.3f * Mathf.InverseLerp(-Rules.HalfLength, Rules.HalfLength, viewer == 0 ? at.y : -at.y);
+        float Near(Vector2 at) => 1f - 0.3f * Mathf.InverseLerp(-Rules.HalfLength, Rules.HalfLength, viewer == 0 ? at.y : -at.y);
 
         void Shot(HockeyNoise n, float volume, float pan = 0f, float pitch = 1f, float spread = 0.03f)
         {
@@ -85,11 +85,11 @@ namespace Hockey
                 case Happening.HoleOut: At(HockeyNoise.HoleOut, e.At, 0.9f); break;
                 case Happening.Mill: At(HockeyNoise.Mill, e.At, 0.3f + 0.5f * e.What); break;
                 case Happening.Goal: At(HockeyNoise.Clunk, e.At, 0.9f); Shot(HockeyNoise.Goal, 0.85f, 0f, e.Who == 0 ? 1f : 0.944f, 0f); duck = 1f; break;
-                case Happening.Won: Shot(viewer >= 0 && e.Who != viewer ? HockeyNoise.Lost : HockeyNoise.Won, 0.95f, 0f, 1f, 0f); duck = 1f; break;
+                case Happening.Won: Shot(e.Who != viewer ? HockeyNoise.Lost : HockeyNoise.Won, 0.95f, 0f, 1f, 0f); duck = 1f; break;
                 case Happening.Dropped: At(HockeyNoise.Drop, e.At, 0.7f); break;
                 case Happening.TokenOut: At(HockeyNoise.TokenOut, e.At, 0.5f, 1f, 0f); break;
                 case Happening.TokenGone: At(HockeyNoise.TokenGone, e.At, 0.35f, 1f, 0f); break;
-                case Happening.Taken: Shot(HockeyNoise.Taken, viewer < 0 || e.Who == viewer ? 0.75f : 0.4f, Pan(e.At), viewer < 0 || e.Who == viewer ? 1f : 0.75f, 0f); break;
+                case Happening.Taken: Shot(HockeyNoise.Taken, e.Who == viewer ? 0.75f : 0.4f, Pan(e.At), e.Who == viewer ? 1f : 0.75f, 0f); break;
                 case Happening.Used: Shot(HockeyNoise.UseFire + what - (int)Power.Fire, 0.9f, Pan(run.MalletAt(e.Who))); duck = Mathf.Max(duck, 0.4f); break;
                 case Happening.Blocked: At(HockeyNoise.Blocked, e.At, 1f); duck = Mathf.Max(duck, 0.6f); break;
                 case Happening.FireShot: At(HockeyNoise.FireShot, e.At, 1f); duck = Mathf.Max(duck, 0.6f); break;

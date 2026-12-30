@@ -15,7 +15,7 @@ namespace Posts
         static readonly int[] told = new int[8];
         const int Punch = 1, Dodge = 2, Block = 4, Hook = 8, Kick = 16, Test = 32, Fake = 64, Combo = 128, Upper = 256, Fly = 512, Clinch = 1024, Foot = 2048;
         const int DuckHooks = 0, HopKicks = 1, AimBlocks = 2, Full = 3, LeanUppers = 4, DuckFlying = 5, BreakFree = 6, CatchLegs = 7, Often = 3;
-        static readonly string[] lessons = { "Hooks swing wide: duck", "Hop over kicks, or lift the foot on that side", "Block towards the blow", null, "Uppercuts come up under a duck and a high block: lean", "Duck under a superman punch", "Held? Both punches at once break you free", "Blocked a kick? Punch at once: you catch the leg" };
+        static readonly string[] lessons = { "Hooks swing wide: duck", "Hop over kicks, or dodge up and away from them", "Block towards the blow", null, "Uppercuts come up under a duck and a high block: lean", "Duck under a superman punch", "Held? Both punches at once break you free", "Blocked a kick? Punch at once on that side: you catch the leg" };
 
         readonly float[] trick = new float[2], ready = { 99f, 99f };
         readonly float[] shown = new float[2], shakes = new float[2], since = { 99f, 99f }, lessonSince = { 99f, 99f };
@@ -103,7 +103,9 @@ namespace Posts
         /// <summary>Somebody plays them at this machine.</summary>
         static bool Mine(int p) => !NetSession.Watching && GameManager.ViewportFor(p).HasValue;
 
-        static string Key(int p, string first, string second, string pad) => Controls.OnPad(p) ? pad : Controls.Say(Controls.SoloMachine || p == 0 ? first : second);
+        static string Key(string keys, string pad) => Controls.Say(keys, pad);
+        /// <summary>"Left arrow", unless it has been moved, or they are on a gamepad.</summary>
+        static string Arrow(string key, string pad) { string now = Key(key, pad); return now == key ? key + " arrow" : now; }
 
         // ---------------------------------------------------------------- small helpers
 
@@ -129,10 +131,7 @@ namespace Posts
                 var part = GameManager.ViewportFor(p);
                 if (!part.HasValue) continue;
                 var r = new Rect(part.Value.x * w, 0f, part.Value.width * w, UI.H);
-                GUI.BeginGroup(r); // so that nothing of one player's reaches into the other's half
                 if (started && !g.Over) Own(g, p, r.width);
-                GUI.EndGroup();
-                if (part.Value.x > 0f) UI.Fill(new Rect(r.x - 2f, 0f, 4f, UI.H), PostsLook.Ink);
             }
             Health(g, w);
             if (sudden < 2.6f && !g.Over) Banner(w / 2f, 236f, "NEXT BLOW WINS", 58, PostsLook.Seal, sudden, 2.6f);
@@ -178,7 +177,7 @@ namespace Posts
             if (!Mine(p) || p == 1 && Bot.Active) return;
             if (f.Act == Act.Held && f.T <= Rules.Break) { Line("Both punches: break free!", w / 2f, 1f, PostsLook.Seal); return; }
             float stays = lesson[p] == Full ? 4.5f : 2.6f;
-            if (lessonSince[p] < stays) Line(lessons[lesson[p]] ?? "Fake out: punch, then hold " + Key(p, "Shift", "Right Ctrl", "RT") + " and press another attack", w / 2f, Mathf.Clamp01((stays - lessonSince[p]) * 3f), lesson[p] == Full ? PostsLook.Ink : PostsLook.Seal);
+            if (lessonSince[p] < stays) Line(lessons[lesson[p]] ?? "Fake out: punch, then hold " + Key("Shift", "RT") + " and press another attack", w / 2f, Mathf.Clamp01((stays - lessonSince[p]) * 3f), lesson[p] == Full ? PostsLook.Ink : PostsLook.Seal);
             else if (Help(f, p) is string says) Line(says, w / 2f, 1f, PostsLook.Ink);
         }
 
@@ -202,14 +201,13 @@ namespace Posts
             UI.Title(new Rect(x - wide / 2f - size * 0.25f, y - high / 2f, wide, high), says, letters, UI.Alpha(PostsLook.Paper, there));
         }
 
-        /// <summary>The seal on the picture, where it hides nobody: beside the two, or between two pictures.</summary>
+        /// <summary>The seal on the picture, where it hides nobody: beside the two.</summary>
         void End(float w)
         {
-            bool two = GameManager.ViewportFor(0).HasValue && GameManager.ViewportFor(1).HasValue;
             float t = over - 0.35f;
             if (t < 0f) return;
             float big = 1f + 0.8f * Mathf.Exp(-t * 14f), size = 118f * big;
-            var at = new Vector2(two ? w / 2f : w * 0.76f, two ? 330f : 420f);
+            var at = new Vector2(w * 0.76f, 420f);
             var was = GUI.matrix;
             GUI.matrix = was * Matrix4x4.TRS(at, Quaternion.Euler(0f, 0f, -7f), Vector3.one) * Matrix4x4.Translate(-at);
             UI.Image(new Rect(at.x - size, at.y - size, size * 2f, size * 2f), PostsLook.Stamp, UI.Alpha(PostsLook.Seal, Mathf.Clamp01(t * 12f)));
@@ -221,18 +219,18 @@ namespace Posts
         string Help(Fighter f, int p)
         {
             if (open < 1f || open > 45f) return null;
-            string x = Key(p, "F", "J", "X"), b = Key(p, "H", "L", "B"), test = Key(p, "Space and Shift", "Right Shift and Right Ctrl", "LT");
+            string x = Arrow("Left", "X"), b = Arrow("Right", "B"), test = Key("Space and Shift", "LT");
             int d = done[p];
             if ((d & Punch) == 0) return x + " and " + b + " punch";
-            if ((d & Dodge) == 0) return Key(p, "Hold Space and W A S D", "Hold Right Shift and an arrow", "Push the left stick") + " to dodge";
-            if ((d & Block) == 0) return "Block with " + Key(p, "W A S D", "the arrows", "the right stick") + ": push to where it comes from";
-            if ((d & Hook) == 0) return f.Loaded == 1 ? "Now " + x + " or " + b : Key(p, "T", "I", "Y") + ", then a punch: a hook";
-            if ((d & Kick) == 0) return f.Loaded == 2 ? "Now " + x + " or " + b : Key(p, "G", "K", "A") + ", then a punch: a kick";
-            if ((d & Foot) == 0) return Key(p, "Space and W + A, or W + D: lift", "Right Shift, up and a side arrow: lift", "Left stick up and to a side: lift") + " that foot over a kick";
+            if ((d & Dodge) == 0) return Key("Hold Space and W A S D", "Push the left stick") + " to dodge";
+            if ((d & Block) == 0) return "Block with " + Key("W A S D", "the right stick") + ": push to where it comes from";
+            if ((d & Hook) == 0) return f.Loaded == 1 ? "Now " + x + " or " + b : Arrow("Up", "Y") + ", then a punch: a hook";
+            if ((d & Kick) == 0) return f.Loaded == 2 ? "Now " + x + " or " + b : Arrow("Down", "A") + ", then a punch: a kick";
+            if ((d & Foot) == 0) return Key("Space and W + A, or W + D: lift", "Left stick up and to a side: lift") + " the other foot over a kick";
             if ((d & Combo) == 0) return "When a jab lands, jab twice more: they come faster";
             if ((d & Upper) == 0) return "Duck, then " + x + " or " + b + ": an uppercut";
             if ((d & Fly) == 0) return "Hop, then " + x + " or " + b + ": a superman punch";
-            if ((d & Clinch) == 0) return (Controls.OnPad(p) ? "Press the right stick" : x + " and " + b + " at once") + ": a clinch, that no block stops";
+            if ((d & Clinch) == 0) return x + " and " + b + " at once" + ": a clinch, that no block stops";
             if ((d & Test) == 0) return "Hold " + test + ", then " + x + " or " + b + ": a test jab";
             return null;
         }

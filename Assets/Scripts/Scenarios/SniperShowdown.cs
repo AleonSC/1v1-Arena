@@ -11,7 +11,7 @@ public class SniperShowdown : Scenario
     public override string Title => "Sniper Showdown";
     public override Briefing Briefing => new Briefing
     {
-        View = "First person",
+        View = "Shooter",
         Goal = "Shoot your rival in the tower across the gap.",
         TimeUp = "Most health, then most bullets",
         Rules = new[]
@@ -25,10 +25,10 @@ public class SniperShowdown : Scenario
         Controls = new[]
         {
             Briefing.Look, Briefing.Move,
-            new Briefing.Binding("Shoot", "[Click]", "[Enter]", "[RT]"),
-            new Briefing.Binding("Scope", "Hold [Right-click]", "Hold [O]", "Hold [LT]"),
-            new Briefing.Binding("Crouch, steady aim", "Hold [C]", "Hold [H]", "Hold [B]"),
-            new Briefing.Binding("Window shade", "[R]", "[U]", "[X]"),
+            new Briefing.Binding("Shoot", "[Click]", "[RT]"),
+            new Briefing.Binding("Scope", "Hold [Right-click]", "Hold [LT]"),
+            new Briefing.Binding("Crouch, steady aim", "Hold [C]", "Hold [B]"),
+            new Briefing.Binding("Window shade", "[R]", "[X]"),
             Briefing.Jump,
         },
     };
@@ -361,23 +361,20 @@ public class SniperShowdown : Scenario
     {
         if (d == null || d.Length < HudStride * 2 + 1) return;
         float h = UI.H;
-        int shown = 0;
         for (int i = 0; i < 2; i++)
         {
             var view = GameManager.ViewportFor(i);
             if (!view.HasValue) continue;
-            shown++;
             int o = i * HudStride;
             float health = d[o], hurt = d[o + 2], scope = d[o + 8];
             int ammo = (int)d[o + 1], rivalAmmo = (int)d[(1 - i) * HudStride + 1];
             var c = Make.PlayerColors[i];
             var half = new Rect(view.Value.x * UI.W, 0, view.Value.width * UI.W, h);
             var ctr = new Vector2(half.center.x, h / 2);
-            bool right = view.Value.x > 0f; // outer top corner, clear of the scoreboard in split screen
 
             if (health > 0f && scope > Sniper.ScopeOverlayAt) UI.Scope(half);
-            UI.Text(new Rect(right ? half.xMax - 430 : half.x + 30, 22, 400, 44), Make.PlayerName(i).ToUpper(), 28, c, right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, true, 2);
-            UI.Text(new Rect(right ? half.xMax - 430 : half.x + 30, 62, 400, 34), $"Floor {(int)d[o + 11] + 1} of {SniperTower.Floors}", 22, UI.Muted, right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, false, 1);
+            UI.Text(new Rect(half.x + 30, 22, 400, 44), Make.PlayerName(i).ToUpper(), 28, c, TextAnchor.MiddleLeft, true, 2);
+            UI.Text(new Rect(half.x + 30, 62, 400, 34), $"Floor {(int)d[o + 11] + 1} of {SniperTower.Floors}", 22, UI.Muted, TextAnchor.MiddleLeft, false, 1);
 
             if (health <= 0f || ammo <= 0)
             {
@@ -411,7 +408,7 @@ public class SniperShowdown : Scenario
                 UI.Text(hr, hint, 24, Color.white, TextAnchor.MiddleCenter, true, 0);
             }
             else if (d[o + 12] > 0f && scope <= Sniper.ScopeOverlayAt)
-                UI.Text(new Rect(half.x, h - 205, half.width, 36), $"{Controls.Say(i, "R", "U", "X")}  ·  {(d[o + 12] == 1f ? "pull the shade down" : "let the shade up")}", 22, new Color(1f, 1f, 1f, 0.8f), TextAnchor.MiddleCenter, true, 1);
+                UI.Text(new Rect(half.x, h - 205, half.width, 36), $"{Controls.Say("R", "X")}  ·  {(d[o + 12] == 1f ? "pull the shade down" : "let the shade up")}", 22, new Color(1f, 1f, 1f, 0.8f), TextAnchor.MiddleCenter, true, 1);
             if (d[HudStride * 2] > 0f) UI.Text(new Rect(half.x, 170, half.width, 40), "POSITIONS REVEALED", 28, Color.Lerp(UI.Danger, Color.white, UI.Pulse(6) * 0.6f), TextAnchor.MiddleCenter, true, 2);
             if (ammo == 1) UI.Text(new Rect(half.x, h - 270, half.width, 44), "LAST BULLET  ·  miss and you lose", 28, Color.Lerp(UI.Danger, Color.white, UI.Pulse(8) * 0.6f), TextAnchor.MiddleCenter, true, 2);
 
@@ -431,7 +428,6 @@ public class SniperShowdown : Scenario
                 UI.Cartridge(br, ammo <= 3 ? UI.Danger : new Color(1f, 0.62f, 0.4f), k >= ammo);
             }
         }
-        if (shown == 2) UI.Fill(new Rect(UI.W / 2f - 3, 0, 6, h), new Color(0.02f, 0.02f, 0.03f, 1f));
     }
 }
 

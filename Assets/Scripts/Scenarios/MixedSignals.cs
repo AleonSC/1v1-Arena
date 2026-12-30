@@ -15,7 +15,7 @@ public class MixedSignals : Scenario
     public override string Title => "Mixed Signals";
     public override Briefing Briefing => new Briefing
     {
-        View = "Your own conveyor belt, face to face",
+        View = "Sorting Game",
         Goal = "Sort more things right than your rival.",
         TimeUp = "Each right one is +1, each wrong one -1",
         Rules = new[]
@@ -28,11 +28,11 @@ public class MixedSignals : Scenario
         },
         Controls = new[]
         {
-            new Briefing.Binding("Move your hand", "[Mouse] or [W] [A] [S] [D]", "[Arrows]", "[Left stick]"),
-            new Briefing.Binding("Hold, and let go", "Hold [Click] or [F]", "Hold [Enter]", "Hold [RT]"),
-            new Briefing.Binding("Turn over, unwrap", "[Right click]", "[O]", "[LT]"),
-            new Briefing.Binding("Throw to them", "[Space]", "[Right Shift]", "[A]"),
-            new Briefing.Binding("Sabotage", "[E] or [Q]", "[U] or [H]", "[RB] or [LB]"),
+            new Briefing.Binding("Move your hand", "[Mouse] or [W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Hold, and let go", "Hold [Click] or [F]", "Hold [RT]"),
+            new Briefing.Binding("Turn over, unwrap", "[Right click]", "[LT]"),
+            new Briefing.Binding("Throw to them", "[Space]", "[A]"),
+            new Briefing.Binding("Sabotage", "[E] or [Q]", "[RB] or [LB]"),
         },
     };
     public override float TimeLimit => Rules.Seconds;
@@ -90,7 +90,7 @@ public class MixedSignals : Scenario
         base.Update();
 
         float dt = Mathf.Min(0.1f, Time.deltaTime);
-        if (open && Time.timeScale > 0f) for (int p = 0; p < 2; p++) if (hands[p].Own) hands[p].Read(Controls.Fps(p), !Controls.OnPad(p) && (p == 0 || Controls.SoloMachine), Mathf.Min(0.1f, Time.unscaledDeltaTime));
+        if (open && Time.timeScale > 0f) for (int p = 0; p < 2; p++) if (hands[p].Own) hands[p].Read(Controls.Fps(p), !Controls.OnPad, Mathf.Min(0.1f, Time.unscaledDeltaTime));
         if (NetSession.Mode == NetSession.Role.Client) { Follow(dt); return; }
         if (Mathf.Abs(dt - Frame) < 0.0012f) dt = Frame; // lock to 60 Hz displays: no dropped or doubled frames
         acc += dt;

@@ -15,18 +15,18 @@ public partial class GameManager
     /// <summary>Arrows, W A S D or a gamepad to move the focus, Action to press what it's on.</summary>
     static void FocusKeys()
     {
-        if (Controls.LocalPressed(-1, Controls.Up)) UI.MoveFocus(0, -1);
-        else if (Controls.LocalPressed(-1, Controls.Down)) UI.MoveFocus(0, 1);
-        else if (Controls.LocalPressed(-1, Controls.Left)) UI.MoveFocus(-1, 0);
-        else if (Controls.LocalPressed(-1, Controls.Right)) UI.MoveFocus(1, 0);
-        else if (Controls.LocalPressed(-1, Controls.Action)) UI.Submit();
+        if (Controls.LocalPressed(Controls.Up)) UI.MoveFocus(0, -1);
+        else if (Controls.LocalPressed(Controls.Down)) UI.MoveFocus(0, 1);
+        else if (Controls.LocalPressed(Controls.Left)) UI.MoveFocus(-1, 0);
+        else if (Controls.LocalPressed(Controls.Right)) UI.MoveFocus(1, 0);
+        else if (Controls.LocalPressed(Controls.Action)) UI.Submit();
     }
 
     /// <summary>Everything that can be set, 440 high. Also in the pause menu.</summary>
     static void DrawSettings(Rect r)
     {
         const float row = 60f;
-        UI.Fill(new Rect(r.x, r.y, r.width, 440), UI.Alpha(Pixel.Ink, 0.45f));
+        UI.Fill(new Rect(r.x, r.y, r.width, 494), UI.Alpha(Pixel.Ink, 0.45f));
         var line = new Rect(r.x + 26, r.y + 12, r.width - 52, row);
         bool changed = false;
 
@@ -46,6 +46,7 @@ public partial class GameManager
             changed = true;
         }
         if (Toggle(ref line, "Glow effects", PostFx.On)) { PostFx.On = !PostFx.On; changed = true; }
+        if (Toggle(ref line, "Film flicker", NightFilm.Flicker)) { NightFilm.Flicker = !NightFilm.Flicker; changed = true; } // Until Sunrise
         if (changed) SaveSettings();
     }
 

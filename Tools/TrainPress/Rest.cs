@@ -16,14 +16,13 @@ public static class Fx { public static void Shake(Camera c, float amount) { } }
 public static class Bot { public static bool Active; }
 public static class GameManager
 {
-    public static bool Split;
     public static int LocalPlayer = 0;
-    public static Rect? ViewportFor(int p) => Split ? new Rect(p * 0.5f, 0f, 0.5f, 1f) : p == LocalPlayer ? new Rect(0f, 0f, 1f, 1f) : (Rect?)null;
+    public static Rect? ViewportFor(int p) => p == LocalPlayer ? new Rect(0f, 0f, 1f, 1f) : (Rect?)null;
 }
 public static class Controls
 {
-    public static bool SoloMachine = true, Pad;
-    public static bool OnPad(int player) => Pad;
+    public static bool Pad;
+    public static bool OnPad => Pad;
     public static readonly Dictionary<string, string> Moved = new Dictionary<string, string>();
     public static string Say(string keys) => Moved.TryGetValue(keys, out string now) ? now : keys;
 }

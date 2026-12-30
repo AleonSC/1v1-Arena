@@ -116,11 +116,11 @@ namespace Strip
             }
         }
 
-        static string Gas(int p) => Controls.OnPad(p) ? "RT" : Controls.Say(GameManager.LocalPlayer < 0 && p == 1 ? "ENTER" : "SPACE");
-        static string Push(int p, int gear)
+        static string Gas => Controls.Say("SPACE", "RT");
+        static string Push(int gear)
         {
             bool up = Rules.Row(gear) > 0;
-            return Controls.OnPad(p) ? up ? "STICK UP" : "STICK DOWN" : Controls.Say(GameManager.LocalPlayer < 0 && p == 1 ? up ? "UP" : "DOWN" : up ? "W" : "S");
+            return Controls.OnPad ? up ? "STICK UP" : "STICK DOWN" : Controls.Say(up ? "W" : "S");
         }
 
         // ---------------------------------------------------------------- all of it
@@ -136,16 +136,16 @@ namespace Strip
                 ref var c = ref meet.Cars[p];
                 if (racing && turned < 0.5f && !c.Done && meet.Shown < 0f)
                 {
-                    bool narrow = r.width < 1100f;
-                    var track = new Rect(r.x + (narrow ? 26f : r.width * 0.09f), Top, narrow ? r.width - 52f : r.width * 0.82f, High);
-                    float dial = narrow ? 100f : 112f;
+                    var track = new Rect(r.x + r.width * 0.09f, Top, r.width * 0.82f, High);
+                    float dial = 112f;
                     Revs(p, c, new Vector2(track.xMax - dial - 6f, Top - dial - 4f), dial);
-                    float from = narrow ? track.x + 232f : p == 0 ? r.center.x + 60f : track.x + 290f; // beside the car
+                    float from = p == 0 ? r.center.x + 60f : track.x + 290f; // beside the car
                     Power(p, c, new Rect(from, Top - 58f, Mathf.Clamp(track.xMax - dial * 2f - 96f - from, 190f, 330f), 44f));
-                    Track(p, c, run, track, narrow);
+                    Track(p, c, run, track);
                     Lamps(run, c, new Vector2(r.center.x, 270f));
-                    Help(p, c, run, narrow ? new Vector2(track.x, -1f) : new Vector2(r.x + r.width * (p == 0 ? 0.64f : 0.36f), 0f));
+                    Help(p, c, run, new Vector2(r.x + r.width * (p == 0 ? 0.64f : 0.36f), 0f));
                 }
+                if (racing && turned < 0.5f) Where(run, r);
                 if (turned < 0.5f) Words(p, r);
                 Frame(r);
             }
@@ -166,10 +166,10 @@ namespace Strip
 
         // ---------------------------------------------------------------- the track
 
-        void Track(int p, in Car c, Runner run, Rect r, bool narrow)
+        void Track(int p, in Car c, Runner run, Rect r)
         {
             var chart = run.Meet.Chart; var s = sides[p]; var team = StripLook.Paint(p);
-            float now = run.Now, beat = chart.Beat, middle = r.center.y, hit = r.x + (narrow ? 112f : 150f), pace = narrow ? 192f : 262f; // pixels a beat
+            float now = run.Now, beat = chart.Beat, middle = r.center.y, hit = r.x + 150f, pace = 262f; // pixels a beat
             float At(float when) => hit + (when - now) / beat * pace;
             float pulse = Mathf.Exp(-5f * Mathf.Repeat(now / beat, 1f));
             Box(r, Paper);
@@ -301,6 +301,23 @@ namespace Strip
             if (s.Small != "") Caption(at.x + 30f, at.y + 76f * size, s.Small.ToUpperInvariant(), White, 27, a);
         }
 
+        /// <summary>As a new page of a comic begins: where this is. And what's on the radio.</summary>
+        static void Where(Runner run, Rect r)
+        {
+            var meet = run.Meet;
+            if (meet.Seed == 0 || meet.Shown >= 0f) return;
+            float left = -run.Now / meet.Chart.Beat - 2f, a = Mathf.Clamp01(left * 2.5f); // gone before the last yellow light
+            if (a <= 0f) return;
+            float come(float after) { float t = Mathf.Clamp01((run.Clock - after) * 3f); return (1f - t) * (1f - t) * (1f - t) * -900f; }
+            string where = Tour.Where[meet.Place], song = "SONG: " + Tour.Songs[meet.Place];
+            float wide = UI.MeasureComic(where, 44) + 48f, less = UI.MeasureComic(song, 28) + 36f, x = r.x + 56f + come(0.5f), y = 246f;
+            Box(new Rect(x, y, wide, 68f), Yellow, a);
+            UI.Comic(new Rect(x, y, wide, 68f), where, 44, Faded(Ink, a));
+            x = r.x + 86f + come(0.8f);
+            Box(new Rect(x, y + 78f, less, 46f), Paper, a);
+            UI.Comic(new Rect(x, y + 78f, less, 46f), song, 28, Faded(Ink, a));
+        }
+
         /// <summary>What to do now, for as long as it's new.</summary>
         void Help(int p, in Car c, Runner run, Vector2 at)
         {
@@ -310,17 +327,17 @@ namespace Strip
             string what = null; var color = Yellow;
             if (!c.Moving)
             {
-                if (c.Fouls > 0) what = c.Dead > 0f ? null : $"NOW PUSH [{Push(p, 1)}]!";
-                else if (now > Rules.ShiftGood) what = $"GO! PUSH [{Push(p, 1)}]!";
-                else if (learning) what = now > -beat * 0.85f ? $"NOW PUSH [{Push(p, 1)}]!" : $"TAP [{Gas(p)}] ON YELLOW, THEN PUSH [{Push(p, 1)}] ON GREEN";
+                if (c.Fouls > 0) what = c.Dead > 0f ? null : $"NOW PUSH [{Push(1)}]!";
+                else if (now > Rules.ShiftGood) what = $"GO! PUSH [{Push(1)}]!";
+                else if (learning) what = now > -beat * 0.85f ? $"NOW PUSH [{Push(1)}]!" : $"TAP [{Gas}] ON YELLOW, THEN PUSH [{Push(1)}] ON GREEN";
                 else if (now < -beat * 4f) what = $"RUN {run.Meet.Run + 1}: FASTER! {chart.Tempo} BEATS A MINUTE";
             }
             else if (c.Gear < Rules.Gears)
             {
                 float left = chart.Due(c.Gear) - now;
-                if (left < -Rules.ShiftGood) { what = $"OUT OF REVS! PUSH [{Push(p, c.Gear + 1)}]!"; color = UI.Pulse(20f) > 0.5f ? Red : Yellow; }
-                else if (learning && c.Gear < 4 && left < beat * 1.6f) what = $"SHIFT {(Rules.Row(c.Gear + 1) > 0 ? "UP" : "DOWN")} WITH THE ARROW: [{Push(p, c.Gear + 1)}]";
-                else if (learning && c.Gear == 1) what = $"TAP [{Gas(p)}] WHEN A DISC FILLS THE RING";
+                if (left < -Rules.ShiftGood) { what = $"OUT OF REVS! PUSH [{Push(c.Gear + 1)}]!"; color = UI.Pulse(20f) > 0.5f ? Red : Yellow; }
+                else if (learning && c.Gear < 4 && left < beat * 1.6f) what = $"SHIFT {(Rules.Row(c.Gear + 1) > 0 ? "UP" : "DOWN")} WITH THE ARROW: [{Push(c.Gear + 1)}]";
+                else if (learning && c.Gear == 1) what = $"TAP [{Gas}] WHEN A DISC FILLS THE RING";
             }
             if (what == null) return;
             int size = at.y < 0f ? 28 : 32;
@@ -391,7 +408,7 @@ namespace Strip
         {
             if (meet.Shown < 0f) return;
             float t = Mathf.Clamp01(meet.Shown * 3.2f), slide = (1f - t) * (1f - t) * 90f, a = t;
-            var r = new Rect(UI.W / 2f - (GameManager.LocalPlayer < 0 ? 310f : 790f), 232f - slide, 620f, 470f);
+            var r = new Rect(UI.W / 2f - 790f, 232f - slide, 620f, 470f);
             Box(r, Paper, a, 11f);
             void Say(float x, float y, float w, string what, int size, Color c, TextAnchor how = TextAnchor.MiddleCenter, float line = 0f) => UI.Comic(new Rect(r.x + x, r.y + y, w, size + 12f), what, size, Faded(c, a), how, line);
             UI.Fill(new Rect(r.x + 4f, r.y + 4f, r.width - 8f, 56f), Faded(Yellow, a)); UI.Fill(new Rect(r.x, r.y + 60f, r.width, 4f), Faded(Ink, a));

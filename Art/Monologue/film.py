@@ -58,7 +58,7 @@ def between(name, t):
     for (a, p), (b, q) in zip(last, last[1:]):
         if a <= t <= b:
             k = (t - a) / max(1e-6, b - a)
-            return {n: tuple(np.array(p[n]) * (1 - k) + np.array(q[n]) * k) for n in p}
+            return {n: p[n] * (1 - k) + q[n] * k if n == 'Lift' else tuple(np.array(p[n]) * (1 - k) + np.array(q[n]) * k) for n in p}
     return last[-1][1]
 
 

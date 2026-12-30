@@ -18,7 +18,7 @@ public partial class GameManager
     float resumeIn;              // the countdown after a pause. Full until the last menu closes
 
     /// <summary>What opens and closes the pause menu, on whatever was used last.</summary>
-    static string PauseKey => Controls.OnPadAs(-1) ? "Start" : "Esc";
+    static string PauseKey => Controls.OnPad ? "Start" : "Esc";
 
     /// <summary>The round is standing still because of a pause menu, or about to go on.</summary>
     public static bool Paused => Instance != null && (Instance.menuOpen || Instance.pausedBy != 0 || Instance.resumeIn > 0f);
@@ -96,7 +96,7 @@ public partial class GameManager
         DrawScoreboard(w); // again, on top of the shade
         if (menuSettings)
         {
-            var r = Card(w, h, 640f, 700f, "SETTINGS");
+            var r = Card(w, h, 640f, 754f, "SETTINGS");
             DrawSettings(r);
             if (Pixel.Button(new Rect(r.x, r.yMax - 60, r.width, 60), "BACK")) ShowPauseSettings(false);
             return;

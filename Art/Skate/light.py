@@ -1,5 +1,6 @@
-"""Lights the canal once, in Blender, so that Unity only has to look it up. In this order:
+"""Lights a map once, in Blender, so that Unity only has to look it up: the one that SKATE_MAP names, see maps.py. In this order:
 
+    python3 skies.py           the sky it stands under, if that isn't there yet
     python3 light.py build     everything that stands still, with its light-map coordinates  -> work/canal.blend, Canal.fbx, Places.txt
     python3 light.py air       the light a metre above the ice and the streets, all along     \\
     python3 light.py fields    the light on the first half                                      } side by side if you like
@@ -13,13 +14,14 @@ from base import *
 import bake  # Heist's
 import canal
 
+land = maps.land()
+
 SIZE = 2048
 S0, LONG, WIDE, FINE = -64.0, 1088.0, 28.8, 2.5
 AIR = (int(LONG * FINE), int(WIDE * FINE))
 BLEND = os.path.join(WORK, 'canal.blend')
 DARK = ('Glow', 'Twig', 'Ice')        # not on the light maps
 HALFWAY = 'S06'
-DIM = 0.62                            # the sky lights the ground less than it looks: the lamps have to matter
 
 _S = np.arange(S0 - 40, S0 + LONG + 60, 0.5)
 _C = np.array([(-course(s)[0], -course(s)[1]) for s in _S])
@@ -81,9 +83,15 @@ def cull(objects):
             if not ok[i]: continue
             d = Vector(p[i]) - m
             if cast(m, d, d.length)[0] is None: keep[i] = True; break
-    i = 0
+    i, out = 0, []
     for o in objects:
         me = o.data; k = keep[i:i + len(me.polygons)]; i += len(k)
+        if not k.all():  # by itself: on top of what stays it would keep every light off that
+            bm = bmesh.new(); bm.from_mesh(me)
+            bmesh.ops.delete(bm, geom=[f for f, ok in zip(bm.faces, k) if ok], context='FACES')
+            rest = bpy.data.meshes.new(me.name); bm.to_mesh(rest); bm.free()
+            for x in me.materials: rest.materials.append(x)
+            out.append((o.name, rest))
         bm = bmesh.new(); bm.from_mesh(me)
         gone = [f for f, ok in zip(bm.faces, k) if not ok]
         normals = np.empty(len(me.loops) * 3, np.float32); me.corner_normals.foreach_get('vector', normals)
@@ -92,7 +100,7 @@ def cull(objects):
         for x in me.materials: new.materials.append(x)
         new.normals_split_custom_set(normals.reshape(-1, 3, 3)[k].reshape(-1, 3))
         o.data = new
-    return int((~keep).sum()), int(keep.sum())
+    return int((~keep).sum()), int(keep.sum()), out
 
 
 def sizes(v, f):
@@ -188,8 +196,8 @@ def Ice():
 
 def build():
     t = time.time(); kit.clear()
-    m = canal.Canal()
-    open(os.path.join(OUT, 'Places.txt'), 'w').write(canal.places())
+    m = land.Make()
+    open(os.path.join(OWN, 'Places.txt'), 'w').write(land.places())
     made = [kit.build(f'{part}_{mat}', b, mat) for (part, mat), b in sorted(m.bins.items())]
     for o in made:
         tri = o.modifiers.new('tri', 'TRIANGULATE'); tri.keep_custom_normals = True
@@ -198,8 +206,7 @@ def build():
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg); me.name = o.name; o.modifiers.clear(); o.data = me
     print(f'{sum(len(o.data.polygons) for o in made)} triangles, {time.time() - t:.0f}s', flush=True)
     # The town's own shadow has to stay right, so whatever gets thrown out still stands in the way of the light.
-    whole = [(o.name, o.data.copy()) for o in made]
-    gone, left = cull(made)
+    gone, left, hidden = cull(made)
     print(f'{gone} out of sight, {left} left in {len(made)} meshes, {time.time() - t:.0f}s', flush=True)
     for o in list(made):
         if not len(o.data.polygons): made.remove(o); bpy.data.objects.remove(o)
@@ -214,11 +221,11 @@ def build():
     made += Ice()
     root = bpy.data.objects.new('Canal', None); bpy.context.scene.collection.objects.link(root)
     for o in made: o.parent = root
-    kit.export('Canal', [root] + made)
-    print('Canal.fbx', os.path.getsize(os.path.join(OUT, 'Canal.fbx')) >> 10, f'KB, {time.time() - t:.0f}s', flush=True)
-    for name, me in whole:  # stand-ins for the light only
+    kit.OUT = OWN; kit.export('Canal', [root] + made)
+    print('Canal.fbx', os.path.getsize(os.path.join(OWN, 'Canal.fbx')) >> 10, f'KB, {time.time() - t:.0f}s', flush=True)
+    for name, me in hidden:  # stand-ins for the light only
         if name.split('_')[-1] in DARK: continue
-        o = bpy.data.objects.new('Whole_' + name, me); bpy.context.scene.collection.objects.link(o)
+        o = bpy.data.objects.new('Hidden_' + name, me); bpy.context.scene.collection.objects.link(o)
     sc = bpy.context.scene
     import json
     sc['lamps'] = json.dumps([[*p, k] for p, k in canal.lamps]); sc['bulbs'] = json.dumps([[*p, *rgb(c)] for p, c in canal.bulbs])
@@ -230,23 +237,20 @@ def begin(samples):
     bpy.ops.wm.open_mainfile(filepath=BLEND)
     for im in bpy.data.images: im.alpha_mode = 'CHANNEL_PACKED'
     sc = bake.cycles(samples); sc.cycles.use_light_tree = True; sc.cycles.sample_clamp_indirect = 2.0; sc.cycles.diffuse_bounces = sc.cycles.max_bounces = 3
-    look_sky.evening(sc, DIM)
+    look_sky.evening(sc, maps.LIGHT['dim'])
     def shine(p, watt, size, color):
         l = bpy.data.lights.new('L', 'POINT'); l.energy, l.shadow_soft_size, l.color = watt, size, color
         o = bpy.data.objects.new('L', l); o.location = p; sc.collection.objects.link(o)
-    for x, y, z, k in json.loads(sc['lamps']): shine((x, y, z), 300 * k, 0.16, (1, 0.58, 0.26))
+    for x, y, z, k in json.loads(sc['lamps']): shine((x, y, z), maps.LIGHT['lamp'] * k, 0.16, (1, 0.58, 0.26))
     # Eight bulbs to a light: thousands of little ones would only make grain.
     bulbs = json.loads(sc['bulbs']); i = 0
     while i < len(bulbs):
         j = i + 1
         while j < len(bulbs) and j - i < 8 and math.dist(bulbs[j][:3], bulbs[i][:3]) < 3: j += 1
-        g = np.array(bulbs[i:j]); shine(g[:, :3].mean(0), 5.0 * (j - i), 0.35, tuple(g[:, 3:].mean(0) ** 1.6)); i = j
+        g = np.array(bulbs[i:j]); shine(g[:, :3].mean(0), maps.LIGHT['bulb'] * (j - i), 0.35, tuple(g[:, 3:].mean(0) ** 1.6)); i = j
     for o in bpy.data.objects:
         n = o.name.split('.')[0]
         if n.endswith('_Glow') or n.endswith('_Ice') or n.endswith('_Twig'): o.hide_render = True
-        elif n.startswith('Whole_'): pass
-        elif o.type == 'MESH':  # only baked onto: the whole things cast the shadows
-            for k in ('visible_diffuse', 'visible_glossy', 'visible_transmission', 'visible_shadow', 'visible_volume_scatter'): setattr(o, k, False)
     # Everything dull; only windows shine.
     for m in bpy.data.materials:
         if not m.use_nodes: continue
@@ -280,7 +284,7 @@ def air(samples=256):
     ss = np.linspace(S0, S0 + LONG, int(LONG) + 1); xs = np.linspace(-WIDE / 2, WIDE / 2, 25)
     for s in ss:
         for x in xs:
-            up = 0.95 if s < canal.TOWN else 1.12
+            up = land.up(s)
             v.append(tuple(spot(s, x, 0.9 + (up if abs(x) > 5.4 else 0)))); uv.append(((s - S0) / LONG, x / WIDE + 0.5))
     k = len(xs)
     f = [(i * k + j, i * k + j + 1, (i + 1) * k + j + 1, (i + 1) * k + j) for i in range(len(ss) - 1) for j in range(k - 1)]
@@ -301,6 +305,10 @@ def still(which, samples):
     bpy.ops.object.select_all(action='DESELECT')
     for o in lit: o.select_set(True)
     bpy.context.view_layer.objects.active = lit[0]; bpy.ops.object.join(); lit = lit[:1]
+    # A window, a pillar and the wall behind them share a spot on a house front's piece of the map, and the last one keeps it: so what stands out furthest comes last.
+    me = lit[0].data; v, f = grids(me); a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
+    n = np.cross(b - a, c - a); out = (a * n).sum(1) / np.maximum(np.linalg.norm(n, axis=1), 1e-9)
+    bm = bmesh.new(); bm.from_mesh(me); bm.faces.sort(key=lambda x: out[x.index]); bm.to_mesh(me); bm.free()
     np.savez_compressed(os.path.join(WORK, which + '.npz'), a=onto(lit, picture(SIZE, SIZE)).astype(np.float16))
     print(f'{which} {time.time() - t:.0f}s', flush=True)
 
@@ -316,8 +324,8 @@ def pack():
 
     def save(name, a):
         a = np.clip(a[::-1], 0, 1) * 255 + np.random.default_rng(1).random(a.shape[:2] + (1,))
-        Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGB').save(os.path.join(OUT, name + '.png'), optimize=True)
-        print(name, os.path.getsize(os.path.join(OUT, name + '.png')) >> 10, 'KB', flush=True)
+        Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGB').save(os.path.join(OWN, name + '.png'), optimize=True)
+        print(name, os.path.getsize(os.path.join(OWN, name + '.png')) >> 10, 'KB', flush=True)
     read = lambda n: np.load(os.path.join(WORK, n + '.npz'))['a'].astype(np.float32)
     for n in ('fields', 'town'):
         if not os.path.exists(os.path.join(WORK, n + '.npz')): continue
