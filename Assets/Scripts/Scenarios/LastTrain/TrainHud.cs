@@ -172,7 +172,7 @@ namespace Train
             Ruled(new Rect(x, r.y + 27f, wide, 25f), won ? off ? "STILL" : "MOST" : off ? "NO LONGER" : "LESS", Wood.Block, Ink);
             Words(new Rect(x, r.y + 60f, wide, 50f), "WANTED", Wood.Head, won ? Red : Ink);
             Rule(new Rect(x, r.y + 117f, wide, 1.6f), Ink);
-            Print(who == 0 ? "FaceRed" : "FaceBlue", new Vector2(at.x, r.y + 212f), who == 0 ? 193f : 178f, 178f, Color.white);
+            Print(who == 0 ? "FaceRed" : "FaceBlue", new Vector2(at.x, r.y + 212f), who == 0 ? 193f : 175f, 178f, Color.white);
             Rule(new Rect(x, r.y + 305f, wide, 1.6f), Ink);
             Words(new Rect(x, r.y + 314f, wide, 21f), Name(who), Wood.Block, Ink);
             Left(s, who, at.x, r.y + 342f, 29f, 0f);

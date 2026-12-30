@@ -69,8 +69,7 @@ namespace Train
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))
             {
                 int cut = r.name.LastIndexOf('_');
-                string part = cut > 0 ? r.name.Substring(0, cut) : "Body", kind = cut > 0 ? r.name.Substring(cut + 1) : "";
-                if (part == "FaceRed" && who != 0 || part == "FaceBlue" && who != 1) { r.gameObject.SetActive(false); continue; }
+                string kind = cut > 0 ? r.name.Substring(cut + 1) : "";
                 Dress(r, Solid(kind == "Dyed" ? Coat(who) : kind, goes, person, name == "Ridge"));
             }
             return holder;

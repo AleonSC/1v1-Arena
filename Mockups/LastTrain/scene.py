@@ -185,7 +185,7 @@ def main(name, scale):
         someone(who, m, REDS + who); h = m['bones']['Head'][1]; tell()
         for o in bpy.data.objects:
             if o.name.startswith('Colt') or (o.type == 'MESH' and o.data.name.startswith('Colt')): o.hide_render = True
-        c = camera((h[0] + (-.62 if who == 0 else .62), h[1] - .04, h[2] + 1.8), (h[0] + (.01 if who == 0 else .0), h[1] - .10, h[2]), 19.5)
+        c = camera((h[0] + (.80, .62)[who], h[1] - .04, h[2] + 1.8), (h[0], h[1] - .08, h[2]), 22.5)  # from where the sun comes
         look.sc.render.film_transparent = True; look.sc.render.image_settings.color_mode = 'RGBA'
         kit.render(os.path.join(OUT, name + '.png'), c, size, 24, (.36, .32, .34), .75)
         shoot(name, size, dict(head=h), 16)
