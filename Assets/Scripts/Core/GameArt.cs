@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Say Cheese's (Art/Cosplay/see.html) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Say Cheese's (Art/Cosplay/see.html), Hang Time's (Art/Hang/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -118,6 +118,7 @@ public static class GameArt
         { typeof(PointedOut), new Entry { Tagline = "Find them in the crowd. Or be found", Draw = Pointers, Start = 0.6f } }, // moments of a real game
         { typeof(SayCheese), new Entry { Tagline = "Same list, five thousand people, two phones", Draw = Photographers, Start = 1.2f } }, // its own hall
         { typeof(Shotgun), new Entry { Tagline = "Grab the good stuff. Run for the front seat", Draw = Runaways, Start = 0.5f } }, // a moment of the game, by its own shaders
+        { typeof(HangTime), new Entry { Tagline = "Keep swinging. It's a long way down", Draw = Swingers, Start = 0.4f } }, // drawn by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1463,6 +1464,25 @@ public static class GameArt
         {
             float age = Mathf.Repeat(t / 1.8f + Odd(i, 1f), 1f), way = Odd(i, 2f) * Mathf.PI * 2f, far = 24f + 210f * age * age;
             c.Glow(far * Mathf.Cos(way), far * Mathf.Sin(way), 0.8f + 2.2f * age, new Color(1f, 0.95f, 0.82f, 0.8f * Sin(age * Mathf.PI)));
+        }
+    }
+
+    static readonly Texture2D[] swinging = new Texture2D[3];
+
+    /// <summary>Hang Time: one on their line over the avenue, the other flies at them. Art/Hang/menu.py drew them.</summary>
+    static void Swingers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.10f, 0.095f));
+        for (int i = 0; i < swinging.Length; i++) if (swinging[i] == null) swinging[i] = Resources.Load<Texture2D>("Hang/Menu" + i);
+        if (swinging[0] == null || swinging[1] == null || swinging[2] == null) return;
+        const float turn = Mathf.PI * 2f / 3.4f;
+        c.Image(swinging[0], new Shift(3f * Sin(t * turn), 0f, 1.08f + 0.03f * Sin(t * turn + 1f)));
+        c.Image(swinging[2], new Shift(56f + 5f * Sin(t * turn + 0.5f), 4f + 2f * Sin(t * turn * 2f), 0.86f));
+        c.Image(swinging[1], new Shift(-54f + 7f * Sin(t * turn + 3.4f), 3f * Sin(t * turn * 2f + 1f), 0.86f));
+        for (int i = 0; i < 26; i++) // rain
+        {
+            float fall = Mathf.Repeat(t * (1.7f + 0.6f * Odd(i, 1f)) + Odd(i, 2f), 1f), x = -190f + 380f * Odd(i, 3f) - 22f * fall, y = -150f + 300f * fall;
+            c.Box(x, y, 0.7f, 15f, new Color(1f, 1f, 0.95f, 0.20f));
         }
     }
 

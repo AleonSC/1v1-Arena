@@ -71,4 +71,5 @@ SplashPage
 PointedOut
 SayCheese
 Shotgun
+HangTime
 Handoff

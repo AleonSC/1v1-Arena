@@ -1,6 +1,6 @@
 # Hang Time: four looks for a swinging fight
 
-A mockup for a new game: you both swing down an endless avenue between skyscrapers and fight on the way. Whoever touches the street first loses. Nothing of it is in Unity yet, and the name is only a working title.
+A mockup for a new game: you both swing down an endless avenue between skyscrapers and fight on the way. Whoever touches the street first loses. `noir` was picked, and is now a game in Unity: `Assets/Scripts/Scenarios/HangTime.cs`. Its models still come from here (`Art/Hang/pack.py`).
 
 Open `index.html` in a browser to play it in any of the four, against a simple bot, or see `pictures/`.
 
