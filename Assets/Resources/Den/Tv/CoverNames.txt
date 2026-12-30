@@ -67,4 +67,5 @@ LaserTag
 RunItBack
 WishYouWereHere
 MoonRace
+SplashPage
 Handoff
