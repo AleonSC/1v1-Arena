@@ -610,6 +610,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 | Big coin | R | X |
 
 - **Every coin is real:** whatever you shoot in shoves what lies there. What falls off your own edge lands in your tray, to be shot again.
+- **Coins to shoot:** you begin with 80. Below 25 you're given four a second. When the table is full, shooting makes coins at your own edge slide back into your tray.
 - **Ram:** shoves the whole lane in front of your chute, statue and all. Feed the lane with coins first.
 - **Gate:** comes up behind the statue for two seconds and stops a ram dead. A big coin smashes it.
 - **Tilt:** for a moment everything slides their way. **Magnet:** holds your half where it is, and pulls big coins over.

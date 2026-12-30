@@ -88,7 +88,7 @@ namespace Push.Tests
             int All() { int n = g.Ends[0].Tray + g.Ends[1].Tray; for (int i = 1; i < g.Pile.Count; i++) if (g.Pile.D[i].On) n += g.Pile.D[i].R > 1f ? Rules.BigCost : 1; return n; }
             int before = All();
             // Nobody gets as poor as to be given any
-            Run(g, 8f, n => n % 60 < 10 && g.Ends[0].Tray > 12 ? Do(Act.Shoot) : n == 200 ? Do(Act.Ram) : n == 300 ? Do(Act.Big) : Still, n => n == 100 ? Do(Act.Ram) : Still);
+            Run(g, 8f, n => n % 60 < 10 && g.Ends[0].Tray > Rules.Poor + Rules.BigCost ? Do(Act.Shoot) : n == 200 ? Do(Act.Ram) : n == 300 ? Do(Act.Big) : Still, n => n == 100 ? Do(Act.Ram) : Still);
             Assert.AreEqual(before, All());
         }
 
@@ -124,6 +124,25 @@ namespace Push.Tests
             Assert.AreEqual(1, Count(Run(g, 0.2f, n => Do(Act.Shoot)), Ev.Empty, 0));
             Run(g, Rules.Alms * 3.2f);
             Assert.AreEqual(3, g.Ends[0].Tray);
+        }
+
+        [Test]
+        public void AFullTableStillTakesCoins()
+        {
+            var g = new Game(7);
+            for (int n = 0; g.CoinsOnTable < Rules.Full + 20; n++)
+            {
+                float side = n % 2 == 0 ? 1f : -1f;
+                Lay(g, (n / 2 % 7 - 3) * 1f, 1.5f + n / 14 * 0.2f, side * (2f + n / 14 % 5 * 1.1f));
+            }
+            Run(g, 1.5f);
+            g.Ends[0].Tray = 200;
+            int before = g.Ends[0].Caught, there = g.Ends[1].Caught;
+            var all = Run(g, 6f, n => Do(Act.Shoot, Mathf.Sin(n * 0.03f)));
+            Assert.AreEqual(6f / Rules.ShotEvery, Count(all, Ev.Shot, 0), 8f);
+            Assert.Less(g.CoinsOnTable, Rules.MostBodies - 5);
+            Assert.Greater(g.Ends[0].Caught - before, 20);
+            Assert.Greater(g.Ends[0].Caught - before, g.Ends[1].Caught - there);
         }
 
         [Test]
