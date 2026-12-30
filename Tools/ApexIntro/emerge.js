@@ -133,6 +133,8 @@ class Emerge extends Press {
     shot.things = shot.things.filter(t => !(/^(Crate|Light|Weather)$/.test(t.name) && f.sky < .8) && !(/^car/.test(t.name) && !f.cut.some(c => 'car' + c[0] === t.name.split(' ')[0] && t.middle[1] > -300)));
     for (const t of shot.things) { const car = /^car(\d)/.exec(t.name), kind = car && !/Trail/.test(t.name) ? 3 : /^(Road|Roadside|Glare|Pads|Beams)$/.test(t.name) ? 1 : /^(Particles|Air|Gate|Trail|Portal|Shockwave|car)/.test(t.name) ? 0 : 2; this.what.set(t.at, { kind, car: car && +car[1] }); }
     this.shoot(scene, shot, bytes, shaders, {});
+    // Every picture names its own steps of the light, and in a long film the names of two would come out the same.
+    for (const k in this.targets) { this.g.deleteTexture(this.targets[k].tex); this.g.deleteFramebuffer(this.targets[k].fb); } this.targets = {};
     // What only this picture needed.
     const later = new Set(); for (const s of scene.shots.slice(i + 1, i + 2)) for (const t of s.things) later.add(t.mesh);
     for (const k in this.uploaded) if (!later.has(k)) { const m = this.uploaded[k]; this.g.deleteBuffer(m.buffer); this.g.deleteBuffer(m.ib); for (const v in m.vaos) this.g.deleteVertexArray(m.vaos[v]); delete this.uploaded[k]; }
