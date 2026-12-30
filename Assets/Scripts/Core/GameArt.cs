@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Moon Race's (Art/Lunar/README.md) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -113,6 +113,7 @@ public static class GameArt
         { typeof(LaserTag), new Entry { Tagline = "Tag them. Break their tower. Mind your battery", Draw = Taggers, Start = 0.35f } }, // drawn by its own shaders
         { typeof(RunItBack), new Entry { Tagline = "Film a run. Dare them to copy it", Draw = Copycats, Start = 0.5f } }, // moments of a real game
         { typeof(WishYouWereHere), new Entry { Tagline = "Steal the sea, one bucket at a time", Draw = Bathers, Start = 0.5f } }, // a poster by its own shaders
+        { typeof(MoonRace), new Entry { Tagline = "One small step. Lots of tape", Draw = Astronomers, Start = 0.5f } }, // a moment of the game itself
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -947,6 +948,23 @@ public static class GameArt
             float life = Mathf.Repeat(t * (0.8f + 0.5f * Odd(k, 1f)) + Odd(k, 2f), 1f), side = k % 2 == 0 ? -0.20f : 0.24f;
             var spot = at.Of(Scene.Size * (side + 0.10f * Odd(k, 3f) * (0.3f + life)), Scene.Size * (0.04f - 0.55f * life + 0.75f * life * life));
             c.Dot(spot.x, spot.y, 3.2f * (1f - 0.5f * life) * Mathf.Clamp01((1f - life) * 5f), new Color(0.72f, 0.95f, 0.92f, 0.9f));
+        }
+    }
+
+    static Texture2D lunar;
+
+    /// <summary>Red's cardboard lander leaves its legs behind and blue is still running. It shakes, and scraps of paper come down.</summary>
+    static void Astronomers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.03f, 0.03f, 0.08f));
+        if (lunar == null) lunar = Resources.Load<Texture2D>("Lunar/Menu");
+        var at = new Shift(1.1f * Sin(t * 31f), 1.1f * Sin(t * 37f + 1f), 1.05f, 0f, 0f);
+        if (lunar != null) c.Image(lunar, at);
+        for (int k = 0; k < 16; k++)
+        {
+            float life = Mathf.Repeat(t * (0.22f + 0.12f * Odd(k, 1f)) + Odd(k, 2f), 1f);
+            var spot = at.Of(Scene.Size * (0.46f * Odd(k, 3f) + 0.02f * Sin(t * 3f + k)), Scene.Size * (-0.45f + 0.85f * life));
+            c.Dot(spot.x, spot.y, 2.2f + 1.4f * Mathf.Abs(Sin(t * 5f + k)), k % 3 == 0 ? new Color(0.95f, 0.66f, 0.20f, 0.9f) : k % 3 == 1 ? new Color(0.80f, 0.62f, 0.40f, 0.9f) : new Color(0.84f, 0.86f, 0.92f, 0.9f));
         }
     }
 
