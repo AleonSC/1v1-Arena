@@ -6,17 +6,17 @@ namespace Standing
     /// <summary>What whoever sits here hears, from where it is: shots, feet and metal, and a war that goes on somewhere else. There is no music.</summary>
     public sealed class StandingAudio
     {
-        readonly AudioSource wind;
+        readonly AudioSource wind, drone, strain;
         readonly AudioSource[] all = new AudioSource[18];
         readonly StandingView view;
         int next, heals;
-        float beat, far = 5f, dull;
+        float beat, far = 5f, dull, tension;
 
         public StandingAudio(StandingView view)
         {
             this.view = view;
             StandingSounds.Prepare();
-            wind = Source(true);
+            wind = Source(true); drone = Source(true); strain = Source(true);
             for (int i = 0; i < all.Length; i++) all[i] = Source(false);
         }
 
@@ -96,15 +96,44 @@ namespace Standing
             }
         }
 
+        static void Go(AudioSource s, Noise n) { if (s.clip == null && (s.clip = StandingSounds.Get(n)) != null) s.Play(); }
+
+        /// <summary>Once every picture of the intro, after the view.</summary>
+        public void Update(StandingFilm film, float dt)
+        {
+            StandingSounds.Collect();
+            Go(wind, Noise.Wind); Go(drone, Noise.Drone); Go(strain, Noise.Strain);
+            dull = Mathf.MoveTowards(dull, film.Dull, dt * 6f);
+            Loops(0.3f, film.Tense, dt);
+            var ear = view.Camera.transform;
+            foreach (var s in film.Sounds)
+            {
+                if (!(s.At is Vector3 at)) { Play(s.Noise, s.Loud, s.Noise == Noise.Far ? Random.Range(-0.6f, 0.6f) : 0f, s.Pitch); continue; }
+                float d = (at - ear.position).magnitude;
+                Play(s.Noise, s.Loud / (1f + Mathf.Pow(d / 13f, 1.5f)), d < 0.8f ? 0f : Vector3.Dot(at - ear.position, ear.right) / d * 0.8f, s.Pitch);
+            }
+            film.Sounds.Clear();
+        }
+
+        /// <summary>What goes on all the time. The low note is only there in the intro, and dies away after it.</summary>
+        void Loops(float windy, float tense, float dt)
+        {
+            float all = Sfx.Volume * (1f - 0.6f * dull) * (Time.timeScale > 0f ? 1f : 0.4f);
+            wind.volume = windy * all;
+            tension = Mathf.MoveTowards(tension, tense, dt * (tense > tension ? 4f : tense > 0f ? 8f : 0.8f));
+            drone.volume = tension * 0.75f * all;
+            strain.volume = tension * tension * 0.4f * all;
+        }
+
         /// <summary>Once every picture, after the view.</summary>
         public void Update(Duel g, bool open, float dt)
         {
             StandingSounds.Collect();
-            if (wind.clip == null && (wind.clip = StandingSounds.Get(Noise.Wind)) != null) wind.Play();
+            Go(wind, Noise.Wind);
             var p = g.P[view.Me];
             float to = Mathf.Max(p.Dead ? 0f : p.Pinned * 0.6f, Mathf.Clamp01(p.Blind * 0.7f));
             dull = Mathf.MoveTowards(dull, to, dt * (to > dull ? 8f : 1.2f));
-            wind.volume = (g.Phase == Phase.Kit ? 0.35f : 0.24f) * Sfx.Volume * (1f - 0.6f * dull) * (Time.timeScale > 0f ? 1f : 0.4f);
+            Loops(g.Phase == Phase.Kit ? 0.35f : 0.24f, 0f, dt);
             if (!open) return;
 
             if ((far -= dt) < 0f) { far = Random.Range(7f, 19f); Play(Noise.Far, Random.Range(0.25f, 0.5f), Random.Range(-0.7f, 0.7f), Random.Range(0.8f, 1.1f)); }

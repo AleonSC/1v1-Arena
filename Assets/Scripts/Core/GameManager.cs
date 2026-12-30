@@ -566,7 +566,8 @@ public partial class GameManager : MonoBehaviour
 
         if (hudScenario != null && phase != Phase.Briefing && phase != Phase.MatchOver) hudScenario.DrawHud(hudData);
         if (phase == Phase.Briefing) Pixel.Dim(w, h, 0.75f);
-        if (phase != Phase.MatchOver && phase != Phase.FaceOff) DrawScoreboard(w);
+        bool score = phase != Phase.Playing || hudScenario == null || hudScenario.ShowsScore;
+        if (phase != Phase.MatchOver && phase != Phase.FaceOff && score) DrawScoreboard(w);
         if (phase == Phase.Briefing || phase == Phase.Countdown || phase == Phase.Result) DrawSnacks(w);
 
         switch (phase)
@@ -597,7 +598,7 @@ public partial class GameManager : MonoBehaviour
         }
         else if (Paused) DrawPaused(w, h);
         if (NetSession.Watching) DrawWatching(h);
-        else if ((IsClient || IsHost) && phase != Phase.Briefing && !menuOpen && !OtherPaused) // it would be in the way of the window, which says YOU
+        else if ((IsClient || IsHost) && phase != Phase.Briefing && score && !menuOpen && !OtherPaused) // it would be in the way of the window, which says YOU
         {
             int me = IsClient ? 1 : 0;
             Pixel.Say(new Rect(20, h - 46, 600, 36), $"ONLINE  ·  you are {UI.Colored(IsClient ? "BLUE" : "RED", Pixel.TeamInk[me])}", 28, Pixel.Mist, TextAnchor.MiddleLeft);
