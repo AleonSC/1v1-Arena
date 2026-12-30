@@ -1,6 +1,6 @@
 # Probable Cause, what's written over the picture
 
-Three looks for its HUD, to pick from before anything changes in the game. **None is picked yet.** Each shows the same four moments: the driver has to answer, the driver has to stay calm while they search, the officer sees something, and the officer's radio wants its code.
+Three looks for its HUD. **1, the poster, was picked** and is built into the game (`CauseHud.cs`, `CausePrint.cs`). Each shows the same four moments: the driver has to answer, the driver has to stay calm while they search, the officer sees something, and the officer's radio wants its code.
 
 - **`1-poster`**: slabs cut out of the poster. Suspicion is a police car's lights, coming on from both ends.
 - **`2-paperwork`**: a ticket, a notepad, sticky notes and stamps. The heartbeat is a lie detector's strip.
