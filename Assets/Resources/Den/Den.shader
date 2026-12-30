@@ -11,6 +11,7 @@ Shader "Arena/Den"
         _Still ("Part of the room: 3 the garage, 2 the yard, 1 baked, 0.6 what was hidden behind something, 0.3 the bedroom, 0.2 what stands in there, 0.15 what has been moved out of the baked room, 0 everything else", Float) = 0
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _Trim ("Second tint", Color) = (1, 1, 1, 1)
+        _Dye ("What can be painted another colour: 1 wallpaper, 2 trim and boards", Float) = 0
         _Glow ("Extra glow, and how strong lamps are", Color) = (0, 0, 0, 1)
         _Cell ("Texture size and place", Vector) = (1, 1, 0, 0)
         _Turned ("In the garage: how far it has been turned round the table's axle since its light was baked", Float) = 0
@@ -30,7 +31,7 @@ Shader "Arena/Den"
             sampler2D _Main, _Bumps;
             half4 _Look, _Tint, _Trim, _Glow;
             float4 _Cell;
-            float _Still, _Turned;
+            float _Still, _Dye, _Turned;
 
             struct appdata
             {
@@ -58,7 +59,7 @@ Shader "Arena/Den"
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 o.uv = float4(v.uv * _Cell.xy + _Cell.zw, v.uv1);
-                o.color = half4(Pick(v.color.rgb), v.color.a);
+                o.color = half4(Dyed(v.color.rgb, _Dye, _Still), v.color.a);
                 return o;
             }
 
@@ -97,12 +98,12 @@ Shader "Arena/Den"
                 {
                     if (_Look.w < 1.5) // it shines by itself
                     {
-                        half feed = _Still < 0.5 && abs(_Still - 0.15) > 0.02 || garage && (a < 0.2 || a > 0.3) ? 1 : a > 0.4 ? _DenPorch : a > 0.15 ? _DenLamp[Own(i.world, a)].w * 1.6 : 1;
+                        half feed = _Still < 0.5 && abs(_Still - 0.15) > 0.02 || garage && (a < 0.2 || a > 0.3) ? 1 : a > 0.4 ? _DenPorch : a > 0.15 ? _DenLampOf[Own(i.world, a)].w * 1.6 : 1;
                         return Out(i.color.rgb * (_Still < 0.5 ? tint : 1) * (feed * _Glow.a) + i.color.rgb * 0.05 + Lin(_Glow.rgb), 1);
                     }
                     if (_Look.w < 2.5) // the bulb shows through
                     {
-                        half on = _DenLamp[Own(i.world, a)].w;
+                        half on = _DenLampOf[Own(i.world, a)].w;
                         on = saturate(on * 4) * (0.55 + 0.35 * on); // however far it's turned down, bright enough for PostFx to make it glow (see DenRoom.Eye)
                         half3 weave = lerp(1, Lin(tex.rgb) * 4.6, 0.3), bulb = i.color.rgb / max(max(i.color.r, max(i.color.g, i.color.b)), 0.01); // a dark shade glows too, in its own colour
                         return Out(weave * (bulb * half3(1.4, 0.88, 0.80) * on + i.color.rgb * ((_Still > 0.5 ? Baked(i.uv.zw, i.world, i.normal, 0, Here(i.world)) : AirLight(i.world, i.normal)) * 0.1 + 0.03)), 1);
@@ -164,8 +165,8 @@ Shader "Arena/Den"
                 half3 c = diff * light + mirror * shine;
                 // The lamps and the TV, small and bright in whatever is smooth. In the nook you see its own lamp, and none of the others, and so it is in the other rooms.
                 float3 bulb[4] = { FLOOR_LAMP_AT, TABLE_LAMP_AT, SCREEN_AT, own };
-                half mine = low > 0.5 && i.world.x > BESIDE.y && i.world.z < BATH_WALL ? 0.5 : _DenLamp[Own(i.world, 0)].w; // nobody switches the bathroom's off
-                half3 burn[4] = { half3(1, 0.7, 0.4) * _DenLamp[0].w * 1.6 * (1 - deep), half3(1, 0.7, 0.4) * _DenLamp[1].w * (1 - deep), _DenTv.rgb * here.tv * 0.5 * (1 - deep), half3(1, 0.7, 0.4) * mine * 1.2 * deep };
+                half mine = low > 0.5 && i.world.x > BESIDE.y && i.world.z < BATH_WALL ? 0.5 : _DenLampOf[Own(i.world, 0)].w; // nobody switches the bathroom's off
+                half3 burn[4] = { half3(1, 0.7, 0.4) * _DenLampOf[0].w * 1.6 * (1 - deep), half3(1, 0.7, 0.4) * _DenLampOf[1].w * (1 - deep), _DenTv.rgb * here.tv * 0.5 * (1 - deep), half3(1, 0.7, 0.4) * mine * 1.2 * deep };
                 for (int k = 0; k < 4; k++)
                 {
                     float3 to = bulb[k] - i.world;

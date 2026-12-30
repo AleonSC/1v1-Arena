@@ -6,14 +6,6 @@ using UnityEngine;
 
 namespace Standing
 {
-    public enum Noise
-    {
-        Rifle, Smg, Sniper, Pistol, Shotgun, Crossbow, // as GunId
-        Wind, // goes on all the time
-        Crack, Boom, Bang, Ring, Far, Step1, Step2, Step3, Slide, Thud, Cloth, Punch, Clang, Clink, Click, Reload, Hit, Head, Hurt, Puff, Zip, Heart, Flare, Won, Lost, Tape, Mended,
-        Count
-    }
-
     /// <summary>Works out all sounds of Last Two Standing in the background the first time it is played, and keeps them. From noise and a few tones.</summary>
     public static class StandingSounds
     {
@@ -148,6 +140,8 @@ namespace Standing
                 case Noise.Shotgun: return Gun(seed, 1500f, 0.34f, 70f, 0.97f, true);
                 case Noise.Crossbow: return M(0.3f).Tone(190f, 70f, 0.09f, 0.6f, 0f, 0.002f, 1).Air(Let.Band, 1900f, 1400f, 1f, 0.07f, 0.8f).Done(0.5f);
                 case Noise.Wind: return Wind(seed);
+                case Noise.Drone: return Hum(seed, false);
+                case Noise.Strain: return Hum(seed, true);
                 case Noise.Crack: return M(0.3f).Air(Let.High, 2600f, 2600f, 0.7f, 0.035f, 0.55f).Air(Let.Band, 4200f, 900f, 5f, 0.17f, 0.9f, 0.012f).Done(0.6f);
                 case Noise.Boom:
                     var boom = M(2.4f).Air(Let.Low, 1600f, 70f, 0.7f, 1.2f, 1.6f).Tone(95f, 26f, 0.8f, 1.3f);
@@ -190,6 +184,32 @@ namespace Standing
                     return M(0.75f).Air(Let.Band, 1500f, 2600f, 1.1f, 0.3f, 1f, 0f, 0.06f).Air(Let.Band, 1700f, 3000f, 1.1f, 0.26f, 0.8f, 0.38f, 0.05f).Done(0.4f);
                 default: return M(0.9f).Tone(330f, 330f, 0.3f, 0.5f).Tone(494f, 494f, 0.6f, 0.5f, 0.12f).Air(Let.Band, 1300f, 700f, 0.8f, 0.15f, 0.4f).Done(0.45f); // Mended
             }
+        }
+
+        /// <summary>Four seconds of a low, rough note, and its end runs into its start. Or what lies above it: the brighter part of the same note, and a thin whistle.</summary>
+        static Samples Hum(int seed, bool high)
+        {
+            const int n = Rate * 4;
+            var o = new float[n];
+            foreach (var (hz, loud, rough) in new[] { (41.25f, 0.32f, true), (41.75f, 0.32f, true), (61.75f, 0.4f, false), (83f, 0.12f, false) }) // all go into four seconds without a rest
+                for (int k = 1; k <= (rough ? high ? 24 : 6 : 1); k++)
+                {
+                    float f = hz * k, dark = 1f / (1f + (f / 95f) * (f / 95f)), bright = 1f / (1f + (f / 480f) * (f / 480f)), v = loud / k * (high ? bright - dark : dark);
+                    for (int i = 0; i < n; i++) o[i] += v * Synth.Sin((float)((double)f * i / Rate % 1.0));
+                }
+            if (high)
+            {
+                const int fade = Rate / 2;
+                var hiss = new Hiss(seed);
+                var thin = new Filter(2350f, 30f);
+                var raw = new float[n + fade];
+                for (int i = -Rate / 4; i < raw.Length; i++) { thin.Run(hiss.Next()); if (i >= 0) raw[i] = thin.Band; }
+                for (int i = 0; i < n; i++) { float k = Math.Min(1f, (float)i / fade); o[i] += 0.12f * (raw[i] * (float)Math.Sqrt(k) + (i < fade ? raw[n + i] * (float)Math.Sqrt(1f - k) : 0f)); }
+            }
+            float peak = 1e-4f;
+            foreach (float v in o) peak = Math.Max(peak, Math.Abs(v));
+            for (int i = 0; i < n; i++) o[i] *= (high ? 0.4f : 0.6f) / peak;
+            return new Samples(o);
         }
 
         /// <summary>Ten seconds of wind between ruins, and something that burns. Its end runs into its start.</summary>

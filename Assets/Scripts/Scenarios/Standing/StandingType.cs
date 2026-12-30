@@ -23,8 +23,17 @@ namespace Standing
 
         /// <param name="big">In stencil letters.</param>
         /// <param name="shade">How dark what lies behind the letters is, so that they can be read on anything.</param>
-        public static void Write(Rect r, string text, int size, Color c, TextAnchor align = TextAnchor.MiddleCenter, bool big = false, float shade = 0.75f)
+        /// <param name="grown">So many times as large, from its middle on. For what grows smoothly: size goes in steps.</param>
+        public static void Write(Rect r, string text, int size, Color c, TextAnchor align = TextAnchor.MiddleCenter, bool big = false, float shade = 0.75f, float grown = 1f)
         {
+            if (grown != 1f)
+            {
+                var was = GUI.matrix;
+                GUI.matrix = was * Matrix4x4.TRS(r.center * (1f - grown), Quaternion.identity, new Vector3(grown, grown, 1f));
+                Write(r, text, size, c, align, big, shade);
+                GUI.matrix = was;
+                return;
+            }
             var s = Style(size, align, big);
             var old = GUI.color;
             if (shade > 0f)

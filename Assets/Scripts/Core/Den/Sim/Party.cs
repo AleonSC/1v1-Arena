@@ -13,6 +13,8 @@ namespace Den.Sim
         public readonly Guest[] Guests = { new Guest(), new Guest(), new Guest(), new Guest() };
         /// <summary>How far the front door is open, 0 to 1.</summary>
         public float Door;
+        /// <summary>The sliding door to the yard.</summary>
+        public readonly Slider Yard = new Slider();
         /// <summary>Who has the first and the second port of the big TV's console, then of the small one's. -1: nobody.</summary>
         public readonly int[] Ports = { -1, -1, -1, -1 };
 
@@ -121,8 +123,10 @@ namespace Den.Sim
             return p;
         }
 
+        /// <summary>Both doors: the front one, which opens by itself, and the sliding one.</summary>
         public void StepDoor(float dt)
         {
+            Yard.Step(Guests, dt);
             bool open = false;
             foreach (var g in Guests) open |= g.WantsDoor;
             float next = Mathf.MoveTowards(Door, open ? 1f : 0f, dt / (open ? 0.55f : 0.8f));

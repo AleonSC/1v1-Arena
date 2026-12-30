@@ -114,14 +114,14 @@ class Press {
     g.colorMask(!p.unseen, !p.unseen, !p.unseen, !p.unseen); g.depthMask(p.write); g.depthFunc(test ? g.LEQUAL : g.ALWAYS);
     const how = { One: g.ONE, OneMinusSrcAlpha: g.ONE_MINUS_SRC_ALPHA, SrcAlpha: g.SRC_ALPHA, Zero: g.ZERO };
     const mix = p.blendBy && p.blendBy.map(k => ({ 0: g.ZERO, 1: g.ONE, 5: g.SRC_ALPHA, 10: g.ONE_MINUS_SRC_ALPHA })[said(k)]);
-    if (mix) { g.enable(g.BLEND); g.blendFunc(mix[0], mix[1]); } else if (p.blend) { g.enable(g.BLEND); g.blendFunc(how[p.blend[0]], how[p.blend[1]]); } else g.disable(g.BLEND);
+    if (mix) { g.enable(g.BLEND); g.blendFunc(mix[0], mix[1]); } else if (p.blend) { const [a, b, c = a, d = b] = p.blend; g.enable(g.BLEND); g.blendFuncSeparate(how[a], how[b], how[c || a], how[d || b]); } else g.disable(g.BLEND);
   }
 
   /** film: numbers and no picture, so nothing may be mixed. It can be larger than the screen. */
-  size(w, h, film, cw, ch) {
+  size(w, h, film, cw, ch, smooth) {
     if (this.w === w && this.h === h && this.film === film) return; const g = this.g; this.w = w; this.h = h; this.film = film; this.canvas.width = cw; this.canvas.height = ch;
     if (film) {
-      this.fine = this.picture = this.target(w, h, true); g.bindTexture(g.TEXTURE_2D, this.fine.tex); for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, g.NEAREST);
+      this.fine = this.picture = this.target(w, h, true); g.bindTexture(g.TEXTURE_2D, this.fine.tex); for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, smooth ? g.LINEAR : g.NEAREST);
       const r = g.createRenderbuffer(); g.bindRenderbuffer(g.RENDERBUFFER, r); g.renderbufferStorage(g.RENDERBUFFER, g.DEPTH_COMPONENT32F, w, h); g.framebufferRenderbuffer(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.RENDERBUFFER, r);
       this.depth = this.depthOnly(w, h); this.targets = {}; return;
     }
@@ -131,7 +131,7 @@ class Press {
   }
 
   shoot(scene, shot, bytes, shaders, how) {
-    const g = this.g, w = shot.width, h = shot.height; this.size(w, h, shot.film || null, shot.screenWidth, shot.screenHeight); g.enable(g.DEPTH_TEST);
+    const g = this.g, w = shot.width, h = shot.height; this.size(w, h, shot.film || null, shot.screenWidth, shot.screenHeight, shot.smooth); g.enable(g.DEPTH_TEST);
     let { eye, right, up, ahead, fov } = shot;
     if (how.eye) { eye = how.eye; ahead = V.unit(V.sub(how.to, eye)); right = V.unit(V.cross([0, 1, 0], ahead)); up = V.cross(ahead, right); fov = how.fov || fov; }
     const n = shot.near, f = shot.far, view = M.look(eye, right, up, ahead), all = M.mul(M.lens(fov, w / h, n, f), view), I = new Float64Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);

@@ -5,7 +5,7 @@
 #include "UnityCG.cginc"
 
 sampler2D _Grime;
-float4 _StandingNow;      // seconds
+float4 _StandingNow;      // seconds, and how much brighter it is than in a fight: 0, but for the intro
 float4 _StandingLamps[6]; // where, and 1 / how far each goes
 float4 _StandingGlows[6]; // their colours
 
@@ -14,7 +14,7 @@ static const float3 Fog = float3(0.254, 0.216, 0.171), Sun = float3(1.0, 0.597, 
 float3 Tone(float3 c)
 {
     float l = dot(c, float3(0.3, 0.56, 0.14));
-    c = lerp(l.xxx, c, 0.62) * float3(1.02, 1.0, 0.95) * (1.75 / 0.6);
+    c = lerp(l.xxx, c, 0.62) * float3(1.02, 1.0, 0.95) * (1.75 / 0.6 * (1.0 + _StandingNow.y));
     float3 v = float3(dot(c, float3(0.59719, 0.35458, 0.04823)), dot(c, float3(0.07600, 0.90834, 0.01566)), dot(c, float3(0.02840, 0.13383, 0.83777)));
     v = (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.4329510) + 0.238081);
     return saturate(float3(dot(v, float3(1.60475, -0.53108, -0.07367)), dot(v, float3(-0.10208, 1.10813, -0.00605)), dot(v, float3(-0.00327, -0.07276, 1.07602))));

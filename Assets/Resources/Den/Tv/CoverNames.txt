@@ -78,4 +78,6 @@ SmallWheels
 LastTwoStanding
 DoubleTime
 FloorModel
+DressCode
+HalfLight
 Handoff

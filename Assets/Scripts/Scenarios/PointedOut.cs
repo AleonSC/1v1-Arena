@@ -24,7 +24,7 @@ public class PointedOut : Scenario
             ("Tickets", $"Stand by one for a second to take it. The seeker then sees roughly where."),
             ("Copied looks", $"The hider can look like anyone next to them for {Pointed.Sim.Rules.WearTime:0} seconds, then waits {Pointed.Sim.Rules.WearWait:0}."),
             ("Wrong person", $"Turns the seeker's pointer into an hourglass for {Pointed.Sim.Rules.Hourglass:0} seconds."),
-            ("The crowd", "Running shoves people aside, which can be seen. Some visitors look nearly like the hider."),
+            ("The crowd", "People stroll away from the pointer and pretend it isn't there. Nobody but the hider runs. Some look nearly like them."),
         },
         Controls = Keys(),
     };

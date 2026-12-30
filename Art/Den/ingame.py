@@ -4,6 +4,7 @@ Blender's pictures (people.py, Mockups/) flatter: they have real shadows and mir
     python3 ingame.py masks [NAME...]    each mask from close by, in the middle of the living room: work/game-masks.png
     python3 ingame.py room               five of them at home: work/game-room.png
     python3 ingame.py lobby              the same from where the lobby is seen from: work/game-lobby.png
+    python3 ingame.py paint WALLPAPER TRIM BOARDS    the house in other colours, as rrggbb or - for as it was built: work/game-paint.png
     python3 ingame.py window             the sliding door from close by, shut and open, and from out in the yard: work/game-window.png
     python3 ingame.py kitchen            the kitchen's wall to the bedroom, from close by: work/game-kitchen.png
     python3 ingame.py lamps              two looks at the living room, the nook, the kitchen and the hallway, with all lamps on and then each by itself: work/game-lamps.png
@@ -38,7 +39,7 @@ def lamps(mood, more=1):
         m = mix(off, cosy, v * 2) if v < 0.5 else mix(cosy, full, v * 2 - 1); return m
     v = [{'off': 0, 'cosy': 0.5, 'full': 1}[mood]] * len(LAMPS) if isinstance(mood, str) else mood; bulbs = [[*(at(q)[7:] * at(q)[0] * e * more), at(q)[5] * min(1, q * 20)] for q in v]
     rooms = [at(0.6 * v[0] + 0.4 * v[1])] + [at(q) for q in v[2:]]; light = [[0.6 * a + 0.4 * b for a, b in zip(*bulbs[:2])]] + bulbs[2:]
-    return {'_DenLamp': bulbs, '_DenRoom': [[m[1] * e, m[2] * e, m[3], m[4]] for m in rooms], '_DenRoomLamp': [[*l[:3], (0.25 * m[1] + 0.75 * m[0]) * e * m[6]] for l, m in zip(light, rooms)], '_DenPorch': 0.0}
+    return {'_DenLampOf': bulbs, '_DenRoomOf': [[m[1] * e, m[2] * e, m[3], m[4]] for m in rooms], '_DenRoomLampOf': [[*l[:3], (0.25 * m[1] + 0.75 * m[0]) * e * m[6]] for l, m in zip(light, rooms)], '_DenPorch': 0.0}
 
 
 HATS = {i['model']: n for n, i in enumerate(people.ITEMS['Hat'])}
@@ -83,7 +84,7 @@ class Stage(game.Stage):
         self.gl = gl = moderngl.create_standalone_context(backend='egl'); self.pictures = {}; self.shaders = {'Den': game.Shader(gl, 'Den/Den.shader'), 'Glass': game.Shader(gl, 'Den/DenGlass.shader')}; self.post = [game.Shader(gl, 'ArenaPost.shader', i) for i in range(8)]
         for n, c in (('black', b'\0\0\0\xff'), ('gray', b'\x80\x80\x80\xff'), ('white', b'\xff' * 4), ('flat', b'\x80\x80\xff\xff')): self.pictures[n] = gl.texture((1, 1), 4, c)
         for n in ('Lamps', 'Lamps1', 'Lamps2', 'Night', 'Extra', 'Around', 'Bare', 'YardLight', 'GarageLamp', 'GarageNight'): self.pictures['_Den' + n] = self.load('Den/' + n, False, n == 'Around')
-        self.room = self.yard = self.garage = None
+        self.room = self.yard = self.garage = None; self.dye = [[0] * 4] * 3  # DenLook.Paint
 
     def furnish(self):
         """The living room, as it was baked."""
@@ -105,7 +106,7 @@ class Stage(game.Stage):
         if cloth in people.CLOTHS: t, times, smooth, metal, sort = people.CLOTHS[cloth]; tex = ('Heist/' if t == 'Metal' else 'Den/') + t; place = [times, times, 0, 0]
         if mat == 'Print': place = [0.25, 0.5, cell % 8 % 4 * 0.25, 0.5 - 0.5 * (cell % 8 // 4)]
         bumps = mat != 'Mirror' and os.path.exists(os.path.join(game.RES, tex + 'Bumps.png'))
-        self.draw('Den', mesh, dict(base, _Look=[smooth, metal, sort, KIND.get(mat, 0)], _Tint=game.lin(tint), _Trim=game.lin(trim), _Cell=place, _Still=still, _Glow=[0, 0, 0, {'Glow': 2.6, 'Sky': 0.75}.get(mat, 1.0)]),
+        self.draw('Den', mesh, dict(base, _Look=[smooth, metal, sort, KIND.get(mat, 0)], _Tint=game.lin(tint), _Trim=game.lin(trim), _Cell=place, _Still=still, _Dye={'Wallpaper': 1.0, 'Panel': 2.0}.get(mat, 0.0), _Glow=[0, 0, 0, {'Glow': 2.6, 'Sky': 0.75}.get(mat, 1.0)]),
                   {'_Main': self.load(tex, True, tex != 'Den/Outside'), '_Bumps': self.load(tex + 'Bumps', False, True) if bumps else self.pictures['flat']})
 
     def shot(self, them, size, at_, to, fov, room=True, mood='cosy', near=False, stage=None, more=(), bed=(-5.5, -6.1), fx=(0.55, 0.8, 0.42, 1.08, 0.18, 0.35), back=(0.02, 0.02, 0.04), cull=True, balls=True, yard=True, slid=0.0, lamp=True, pool=(), ice=None, axle=(0.0, 0.0, 0.0)):
@@ -116,7 +117,7 @@ class Stage(game.Stage):
         round_ = sum((b for _, b in them), []) if balls else []; G = PLAN['garage']; garage = at_[0] < G[1] and at_[2] > G[2] - 2.6 and to[2] > G[2]  # a camera of the garage's own, or one in there
         base = {'unity_MatrixVP': proj @ view, 'unity_ObjectToWorld': np.eye(4), 'unity_WorldToObject': np.eye(4), '_WorldSpaceCameraPos': list(at_), '_Time': [1, 20, 40, 60],
                 **lamps(mood), '_DenTv': [0.62, 0.36, 0.45, 0], '_DenTv2': [0.62, 0.36, 0.45, 0], '_DenFlash': [0, 0, 0, 0], '_DenBox': [0, 0, 0, 0],
-                '_DenCount': float(len(round_)), '_DenBalls': round_ or [[0] * 4], '_DenBed': [*bed, (bed[0] - 2.02) / 2, (bed[1] - 2.62) / 2], '_DenStands': 0.0, '_DenMoved': [0] * 4, '_DenStage': [0] * 4, '_DenHearth': 1.0, '_DenGarage': float(garage), '_DenPool': [[x, {'P': 0.052, 'M': 0.068}.get(str(n)[0], 0.044), z, 0.8 if n == 'Puck' else 1] for n, x, z in (pool if ice is None else ice) if axle == (0, 0, 0)] + [[0] * 4] * 16, '_Turned': 0.0, **(stage or {})}
+                '_DenCount': float(len(round_)), '_DenBalls': round_ or [[0] * 4], '_DenBed': [*bed, (bed[0] - 2.02) / 2, (bed[1] - 2.62) / 2], '_DenStands': 0.0, '_DenMoved': [0] * 4, '_DenDye': self.dye, '_DenStage': [0] * 4, '_DenHearth': 1.0, '_DenGarage': float(garage), '_DenPool': [[x, {'P': 0.052, 'M': 0.068}.get(str(n)[0], 0.044), z, 0.8 if n == 'Puck' else 1] for n, x, z in (pool if ice is None else ice) if axle == (0, 0, 0)] + [[0] * 4] * 16, '_Turned': 0.0, **(stage or {})}
         ms = gl.framebuffer([gl.renderbuffer(size, 4, samples=4, dtype='f2')], gl.depth_renderbuffer(size, samples=4)); ms.use(); ms.clear(*np.power(back, 2.2), 1)
         gl.enable(moderngl.DEPTH_TEST); gl.disable(moderngl.BLEND); gl.front_face = 'ccw'; gl.cull_face = 'back'; (gl.enable if cull else gl.disable)(moderngl.CULL_FACE)
         for (part, mat), mesh in self.furnish() if room else ():
@@ -190,6 +191,10 @@ if __name__ == '__main__':
     if what == 'lamps':
         views = ((0.3, 1.55, -2.2), (2.6, 0.95, 1.2), 72), ((-2.3, 1.5, 2.0), (1.0, 1.0, -3.0), 72), ((3.4, 1.75, -2.55), (-0.2, 1.05, -3.9), 78), ((-4.75, 1.6, -2.2), (-3.5, 1.05, 1.9), 72), ((-1.40, 1.55, -6.6), (-1.55, 1.15, -2.4), 72)
         sheet([stage.shot([], (640, 420), *v, near=True, mood=[0.5 * (n == i) for n in range(7)] if i < 7 else 'cosy') for i in (7, 0, 1, 2, 3, 4, 5, 6) for v in views], len(views)).save(os.path.join(WORK, 'game-lamps.png'))
+    if what == 'paint':
+        stage.dye = [[0] * 4 if c == '-' else [*(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)), 1] for c in (sys.argv[2:] + ['-'] * 3)[:3]]
+        views = ((0.45, 2.35, -5.75), (0.25, 0.65, 0.6), 42), ((-2.3, 1.5, 2.0), (1.0, 1.0, -3.0), 72), ((-1.40, 1.55, -6.6), (-1.55, 1.15, -2.4), 72), ((-3.4, 1.55, -1.7), (-6.5, 1.1, -1.8), 60)
+        sheet([stage.shot([], (960, 540), *v, near=i > 0, mood='full') for i, v in enumerate(views)], 2).save(os.path.join(WORK, 'game-paint.png'))
     if what == 'window':
         walker = lambda x, z, a: home() + [guest(each['Frog'], 'stand', (x, z, a))]; views = (home(), (1.2, 1.5, -1.6), (4.6, 1.05, 0.3), 60, 0), (walker(4.05, -0.1, 90), (2.0, 1.5, -1.4), (4.6, 1.05, 0.1), 60, 1), (walker(4.75, -0.08, 270), (7.6, 1.55, -1.9), (4.8, 1.0, 0.2), 60, 1), (home(), (5.9, 1.5, -0.6), (4.7, 1.2, 0.2), 70, 0)
         sheet([stage.shot(g, (1280, 720), a, b, f, near=True, slid=s) for g, a, b, f, s in views], 2).save(os.path.join(WORK, 'game-window.png'))

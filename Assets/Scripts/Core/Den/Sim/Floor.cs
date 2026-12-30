@@ -66,7 +66,7 @@ namespace Den.Sim
     }
 
     /// <summary>Mail and Parcel are at the front door too: what it's for depends on what they have in their hand, or outside.</summary>
-    public enum Use { None, Seat, Wardrobe, Phone, Boombox, Lights, Door, Shelf, Arcade, Fridge, Catalogue, Camera, Album, Pool, Mail, Parcel }
+    public enum Use { None, Seat, Wardrobe, Phone, Boombox, Lights, Door, Shelf, Arcade, Fridge, Catalogue, Camera, Album, Pool, Mail, Parcel, Yard }
 
     /// <summary>Something to press a button at. At: where it is, From: where you stand for it.</summary>
     public struct Spot
@@ -294,6 +294,9 @@ namespace Den.Sim
         };
         static Spot Light(Lamp lamp, float fromX, float fromZ, float reach) => new Spot { What = Use.Lights, Lamp = lamp, At = On(Switches[(int)lamp]), From = new Vector2(fromX, fromZ), Reach = reach };
 
+        /// <summary>The sliding door, from the side somebody comes from.</summary>
+        static Spot Slides(Vector2 from) => new Spot { What = Use.Yard, At = new Vector2(YardWall, YardWay), From = from, Reach = 0.62f };
+
         static Spot Closet => new Spot { What = Use.Wardrobe, At = new Vector2(BedLeft, ClosetStand.y), From = ClosetStand, Reach = 0.75f };
         public static readonly Spot[] Spots =
         {
@@ -311,6 +314,7 @@ namespace Den.Sim
             new Spot { What = Use.Album, At = new Vector2(LedgeBook.x, 1.85f), From = new Vector2(0.10f, 1.66f), Reach = 0.45f },
             // The pool table: from any side of it. They walk to whichever is nearest: see PoolSide.
             new Spot { What = Use.Pool, At = new Vector2(PoolX, PoolZ), From = new Vector2(PoolX, PoolZ - 1.02f), Reach = 1.12f, Along = 0.95f },
+            Slides(YardIn), Slides(YardOut),
         };
 
         // ------------------------------------------------------------------ the catalogue, and the mail
@@ -363,7 +367,7 @@ namespace Den.Sim
 
         /// <summary>The backyard behind the sliding door, with its fence all round: from where to where. You walk out into it like into any other room.</summary>
         public const float YardLeft = 4.86f, YardRight = 12.2f, YardNear = -4.4f, YardFar = 5.2f;
-        /// <summary>The sliding door: its middle, how wide and how high. Its near half opens, by itself, for whoever comes close: it slides over the far one. YardWay: the middle of the way through.</summary>
+        /// <summary>The sliding door: its middle, how wide and how high. Its near half opens and shuts for whoever clicks it, and slides over the far one: see Slider. YardWay: the middle of the way through.</summary>
         public const float YardZ = 0.30f, YardWide = 1.50f, YardTall = 2.06f, YardWay = YardZ - YardWide / 4f;
         /// <summary>Its paving, from the house to here, and from where to where.</summary>
         public const float PatioRight = 8.0f, PatioNear = -2.7f, PatioFar = 2.9f;

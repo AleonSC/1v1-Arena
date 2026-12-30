@@ -52,11 +52,12 @@ namespace Standing
         public void Smoke(in Puff p) { if (smoke.Count >= Smokes) smoke.RemoveAt(0); smoke.Add(p); }
         public void Glow(in Puff p) { if (glow.Count >= Glows) glow.RemoveAt(0); glow.Add(p); }
 
-        public void Tracer(Vector3 from, Vector3 to)
+        /// <param name="least">How long it is there at least.</param>
+        public void Tracer(Vector3 from, Vector3 to, float least = 0f)
         {
             float l = (to - from).magnitude;
             if (l < 2.5f) return;
-            float life = Mathf.Min(0.13f, 0.035f + l / 420f);
+            float life = Mathf.Max(least, Mathf.Min(0.13f, 0.035f + l / 420f));
             traces[trace++ % Traces] = new Trace { From = from, Way = (to - from) / l, Long = l, Left = life, Full = life };
         }
 

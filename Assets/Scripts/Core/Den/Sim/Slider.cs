@@ -1,0 +1,82 @@
+using UnityEngine;
+
+namespace Den.Sim
+{
+    /// <summary>
+    /// The sliding door to the yard: it opens and shuts for whoever clicks it, and stays that way. Shut, nobody walks through it. Whoever is only on their way to something on the
+    /// other side, and isn't steered there, opens it for themselves.
+    /// Like a lamp's switch (Dimmer.cs) each player has their own latest word on it, with a number that says whose is newer.
+    /// </summary>
+    public sealed class Slider
+    {
+        /// <summary>How far it goes: until it's right over the other leaf.</summary>
+        public const float Far = Floor.YardWide / 2f - 0.03f;
+        const float Opening = 0.32f, Shutting = 0.60f; // how long it takes
+        const float Wide = 0.6f;   // open this far, there's room to get through
+        const float Close = 1.10f; // how far from it whoever is on their way through opens it
+        const float Leans = 0.05f; // whoever walks along the wall gets this much closer to it than their body is wide
+        const int Most = 1 << 20;
+
+        struct Word { public int Touch; public bool Open; }
+        readonly Word[] of = new Word[Party.Most];
+
+        Word Now
+        {
+            get
+            {
+                var now = of[0];
+                foreach (var w in of) if (w.Touch > now.Touch) now = w;
+                return now;
+            }
+        }
+
+        /// <summary>It's to be open: maybe it's still on its way, or waits for somebody.</summary>
+        public bool Open => Now.Open;
+        /// <summary>How far it's open, 0 to 1, and the same in metres.</summary>
+        public float Slid { get; private set; }
+        public float Off => Far * Q.Ease(Slid);
+        /// <summary>Which way it went last: true is open.</summary>
+        public bool Opens { get; private set; }
+
+        public void Push(int p, bool open)
+        {
+            if (open != Open) of[p] = new Word { Touch = Mathf.Min(Most, Now.Touch + 1), Open = open };
+        }
+
+        /// <summary>Somebody at a place is on their way to another one, by themselves: if that's through here, they open it.</summary>
+        public void For(int p, Vector2 at, Vector2 to)
+        {
+            if (Floor.InYard(at) != Floor.InYard(to) && Floor.FromYardDoor(at) < Close) Push(p, true);
+        }
+
+        /// <summary>In between the two rooms, where it would hit them.</summary>
+        static bool Between(Vector2 p) => p.x > Floor.RightWall - Floor.Body + Leans && p.x < Floor.YardLeft + Floor.Body - Leans;
+
+        public void Step(Guest[] all, float dt)
+        {
+            float next = Mathf.MoveTowards(Slid, Open ? 1f : 0f, dt / (Open ? Opening : Shutting));
+            if (next == Slid) return;
+            if (next < Slid) foreach (var g in all) if (g.Here && Between(g.At)) return; // until they're through
+            Opens = next > Slid;
+            Slid = next;
+        }
+
+        /// <summary>Where a step from one place to another ends: in front of the glass, if it's in the way.</summary>
+        public Vector2 Stops(Vector2 from, Vector2 to)
+        {
+            if (Slid >= Wide || Between(from)) return to;
+            to.x = Floor.InYard(from) ? Mathf.Max(to.x, Mathf.Min(from.x, Floor.YardLeft + Floor.Body)) : Mathf.Min(to.x, Mathf.Max(from.x, Floor.RightWall - Floor.Body));
+            return to;
+        }
+
+        /// <summary>In somebody else's house, or back in our own: shut, until we hear otherwise.</summary>
+        public void Forget() { for (int p = 0; p < of.Length; p++) of[p] = default; }
+
+        /// <summary>Someone has gone, but the door stays as it is: from now on it's how Player 1 has it.</summary>
+        public void Leave(int p) { of[0] = Now; if (p != 0) of[p] = default; }
+
+        /// <summary>A player's own word in two numbers for the other machine.</summary>
+        public void Tell(int p, out float touch, out float open) { touch = of[p].Touch; open = of[p].Open ? 1f : 0f; }
+        public void Hear(int p, float touch, float open) => of[p] = new Word { Touch = (int)Mathf.Clamp(touch, 0f, Most), Open = open > 0.5f };
+    }
+}

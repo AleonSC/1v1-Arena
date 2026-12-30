@@ -11,10 +11,10 @@ sampler2D _DenNight;  // the same for what's always on: the lights on the games'
 sampler2D _DenExtra;  // red: the big TV; green: the porch, through the open door; blue: the small TV
 sampler2D _DenAround; // all round, from over the coffee table: 1024 x 512
 
-// Every lamp is switched by itself (DenLook.Light), and how well the eye sees in the dark depends on how light it is in the room that something is in.
-half4 _DenLamp[7];    // the floor lamp, the one on the long table, the nook's, the kitchen's, the hallway's, the bedroom's, the garage's: how strong and what colour (turned down, a bulb gets redder), and how strong the bulb looks
-half4 _DenRoom[6];    // the living room, the nook, the kitchen, the hallway, the bedroom, the garage: how strong what's always on is there, and the TVs, how much faster light falls off, and how much brighter it is where it's bright
-half4 _DenRoomLamp[6]; // the lamps in there, taken together, and how much mirrors show
+// Every lamp is switched by itself (DenLook.Light, which has room for as many: DenLook.Room), and how well the eye sees in the dark depends on how light it is in the room that something is in.
+half4 _DenLampOf[16];    // the floor lamp, the one on the long table, the nook's, the kitchen's, the hallway's, the bedroom's, the garage's: how strong and what colour (turned down, a bulb gets redder), and how strong the bulb looks
+half4 _DenRoomOf[16];    // the living room, the nook, the kitchen, the hallway, the bedroom, the garage: how strong what's always on is there, and the TVs, how much faster light falls off, and how much brighter it is where it's bright
+half4 _DenRoomLampOf[16]; // the lamps in there, taken together, and how much mirrors show
 half _DenPorch;       // how much of the porch's light there is
 half4 _DenTv, _DenTv2; // what light the big and the small TV give, by what's on
 float4 _DenFlash;     // the instant camera's flash: where, and how bright
@@ -61,6 +61,23 @@ half3 Lin(half3 c)
 
 // A colour picked by eye, such as a vertex colour, which Unity never converts.
 half3 Pick(half3 c) { return GammaToLinearSpace(c); }
+
+// The house in other colours (DenLook.Paint): its wallpaper, its trim and the boards below the wallpaper, as picked by eye, and w: 1 if it isn't as it was built.
+// All its wood is one material, so trim and boards go by the colours that they have in the models: TIMBER in base.py (Shell.cs has it too), and wall() in room.py. The garage is as it is.
+float4 _DenDye[3];
+half3 Dyed(float3 c, float dye, float still)
+{
+    if (dye < 0.5 || still < 0.1 || still > 1.5) return Pick(c);
+    // What the wallpaper's own picture comes to is taken out, so that it looks the way it was picked. Its pattern stays.
+    if (dye < 1.5) return _DenDye[0].w > 0.5 ? Pick(_DenDye[0].rgb) / float3(0.637, 0.540, 0.322) : Pick(c);
+    const float tight = 0.003;
+    if (_DenDye[1].w > 0.5 && (all(abs(c - float3(90, 55, 31) / 255) < tight) || all(abs(c - float3(107, 67, 38) / 255) < tight))) return Pick(_DenDye[1].rgb);
+    // Every board is a little lighter or darker than the next, in steps.
+    float3 board = float3(143, 95, 56) / 255;
+    float tone = clamp(round(c.r / board.r * 20) / 20, 0.9, 1.1);
+    if (_DenDye[2].w > 0.5 && all(abs(c - board * tone) < tight)) return Pick(saturate(_DenDye[2].rgb * tone));
+    return Pick(c);
+}
 
 // Softens what would burn out, the way an eye would.
 half3 Calm(half3 c) { return c / (1 + max(c.r, max(c.g, c.b)) * 0.18); }
@@ -120,7 +137,7 @@ Mood Here(float3 p)
     half bed = back * Past(BESIDE.x - p.x, Gap(p.zy, BED_WAY)), nook = back * (p.x > BESIDE.y && p.z > BATH_WALL ? 1 : 0);
     half part[5] = { 1 - back - cook, nook, cook, back - bed - nook, bed };
     half4 air = 0, lamps = 0;
-    for (int i = 0; i < 5; i++) { air += part[i] * _DenRoom[i]; lamps += part[i] * _DenRoomLamp[i]; }
+    for (int i = 0; i < 5; i++) { air += part[i] * _DenRoomOf[i]; lamps += part[i] * _DenRoomLampOf[i]; }
     Mood m;
     m.night = air.x; m.tv = air.y; m.fall = air.z; m.gain = air.w; m.lamps = lamps.rgb; m.glass = lamps.a;
     return m;
@@ -276,9 +293,9 @@ half3 AirLight(float3 p, half3 n, Mood m)
 {
     half up = n.y * 0.5 + 0.5;
     half2 most = Homely(p);
-    half3 c = most.x * (m.lamps * lerp(LAMPS_LOW, LAMPS_HIGH, up) + _DenLamp[0].rgb * FLOOR_LAMP * (From(FLOOR_LAMP_AT, p, n, 0.12) * Nook(FLOOR_LAMP_AT, p)) + _DenLamp[1].rgb * TABLE_LAMP * (From(TABLE_LAMP_AT, p, n, 0.12) * Nook(TABLE_LAMP_AT, p))
-            + _DenLamp[2].rgb * NOOK_LAMP * (From(NOOK_LAMP_AT, p, n, 0.12) * Nook(NOOK_LAMP_AT, p) * Under(NOOK_LAMP_AT, p)) + _DenLamp[3].rgb * KITCHEN_LAMP * (From(KITCHEN_LAMP_AT, p, n, 0.12) * Nook(KITCHEN_LAMP_AT, p))
-            + _DenLamp[4].rgb * HALL_LAMP * (From(HALL_LAMP_AT, p, n, 0.12) * Nook(HALL_LAMP_AT, p)) + _DenLamp[5].rgb * BED_LAMP * (From(BED_LAMP_AT, p, n, 0.12) * Nook(BED_LAMP_AT, p) * BedOpen))
+    half3 c = most.x * (m.lamps * lerp(LAMPS_LOW, LAMPS_HIGH, up) + _DenLampOf[0].rgb * FLOOR_LAMP * (From(FLOOR_LAMP_AT, p, n, 0.12) * Nook(FLOOR_LAMP_AT, p)) + _DenLampOf[1].rgb * TABLE_LAMP * (From(TABLE_LAMP_AT, p, n, 0.12) * Nook(TABLE_LAMP_AT, p))
+            + _DenLampOf[2].rgb * NOOK_LAMP * (From(NOOK_LAMP_AT, p, n, 0.12) * Nook(NOOK_LAMP_AT, p) * Under(NOOK_LAMP_AT, p)) + _DenLampOf[3].rgb * KITCHEN_LAMP * (From(KITCHEN_LAMP_AT, p, n, 0.12) * Nook(KITCHEN_LAMP_AT, p))
+            + _DenLampOf[4].rgb * HALL_LAMP * (From(HALL_LAMP_AT, p, n, 0.12) * Nook(HALL_LAMP_AT, p)) + _DenLampOf[5].rgb * BED_LAMP * (From(BED_LAMP_AT, p, n, 0.12) * Nook(BED_LAMP_AT, p) * BedOpen))
             + most.y * m.night * (lerp(NIGHT_LOW, NIGHT_HIGH, up) + FIRE * (_DenHearth * From(FIRE_AT, p, n, 0.1) * Nook(FIRE_AT, p)) + LAVA * (From(LAVA_AT, p, n, 0.1) * Nook(LAVA_AT, p))
             + HOOD * (From(HOOD_AT, p, n, 0.1) * Nook(HOOD_AT, p) * Under(HOOD_AT, p))) + Boxes(p, n, 0);
     if (InBed(p)) c += Glows(p, n);
@@ -311,7 +328,7 @@ half3 Baked(float2 uv, float3 p, half3 n, half hid, Mood m)
     half3 one = tex2D(_DenLamps1, uv).rgb, two = tex2D(_DenLamps2, uv).rgb;
     one *= one; two *= two;
     half all = dot(one + two, 1);
-    half3 power = all < 0.05 ? m.lamps : (one.r * _DenLamp[0].rgb + one.g * _DenLamp[1].rgb + one.b * _DenLamp[2].rgb + two.r * _DenLamp[3].rgb + two.g * _DenLamp[4].rgb + two.b * _DenLamp[5].rgb) / all;
+    half3 power = all < 0.05 ? m.lamps : (one.r * _DenLampOf[0].rgb + one.g * _DenLampOf[1].rgb + one.b * _DenLampOf[2].rgb + two.r * _DenLampOf[3].rgb + two.g * _DenLampOf[4].rgb + two.b * _DenLampOf[5].rgb) / all;
     half3 extra = tex2D(_DenExtra, uv).rgb;
     if (hid > 0.5) lamps = night = extra = 0;
     lamps *= lamps * TOP; night *= night * TOP; extra *= extra * TOP;
@@ -435,7 +452,7 @@ half3 GarageAir(float3 p, half3 n)
     half up = n.y * 0.5 + 0.5;
     half3 lamp = lerp(GARAGE_LAMP_LOW, GARAGE_LAMP_HIGH, up) + GARAGE_CEILING * From(GARAGE_CEILING_AT, p, n, 1.5);
     for (int i = 0; i < 3; i++) lamp += GARAGE_BULB * (From(GARAGE_BULB_AT[i], p, n, 0.12) * Under(GARAGE_BULB_AT[i], p));
-    return lamp * _DenLamp[6].rgb * GARAGE_LOUD.x + (lerp(GARAGE_NIGHT_LOW, GARAGE_NIGHT_HIGH, up) + GARAGE_SIGN * From(GARAGE_SIGN_AT, p, n, 0.15) + GARAGE_EVENING * From(GARAGE_EVENING_AT, p, n, 0.8)) * (_DenRoom[5].x * GARAGE_LOUD.y);
+    return lamp * _DenLampOf[6].rgb * GARAGE_LOUD.x + (lerp(GARAGE_NIGHT_LOW, GARAGE_NIGHT_HIGH, up) + GARAGE_SIGN * From(GARAGE_SIGN_AT, p, n, 0.15) + GARAGE_EVENING * From(GARAGE_EVENING_AT, p, n, 0.8)) * (_DenRoomOf[5].x * GARAGE_LOUD.y);
 }
 
 // What the balls on the pool table, or the puck and the mallets, leave of the light right under them.
@@ -453,14 +470,14 @@ half Lit(half up) { return 0.30 + 0.70 * saturate(up * 1.2 + 0.15); }
 
 half3 Parked(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec, half smooth, float2 uv, half baked, half walks, float turned)
 {
-    half4 air = _DenRoom[5];
+    half4 air = _DenRoomOf[5];
     half3 lamp = tex2D(_DenGarageLamp, uv).rgb, night = tex2D(_DenGarageNight, uv).rgb;
-    half3 light = baked > 0.5 ? (lamp * lamp * _DenLamp[6].rgb * GARAGE_LOUD.x + night * night * (air.x * GARAGE_LOUD.y)) * TOP : GarageAir(p, n) + half3(0.085, 0.07, 0.06) * air.z;
+    half3 light = baked > 0.5 ? (lamp * lamp * _DenLampOf[6].rgb * GARAGE_LOUD.x + night * night * (air.x * GARAGE_LOUD.y)) * TOP : GarageAir(p, n) + half3(0.085, 0.07, 0.06) * air.z;
     light = Eye(light, air.z, air.w);
     if (baked > 0.5) light *= clamp(1 + dot(n - plain, normalize(GARAGE_CEILING_AT - p)) * 1.4, 0.2, 2) * Balls(p, plain) * clamp(Lit(plain.y) / Lit(plain.y * cos(turned) + plain.z * sin(turned)), 0.22, 1.35);
     light = light * Shade(p, plain) + Flash(p, n);
     half facing = saturate(dot(n, view)), rough = 1 - smooth;
-    half3 r = reflect(-view, n), c = diff * light, bulb = half3(1, 0.7, 0.4) * _DenLamp[6].w;
+    half3 r = reflect(-view, n), c = diff * light, bulb = half3(1, 0.7, 0.4) * _DenLampOf[6].w;
     // Its mirrors only know what's above and below: the ceiling with the lamps under it, and the floor.
     c += lerp(spec, saturate(smooth), pow(1 - facing, 5)) * (lerp(half3(0.10, 0.08, 0.07), half3(0.42, 0.33, 0.22), saturate(r.y * 1.5 + 0.3)) * bulb + lerp(half3(0.03, 0.02, 0.03), half3(0.12, 0.05, 0.07), saturate(r.y + 0.5)) * air.x) / (1 + rough * rough * 3);
     float3 at[5] = { GARAGE_BULB_AT[0], GARAGE_BULB_AT[1], GARAGE_BULB_AT[2], GARAGE_SIGN_AT, GARAGE_EVENING_AT };
