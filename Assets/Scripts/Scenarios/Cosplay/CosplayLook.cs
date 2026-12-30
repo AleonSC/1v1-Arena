@@ -77,7 +77,7 @@ namespace Cosplay
             for (int i = 0; i < n; i++) { int k = s.Colour[i] * 3; c[i] = new Color32(all[k], all[k + 1], all[k + 2], s.Light[i]); }
             m.vertices = s.At; m.normals = s.Facing; m.colors32 = c;
             var uv = new Vector2[n];
-            for (int i = 0; i < n; i++) uv[i].x = s.Kind[i];
+            for (int i = 0; i < n; i++) uv[i] = new Vector2(s.Kind[i] % Mould.Arm, s.Kind[i] / Mould.Arm);
             m.uv = uv;
             m.SetIndices(s.Corners, MeshTopology.Triangles, 0);
             var b = m.bounds; b.Expand(1f); m.bounds = b; // they sway

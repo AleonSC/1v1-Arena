@@ -83,8 +83,8 @@ const inlined = (text, seen) => text.replace(/^[ \t]*#include "([^"]+)".*$/mg, (
 const modern = text => text.replace(/\bsampler2D(?:_float)?\s+([\w\s,]+);/g, (_, all) => all.split(',').map(n => n.trim()).map(n => `Texture2D ${n}; SamplerState smp${n};`).join(' '));
 
 function run(text, stage, entry, name, defines) {
-  const key = crypto.createHash('sha1').update([text, stage, entry, defines].join('|')).digest('hex').slice(0, 16), file = path.join(keep, key);
-  if (fs.existsSync(file + '.glsl')) return fs.readFileSync(file + '.glsl', 'utf8');
+  const key = crypto.createHash('sha1').update([text, stage, entry, defines].join('|')).digest('hex').slice(0, 16), made = path.join(keep, key), file = made + '-' + process.pid; // several presses may run at once
+  if (fs.existsSync(made + '.glsl')) return fs.readFileSync(made + '.glsl', 'utf8');
   fs.mkdirSync(keep, { recursive: true });
   fs.writeFileSync(file + '.hlsl', text);
   try {
@@ -93,7 +93,7 @@ function run(text, stage, entry, name, defines) {
     if (stage === 'vert') for (let i = 0; i < 6; i++) names.push('--rename-interface-variable', 'in', String(i), 'corner' + i);
     const out = execFileSync('spirv-cross', ['--es', '--version', '300', ...names, file + '.spv'], { stdio: 'pipe' }).toString();
     const text3 = out.replace(/^(#version[^\n]*\n)/, '$1precision highp sampler3D;\n');
-    fs.writeFileSync(file + '.glsl', text3);
+    fs.writeFileSync(file + '.glsl', text3); fs.renameSync(file + '.glsl', made + '.glsl'); for (const e of ['.hlsl', '.spv']) fs.rmSync(file + e, { force: true });
     return text3;
   } catch (e) {
     const log = ((e.stdout || '') + (e.stderr || '')).split('\n').filter(l => !/^\S*\.hlsl$/.test(l)).slice(0, 12).join('\n'), line = log.match(/:(\d+):/);

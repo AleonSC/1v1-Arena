@@ -15,6 +15,7 @@ Shader "Hidden/Posts/Paint"
         sampler2D_float _PostsShape;
         float4 _PostsRight, _PostsUp, _PostsAhead; // to the edges of the picture, and into it
         float4 _PostsDisc;   // the sun in it: how far round, how far up, how big
+        float _PostsRound;   // how far round the eye has turned by now, if it goes all the way round: the hills behind the seam don't fit together. 0 in a fight
         float4 _PostsMood;   // x: how hard something has just landed: the hills go; y: how little is left of whoever looks
 
         float4 Shape(float2 uv) { return tex2Dlod(_PostsShape, float4(uv, 0, 0)); }
@@ -25,6 +26,7 @@ Shader "Hidden/Posts/Paint"
         {
             float az = atan2(d.x, d.z), el = d.y / max(length(d.xz), 0.01), under = saturate(-el * 40);
             float3 c = 1;
+            az -= 6.2832 * floor((az - _PostsRound) / 6.2832 + 0.5);
             if (el < 0) { el *= -1.25; az += (Fbm(float2(az * 9, el * 90)) - 0.48) * 0.05; } // the lake is a mirror, nearly
             // The sun: one round stroke
             float2 to = float2(az - _PostsDisc.x, el - _PostsDisc.y);

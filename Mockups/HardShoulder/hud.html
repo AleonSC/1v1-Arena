@@ -1,0 +1,69 @@
+<!doctype html><meta charset="utf-8"><title>Hard Shoulder</title>
+<style>
+@font-face{font-family:Barlow;src:url(fonts/BarlowCondensed-SemiBold.ttf);font-weight:600}@font-face{font-family:Barlow;src:url(fonts/BarlowCondensed-Bold.ttf);font-weight:700}@font-face{font-family:Barlow;src:url(fonts/BarlowCondensed-BoldItalic.ttf);font-weight:700;font-style:italic}
+@font-face{font-family:Anton;src:url(fonts/Anton.ttf)}@font-face{font-family:Bowlby;src:url(fonts/BowlbyOne-Regular.ttf)}@font-face{font-family:Overpass;src:url(fonts/Overpass.ttf);font-weight:100 900}@font-face{font-family:Noto;src:url(fonts/NotoSansTC-Black.ttf);font-weight:100 900}
+*{box-sizing:border-box;margin:0}svg{overflow:visible;display:block}
+body{width:1920px;height:1080px;overflow:hidden;position:relative;background-size:1920px 1080px;font:700 26px/1.1 Barlow;color:var(--ink);
+ --ink:#fff;--back:#0b0d10b8;--hot:#ffb000;--you:#4aa3ff;--riv:#ff4a3d;--edge:0 0 0 0 #0000;--r:4px;--m:44px;--low:44px}
+body>*{position:absolute}
+.box{background:var(--back);border-radius:var(--r);box-shadow:var(--edge)}
+.bar{display:flex;gap:10px;right:var(--m);bottom:var(--low)}
+.slot{position:relative;width:128px;height:112px;text-align:center;padding-top:28px;font-size:22px}.slot svg{height:42px;margin:0 auto 5px}.slot.on{background:var(--hot);color:#14100a}.slot.no{opacity:.45}
+.k{display:inline-block;min-width:34px;height:34px;padding:0 9px;border-radius:5px;background:var(--ink);color:#14100a;font:700 22px/35px Barlow;text-align:center;white-space:nowrap}
+.slot .k{position:absolute;left:7px;top:7px;min-width:26px;height:26px;font-size:18px;line-height:27px;padding:0 5px}.slot.on .k{background:#14100a;color:var(--hot)}.slot .n{position:absolute;right:10px;top:7px;font-size:24px;line-height:26px}
+.stat{left:var(--m);bottom:var(--low);display:flex;gap:20px;align-items:center;padding:14px 24px 14px 18px;height:138px}.stat .big{font-size:78px;line-height:.86}.stat small{font-size:22px;font-weight:600;display:block;line-height:1.15}
+.pr{display:flex;align-items:center;gap:10px;padding:9px 16px 9px 9px;white-space:nowrap}.pr+.pr{margin-top:8px}
+.mk{white-space:nowrap;padding:6px 13px;font-size:25px}.mk b{color:var(--hot)}
+.goal{left:var(--m);top:var(--m);padding:12px 18px;max-width:560px;font-size:28px}.goal small{display:block;font-size:22px;font-weight:600;opacity:.85;margin-top:3px}
+.big2{font-family:Anton;font-weight:400;line-height:.92;text-transform:uppercase;white-space:nowrap}
+/* summer */
+.summer{--low:74px;--m:52px}.summer .goal{top:74px}.summer .band{left:0;width:1920px;height:52px;background:#000}
+/* rain */
+.rain{--back:#04090dc4;--hot:#ff2f5f;--ink:#eafcff;--edge:inset 0 0 0 1.5px #35d6d066;--r:0px}.rain .slot.on{color:#fff}.rain .mk b,.rain .stat span{color:#ff8ba4}.rain .stat .big{color:#fff}.rain .slot.on .k{background:#fff;color:#a30f34}
+.sub{left:0;width:1920px;text-align:center;bottom:186px;color:#fff;text-shadow:0 0 3px #000,0 2px 3px #000,2px 0 3px #000,-2px 0 3px #000}.sub p{font:900 44px/1.2 Noto;letter-spacing:.06em}.sub q{quotes:none;font:italic 700 36px/1.2 Barlow}
+/* cover */
+.cover{--back:#1a0730e0;--hot:#ffd21c;--ink:#fff4dc;--edge:inset 0 0 0 3px #ffd21c;--r:0px;--m:56px;--low:54px}
+.logo{font:400 62px/.86 Bowlby;transform:skewX(-8deg);text-transform:uppercase;background:linear-gradient(#fff 0 20%,#8fc3ff 46%,#12256e 52%,#ff8a3a 60%,#ffe9a0 90%);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 1px #000) drop-shadow(3px 4px 0 #1a0730)}
+.tag{font:italic 700 34px/1 Barlow;color:#fff4dc;text-shadow:2px 3px 0 #1a0730}
+.stick{border-radius:50%;width:150px;height:150px;background:#ffd21c;color:#c3151b;font:400 25px/1.02 Bowlby;text-align:center;padding-top:46px;transform:rotate(12deg);box-shadow:2px 4px 7px #0007}
+/* titles */
+.titles{--back:#15110f;--hot:#f4ab1f;--ink:#f3e8d0;--r:0px;font-family:Anton;font-weight:400;text-transform:uppercase}.titles .box{clip-path:polygon(0 3%,99% 0,100% 96%,1.5% 100%)}.titles .k{font-family:Anton;font-weight:400}.titles .slot .n,.titles .stat .big{font-weight:400}.titles .stat small,.titles .goal small{font-weight:400;font-size:19px}.titles .goal{font-size:27px}
+</style><body><script>
+const q=new URLSearchParams(location.search),L=q.get('look'),M=q.get('moment'),W=q.get('work');document.body.className=L;document.body.style.backgroundImage=`url(${W}/${L}-${M}_done.png)`;
+const I={ // drawn on 100 x 48
+pistol:'<path d="M12 8h70v14H50q0 11-9 12h-8l-5 14H10l7-24h-5zM38 23h8q0 6-4 7h-6z" fill-rule="evenodd"/>',
+quiet:'<path d="M2 10h50v12H34q0 9-7 10h-6l-4 15H3l6-23H2zM54 8h44v13H54z"/>',
+shotgun:'<path d="M0 26l24-10h74v5H78v7H52v-5h-8l-8 7h-8L4 40H0zM24 11h74v3H24z"/>',
+bat:'<path d="M4 41q-3-4 1-7L62 8q26-9 32-2t-20 16L9 43q-3 1-5-2z"/>',
+aid:'<path fill-rule="evenodd" d="M12 6h50q22 0 22 19t-22 19H12zM60 15a10 10 0 100 20 10 10 0 000-20zM26 21v-6h7v6h6v7h-6v6h-7v-6h-6v-7z"/><path d="M62 38h34v6H62z"/>',
+knife:'<path d="M2 30h32v11H6q-6-4-4-11zM38 24h5v22h-5zM46 29l50-10q-14 21-50 22z"/>',
+gas:'<path d="M32 14h36v32H32zM40 3h14v8H40zM56 3l16 6-3 5-13-5zM36 24h28v5H36z" fill-rule="evenodd"/>',
+charge:'<path fill-rule="evenodd" d="M14 14h72v32H14zM24 22h26v10H24zM60 22h6v6h-6zM72 22h6v6h-6zM24 37h54v4H24zM60 12l10-10 3 3-8 8z"/>'};
+const ic=n=>`<svg viewBox="0 0 100 48" fill="currentColor">${I[n]}</svg>`;
+const bar=(list,on)=>`<div class="bar">${list.map(([k,i,n,c],j)=>`<div class="slot box ${j===on?'on':''} ${c===0?'no':''}"><span class="k">${k}</span>${c===undefined?'':`<span class="n">${c}</span>`}${ic(i)}${n}</div>`).join('')}</div>`;
+const key=k=>`<span class="k">${k}</span>`;
+// a body: head, chest, and hands and feet that float. hurt parts take the hurt colour
+const body=(c,hurt,h)=>{const f=p=>hurt.includes(p)?'var(--riv)':c;return `<svg height="${h||108}" viewBox="0 0 76 108"><circle cx="38" cy="14" r="12" fill="${f('head')}"/><path d="M18 32q20-9 40 0l-5 38H23z" fill="${f('chest')}"/><circle cx="8" cy="60" r="8" fill="${f('left')}"/><circle cx="68" cy="60" r="8" fill="${f('right')}"/><path d="M14 90h18v13H14z" fill="${f('lfoot')}"/><path d="M44 90h18v13H44z" fill="${f('rfoot')}"/></svg>`};
+const stat=(c,hurt,big,small)=>`<div class="stat box">${body(c,hurt)}<div><span class="big">${big}</span><small>${small}</small></div></div>`;
+const at=(x,y)=>`left:${x}px;top:${y}px`;
+const goal=(a,b)=>L==='cover'?'':`<div class="goal box">${a}<small>${b}</small></div>`;
+const line=(x,y,u,v)=>`<svg style="left:0;top:0" width="1920" height="1080"><path d="M${x} ${y}L${u} ${v}" stroke="var(--ink)" stroke-width="3"/><circle cx="${u}" cy="${v}" r="8" fill="none" stroke="var(--hot)" stroke-width="5"/></svg>`;
+const sub={drive:['他在後面!',"He's behind us!"],attack:['低頭!','Get down!'],climb:['快到了。','Almost there.'],stop:['車停了。',"We've stopped."]}[M];
+const tag={drive:'No brakes. No signal. No way out.',attack:'Keep your eyes on the road.',climb:'One truck. Two hands.',stop:'End of the road.'}[M];
+const gun=[['1','pistol','Pistol',9],['2','shotgun','Shotgun',4],['3','bat','Bat'],['4','aid','Bandage',2]],kit=[['1','quiet','Pistol',8],['2','knife','Knife'],['3','gas','Gas',1],['4','charge','Charge',1],['5','aid','Bandage',2]];
+const big=(t,x,y,s,c,r,more)=>`<div class="big2" style="${at(x,y)};font-size:${s}px;color:${c};transform-origin:0 0;transform:${r||'none'};${more||''}">${t}</div>`;
+const scene={
+drive:()=>goal('Get the EMP out of the city','4.2 miles to the coast')+stat('var(--you)',['left'],'74',`mph<br>top speed 80`)+bar(gun,-1)+(L==='titles'?big('Keep moving',1218,76,120,'#15110f'):''),
+attack:()=>stat('var(--you)',['left'],'71','mph')+bar(gun,-1)
+ +`<div style="${at(1500,L==='titles'?440:470)}">${[['Hold right click',''],['S','Duck'],['D','Lean away'],['A','Shove the gun']].map(([k,t],i)=>`<div class="pr box">${key(k)}${t||'and push'}</div>`).join('')}</div>`
+ +`<div class="mk box" style="${at(L==='cover'?470:460,L==='cover'?800:740)}">Clipboard <b>2 hits left</b></div>`+(L==='titles'?big('Duck!',170,64,270,'#15110f','rotate(-4deg)'):''),
+climb:()=>goal('Get into the cab','Stop the truck before the coast')+line(520,612,775,575)+line(775,330,955,432)
+ +`<div class="mk box" style="${at(300,592)}">Driver’s window <b>5 m</b></div><div class="mk box" style="${at(560,308)}">Roof hatch <b>6 m</b></div><div class="mk box" style="${at(L==='cover'?1180:1180,L==='cover'?128:128)}">↷ Passenger window <b>9 m</b></div>`
+ +stat('var(--riv)',[],'74',`mph wind<br><span style="color:var(--hot)">Climbs slowly</span>`)+bar(kit,0)+(L==='titles'?big('Hold on',1270,382,180,'#15110f','matrix(1,-.13,.02,1,0,0)'):''),
+stop:()=>goal('Finish it','EMP battery dead. No more reloads.')+stat('var(--you)',['left','chest'],'2',`shells left`)+bar([['1','pistol','Pistol',3],['2','shotgun','Shotgun',2],['3','bat','Bat'],['4','aid','Bandage',0]],1)+(L==='titles'?big('No more road',1185,54,122,'#f3e8d0','rotate(1deg)'):'')};
+let h=scene[M]();
+if(L==='summer')h=`<div class="band" style="top:0"></div><div class="band" style="bottom:0"></div>`+h;
+if(L==='rain')h+=`<div class="sub"><p>${sub[0]}</p><q>${sub[1]}</q></div>`;
+if(L==='cover')h+=`<div class="logo" style="${at(66,56)}">Hard<br>Shoulder</div><div class="tag" style="${at(62,176)}">${tag}</div>`;
+document.body.insertAdjacentHTML('beforeend',h);const im=new Image();im.onload=()=>document.body.dataset.ready=1;im.src=`${W}/${L}-${M}_done.png`;
+</script>
