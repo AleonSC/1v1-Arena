@@ -671,15 +671,18 @@ public static class Controls
 
     /// <summary>
     /// Looking round the living room through your own eyes, in degrees since the last frame: the mouse, Q and E,
-    /// or the right stick. x: to the right, y: down.
+    /// or the right stick. x: to the right, y: down. mouse: false where the mouse is for something else.
     /// </summary>
-    public static Vector2 LocalGlance()
+    public static Vector2 LocalGlance(bool mouse = true)
     {
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
         Vector2 stick = PadLook(), turn = stick * (stick.magnitude * StickLookSpeed * dt);
-        turn += MouseDelta() * MouseSensitivity + new Vector2((FpsKeyHeld(HandNext) ? 1f : 0f) - (FpsKeyHeld(HandBack) ? 1f : 0f), 0f) * (KeyLookSpeed * dt);
+        turn += (mouse ? MouseDelta() * MouseSensitivity : Vector2.zero) + new Vector2((FpsKeyHeld(HandNext) ? 1f : 0f) - (FpsKeyHeld(HandBack) ? 1f : 0f), 0f) * (KeyLookSpeed * dt);
         return new Vector2(turn.x, -turn.y);
     }
+
+    /// <summary>How far the mouse went since the last frame while there's no cursor, in pixels. x: to the right, y: down.</summary>
+    public static Vector2 LocalDrift() { var way = MouseDelta(); return new Vector2(way.x, -way.y); }
 
     /// <summary>The instant camera, the other way round: V, or Y (triangle) on the gamepad.</summary>
     public static bool TurnPressed() => FpsKeyPressed(DenView) || PadInfoPressed();
