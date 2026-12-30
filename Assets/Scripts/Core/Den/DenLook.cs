@@ -61,7 +61,7 @@ namespace Den
         static readonly Vector4[] pool = new Vector4[16];
         /// <summary>Whether the next picture is one of the garage (see DenDoor.cginc).</summary>
         public static void Garage(bool looks) => Shader.SetGlobalFloat(garage, looks ? 1f : 0f);
-        /// <summary>The balls on the pool table, all sixteen: where they touch it, and w: 1 if they're there. They darken the cloth under them.</summary>
+        /// <summary>What lies on the table in the garage, sixteen at most: x and z are where it touches that, y is how far its shade reaches, and w is 1 if it's there.</summary>
         public static void Pool(Vector4[] at) => Shader.SetGlobalVectorArray(poolAt, at);
 
         /// <summary>The light that was baked: the house's, the yard's and the garage's.</summary>
@@ -348,7 +348,7 @@ namespace Den
         public readonly Transform Root;
         public readonly List<(string part, string made, Renderer r)> All = new List<(string, string, Renderer)>();
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
-        static readonly int tint = Shader.PropertyToID("_Tint"), trim = Shader.PropertyToID("_Trim"), glow = Shader.PropertyToID("_Glow"), cell = Shader.PropertyToID("_Cell");
+        static readonly int turned = Shader.PropertyToID("_Turned"), tint = Shader.PropertyToID("_Tint"), trim = Shader.PropertyToID("_Trim"), glow = Shader.PropertyToID("_Glow"), cell = Shader.PropertyToID("_Cell");
 
         public DenModel(Transform root) => Root = root;
 
@@ -371,6 +371,18 @@ namespace Den
             block.SetColor(tint, main);
             block.SetColor(trim, second);
             r.SetPropertyBlock(block);
+        }
+
+        /// <summary>How far round its left and right a part has been turned since its light was baked, in radians: that light goes along with it then (see Parked in Den.cginc).</summary>
+        public void Turned(string part, float by)
+        {
+            foreach (var (name, _, r) in All)
+            {
+                if (name != part) continue;
+                r.GetPropertyBlock(block);
+                block.SetFloat(turned, by);
+                r.SetPropertyBlock(block);
+            }
         }
 
         /// <summary>How strong a lamp shines.</summary>

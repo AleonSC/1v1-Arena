@@ -13,6 +13,7 @@ Shader "Arena/Den"
         _Trim ("Second tint", Color) = (1, 1, 1, 1)
         _Glow ("Extra glow, and how strong lamps are", Color) = (0, 0, 0, 1)
         _Cell ("Texture size and place", Vector) = (1, 1, 0, 0)
+        _Turned ("In the garage: how far it has been turned round the table's axle since its light was baked", Float) = 0
     }
     SubShader
     {
@@ -29,7 +30,7 @@ Shader "Arena/Den"
             sampler2D _Main, _Bumps;
             half4 _Look, _Tint, _Trim, _Glow;
             float4 _Cell;
-            float _Still;
+            float _Still, _Turned;
 
             struct appdata
             {
@@ -128,7 +129,7 @@ Shader "Arena/Den"
                 if (_DenStage.x > 0.5) return Out(Calm(OnStage(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // before a match, not in the room at all
                 // Out in the garage. In the doorway one light goes over into the other.
                 half parked = garage ? 1 : _Still > 0.5 || !Garaged(float3(GARAGE_DOOR.x - 1, i.world.yz)) ? 0 : smoothstep(GARAGE_DOOR.x + 0.2, GARAGE_DOOR.x - 0.2, i.world.x + plain.x * 0.1);
-                half3 there = parked > 0 ? Parked(i.world, plain, n, view, diff, spec, smooth, i.uv.zw, garage, _Still < 0.1) : 0;
+                half3 there = parked > 0 ? Parked(i.world, plain, n, view, diff, spec, smooth, i.uv.zw, garage, _Still < 0.1, _Turned) : 0;
                 if (parked >= 1) return Out(Calm(there) + Lin(_Glow.rgb), 1);
                 // Out in the yard. In the doorway one light goes over into the other.
                 half outdoors = yard ? 1 : _Still > 0.5 ? 0 : smoothstep(YARD_DOOR.x - 0.2, YARD_DOOR.x + 0.2, i.world.x + plain.x * 0.1);

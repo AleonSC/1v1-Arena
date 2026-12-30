@@ -20,10 +20,13 @@ namespace Den.Sim
         public readonly GameTable Table;
 
         /// <summary>seed: how the games on the table are shuffled, for a test. Without one it's different each time.</summary>
-        public Party(int? seed = null) { Table = new GameTable(seed); Pool = new PoolTable(seed); }
+        public Party(int? seed = null) { Table = new GameTable(seed); Pool = new PoolTable(seed); Hockey = new HockeyTable(seed); }
 
         /// <summary>The pool table in the garage.</summary>
         public readonly PoolTable Pool;
+        /// <summary>What's on its other side, and what turns it over.</summary>
+        public readonly HockeyTable Hockey;
+        public readonly Axle Axle = new Axle();
 
         /// <summary>What's on in the arcade cabinet.</summary>
         public readonly VectorSector Arcade = new VectorSector();

@@ -9,13 +9,15 @@ Blender's pictures (people.py, Mockups/) flatter: they have real shadows and mir
     python3 ingame.py lamps              two looks at the living room, the nook, the kitchen and the hallway, with all lamps on and then each by itself: work/game-lamps.png
     python3 ingame.py garage             the garage from where the game looks at it, from in there and through its door, at the table, with its lamps off and all the way up: work/game-garage.png
     python3 ingame.py pool               how they hold their cues at the pool table: work/game-pool.png
+    python3 ingame.py hockey             the other side of that table: how they play it, and what they see of it: work/game-hockey.png
+    python3 ingame.py flip               on the way from one to the other: work/game-flip.png
     python3 ingame.py yard               two of them out in the yard: work/game-yard.png
 
 Needs what Art/Handoff/look.py needs: UNITY_CG, the folder with Unity's own UnityCG.cginc, glslang-tools, spirv-cross and moderngl.
 """
 import importlib.util
 from soft import *
-import bend, people
+import bend, people, pooltable
 import moderngl
 from PIL import Image, ImageDraw
 spec = importlib.util.spec_from_file_location('handoff_look', os.path.join(HERE, '..', 'Handoff', 'look.py')); game = importlib.util.module_from_spec(spec); spec.loader.exec_module(game)
@@ -106,15 +108,15 @@ class Stage(game.Stage):
         self.draw('Den', mesh, dict(base, _Look=[smooth, metal, sort, KIND.get(mat, 0)], _Tint=game.lin(tint), _Trim=game.lin(trim), _Cell=place, _Still=still, _Glow=[0, 0, 0, {'Glow': 2.6, 'Sky': 0.75}.get(mat, 1.0)]),
                   {'_Main': self.load(tex, True, tex != 'Den/Outside'), '_Bumps': self.load(tex + 'Bumps', False, True) if bumps else self.pictures['flat']})
 
-    def shot(self, them, size, at_, to, fov, room=True, mood='cosy', near=False, stage=None, more=(), bed=(-5.5, -6.1), fx=(0.55, 0.8, 0.42, 1.08, 0.18, 0.35), back=(0.02, 0.02, 0.04), cull=True, balls=True, yard=True, slid=0.0, lamp=True, pool=()):
-        """A picture of `them` (see guest). at_, to: the camera, in the room's own axes. near: with the wall that's behind the camera. mood: see lamps. slid: how far the sliding door is open, 0 to 1. lamp: with what hangs over the pool table. pool: the balls on it, (which, x, z). stage: the numbers of a face-off instead of the room's light."""
+    def shot(self, them, size, at_, to, fov, room=True, mood='cosy', near=False, stage=None, more=(), bed=(-5.5, -6.1), fx=(0.55, 0.8, 0.42, 1.08, 0.18, 0.35), back=(0.02, 0.02, 0.04), cull=True, balls=True, yard=True, slid=0.0, lamp=True, pool=(), ice=None, axle=(0.0, 0.0, 0.0)):
+        """A picture of `them` (see guest). at_, to: the camera, in the room's own axes. near: with the wall that's behind the camera. mood: see lamps. slid: how far the sliding door is open, 0 to 1. lamp: with what hangs over the pool table. pool: the balls on it, (which, x, z). ice: air hockey's side of it is up, with (what, x, z) on it. axle: how far round it is and tipped, in degrees, and how much higher than it stands. stage: the numbers of a face-off instead of the room's light."""
         gl = self.gl; w, h = size; at_, to = np.array(at_, float), np.array(to, float); f = to - at_; f /= np.linalg.norm(f); r = np.cross((0, 1, 0), f); r /= np.linalg.norm(r); u = np.cross(f, r)
         view = np.eye(4); view[0, :3], view[1, :3], view[2, :3] = r, u, -f; view[:3, 3] = -view[:3, :3] @ at_
         n, fa, t = 0.08, 60.0, 1 / math.tan(math.radians(fov) / 2); proj = np.array([[t * h / w, 0, 0, 0], [0, t, 0, 0], [0, 0, -(fa + n) / (fa - n), -2 * fa * n / (fa - n)], [0, 0, -1, 0]])
         round_ = sum((b for _, b in them), []) if balls else []; G = PLAN['garage']; garage = at_[0] < G[1] and at_[2] > G[2] - 2.6 and to[2] > G[2]  # a camera of the garage's own, or one in there
         base = {'unity_MatrixVP': proj @ view, 'unity_ObjectToWorld': np.eye(4), 'unity_WorldToObject': np.eye(4), '_WorldSpaceCameraPos': list(at_), '_Time': [1, 20, 40, 60],
                 **lamps(mood), '_DenTv': [0.62, 0.36, 0.45, 0], '_DenTv2': [0.62, 0.36, 0.45, 0], '_DenFlash': [0, 0, 0, 0], '_DenBox': [0, 0, 0, 0],
-                '_DenCount': float(len(round_)), '_DenBalls': round_ or [[0] * 4], '_DenBed': [*bed, (bed[0] - 2.02) / 2, (bed[1] - 2.62) / 2], '_DenStands': 0.0, '_DenMoved': [0] * 4, '_DenStage': [0] * 4, '_DenHearth': 1.0, '_DenGarage': float(garage), '_DenPool': [[x, 0.74, z, 1] for _, x, z in pool] + [[0] * 4] * (16 - len(pool)), **(stage or {})}
+                '_DenCount': float(len(round_)), '_DenBalls': round_ or [[0] * 4], '_DenBed': [*bed, (bed[0] - 2.02) / 2, (bed[1] - 2.62) / 2], '_DenStands': 0.0, '_DenMoved': [0] * 4, '_DenStage': [0] * 4, '_DenHearth': 1.0, '_DenGarage': float(garage), '_DenPool': [[x, {'P': 0.052, 'M': 0.068}.get(str(n)[0], 0.044), z, 0.8 if n == 'Puck' else 1] for n, x, z in (pool if ice is None else ice) if axle == (0, 0, 0)] + [[0] * 4] * 16, '_Turned': 0.0, **(stage or {})}
         ms = gl.framebuffer([gl.renderbuffer(size, 4, samples=4, dtype='f2')], gl.depth_renderbuffer(size, samples=4)); ms.use(); ms.clear(*np.power(back, 2.2), 1)
         gl.enable(moderngl.DEPTH_TEST); gl.disable(moderngl.BLEND); gl.front_face = 'ccw'; gl.cull_face = 'back'; (gl.enable if cull else gl.disable)(moderngl.CULL_FACE)
         for (part, mat), mesh in self.furnish() if room else ():
@@ -128,12 +130,20 @@ class Stage(game.Stage):
             if part == 'Slide': here = dict(base, unity_ObjectToWorld=np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0.72 * slid], [0, 0, 0, 1]], float))
             if mat == 'Glass': panes.append((here, mesh)); continue
             self.thing(here, 'Sky' if mat == 'Pane' else mat, mesh, still=still)
+        base['_DenPool'] = base['_DenPool'][:16]
+        hinge = np.eye(4); hinge[:3, 3] = (G[8], pooltable.MID, G[9]); up = 'TopPool' if ice is None else 'TopHockey'
+        def turned(by): c, q = np.cos(np.radians((by, axle[1]))), np.sin(np.radians((by, axle[1]))); m = hinge @ np.array([[1, 0, 0, 0], [0, 1, 0, axle[2]], [0, 0, 1, 0], [0, 0, 0, 1]]) @ np.array([[c[1], -q[1], 0, 0], [q[1], c[1], 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]) @ np.array([[1, 0, 0, 0], [0, c[0], -q[0], 0], [0, q[0], c[0], 0], [0, 0, 0, 1]]) @ np.linalg.inv(hinge); return dict(base, unity_ObjectToWorld=m, unity_WorldToObject=np.linalg.inv(m), _Turned=math.radians(by))
         for (part, mat), mesh, still in self.parked() if yard else ():
+            if part.startswith('Top'): self.thing(turned(axle[0] + 180 * (part != up)), mat, mesh, still=still); continue
+            if part == 'Yoke': m = np.eye(4); m[1, 3] = axle[2]; self.thing(dict(base, unity_ObjectToWorld=m, unity_WorldToObject=np.linalg.inv(m)), mat, mesh, still=still); continue
             if part == 'Near' and garage and at_[2] < G[2] or part == 'Lamp' and not lamp: continue
             self.thing(base, 'Sky' if mat == 'Pane' else mat, mesh, still=still)
+        for thing, x, z in ice or ():
+            for name, me, own in game.fetch('Den/Pool.fbx'):
+                if name.startswith(thing + '_'): mesh = self.mesh(game.flat(me, Matrix.Translation(spot(x, z, 0.74)) @ own)); self.thing(turned(axle[0]), name.split('_')[1], mesh); mesh[0].release()
         for ball, x, z in pool:
             for name, me, own in game.fetch('Den/Pool.fbx'):
-                if name.startswith(f'Ball{ball}_'): mesh = self.mesh(game.flat(me, Matrix.Translation(spot(x, z, 0.74 + 0.0286)) @ turn(x=70 + ball * 40, z=ball * 77) @ own)); self.thing(base, name.split('_')[1], mesh); mesh[0].release()
+                if name.startswith(f'Ball{ball}_'): mesh = self.mesh(game.flat(me, Matrix.Translation(spot(x, z, 0.74 + 0.0286)) @ turn(x=70 + ball * 40, z=ball * 77) @ own)); self.thing(turned(axle[0] + 180 * (ice is not None)), name.split('_')[1], mesh); mesh[0].release()
         for mat, corners, still in more: mesh = self.mesh(corners); self.thing(base, mat, mesh, still=still); mesh[0].release()
         for things, _ in them:
             for mat, cloth, tint, trim, cell, corners in things: mesh = self.mesh(corners); self.thing(base, mat, mesh, cloth, tint, trim, cell); mesh[0].release()
@@ -197,4 +207,14 @@ if __name__ == '__main__':
             if 'cue' in P: m = standing(x, z, 0, a) @ people.placed(P['cue']); more = [(q.rsplit('_', 1)[1], game.flat(me, m @ own), 0.0) for q, me, own in game.fetch('Den/Pool.fbx') if q.startswith('Cue0_')]
             f = math.radians(a + (70 if k == 0 else -75)); mx, mz = x + 0.35 * math.sin(math.radians(a)), z + 0.35 * math.cos(math.radians(a)); shots.append(stage.shot([who], (640, 480), (mx + 1.75 * math.sin(f), 1.45, mz + 1.75 * math.cos(f)), (mx, 0.78, mz), 48, near=True, mood='full', lamp=False, pool=[(0, *P['ball'])] if 'ball' in P else (), more=more))
         sheet(shots + shots[-1:] * (-len(shots) % 4), 4).save(os.path.join(WORK, 'game-pool.png'))
+    if what in ('hockey', 'flip'):
+        px, pz = PLAN['garage'][8:10]; near, far = [people.POSES['hockey-' + n] for n in ('home', 'across')]; shots = []; ice = lambda a, b, p=(px + 0.1, pz - 0.08): [('Puck', *p), ('Mallet0', *a['mallets'][0]), ('Mallet1', *b['mallets'][0])]
+        if what == 'hockey':
+            for s, fov in ((1, 47), (-1, 47)): shots.append(stage.shot([guest(each['Shark'], 'hockey-home', tuple(near['stands'])) if s < 0 else guest(each['Frog'], 'hockey-across', tuple(far['stands']))], (960, 540), (px + s * 2.05, 1.64, pz), (px + s * 0.12, 0.70, pz), fov, near=True, ice=ice(near, far)))
+            for n in ('near', 'on', 'home', 'left', 'right', 'far', 'over', 'across'):
+                P = people.POSES['hockey-' + n]; x, z, a = P['stands']; s = 1 if x > px else -1; shots.append(stage.shot([guest(CLOTHES[len(shots) % 5], 'hockey-' + n, (x, z, a))], (960, 540), (x - s * 0.5, 1.45, pz - 1.9), (x - s * 0.45, 0.75, pz), 50, near=True, mood='full', lamp=False, ice=[('Mallet0' if s > 0 else 'Mallet1', *P['mallets'][0])]))
+        else:
+            rack = [(0, px + 0.5, pz + 0.05), (1, px - 0.4, pz), (9, px - 0.45, pz + 0.03), (8, px - 0.45, pz - 0.03)]
+            for by, tip, up, top in ((0, 0, 0, 0), (0, 0, 0.24, 0), (40, 1, 0.24, 0), (88, 0, 0.24, 0), (-50, -1, 0.24, 1), (0, 0, 0, 1)): shots.append(stage.shot([], (960, 540), (px + 1.75, 1.70, pz - 1.35), (px, 0.82, pz), 68, near=True, pool=rack, ice=ice(near, far) if top else None, axle=(by, tip, up)))
+        sheet(shots, 2).save(os.path.join(WORK, f'game-{what}.png'))
     if what == 'masks': sheet([stage.shot([guest(each[n], 'stand', (0, 0, -24))], (520, 560), (0, 1.32, 2.6), (0, 1.085, 0), 15.5) for n in names], min(4, len(names))).save(os.path.join(WORK, 'game-masks.png'))

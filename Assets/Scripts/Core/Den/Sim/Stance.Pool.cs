@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Den.Sim
 {
-    /// <summary>At the pool table: upright with the cue next to them, or bent over it to shoot.</summary>
+    /// <summary>At the table in the garage: upright with the cue next to them, or bent over it to shoot. And at its end with a mallet, when it's air hockey.</summary>
     public sealed partial class Stance
     {
         /// <summary>How far they've bent down for their shot, 0 to 1.</summary>
@@ -12,6 +12,36 @@ namespace Den.Sim
         public float CueBack;
         /// <summary>Where it is right now: the same, once they've bent all the way.</summary>
         public Vector3 HeldTip, HeldWay = Vector3.up;
+
+        /// <summary>How much of the cue there is, 0 to 1: on the other side of the table is a game without them.</summary>
+        public float Cued = 1f;
+        /// <summary>How far they've leant over for their mallet, 0 to 1, and where that is on the ice, in their own space.</summary>
+        public float Plays;
+        public Vector3 Mallet;
+
+        Aim AtTable(in Aim from, float t)
+        {
+            var a = Cued >= 1f ? AtCue(from, t) : Cued <= 0f ? from : Aim.Mix(from, AtCue(from, t), Q.Ease(Cued));
+            return Plays > 0f ? AtMallet(a, t) : a;
+        }
+
+        /// <summary>At the end of the table, their left hand on its rail and the right one on the mallet, as far over the ice as that takes them.</summary>
+        Aim AtMallet(in Aim from, float t)
+        {
+            float k = Q.Ease(Plays), over = Q.Ease(0.42f, 1.05f, Mallet.z), bob = 0.004f * Mathf.Sin(t * 2.6f);
+            var b = Stand(t);
+            b.Hips = new Vector3(0.03f + Mallet.x * 0.10f, 0.555f + 0.02f * over + bob, -0.03f + 0.17f * over); b.HipsTurn = Q.Euler(16f + 26f * over, -6f, 0f); b.ChestTurn = Q.Euler(28f + 34f * over, -14f - 12f * over, 0f);
+            b.FootL = new Vector3(-0.12f, Frame.Ankle, 0.07f); b.FootR = new Vector3(0.13f, Frame.Ankle, -0.13f - 0.05f * over); b.FootTurnL = Q.Euler(0f, -8f, 0f); b.FootTurnR = Q.Euler(0f, 22f, 0f);
+            // Flat on the rail.
+            b.HandTurnL = Palm(new Vector3(0.30f, 0f, 0.95f), Vector3.down, false); b.HandL = new Vector3(-0.20f, Pool.High + 0.066f, 0.325f); b.ElbowL = new Vector3(-0.9f, 0.1f, -0.5f);
+            // Fingers over the knob.
+            b.HandTurnR = Palm(new Vector3(-0.12f, -0.42f, 0.90f), new Vector3(0f, -0.90f, -0.42f), true);
+            b.HandR = Wrist(Mallet + new Vector3(0f, 0.064f, 0f), b.HandTurnR, true); b.ElbowR = new Vector3(0.85f, 0.25f, -0.5f);
+            Vector3 waist = b.Hips + b.HipsTurn * new Vector3(0f, Frame.Waist, 0f);
+            float Long(float side, Vector3 to) => Mathf.Lerp(1f, Mathf.Clamp((to - waist - b.ChestTurn * new Vector3(side * Frame.ShoulderOut, Frame.Shoulder, 0f)).magnitude / ((Frame.Arm + Frame.Fore) * 0.985f), 1f, 2.4f), k);
+            LongL = Long(-1f, b.HandL); LongR = Long(1f, b.HandR);
+            return Aim.Mix(from, b, k);
+        }
 
         /// <summary>How far down the cue the right hand is while it stands on the floor.</summary>
         const float Upright = 0.60f;

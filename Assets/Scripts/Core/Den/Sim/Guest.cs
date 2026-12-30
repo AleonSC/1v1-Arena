@@ -33,8 +33,11 @@ namespace Den.Sim
         public float Pace, Steps;
         /// <summary>The seat they're in or on their way to, or -1.</summary>
         public int Seat = -1;
-        /// <summary>At the pool table: which of the two they are, 0 or 1. See PoolTable.</summary>
+        /// <summary>At the table in the garage: which of the two they are, 0 or 1. See PoolTable.</summary>
         public int Cue;
+        /// <summary>How often they've asked for that table to be flipped over, and whether they still hold on to it: see Axle.</summary>
+        public int Flips;
+        public bool Holds;
         /// <summary>What they do when they get to where they walk.</summary>
         public Use Goal;
         /// <summary>Seconds of cheering (or, below 0, of sulking) left after a match.</summary>
@@ -360,7 +363,7 @@ namespace Den.Sim
                     break;
                 case Doing.Pool:
                 {
-                    Vector2 to_ = all.Pool.Stand(all, this, out float turn), off = to_ - At;
+                    Vector2 to_ = all.Axle.Stand(all, this, out float turn), off = to_ - At;
                     Steady = off.magnitude < 0.03f && Mathf.Abs(Mathf.DeltaAngle(Turn, turn)) < 12f;
                     if (off.magnitude < 0.30f) // the cue turns, and they go round with it
                     {
