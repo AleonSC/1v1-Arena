@@ -18,6 +18,8 @@ FONTS = os.path.join(HERE, '..', '..', 'Assets', 'Resources', 'Fonts')
 # The floor between the barriers, in metres: Lab.cs has the same numbers. The room is larger.
 WIDE, DEEP = 6.4, 4.4
 ROOM_X, ROOM_Y, HIGH = 8.4, 6.4, 4.4
+# The sled's lane, along x through the middle: half as wide as the sled, where its rails lie, and how wide the gates in the barriers are.
+SLED_WIDE, SLED_LONG, SLED_PARK, RAIL, GATE = 0.52, 0.8, 7.47, 0.36, 1.5
 # The dummies: x, z and yaw in Unity, and how far the ones on rails ride to either side.
 DUMMIES = [(-2.7, 2.2, 130, 0), (2.7, -2.2, -50, 0), (-5.2, -2.9, 55, 0), (5.2, 2.9, -125, 0), (-1.2, -3.5, 0, 2), (1.2, 3.5, 180, 2)]
 

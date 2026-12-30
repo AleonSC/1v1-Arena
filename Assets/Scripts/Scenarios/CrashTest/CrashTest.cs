@@ -20,11 +20,11 @@ public class CrashTest : Scenario
         TimeUp = "Least damage taken wins",
         Rules = new[]
         {
-            ("Jab", "It goes where you point. The ring turns red in reach."),
-            ("Arms", "Hits slow them. Lose the knife arm and you switch hands."),
-            ("Legs", "Lose one: no sprinting. Lose both: you kneel."),
-            ("Shield", "It's small. Aim it at the knife. Blocking costs breath."),
-            ("Parry", "Stab at their knife to knock it aside."),
+            ("Breath", "Every jab costs some. Without it you're slow and weak."),
+            ("Shield", "It's small. Aim it at the knife, then stab back."),
+            ("Parry", "Stab at a knife that's coming. It leaves them wide open."),
+            ("Limbs", "A stab in the leg makes them stumble. A lost knife arm costs the shield."),
+            ("Sled", "When the alarm goes, get off the rails."),
         },
         Controls = new[]
         {
@@ -34,6 +34,12 @@ public class CrashTest : Scenario
             new Briefing.Binding("Crouch", "Hold [C]", "Hold [B]"),
             new Briefing.Binding("Sprint", "Hold [Left Shift]", "Hold [A]"),
             new Briefing.Binding("Music", "[M]", ""),
+        },
+        Moves = new[]
+        {
+            new Briefing.Binding("Parry", "[Click] on a knife that's coming", "[RT] on a knife that's coming"),
+            new Briefing.Binding("Heavy stab", "Hold [Click]", "Hold [RT]"),
+            new Briefing.Binding("Feint", "Hold [Click] then [Right click]", "Hold [RT] then [LT]"),
         },
     };
     public override bool UsesMouse => true;
@@ -104,7 +110,7 @@ public class CrashTest : Scenario
             if (sim.Outcome != 0) { pads[i] = held[i] = default; continue; }
             var f = Controls.Fps(i);
             bool far = i == 1 && NetSession.Mode == NetSession.Role.Host; // their clicks come through JoinerSent
-            held[i] = new Pad { Move = f.Move, Fire = f.Fire && !far, Aim = f.Aim, Crouch = f.Crouch, Sprint = f.Sprint };
+            held[i] = new Pad { Move = f.Move, Fire = f.Fire && !far, Hold = f.Fire, Aim = f.Aim, Crouch = f.Crouch, Sprint = f.Sprint };
             var p = held[i];
             p.Saw = pads[i].Saw;
             // Whatever was tapped or turned since the last step still counts.

@@ -33,7 +33,7 @@ namespace Crash
 
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
-        readonly Loop pulse, heat, hum, rail;
+        readonly Loop pulse, heat, hum, rail, rocket;
         readonly Loop[] breath = new Loop[2];
         readonly AudioSource[] shots = new AudioSource[18];
         readonly Ear[] ears = new Ear[2];
@@ -54,7 +54,7 @@ namespace Crash
         public CrashAudio(GameObject host)
         {
             CrashSounds.Prepare();
-            pulse = new Loop(host, CrashNoise.Pulse); heat = new Loop(host, CrashNoise.Heat); hum = new Loop(host, CrashNoise.Hum); rail = new Loop(host, CrashNoise.Rail);
+            pulse = new Loop(host, CrashNoise.Pulse); heat = new Loop(host, CrashNoise.Heat); hum = new Loop(host, CrashNoise.Hum); rail = new Loop(host, CrashNoise.Rail); rocket = new Loop(host, CrashNoise.Rocket);
             for (int i = 0; i < 2; i++) breath[i] = new Loop(host, CrashNoise.Breath);
             for (int i = 0; i < shots.Length; i++) shots[i] = Source(host, false);
         }
@@ -119,6 +119,13 @@ namespace Crash
                 case Happening.Block: At(Any(CrashNoise.Block1, 2), m.At, 0.9f, 7f); break;
                 case Happening.Clash: At(CrashNoise.Clash, m.At, 0.95f, 8f); break;
                 case Happening.Beat: At(CrashNoise.Beat, m.At, 0.85f, 7f); break;
+                case Happening.Parry: At(CrashNoise.Parry, m.At, 1f, 9f); duck = Mathf.Max(duck, 0.6f); break;
+                case Happening.Feint: At(Any(CrashNoise.Swing1, 2), m.At, 0.2f, 2.5f, 0.8f); break;
+                case Happening.Stumble: At(CrashNoise.Drag, m.At, 0.6f, 5f); At(Any(CrashNoise.Step1, 3), m.At, 0.6f, 5f, 0.8f); break;
+                case Happening.SledAlarm: At(CrashNoise.Alarm, m.At, 0.6f, 16f); duck = Mathf.Max(duck, 0.6f); break;
+                case Happening.SledGo: At(CrashNoise.Bump, m.At, 0.8f, 14f, 0.7f); break;
+                case Happening.SledHit: At(CrashNoise.Rammed, m.At, 1f, 10f); At(Any(CrashNoise.Grunt1, 2), m.At, 0.8f, 6f, 0.9f); duck = 1f; break;
+                case Happening.SledStop: At(CrashNoise.Slam, m.At, 0.9f, 12f); break;
                 case Happening.Thunk: At(CrashNoise.Thunk, m.At, 0.75f, 5f); break;
                 case Happening.LimbLost: At(CrashNoise.Crack, m.At, 1f, 7f); duck = 1f; break;
                 case Happening.KnifeSwapped: At(CrashNoise.Swap, m.At, 0.7f); break;
@@ -160,6 +167,19 @@ namespace Crash
                 if (v > near) { near = v; side = pan; speed = fast; }
             }
             rail.Set(near * 0.22f * master, 0.75f + 0.4f * speed, side);
+
+            // The big one: it comes, it's there, it has gone by.
+            float roar = 0f, from = 0f, pace = 0f;
+            if (Lab.SledGoes(s.Time))
+            {
+                float at = Lab.SledAt(s.Time), was = Lab.SledAt(s.Time - 0.05f);
+                roar = Hear(new Vector2(at, 0f), 4f, out from) * Mathf.Clamp01(Mathf.Abs(at - was) * 3f);
+                // Lower once it is on its way out.
+                float gone = 0f;
+                for (int i = 0; i < earCount; i++) gone = Mathf.Max(gone, Mathf.Clamp((ears[i].At.x - at) * Mathf.Sign(at - was), -1f, 1f));
+                pace = gone * 0.18f;
+            }
+            rocket.Set(roar * master, 1f + pace, from);
 
             for (int i = 0; i < 2; i++)
             {

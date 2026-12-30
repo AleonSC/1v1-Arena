@@ -244,15 +244,21 @@ W A S D move, Mouse look, Click lunge, Space slam a door. Gamepad: RT lunge, A s
 | | Keyboard, mouse | Gamepad |
 |---|---|---|
 | Jab where you point | Click (or F) | RT |
+| Heavy stab | Hold Click | Hold RT |
+| Feint | Right-click while the arm is drawn back | LT while the arm is drawn back |
 | Shield up, and aim it | Hold Right-click (or E) | Hold LT |
 | Crouch | Hold C (or Left Ctrl) | Hold B |
 | Sprint: slightly faster, for a moment | Hold Left Shift | Hold A or press the left stick |
 
 - The ring is where the knife goes. It turns red and names the body part when it's in reach, counting how you both move. Shins are only in reach when you crouch.
 - A jab follows what you clicked: only a shield, a knife or getting out of reach stops it. A click just before your hand is back still counts.
-- **Arms** get slower and less steady with every hit. Lose the knife arm and the knife goes to the other hand, without a shield. Lose both and you lose.
-- **Legs** limp. Lose one and you can't sprint, lose both and you can only kneel.
-- **Block** with the shield, which costs breath, or stab at your rival's knife to knock it aside.
+- Every jab costs breath, and so does having one blocked. Short of breath you stab slower and weaker, until you've rested.
+- **Parry:** stab at a knife that's on its way. Your rival's knife and shield fly aside, long enough for a sure stab back. Two knives aimed at each other clash.
+- **Block** with the shield, which costs a little breath, and throws their arm wide.
+- **Heavy stab:** hold the button and the ring fills up. It hurts more and takes far more breath from a blocker, but any stab spoils it. A **feint** calls a stab off and gives back half its breath.
+- **Arms** get slower and less steady with every hit. Four and the arm is out: the knife goes to the other hand, without a shield. Lose both and you lose.
+- **Legs:** a stab makes them stumble, with no knife or shield for a moment. After that they stand firm for a while. Three and the leg is out: no more sprinting, and with both gone you kneel.
+- **The sled:** every 15 seconds an alarm goes, the gates sink, and a test car shoots across the middle, there and back in turn. It takes 40 of your 100. Lure your rival onto the rails, or trip them there.
 
 **Tightrope (third-person):** you each start at one end of a rope over a gorge, with a long stick in both hands. Tip the other one off.
 
@@ -1446,7 +1452,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `CurseState.cs` is one moment of it, from the simulation or the network; `CurseView.cs`, `CurseHud.cs` and `CurseAudio.cs` turn that into picture and sound. Everything is made from code when the game starts: `Rooms.cs` builds the house, `Figure.cs`, `Visitor.cs` and `Rig.cs`
   what walks, the players and their hands, `Shade.cs` the baked shadows, `CurseSounds.cs` the sounds. `Mood.cs` + `Resources/CurseLit.*` are the light, and `CurseTape.cs` + `Resources/CurseTape.*` turn it into an old home video. Tested in `Tests/`.
 - `Tools/CurseFrames/` — draws The Curse at a few moments, with its own code and shaders, for a look at it without Unity. `Mockups/Curse/` is where the look comes from
-- `Scenarios/CrashTest/` — Crash Test. `Sim/` is the fight itself (no scene objects, 60 steps a second): `CrashSim.cs` (rules), `Fighter.cs` (every bone of a fighter; the knife is tested against those, and the picture is made from them), `Rules.cs` (every number to tune), `Lab.cs` (floor and dummies), `Brain.cs` (bot).
+- `Scenarios/CrashTest/` — Crash Test. `Sim/` is the fight itself (no scene objects, 60 steps a second): `CrashSim.cs` (rules), `Fighter.cs` (every bone of a fighter; the knife is tested against those, and the picture is made from them), `Rules.cs` (every number to tune), `Lab.cs` (floor, dummies and the sled, which only depends on the time), `Brain.cs` (bot).
   `CrashState.cs` is one moment of it, from the simulation or the network; `CrashView.cs`, `CrashPeople.cs`, `CrashLook.cs`, `CrashHud.cs`, `CrashSounds.cs` and `CrashAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/CrashTest/` + `Resources/CrashTest/` — its lab, fighters and dummies, made in Blender by script. [How to change them](Art/CrashTest/README.md)
 - `Scenarios/Tightrope/` — Tightrope. `Sim/` is the game itself (no scene objects, 60 steps a second): `WireSim.cs` (walking, balance, swings, blocks, clashes, wind), `Walker.cs`, `Rules.cs` (every number to tune), `Brain.cs` (bot).
