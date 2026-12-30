@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Foresight;
 using NUnit.Framework;
 using Sunder.Sim;
 using UnityEngine;
@@ -54,7 +55,7 @@ namespace Sunder.Tests
         }
 
         [Test]
-        public void ATapIsALightBlowAndHoldingIsASmash([Values(1, 4, 7)] int held)
+        public void ATapIsALightBlowAndHoldingIsASmash([Values(1, 4, 7, 11)] int held)
         {
             var d = Apart(2f);
             Run(d, held, Btn.Strike);
@@ -178,6 +179,17 @@ namespace Sunder.Tests
             Assert.AreEqual(Rules.Health, d.P[1].Hp);
         }
 
+        /// <summary>Whoever draws it has to know: it is too short a way to tell from a fast move.</summary>
+        [Test]
+        public void SlippingBehindThemIsALeap()
+        {
+            var d = Apart(2f);
+            d.Step(Btn.Strike, 0); d.Step(0, 0);
+            int before = d.P[1].Leaps;
+            Until(d, Ev.Counter, 0, Btn.Guard, 8);
+            Assert.AreEqual(before + 1, d.P[1].Leaps);
+        }
+
         [Test]
         public void TheStanceTurnsBlowsAsideForEnergy()
         {
@@ -277,6 +289,55 @@ namespace Sunder.Tests
             float full = Speed(Vector2.zero, Btn.U);
             Assert.AreEqual(full, Speed(new Vector2(0f, 1f), Btn.U), 0.01f, "all the way is the same as the button");
             Assert.AreEqual(full / 2f, Speed(new Vector2(0f, 0.5f), 0), 0.1f);
+        }
+
+        [Test]
+        public void AheadFliesAtThemWhateverTheHeight([Values(-10, -3, 0, 3, 10)] int height, [Values(0, 1, 8)] int away)
+        {
+            var d = Apart(16f);
+            d.P[0].Pos = new Vector3(0f, 12f, 0f); d.P[1].Pos = new Vector3(away, 12f + height, height == 0 && away < 2 ? 5f : 0f);
+            float turned = 0f;
+            for (int n = 0; n < 180; n++)
+            {
+                var face = d.P[0].Face;
+                d.Step(Btn.U, 0);
+                turned += Vector3.Angle(face, d.P[0].Face);
+            }
+            Assert.Less(d.Gap, Rules.Reach * 0.8f);
+            Assert.Less(turned, 181f, "it spins");
+            Assert.Less(d.P[1].Vel.magnitude, 0.5f, "and pushes them along");
+        }
+
+        [Test]
+        public void PassingRightUnderThemDoesNotSpinIt([Values(Btn.L, Btn.R, Btn.D)] int way)
+        {
+            var d = Apart(16f);
+            d.P[0].Pos = new Vector3(0f, 6f, 0f); d.P[1].Pos = new Vector3(0.6f, 14f, 0f);
+            float turned = 0f;
+            for (int n = 0; n < 120; n++)
+            {
+                var face = d.P[0].Face;
+                bool under = Duel.Steady(d.P[1].Pos - d.P[0].Pos) == 0f;
+                d.Step(way, 0);
+                if (under) Assert.Less(Vector3.Angle(face, d.P[0].Face), 1f);
+                turned += Vector3.Angle(face, d.P[0].Face);
+            }
+            Assert.Less(turned, 400f); // once round them in two seconds is what these buttons are for
+        }
+
+        [Test]
+        public void ClicksMayBeLongInACombo([Values(3, 7, 9, 11)] int held, [Values(14, 17, 20)] int each)
+        {
+            var d = Apart(2f);
+            int hits = 0;
+            for (int n = 0; n < 150 && d.P[1].St != St.Flung; n++)
+            {
+                d.Events.Clear();
+                d.Step(n % each < held ? Btn.Strike : 0, 0);
+                Assert.IsFalse(d.Events.Any(e => e.Kind == Ev.Smash), "that was no smash");
+                hits += d.Events.Count(e => (e.Kind == Ev.Hit || e.Kind == Ev.BigHit) && e.Who == 1);
+            }
+            Assert.AreEqual(Rules.Combo, hits);
         }
 
         [Test]
@@ -490,15 +551,16 @@ namespace Sunder.Tests
             Brain a = new Brain(0.7f, 3), b = new Brain(0.7f, 4);
             for (int n = 0; n < 1500; n++) d.Step(a.Think(d, 0), b.Think(d, 1));
             var copy = new Duel();
-            float[] one = new float[Duel.Size + 2], two = new float[Duel.Size + 2];
-            d.Save(one, 2); copy.Load(one, 2);
+            Tape one = new Tape(), two = new Tape();
+            d.Sync(one.Start(true)); copy.Sync(one.Start(false));
             for (int n = 0; n < 600; n++)
             {
                 int x = a.Think(d, 0), y = b.Think(d, 1);
                 d.Step(x, y); copy.Step(x, y);
             }
-            d.Save(one, 2); copy.Save(two, 2);
-            Assert.AreEqual(one, two);
+            d.Sync(one.Start(true)); copy.Sync(two.Start(true));
+            Assert.AreEqual(one.At, two.At);
+            Assert.AreEqual(one.Data.Take(one.At), two.Data.Take(two.At));
         }
 
         [Test]

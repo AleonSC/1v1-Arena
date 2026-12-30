@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Foresight;
 using Sunder.Sim;
 using UnityEngine;
 
@@ -8,7 +9,7 @@ namespace Sunder
     /// The fight as seen and heard. Tick follows the rules 60 times a second and moves sparks, smoke and stones along; Draw runs for
     /// every picture; Happen shows one event.
     /// </summary>
-    public sealed class SunderView
+    public sealed class SunderView : IPicture<Duel>
     {
         struct Spark { public Vector3 At, Way; public Color Color; public float Age, Life, Size, Drop, Drag, Bright; public int Kind; }
         struct Puff { public Vector3 At, Way; public Color Color; public float Age, Life, Size, Grow, Solid, Seed; }
@@ -219,14 +220,14 @@ namespace Sunder
 
         // ---------------------------------------------------------------- what happened
 
-        /// <summary>Show something that happened. sound: false where the noise arrives some other way.</summary>
-        public void Happen(Duel d, Sim.Event e, bool sound = true)
+        /// <summary>Show something that happened. Each machine does so by itself, sounds too: the joiner's is ahead of the host's.</summary>
+        public void Happen(Duel d, Sim.Event e)
         {
             int who = Mathf.Clamp(e.Who, 0, 1), other = 1 - who;
             var f = d.P[who];
             Color c = SunderLook.Aura(who, f.Form), rival = SunderLook.Aura(other, d.P[other].Form);
             var figure = Figures[who];
-            void Play(Sound s, float volume = 1f, float pitch = 1f) { if (sound) Sfx.Play(s, volume, pitch); }
+            void Play(Sound s, float volume = 1f, float pitch = 1f) => Sfx.PlayLocal(s, volume, pitch);
             void Say() { Call = e.Kind; Caller = who; Called = 0f; }
             float voice = who == 0 ? 0.9f : 1.12f;
             switch (e.Kind)
@@ -371,6 +372,24 @@ namespace Sunder
             Shower(at, over.normalized * 5f, 24, 11f, Hot, 0.05f, 0.6f);
             Shake(at, 0.6f);
         }
+
+        // ---------------------------------------------------------------- the joiner's picture, when the host knows better
+
+        readonly Vector3[] marked = new Vector3[2];
+        readonly int[] leaps = new int[2];
+
+        void IPicture<Duel>.Mark(Duel before, Duel now, float blend) { for (int i = 0; i < 2; i++) { marked[i] = now.P[i].Pos; leaps[i] = now.P[i].Leaps; } }
+
+        void IPicture<Duel>.Settle(Duel before, Duel now, float blend)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                var by = now.P[i].Pos - marked[i];
+                if (now.P[i].Leaps == leaps[i] && by.sqrMagnitude < 25f) Figures[i].Corrected(by);
+            }
+        }
+
+        void IPicture<Duel>.Fade(float left) { } // the figures do that by themselves, step by step
 
         // ---------------------------------------------------------------- 60 times a second
 
