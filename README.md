@@ -583,6 +583,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 
 - **Two in one:** everybody on the list wears two costumes at once, like a Pumpkin Astronaut. The hall is full of people with just one half of it.
 - **Zoom in:** they have to be big enough. The corners in the picture turn yellow when somebody is.
+- **The crowd moves:** hundreds walk along the aisles, the others turn and shift about. Those on the list never walk, and nobody walks in front of them.
 - **Wrong person:** you can't take a photo for a moment.
 - **The loudspeakers:** when nobody has found anybody for a while, they say where one of them was seen, and a spotlight closes in.
 - **After 3 minutes** whoever has more wins. Level: the next photo does.
@@ -1838,7 +1839,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Gods/` — Small Gods. `Sim/` is the game itself (no scene objects, 60 steps a second): `Creation.cs` (weather, people, miracles, meteors, rockets), `God.cs` (a player and their planet), `Globe.cs` (its 20 lots and 12 seas, and where everything is at the table), `Rules.cs` (every number to tune), `Words.cs` (planets and bad ideas), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `SmallGods.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into gestures. `GodsView.cs` (what happens, and what the tiny people say about it), `GodsWorld.cs` (a planet and all who live on it), `GodsBody.cs` (the two at the table), `GodsAir.cs` (rain, breath, steam, meteors), `GodsEye.cs` (cameras, and the last three shots), `GodsFilm.cs` (big pixels, few colours, worn tape), `GodsLook.cs` (models, materials, light), `GodsHud.cs`, `GodsSounds.cs` and `GodsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Gods/` + `Resources/Gods/` — its hallway, gods, goose, blocky textures and menu picture, made in Blender and Python by script, and their shaders. [How to change them](Art/Gods/README.md)
-- `Scenarios/Cosplay/` — Say Cheese. `Sim/` is the game itself (no scene objects): `Rules.cs` (all numbers), `Venue.cs` (reads the hall), `Shoot.cs` (who stands where, the list, who photographed whom), `Gaze.cs` (where a player looks, and who is in the picture), `Crowd.cs` (who is in sight, and how finely they're drawn), `Brain.cs` (bot). Tested in `Tests/`.
+- `Scenarios/Cosplay/` — Say Cheese. `Sim/` is the game itself (no scene objects): `Rules.cs` (all numbers), `Venue.cs` (reads the hall), `Shoot.cs` (who stands where, the list, who photographed whom), `Gaze.cs` (where a player looks, and who is in the picture), `Walks.cs` (where people walk), `Life.cs` (how the crowd moves), `Crowd.cs` (who is in sight, and how finely they're drawn), `Brain.cs` (bot). Tested in `Tests/`.
   `SayCheese.cs` ties it to the match. `CosplayView.cs` (the hall, the crowd and the phone's camera), `CosplayLook.cs` (meshes and pictures), `CosplayHud.cs`, `CosplaySounds.cs` and `CosplayAudio.cs` turn it into picture and sound
 - `Art/Cosplay/` + `Resources/Cosplay/` — its hall, people, signs, shaders and pictures. [How to change them](Art/Cosplay/README.md). `Mockups/ConSpy/` is where it began, with three other looks
 - `Tools/ConPress/` — plays it up to a moment without Unity; `node Art/Cosplay/see.mjs moment` makes a picture of that
@@ -2465,6 +2466,7 @@ All in `Scenarios/Cosplay/Sim/Rules.cs`:
 - `Quiet`, `SpotFrom`, `SpotTo`, `Closing` — when the loudspeakers help, and how fast the spotlight closes in
 - `Nearest`, `Furthest`, `Apart` — where those on the list stand
 - `Decoys` — how many others wear two costumes in one as well. More make it harder
+- `Behind` — how close people walk behind each other. How fast is `Speeds` in `Walks.cs`, and how much the others turn is `Turn` in `Life.cs`
 - `Aside`, `Down`, `Up`, `Tall` — how far you can look from the balcony
 - `PhoneTall`, `ZoomFrom`, `ZoomTo` — how much the phone shows, and its zoom
 - `Big`, `Slack` — how big somebody has to be in the picture, and how near its middle
