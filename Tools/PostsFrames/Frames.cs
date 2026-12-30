@@ -125,8 +125,8 @@ static class Frames
         var both = name.Split('-');
         var bots = name == "bots" ? new[] { new Brain(0.9f, 5), new Brain(0.8f, 6) } : null;
         for (int i = 0; i < 2 && bots == null; i++) { if (both[i] == "out") g.F[i].Health = 1f; if (both[i] == "fake") g.F[i].Trick = 1f; }
-        bool menu = eyes == "menu";
-        int who = menu ? 0 : int.Parse(eyes);
+        bool menu = eyes == "menu", film = eyes == "film";
+        int who = menu || film ? 0 : int.Parse(eyes);
         var bodies = new[] { new PostsBody(), new PostsBody() };
         var marks = new PostsMarks();
         var eye = new PostsEye(who);
@@ -135,7 +135,7 @@ static class Frames
         {
             Stick a = bots != null ? bots[0].Think(g, 0) : Does(both[0], n), b = bots != null ? bots[1].Think(g, 1) : Does(both[1], n);
             int still = g.Stop;
-            g.Step(a, b);
+            if (film) g.Wait(); else g.Step(a, b);
             foreach (var e in g.Events)
             {
                 marks.Happen(e);
@@ -145,25 +145,28 @@ static class Frames
                 eye.Bump(e.Way * (e.Who == who ? 0.9f : 0.5f), 0.7f);
             }
             g.Events.Clear();
+            if (film && n == Mathf.RoundToInt(PostsFilm.Cut / Rules.Frame)) { mood = 1f; eye.Bump(Vector3.zero, 0.7f); } // the cut
             float dt = still > 0 ? 0f : Rules.Frame;
             if (still == 0) mood *= 0.86f;
             for (int i = 0; i < 2; i++) bodies[i].Set(g.Poses[i], dt);
             marks.Tick(g, g.Poses, dt);
             if (menu) eye.Look(new Vector3(3.0f, 1.12f, -1.05f), new Vector3(0f, 0.86f, 0.02f), 0.50f, aspect); // from the side: Art/Posts/menu.py
+            else if (film && n * Rules.Frame < PostsFilm.Cut) PostsFilm.Look(eye, g.Poses[0], g.Poses[1], n * Rules.Frame, aspect);
             else eye.Tick(g, aspect, Rules.Frame);
             marks.Fill(eye);
-            if (steps.Contains(n)) yield return Numbers(name + "-" + eyes + "-" + n, g, bodies, marks, eye, who, aspect, menu ? 0f : mood, n);
+            if (steps.Contains(n)) yield return Numbers(name + "-" + eyes + "-" + n, g, bodies, marks, eye, who, aspect, menu ? 0f : mood, n, film && n * Rules.Frame < PostsFilm.Cut);
         }
     }
 
-    static string Numbers(string name, Game g, PostsBody[] bodies, PostsMarks marks, PostsEye eye, int who, float aspect, float mood, int n)
+    static string Numbers(string name, Game g, PostsBody[] bodies, PostsMarks marks, PostsEye eye, int who, float aspect, float mood, int n, bool film)
     {
         var s = new StringBuilder("{\"name\":\"" + name + "\",\"aspect\":" + Num(aspect));
         void Put(string key, IEnumerable<float> v) => s.Append(",\"" + key + "\":[" + string.Join(",", v.Select(Num)) + "]");
-        var sun = new PostsSun(who, aspect);
+        var sun = film ? new PostsSun(PostsFilm.Light(n * Rules.Frame), aspect, PostsFilm.Disc) : new PostsSun(who, aspect);
         float[] view = Of(eye.View), picture = Times(Of(eye.Projection), view);
         Put("_PostsLook", view); Put("_PostsPicture", picture); Put("_PostsPlain", picture);
         Put("_PostsSunPicture", Times(Of(PostsSun.Projection), Of(sun.View))); Put("_PostsMap", Of(sun.ToMap)); Put("_PostsSun", Of(sun.Way)); Put("_PostsDisc", eye.At.y == 1.12f ? new[] { Mathf.Atan2(eye.Ahead.x, eye.Ahead.z) - 0.02f, 0.13f, 0.135f, 0f } : Of(sun.Disc));
+        Put("_PostsRound", new[] { film ? PostsFilm.Round(eye, n * Rules.Frame) : 0f });
         Put("_PostsEye", Of(eye.At)); Put("_PostsAhead", Of(eye.Ahead)); Put("_PostsRight", Of(eye.Right * eye.Wide)); Put("_PostsUp", Of(eye.Up * eye.High));
         Put("_Stakes", PostsShapes.Stakes.SelectMany(v => Of(v)));
         Put("_Men", Enumerable.Range(0, 2).SelectMany(i => Of(new Vector4(g.Poses[i].At[0].x, g.Poses[i].At[0].z, g.Poses[i].Face.y, i == 0 ? 0.2f : -0.2f))));
