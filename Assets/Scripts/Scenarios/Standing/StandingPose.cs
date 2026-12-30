@@ -59,8 +59,8 @@ namespace Standing
 
         /// <summary>Counts down after a shot, a hit, and a throw.</summary>
         public float Fired, Hurt, Threw;
-        /// <summary>Where the barrel ends, and their left hand.</summary>
-        public Vector3 Muzzle, Hand;
+        /// <summary>Where the barrel ends, what they look through on top of their gun, and their left hand.</summary>
+        public Vector3 Muzzle, Sight, Hand;
 
         public readonly int Who;
         /// <summary>It can be seen now.</summary>
@@ -77,6 +77,12 @@ namespace Standing
         }
 
         public void Destroy() => Object.Destroy(clothes);
+
+        /// <summary>They go before the street does.</summary>
+        public void Remove() { Destroy(); Object.Destroy(root.gameObject); }
+
+        /// <summary>After a cut in the intro: they are in the middle of it already.</summary>
+        public void Cut(bool aim, bool fast) { Reset(); aims = aim ? 1f : 0f; carries = fast && !aim ? 1f : 0f; }
 
         /// <summary>The next pose doesn't come out of the last one.</summary>
         public void Reset()
@@ -395,6 +401,7 @@ namespace Standing
                 gunTurn = gq; gunKnown = true;
                 Put(models[(int)id], gp, gq);
                 Muzzle = StandingLook.Flip(place + facing * (gq * tips[(int)id] + gp));
+                Sight = StandingLook.Flip(place + facing * (gq * V(0f, 0.05f, -0.17f) + gp));
             }
             var main = models[(int)p.InSlot(0)];
             if ((p.Slot != 0 || !held) && (!dead || p.Slot != 0)) Put(main, On(0.1f, 1.2f, 0.235f), q * About(Vector3.forward, -0.55f) * Euler(1.4f, Mathf.PI, 0f)); // on their back

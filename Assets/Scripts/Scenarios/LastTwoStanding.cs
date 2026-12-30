@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Standing;
 using Standing.Sim;
 using UnityEngine;
@@ -45,10 +46,11 @@ public class LastTwoStanding : Scenario
     public override float TimeLimit => Rules.Seconds;
     public override bool ShowsClock => false; // it has its own
     public override bool BuiltByJoiner => true;
-    public override bool UsesMouse => sim == null || sim.Phase != Phase.Kit; // the kit is clicked together
+    public override bool UsesMouse => sim == null || sim.Phase != Phase.Kit || Filming; // the kit is clicked together
+    public override bool ShowsScore => !(open && Filming);
     public override float ShadowDistance => 70f;
 
-    const float Frame = Rules.Frame;
+    const float Frame = Rules.Frame, Dip = 0.45f; // seconds, from black after the intro
 
     Duel sim;
     StandingView view;
@@ -58,8 +60,10 @@ public class LastTwoStanding : Scenario
     readonly Hands hands = new Hands(); // of whoever plays here
     Foresight.Hands line; // the host's, for what the joiner does
     StandingFollower follower; // the joiner's, and of whoever watches
-    bool open;
-    float acc, ending;
+    StandingFilm film; // while it plays
+    readonly List<PointerEvent> clicks = new List<PointerEvent>();
+    bool open, seen;
+    float acc, ending, dip;
     int happened, stride;
 
     /// <summary>Who plays at this machine, or -1.</summary>
@@ -98,7 +102,10 @@ public class LastTwoStanding : Scenario
 
     void OnDestroy() => view?.Destroy();
 
-    public override void StartRound() { base.StartRound(); open = true; }
+    public override void StartRound() { base.StartRound(); Tick(); open = true; }
+
+    /// <summary>The intro comes before the first round. Everybody can skip theirs, and nobody has to wait for the other one's.</summary>
+    bool Filming => !seen && sim != null && sim.Phase == Phase.Kit && sim.Filmed < Rules.Film && !GameManager.Touring;
 
     protected override void Update()
     {
@@ -106,7 +113,8 @@ public class LastTwoStanding : Scenario
         base.Update();
 
         float dt = Mathf.Min(0.1f, Time.deltaTime);
-        if (open && Here >= 0 && Time.timeScale > 0f) Read(dt);
+        if (open && Filming) { if (film != null && Time.timeScale > 0f && film.Skipped(clicks)) seen = true; }
+        else if (open && Here >= 0 && Time.timeScale > 0f) Read(dt);
         if (NetSession.Mode == NetSession.Role.Client) { Follow(dt); return; }
         if (Mathf.Abs(dt - Frame) < 0.0012f) dt = Frame; // lock to 60 Hz displays: no dropped or doubled steps
         acc += dt;
@@ -142,7 +150,7 @@ public class LastTwoStanding : Scenario
     }
 
     /// <summary>The clock waits while kits are chosen and the end is looked at, and goes on into overtime.</summary>
-    protected override void Tick() => TimeLeft = Mathf.Max(Rules.Seconds - sim.Time, 0.05f) + Time.deltaTime;
+    protected override void Tick() => TimeLeft = Mathf.Clamp(Rules.Seconds - sim.Time, 0.05f, Rules.Seconds - 1f /* or the arena says GO! all that time */) + Time.deltaTime;
 
     /// <summary>One frame of the joiner's, or of whoever watches.</summary>
     void Follow(float dt)
@@ -189,7 +197,20 @@ public class LastTwoStanding : Scenario
 
     void Show(float dt)
     {
-        bool ready = open || CountingDown;
+        dip = Mathf.Max(0f, dip - dt);
+        if (Filming && open)
+        {
+            if (film == null) film = new StandingFilm(view, GameManager.LocalPlayer);
+            film.Draw(dt, sim.Filmed);
+            sound.Update(film, dt);
+            return;
+        }
+        if (film != null)
+        {
+            film.End(); film = null; seen = true; dip = Dip;
+            view.Reset(sim, false);
+        }
+        bool ready = (open || CountingDown) && !Filming;
         view.Draw(sim, Here >= 0 ? hands : null, Mathf.Clamp01(follower != null && follower.Ready ? follower.Blend : acc / Frame), ready, dt);
         hud.Update(sim, view, dt);
         sound.Update(sim, open, dt);
@@ -219,6 +240,9 @@ public class LastTwoStanding : Scenario
     public override void DrawHud(float[] data)
     {
         if (view == null || UnityEngine.Event.current.type != EventType.Repaint || !open && !CountingDown) return;
+        if (film != null) { film.Over(); return; }
+        if (Filming) return;
         hud.Draw(sim, view, Here >= 0 ? hands : null, open);
+        if (dip > 0f) UI.Fill(new Rect(0f, 0f, UI.W, 1080f), new Color(0f, 0f, 0f, dip / Dip));
     }
 }

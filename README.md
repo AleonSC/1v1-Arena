@@ -942,6 +942,7 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 | Gadgets | Q, E | LB, RB |
 | Weapons | 1, 2, 3 | Y |
 
+- **Intro:** 18 seconds before the first round. Space, a click or A skips it, and you don't have to wait for your rival's.
 - **Kit:** before each round, pick a main gun, a sidearm and two gadgets. 45 seconds in the first round, 20 after that.
 - **Wounds:** the less health you have left, the slower you are, down to 62% of your speed.
 - **Medkit:** a gadget, twice a round. 3 seconds of bandaging give 50 health. You walk slowly meanwhile, and a hit stops it.
@@ -1869,9 +1870,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Hang/` + `Resources/Hang/` — its models (`pack.py` packs those of the mockup), shaders and the menu's picture (`menu.py`)
 - `Tools/HangPress/` — lets two bots chase each other and makes pictures of any moment without Unity: the top of `press.js` says how. `Mockups/HangTime/` is where it began, in a browser, with three other looks
 - `Scenarios/Standing/` — Last Two Standing. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers, guns and gadgets), `Street.cs` (what stands in the street), `Soldier.cs` (one of the two), `Duel.cs` (a round), `Moves.cs` (walking, climbing, sliding), `Arms.cs` (shooting and gadgets), `Brain.cs` and `Paths.cs` (bot, and how it finds its way), `Online.cs`. Tested in `Tests/`.
-  `LastTwoStanding.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into where somebody looks. `StandingView.cs` (what there is to see, and the camera), `StandingStreet.cs` (the street), `StandingPose.cs` (how the two move), `StandingPuffs.cs` (smoke, sparks and tracers), `StandingLook.cs` (models), `StandingHud.cs`, `StandingType.cs`, `StandingSounds.cs` and `StandingAudio.cs` turn it into picture and sound
+  `LastTwoStanding.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into where somebody looks. `StandingView.cs` (what there is to see, and the camera), `StandingFilm.cs` (the intro, shot by shot), `StandingStreet.cs` (the street), `StandingPose.cs` (how the two move), `StandingPuffs.cs` (smoke, sparks and tracers), `StandingLook.cs` (models), `StandingHud.cs`, `StandingType.cs`, `StandingNoise.cs`, `StandingSounds.cs` and `StandingAudio.cs` turn it into picture and sound
 - `Art/Standing/` + `Resources/Standing/` — its models, textures, shaders, icons and menu pictures. [How to change them](Art/Standing/README.md)
-- `Tools/StandingPress/` — lets two bots fight and makes pictures of any moment without Unity: the top of `press.js` says how. `Mockups/LastTwoStanding/` is where it began, in a browser; `Mockups/LastTwoStandingIntro/` is an idea for an opening scene
+- `Tools/StandingPress/` — lets two bots fight and makes pictures of any moment without Unity: the top of `press.js` says how. `Mockups/LastTwoStanding/` is where it began, in a browser; `Mockups/LastTwoStandingIntro/` is where its intro began
 - `Scenarios/Sector/` — Double Time. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rules.cs` (all numbers), `Song.cs` (where the targets stand in the song), `Course.cs` (the street, gates and gaps), `Match.cs` (running, shooting, zaps, the board, loading), `Reel.cs` (plays a recording as fast as somebody runs, without changing its pitch), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `DoubleTime.cs` ties it to the match. `SectorView.cs` (what there is to see, the camera, and the rings that say when), `SectorStreet.cs` (builds the street), `SectorModels.cs` (gun, drum, cells and drones), `SectorRunner.cs` (the rival), `SectorFx.cs` (rain, sparks and arcs), `SectorShape.cs` and `SectorLook.cs` (meshes and colours), `SectorHud.cs`, `SectorType.cs`, `SectorHands.cs`, `SectorSounds.cs` and `SectorAudio.cs` turn it into picture and sound
 - `Art/Sector/` + `Resources/Sector/` — its song, signs, shaders and the menu's picture (`Art/Sector/README.md`)
@@ -2666,6 +2667,7 @@ All in `Scenarios/Standing/Sim/Rules.cs`:
 - `Slowest` — how fast somebody still is with hardly any health left. 1: wounds don't slow anybody
 - `HealFor`, `Heal`, `Healing` — the medkit: how long it takes, what it gives back, and how fast one walks meanwhile. How many there are is in `Gadgets`
 - `Hp`, `Flare`, `Seconds`, `KitFirst`, `KitNext` — a round
+- `Film` — how long the intro is. 0: none. The shots are at the top of `StandingFilm.cs`; the last one takes whatever time is left
 - `Sprint`, `Run`, `Aiming`, `Shielded`, `Crouched`, `Climb`, `Gravity` — how they move
 - `Guns` — damage, rate, range, kick and ammunition of each
 - `Lob`, `FragReach`, `FragFor`, `Smoke`, `HookReach`, `ShieldHp`, `DecoyFor` — the other gadgets
