@@ -74,6 +74,8 @@ Shotgun
 LooseBall
 ShortCircuit
 HangTime
+SmallWheels
+LastTwoStanding
 DoubleTime
 FloorModel
 Handoff

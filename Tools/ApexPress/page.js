@@ -108,11 +108,13 @@ class Press {
       g.bindBufferBase(g.UNIFORM_BUFFER, i, b.buffer); g.bufferData(g.UNIFORM_BUFFER, b.data, g.STREAM_DRAW);
     });
     p.samplers.forEach(([where, name, kind], i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(kind, images[name] || (kind === g.TEXTURE_2D ? this.pictures.white : null)); g.uniform1i(where, i); });
-    if (p.cull === 'Off') g.disable(g.CULL_FACE); else { g.enable(g.CULL_FACE); g.cullFace(p.cull === 'Front' ? g.FRONT : g.BACK); }
+    const said = k => { for (const s of from) if (s && s[k] !== undefined) return [].concat(s[k])[0]; }, cull = p.cullBy ? ['Off', 'Front', 'Back'][said(p.cullBy)] : p.cull;
+    if (cull === 'Off') g.disable(g.CULL_FACE); else { g.enable(g.CULL_FACE); g.cullFace(cull === 'Front' ? g.FRONT : g.BACK); }
     let test = p.test; if (p.testBy) for (const s of from) if (s && s[p.testBy] !== undefined) { test = [].concat(s[p.testBy])[0] !== 8; break; }
     g.colorMask(!p.unseen, !p.unseen, !p.unseen, !p.unseen); g.depthMask(p.write); g.depthFunc(test ? g.LEQUAL : g.ALWAYS);
     const how = { One: g.ONE, OneMinusSrcAlpha: g.ONE_MINUS_SRC_ALPHA, SrcAlpha: g.SRC_ALPHA, Zero: g.ZERO };
-    if (p.blend) { g.enable(g.BLEND); g.blendFunc(how[p.blend[0]], how[p.blend[1]]); } else g.disable(g.BLEND);
+    const mix = p.blendBy && p.blendBy.map(k => ({ 0: g.ZERO, 1: g.ONE, 5: g.SRC_ALPHA, 10: g.ONE_MINUS_SRC_ALPHA })[said(k)]);
+    if (mix) { g.enable(g.BLEND); g.blendFunc(mix[0], mix[1]); } else if (p.blend) { g.enable(g.BLEND); g.blendFunc(how[p.blend[0]], how[p.blend[1]]); } else g.disable(g.BLEND);
   }
 
   /** film: numbers and no picture, so nothing may be mixed. It can be larger than the screen. */
@@ -179,6 +181,7 @@ class Press {
       g.bindFramebuffer(g.FRAMEBUFFER, to ? to.fb : null); g.viewport(0, 0, b.width, b.height);
       this.use(post.passes[b.pass], [b.values, { _MainTex_TexelSize: [1 / b.fromWidth, 1 / b.fromHeight, b.fromWidth, b.fromHeight] }, globals, unity, post.defaults], own); this.draw(this.quad, post.passes[b.pass]);
     }
+    if (!shot.post.length) { g.bindFramebuffer(g.READ_FRAMEBUFFER, this.picture.fb); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, null); g.blitFramebuffer(0, 0, w, h, 0, 0, w, h, g.COLOR_BUFFER_BIT, g.NEAREST); } // the picture is ready as it is
     const e = g.getError(); if (e) console.log('GL error ' + e);
   }
 }
@@ -192,16 +195,27 @@ function tinted(name, r, g, b, a) {
 
 /** Roughly what the HUD puts over it. */
 function hud(c, shot, scale) {
-  for (const [what, x, y, w, h, r, g, b, a, size, align, line, text, pen] of shot.hud) {
+  for (const [what, x, y, w, h, r, g, b, a, size, align, line, text, pen, ...more] of shot.hud) {
     if (what === 'image' || what === 'label') { // with a matrix in place of the outline
       c.save(); c.scale(scale, scale); c.transform(...line);
       if (what === 'image') c.drawImage(tinted(size, r, g, b, a), x, y, w, h);
       else { c.font = `${size}px Theirs${pen || ''}`; c.textAlign = ['left', 'center', 'right'][align % 3]; c.textBaseline = 'middle'; c.fillStyle = `rgba(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0},${a})`; c.fillText(text, x + w * (align % 3) / 2, y + h / 2); }
       c.restore(); continue;
     }
+    if (what === 'type') { // letters of a size with ink round them, turned and grown: size is the size, align the side, line the edge, pen the font, then degrees and how much larger
+      const [turn, grow, ink] = more; c.save(); c.scale(scale, scale); c.translate(x, y); c.rotate(turn * Math.PI / 180); c.scale(grow, grow); c.globalAlpha = a;
+      c.font = `${size}px Theirs${pen || ''}`; c.textAlign = ['left', 'center', 'right'][align + 1]; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = line * 2; c.strokeStyle = ink; if (line) c.strokeText(text, 0, 0); c.fillStyle = `rgb(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0})`; c.fillText(text, 0, 0); c.restore(); continue;
+    }
+    if (what === 'panel' || what === 'slant') {
+      c.save(); c.scale(scale, scale); c.fillStyle = `rgba(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0},${a})`; c.beginPath();
+      if (what === 'panel') c.roundRect(x, y, w, h, Math.min(size, w / 2, h / 2)); else { c.moveTo(x + size, y); c.lineTo(x + w, y); c.lineTo(x + w - size, y + h); c.lineTo(x, y + h); }
+      c.fill(); c.restore(); continue;
+    }
     const color = o => `rgba(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0},${o})`; c.save(); c.scale(scale, scale); c.fillStyle = color(a);
     if (what === 'fill') c.fillRect(x, y, w, h);
     else if (what === 'circle') { c.beginPath(); c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 7); c.fill(); }
+    else if (what === 'vignette') { c.translate(x + w / 2, y + h / 2); c.scale(w / 2, h / 2); const q = c.createRadialGradient(0, 0, 0.55, 0, 0, 1.35); for (let i = 0; i <= 8; i++) { const t = i / 8; q.addColorStop(t, color(a * t * t * (3 - 2 * t))); } c.fillStyle = q; c.fillRect(-1, -1, 2, 2); }
+    else if (what === 'scope') { const cx = x + w / 2, cy = y + h / 2, l = h * 0.435; c.beginPath(); c.rect(x, y, w, h); c.moveTo(cx + l, cy); c.arc(cx, cy, l, 0, Math.PI * 2, true); c.fill('evenodd'); c.fillRect(cx - l, cy - 1, l - 9, 2); c.fillRect(cx + 9, cy - 1, l - 9, 2); c.fillRect(cx - 1, cy - l, 2, l - 9); c.fillRect(cx - 1, cy + 9, 2, l - 9); }
     else if (what === 'glow') { const q = c.createRadialGradient(x + w / 2, y + h / 2, 0, x + w / 2, y + h / 2, w / 2); q.addColorStop(0, color(a)); q.addColorStop(1, color(0)); c.fillStyle = q; c.translate(0, y + h / 2); c.scale(1, h / w); c.translate(0, -(y + h / 2)); c.fillRect(x, y + h / 2 - w / 2, w, w); }
     else { c.font = `bold ${size * 0.8}px sans-serif`; c.textAlign = ['left', 'center', 'right'][align % 3]; c.textBaseline = ['top', 'middle', 'bottom'][align / 3 | 0]; const px = x + w * (align % 3) / 2, py = y + h * (align / 3 | 0) / 2, plain = text.replace(/<.*?>/g, ''); c.lineWidth = line * 2; c.strokeStyle = `rgba(0,0,0,${a})`; if (line) c.strokeText(plain, px, py); c.fillText(plain, px, py); }
     c.restore();
