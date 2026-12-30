@@ -278,6 +278,91 @@ namespace Flesh.Tests
             Assert.Greater(hard, easy * 1.5);
         }
 
+        /// <summary>Fights between bots, each looked at after every few steps until a while after it's over.</summary>
+        static void Watch(int fights, double after, Action<Duel> look)
+        {
+            for (int s = 1; s <= fights; s++)
+            {
+                var d = new Duel();
+                var brains = new[] { new Brain(d, 0, s % 3, s * 53), new Brain(d, 1, 1, s * 131) };
+                for (double left = after; left > 0 && d.Time < 40;)
+                {
+                    Play(d, brains);
+                    if (d.Over) left -= Rules.Step * Brain.Every;
+                    look(d);
+                }
+            }
+        }
+
+        [Test]
+        public void TheFallenGoDownAndLieStill()
+        {
+            double high = 0, fast = 0;
+            int bodies = 0, up = 0;
+            Duel now = null;
+            var since = new double[2];
+            Watch(12, 3, d =>
+            {
+                if (now != d) { now = d; since[0] = since[1] = 0; }
+                for (int i = 0; i < 2; i++)
+                {
+                    var f = d.Fighters[i];
+                    if (!f.Down) continue;
+                    double was = since[i];
+                    since[i] += Rules.Step * Brain.Every;
+                    if (was > 0.4) high = Math.Max(high, f.Joints.Max(j => j.Y));
+                    if (was > 0.4) fast = Math.Max(fast, f.Joints.Max(j => Geo.Hypot(j.Vx, j.Vy)));
+                    if (was < 2.5 && since[i] >= 2.5) { bodies++; if (Math.Max(f.Joints[Bones.Hip].Y, f.Joints[Bones.Neck].Y) > 0.6) up++; }
+                }
+            });
+            Assert.Greater(bodies, 8);
+            Assert.Less(high, 1.7, "a body flew up");
+            Assert.Less(fast, 13, "a body was flung about");
+            Assert.LessOrEqual(up, bodies / 4, "they don't lie down");
+        }
+
+        [Test]
+        public void ASwordStaysInItsHandAndAboveTheFloor()
+        {
+            double loose = 0, under = 0;
+            Watch(12, 1, d =>
+            {
+                foreach (var f in d.Fighters)
+                {
+                    under = Math.Max(under, -Math.Min(f.Hy, f.Tip().Y));
+                    if (f.Down || f.Holds < 1) continue;
+                    var w = f.Joints[Bones.Wrist(f.Arm)];
+                    loose = Math.Max(loose, Geo.Hypot(f.Hx - w.X, f.Hy - w.Y));
+                }
+            });
+            Assert.Less(loose, 0.09);
+            Assert.Less(under, 0.05);
+        }
+
+        [Test]
+        public void AStabGoesInWhereverItIsAimed()
+        {
+            for (double y = 0.6; y < 1.7; y += 0.05) Assert.Greater(Deepest(Strike(Thrust(y))), 0.008, $"it glanced off at {y:0.00}");
+        }
+
+        [Test]
+        public void ARaisedShieldDoesNotFlail()
+        {
+            var d = new Duel();
+            var f = d.Fighters[0];
+            f.X = -3.5; d.Fighters[1].X = 4;
+            f.Pad.Carried = true;
+            double back = 0;
+            for (int i = 0; i < 6000; i++)
+            {
+                double t = i * Rules.Step;
+                f.Pad.Dx = 0.4 + 1.4 * Math.Cos(t * 2); f.Pad.Y = 1.3 + 1.2 * Math.Sin(t * 2); f.Pad.Shield = t % 0.5 < 0.35;
+                d.Step();
+                back = Math.Max(back, f.Sx - f.Joints[Bones.Wrist(1)].X);
+            }
+            Assert.Less(back, 0.35);
+        }
+
         // ---------------------------------------------------------------- the match
 
         [Test]
