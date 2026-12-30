@@ -1931,7 +1931,7 @@ public static class Controls
     static readonly KeyCode[] FpsAim = { KeyCode.E };
     static readonly KeyCode[] FpsCrouch = { KeyCode.C, KeyCode.LeftControl }, FpsDuck = { KeyCode.C };
     static readonly KeyCode[] FpsSprint = { KeyCode.LeftShift }, FpsExtra = { KeyCode.Q };
-    static readonly KeyCode[] DriveBoost = { KeyCode.LeftShift }, Music = { KeyCode.M }, DenView = { KeyCode.V }, DenEmote = { KeyCode.T };
+    static readonly KeyCode[] DriveBoost = { KeyCode.LeftShift }, Music = { KeyCode.M }, DenView = { KeyCode.V }, DenEmote = { KeyCode.T }, DenFlip = { KeyCode.F };
     static readonly KeyCode[] DevOpen = { KeyCode.F2 }, DevShift = { KeyCode.LeftShift, KeyCode.RightShift }, DevCtrl = { KeyCode.LeftControl, KeyCode.RightControl, KeyCode.LeftCommand, KeyCode.RightCommand }, DevAlt = { KeyCode.LeftAlt, KeyCode.RightAlt }, DevDelete = { KeyCode.Delete, KeyCode.Backspace }, DevCopy = { KeyCode.C },
         DevUndo = { KeyCode.Z }, DevRedo = { KeyCode.Y }, DevSnap = { KeyCode.G };
     static readonly KeyCode[][] DevFly = { new[] { KeyCode.D }, new[] { KeyCode.A }, new[] { KeyCode.E }, new[] { KeyCode.Q }, new[] { KeyCode.W }, new[] { KeyCode.S } }, DevNudge = { new[] { KeyCode.RightArrow }, new[] { KeyCode.LeftArrow }, new[] { KeyCode.UpArrow }, new[] { KeyCode.DownArrow } };
