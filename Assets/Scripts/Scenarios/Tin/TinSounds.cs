@@ -65,7 +65,7 @@ namespace Tin
             return v * Math.Min(1f, t * 3000f);
         }
 
-        static float[] Make(Noise what)
+        internal static float[] Make(Noise what)
         {
             var rng = new System.Random((int)what * 91 + 7);
             float Hiss() => (float)rng.NextDouble() * 2f - 1f;

@@ -9,7 +9,7 @@ using UnityEngine;
 /// </summary>
 public partial class GameManager
 {
-    enum Over { None, Menu, Settings, Phone, Shelf, Fridge, Info, Catalogue, Album, Door, Invite, Arrange, Track, Pet, Dev }
+    enum Over { None, Menu, Settings, Phone, Shelf, Fridge, Info, Catalogue, Album, Tapes, Door, Invite, Arrange, Track, Pet, Dev }
     Over over, settingsFrom;
 
     void Show(Over next)
@@ -67,6 +67,7 @@ public partial class GameManager
             case Over.Info: DrawInfo(); break;
             case Over.Catalogue: DrawCatalogue(); break;
             case Over.Album: DrawAlbum(); break;
+            case Over.Tapes: DrawTapes(); break;
             case Over.Pet: DrawPet(w, h); break;
         }
     }
@@ -120,7 +121,7 @@ public partial class GameManager
             case Use.Pool when party.Axle.Top == Tabletop.Foosball: return PoolTable.At(party, 0) < 0 && PoolTable.At(party, 1) < 0 ? "Play foosball" : "Join the foosball";
             case Use.Pool: return party.Pool.Alone || PoolTable.At(party, 0) < 0 && PoolTable.At(party, 1) < 0 ? "Play pool" : "Play the next game of pool";
             case Use.Phone: return "Phone a friend: play online";
-            case Use.Boombox: return "Turn the tape over";
+            case Use.Boombox: return "Look through the tapes";
             case Use.Lights: return LampNames[seat] + HowToDim;
             case Use.Camera: return "Take a picture";
             case Use.Album: return album.Photos.Count > 0 ? "Look through the album" : "Open the album";

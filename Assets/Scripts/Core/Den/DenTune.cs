@@ -1,22 +1,30 @@
 using System;
 using System.Threading.Tasks;
+using Racing.Procedural;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Den
 {
     /// <summary>
-    /// What the boombox plays: two loops of eight bars at 94 beats a minute, made from nothing like every sound here. One is slow and
-    /// swinging, with an electric piano; the other is the console's own three voices. They're worked out on another thread.
+    /// The boombox: plays one of the tapes in Soundtracks.cs. Only the one that's on is kept, and the next is worked out on another thread
+    /// while the last one fades. The two mixtapes are made here: loops of eight bars at 94 beats a minute, made from nothing like every
+    /// sound in the game. One is slow and swinging, with an electric piano; the other is the console's own three voices.
     /// </summary>
     public sealed class DenTune
     {
+        internal const int MixRate = Rate;
         const int Rate = 24000, Step = 3830, Bar = Step * 16, Bars = 8, Length = Bar * Bars;
-        public const int Count = 2;
-        public static readonly string[] Names = { "Mixtape: Side A", "Mixtape: Side B", "Off" };
+        /// <summary>How many tapes there are. One more than the last is off.</summary>
+        public static int Count => Soundtracks.List.Length;
         static readonly int[] Roots = { 45, 41, 48, 43, 45, 41, 38, 40 };
         static readonly bool[] Minor = { true, false, false, false, true, false, true, false };
-        static Task<float[][]> work;
-        static readonly AudioClip[] clips = new AudioClip[Count];
+
+        // What's in it now, and what is being made for it. They outlive a match, and so the room.
+        static AudioClip clip, recording;
+        static Task<Samples> work;
+        static int held = -1, making = -1, broken = -1;
+
         readonly AudioSource source;
         float loud;
         int playing = -1;
@@ -25,28 +33,61 @@ namespace Den
         {
             source = host.AddComponent<AudioSource>();
             source.loop = true; source.playOnAwake = false; source.spatialBlend = 0f; source.volume = 0f;
-            if (work == null) work = Task.Run(Make);
         }
 
-        /// <summary>which: 0 or 1; anything else is off. near: how loud, 0 to 1.</summary>
+        /// <summary>That tape can be heard, or is just fading in or out.</summary>
+        public bool Plays(int which) => which >= 0 && which == playing;
+
+        /// <summary>which: the number of a tape; anything else is off. near: how loud, 0 to 1.</summary>
         public void Play(int which, float near, float dt)
         {
             bool on = which >= 0 && which < Count && near > 0f;
             loud = Mathf.MoveTowards(loud, on && which == playing ? near : 0f, dt * 1.6f);
-            if (on && which != playing && loud <= 0f && work.IsCompleted && !work.IsFaulted)
-            {
-                if (clips[which] == null)
-                {
-                    clips[which] = AudioClip.Create(Names[which], Length, 1, Rate, false);
-                    clips[which].SetData(work.Result[which], 0);
-                    clips[which].hideFlags = HideFlags.DontUnloadUnusedAsset;
-                }
-                source.clip = clips[which];
-                source.Play();
-                playing = which;
-            }
+            if (loud <= 0f && playing >= 0 && !(on && which == playing)) { source.Stop(); source.clip = null; playing = -1; }
+            if (on && playing < 0 && Ready(which)) { source.clip = clip; source.Play(); playing = which; }
             source.volume = 0.30f * loud * Sfx.MusicVolume;
-            if (!on && loud <= 0f && source.isPlaying) { source.Stop(); playing = -1; }
+        }
+
+        /// <summary>It's in `clip`. If not, that gets going: nothing may be playing then.</summary>
+        static bool Ready(int which)
+        {
+            if (held == which && clip != null) return true;
+            if (work == null)
+            {
+                if (which == broken) return false;
+                var tape = Soundtracks.List[which];
+                if (tape.File != null)
+                {
+                    if (recording == null) { recording = Resources.Load<AudioClip>(tape.File); if (recording != null) recording.LoadAudioData(); }
+                    if (recording == null || recording.loadState == AudioDataLoadState.Failed) { broken = which; return false; }
+                    if (recording.loadState != AudioDataLoadState.Loaded) return false;
+                    var data = new float[recording.samples * recording.channels]; int channels = recording.channels, rate = recording.frequency;
+                    bool read = recording.GetData(data, 0);
+                    Resources.UnloadAsset(recording); recording = null;
+                    if (!read) { broken = which; return false; }
+                    work = Begin(() => Soundtracks.Level(Soundtracks.Trimmed(data, channels, rate)));
+                }
+                else work = Begin(() => Soundtracks.Render(tape));
+                making = which;
+            }
+            if (!work.IsCompleted) return false;
+            var done = work; work = null;
+            if (done.IsFaulted) { broken = making; Debug.LogException(done.Exception); return false; }
+            if (making != which) return false; // they've changed their minds: now the right one
+            if (clip != null) Object.Destroy(clip);
+            var s = done.Result;
+            clip = AudioClip.Create("Boombox", s.data.Length / s.channels, s.channels, s.rate, false);
+            clip.SetData(s.data, 0);
+            clip.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            held = which;
+            return true;
+        }
+
+        static Task<Samples> Begin(Func<Samples> make)
+        {
+            if (Application.platform != RuntimePlatform.WebGLPlayer) return Task.Run(make);
+            try { return Task.FromResult(make()); } // has no threads
+            catch (Exception e) { return Task.FromException<Samples>(e); }
         }
 
         // ---------------------------------------------------------------- another thread: nothing of Unity's below here
@@ -55,7 +96,7 @@ namespace Den
         static float Sin(double turns) => (float)Math.Sin(turns * 2 * Math.PI);
         static float Exp(double v) => (float)Math.Exp(v);
 
-        static float[][] Make()
+        internal static float[][] Mixtape()
         {
             float[] slow = new float[Length], chip = new float[Length];
             var rng = new System.Random(9);
