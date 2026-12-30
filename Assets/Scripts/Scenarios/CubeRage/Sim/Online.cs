@@ -94,6 +94,8 @@ namespace Cubes.Sim
             /// <summary>Does it here at once, and tells the host.</summary>
             public bool Do(Order o)
             {
+                // The fist is down already, here too. The host waits to hear just that: see Table.Judged.
+                if (o.Verb == Verb.Act && Table.Threatened(1) && Table.TimeToHold(1) <= 0f) return false;
                 if (watching || !Table.Do(1, o)) return false; // it can't be done: no need to ask
                 int k = sent % Queue * PerOrder;
                 queue[k] = (int)o.Verb; queue[k + 1] = o.What; queue[k + 2] = o.Twist; queue[k + 3] = o.At.x; queue[k + 4] = o.At.y;
@@ -150,7 +152,7 @@ namespace Cubes.Sim
                 if (watching) return null;
                 var d = new float[SentSize]; // handed over, so a new one each time
                 var h = Table.Sides[1].Hand;
-                d[0] = Table.Seed; d[1] = sent; d[2] = h.At.x; d[3] = h.At.y; d[4] = h.High; d[5] = h.Twist; d[6] = h.View;
+                d[0] = Table.Seed; d[1] = sent; d[2] = h.At.x; d[3] = h.At.y; d[4] = h.High; d[5] = h.Twist; d[6] = h.View; d[7] = Table.Clock;
                 Array.Copy(queue, 0, d, 8, queue.Length);
                 return d;
             }
@@ -169,6 +171,7 @@ namespace Cubes.Sim
                 t.Do(1, new Order { Verb = (Verb)(int)d[i], What = (int)d[i + 1], Twist = (int)d[i + 2], At = new Vector2(d[i + 3], d[i + 4]) });
             }
             s.Heard = Mathf.Max(s.Heard, sent);
+            s.Sees = Mathf.Max(0f, d[7]);
             t.Steer(1, new Hand { At = new Vector2(d[2], d[3]), High = d[4], Twist = (int)d[5], View = (int)d[6] });
         }
     }

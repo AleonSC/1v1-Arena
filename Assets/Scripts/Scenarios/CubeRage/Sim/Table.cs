@@ -56,6 +56,8 @@ namespace Cubes.Sim
         public bool Braced;
         /// <summary>The last order from the joiner that was carried out or turned down: see Online.cs.</summary>
         public int Heard;
+        /// <summary>The joiner's own clock, as it last told the host. Below 0 for whoever plays on this machine. A fist is judged by it: they see it later.</summary>
+        public float Sees = -1f;
 
         /// <summary>The piece in a slot, or -1.</summary>
         public int In(int slot)
@@ -114,7 +116,7 @@ namespace Cubes.Sim
                     s.Charge = Mathf.Min(1f, s.Charge + dt / Rules.Charge);
                     if (s.Charge >= 1f) Tell(Happening.Charged, p);
                 }
-                if (s.Fist >= 0f && Clock >= s.Fist + Rules.WindUp) Thump(p);
+                if (s.Fist >= 0f && Clock >= s.Fist + Rules.WindUp && Judged(Sides[1 - p], s.Fist + Rules.WindUp)) Thump(p);
             }
             if (Phase == Phase.Build && Clock >= Rules.Seconds) TimeUp();
         }
@@ -241,6 +243,9 @@ namespace Cubes.Sim
         /// <summary>The other one's fist is up, and there's still time to hold on.</summary>
         public bool Threatened(int who) => Phase == Phase.Build && Sides[1 - who].Fist >= 0f && !Sides[who].Braced && Sides[who].Fist < 0f;
 
+        /// <summary>How much of that time is left, 1 to 0.</summary>
+        public float TimeToHold(int who) => Mathf.Clamp01(1f - (Clock - Sides[1 - who].Fist) / Rules.WindUp);
+
         public void Steer(int who, Hand hand)
         {
             var s = Sides[who];
@@ -319,6 +324,9 @@ namespace Cubes.Sim
             Tell(Happening.FistUp, who);
             return true;
         }
+
+        /// <summary>Whether it's clear if they held on until then. Somebody online may have, without this machine having heard of it yet.</summary>
+        bool Judged(Side other, float then) => other.Braced || other.Sees < 0f || other.Sees >= then || Clock >= then + Rules.Grace;
 
         void Thump(int who)
         {

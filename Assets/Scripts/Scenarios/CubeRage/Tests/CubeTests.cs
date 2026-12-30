@@ -392,6 +392,59 @@ namespace Cubes.Tests
             Assert.AreEqual(0, back, "nothing jumped back out");
         }
 
+        /// <summary>Whether a joiner so many frames away, who holds on so long after they see the fist go up, still loses pieces. Below 0: never does.</summary>
+        static bool Shakes(int late, float after)
+        {
+            var t = Charged();
+            var log = new Online.Log();
+            var f = new Online.Follower(false);
+            var down = new System.Collections.Generic.Queue<float[]>();
+            var up = new System.Collections.Generic.Queue<float[]>();
+            float seen = -1f;
+            for (int i = 0; i < 60 * 4; i++)
+            {
+                if (i == 60) Assert.IsTrue(t.Do(0, new Order { Verb = Verb.Act }));
+                t.Step(Dt);
+                foreach (var m in t.Moments) log.Add(m);
+                if (t.Moments.Any(m => m.Kind == Happening.Shaken)) return true;
+                if (t.Moments.Any(m => m.Kind == Happening.Held)) return false;
+                t.Moments.Clear();
+                down.Enqueue((float[])Online.Write(t, log, false, true, null).Clone());
+                if (down.Count > late) f.Receive(down.Dequeue());
+                f.Run(Dt);
+                if (f.Table.Threatened(1))
+                {
+                    if (seen < 0f) seen = f.Table.Clock;
+                    if (after >= 0f && f.Table.Clock >= seen + after) { f.Do(new Order { Verb = Verb.Act }); after = -1f; }
+                }
+                up.Enqueue(f.Send());
+                if (up.Count > late) Online.Hear(t, up.Dequeue());
+            }
+            Assert.Fail("the fist never came down");
+            return false;
+        }
+
+        [Test]
+        public void AJoinerHasAsLongToHoldOnAsTheHost([Values(1, 3, 7)] int late)
+        {
+            Assert.IsFalse(Shakes(late, Rules.WindUp - 0.08f), "just in time, where they are");
+            Assert.IsTrue(Shakes(late, Rules.WindUp + 0.03f), "too late");
+            Assert.IsTrue(Shakes(late, -1f), "not at all");
+        }
+
+        [Test]
+        public void AFistDoesntWaitForAJoinerWhoIsGone()
+        {
+            var t = Charged();
+            Online.Hear(t, new Online.Follower(false).Send()); // from another game
+            t.Sides[1].Sees = t.Clock;
+            t.Do(0, new Order { Verb = Verb.Act });
+            Run(t, Rules.WindUp + 0.05f);
+            Assert.AreEqual(5, t.Sides[1].Right);
+            Run(t, Rules.Grace);
+            Assert.AreEqual(4, t.Sides[1].Right);
+        }
+
         [Test]
         public void WhatIsLeftFromTheLastRoundIsIgnored()
         {
