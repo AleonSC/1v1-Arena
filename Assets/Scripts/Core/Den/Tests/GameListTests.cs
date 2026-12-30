@@ -83,6 +83,14 @@ namespace Den.Tests
         }
 
         [Test]
+        public void WhatIsLeftOutIsNotFoundEither()
+        {
+            CollectionAssert.AreEqual(new[] { 1, 3 }, List().Show("", GameSort.Oldest, i => 0, i => i == 1 || i == 3));
+            CollectionAssert.AreEqual(new[] { 3 }, List().Show("rush", GameSort.Oldest, i => 0, i => i == 1 || i == 3));
+            CollectionAssert.IsEmpty(List().Show("", GameSort.Oldest, i => 0, i => false));
+        }
+
+        [Test]
         public void OneLetterOnlyFindsTheBeginningsOfWords() =>
             CollectionAssert.AreEqual(new[] { "Zombie Survival", "Sumo Ring", "Spray Rush", "Skysunder" }, Find("s"));
 

@@ -11,8 +11,9 @@ using UnityEngine;
 ///   4. Call DeclareWinner(0 or 1) when someone wins, or DeclareWinner(-1) for a draw.
 ///   5. Add the type to GameManager.ScenarioTypes.
 ///   6. Explain it in Briefing: how to win, the rules and the controls.
-///   7. (Optional) HUD: put the numbers in HudData() and draw them in DrawHud().
-///   8. (Optional) Bot: override BotThink() so solo players have an opponent.
+///   7. Say its genre and how complex it is in GameFacts, for the menu.
+///   8. (Optional) HUD: put the numbers in HudData() and draw them in DrawHud().
+///   9. (Optional) Bot: override BotThink() so solo players have an opponent.
 /// Online play needs nothing extra: the host mirrors everything under `transform` to the client
 /// (or see BuiltByJoiner for scenarios with their own models).
 /// </summary>
