@@ -75,6 +75,7 @@ There is no main menu: you come home through the front door into a 90s living ro
 In Unity's editor or a development build, while nobody is there over the network: press **F2** in the living room, or the **F2 DEV** button. Players never see it.
 - **Fly** with W A S D, Q and E (Shift: faster), look with the right mouse button.
 - **Click** something to choose it, click again for what's behind it, and **drag** it anywhere: across the floor, onto a table or the bar, posters along the walls. The **wheel** turns it, with Shift it goes up and down, with Ctrl it changes size, with Alt it leans. The arrows nudge it.
+- **PAINT**, the last tab in the list on the left, colours the wallpaper, the trim (skirting, rails, mouldings, door and window frames, the nook's beams) and the wood boards below the wallpaper: pick a swatch or use the sliders. The trim goes through the whole house, bedroom included; the garage keeps its own wood.
 - **C** copies, **Del** removes, **Z** and **Y** undo and redo, **G** switches snapping (5 cm, 15 degrees).
 - **Add** from the list on the left: *LOBBY* is what's in the room already, *SHOP* everything from the catalogue for the bedroom, *YOURS* your own models. Those go into `Assets/Resources/LobbyProps/` (its `README.md` says how).
 - Seats go along with what they belong to, and people walk round whatever stands there (or through it: that's a button). The two couches, the bean bag, the long table, the bookshelf and the floor lamp can be moved but not removed. If nobody gets to something any more, it says so in red.

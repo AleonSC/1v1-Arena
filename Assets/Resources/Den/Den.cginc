@@ -62,6 +62,23 @@ half3 Lin(half3 c)
 // A colour picked by eye, such as a vertex colour, which Unity never converts.
 half3 Pick(half3 c) { return GammaToLinearSpace(c); }
 
+// The house in other colours (DenLook.Paint): its wallpaper, its trim and the boards below the wallpaper, as picked by eye, and w: 1 if it isn't as it was built.
+// All its wood is one material, so trim and boards go by the colours that they have in the models: TIMBER in base.py (Shell.cs has it too), and wall() in room.py. The garage is as it is.
+float4 _DenDye[3];
+half3 Dyed(float3 c, float dye, float still)
+{
+    if (dye < 0.5 || still < 0.1 || still > 1.5) return Pick(c);
+    // What the wallpaper's own picture comes to is taken out, so that it looks the way it was picked. Its pattern stays.
+    if (dye < 1.5) return _DenDye[0].w > 0.5 ? Pick(_DenDye[0].rgb) / float3(0.637, 0.540, 0.322) : Pick(c);
+    const float tight = 0.003;
+    if (_DenDye[1].w > 0.5 && (all(abs(c - float3(90, 55, 31) / 255) < tight) || all(abs(c - float3(107, 67, 38) / 255) < tight))) return Pick(_DenDye[1].rgb);
+    // Every board is a little lighter or darker than the next, in steps.
+    float3 board = float3(143, 95, 56) / 255;
+    float tone = clamp(round(c.r / board.r * 20) / 20, 0.9, 1.1);
+    if (_DenDye[2].w > 0.5 && all(abs(c - board * tone) < tight)) return Pick(saturate(_DenDye[2].rgb * tone));
+    return Pick(c);
+}
+
 // Softens what would burn out, the way an eye would.
 half3 Calm(half3 c) { return c / (1 + max(c.r, max(c.g, c.b)) * 0.18); }
 

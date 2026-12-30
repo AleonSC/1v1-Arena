@@ -83,6 +83,30 @@ namespace Den.Tests
         }
 
         [Test]
+        public void PaintIsSavedToo()
+        {
+            var d = new Decor();
+            d.Paint[(int)Surface.Wallpaper] = 0x00508a;
+            d.Paint[(int)Surface.Trim] = 0x000000;
+            Assert.IsTrue(d.Changed);
+            var back = Decor.Read(d.Write().Replace("\n", "\r\n"));
+            Assert.AreEqual(d.Paint, back.Paint, "black is a colour, and what hasn't been painted stays that way");
+            Assert.AreEqual(d.Write(), back.Write());
+            Assert.IsFalse(Decor.Read("paint | trim\npaint | trim | red\npaint | trim | #12345\npaint | trim | 1234567\npaint | sofa | 123456\npaint").Changed);
+        }
+
+        /// <summary>The shader finds what's trim and what's a board by the colours in the models.</summary>
+        [Test]
+        public void TheShaderKnowsTheTrimByItsColour()
+        {
+            string shader = File.ReadAllText(Resource("Den.cginc")), art = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Art", "Den");
+            string Numbers(uint c) => $"float3({c >> 16}, {c >> 8 & 255}, {c & 255}) / 255";
+            StringAssert.Contains(Numbers(Decor.Built[(int)Surface.Trim]), shader); StringAssert.Contains(Numbers(Decor.Built[(int)Surface.Boards]), shader); StringAssert.Contains(Numbers(0x6b4326), shader);
+            StringAssert.Contains("TIMBER = '#" + Decor.Built[(int)Surface.Trim].ToString("x6") + "'", File.ReadAllText(Path.Combine(art, "base.py")));
+            StringAssert.Contains("planks=('Panel', '#" + Decor.Built[(int)Surface.Boards].ToString("x6") + "'), rail='#6b4326'", File.ReadAllText(Path.Combine(art, "room.py")));
+        }
+
+        [Test]
         public void NonsenseIsLeftOut()
         {
             var d = Decor.Read("move | Nothing | 0 0 0 0 0 1 | solid\nmove | Couch | 0 0 zero 0 0 1\nadd\n\nhide | Couch\nadd | Teddy | 1 2\nadd | Sofa | 0 0 0 0 0 1\nmove | Couch | 0 9 0 0 40 3 | solid\nadd | Teddy | 0 0 0 0 0 NaN\nadd | Teddy | 0 0 0 0 0 99");
