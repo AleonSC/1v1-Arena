@@ -39,6 +39,48 @@ namespace Crash.Sim
             return d.Lap <= 0f ? d.At : d.At + d.Ride * Mathf.Sin(time / d.Lap * Mathf.PI * 2f);
         }
 
+        // ---------------------------------------------------------------- the sled
+
+        /// <summary>
+        /// The test car on its sled. It shoots across the middle of the floor from one end to the other, and the next time back.
+        /// Where it is only depends on the time, so both machines agree without a word.
+        /// </summary>
+        public const float SledFirst = 12f, SledEvery = 15f, SledWarning = 2.4f, SledRun = 1.05f;
+        /// <summary>Where it waits, outside the barriers, and its size: half of it, along the rails and across.</summary>
+        public const float SledPark = 7.47f, SledLong = 0.8f, SledWide = 0.52f;
+        const float SledPull = 0.22f; // the part of the run it takes to get up to speed
+
+        /// <summary>The run that is on, or else the next one, counted from 0, and the seconds since it left: below 0 it still has to.</summary>
+        public static int SledTurn(float time, out float since)
+        {
+            int n = Mathf.Max(0, Mathf.CeilToInt((time - SledFirst - SledRun) / SledEvery));
+            since = time - SledFirst - n * SledEvery;
+            return n;
+        }
+        /// <summary>1 if it goes towards +x that time, -1 if it comes back.</summary>
+        public static int SledWay(int turn) => turn % 2 == 0 ? 1 : -1;
+        public static bool SledGoes(float time) => SledTurn(time, out float since) >= 0 && since >= 0f;
+        /// <summary>The alarm goes, or the sled itself.</summary>
+        public static bool SledComes(float time) { SledTurn(time, out float since); return since > -SledWarning; }
+
+        /// <summary>Its middle, along x. The rails lie at z = 0.</summary>
+        public static float SledAt(float time)
+        {
+            int way = SledWay(SledTurn(time, out float since));
+            float t = Mathf.Clamp01(since / SledRun), gone = (t < SledPull ? t * t / (2f * SledPull) : t - SledPull * 0.5f) / (1f - SledPull * 0.5f);
+            return way * (gone * 2f - 1f) * SledPark;
+        }
+
+        /// <summary>How far the gates in the barriers have sunk into the floor, 0 to 1.</summary>
+        public static float Gates(float time)
+        {
+            SledTurn(time, out float since);
+            float open = Geo.Ease((since + SledWarning) / 0.45f);
+            // The turn that has just ended closes them behind it.
+            float shut = Geo.Ease((since + SledEvery - SledRun) / 0.7f);
+            return time < SledFirst ? open : Mathf.Max(open, 1f - shut);
+        }
+
         /// <summary>The shape of a dummy to a knife: from, to and how thick, standing at the origin and facing +z.</summary>
         static readonly (Vector3 a, Vector3 b, float r)[] Shape =
         {

@@ -1,3 +1,4 @@
+using Foresight;
 using Lair;
 using Lair.Sim;
 using UnityEngine;
@@ -8,8 +9,9 @@ using UnityEngine;
 /// but not while he talks. The players swap roles every time it's played.
 ///
 /// The game itself is in Sim/ (no scene objects, 60 steps a second); everything on screen is in LairView. Between them goes a
-/// LairState, which is also what online play sends, so the joiner draws the lair itself. The models, the light in them and
-/// the way everybody moves are made in Blender: see Art/Monologue.
+/// LairState. Online the whole game is sent, and the joiner's machine runs its own a little ahead of it, so that whoever they
+/// play answers at once: see Sim/Online.cs. The models, the light in them and the way everybody moves are made in Blender: see
+/// Art/Monologue.
 /// </summary>
 public class Monologue : Scenario
 {
@@ -33,20 +35,25 @@ public class Monologue : Scenario
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
 
-    const float Dt = 1f / 60f;
+    const float Dt = LairFollower.Dt;
+    /// <summary>Which of the two sits at this machine, when it is the joiner's.</summary>
+    const int Joined = 1;
 
     static int lastHero = -1;    // so the roles swap every time
     static Monologue current;    // owns the pictures that are let go below
 
-    int hero = -1; // which player it is; the online joiner's copy learns it from the state
-    LairSim sim;   // null for the joiner
+    int hero = -1; // which player it is; the online joiner's copy learns it from the host
+    LairSim sim, last; // last: a step before. The joiner's are the follower's
     Brain brain;
-    LairStream stream;
+    Hands line; // the host's, for what the joiner does
+    LairFollower follower; // the joiner's, and of whoever watches
+    readonly LairSlips slips = new LairSlips();
+    readonly Tape tape = new Tape();
     LairView view;
-    readonly LairState now = new LairState(), before = new LairState(), after = new LairState();
+    readonly LairState now = new LairState();
     readonly Pad[] pads = new Pad[2]; // the hero's, the villain's
-    float leftover, over;
-    float[] sent;
+    float leftover;
+    int stride = 1;
     bool ended;
 
     /// <summary>Who is who, and what they're after.</summary>
@@ -81,8 +88,7 @@ public class Monologue : Scenario
         view = new LairView(transform);
         if (NetSession.Mode == NetSession.Role.Client)
         {
-            stream = new LairStream();
-            now.Take(new LairSim(1), 0, 0f, 0f); // the host's moments replace this one
+            now.Take(new LairSim(1), 0, 0f); // the host's game replaces this one
             view.Update(now, 0f);
             view.Forget();
             return;
@@ -90,9 +96,10 @@ public class Monologue : Scenario
         hero = lastHero < 0 ? Random.Range(0, 2) : 1 - lastHero;
         lastHero = hero;
         int seed = Random.Range(1, 1000000);
-        sim = new LairSim(seed);
+        sim = new LairSim(seed); last = new LairSim(seed);
+        if (NetSession.Mode == NetSession.Role.Host) line = new Hands(seed, Pad.Taps, hero);
         if (Bot.Active) brain = new Brain(sim, hero == 1, Bot.Skill, seed + 1);
-        before.Take(sim, hero, 0f, 0f); after.Take(sim, hero, 0f, 0f); now.Take(sim, hero, 0f, 0f);
+        now.Take(sim, hero, 0f);
         view.Update(now, 0f);
     }
 
@@ -108,20 +115,32 @@ public class Monologue : Scenario
     {
         if (view == null) return;
         float dt = Mathf.Min(Time.deltaTime, 0.1f);
-        if (stream == null)
+        if (NetSession.Mode == NetSession.Role.Client) { if (!Follow(dt)) return; }
+        else
         {
             bool going = IsPlaying || HasResult;
             if (going) Run(dt);
-            after.Take(sim, hero, over, going ? Time.timeScale : 0f);
-            now.Blend(before, after, leftover / Dt);
-        }
-        else
-        {
-            if (!stream.Sample(now, dt)) return; // nothing from the host yet
-            hero = now.HeroIs;
+            now.Between(last, sim, leftover / Dt, hero, going ? Time.timeScale : 0f);
+            now.Hear(sim);
         }
         view.Update(now, dt);
         base.Update();
+    }
+
+    /// <summary>What a player holds down now.</summary>
+    static Pad Held(int player) => new Pad { Move = new Vector2(Controls.Horizontal(player), Controls.Vertical(player)), Act = Controls.ActionHeld(player), Hit = Controls.ActionPressed(player) };
+
+    /// <summary>One frame of the joiner's, or of whoever watches. False: nothing from the host yet.</summary>
+    bool Follow(float dt)
+    {
+        if (follower == null) return false;
+        follower.Run(dt, NetSession.Watching ? 0 : Held(Joined).Pack());
+        if (!follower.Ready) return false;
+        if (sim != follower.Sim) { sim = follower.Sim; hero = follower.HeroIs; view.Forget(); }
+        now.Between(follower.Before, sim, follower.Blend, hero, follower.Pace);
+        now.Hear(follower);
+        slips.Move(now);
+        return true;
     }
 
     void Run(float dt)
@@ -130,21 +149,22 @@ public class Monologue : Scenario
         {
             int p = i == 0 ? hero : 1 - hero;
             if (sim.Outcome != 0) { pads[i] = default; continue; }
-            pads[i].Move = new Vector2(Controls.Horizontal(p), Controls.Vertical(p));
-            pads[i].Act = Controls.ActionHeld(p);
-            pads[i].Hit |= Controls.ActionPressed(p);
+            bool hit = pads[i].Hit;
+            pads[i] = Held(p);
+            pads[i].Hit |= hit;
         }
+        stride = Mathf.Max(1, Mathf.CeilToInt(dt / Dt - 0.001f));
         for (leftover += dt; leftover >= Dt; leftover -= Dt)
         {
             if (brain != null) pads[hero == 1 ? 0 : 1] = brain.Think(Dt);
-            before.Take(sim, hero, over, 1f);
-            int heard = sim.MomentCount;
+            if (line != null) pads[hero == Joined ? 0 : 1] = Pad.Unpack(line.For(sim.Tick + 1, (hero == Joined ? sim.HeroHeld : sim.VillainHeld).Pack()));
+            sim.Sync(tape.Start(true)); last.Sync(tape.Start(false));
+            int heard = sim.Moments.Count;
             sim.Step(pads[0], pads[1], Dt);
             for (int i = 0; i < 2; i++) pads[i].Hit = false;
-            if (sim.Outcome != 0) over += Dt;
-            for (int i = heard; i < sim.MomentCount; i++)
+            for (int i = heard; i < sim.Moments.Count; i++)
             {
-                var kind = sim.Moments[i % LairSim.Kept].Kind;
+                var kind = sim.Moments[i].Kind;
                 if (kind == Happening.Stopped) SlowMo.Play(0.2f, 0.35f);
                 else if (kind == Happening.Knock || kind == Happening.Caught) SlowMo.Play(0.2f, 0.05f); // so that it can be felt
             }
@@ -156,12 +176,20 @@ public class Monologue : Scenario
         TimeLeft = Mathf.Max(0.01f, sim.Clock); // the game ends it, not the clock
         if (sim.Outcome == 0 || ended) return;
         // First everybody sees the last scene.
-        if (over < (sim.Outcome == 2 ? 5f : sim.Late ? 3.4f : 4.6f)) return;
+        if (sim.Over < (sim.Outcome == 2 ? 5f : sim.Late ? 3.4f : 4.6f)) return;
         ended = true;
         DeclareWinner(sim.Outcome == 1 ? hero : 1 - hero);
     }
 
-    public override float[] HudData() => sent = after.Write(sent);
-    public override void Mirrored(float[] data) => stream?.Add(data);
+    public override float[] JoinerData() => follower?.Send();
+    public override void JoinerSent(float[] data) => line?.Hear(data, sim.Tick);
+    public override float[] HudData() => line?.Write(sim, IsPlaying || HasResult ? Time.timeScale : 0f, leftover, stride);
+
+    public override void Mirrored(float[] data)
+    {
+        if (data == null || view == null) return;
+        (follower = follower ?? new LairFollower(NetSession.Watching) { Picture = slips }).Receive(data);
+    }
+
     public override void DrawHud(float[] data) => view?.DrawHud(now);
 }

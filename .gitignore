@@ -55,6 +55,7 @@ Art/Chute/work/
 Art/Quiz/work/
 Art/Cats/work/
 Art/Updraft/work/
+Art/Siege/work/
 Art/Buzz/work/
 Art/Stopgap/work/
 Art/Lava/work/
@@ -64,6 +65,7 @@ Art/Mart/work/
 Art/Cause/work/
 Mockups/Skysunder/work/
 Mockups/Taken/work/
+Mockups/TakenCast/work/
 Mockups/Moonshadow/work/
 Mockups/UntilSunrise/work/
 Mockups/FloorWar/work/
@@ -87,11 +89,19 @@ Tools/ApexPress/out/
 Tools/SprayPress/out/
 Tools/ScrapPress/out/
 Tools/RobbersPress/out/
+Tools/BeachPress/out/
+Tools/LunarPress/out/
+Tools/PointPress/out/
 Tools/RabbitPress/out/
 Tools/LaserPress/out/
+Tools/TapesPress/out/
 Tools/SkatePress/out/
 Tools/BuzzPress/out/
 Mockups/LivingRoom/work/
 Mockups/LobbyOutlines/work/
 Tools/CardPress/work/
 Mockups/Nook/work/
+Mockups/HeistHud/work/
+Mockups/LastTrainPeople/work/
+Mockups/BroadsideHud/work/
+Mockups/Updraft/work/

@@ -5,6 +5,7 @@
 import json, sys
 from base import *
 import export
+from tailor import skirts
 material = kit.material
 from desert import TILE, swell
 
@@ -27,9 +28,7 @@ def person(who, moment=None):
     """One of the two, standing about or as they are in moment.json, with everything they have on them."""
     import gunman
     dye[0] = who
-    root, made = export.make('Gunman')
-    for o in list(made):
-        if o.name.startswith(('FaceBlue', 'FaceRed', 'FaceBlue')[who]): made.remove(o); bpy.data.objects.remove(o)
+    root, made = export.make(('GunmanRed', 'GunmanBlue', 'GunmanBlue')[who])
     hat, more = export.make(('HatRed', 'HatBlue', 'HatBlue')[who])
     if not moment:
         hat.location = (0, 0, gunman.z(1.70))
@@ -51,8 +50,7 @@ def person(who, moment=None):
     colt, gun = export.make('Colt')
     colt.matrix_world = placed(*moment['gun'])
     me = bpy.data.meshes.new('Coat')
-    t = MOMENT['triangles']
-    me.from_pydata([game(v) for v in moment['coat']], [], [t[i:i + 3] for i in range(0, len(t), 3)])
+    v, faces = skirts([game(p) for p in moment['coat']]); me.from_pydata(v.tolist(), [], faces)
     col = me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
     for c in col.data: c.color_srgb = (0.93, 0.91, 0.87, 1)
     me.shade_smooth()
@@ -161,7 +159,7 @@ def fight(path, size, samples, only=(0, 1, 2)):
 
 
 # Each move, and where to look at it from: a spot, what's in the middle, and how wide.
-VIEWS = {'Shoot': ((5.0, 1.35, -2.75), (0.42, 0.93, -2.27), 23.5), 'Duck': ((5.0, 1.0, -3.15), (0.42, 0.52, -2.68), 17.5), 'Kick': ((5.0, 1.0, -0.95), (0.42, 0.48, -0.36), 22), 'Switch': ((1.1, 1.2, 2.2), (0.09, 0.93, -2.6), 22.5)}
+VIEWS = {'Shoot': ((5.0, 1.35, -2.75), (0.42, 0.93, -2.27), 25.5), 'Duck': ((5.0, 1.0, -3.15), (0.42, 0.52, -2.68), 19.5), 'Kick': ((5.0, 1.0, -0.95), (0.42, 0.48, -0.36), 25), 'Switch': ((1.1, 1.2, 2.2), (0.09, 0.93, -2.6), 22.5)}
 
 
 def card(name, path, size, samples):

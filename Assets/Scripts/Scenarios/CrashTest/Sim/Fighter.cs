@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Crash.Sim
 {
-    public enum Stage { Ready, Windup, Thrust, Hold, Back, Recoil }
+    public enum Stage { Ready, Windup, Thrust, Hold, Back, Recoil, Charge }
 
     /// <summary>One of the players: everything it takes to tell where every part of them is. Online, the joiner is sent the same.</summary>
     public sealed class Fighter
@@ -26,6 +26,8 @@ namespace Crash.Sim
         public float StageTime, StageLong = 1f;
         /// <summary>How far the body is into a jab, 0 to 1.</summary>
         public float Lunge;
+        /// <summary>How much of a heavy stab it is, 0 to 1.</summary>
+        public float Charge;
         public Vector3 Knife, Blade = Vector3.forward;
         /// <summary>1 the right, -1 the left.</summary>
         public int KnifeHand = 1;
@@ -38,11 +40,13 @@ namespace Crash.Sim
 
         /// <summary>Just been stabbed: 1 to 0. And falling over once it's lost.</summary>
         public float Flinch, Fall;
+        /// <summary>Seconds left of a stumble.</summary>
+        public float Stumble;
 
         public float KnifeArmHurt => KnifeHand > 0 ? ArmR : ArmL;
         public bool Kneels => LegR >= 1f && LegL >= 1f;
         public bool Unarmed => ArmR >= 1f && ArmL >= 1f;
-        public bool Jabbing => Stage == Stage.Windup || Stage == Stage.Thrust || Stage == Stage.Hold;
+        public bool Jabbing => Stage == Stage.Windup || Stage == Stage.Charge || Stage == Stage.Thrust || Stage == Stage.Hold;
 
         public float Hurt(int part) => part == (int)Part.ArmR ? ArmR : part == (int)Part.ArmL ? ArmL : part == (int)Part.LegR ? LegR : part == (int)Part.LegL ? LegL : 0f;
         public void SetHurt(int part, float v)
@@ -72,6 +76,7 @@ namespace Crash.Sim
             KnifeOff = Vector2.Lerp(a.KnifeOff, b.KnifeOff, t); ShieldOff = Vector2.Lerp(a.ShieldOff, b.ShieldOff, t);
             Low = Mathf.Lerp(a.Low, b.Low, t); Stride = Mathf.Lerp(a.Stride, b.Stride, t); Lurch = Mathf.Lerp(a.Lurch, b.Lurch, t);
             Lunge = Mathf.Lerp(a.Lunge, b.Lunge, t); Guard = Mathf.Lerp(a.Guard, b.Guard, t); Flinch = Mathf.Lerp(a.Flinch, b.Flinch, t); Fall = Mathf.Lerp(a.Fall, b.Fall, t);
+            Charge = Mathf.Lerp(a.Charge, b.Charge, t); Stumble = Mathf.Lerp(a.Stumble, b.Stumble, t);
             if (a.KnifeHand == b.KnifeHand) { Knife = Vector3.Lerp(a.Knife, b.Knife, t); Blade = Vector3.Lerp(a.Blade, b.Blade, t).normalized; }
             Shield = Vector3.Lerp(a.Shield, b.Shield, t); Face = Vector3.Lerp(a.Face, b.Face, t).normalized;
         }
@@ -141,8 +146,10 @@ namespace Crash.Sim
             // Trunk.
             float hipsAt = Mathf.Lerp(0.92f, 0.56f, low);
             if (kneels) hipsAt = Mathf.Min(hipsAt, Mathf.Lerp(0.5f, 0.47f, low));
-            hipsAt += breath - dip - 0.05f * lunge;
-            float lean = 5f + 13f * low + 15f * lunge + (f.Sprinting ? 6f : 0f) - 7f * f.Flinch;
+            // A stumble: down on one knee nearly, and up again.
+            float trip = kneels ? 0f : Geo.Ease(f.Stumble / 0.4f);
+            hipsAt += breath - dip - 0.05f * lunge - 0.17f * trip * (1f - 0.6f * low);
+            float lean = 5f + 13f * low + 15f * lunge + (f.Sprinting ? 6f : 0f) - 7f * f.Flinch + 17f * trip;
             // Low jabs bend the back further.
             lean += Mathf.Clamp(-f.AimPitch - 25f, 0f, 30f) * 0.55f * lunge;
             float side = (Mathf.Min(1f, f.LegR) * onRight - Mathf.Min(1f, f.LegL) * onLeft) * 7f * moving;

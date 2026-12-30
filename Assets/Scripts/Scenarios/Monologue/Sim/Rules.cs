@@ -12,6 +12,8 @@ namespace Lair.Sim
         public const float PunchTime = 0.34f, PunchReach = 1.55f;
         public const float TubeTime = 2.1f, Ready = 0.12f; // Ready: a key pressed this much too early still counts
         public const float GetUp = 1.25f, Flat = 2.4f, Hot = 1.35f, Thrown = 1.25f, Safe = 1f;
+        /// <summary>How fast somebody goes who is hit with the butt of a rifle: about a metre.</summary>
+        public const float Shove = 9.5f;
         /// <summary>Standing still for this long makes him somebody even a henchman can hit.</summary>
         public const float Still = 0.4f;
 

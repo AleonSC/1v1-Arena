@@ -91,6 +91,8 @@ public struct HandInput
     public bool Cancel, Weapon, View;
     /// <summary>1: next tool, -1: the one before. Digit: a number key pressed this frame, or -1. Z X C V B count on from 10.</summary>
     public int Step, Digit;
+    /// <summary>The d-pad, pressed this frame: 1 to the right, -1 to the left. Only for a game that asks LocalHand() for it.</summary>
+    public int Cross;
     /// <summary>More than 0: closer.</summary>
     public float Zoom;
 }
@@ -104,6 +106,17 @@ public struct StaffInput
     public bool Left, Right;
     /// <summary>Held down.</summary>
     public bool BlockLeft, BlockRight;
+}
+
+/// <summary>A child on the moon, and at the controls of a lander. See Controls.LocalMoon.</summary>
+public struct MoonInput
+{
+    /// <summary>Length ≤ 1.</summary>
+    public Vector2 Move;
+    /// <summary>Degrees this frame.</summary>
+    public Vector2 Look;
+    /// <summary>Held down.</summary>
+    public bool Burn, Gentle, Use, Drop;
 }
 
 /// <summary>A burglar, seen from above. See Controls.LocalThief.</summary>
@@ -226,6 +239,7 @@ public struct PointerEvent
 ///   The mouse, right click cancel, Q / E tools, 1 to 0 and Z X C V B pick a tool, F next weapon,
 ///   W A S D (or drag with the middle button) and the wheel move the view, Space switches it
 ///   Gamepad:  left stick cursor, A click, B cancel, LB / RB tools, X next weapon, right stick and triggers view, Y switch it
+///   Castle Siege has its tools on tabs: Q / E (LB / RB) open the next one, 1 to 4 (d-pad left / right) pick a tool on it
 ///
 /// Tightrope uses Controls.LocalStaff():
 ///   W S walk, A D lean, left click (or Z) swing left, right click (or C) swing right, Q block left, E block right
@@ -255,9 +269,13 @@ public struct PointerEvent
 ///   The mouse, left click take and place, right click (or the wheel, Q / E) spin the piece, W A S D turn the cube, Space thump or hold on
 ///   Gamepad:  left stick hand, A take and place, LB / RB spin, right stick (or d-pad) turn the cube, Y (or RT) thump or hold on
 ///
-/// Robbers and Robbers uses Controls.LocalThief():
+/// Robbers and Robbers uses Controls.LocalThief(), and so does Wish You Were Here (run, take, and the paddle for shove or throw):
 ///   W A S D, Left Shift run, Space take, E shove, the mouse points and left click (or F) throws, 1 telephone, 2 lights, 3 tip-off
 ///   Gamepad:  left stick, LT run, A take, X shove, right stick points, RT throw, LB telephone, RB lights, Y tip-off
+///
+/// Moon Race uses Controls.LocalMoon():
+///   W A S D, the mouse looks, Space burn and hop, Left Shift soft burn, E dig and climb in, Q drop
+///   Gamepad:  left stick, right stick looks, A burn and hop, LT soft burn, X dig and climb in, B drop
 ///
 /// The fighting game uses Controls.Fight(player):
 ///   W A S D, F light, G heavy, H special, T throw (or J K L I), Left Shift (or Space) dash, Q weave
@@ -637,15 +655,18 @@ public static class Controls
 
     /// <summary>
     /// Looking round the living room through your own eyes, in degrees since the last frame: the mouse, Q and E,
-    /// or the right stick. x: to the right, y: down.
+    /// or the right stick. x: to the right, y: down. mouse: false where the mouse is for something else.
     /// </summary>
-    public static Vector2 LocalGlance()
+    public static Vector2 LocalGlance(bool mouse = true)
     {
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
         Vector2 stick = PadLook(), turn = stick * (stick.magnitude * StickLookSpeed * dt);
-        turn += MouseDelta() * MouseSensitivity + new Vector2((FpsKeyHeld(HandNext) ? 1f : 0f) - (FpsKeyHeld(HandBack) ? 1f : 0f), 0f) * (KeyLookSpeed * dt);
+        turn += (mouse ? MouseDelta() * MouseSensitivity : Vector2.zero) + new Vector2((FpsKeyHeld(HandNext) ? 1f : 0f) - (FpsKeyHeld(HandBack) ? 1f : 0f), 0f) * (KeyLookSpeed * dt);
         return new Vector2(turn.x, -turn.y);
     }
+
+    /// <summary>How far the mouse went since the last frame while there's no cursor, in pixels. x: to the right, y: down.</summary>
+    public static Vector2 LocalDrift() { var way = MouseDelta(); return new Vector2(way.x, -way.y); }
 
     /// <summary>The instant camera, the other way round: V, or Y (triangle) on the gamepad.</summary>
     public static bool TurnPressed() => FpsKeyPressed(DenView) || PadInfoPressed();
@@ -712,12 +733,12 @@ public static class Controls
 
     // ================================================================ hand API
 
-    /// <summary>Nothing while the game is paused.</summary>
-    public static HandInput LocalHand()
+    /// <summary>Nothing while the game is paused. cross: the d-pad picks things (see HandInput.Cross) instead of moving the cursor.</summary>
+    public static HandInput LocalHand(bool cross = false)
     {
         var input = new HandInput { Digit = -1 };
         if (frozen) return input;
-        PadHand(ref input);
+        PadHand(ref input, cross);
         input.HasMouse = LocalPointer(out input.Mouse, unused);
         input.Hold |= MouseHeld();
         input.Cancel |= CancelMousePressed();
@@ -794,6 +815,24 @@ public static class Controls
         input.Throw |= MouseHeld() || FpsKeyHeld(FpsFire);
         input.Phone |= FpsKeyHeld(Digits[1]); input.Light |= FpsKeyHeld(Digits[2]); input.Tip |= FpsKeyHeld(Digits[3]);
         input.HasMouse = LocalPointer(out input.Mouse, unused);
+        return input;
+    }
+
+    // ================================================================ moon API
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static MoonInput LocalMoon()
+    {
+        var input = new MoonInput();
+        if (frozen) return input;
+        PadMoon(ref input);
+        var stick = PadLook();
+        input.Look = MouseDelta() * MouseSensitivity + stick * stick.magnitude * StickLookSpeed * Time.unscaledDeltaTime;
+        input.Move = Vector2.ClampMagnitude(input.Move + KeyAxis(), 1f);
+        input.Burn |= KeyHeld(Action);
+        input.Gentle |= FpsKeyHeld(FpsSprint);
+        input.Use |= FpsKeyHeld(FpsAim);
+        input.Drop |= FpsKeyHeld(FpsExtra);
         return input;
     }
 
@@ -1341,12 +1380,14 @@ public static class Controls
         return new GearInput { Gas = p.rightTrigger.ReadValue() > 0.35f || p.buttonSouth.isPressed || p.buttonSouth.wasPressedThisFrame, Up = lever > 0.45f, Down = lever < -0.45f };
     }
 
-    static void PadHand(ref HandInput input)
+    static void PadHand(ref HandInput input, bool cross)
     {
         var p = Pad();
         if (p == null) return;
         var stick = p.leftStick.ReadValue();
-        input.Nudge += stick * stick.magnitude + p.dpad.ReadValue() * 0.4f; // softer near the centre
+        input.Nudge += stick * stick.magnitude; // softer near the centre
+        if (cross) input.Cross += (p.dpad.right.wasPressedThisFrame ? 1 : 0) - (p.dpad.left.wasPressedThisFrame ? 1 : 0);
+        else input.Nudge += p.dpad.ReadValue() * 0.4f;
         input.Pan += p.rightStick.ReadValue();
         input.Zoom += (p.rightTrigger.ReadValue() - p.leftTrigger.ReadValue()) * 8f * Time.unscaledDeltaTime;
         input.Hold |= p.buttonSouth.isPressed;
@@ -1388,6 +1429,17 @@ public static class Controls
         input.Use |= p.rightStickButton.wasPressedThisFrame || p.dpad.up.wasPressedThisFrame;
         input.Duck |= p.buttonEast.wasPressedThisFrame;
         input.Sneak |= p.buttonEast.isPressed;
+    }
+
+    static void PadMoon(ref MoonInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        input.Move += p.leftStick.ReadValue() + p.dpad.ReadValue();
+        input.Burn |= p.buttonSouth.isPressed;
+        input.Gentle |= p.leftTrigger.isPressed;
+        input.Use |= p.buttonWest.isPressed;
+        input.Drop |= p.buttonEast.isPressed;
     }
 
     static void PadThief(ref ThiefInput input)
@@ -1643,9 +1695,10 @@ public static class Controls
     static DriveInput PadDrive() => default;
     static SkateInput PadSkate() => default;
     static GearInput PadGears() => default;
-    static void PadHand(ref HandInput input) { }
+    static void PadHand(ref HandInput input, bool cross) { }
     static void PadStaff(ref StaffInput input) { }
     static void PadNinja(ref NinjaInput input) { }
+    static void PadMoon(ref MoonInput input) { }
     static void PadThief(ref ThiefInput input) { }
     static void PadSword(ref SwordInput input) { }
     static void PadCube(ref CubeInput input) { }

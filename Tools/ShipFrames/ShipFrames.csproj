@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What Broadside writes over its picture, without Unity: the game's own ShipHud at a few moments. Run by frames.js. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Root>$(MSBuildThisFileDirectory)../../</Root>
+    <Core>$(Root)Assets/Scripts/Core/</Core>
+    <Ships>$(Root)Assets/Scripts/Scenarios/Broadside/</Ships>
+    <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="*.cs;$(Root)Tools/NightFrames/Stand.cs;$(Root)Tools/Tests/Unity.cs" />
+    <Compile Include="$(Core)UI.cs;$(Core)Pixel.cs" />
+    <Compile Include="$(Ships)Sim/*.cs;$(Ships)ShipState.cs;$(Ships)ShipHud.cs;$(Ships)ShipPens.cs" />
+    <!-- Unity.cs uses it. -->
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+
+</Project>

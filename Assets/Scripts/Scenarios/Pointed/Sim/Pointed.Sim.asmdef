@@ -1,0 +1,6 @@
+{
+    "name": "Pointed.Sim",
+    "rootNamespace": "Pointed.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}

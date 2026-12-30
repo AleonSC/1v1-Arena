@@ -38,8 +38,8 @@ public class LairTests
 
     static bool Heard(LairSim sim, Happening kind, int what = -1)
     {
-        for (int i = Mathf.Max(0, sim.MomentCount - LairSim.Kept); i < sim.MomentCount; i++)
-            if (sim.Moments[i % LairSim.Kept].Kind == kind && (what < 0 || sim.Moments[i % LairSim.Kept].What == what)) return true;
+        for (int i = Mathf.Max(0, sim.Moments.Count - LairSim.Kept); i < sim.Moments.Count; i++)
+            if (sim.Moments[i].Kind == kind && (what < 0 || sim.Moments[i].What == what)) return true;
         return false;
     }
 
@@ -137,12 +137,12 @@ public class LairTests
         int trap = Find(0, Trap.Henchmen);
         var sim = At(0, 4f);
         Spring(sim, trap, true);
-        int shots = 0, seen = sim.MomentCount;
+        int shots = 0, seen = sim.Moments.Count;
         for (int i = 0; i < 400; i++)
         {
             float way = i / 30 % 2 == 0 ? 1f : -1f; // to and fro, out of reach of their fists
             sim.Step(still ? Nothing : Go(sim.Hero.X > 5f ? -1f : sim.Hero.X < 3f ? 1f : way), Nothing, Dt);
-            for (; seen < sim.MomentCount; seen++) if (sim.Moments[seen % LairSim.Kept].Kind == Happening.Shot) { shots++; if (!still) Assert.AreEqual(0, sim.Moments[seen % LairSim.Kept].What & 1); }
+            for (; seen < sim.Moments.Count; seen++) if (sim.Moments[seen].Kind == Happening.Shot) { shots++; if (!still) Assert.AreEqual(0, sim.Moments[seen].What & 1); }
             if (still && Heard(sim, Happening.Caught)) return;
         }
         Assert.IsFalse(still, "nobody hit him");
@@ -169,6 +169,54 @@ public class LairTests
         Assert.That(sim.Villain.Lost, Is.GreaterThan(0.5f));
         for (int i = 0; i < 30; i++) sim.Step(Nothing, Talk, Dt);
         Assert.AreEqual(0f, sim.Villain.Into, "he is still looking for his page");
+    }
+
+    /// <summary>Straight after a trap one is often still in the air: then it is said on landing, not wasted on a punch.</summary>
+    [Test]
+    public void AOneLinerInTheAirWaitsForTheGround()
+    {
+        int trap = Find(1, Trap.Press);
+        var sim = At(1, Plan.At(trap) - 2.4f);
+        Spring(sim, trap, true);
+        for (int i = 0; i < 90 && sim.Hero.Chance <= 0f; i++) sim.Step(Nothing, Nothing, Dt);
+        sim.Step(Go(0f, 1f), Nothing, Dt);
+        for (int i = 0; i < 5; i++) sim.Step(Nothing, Nothing, Dt);
+        Assert.IsFalse(sim.Hero.Grounded);
+        sim.Step(Go(0f, 0f, true), Nothing, Dt);
+        Assert.IsFalse(Heard(sim, Happening.Swing));
+        Assert.IsFalse(Heard(sim, Happening.Quip));
+        for (int i = 0; i < 60; i++) sim.Step(Nothing, Nothing, Dt);
+        Assert.IsTrue(Heard(sim, Happening.Quip));
+    }
+
+    [Test]
+    public void APunchCanBeCutShort([Values(1f, -1f)] float by)
+    {
+        var sim = At(1, 5f);
+        sim.Step(Go(0f, 0f, true), Nothing, Dt);
+        Assert.AreEqual(Doing.Punch, sim.Hero.Doing);
+        sim.Step(Go(0f, by), Nothing, Dt);
+        Assert.IsTrue(Heard(sim, by > 0f ? Happening.Jump : Happening.Slide));
+    }
+
+    /// <summary>Whatever happens to him, he gets there bit by bit.</summary>
+    [Test]
+    public void NobodyIsEverSuddenlySomewhereElse()
+    {
+        for (int seed = 0; seed < 40; seed++)
+        {
+            var sim = new LairSim(seed);
+            var a = new Brain(sim, true, 0.4f, seed * 3 + 1);
+            var b = new Brain(sim, false, 0.8f, seed * 5 + 2);
+            while (sim.Outcome == 0)
+            {
+                float x = sim.Hero.X, y = sim.Hero.Floor * Plan.Pitch + sim.Hero.Y;
+                bool tube = sim.Hero.Doing == Doing.Tube;
+                sim.Step(a.Think(Dt), b.Think(Dt), Dt);
+                Assert.Less(Mathf.Abs(sim.Hero.X - x), 12f * Dt, $"{sim.Hero.Doing} at {sim.Time}");
+                if (!tube) Assert.Less(Mathf.Abs(sim.Hero.Floor * Plan.Pitch + sim.Hero.Y - y), 16f * Dt, $"{sim.Hero.Doing} at {sim.Time}");
+            }
+        }
     }
 
     [Test]
@@ -220,7 +268,7 @@ public class LairTests
             var a = new Brain(sim, true, 0.7f, 1);
             var b = new Brain(sim, false, 0.7f, 2);
             while (sim.Outcome == 0) sim.Step(a.Think(Dt), b.Think(Dt), Dt);
-            ends[k] = sim.Time * 100f + sim.MomentCount;
+            ends[k] = sim.Time * 100f + sim.Moments.Count;
         }
         Assert.AreEqual(ends[0], ends[1]);
     }
