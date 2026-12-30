@@ -27,7 +27,7 @@ static class Pictures
         var hud = new BullHud();
         view.Reset(g); hud.Reset(g);
         Console.WriteLine($"built in {clock.ElapsedMilliseconds} ms");
-        if (args[7] == "stage") { Stage(view, seed); Paper.End("Tin Bull", true); return; }
+        if (args[7] == "stage") { Stage(view, seed); Paper.End("Tin Bull", true, 2); return; }
 
         var asked = args.Skip(7).ToList();
         if (asked[0] == "calls") asked = new[] { "Tap", "Hold", "Mash", "Lean", "Row", "Spin", "Dont", "Both" }.Select(k => k + "+0.7").ToList();
@@ -68,7 +68,7 @@ static class Pictures
         }
         spent.Sort();
         Console.WriteLine($"the view takes {spent[spent.Count / 2]:F2} ms a frame, {spent[spent.Count * 99 / 100]:F2} at worst");
-        Paper.End("Tin Bull", true);
+        Paper.End("Tin Bull", true, 2);
     }
 
     static void Shoot(BullView view, Action hud, string name, string about)

@@ -66,5 +66,7 @@ RobbersAndRobbers
 LaserTag
 RunItBack
 WishYouWereHere
+MoonRace
+SplashPage
 TinBull
 Handoff

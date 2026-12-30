@@ -29,7 +29,7 @@ public static class UI
 /// <summary>Player settings of Until Sunrise, whose film this shares.</summary>
 public static class NightFilm { public static bool Flicker = true; }
 
-/// <summary>How wide a font's letters are, from the font itself. page.js knows the first as "Theirs", the next as "Theirs2".</summary>
+/// <summary>How wide a font's letters are, from the font itself. page.js calls the first one nothing, the next one 2.</summary>
 sealed class Letters
 {
     static readonly Dictionary<string, Letters> known = new Dictionary<string, Letters>();
@@ -38,7 +38,7 @@ sealed class Letters
     byte[] all; int cmap, hmtx, count; float em = 1f;
     int S(int at) => all[at] << 8 | all[at + 1];
     int L(int at) => S(at) << 16 | S(at + 2);
-    public static void Load(string path, string file) => known[path] = new Letters(file) { Name = known.Count == 0 ? "Theirs" : "Theirs" + (known.Count + 1) };
+    public static void Load(string path, string file) => known[path] = new Letters(file) { Name = known.Count == 0 ? "" : (known.Count + 1).ToString() };
     Letters(string file)
     {
         all = System.IO.File.ReadAllBytes(file);

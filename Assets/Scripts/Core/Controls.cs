@@ -108,6 +108,17 @@ public struct StaffInput
     public bool BlockLeft, BlockRight;
 }
 
+/// <summary>A child on the moon, and at the controls of a lander. See Controls.LocalMoon.</summary>
+public struct MoonInput
+{
+    /// <summary>Length ≤ 1.</summary>
+    public Vector2 Move;
+    /// <summary>Degrees this frame.</summary>
+    public Vector2 Look;
+    /// <summary>Held down.</summary>
+    public bool Burn, Gentle, Use, Drop;
+}
+
 /// <summary>A burglar, seen from above. See Controls.LocalThief.</summary>
 public struct ThiefInput
 {
@@ -274,6 +285,10 @@ public struct PointerEvent
 /// Robbers and Robbers uses Controls.LocalThief(), and so does Wish You Were Here (run, take, and the paddle for shove or throw):
 ///   W A S D, Left Shift run, Space take, E shove, the mouse points and left click (or F) throws, 1 telephone, 2 lights, 3 tip-off
 ///   Gamepad:  left stick, LT run, A take, X shove, right stick points, RT throw, LB telephone, RB lights, Y tip-off
+///
+/// Moon Race uses Controls.LocalMoon():
+///   W A S D, the mouse looks, Space burn and hop, Left Shift soft burn, E dig and climb in, Q drop
+///   Gamepad:  left stick, right stick looks, A burn and hop, LT soft burn, X dig and climb in, B drop
 ///
 /// Tin Bull uses Controls.LocalRodeo():
 ///   E, Left Shift, Space and F; W A S D or the arrows for the arrows, A / D lean, and the mouse goes round
@@ -657,15 +672,18 @@ public static class Controls
 
     /// <summary>
     /// Looking round the living room through your own eyes, in degrees since the last frame: the mouse, Q and E,
-    /// or the right stick. x: to the right, y: down.
+    /// or the right stick. x: to the right, y: down. mouse: false where the mouse is for something else.
     /// </summary>
-    public static Vector2 LocalGlance()
+    public static Vector2 LocalGlance(bool mouse = true)
     {
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
         Vector2 stick = PadLook(), turn = stick * (stick.magnitude * StickLookSpeed * dt);
-        turn += MouseDelta() * MouseSensitivity + new Vector2((FpsKeyHeld(HandNext) ? 1f : 0f) - (FpsKeyHeld(HandBack) ? 1f : 0f), 0f) * (KeyLookSpeed * dt);
+        turn += (mouse ? MouseDelta() * MouseSensitivity : Vector2.zero) + new Vector2((FpsKeyHeld(HandNext) ? 1f : 0f) - (FpsKeyHeld(HandBack) ? 1f : 0f), 0f) * (KeyLookSpeed * dt);
         return new Vector2(turn.x, -turn.y);
     }
+
+    /// <summary>How far the mouse went since the last frame while there's no cursor, in pixels. x: to the right, y: down.</summary>
+    public static Vector2 LocalDrift() { var way = MouseDelta(); return new Vector2(way.x, -way.y); }
 
     /// <summary>The instant camera, the other way round: V, or Y (triangle) on the gamepad.</summary>
     public static bool TurnPressed() => FpsKeyPressed(DenView) || PadInfoPressed();
@@ -814,6 +832,24 @@ public static class Controls
         input.Throw |= MouseHeld() || FpsKeyHeld(FpsFire);
         input.Phone |= FpsKeyHeld(Digits[1]); input.Light |= FpsKeyHeld(Digits[2]); input.Tip |= FpsKeyHeld(Digits[3]);
         input.HasMouse = LocalPointer(out input.Mouse, unused);
+        return input;
+    }
+
+    // ================================================================ moon API
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static MoonInput LocalMoon()
+    {
+        var input = new MoonInput();
+        if (frozen) return input;
+        PadMoon(ref input);
+        var stick = PadLook();
+        input.Look = MouseDelta() * MouseSensitivity + stick * stick.magnitude * StickLookSpeed * Time.unscaledDeltaTime;
+        input.Move = Vector2.ClampMagnitude(input.Move + KeyAxis(), 1f);
+        input.Burn |= KeyHeld(Action);
+        input.Gentle |= FpsKeyHeld(FpsSprint);
+        input.Use |= FpsKeyHeld(FpsAim);
+        input.Drop |= FpsKeyHeld(FpsExtra);
         return input;
     }
 
@@ -1434,6 +1470,17 @@ public static class Controls
         input.Sneak |= p.buttonEast.isPressed;
     }
 
+    static void PadMoon(ref MoonInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        input.Move += p.leftStick.ReadValue() + p.dpad.ReadValue();
+        input.Burn |= p.buttonSouth.isPressed;
+        input.Gentle |= p.leftTrigger.isPressed;
+        input.Use |= p.buttonWest.isPressed;
+        input.Drop |= p.buttonEast.isPressed;
+    }
+
     static void PadThief(ref ThiefInput input)
     {
         var p = Pad();
@@ -1708,6 +1755,7 @@ public static class Controls
     static void PadHand(ref HandInput input, bool cross) { }
     static void PadStaff(ref StaffInput input) { }
     static void PadNinja(ref NinjaInput input) { }
+    static void PadMoon(ref MoonInput input) { }
     static void PadThief(ref ThiefInput input) { }
     static void PadSword(ref SwordInput input) { }
     static void PadCube(ref CubeInput input) { }
