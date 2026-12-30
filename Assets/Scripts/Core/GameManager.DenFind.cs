@@ -2,23 +2,26 @@ using Den.Sim;
 using UnityEngine;
 
 /// <summary>
-/// Finding a game in the list on the TV: a box to type in, and a button for the order. Which games fit, and in what order, is in
-/// Den/Sim/GameList.cs. With a gamepad there's nothing to type on, so there up and down go through the letters, and only through
+/// Finding a game in the list on the TV: a box to type in, a button for the order, and below them one for only the favorites and one for
+/// the genre. Which games fit, and in what order, is in Den/Sim/GameList.cs, and which genre each one is in Den/Sim/GameFacts.cs. With a gamepad there's nothing to type on, so there up and down go through the letters, and only through
 /// those that a name can go on with.
 ///
-/// Both are above the list and stay where they are, however wide it is: a frame that loses its place goes back to the list.
+/// All of it is above the list and stays where it is, however wide that is: a frame that loses its place goes back to the list.
 /// </summary>
 public partial class GameManager
 {
-    static readonly Rect FindArea = new Rect(39f, 211f, 330f, 50f), ClearArea = new Rect(389f, 211f, 50f, 50f), SortArea = new Rect(459f, 211f, 232f, 50f);
+    static readonly Rect FindArea = new Rect(39f, 211f, 330f, 50f), ClearArea = new Rect(389f, 211f, 50f, 50f), SortArea = new Rect(459f, 211f, 232f, 50f),
+        HeartsArea = new Rect(39f, 283f, 232f, 50f), GenreArea = new Rect(291f, 283f, 400f, 50f);
 
     static GameSort gameSort;       // the order of the list, which is kept
     GameList games;                 // made the first time it's needed
     int[] tvList = new int[0];      // the games in the list, from top to bottom
     GameSet tvListed;               // the same, as a set
     string tvSearch = "";
+    bool tvHearts;                  // only the favorites are in the list
+    Genre tvGenre;                  // and only games of this kind
     readonly int[] tvLost = { -1, -1, -1, -1 }; // the game each player was on until somebody's search took it away. -1: none, or they've moved since
-    bool tvAway = true;             // the menu isn't on: the next time it begins without a search
+    bool tvAway = true;             // the menu isn't on: the next time it begins with all the games
     int tvTypist, tvSpeller = -1;   // who types, or did last, and who spells with a gamepad now
     float tvTyped;                  // until when the key that opened the box doesn't count in it
 
@@ -36,7 +39,8 @@ public partial class GameManager
     {
         games ??= new GameList(System.Array.ConvertAll(ScenarioTypes, GameName), System.Array.ConvertAll(ScenarioTypes, GameArt.Tagline));
         var was = tvList;
-        tvList = games.Show(tvSearch, gameSort, i => gameSort == GameSort.Picked ? (ballot.Has(ballot.Red, i) ? 1 : 0) + (ballot.Has(ballot.Blue, i) ? 1 : 0) : WinsOf(i));
+        tvList = games.Show(tvSearch, gameSort, i => gameSort == GameSort.Picked ? (ballot.Has(ballot.Red, i) ? 1 : 0) + (ballot.Has(ballot.Blue, i) ? 1 : 0) : WinsOf(i),
+            i => (!tvHearts || IsFavorite(i)) && (tvGenre == Genre.Any || GameFacts.GenreOf(ScenarioTypes[i].Name) == tvGenre));
         tvListed = default;
         foreach (int i in tvList) tvListed |= GameSet.Only(i);
         for (int p = 0; p < Party.Most; p++)
@@ -54,6 +58,27 @@ public partial class GameManager
     /// <summary>Rounds of it that you have won.</summary>
     int WinsOf(int game) => profile.Record.Of(Need.Win, ScenarioTypes[game].Name);
 
+    static bool IsFavorite(int game) => profile.Favorites.Has(ScenarioTypes[game].Name);
+
+    /// <summary>Puts a heart on a game, or takes it off. The list stays as it is, or the game would go from under them: it only looks again when they do.</summary>
+    static void FlipFavorite(int game)
+    {
+        profile.Favorites.Flip(ScenarioTypes[game].Name);
+        profile.SaveFavorites();
+        Sfx.PlayLocal(Sound.Click, 0.6f, IsFavorite(game) ? 1.5f : 0.9f);
+    }
+
+    /// <summary>What the top row says, which picks everything that's in the list.</summary>
+    string ListName()
+    {
+        int n = tvList.Length;
+        if (n == 0) return tvHearts && profile.Favorites.Count == 0 ? "No favorites yet: show all games" : "Nothing found: show all games";
+        if (tvSearch != "") return n == 1 ? "1 found" : $"All {n} found";
+        if (!tvHearts && tvGenre == Genre.Any) return "All games";
+        string what = tvHearts ? "favorite" : "game";
+        return n == 1 ? $"1 {what}" : $"All {n} {what}s";
+    }
+
     /// <summary>Every frame in the room: the menu begins with all the games, and with the one they were on last.</summary>
     void FindStep(bool on)
     {
@@ -62,6 +87,8 @@ public partial class GameManager
         if (on && tvAway)
         {
             tvSearch = "";
+            tvHearts = false;
+            tvGenre = Genre.Any;
             ListGames();
             Reveal(Mathf.Max(0, tvRow[Me]));
             tvScroll = tvScrollTo;
@@ -89,6 +116,14 @@ public partial class GameManager
         tvSpeller = -1;
         Search("");
         if (tvRow[p] < 0) Point(p, FindArea, -1);
+    }
+
+    /// <summary>Nothing fits: away with all that keeps games out of the list.</summary>
+    void ShowAll(int p)
+    {
+        tvHearts = false;
+        tvGenre = Genre.Any;
+        ForgetSearch(p);
     }
 
     // ------------------------------------------------------------------ with a gamepad
@@ -179,6 +214,27 @@ public partial class GameManager
         }
         UI.Pixels(new Rect(SortArea.x + 12, SortArea.y, 70, SortArea.height), "Sort", 36, Color.white, TextAnchor.MiddleLeft);
         UI.Pixels(new Rect(SortArea.xMax - 152, SortArea.y, 140, SortArea.height), GameList.Sorts[(int)gameSort], 36, Pixel.Gold, TextAnchor.MiddleRight);
+        TvFilters();
+    }
+
+    /// <summary>Only the favorites, and only one genre. They're gold while they keep games out of the list.</summary>
+    void TvFilters()
+    {
+        Pixel.Window(HeartsArea);
+        if (TvButton(HeartsArea, "", 36, tvHearts ? Pixel.Gold : Color.clear, Color.white) != 0) { tvHearts = !tvHearts; ListGames(); }
+        Pixel.Suit(new Vector2(HeartsArea.x + 31f, HeartsArea.center.y + 1f), 27f, 0, tvHearts ? Pixel.Red : Pixel.Rose);
+        UI.Pixels(new Rect(HeartsArea.x + 56f, HeartsArea.y, HeartsArea.width - 56f, HeartsArea.height), "Favorites", 36, tvHearts ? Pixel.Ink : Color.white, TextAnchor.MiddleLeft);
+
+        // The arrow on the left goes back, and all the rest goes on.
+        const float arrow = 54f;
+        bool any = tvGenre == Genre.Any;
+        Rect back = new Rect(GenreArea.x, GenreArea.y, arrow, GenreArea.height), on = new Rect(back.xMax, back.y, GenreArea.width - arrow, back.height);
+        Pixel.Window(GenreArea);
+        int by = (TvButton(on, "", 36, Color.clear, Color.white) != 0 ? 1 : 0) - (TvButton(back, "", 36, Color.clear, Color.white) != 0 ? 1 : 0);
+        if (by != 0) { tvGenre = GameFacts.Step(tvGenre, by); ListGames(); }
+        Pixel.Arrow(back.center, 22f, 3, Color.white);
+        Pixel.Arrow(new Vector2(on.xMax - arrow / 2f, on.center.y), 22f, 1, Color.white);
+        UI.Pixels(new Rect(on.x, on.y, on.width - arrow, on.height), GameFacts.Genres[(int)tvGenre], 36, any ? Color.white : Pixel.Gold);
     }
 
     /// <summary>The box while nobody can type in it: with a gamepad, or behind a window. The letter they're on is gold.</summary>

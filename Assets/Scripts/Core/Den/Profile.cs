@@ -12,6 +12,8 @@ namespace Den
         public Record Before;
         public Savings Savings;
         public GameSet Picks;
+        /// <summary>The games they've put a heart on.</summary>
+        public Favorites Favorites;
         /// <summary>What's theirs in the kitchen, and what they've had since their last match.</summary>
         public Fridge Fridge;
         /// <summary>The bedroom, and how the lamps in it are set.</summary>
@@ -45,6 +47,7 @@ namespace Den
             p.Lamps = BedLamps.Load(PlayerPrefs.GetString(Key("LampsOff"), ""), PlayerPrefs.GetString(Key("LampsDim"), ""));
             for (int i = 0; i < p.Pets.Length; i++) p.Pets[i] = Pet.Load(PlayerPrefs.GetString(Key("Pet" + i), ""), i == 1);
             p.Keys = Keymaps.Load(PlayerPrefs.GetString(Key("Keys"), ""));
+            p.Favorites = Favorites.Load(PlayerPrefs.GetString(Key("Favorites"), ""));
             p.Robot = PlayerPrefs.GetString(Key("Robot"), "");
             p.Kit = PlayerPrefs.GetInt(Key("Kit"), 0);
             p.Robe = Mathf.Clamp(PlayerPrefs.GetInt(Key("Robe"), 0), 0, 3);
@@ -58,6 +61,7 @@ namespace Den
         public void SaveTrophies() { PlayerPrefs.SetString(Key("Trophies"), Trophies.Save()); PlayerPrefs.Save(); }
         public void SavePets() { for (int i = 0; i < Pets.Length; i++) if (Pets[i] != null) PlayerPrefs.SetString(Key("Pet" + i), Pets[i].Save()); PlayerPrefs.Save(); }
 
+        public void SaveFavorites() { PlayerPrefs.SetString(Key("Favorites"), Favorites.Save()); PlayerPrefs.Save(); }
         public void SaveRobot() { PlayerPrefs.SetString(Key("Robot"), Robot); PlayerPrefs.Save(); }
         public void SaveKit() { PlayerPrefs.SetInt(Key("Kit"), Kit); PlayerPrefs.Save(); }
         public void SaveRobe() { PlayerPrefs.SetInt(Key("Robe"), Robe); PlayerPrefs.Save(); }
