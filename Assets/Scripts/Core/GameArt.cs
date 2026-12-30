@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Say Cheese's (Art/Cosplay/see.html), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Double Time's (Art/Sector/menu.py), Say Cheese's (Art/Cosplay/see.html), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -121,6 +121,7 @@ public static class GameArt
         { typeof(LooseBall), new Entry { Tagline = "It's not a foul if you're the ball", Draw = Footballers, Start = 0.5f } }, // a scene in its own stadium
         { typeof(ShortCircuit), new Entry { Tagline = "Small cars. Large egos. Mind the cat", Draw = RemoteRacers, Start = 0.4f } }, // a moment of a real race
         { typeof(HangTime), new Entry { Tagline = "Keep swinging. It's a long way down", Draw = Swingers, Start = 0.4f } }, // drawn by its own shaders
+        { typeof(DoubleTime), new Entry { Tagline = "Shoot on the beat, or get zapped", Draw = Marksman, Start = 0.6f } }, // a moment of a real run
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1508,6 +1509,36 @@ public static class GameArt
     }
 
     static readonly Texture2D[] swinging = new Texture2D[3];
+
+    static readonly Texture2D[] marksman = new Texture2D[3];
+
+    /// <summary>Double Time: the ring closes on a drone, on the beat, and the shot goes off. Art/Sector/menu.py drew the pictures.</summary>
+    static void Marksman(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.05f, 0.03f, 0.12f));
+        if (marksman[0] == null) { marksman[0] = Resources.Load<Texture2D>("Sector/Menu"); marksman[1] = Resources.Load<Texture2D>("Sector/MenuBand"); marksman[2] = Resources.Load<Texture2D>("Sector/MenuRing"); }
+        if (marksman[0] == null || marksman[1] == null || marksman[2] == null) return;
+        const float beat = 60f / 108f;
+        float left = 1f - Mathf.Repeat(t / beat, 1f), since = 1f - left, hit = Mathf.Exp(-since * 7f);
+        bool shot = Mathf.FloorToInt(t / beat) % 4 != 0; // now and then it only closes in
+        var at = new Shift(34f, -6f, 1.55f + 0.03f * hit, Scene.Size * -0.1752f, Scene.Size * 0.0140f); // close to the drone
+        c.Image(marksman[0], at);
+        Vector2 target = at.Of(Scene.Size * -0.1752f, Scene.Size * 0.0140f), muzzle = at.Of(Scene.Size * -0.052f, Scene.Size * 0.085f);
+        if (shot && since < 0.22f)
+        {
+            float a = 1f - since / 0.22f;
+            for (int i = 0; i <= 12; i++) { var p = Vector2.Lerp(muzzle, target, i / 12f); c.Glow(p, 9f, new Color(0.1f, 0.94f, 1f, 0.8f * a)); c.Glow(p, 4f, new Color(1f, 1f, 1f, a)); }
+            c.Glow(target, 62f * (1f - 0.4f * a), new Color(1f, 0.745f, 0.1f, 0.9f * a)); c.Glow(target, 30f, new Color(1f, 1f, 1f, a));
+        }
+        float size = 0.17f + 0.018f * hit;
+        c.Image(marksman[1], new Shift(target.x, target.y, size));
+        c.Image(marksman[2], new Shift(target.x, target.y, size * (1.15f + 1.5f * left)), Mathf.Clamp01(since * 6f));
+        for (int i = 0; i < 24; i++) // rain
+        {
+            float fall = Mathf.Repeat(t * (1.6f + 0.6f * Odd(i, 1f)) + Odd(i, 2f), 1f), x = -190f + 380f * Odd(i, 3f) + 14f * fall, y = -150f + 300f * fall;
+            c.Box(x, y, 0.7f, 13f, new Color(0.7f, 0.9f, 1f, 0.22f));
+        }
+    }
 
     /// <summary>Hang Time: one on their line over the avenue, the other flies at them. Art/Hang/menu.py drew them.</summary>
     static void Swingers(Canvas c, float t)
