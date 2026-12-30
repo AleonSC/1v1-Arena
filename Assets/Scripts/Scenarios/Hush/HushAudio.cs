@@ -133,7 +133,11 @@ namespace Hushed
                 case Happening.HitInnocent: At(Any(HushNoise.Flesh1, 2), m.At, 0.8f, 7f); At(HushNoise.Scream, m.At, 0.9f, 12f, Random.Range(0.75f, 1.05f)); Shot(HushNoise.Whistle, 0.35f, 0f, 1f, 0f); break;
                 case Happening.HitWall: At(Any(HushNoise.Tile1, 2), m.At, 0.6f, 6f); break;
                 case Happening.Smash: At(m.What < Station.Lamps ? HushNoise.LampOut : HushNoise.WindowOut, m.At, 1f, 10f); if (!s.Loud) for (int i = 0; i < 2; i++) At(Any(HushNoise.Gasp1, 2), m.At + new Vector3(i * 2f - 1f, 0f, 0f), 0.6f, 7f, 0.9f + 0.2f * i); hush = 1f; break;
-                case Happening.Noticed: if (m.What >= 8) { Own(who, HushNoise.Stare, 0.4f); At(Any(HushNoise.Gasp1, 2), m.At, 0.5f, 5f); hush = 1f; } break;
+                case Happening.Noticed: Own(who, HushNoise.Stare, 0.16f + 0.1f * m.What, 0.94f + 0.05f * m.What); if (m.What > 1) At(Any(HushNoise.Gasp1, 2), m.At, 0.2f * m.What, 5f); break;
+                case Happening.Telling: if (m.What < (int)Tell.Searching) Own(who, HushNoise.Stare, 0.7f, 1.06f); if (m.What == (int)Tell.Bringing) At(HushNoise.Whistle, m.At, 0.3f, 9f); break;
+                case Happening.GivenUp: Own(who, HushNoise.Relief, 0.6f); break;
+                case Happening.Sneak: Own(1 - who, HushNoise.Draw, 0.8f); Own(who, HushNoise.Draw, 0.4f); break;
+                case Happening.SneakMiss: At(HushNoise.Cloth, m.At, 0.8f, 5f); At(Any(HushNoise.Swish1, 2), m.At, 0.5f, 4f); break;
                 case Happening.Warned: Own(who, HushNoise.Stare, 0.7f, 1.06f); At(HushNoise.Whistle, m.At + Vector3.forward * 6f, 0.25f, 9f); break;
                 case Happening.Caught: Shot(HushNoise.Whistle, 0.7f, 0f, 1f, 0f); break;
                 case Happening.Bandaged: Own(who, HushNoise.Relief, 0.6f); break;
