@@ -6,7 +6,7 @@ from PIL import Image
 from city import *
 
 W = os.environ.get('OUT', 'work')
-T = 256  # pixels across one side of a block
+T = int(os.environ.get('TILE', '256'))  # pixels across one side of a block
 SEED = 9
 
 

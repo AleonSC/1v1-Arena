@@ -84,7 +84,7 @@ public partial class GameManager : MonoBehaviour
         typeof(KickTheCan),
         typeof(BigAir),
         typeof(DrawTheLine), typeof(SpareParts), typeof(RabbitHole),
-        typeof(RobbersAndRobbers),
+        typeof(RobbersAndRobbers), typeof(LaserTag),
     };
     /// <summary>What turns up between two of them now and then. It isn't on the TV.</summary>
     static readonly Type wildcard = typeof(Handoff);
@@ -248,6 +248,7 @@ public partial class GameManager : MonoBehaviour
         if (phase != Phase.FaceOff && !Rehearsing) CloseFaceOff();
         Tally();
         if (phase <= Phase.Briefing && phase != Phase.FaceOff) GameArt.Prepare(); // hanging a picture takes a moment, so not while playing
+        NightModels.Prepare(); // once, in the background
 
         // Host: the match also waits while Player 2 is disconnected.
         bool waitingForPeer = IsHost && !InDen && !NetSession.Instance.PeerConnected;

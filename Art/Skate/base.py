@@ -1,11 +1,14 @@
 """Thin Ice's workbench: Heist's (../Heist/kit.py), with Masquerade's cloth (../Masquerade/base.py) and the canal's own line.
 
 Same axes: z is up, a model's front looks along -y. The canal is told by how far along it (s) and how far to the right of its
-middle (x) things are, as in Sim/Course.cs, which has the same bends: spot() and stand() say where that is here.
+middle (x) things are, as in Sim/Course.cs: spot() and stand() say where that is here. maps.py says which map this is about.
 """
 import importlib.util, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-WORK = os.environ.get('SKATE_WORK', os.path.join(HERE, 'work'))
+sys.path.append(HERE)
+import maps
+WORK = os.path.join(os.environ.get('SKATE_WORK', os.path.join(HERE, 'work')), maps.NOW)
+os.makedirs(WORK, exist_ok=True)
 os.environ['MASKED_WORK'] = WORK
 sys.path.append(os.path.join(HERE, '..', 'Heist'))
 _ = importlib.util.spec_from_file_location('masked', os.path.join(HERE, '..', 'Masquerade', 'base.py'))
@@ -16,7 +19,8 @@ from masked import finish, ramp
 
 HEIST = masked.HEIST
 kit.OUT = OUT = os.path.join(os.path.dirname(HEIST), 'Skate')
-os.makedirs(OUT, exist_ok=True)
+OWN = os.path.join(OUT, maps.FOLDER)  # what only this map has
+os.makedirs(OWN, exist_ok=True)
 
 kit.MATERIALS.update({
     'Snow': ('Snow', 4.0, 0.35, 0.0), 'Brick': ('Brick', 2.0, 0.2, 0.0), 'Paving': ('Paving', 3.0, 0.35, 0.0), 'Roof': ('Pantiles', 1.6, 0.35, 0.0), 'Thatch': ('Thatch', 1.5, 0.08, 0.0),
@@ -31,7 +35,7 @@ GOLD, STEEL, WOOL, LYCRA, SKIN, LEATHER, SHELL = finish(0.72, True), finish(0.82
 
 LENGTH, RUNOUT, BEFORE, EASE, EVERY = 940.0, 80.0, 24.0, 16.0, 0.5
 HALF = 5.0
-BENDS = [(92, 156, 72), (258, 340, -50), (424, 496, 52), (584, 636, -44), (712, 768, 44)]
+BENDS = maps.BENDS
 
 
 def bend(s):
@@ -77,14 +81,14 @@ def stand(s, x, h=0.0, face=0.0, size=1):
 
 # ---------------------------------------------------------------- the sky, which lights everything
 
-SUN = Vector((-0.30, -0.954, 0)).normalized()  # where it went down, here: ahead, a little to the right
+SUN = Vector((-math.sin(maps.SUN), -math.cos(maps.SUN), 0))  # where it is, or went down, or whatever else is brightest
 TOP = 4.0  # the brightest light the pictures hold, as sqrt(light / TOP)
 
 
 def haze(x, y):
     """The colour of the air towards (x, y), low down. Skate.cginc has the same."""
     k = np.clip((x * SUN.x + y * SUN.y) * 0.5 + 0.5, 0, 1)
-    cold, rose, warm = np.array((0.105, 0.135, 0.25)), np.array((0.42, 0.24, 0.27)), np.array((1.15, 0.52, 0.20))
+    cold, rose, warm = np.array(maps.COLD), np.array(maps.SIDE), np.array(maps.WARM)
     a = np.clip((k - 0.25) / 0.5, 0, 1)[..., None]; a = a * a * (3 - 2 * a)
     b = np.clip((k - 0.72) / 0.28, 0, 1)[..., None]; b = b * b
     c = cold * (1 - a) + rose * a

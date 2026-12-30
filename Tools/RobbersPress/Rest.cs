@@ -10,7 +10,7 @@ public static class Make
     public static Light Sun(Transform parent, Color c, float strength, Vector3 euler) { var go = new GameObject("Sun"); go.transform.SetParent(parent, false); go.transform.localRotation = Quaternion.Euler(euler); return go.AddComponent<Light>(); }
     public static Camera Cam(Transform parent, string name, Color back) { var go = new GameObject(name); go.transform.SetParent(parent, false); var c = go.AddComponent<Camera>(); c.backgroundColor = back; go.AddComponent<PostFx>(); return c; }
 }
-public static class Controls { public static bool OnPad => false; public static string Say(string keys, string pad) => keys; public static bool MusicPressed() => false; }
+public static class Controls { public static readonly bool OnPad = System.Environment.GetEnvironmentVariable("PAD") != null; public static string Say(string keys, string pad) => OnPad ? pad : keys; public static bool MusicPressed() => false; }
 public static class Sfx { public static bool MusicOff; public static float MusicVolume => 1f; }
 
 /// <summary>What the HUD draws, for hud() in page.js of ApexPress.</summary>

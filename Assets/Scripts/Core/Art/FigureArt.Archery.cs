@@ -68,11 +68,25 @@ public static partial class FigureArt
                 Bracer(s);
                 break;
             default:
-                s.Use(Skin.Leather, new Color(0.42f, 0.28f, 0.18f), 0.45f);
+                var glove = new Color(0.42f, 0.28f, 0.18f);
+                s.Use(Skin.Leather, glove, 0.45f);
                 Hand(s, true, 1.04f);
-                s.Use(Skin.Leather, DarkLeather, 0.5f).Loft(20, new Ring(0, -0.014f, 0, 0.022f, 0.0355f, 0.1f), new Ring(0, -0.006f, 0, 0.026f, 0.038f, 0.1f), new Ring(0, 0.02f, 0, 0.0315f, 0.039f), new Ring(0, 0.036f, 0, 0.033f, 0.04f), new Ring(0, 0.042f, 0, 0.029f, 0.036f));
+                Cuff(s, glove, tunic);
                 break;
         }
+    }
+
+    /// <summary>
+    /// The end of a glove that floats, from the wrist up +Y: a strap, a hem in the player's colour and a rounded end,
+    /// as no arm comes out of it.
+    /// </summary>
+    public static void Cuff(Sculptor s, Color glove, Color hem)
+    {
+        s.Use(Skin.Leather, glove, 0.5f).Loft(20, new Ring(0, -0.01f, 0, 0.028f, 0.028f), new Ring(0, 0.02f, 0, 0.032f, 0.032f), new Ring(0, 0.044f, 0, 0.036f, 0.036f));
+        s.Use(Skin.Leather, DarkLeather, 0.5f).Loft(20, new Ring(0, -0.004f, 0, 0.029f, 0.029f), new Ring(0, 0f, 0, 0.0335f, 0.0335f), new Ring(0, 0.012f, 0, 0.035f, 0.035f), new Ring(0, 0.016f, 0, 0.031f, 0.031f));
+        s.Use(Skin.Cloth, Gold, 0.6f).Loft(20, new Ring(0, 0.03f, 0, 0.033f, 0.033f), new Ring(0, 0.032f, 0, 0.0375f, 0.0375f), new Ring(0, 0.037f, 0, 0.038f, 0.038f), new Ring(0, 0.039f, 0, 0.035f, 0.035f));
+        s.Use(Skin.Cloth, hem, 0.45f).Loft(20, new Ring(0, 0.036f, 0, 0.035f, 0.035f), new Ring(0, 0.04f, 0, 0.0395f, 0.0395f), new Ring(0, 0.054f, 0, 0.0405f, 0.0405f), new Ring(0, 0.06f, 0, 0.037f, 0.037f));
+        s.Use(Skin.Leather, glove, 0.5f).Loft(20, new Ring(0, 0.054f, 0, 0.036f, 0.036f), new Ring(0, 0.062f, 0, 0.034f, 0.034f), new Ring(0, 0.07f, 0, 0.0285f, 0.0285f), new Ring(0, 0.076f, 0, 0.018f, 0.018f), new Ring(0, 0.078f, 0, 0.002f, 0.002f));
     }
 
     /// <summary>Half of a tunic's skirt. It hangs from the thigh, so it moves with the leg.</summary>
@@ -349,6 +363,8 @@ public static partial class FigureArt
                 Hand(s, false, 1.06f);
                 s.Use(Skin.Metal, Steel, 0.72f);
                 new Form(null, new Ring(0, -0.03f, 0, 0.024f, 0.041f, 0.2f), new Ring(0, -0.02f, 0, 0.0275f, 0.0425f, 0.15f), new Ring(0, 0f, 0, 0.032f, 0.0425f), new Ring(0, 0.055f, 0, 0.05f, 0.058f)).Drape(s, 26, 6, 0.003f, (u, v) => new Vector2(u * 360f - 180f, Mathf.Lerp(-0.028f, 0.052f, v)), round: true);
+                // Mail closes the gauntlet, as no arm comes out of it.
+                s.Use(Skin.Metal, Mail, 0.4f).Loft(20, new Ring(0, 0.03f, 0, 0.04f, 0.049f), new Ring(0, 0.05f, 0, 0.0475f, 0.0555f), new Ring(0, 0.062f, 0, 0.042f, 0.049f), new Ring(0, 0.072f, 0, 0.026f, 0.031f), new Ring(0, 0.076f, 0, 0.002f, 0.002f)).Use(Skin.Metal, Steel, 0.72f);
                 s.Loft(12, Vector3.forward, new[] { new Ring(0.0205f, -0.024f, 0, 0.034f, 0.005f, 0.5f), new Ring(0.0195f, -0.05f, 0, 0.0365f, 0.006f, 0.5f), new Ring(0.0165f, -0.078f, 0, 0.0365f, 0.0055f, 0.5f), new Ring(0.015f, -0.084f, 0, 0.032f, 0.003f, 0.5f) });
                 for (int i = 0; i < 4; i++) s.Ball(new Vector3(0.0155f, -0.09f + (i == 3 ? 0.006f : 0f), 0.0315f - i * 0.0212f), new Vector3(0.0085f, 0.012f, 0.0098f), 10);
                 break;

@@ -25,6 +25,14 @@ namespace Skate.Sim
         /// <summary>What a push off the beat costs of that.</summary>
         public const int SlipCosts = 3;
 
+        // ---- The burst: with a full streak, both feet at once
+        /// <summary>How far apart the two pushes may be. One that would be a slip waits this long for the other foot before it counts as one.</summary>
+        public const float Together = 0.09f;
+        /// <summary>How long it lasts, how much harder it drives all that time, and how long they catch their breath after it: until then no new streak begins.</summary>
+        public const float BurstTime = 1.4f, BurstDrive = 3.8f, Breath = 2.4f;
+        /// <summary>How much of a bend's throw a good push still holds meanwhile (see Held): best kept for a straight.</summary>
+        public const float BurstHeld = 0.35f;
+
         // ---- Speed
         /// <summary>How hard a perfect push drives, and what holds a skater back: always, and more the faster they go.</summary>
         public const float Drive = 3.3f, Scrape = 0.16f, Wind = 0.0136f;

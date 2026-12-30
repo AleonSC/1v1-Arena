@@ -43,6 +43,8 @@ namespace Strip.Sim
     public sealed class Meet
     {
         public int Run;
+        /// <summary>What the places and songs of this match come from: see Tour. 0: nobody has said yet.</summary>
+        public int Seed;
         /// <summary>Steps since this run began, by the host's clock.</summary>
         public int Tick;
         public readonly Car[] Cars = { Car.Fresh(), Car.Fresh() };
@@ -57,7 +59,17 @@ namespace Strip.Sim
         public const int Nobody = 2;
 
         /// <summary>What there is to play in this run.</summary>
-        public Chart Chart => Chart.Of(Run);
+        public Chart Chart => Chart.Of(Run, Place);
+        /// <summary>Where this run is, and which song it's driven to.</summary>
+        public int Place
+        {
+            get
+            {
+                if (Seed != placeSeed || Run != placeRun) { place = Tour.At(Seed, Run); placeSeed = Seed; placeRun = Run; }
+                return place;
+            }
+        }
+        int place, placeSeed = -1, placeRun = -1;
         /// <summary>Seconds from the start of this run until it's green.</summary>
         public float Green => Chart.Green;
         public float Clock => Tick * Rules.Dt;
@@ -106,11 +118,11 @@ namespace Strip.Sim
         /// <summary>Everything but the cars.</summary>
         public void Sync(Tape t)
         {
-            t.Do(ref Run); t.Do(ref Tick);
+            t.Do(ref Run); t.Do(ref Seed); t.Do(ref Tick);
             t.Do(ref Wins[0]); t.Do(ref Wins[1]); t.Do(ref Winner); t.Do(ref Since); t.Do(ref Shown); t.Do(ref Champion);
             Slips[0].Sync(t); Slips[1].Sync(t);
         }
-        public const int Size = 8 + 2 * Slip.Size;
+        public const int Size = 9 + 2 * Slip.Size;
     }
 
     /// <summary>Works out what happened by comparing a car with how it was: so it's the same for a car here and one that came over the network.</summary>

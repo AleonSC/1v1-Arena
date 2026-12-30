@@ -32,8 +32,8 @@ namespace Cursed.Sim
         // Once it's passed on.
         public const float SafeTime = 4f, RushTime = 2.4f, RushFactor = 1.22f, ShockTime = 0.6f, ShockFactor = 0.35f, DazedFactor = 0.72f, PauseTime = 2f;
 
-        // What walks. It hurries more towards midnight, and the longer the same player keeps the curse. So do they.
-        public const float ItSlow = 2f, ItFast = 2.9f, ItPerSecond = 0.05f, ItMost = 5f, ItReach = 0.85f;
+        // What walks. It stands still at first, then it's slow. It hurries more towards midnight, and the longer the same player keeps the curse. So do they.
+        public const float WakeTime = 5f, ItSlow = 1.1f, ItFast = 2.6f, ItPerSecond = 0.03f, ItMost = 4.2f, ItReach = 0.85f;
 
         // Doors.
         public const float SlamReach = 1.9f, SlamTime = 0.13f, BurstTime = 0.18f, SwingTime = 1.6f, PushTime = 0.6f, StaysShut = 8f, BrokenTime = 3f;

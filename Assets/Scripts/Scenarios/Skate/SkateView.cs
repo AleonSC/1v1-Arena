@@ -6,12 +6,12 @@ using UnityEngine;
 namespace Skate
 {
     /// <summary>
-    /// The picture, on every machine, from a Race. The canal, the town and the light on them were made in Blender (Art/Skate); this
+    /// The picture, on every machine, from a Race. Each map and the light on it were made in Blender (Art/Skate); this
     /// puts skaters on the ice, keeps the cameras behind them, and lets the thin ice break.
     /// </summary>
     public sealed class SkateView
     {
-        static readonly Color Warm = new Color(1f, 0.60f, 0.26f), Red = new Color(1f, 0.13f, 0.05f), Gold = new Color(1f, 0.72f, 0.25f), Dusk = new Color(0.42f, 0.27f, 0.26f);
+        static readonly Color Warm = new Color(1f, 0.60f, 0.26f), Red = new Color(1f, 0.13f, 0.05f), Gold = new Color(1f, 0.72f, 0.25f), Frost = new Color(0.55f, 0.85f, 1f);
 
         sealed class Lantern { public Transform At; public Vector3 Stands, Going, Turning; public Quaternion Turn; public float S, X; public bool Hit, Lies; public readonly MaterialPropertyBlock Block = new MaterialPropertyBlock(); public Renderer[] Looks; }
         sealed class Floe { public Transform At; public Vector3 Rest; public Quaternion Turn; public float Phase, Tip; }
@@ -21,7 +21,7 @@ namespace Skate
         sealed class Eye
         {
             public Camera Cam; public PostFx Fx; public int Who;
-            public float X, Roll, Fast, Won;
+            public float X, Roll, Fast, Won, Burst;
         }
 
         readonly Transform root;
@@ -37,7 +37,7 @@ namespace Skate
         readonly Hole[] holes = new Hole[Course.Patches];
         readonly Vector4[] patches = new Vector4[Course.Patches], broken = new Vector4[Course.Patches], feet = new Vector4[4];
         static readonly int patchId = Shader.PropertyToID("_SkatePatch"), brokenId = Shader.PropertyToID("_SkateBroken"), feetId = Shader.PropertyToID("_SkateFeet"), moodId = Shader.PropertyToID("_SkateMood");
-        readonly float[] viewers = new float[2], spray = new float[2];
+        readonly float[] viewers = new float[2], spray = new float[2], trail = new float[2];
         readonly Mesh dome;
         float time, start = 9f, cheer;
         int laid = -1;
@@ -48,12 +48,13 @@ namespace Skate
         public SkateView(Transform root, Race race)
         {
             this.root = root;
-            Make.Atmosphere(new Color(0.42f, 0.36f, 0.42f), Dusk, new Color(0.3f, 0.3f, 0.36f), Dusk, 0f); // only for what Unity lights itself, which is nothing much
-            SkateLook.Prepare();
+            SkateLook.Prepare(race.Course);
+            var mood = SkateLook.Mood;
+            Make.Atmosphere(new Color(0.42f, 0.36f, 0.42f), mood.Back, new Color(0.3f, 0.3f, 0.36f), mood.Back, 0f); // only for what Unity lights itself, which is nothing much
 
             var places = new Dictionary<string, List<string[]>>();
-            var file = Resources.Load<TextAsset>("Skate/Places");
-            if (file == null) Debug.LogError("Missing: Resources/Skate/Places");
+            var file = SkateLook.Places;
+            if (file == null) Debug.LogError("Missing: Resources/Skate/" + race.Course.Folder + "/Places");
             else
                 foreach (var line in file.text.Split('\n'))
                 {
@@ -77,13 +78,13 @@ namespace Skate
             var lamps = Of("lamp"); var bulbs = Of("bulb");
             halos = new Quads(root, "Halos", Mathf.Max(1, lamps.Count + bulbs.Count), SkateLook.Fx(1), SkateLook.Fx(1, true));
             halos.Begin();
-            foreach (var l in lamps) { float k = Number(l[4]); halos.Dot(new Vector3(Number(l[1]), Number(l[2]), Number(l[3])), 1.15f * Mathf.Sqrt(k), Clear(Warm, 0.72f * k), Quads.Glow); }
-            foreach (var b in bulbs) halos.Dot(new Vector3(Number(b[1]), Number(b[2]), Number(b[3])), 0.17f, Clear(new Color(Number(b[4]), Number(b[5]), Number(b[6])), 0.85f), Quads.Glow);
+            foreach (var l in lamps) { float k = Number(l[4]); halos.Dot(new Vector3(Number(l[1]), Number(l[2]), Number(l[3])), 1.15f * Mathf.Sqrt(k), Clear(Warm, 0.72f * k * mood.Lamps), Quads.Glow); }
+            foreach (var b in bulbs) halos.Dot(new Vector3(Number(b[1]), Number(b[2]), Number(b[3])), 0.17f, Clear(new Color(Number(b[4]), Number(b[5]), Number(b[6])), 0.85f * mood.Lamps), Quads.Glow);
             halos.End();
 
-            flakes = new Quads(root, "Snow", 1100, SkateLook.Fx(2));
+            flakes = new Quads(root, "Snow", mood.Flakes, SkateLook.Fx(2));
             flakes.Begin();
-            for (int i = 0; i < 1100; i++) flakes.Dot(new Vector3(Random.value, Random.value, Random.value), Random.Range(0.007f, 0.019f), new Color(0.55f, 0.57f, 0.62f, 0.75f), Random.value);
+            for (int i = 0; i < mood.Flakes; i++) flakes.Dot(new Vector3(Random.value, Random.value, Random.value), Random.Range(0.007f, 0.019f), new Color(0.55f, 0.57f, 0.62f, 0.75f), Random.value);
             flakes.End();
 
             foreach (var w in Of("sails"))
@@ -107,13 +108,13 @@ namespace Skate
                 poses[p] = new SkaterPose(models[p].From);
                 scarves[p] = new SkateScarf(root, Suit(p));
                 if (!GameManager.ViewportFor(p).HasValue) continue;
-                var cam = Make.Cam(root, "Camera " + (p + 1), Dusk);
+                var cam = Make.Cam(root, "Camera " + (p + 1), mood.Back);
                 cam.nearClipPlane = 0.12f; cam.farClipPlane = 1500f;
                 cam.gameObject.AddComponent<PlayerView>().Player = p;
                 var post = cam.GetComponent<PostFx>();
                 // Bloom counts in whichever numbers the project keeps its light in: half as bright is 0.5 in one and 0.74 in the other.
-                if (QualitySettings.activeColorSpace == ColorSpace.Linear) post.Set(0.75f, 0.86f, 0.36f, 1.1f, 0.18f);
-                else post.Set(0.42f, 0.95f, 0.36f, 1.1f, 0.18f);
+                if (QualitySettings.activeColorSpace == ColorSpace.Linear) post.Set(0.75f * mood.Bloom, mood.BloomFrom, mood.Corners, 1.1f, 0.18f);
+                else post.Set(0.42f * mood.Bloom, mood.BloomFrom + 0.09f, mood.Corners, 1.1f, 0.18f);
                 eyes[p] = new Eye { Cam = cam, Fx = post, Who = p, X = race.S[p].X };
             }
             Lay(race);
@@ -237,6 +238,15 @@ namespace Skate
                     if (g == Grade.Perfect) fx.Shine(foot, way, side, Color.Lerp(Gold, Make.PlayerColors[m.Who], 0.15f), s.Flow / (float)Rules.MostFlow);
                     break;
                 }
+                case Happening.Burst:
+                    for (int f = 0; f < 2; f++)
+                    {
+                        fx.Shine(Foot(m.Who, f), way, f == 0 ? -1f : 1f, Color.Lerp(Frost, Make.PlayerColors[m.Who], 0.35f), 1f);
+                        fx.Chips(Foot(m.Who, f), turn * Vector3.right * (f == 0 ? -1f : 1f) - way * 0.8f, 1f);
+                    }
+                    fx.Powder(here, way * s.V * 0.3f, 2.4f);
+                    Jolt(m.Who, 0.14f);
+                    break;
                 case Happening.Wrong: fx.Powder(here, way * s.V, 0.8f); Jolt(m.Who, 0.12f); break;
                 case Happening.Crack:
                     fx.Splash(here, way * Mathf.Max(3f, s.V));
@@ -312,7 +322,15 @@ namespace Skate
                 var foot = models[p].Root.TransformPoint(pose.Blade[f]);
                 feet[p * 2 + f] = new Vector4(foot.x, foot.z, Mathf.Max(0f, foot.y), 0.85f);
                 // Whichever foot pushes cuts deeper.
-                fx.Blade(p * 2 + f, new Vector3(foot.x, 0f, foot.z), models[p].Root.localRotation * pose.Way[f], pose.Down[f] && s.V > 0.3f, f == s.Foot && s.Glide < 0.4f ? 1f : 0.35f);
+                fx.Blade(p * 2 + f, new Vector3(foot.x, 0f, foot.z), models[p].Root.localRotation * pose.Way[f], pose.Down[f] && s.V > 0.3f, f == s.Foot && s.Glide < 0.4f ? 1f : 0.35f, s.Sprints && !s.Done ? Color.Lerp(Frost, Make.PlayerColors[p], 0.15f) : (Color?)null);
+            }
+            // A sprint leaves light and powder hanging behind it.
+            if (s.Sprints && !s.Done)
+            {
+                trail[p] += dt;
+                var glow = Color.Lerp(Frost, Make.PlayerColors[p], 0.4f);
+                for (int f = 0; f < 2; f++) fx.Glow(models[p].Root.TransformPoint(pose.Blade[f]) + Vector3.up * 0.03f, 0.55f, glow, 0.5f);
+                for (; trail[p] > 0.022f; trail[p] -= 0.022f) fx.Trail(where - turn * Vector3.forward * Random.Range(0.1f, 0.5f), going, glow);
             }
             // Snow flies while they plough through it, and when they brake behind the line.
             spray[p] += dt;
@@ -396,12 +414,15 @@ namespace Skate
             float fast = Mathf.Clamp01((s.V - 4f) / 12f);
             eye.Fast = Mathf.Lerp(eye.Fast, fast, ease(1.8f));
             eye.X = Mathf.Lerp(eye.X, at.y, ease(5f));
-            eye.Roll = Mathf.Lerp(eye.Roll, -Course.Bend(at.x + 3f) * s.V * s.V * 0.9f - poses[eye.Who].Sway * 3.2f * (s.Done ? 0f : 1f), ease(4f));
+            eye.Roll = Mathf.Lerp(eye.Roll, -race.Course.Bend(at.x + 3f) * s.V * s.V * 0.9f - poses[eye.Who].Sway * 3.2f * (s.Done ? 0f : 1f), ease(4f));
 
             float far = Mathf.Lerp(4.2f, 4.6f, eye.Fast), high = Mathf.Lerp(1.85f, 1.75f, eye.Fast);
             Vector3 from = SkateLook.World(at.x - far, eye.X * 0.8f, high), to = SkateLook.World(at.x + 7f, eye.X * 0.62f, 0.95f);
             var look = Quaternion.LookRotation(to - from) * Quaternion.Euler(0f, 0f, eye.Roll);
-            float wide = 58f + 13f * eye.Fast;
+            // A sprint pulls away from the camera for a moment.
+            eye.Burst = Mathf.Lerp(eye.Burst, s.Sprints && !s.Done ? 1f : 0f, ease(s.Sprints ? 7f : 2.2f));
+            from -= look * Vector3.forward * (0.55f * eye.Burst);
+            float wide = 58f + 13f * eye.Fast + 9f * eye.Burst;
 
             // The way in: from in front of them, round to their back.
             float t = live ? Mathf.Clamp01(start / 2.6f) : 0f;
@@ -432,7 +453,7 @@ namespace Skate
             float shape = eye.Cam.pixelHeight > 0 ? (float)eye.Cam.pixelWidth / eye.Cam.pixelHeight : 1.78f;
             float narrow = 2f * Mathf.Atan(Mathf.Tan(wide * 0.5f * Mathf.Deg2Rad) * Mathf.Min(1.45f, Mathf.Max(1f, 1.25f / Mathf.Max(0.3f, shape)))) * Mathf.Rad2Deg;
             eye.Cam.fieldOfView = narrow;
-            eye.Fx.Rush = Mathf.Clamp01(eye.Fast - 0.55f) * 0.9f * (s.Done ? 0f : 1f);
+            eye.Fx.Rush = Mathf.Clamp01(Mathf.Clamp01(eye.Fast - 0.55f) * 0.9f + 0.55f * eye.Burst) * (s.Done ? 0f : 1f);
         }
     }
 }

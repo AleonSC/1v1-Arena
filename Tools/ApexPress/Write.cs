@@ -57,7 +57,7 @@ static class Paper
             name, about, width = eye.pixelWidth, height = eye.pixelHeight, film = eye.targetTexture?.name, screenWidth = Screen.width, screenHeight = Screen.height, eye = V(eye.transform.position), right = V(eye.transform.right), up = V(eye.transform.up), ahead = V(eye.transform.forward), fov = eye.fieldOfView, near = eye.nearClipPlane, far = eye.farClipPlane,
             sun = V(sun), back = new[] { eye.backgroundColor.r, eye.backgroundColor.g, eye.backgroundColor.b, eye.backgroundColor.a }, sky, things,
             globals = Shader.Globals.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()), images = Shader.GlobalTextures.ToDictionary(p => p.Key, p => Image(p.Value)),
-            materials = materials.Select(m => new { shader = m.shader.name, queue = m.renderQueue, values = m.Values.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()) }).ToList(),
+            materials = materials.Select(m => new { shader = m.shader.name, queue = m.renderQueue, values = m.Values.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()), images = m.Textures.Where(p => p.Value is Texture3D || p.Value is Texture2D q && q.Pixels != null).ToDictionary(p => p.Key, p => Image(p.Value)) }).ToList(),
             post = Graphics.Steps.Select(s => new { s.shader, from = s.from.name, to = s.to?.name, width = s.to?.width ?? Screen.width, height = s.to?.height ?? Screen.height, fromWidth = s.from.width, fromHeight = s.from.height, hdr = s.to != null && s.to.format == RenderTextureFormat.DefaultHDR, s.pass, s.values, textures = s.textures.ToDictionary(p => p.Key, p => p.Value is Texture2D q && q.Pixels != null ? Image(q) : p.Value.name) }).ToList(),
             hud = UI.Drawn.ToList(),
         });
@@ -66,6 +66,13 @@ static class Paper
     /// <summary>Under which name page.js knows it.</summary>
     public static string Image(Texture t)
     {
+        if (t is Texture3D deep)
+        {
+            if (textures.TryGetValue((t, deep.Version), out string known)) return known;
+            known = textures[(t, deep.Version)] = $"texture{textures.Count}.{t.width}.{t.height}.{deep.depth}" + (t.filterMode == FilterMode.Point ? ".point" : "") + ".deep";
+            File.WriteAllBytes(Path.Combine(folder, known), deep.Raw);
+            return known;
+        }
         var p = t as Texture2D;
         if (textures.TryGetValue((t, p?.Version ?? 0), out string name) || p == null) return name;
         name = textures[(t, p.Version)] = "texture" + textures.Count + "." + t.width + (t.filterMode == FilterMode.Point ? ".point" : "");

@@ -334,11 +334,16 @@ def smooth(light, cover, charts=None):
 
 
 def quiet(img, cover):
-    """Takes out single texels, and pairs of them, that are far brighter than nearly all of those round them."""
+    """Takes out single texels, and pairs of them, that are far brighter than nearly all of those round them.
+    Only filled texels count: a piece of a few texels has next to none round it, and would go black."""
     for reach in (1, 2, 1):
-        near = [np.where(np.roll(cover, (dy, dx), (0, 1)), np.roll(img, (dy, dx), (0, 1)), 0) for dy in range(-reach, reach + 1) for dx in range(-reach, reach + 1) if max(abs(dx), abs(dy)) == reach]
-        near = np.sort(np.stack(near), 0)
-        img = np.minimum(img, near[-3 if reach == 1 else -4] * 1.12 + 0.002)
+        ring = [(dy, dx) for dy in range(-reach, reach + 1) for dx in range(-reach, reach + 1) if max(abs(dx), abs(dy)) == reach]
+        there = [np.roll(cover, d, (0, 1)) for d in ring]
+        near = np.sort(np.stack([np.where(c, np.roll(img, d, (0, 1)), 0) for c, d in zip(there, ring)]), 0)
+        count = np.sum(there, 0)
+        rank = np.maximum(1, np.round(count * (3 / 8 if reach == 1 else 4 / 16)).astype(int))  # the third of eight, or the fourth of sixteen
+        top = np.take_along_axis(near, (len(ring) - rank)[None], 0)[0]
+        img = np.where(count > 0, np.minimum(img, top * 1.12 + 0.002), img)
     return img
 
 
