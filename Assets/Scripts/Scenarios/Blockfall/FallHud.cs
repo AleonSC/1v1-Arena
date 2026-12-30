@@ -85,7 +85,7 @@ namespace Fall
             Middle(s, v, p, me, foe, o);
             if (o.NewsLeft > 0f) UI.Text(new Rect(v.x, 232f, v.width, 46f), o.News, 30, UI.Alpha(o.NewsColor, Mathf.Clamp01(o.NewsLeft * 3f)), TextAnchor.MiddleCenter, true, 2);
             Map(s, new Rect(v.x + 26f, UI.H - 262f, 208f, 208f), p, me, foe, o);
-            Moves(new Rect(v.xMax - 26f - 224f, UI.H - 142f, 224f, 88f), p, me);
+            Moves(new Rect(v.xMax - 26f - 300f, UI.H - 142f, 300f, 88f), p, me);
         }
 
         // ---------------------------------------------------------------- how fast it goes
@@ -200,13 +200,14 @@ namespace Fall
         {
             UI.Panel(r, Ink);
             float dash = 1f - Mathf.Clamp01(me.DashWait / Rules.DashEvery), shove = 1f - Mathf.Clamp01(me.ShoveWait / Rules.ShoveEvery);
-            Line(r.y + 12f, "DASH", dash, FallScene.Teams[p]);
-            Line(r.y + 48f, "SHOVE", shove, new Color(0.85f, 0.87f, 0.9f));
-            void Line(float y, string name, float t, Color c)
+            Line(r.y + 12f, "DASH", Controls.Say("C", "B"), dash, FallScene.Teams[p]);
+            Line(r.y + 48f, "SHOVE", Controls.Say("Click", "RT"), shove, new Color(0.85f, 0.87f, 0.9f));
+            void Line(float y, string name, string key, float t, Color c)
             {
                 bool ready = t >= 0.999f;
                 UI.Text(new Rect(r.x + 14f, y, 74f, 26f), name, 17, ready ? Color.white : UI.Muted, TextAnchor.MiddleLeft, true, 1);
-                UI.Bar(new Rect(r.x + 90f, y + 7f, r.width - 104f, 12f), t, ready ? c : Color.Lerp(c, Ink, 0.45f));
+                UI.Text(new Rect(r.x + 88f, y, 72f, 26f), key, UI.Fits(key, 72f, 17), ready ? Gold : UI.Muted, TextAnchor.MiddleCenter, true, 1);
+                UI.Bar(new Rect(r.x + 170f, y + 7f, r.width - 184f, 12f), t, ready ? c : Color.Lerp(c, Ink, 0.45f));
             }
             if (me.Holds < 0) return;
             // The piece they hold, over it.
@@ -222,7 +223,10 @@ namespace Fall
                 UI.Fill(new Rect(at.x + 1f, at.y + 1f, cell - 2f, cell - 2f), color);
                 UI.Fill(new Rect(at.x + 1f, at.y + 1f, cell - 2f, 4f), Color.Lerp(color, Color.white, 0.5f));
             }
-            UI.Text(new Rect(box.x + 118f, box.y, box.width - 126f, box.height), "YOUR\nPIECE", 18, Gold, TextAnchor.MiddleCenter, true, 1);
+            var says = new Rect(box.x + 126f, box.y + 14f, box.width - 138f, 34f);
+            string drop = Controls.Say("Hold R click", "Hold LT");
+            UI.Text(says, "YOUR PIECE", 18, Gold, TextAnchor.MiddleCenter, true, 1);
+            UI.Text(new Rect(says.x, says.yMax, says.width, says.height), drop, UI.Fits(drop, says.width, 17), Color.white, TextAnchor.MiddleCenter, true, 1);
         }
 
         void Mark(FallState s, Rect v, int p, Vector3 at, string name, Color c)

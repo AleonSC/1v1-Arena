@@ -121,6 +121,7 @@ public static class NightHud
             if (i >= carried) UI.Circle(c, 5f, Faint(0.35f));
             else Shape(Icon(d[Kinds + i]), c, i == 0 ? 90f : 66f, Faint(i == 0 ? 1f : 0.6f)); // the first is the one you'd set now
         }
+        if (carried > 0) Keys(Controls.Say("Hold [Click]", "Hold [RT]"), new Vector2(half.xMax - 298f, 868f), 32, White);
         Words(carried == 0 ? "Find a trap" : Called(d[Kinds]), new Vector2(half.xMax - (carried == 0 ? 210f : 298f), 1012f), 36, false, White);
     }
 
@@ -192,6 +193,7 @@ public static class NightHud
         // Three claws that come out as the pounce comes back.
         bool blocked = d[Held] > 0f || d[Slowed] > 0f, ready = d[Pounce] >= 1f && !blocked;
         for (int i = 0; i < 3; i++) Shape(Claw, new Vector2(half.xMax - 298f + i * 88f, 948f), 90f, Faint(blocked ? 0.25f : ready ? 1f : 0.25f + 0.6f * Mathf.Clamp01(d[Pounce] * 3f - i)));
+        Keys(Controls.Say("[Space]", "[A]"), new Vector2(half.xMax - 210f, 868f), 32, Faint(ready ? 1f : 0.5f));
         Words(blocked ? "Can't pounce" : ready ? "Pounce ready" : "Pounce", new Vector2(half.xMax - 210f, 1012f), 36, false, Faint(ready ? 1f : 0.7f));
     }
 
