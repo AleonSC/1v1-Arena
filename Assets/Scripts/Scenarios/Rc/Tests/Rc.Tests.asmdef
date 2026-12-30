@@ -1,0 +1,13 @@
+{
+    "name": "Rc.Tests",
+    "rootNamespace": "Rc.Tests",
+    "references": ["Rc.Sim", "Foresight", "Foresight.Tests"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "RC_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "RC_TESTS" }
+    ]
+}

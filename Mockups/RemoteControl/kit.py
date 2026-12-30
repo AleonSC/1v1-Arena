@@ -36,6 +36,7 @@ def mat(color=(1, 1, 1), rough=.5, coat=0., metal=0., vertex=False, image=None, 
     if bump is not None:
         x = t.nodes.new('ShaderNodeTexImage'); x.image = picture(np.repeat(bump[0][..., None], 3, 2), 'Non-Color'); b = t.nodes.new('ShaderNodeBump')
         b.inputs['Strength'].default_value = 1; b.inputs['Distance'].default_value = bump[1]; t.links.new(x.outputs[0], b.inputs['Height']); t.links.new(b.outputs[0], p.inputs['Normal'])
+    m['is'] = (*[float(v) for v in color], rough, coat, metal, emit)  # for Art/Rc/pack.py
     if key: mats[key] = m
     return m
 

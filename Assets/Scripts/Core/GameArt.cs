@@ -113,6 +113,7 @@ public static class GameArt
         { typeof(LaserTag), new Entry { Tagline = "Tag them. Break their tower. Mind your battery", Draw = Taggers, Start = 0.35f } }, // drawn by its own shaders
         { typeof(RunItBack), new Entry { Tagline = "Film a run. Dare them to copy it", Draw = Copycats, Start = 0.5f } }, // moments of a real game
         { typeof(WishYouWereHere), new Entry { Tagline = "Steal the sea, one bucket at a time", Draw = Bathers, Start = 0.5f } }, // a poster by its own shaders
+        { typeof(ShortCircuit), new Entry { Tagline = "Small cars. Large egos. Mind the cat", Draw = RemoteRacers, Start = 0.4f } }, // a moment of a real race
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -947,6 +948,25 @@ public static class GameArt
             float life = Mathf.Repeat(t * (0.8f + 0.5f * Odd(k, 1f)) + Odd(k, 2f), 1f), side = k % 2 == 0 ? -0.20f : 0.24f;
             var spot = at.Of(Scene.Size * (side + 0.10f * Odd(k, 3f) * (0.3f + life)), Scene.Size * (0.04f - 0.55f * life + 0.75f * life * life));
             c.Dot(spot.x, spot.y, 3.2f * (1f - 0.5f * life) * Mathf.Clamp01((1f - life) * 5f), new Color(0.72f, 0.95f, 0.92f, 0.9f));
+        }
+    }
+
+    static Texture2D remoteRacers;
+
+    /// <summary>Two remote control cars over the ramp on the road rug, red just ahead. It jolts when they land, and sparks fly off the boost.</summary>
+    static void RemoteRacers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.20f, 0.50f, 0.18f));
+        if (remoteRacers == null) remoteRacers = Resources.Load<Texture2D>("Rc/Menu");
+        const float again = 2.4f;
+        float since = Mathf.Repeat(t, again), hit = Mathf.Exp(-since * 6f), shake = 2.2f * hit * Sin(t * 70f);
+        var at = new Shift(shake + 3f * Sin(t * 0.8f), 0.6f * shake, 1.05f + 0.03f * hit, 0f, 0f);
+        if (remoteRacers != null) c.Image(remoteRacers, at);
+        for (int k = 0; k < 14; k++)
+        {
+            float life = Mathf.Repeat(t * (1.1f + 0.7f * Odd(k, 1f)) + Odd(k, 2f), 1f);
+            var spot = at.Of(Scene.Size * (-0.37f - 0.16f * life + 0.03f * Odd(k, 3f)), Scene.Size * (0.25f + 0.07f * (Odd(k, 4f) - 0.5f) + 0.05f * life));
+            c.Spark(spot, 6f * (1f - life), new Color(1f, 0.85f - 0.35f * life, 0.35f, 0.9f * (1f - life)));
         }
     }
 

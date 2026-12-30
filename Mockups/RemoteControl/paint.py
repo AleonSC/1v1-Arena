@@ -133,7 +133,7 @@ def chalk(t, X, Y, cars):
     d = [tuple(v) for v in np.stack([gaussian_filter(np.repeat(np.array(d)[:, i], 6), 3.2, mode='wrap') for i in (0, 1)], -1)]; fill(d, GR, .10, 25, .09, 200); stroke(d, GR, .11, True); stroke(ring(1.45, -3.02, .05, n=8), WH, .09, True)
     for x, y in ((-1.2, -3.98), (-.75, -3.78), (-.3, -3.62), (.15, -3.68)): stroke([(x - .15, y), (x, y + .28), (x + .15, y)], OR, .08)
     # smears where the cars went over the lines
-    for (u, o, c) in ((cars[0], -.15, BL), (cars[1], .30, PI)):
+    for (u, o, c) in ((cars[0], -.15, BL), (cars[1], .30, PI)) if cars else ():
         for e in (-.24, .24): l = Pen(X, Y, k, 0, 'L'); l.line([t.at(u - .0016 * i, o + e)[0] for i in range(5, 62)], .13, 118); q = layer(c); q.im = Image.fromarray(np.maximum(np.asarray(q.im), np.asarray(l.im)))
     H = .5 * noise((h, w), 5, 1) + .32 * noise((h, w), 3, 2) + .18 * np.random.default_rng(3).random((h, w)); H = np.clip((H - .5) * 1.5 + .5, 0, 1); big = fbm((h, w), 500, 9)
     a = np.array((.27, .275, .29)) * (.62 + .62 * H + .45 * (big - .47))[..., None]; speck = noise((h, w), 4, 11); a += (.20 * (speck > .84))[..., None]
