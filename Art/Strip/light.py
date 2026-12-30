@@ -5,20 +5,24 @@
     python3 light.py things    the light on everything else, kept in its vertices     /
     python3 light.py pack      -> Strip.fbx and Light.png, all as sqrt(light / 4)
 
+That's the desert. The other places (places.py) go by name: `python3 light.py build City` and so on makes City.fbx, CityLight.png and
+CityPlaces.txt. They can all be made at once; STRIP_THREADS keeps them from fighting over the processor.
+
 Light.png lies along the strip: u from z = Z0 on, v from the left to the right. Strip.cginc has the same numbers.
 """
 import json, time
 from base import *
-import world
+import places, world
 
 Z0, LONG, WIDE = -72.0, 768.0, 64.0
 SIZE = (4096, 384)
-BLEND = os.path.join(WORK, 'strip.blend')
+NAME = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] in places.BUILD else ''   # '' is the desert
+BLEND, GROUND, THINGS = (os.path.join(WORK, (NAME.lower() + x) if NAME else y) for x, y in (('.blend', 'strip.blend'), ('_ground.npy', 'ground.npy'), ('_things.npz', 'things.npz')))
 
 
 def build():
     kit.clear()
-    w = world.build()
+    w = places.build(NAME) if NAME else world.build()
     root, made = w.objects()
     for o in made:
         part, mat = o.name.split('_')
@@ -26,12 +30,12 @@ def build():
         # Light in the vertices needs vertices: more where people look longest.
         me = kit.evaluated(o); bm = bmesh.new(); bm.from_mesh(me); bpy.data.meshes.remove(me)
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
-        if part != 'Far': dice(bm, 1.3 if part in ('S01', 'S02') else 2.6)
+        if part != 'Far': dice(bm, (1.6 if NAME else 1.3) if part in ('S01', 'S02') else 4.0 if NAME else 2.6)
         bmesh.ops.triangulate(bm, faces=bm.faces)
         me = bpy.data.meshes.new(part + '_Lit'); bm.to_mesh(me); bm.free(); me.materials.clear(); me.materials.append(material('Lit'))
         n = bpy.data.objects.new(part + '_Lit', me); bpy.context.scene.collection.objects.link(n); n.parent = root
     bpy.context.scene['lights'] = json.dumps(world.LIGHTS)
-    open(os.path.join(OUT, 'Places.txt'), 'w').write(world.places())
+    open(os.path.join(OUT, NAME + 'Places.txt'), 'w').write(world.places())
     bpy.ops.wm.save_as_mainfile(filepath=BLEND)
     print('built', sum(len(o.data.loops) for o in bpy.data.objects if o.type == 'MESH'), 'corners')
 
@@ -42,13 +46,14 @@ def heaven(h=512, below=0.02):
     v, u = np.meshgrid((np.arange(h) + 0.5) / h, (np.arange(w) + 0.5) / w, indexing='ij')
     lat, a = (v - 0.5) * math.pi, -(u - 0.5) * 2 * math.pi
     d = np.stack([np.cos(lat) * np.cos(a), np.cos(lat) * np.sin(a), np.sin(lat)], -1)
-    c = sky(d); c[d[..., 2] < -0.02] = below
+    c = sky(d) if not NAME else np.broadcast_to(np.array(places.HEAVEN[NAME][0]), d.shape) * (0.75 + 0.5 * np.clip(d[..., 2:], 0, 1))
+    c = c.copy(); c[d[..., 2] < -0.02] = below
     im = bpy.data.images.new('heaven', w, h, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
     im.pixels.foreach_set(np.concatenate([c, np.ones((h, w, 1))], -1).astype(np.float32).ravel()); im.pack()
     wo = bpy.data.worlds.new('w'); wo.use_nodes = True; bpy.context.scene.world = wo
     n, l = wo.node_tree.nodes, wo.node_tree.links
     t = n.new('ShaderNodeTexEnvironment'); t.image = im; l.new(t.outputs[0], n['Background'].inputs[0])
-    n['Background'].inputs[1].default_value = 1.7  # the last of the light: DUSK in Strip.cginc is what's left of it on bare ground
+    n['Background'].inputs[1].default_value = 1.0 if NAME else 1.7  # the last of the light: DUSK in Strip.cginc is what's left of it on bare ground
 
 
 def setup(samples):
@@ -61,6 +66,10 @@ def setup(samples):
         elif kind == 'AREA': L.shape, L.size = 'DISK', size
         else: L.shadow_soft_size = size
         o = bpy.data.objects.new('L', L); o.location = (-x, -z, h); o.rotation_euler = Vector((-to[0], -to[2], to[1])).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(o)
+    if NAME and places.HEAVEN[NAME][1]:
+        _, (x, y, z), power, colour = places.HEAVEN[NAME]
+        L = bpy.data.lights.new('Sun', 'SUN'); L.energy, L.color, L.angle = power, colour, 0.02
+        o = bpy.data.objects.new('Sun', L); o.rotation_euler = Vector((x, z, -y)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(o)
     for o in bpy.data.objects:
         if o.name.endswith(('_Lamp', '_Bulb')): o.hide_render = True  # there are proper lights for them
     # Only what colours are, nothing shiny: light that isn't scattered doesn't keep.
@@ -102,7 +111,7 @@ def ground(samples=96):
     pick([o]); start = time.time()
     bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=0)
     a = np.empty(SIZE[0] * SIZE[1] * 4, np.float32); im.pixels.foreach_get(a)
-    np.save(os.path.join(WORK, 'ground.npy'), a.reshape(SIZE[1], SIZE[0], 4)[..., :3]); print('ground', round(time.time() - start), 's')
+    np.save(GROUND, a.reshape(SIZE[1], SIZE[0], 4)[..., :3]); print('ground', round(time.time() - start), 's')
 
 
 def things(samples=96):
@@ -116,7 +125,7 @@ def things(samples=96):
         pick([o]); bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS')
         a = np.empty(len(o.data.loops) * 4, np.float32); o.data.color_attributes['Light'].data.foreach_get('color', a); out[o.name] = a.reshape(-1, 4)[:, :3]
         print(o.name, len(o.data.loops), round(time.time() - start), 's', flush=True)
-    np.savez(os.path.join(WORK, 'things.npz'), **out)
+    np.savez(THINGS, **out)
 
 
 def soften(me, light):
@@ -147,12 +156,12 @@ def save(name, a):
 
 def pack():
     from scipy.ndimage import gaussian_filter
-    a = np.load(os.path.join(WORK, 'ground.npy')).astype(np.float64)
+    a = np.load(GROUND).astype(np.float64)
     a = np.minimum(a, 8); a = np.stack([gaussian_filter(a[..., i], 0.8) for i in range(3)], -1)
     print('ground: middling', a.mean((0, 1)).round(3), 'brightest', a.max((0, 1)).round(2))
-    save('Light', np.sqrt(a / TOP)[::-1])  # the first row is v = 1
+    save(NAME + 'Light', np.sqrt(a / TOP)[::-1])  # the first row is v = 1
     bpy.ops.wm.open_mainfile(filepath=BLEND)
-    light = np.load(os.path.join(WORK, 'things.npz'))
+    light = np.load(THINGS)
     keep = []
     for o in list(bpy.data.objects):
         if o.type == 'EMPTY': keep.insert(0, o); continue
@@ -166,8 +175,8 @@ def pack():
         lit = np.sqrt(np.clip(own * got / TOP, 0, 1))
         me.color_attributes['Col'].data.foreach_set('color_srgb', np.concatenate([lit, c[:, 3:]], 1).astype(np.float32).ravel())
         if o.name.startswith('S01'): print('S01: middling', got.mean(0).round(3), 'brightest', got.max(0).round(1))
-    kit.export('Strip', keep)
-    print('Strip.fbx', os.path.getsize(os.path.join(OUT, 'Strip.fbx')) >> 10, 'KB,', sum(len(o.data.polygons) for o in keep[1:]), 'triangles')
+    kit.export(NAME or 'Strip', keep)
+    print((NAME or 'Strip') + '.fbx', os.path.getsize(os.path.join(OUT, (NAME or 'Strip') + '.fbx')) >> 10, 'KB,', sum(len(o.data.polygons) for o in keep[1:]), 'triangles')
 
 
-if __name__ == '__main__': {'build': build, 'ground': ground, 'things': things, 'pack': pack}[sys.argv[1]](*[int(x) for x in sys.argv[2:]])
+if __name__ == '__main__': {'build': build, 'ground': ground, 'things': things, 'pack': pack}[sys.argv[1]](*[int(x) for x in sys.argv[2:] if x != NAME])

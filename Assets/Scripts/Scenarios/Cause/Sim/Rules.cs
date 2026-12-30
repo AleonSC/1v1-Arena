@@ -63,7 +63,7 @@ namespace TrafficStop.Sim
         public const float GetOut = 3.2f, WindowsDown = 1.6f;
 
         // ---- the goods
-        public const int Pieces = 10;
+        public const int Pieces = 8;
         /// <summary>To pick one up that lies about; to get one out of a spot, next to how long it took to put it there; to throw it.</summary>
         public const float TakeTime = 0.4f, OutAgain = 1.3f, ThrowTime = 0.6f;
         /// <summary>From the window down to the river, and how long a press waits for something to be pressed on.</summary>
@@ -72,7 +72,7 @@ namespace TrafficStop.Sim
         public const float SeenLoose = 0.36f, SeenHolding = 1f, SeenCovered = 0.16f, SeenStashing = 1f, SeenThrowing = 1.2f;
 
         // ---- the officer's eyes
-        public const float Cone = 24f, SightRange = 4.6f, SureTime = 1.35f, SureFades = 0.20f;
+        public const float Cone = 20f, SightRange = 4.6f, SureTime = 2f, SureFades = 0.45f;
         /// <summary>What a whole eyeful is worth in suspicion, if it comes to nothing.</summary>
         public const float GlimpseWorth = 0.35f;
         public const float EyeHigh = 1.66f, EyeLow = 1.20f, DriverEye = 1.26f;
@@ -84,7 +84,9 @@ namespace TrafficStop.Sim
         /// <summary>After this many answers it's time for the papers.</summary>
         public const int PapersAfter = 2;
         public const float AskTime = 1.3f, AnswerTime = 8f, StallTime = 4.5f, WriteTime = 1.5f, TalkReach = 1.75f, PapersTime = 3.6f, CruiserReach = 1.1f;
-        public const float StartSuspicion = 0.08f, StallWorth = 0.04f, LookWorth = 0.06f, NoiseWorth = 0.10f, HonkWorth = 0.25f, SplashWorth = 0.10f;
+        public const float StartSuspicion = 0.08f, StallWorth = 0.04f, LookWorth = 0.06f, NoiseWorth = 0.10f, HonkWorth = 0.25f, SplashWorth = 0.04f;
+        /// <summary>How much of their suspicion is gone every second that they don't see anything.</summary>
+        public const float SuspicionCools = 0.012f;
 
         // ---- tricks
         public const int LookTheres = 2;

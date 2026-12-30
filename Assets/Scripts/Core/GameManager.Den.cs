@@ -285,7 +285,7 @@ public partial class GameManager
             if (rival == Rival.Online && p != Me && (visiting || !homeward[p])) Follow(p, dt);
             else if (g.Here)
             {
-                bool steered = ours && InDen && over == Over.None && phase != Phase.Connecting && !(den != null && den.Yard.Busy);
+                bool steered = ours && InDen && over == Over.None && phase != Phase.Connecting;
                 Vector2 stick = steered && g.Now != Doing.Dressing && g.Now != Doing.Reading && g.Now != Doing.Arcade && shot != DenRoom.Shot.Tv ? WalkFor(p) : Vector2.zero;
                 if (Mine(p)) stick = Gesturing(p, g, steered, stick);
                 g.Sprints = steered && Controls.LocalSprint();
@@ -361,6 +361,8 @@ public partial class GameManager
         if (doorWas <= 0f && party.Door > 0f) Sfx.PlayLocal(Sound.Creak, 0.5f, 1.15f);
         if (doorWas > 0f && party.Door <= 0f) Sfx.PlayLocal(Sound.Mallet, 0.35f, 0.7f);
         doorWas = party.Door;
+        if (yardWas != den.Yard.Opens) Sfx.PlayLocal(Sound.Shove, 0.28f, den.Yard.Opens ? 1.5f : 1.15f); // the sliding one
+        yardWas = den.Yard.Opens;
 
         Dimmed(dt);
         Bell(dt);
@@ -388,6 +390,7 @@ public partial class GameManager
     }
 
     float doorWas;
+    bool yardWas;
 
     /// <summary>Our own controller is plugged in.</summary>
     bool LocalLinked => party.Guests[Me].Linked && party.Guests[Me].Tv == tvAt;
@@ -524,7 +527,7 @@ public partial class GameManager
             case Use.Wardrobe: if (!party.Dressing(g)) g.Go(what); break;
             case Use.Arcade: if (!party.AtArcade(g)) g.Go(what); break;
             case Use.Catalogue: if (!party.Reading(g)) g.Go(what); break;
-            case Use.Mail: case Use.Parcel: case Use.Yard: g.Go(what); break;
+            case Use.Mail: case Use.Parcel: g.Go(what); break;
             case Use.Shelf: OpenShelf(p); break;
             case Use.Fridge: OpenFridge(p); break;
             case Use.Camera: TakeCamera(p); break;
@@ -623,7 +626,7 @@ public partial class GameManager
         if (pointed == Use.None && own) return;
         if (pointed == Use.None) { g.Set(Doing.Free); g.Seat = -1; clickTo = Floor.Clear(floor); clickFor = 9f; return; }
         // Whatever isn't walked to by itself is reached on foot first.
-        if (pointed == Use.Seat || pointed == Use.Wardrobe || pointed == Use.Arcade || pointed == Use.Catalogue || pointed == Use.Yard) { g.Set(Doing.Free); Do(Me, pointed, pointedSeat); return; }
+        if (pointed == Use.Seat || pointed == Use.Wardrobe || pointed == Use.Arcade || pointed == Use.Catalogue) { g.Set(Doing.Free); Do(Me, pointed, pointedSeat); return; }
         if (pointed == Use.Shelf) { ToShelf(g); return; }
         if (pointed == Use.Fridge) { ToFridge(g); return; }
         foreach (var s in Floor.Spots)
@@ -682,7 +685,6 @@ public partial class GameManager
             case Use.Arcade: return Floor.ArcadeGlass;
             case Use.Catalogue: return new Vector3(Floor.Thing("Catalogue").At.x, Floor.KitchenTop + 0.06f, Floor.Thing("Catalogue").At.y);
             case Use.Mail: return Floor.MailSlot;
-            case Use.Yard: return new Vector3(Floor.InYard(party.Guests[Instance.Me].At) ? Floor.YardLeft + 0.05f : Floor.RightWall - 0.05f, 1.10f, Floor.YardZ);
             default: return new Vector3(Floor.DoorX, 1.25f, 2.5f);
         }
     }

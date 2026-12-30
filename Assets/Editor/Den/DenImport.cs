@@ -69,7 +69,7 @@ public class DenImport : AssetPostprocessor
         else
         {
             if (!bumps) t.sRGBTexture = true;
-            t.wrapMode = name == "Outside" || name == "Garden" || name == "ArcadeAd" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            t.wrapMode = name == "Outside" || name == "ArcadeAd" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             t.mipmapEnabled = true;
             t.anisoLevel = 8;
             t.textureCompression = TextureImporterCompression.CompressedHQ;

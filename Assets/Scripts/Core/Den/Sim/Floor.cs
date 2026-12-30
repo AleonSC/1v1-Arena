@@ -66,7 +66,7 @@ namespace Den.Sim
     }
 
     /// <summary>Mail and Parcel are at the front door too: what it's for depends on what they have in their hand, or outside.</summary>
-    public enum Use { None, Seat, Wardrobe, Phone, Boombox, Lights, Door, Shelf, Arcade, Fridge, Catalogue, Camera, Album, Mail, Parcel, Yard }
+    public enum Use { None, Seat, Wardrobe, Phone, Boombox, Lights, Door, Shelf, Arcade, Fridge, Catalogue, Camera, Album, Mail, Parcel }
 
     /// <summary>Something to press a button at. At: where it is, From: where you stand for it.</summary>
     public struct Spot
@@ -149,7 +149,8 @@ namespace Den.Sim
         static readonly Vector2 Nowhere = new Vector2(99f, 99f);
         static Vector2 arcade = Nowhere; // see HasArcade
         static float arcadeTurn;
-        public static readonly Vector2 YardIn = new Vector2(4.16f, YardZ), YardOut = new Vector2(5.40f, YardZ);
+        /// <summary>In front of the half of the sliding door that opens, on either side of it.</summary>
+        public static readonly Vector2 YardIn = new Vector2(4.28f, YardWay), YardOut = new Vector2(5.22f, YardWay);
 
         public static readonly Vector2 Porch = new Vector2(DoorX, 3.5f), Mat = new Vector2(DoorX, 1.38f);
         /// <summary>What the front door turns on, how long it is, how far it opens in degrees, and how far from it people have to be.</summary>
@@ -296,9 +297,6 @@ namespace Den.Sim
             new Spot { What = Use.Catalogue, At = Thing("Catalogue").At, From = ReadFrom, Reach = 0.6f },
             new Spot { What = Use.Camera, At = new Vector2(LedgeCam.x, 2.0f), From = new Vector2(-0.36f, 1.80f), Reach = 0.45f },
             new Spot { What = Use.Album, At = new Vector2(LedgeBook.x, 1.85f), From = new Vector2(0.10f, 1.66f), Reach = 0.45f },
-            // The sliding door, from both sides.
-            new Spot { What = Use.Yard, At = new Vector2(RightWall, YardZ), From = YardIn, Reach = 0.65f },
-            new Spot { What = Use.Yard, At = new Vector2(YardLeft, YardZ), From = YardOut, Reach = 0.65f },
         };
 
         // ------------------------------------------------------------------ the catalogue, and the mail
@@ -349,10 +347,10 @@ namespace Den.Sim
 
         // ------------------------------------------------------------------ the yard
 
-        /// <summary>The backyard behind the sliding door, with its fence all round. The game only has it loaded while you're in it: see GameManager.DenYard. From where to where.</summary>
+        /// <summary>The backyard behind the sliding door, with its fence all round: from where to where. You walk out into it like into any other room.</summary>
         public const float YardLeft = 4.86f, YardRight = 12.2f, YardNear = -4.4f, YardFar = 5.2f;
-        /// <summary>The sliding door: its middle, how wide and how high. And where you go through it, on either side.</summary>
-        public const float YardZ = 0.30f, YardWide = 1.50f, YardTall = 2.06f;
+        /// <summary>The sliding door: its middle, how wide and how high. Its near half opens, by itself, for whoever comes close: it slides over the far one. YardWay: the middle of the way through.</summary>
+        public const float YardZ = 0.30f, YardWide = 1.50f, YardTall = 2.06f, YardWay = YardZ - YardWide / 4f;
         /// <summary>Its paving, from the house to here, and from where to where.</summary>
         public const float PatioRight = 8.0f, PatioNear = -2.7f, PatioFar = 2.9f;
 
@@ -363,7 +361,22 @@ namespace Den.Sim
             Put("Tree", 10.35f, 2.95f, 0f, 0.30f, 0.30f, true), Put("Swing", 9.05f, 2.70f, 0f, 0.36f, 0.36f, true), Put("Shed", 11.15f, -3.35f, 270f, 1.00f, 0.95f), Put("DogHouse", 8.95f, -3.75f, 10f, 0.42f, 0.50f), Put("Cooler", 5.22f, -0.95f, 90f, 0.30f, 0.18f),
         };
 
-        public static bool InYard(Vector2 p) => p.x > (RightWall + YardLeft) * 0.5f;
+        /// <summary>The middle of the wall between the house and the yard: what's to the right of this is out there.</summary>
+        public const float YardWall = (RightWall + YardLeft) / 2f;
+        public static bool InYard(Vector2 p, float more = 0f) => p.x > YardWall + more;
+
+        /// <summary>How far somebody at p is from the way through the sliding door.</summary>
+        public static float FromYardDoor(Vector2 p) => new Vector2(p.x - YardWall, Mathf.Max(0f, Mathf.Abs(p.y - YardWay) - YardWide / 4f)).magnitude;
+
+        /// <summary>Whoever heads for the sliding door ends up at the half of it that opens, not with their nose against the other one. way: where they'd go by themselves.</summary>
+        public static Vector2 ToYardDoor(Vector2 at, Vector2 way)
+        {
+            float side = InYard(at) ? 1f : -1f, far = Mathf.Abs(at.x - YardWall), off = at.y - YardWay;
+            if (way.x * side >= 0f || Mathf.Abs(way.y) > -way.x * side * 0.8f || far > 1.1f || Mathf.Abs(at.y - YardZ) > YardWide / 2f + 0.15f || Mathf.Abs(off) < 0.12f) return way;
+            // Right in front of it, along the glass. Further away, slanting towards it.
+            Vector2 to = new Vector2(-side * Mathf.Max(0f, far - (YardLeft - YardWall) - Body), YardWay + Mathf.Sign(off) * 0.08f - at.y);
+            return to.normalized * way.magnitude;
+        }
 
         // ------------------------------------------------------------------ the nook
 
@@ -386,12 +399,24 @@ namespace Den.Sim
         public static bool InHall(Vector2 p, float more = 0f) => p.y < -Deep - more && p.x > BedWall && p.x < BathWall;
         public static bool InBedroom(Vector2 p, float more = 0f) => p.y < -Deep - 0.06f && p.x < BedWall - more;
 
+        /// <summary>The way from one spot to another, on either side of the wall to the yard, goes through the sliding door, glass or not. gap: where.</summary>
+        public static bool ThroughYardDoor(Vector3 from, Vector3 to, out Vector3 gap)
+        {
+            gap = Vector3.Lerp(from, to, (from.x - YardWall) / (from.x - to.x));
+            return gap.y < YardTall && Mathf.Abs(gap.z - YardZ) < YardWide / 2f;
+        }
+
         /// <summary>From one of the two spots you can see the other: nothing counts but the walls between the rooms.</summary>
         public static bool Sees(Vector3 from, Vector3 to)
         {
-            bool out_ = from.x > (RightWall + YardLeft) * 0.5f;
-            if (out_ || to.x > (RightWall + YardLeft) * 0.5f) return out_ && to.x > (RightWall + YardLeft) * 0.5f;
             Vector3 gap;
+            bool out_ = from.x > YardWall;
+            if (out_ && to.x > YardWall) return true;
+            if (out_ != to.x > YardWall) // through the glass, or the open door
+            {
+                if (!ThroughYardDoor(from, to, out gap)) return false;
+                if (out_) from = gap; else to = gap;
+            }
             if (from.z < -Deep != to.z < -Deep) // what the nook and the hallway are behind
             {
                 gap = Vector3.Lerp(from, to, (from.z + Deep) / (from.z - to.z));
@@ -686,13 +711,14 @@ namespace Den.Sim
             return t.At + Turned(q, t.Turn);
         }
 
-        /// <summary>The nearest place that's in one of the rooms, or on the way from one into the next. Those ways reach into both of them.</summary>
+        /// <summary>The nearest place that's in one of the rooms, or on the way from one into the next. Those ways reach into both of them. yard: they're out there, or whoever leans on the wall would end up on the other side of it.</summary>
         static Vector2 Inside(Vector2 p, float body, bool outdoors, bool yard)
         {
             Vector2 Within(float x0, float x1, float z0, float z1) => new Vector2(Mathf.Clamp(p.x, x0 + body, x1 - body), Mathf.Clamp(p.y, z0 + body, z1 - body));
-            if (yard) return Within(YardLeft, YardRight, YardNear, YardFar); // the sliding door doesn't let anybody through by themselves: see Guest.Cross
-            Vector2 best = Within(-Wide, RightWall, -Deep, Deep);
+            Vector2 best = yard ? Within(YardLeft, YardRight, YardNear, YardFar) : Within(-Wide, RightWall, -Deep, Deep);
             void Or(Vector2 q) { if ((q - p).sqrMagnitude < (best - p).sqrMagnitude) best = q; }
+            Or(Within(RightWall - 0.6f, YardLeft + 0.6f, YardZ - YardWide / 2f, YardZ));
+            if (yard) return best;
             Or(Within(NookLeft, NookRight, -Deep - NookDeep, -Deep + 1f));
             Or(Within(KitchenLeft, KitchenRight, KitchenNear, KitchenFar));
             Or(Within(KitchenRight - 0.6f, -Wide + 0.6f, WayNear, WayFar));
@@ -730,9 +756,9 @@ namespace Den.Sim
             // Round the couch on either side, and in between it and the round table.
             new Vector2(0.67f, -1.60f), new Vector2(1.24f, -1.55f), new Vector2(1.24f, -0.70f), new Vector2(1.52f, -0.53f), new Vector2(1.24f, 0.55f), new Vector2(1.30f, 1.45f), new Vector2(0.30f, 1.50f),
             // Round the loveseat, past the bookshelf, and on to the sliding door. In front of the fireplace and the TV.
-            new Vector2(1.24f, -2.00f), new Vector2(2.40f, -2.05f), new Vector2(3.45f, -1.60f), new Vector2(3.80f, -1.40f), new Vector2(3.40f, -0.92f), new Vector2(3.07f, -0.58f), new Vector2(4.24f, -0.60f), new Vector2(4.16f, 0.30f), new Vector2(3.30f, 0.15f), new Vector2(2.60f, -0.45f), new Vector2(2.40f, 0.60f), new Vector2(1.90f, 1.55f), new Vector2(2.60f, 1.20f), new Vector2(3.70f, 0.60f),
+            new Vector2(1.24f, -2.00f), new Vector2(2.40f, -2.05f), new Vector2(3.45f, -1.60f), new Vector2(3.80f, -1.40f), new Vector2(3.40f, -0.92f), new Vector2(3.07f, -0.58f), new Vector2(4.24f, -0.60f), YardIn, new Vector2(4.16f, 0.30f), new Vector2(3.30f, 0.15f), new Vector2(2.60f, -0.45f), new Vector2(2.40f, 0.60f), new Vector2(1.90f, 1.55f), new Vector2(2.60f, 1.20f), new Vector2(3.70f, 0.60f),
             // In the yard: round the picnic table, the lawn chairs, the tree and its swing.
-            YardOut, new Vector2(5.50f, -1.40f), new Vector2(5.55f, -2.65f), new Vector2(7.60f, -2.65f), new Vector2(7.60f, -0.20f), new Vector2(6.10f, 1.60f), new Vector2(6.40f, 2.70f), new Vector2(7.90f, 2.40f), new Vector2(8.20f, 1.20f), new Vector2(8.40f, 3.30f),
+            YardOut, new Vector2(5.40f, YardZ), new Vector2(5.50f, -1.40f), new Vector2(5.55f, -2.65f), new Vector2(7.60f, -2.65f), new Vector2(7.60f, -0.20f), new Vector2(6.10f, 1.60f), new Vector2(6.40f, 2.70f), new Vector2(7.90f, 2.40f), new Vector2(8.20f, 1.20f), new Vector2(8.40f, 3.30f),
             new Vector2(9.70f, 2.10f), new Vector2(9.75f, 3.60f), new Vector2(11.00f, 2.40f), new Vector2(11.00f, 3.60f), new Vector2(9.80f, -2.40f), new Vector2(8.20f, -3.20f), new Vector2(10.40f, -1.90f), new Vector2(9.70f, -3.00f),
             // Through the doorway, and along between the bar and the stove.
             new Vector2(-2.86f, 0.99f), new Vector2(-3.50f, 0.99f), new Vector2(-3.98f, 0.62f), new Vector2(-4.23f, 0.30f), new Vector2(-4.23f, -1.00f), new Vector2(-4.20f, -2.05f), new Vector2(-3.60f, -2.20f),
