@@ -179,6 +179,19 @@ public struct HangInput
     public bool Swing, Kick, Yank, Dodge, Dive;
 }
 
+/// <summary>A soldier with two guns and two gadgets. See Controls.LocalStand.</summary>
+public struct StandInput
+{
+    /// <summary>x = right, y = forward. Length ≤ 1.</summary>
+    public Vector2 Move;
+    /// <summary>Degrees to turn this frame: x = yaw right, y = pitch up.</summary>
+    public Vector2 Look;
+    /// <summary>Held.</summary>
+    public bool Fire, Aim, Jump, Crouch, Dive, Sprint, Reload, Punch, First, Second;
+    /// <summary>1 to 3: take this weapon. Turn: the next one (1) or the one before (-1).</summary>
+    public int Slot, Turn;
+}
+
 /// <summary>Somebody who shoots on the beat. See Controls.LocalSector.</summary>
 public struct SectorInput
 {
@@ -375,6 +388,12 @@ public struct PointerEvent
 /// Small Wheels uses Controls.LocalWheels():
 ///   W A S D, left click held and dragged flicks tricks, Space ollie, J kickflip, H heelflip, K shove-it, Q E rotate, right click (or L) grab, Left Shift manual, R checkpoint
 ///   Gamepad:  left stick, right stick flicks tricks, A ollie, LB RB rotate, RT grab, B manual, Y checkpoint
+///
+/// Last Two Standing uses Controls.LocalStand():
+///   W A S D, the mouse looks, Left Shift sprint, Space jump, C slide and crouch, V dive, left click fire, right click aim,
+///   R reload, F punch, Q and E gadgets, 1 2 3 or the wheel weapons
+///   Gamepad:  left stick (pressed: sprint), right stick looks (pressed: dive), A jump, B slide and crouch, X reload, Y next weapon,
+///             RT fire, LT aim, LB and RB gadgets, d-pad up punch
 ///
 /// Double Time uses Controls.LocalSector():
 ///   Space (or left click, F) shoot, fire and load, W A S D or the arrows pull the sights
@@ -1009,6 +1028,33 @@ public static class Controls
         input.Kick |= MouseHeld() || FpsKeyHeld(FpsFire);
         input.Yank |= AimMouseHeld() || FpsKeyHeld(FpsAim);
         input.Dodge |= FpsKeyHeld(FpsSprint);
+        return input;
+    }
+
+    // ================================================================ standing API
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static StandInput LocalStand()
+    {
+        var input = new StandInput();
+        if (frozen) return input;
+        PadStand(ref input);
+        var stick = PadLook();
+        input.Move = Vector2.ClampMagnitude(input.Move + KeyAxis(), 1f);
+        input.Look = MouseDelta() * MouseSensitivity + stick * stick.magnitude * StickLookSpeed * Time.unscaledDeltaTime;
+        input.Fire |= MouseHeld();
+        input.Aim |= AimMouseHeld();
+        input.Jump |= FpsKeyHeld(FpsJump);
+        input.Crouch |= FpsKeyHeld(FpsCrouch);
+        input.Dive |= FpsKeyHeld(DenView);
+        input.Sprint |= FpsKeyHeld(FpsSprint);
+        input.Reload |= FpsKeyHeld(FpsReload);
+        input.Punch |= FpsKeyHeld(FpsFire);
+        input.First |= FpsKeyHeld(FpsExtra);
+        input.Second |= FpsKeyHeld(FpsAim);
+        for (int i = 1; i <= 3; i++) if (FpsKeyHeld(Digits[i])) input.Slot = i;
+        float wheel = Wheel();
+        if (wheel != 0f) input.Turn = wheel > 0f ? -1 : 1;
         return input;
     }
 
@@ -1725,6 +1771,27 @@ public static class Controls
         input.Dodge |= p.buttonEast.isPressed || p.rightShoulder.isPressed;
     }
 
+    static bool stickSprint;
+
+    static void PadStand(ref StandInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        input.Move += p.leftStick.ReadValue();
+        stickSprint = (stickSprint || p.leftStickButton.wasPressedThisFrame) && p.leftStick.ReadValue().y > 0.3f; // once is enough, until it's let go
+        input.Sprint |= stickSprint;
+        input.Fire |= p.rightTrigger.isPressed;
+        input.Aim |= p.leftTrigger.isPressed;
+        input.Jump |= p.buttonSouth.isPressed;
+        input.Crouch |= p.buttonEast.isPressed;
+        input.Reload |= p.buttonWest.isPressed;
+        input.Dive |= p.rightStickButton.isPressed;
+        input.Punch |= p.dpad.up.isPressed;
+        input.First |= p.leftShoulder.isPressed;
+        input.Second |= p.rightShoulder.isPressed;
+        if (p.buttonNorth.wasPressedThisFrame) input.Turn = 1;
+    }
+
     static void PadSector(ref SectorInput input)
     {
         var p = Pad();
@@ -1982,6 +2049,7 @@ public static class Controls
     static void PadShopper(ref ShopperInput input) { }
     static void PadHang(ref HangInput input) { }
     static void PadWheels(ref WheelsInput input) { }
+    static void PadStand(ref StandInput input) { }
     static void PadSector(ref SectorInput input) { }
     static void PadSword(ref SwordInput input) { }
     static void PadCube(ref CubeInput input) { }

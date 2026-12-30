@@ -91,6 +91,7 @@ public partial class GameManager : MonoBehaviour
         typeof(ShortCircuit),
         typeof(HangTime),
         typeof(SmallWheels),
+        typeof(LastTwoStanding),
         typeof(DoubleTime),
         typeof(FloorModel),
     };
