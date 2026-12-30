@@ -311,6 +311,9 @@ namespace Tapes
             float z = Mathf.Max(0.1f, Mathf.Abs(p.z)), x = p.x / (z * open) * h * 0.5f, y = p.y / (z * open) * h * 0.5f;
             int off = p.z < 0.1f ? p.x < 0f ? -1 : 1 : x < 20 - w / 2 ? -1 : x > w / 2 - 20 ? 1 : 0;
             if (off != 0 && i > 0) return;
+            // Never over whoever runs: above their head then
+            var head = Quaternion.Inverse(t.rotation) * (Run.At + Vector3.up * 1.95f - t.position); float per = h * 0.5f / (Mathf.Max(0.1f, head.z) * open);
+            if (off == 0 && head.z > 0.1f && Mathf.Abs(x - head.x * per) < 26f + 0.45f * per && y < head.y * per && y > (head.y - 2.1f) * per) y = head.y * per;
             stickers.Add(new TapesOsd.Sticker { X = Mathf.RoundToInt(w * 0.5f + x), Y = Mathf.Clamp(off != 0 ? h / 2 : Mathf.RoundToInt(h * 0.5f - y), 66, h - 70), Kind = m.Kind, Known = known, Next = i == 0, There = there, Off = off });
         }
 
