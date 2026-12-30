@@ -89,7 +89,8 @@ namespace Den.Tests
                     var p = new Party();
                     var g = p.Guests[0];
                     g.At = from; g.Set(Doing.Free); g.Go(Use.Seat, seat);
-                    for (float t = 0f; t < 14f && g.Now == Doing.Walking; t += Frame60) g.Step(Frame60, Vector2.zero, p);
+                    for (float t = 0f; t < 14f && g.Now == Doing.Walking; t += Frame60) { g.Step(Frame60, Vector2.zero, p); p.StepDoor(Frame60); }
+                    Assert.IsTrue(p.Yard.Open, "they open the door on their way, and leave it open");
                     Assert.AreEqual(Doing.Sitting, g.Now, $"from {from} to seat {seat} they got to {g.At}");
                 }
             // Nobody walks through the wall, the shut half of the door or the fence.
@@ -121,23 +122,72 @@ namespace Den.Tests
         }
 
         [Test]
-        public void WhoeverWalksUpToTheSlidingDoorGetsThroughIt()
+        public void TheSlidingDoorOpensAndShutsForWhoeverClicksIt()
         {
-            // Straight at any part of the glass, from either side, on the stick alone.
+            // Straight at any part of the glass, from either side, on the stick alone: only through it if it's open.
             foreach (bool outside in new[] { false, true })
                 for (float z = -0.40f; z <= 1.01f; z += 0.1f)
                 {
                     var p = new Party();
                     var g = p.Guests[0];
+                    var way = new Vector2(outside ? -1f : 1f, 0f);
                     g.At = Floor.Clear(new Vector2(outside ? 5.5f : 4.1f, z)); g.Set(Doing.Free);
-                    for (float t = 0f; t < 2.5f; t += Frame60) g.Step(Frame60, new Vector2(outside ? -1f : 1f, 0f), p);
+                    Run(p, 2.5f, _ => way);
+                    Assert.AreEqual(outside, Floor.InYard(g.At), $"at {z} they went through the glass");
+                    Assert.IsFalse(Floor.Blocked(g.At, Floor.Body - 0.01f), $"at {z} they're in it");
+                    Assert.AreEqual(0f, p.Yard.Slid, "it doesn't open by itself");
+                    Assert.AreEqual(Use.Yard, g.Near(p, out _), $"from {g.At} they can't get at it");
+                    p.Yard.Push(0, true);
+                    Run(p, 2.5f, _ => way);
                     Assert.AreEqual(!outside, Floor.InYard(g.At), $"at {z} they got to {g.At}");
+                    Run(p, 3f);
+                    Assert.AreEqual(1f, p.Yard.Slid, "it stays open");
                 }
             // Along the wall and past it, nothing pulls at them.
             var q = new Party();
+            q.Yard.Push(0, true);
             q.Guests[0].At = new Vector2(4.35f, 1.0f); q.Guests[0].Set(Doing.Free);
-            for (float t = 0f; t < 1.2f; t += Frame60) q.Guests[0].Step(Frame60, new Vector2(0f, -1f), q);
+            Run(q, 1.2f, _ => new Vector2(0f, -1f));
             Assert.IsFalse(Floor.InYard(q.Guests[0].At));
+        }
+
+        [Test]
+        public void TheSlidingDoorWaitsForWhoeverIsInIt()
+        {
+            var p = new Party();
+            var g = p.Guests[0];
+            p.Yard.Push(0, true);
+            Run(p, 0.5f);
+            g.At = new Vector2(Floor.YardWall, Floor.YardWay); g.Set(Doing.Free);
+            Assert.AreEqual(Use.Yard, g.Near(p, out _));
+            p.Yard.Push(0, false);
+            Run(p, 1f);
+            Assert.AreEqual(1f, p.Yard.Slid);
+            Run(p, 1.5f, _ => new Vector2(1f, 0f));
+            Assert.IsTrue(Floor.InYard(g.At));
+            Assert.AreEqual(0f, p.Yard.Slid, "and shuts behind them");
+        }
+
+        [Test]
+        public void TheSlidingDoorIsTheSameOnEveryMachine()
+        {
+            Slider host = new Slider(), guest = new Slider();
+            void Tell(Slider from, Slider to, int p) { from.Tell(p, out float touch, out float open); to.Hear(p, touch, open); }
+            host.Push(0, true); Tell(host, guest, 0);
+            Assert.IsTrue(guest.Open);
+            guest.Push(1, false); Tell(guest, host, 1);
+            Assert.IsFalse(host.Open);
+            // Both at the same moment: it ends up one way for both of them.
+            host.Push(0, true); guest.Push(1, true);
+            Tell(host, guest, 0); Tell(guest, host, 1);
+            Assert.AreEqual(host.Open, guest.Open);
+            // Whoever left it open has gone: it stays open.
+            host.Push(0, false); Tell(host, guest, 0);
+            guest.Push(1, true); Tell(guest, host, 1);
+            host.Leave(1);
+            Assert.IsTrue(host.Open);
+            host.Forget();
+            Assert.IsFalse(host.Open);
         }
 
         [Test]
