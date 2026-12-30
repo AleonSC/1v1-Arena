@@ -4,6 +4,7 @@ Three to pick from. Each stands where the yard's tree is now, in the corner past
 
 | | What it is |
 |---|---|
+| ![](pictures/now-yard.jpg) | **Today:** the tree with the tire swing |
 | ![](pictures/fort-close.jpg) | **1. Clubhouse:** scrap boards and tin, rope ladder up, slide down, soda hatch, tire swing |
 | ![](pictures/ship-close.jpg) | **2. Pirate ship:** a hull in the branches, cargo net up, plank, two cannons, crow's nest, a lawn flamingo for a figurehead |
 | ![](pictures/cabin-close.jpg) | **3. Cabin:** spiral stairs round the trunk, porch with a telescope, wood stove, window seat, hammock underneath |
