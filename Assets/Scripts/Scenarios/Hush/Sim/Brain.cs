@@ -5,8 +5,8 @@ namespace Hushed.Sim
 {
     /// <summary>
     /// The bot, with the same buttons as everybody. On the platform it only knows what it has seen: it walks about behind
-    /// people and pillars, waits until nobody looks or a train drowns the shot, and hides when it has been noticed. On the
-    /// train it reads the other one's knife, some time after it moves.
+    /// people and pillars, waits until nobody near enough would mind a shot or a train drowns it, walks off when somebody fetches
+    /// a guard, and uses the knife when it finds a back turned to it. On the train it reads the other one's knife, some time after it moves.
     /// </summary>
     public sealed class Brain
     {
@@ -21,6 +21,8 @@ namespace Hushed.Sim
         float unseen = 99f, seen, think, wobbleFor, hold, patience, aimYaw, aimPitch;
         int lamp = -1;
         float lampFor;
+        float creep, creepNext, jump = -1f;
+        bool startled;
 
         // The train.
         struct Glimpse { public float At; public Act Act; public float T, Far; }
@@ -57,7 +59,7 @@ namespace Hushed.Sim
         {
             var pad = new Pad();
             Seat s = Me, foe = Foe;
-            think -= dt; hold -= dt; patience -= dt; lampFor -= dt;
+            think -= dt; hold -= dt; patience -= dt; lampFor -= dt; creep -= dt; creepNext -= dt;
 
             // Eyes: what's in front of it, unless somebody stands in between.
             var to = foe.At - s.At;
@@ -69,15 +71,25 @@ namespace Hushed.Sim
 
             bool hunted = foe.SinceShot < 1.2f && sight && far < 16f, loudSoon = sim.TrainT > 0f && sim.TrainT < 5f || sim.Loud;
             float fear = By(0.7f, 0.5f);
-            bool lieLow = s.Heat > fear && !sim.Loud || s.Bleeding || s.SinceHurt < By(3f, 7f);
+            bool sought = s.Tell != Tell.None && (s.At - s.Spot).magnitude < Rules.Area + By(0.5f, 2f) && skill > 0.15f; // somebody is showing a guard where it was
+            bool lieLow = sought || s.Heat > fear && !sim.Loud || s.Bleeding || s.SinceHurt < By(3f, 7f);
 
-            if (think <= 0f || way.Count == 0 && think < 1f)
+            // A back turned to it, not far off: after it, without a sound.
+            float round = Mathf.Abs(Geo.Wrap(Geo.YawOf(-to) - foe.Yaw));
+            if (creepNext <= 0f) { creepNext = 1f; if (sees && !lieLow && far < 8f && round > 110f && Chance(By(0.12f, 0.45f))) creep = Dice(3f, 6f); }
+            if (creep > 0f && (lieLow || !sees || round < 80f)) creep = 0f;
+            if (creep > 0f)
+            {
+                think = 0.3f;
+                Station.Path(s.At, foe.At - Geo.Heading(foe.Yaw) * 0.75f, way);
+            }
+            else if (think <= 0f || way.Count == 0 && think < 1f)
             {
                 think = Dice(1.4f, 2.8f);
                 goal = Choose(lieLow, loudSoon);
                 Station.Path(s.At, goal, way);
             }
-            while (way.Count > 0 && (way[0] - s.At).magnitude < 0.35f) way.RemoveAt(0);
+            while (way.Count > 0 && (way[0] - s.At).magnitude < (creep > 0f ? 0.12f : 0.35f)) way.RemoveAt(0);
 
             // Look where the other one is, or where they were last seen, or where it's going.
             Vector3 aim = Geo.Up(known, 1.2f);
@@ -97,22 +109,26 @@ namespace Hushed.Sim
             {
                 var d = (way[0] - s.At).normalized;
                 pad.Move = new Vector2(Vector2.Dot(d, Geo.RightOf(s.Yaw)), Vector2.Dot(d, Geo.Heading(s.Yaw)));
-                pad.Hurry = (sim.Loud || hunted && s.Watchers <= 1 && s.Heat < 0.5f) && !sees && Vector2.Dot(d, Geo.Heading(s.Yaw)) > 0.2f;
+                pad.Hurry = (sim.Loud || hunted && s.Watchers <= 1 && s.Heat < 0.5f || sought && s.Watchers <= 2 && s.Heat < 0.6f) && !sees && Vector2.Dot(d, Geo.Heading(s.Yaw)) > 0.2f;
             }
             if (s.Bleeding && !sees && !hunted) { pad.Press = true; if (s.Pressed > 0f) pad.Move = Vector2.zero; }
 
             // Shoot?
             bool clear = s.On == 1 || By(1f, 0f) > 0.25f && sees && Mathf.Abs(offYaw) < By(5f, 0.8f); // the easy one shoots before it aims
             float cost = Cost();
-            pad.Ready = (sees && seen > By(0.7f, 0.25f) || lampFor > 0f) && !pad.Hurry && !pad.Press && (cost < 0.3f || sim.Loud) && far < 18f;
-            if (sees && s.Reload <= 0f && hold <= 0f && lamp < 0)
+            pad.Ready = (sees && seen > By(0.7f, 0.25f) || lampFor > 0f) && !pad.Hurry && !pad.Press && (cost < 0.3f || sim.Loud) && far < 18f && creep <= 0f;
+            // It has to pick the other one out of the crowd first, further off for longer, unless they give themselves away.
+            float spot = foe.SinceShot < 2f || foe.SinceHurt < 2.5f || foe.Hurrying ? 0.25f : By(1.2f, 0.35f) + far * By(0.10f, 0.04f);
+            if (s.Sneak == 2 && s.Again <= 0f) { fire = !fire && Chance(dt * By(1.5f, 8f)); }
+            else if (creep > 0f) fire = false;
+            else if (sees && s.Reload <= 0f && hold <= 0f && lamp < 0)
             {
                 float room = 1f - s.Heat, afford = sim.Loud ? 9f : foe.Health <= Rules.Bullet ? room * 0.95f : room * By(0.4f, 0.24f);
                 if (patience < 0f) afford = Mathf.Max(afford, room * 0.6f);
                 float wide = Mathf.Atan2(Rules.Body, far) * Mathf.Rad2Deg;
                 bool steady = s.Stray < wide * By(2.4f, 1.35f) || hunted && s.Stray < wide * 3f;
                 bool worth = cost < afford && Free(known, far, s.Stray) && !(sim.TrainT > 0.3f && sim.TrainT < By(1f, 3f) && !hunted); // the train will be here in a moment
-                if (clear && steady && worth && seen > By(1.2f, 0.35f)) { fire = !fire; if (fire) { hold = Rules.Again + (sim.Loud ? Dice(0.2f, By(1.6f, 0.4f)) : Dice(1.5f, By(6f, 3.5f))); patience = Dice(5f, 10f); } }
+                if (clear && steady && worth && seen > spot) { fire = !fire; if (fire) { hold = Rules.Again + (sim.Loud ? Dice(0.2f, By(1.6f, 0.4f)) : Dice(1.5f, By(6f, 3.5f))); patience = Dice(5f, 10f); } }
                 else fire = false;
             }
             else if (lamp >= 0)
@@ -131,6 +147,11 @@ namespace Hushed.Sim
                     if (cost < 0.25f) { lamp = i; lampFor = 2.2f; }
                 }
             pad.Fire = fire;
+
+            // A blade is drawn right behind it: off, if it's quick enough.
+            if (foe.Act != Act.Cut) { jump = -1f; startled = false; }
+            else if (!startled) { startled = true; jump = Chance(By(0.15f, 0.6f)) ? Dice(0.12f, 0.3f) : 9f; }
+            else if ((jump -= dt) <= 0f) { pad = new Pad { Move = Vector2.up, Hurry = true }; way.Clear(); think = 0f; }
             return pad;
         }
 
@@ -146,16 +167,15 @@ namespace Hushed.Sim
             return true;
         }
 
-        /// <summary>What a shot would cost right now, from the eyes on it.</summary>
+        /// <summary>What a shot would cost right now: whoever would notice, and how much they have noticed before.</summary>
         float Cost()
         {
-            float c = Rules.ShotAlone;
+            float c = 0f;
             foreach (var p in sim.Crowd.All)
             {
-                if (p.Away) continue;
-                float d = (p.At - Me.At).magnitude;
-                if (p.Sighted(me)) c += Rules.SeenShot * (p.Police ? Rules.PoliceCount : 1f) * Mathf.Lerp(1f, 0.35f, Mathf.InverseLerp(2.5f, Rules.SeeFar, d));
-                else if (d < Rules.HearNear) c += Rules.HeardShot;
+                if (!sim.Crowd.Would(p, me)) continue;
+                int n = p.Noticed[me] + 1;
+                c += (n >= Rules.Enough ? 0.45f : n == 2 ? 0.07f : 0.025f) * (p.Police ? 1.5f : 1f);
             }
             return c;
         }
@@ -172,7 +192,8 @@ namespace Hushed.Sim
                 bool open = Station.Sight(p, known);
                 float v = -walk * (hide ? 0.25f : 0.12f);
                 if (hide) v += (open ? -6f : 2f) + d * 0.1f;
-                else v += (open ? loud ? 4f : By(3f, -0.5f) : 0f) - Mathf.Abs(d - By(8f, loud ? 6f : 9f)) * 0.5f;
+                if (Me.Tell != Tell.None && (p - Me.Spot).magnitude < Rules.Area + 1.5f) v -= By(3f, 12f);
+                if (!hide) v += (open ? loud ? 4f : By(3f, -0.5f) : 0f) - Mathf.Abs(d - By(8f, loud ? 6f : 9f)) * 0.5f;
                 float cover = 9f;
                 foreach (var b in Station.Blocks) if (b.Tall) cover = Mathf.Min(cover, (b.At - p).magnitude);
                 if (cover < 1.5f) v += By(0.3f, 1.5f);
