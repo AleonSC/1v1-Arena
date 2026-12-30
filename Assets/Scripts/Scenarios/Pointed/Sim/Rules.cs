@@ -12,7 +12,7 @@ namespace Pointed.Sim
         public const int Tickets = 15, Needed = 10;
 
         // The hider
-        /// <summary>Walking they are no faster than others who are in a hurry. Running, they stand out, and shove people aside.</summary>
+        /// <summary>Walking they are no faster than others who are in a hurry. Running, they stand out: nobody else does.</summary>
         public const float Walk = 2.0f, Run = 4.4f;
         /// <summary>How long they have to stand by a ticket, and how near.</summary>
         public const float TicketTime = 1f, TicketReach = 1.1f;
@@ -22,6 +22,9 @@ namespace Pointed.Sim
         public const float WearTime = 8f, WearWait = 20f;
         /// <summary>How wide they are from the middle, and how far from the middle of the hall they can go.</summary>
         public const float Wide = 0.32f, Edge = 46f;
+
+        /// <summary>How near they come to somebody who stands until those are nudged aside a little: walking, and running.</summary>
+        public const float Nudge = 0.44f, NudgeRun = 0.5f;
 
         // The seeker
         /// <summary>From a click until the pointer comes down.</summary>
@@ -42,5 +45,9 @@ namespace Pointed.Sim
         public const float Crowd = 43f, Apart = 0.72f, Stroll = 1.25f;
         /// <summary>One in how many strolls about.</summary>
         public const int Strollers = 5;
+        /// <summary>They act as if the pointer weren't there, and just happen to walk off: how far they keep from it, more or less, how fast they walk, never faster than who strolls, and how long at most until they do.</summary>
+        public const float Shy = 3.8f, Leave = 1.3f, Startle = 0.9f;
+        /// <summary>How many in a hundred don't dare to move, and only look the other way. Without them, whoever stays put would be the hider.</summary>
+        public const int Rooted = 15;
     }
 }

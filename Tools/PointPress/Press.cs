@@ -65,6 +65,7 @@ static class Pictures
                 var on = (Vector2)view.Lens.On(new Vector3(g.Pointer.x, 0.9f, g.Pointer.y));
                 hands.Point(new FpsInput { Look = (on - hands.Cursor) / 0.0093f, Aim = Environment.GetEnvironmentVariable("ZOOM") != null }, view, false, true, Rules.Frame);
             }
+            if (!hides && Environment.GetEnvironmentVariable("MIDDLE") != null) view.Middle = g.Pointer; // the pointer in the middle of the picture
             clock.Restart();
             view.Tick(g, hands, 1f, Rules.Frame);
             spent.Add(clock.Elapsed.TotalMilliseconds);

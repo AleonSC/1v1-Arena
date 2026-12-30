@@ -1227,33 +1227,58 @@ namespace Den.Tests
             Assert.AreEqual(Floor.Switches.Length, seen.Count);
         }
 
-        static void Hold(Dimmer d, int p, float seconds)
-        {
-            d.Press(p);
-            for (float t = 0f; t < seconds; t += Frame60) d.Step(p, true, Frame60);
-            Assert.IsTrue(d.Step(p, false, Frame60));
-        }
-
         [Test]
-        public void ATapSwitchesTheLightsAndHoldingDimsThem()
+        public void AClickSwitchesALampAtOnceAndTheBarSaysHowBright()
         {
             var d = new Dimmer();
             d.Load(0.8f);
-            Hold(d, 0, 0.1f);
+            d.Flip(0);
             Assert.AreEqual(0f, d.Light, "off");
-            Hold(d, 1, 0.1f);
-            Assert.AreEqual(0.8f, d.Light, 1e-4f, "on again, as bright as before, whoever does it");
-            Hold(d, 0, 0.9f);
-            float dim = d.Light;
-            Assert.Less(dim, 0.6f);
-            Hold(d, 1, 0.7f);
-            Assert.Greater(d.Light, dim + 0.1f, "the next time it goes the other way");
-            Hold(d, 0, 9f);
+            d.Flip(1);
+            Assert.AreEqual(0.8f, d.Light, 1e-4f, "on again, as bright as it was set, whoever does it");
+            Assert.IsTrue(d.Set(0, 3));
+            Assert.AreEqual(0.3f, d.Light, 1e-4f);
+            Assert.IsFalse(d.Set(1, 3), "it's like that already");
+            d.Flip(0); d.Flip(0);
+            Assert.AreEqual(0.3f, d.Light, 1e-4f, "it keeps what it was set to");
+            d.Flip(0);
+            Assert.IsTrue(d.Set(0, 3));
+            Assert.IsTrue(d.On, "the bar turns it on, to see what it's like");
+            d.Set(0, -5);
             Assert.AreEqual(Dimmer.Least, d.Light, 1e-4f, "dimmed is never quite off");
-            Hold(d, 0, 9f);
+            d.Set(0, 99);
             Assert.AreEqual(1f, d.Light, 1e-4f);
-            Hold(d, 0, 0.1f); Hold(d, 0, 0.6f);
-            Assert.IsTrue(d.On && d.Light < 0.5f, "holding it in the dark brings the light up slowly");
+            for (int step = 1; step <= Dimmer.Steps; step++) Assert.AreEqual(step, Dimmer.Step(Dimmer.Bright(step)));
+        }
+
+        [Test]
+        public void EveryLampInTheBedroomKeepsItsOwnBrightness()
+        {
+            int desk = Furniture.Find("Desk Lamp"), neon = Furniture.Find("Neon Sign"), lava = Furniture.Find("Mega Lava Lamp");
+            var l = new BedLamps();
+            Assert.AreEqual(1f, l.Light(desk), "as bright as they come out of the parcel");
+            Assert.IsTrue(l.Set(desk, 4));
+            Assert.IsFalse(l.Set(desk, 4));
+            l.Set(neon, 7); l.Flip(neon); l.Flip(lava);
+            void Same(BedLamps now)
+            {
+                Assert.AreEqual(0.4f, now.Light(desk), 1e-4f);
+                Assert.AreEqual(0f, now.Light(neon));
+                Assert.AreEqual(7, now.Step(neon), "off, but it knows how bright it was");
+                Assert.IsFalse(now.On(lava));
+                Assert.AreEqual(Dimmer.Steps, now.Step(lava));
+            }
+            Same(l);
+            Same(BedLamps.Load(l.SaveOff(), l.SaveSteps()));
+            var s = new System.IO.MemoryStream();
+            l.Write(new System.IO.BinaryWriter(s));
+            Assert.AreEqual(BedLamps.Size, s.Length);
+            s.Position = 0;
+            Same(BedLamps.Read(new System.IO.BinaryReader(s)));
+            // What was saved before they could be dimmed, and what makes no sense.
+            var old = BedLamps.Load("Desk Lamp", "");
+            Assert.IsFalse(old.On(desk)); Assert.AreEqual(Dimmer.Steps, old.Step(desk));
+            Assert.AreEqual(1f, BedLamps.Load(";Nothing", "=;Desk Lamp=;Desk Lamp=99;Nothing=3;x").Light(desk));
         }
 
         [Test]
@@ -1269,19 +1294,19 @@ namespace Den.Tests
             guest.Hear(1, 0f, Dimmer.Cosy);
             Talk();
             Assert.AreEqual(0.3f, guest.Light, 1e-4f, "it's the host's room");
-            Hold(guest, 1, 1f); Talk();
+            guest.Set(1, 7); Talk();
             Assert.AreEqual(guest.Light, host.Light, 1e-4f);
             Assert.AreNotEqual(0.3f, host.Light);
-            Hold(host, 0, 0.1f); Talk();
+            host.Flip(0); Talk();
             Assert.AreEqual(0f, guest.Light);
-            Hold(guest, 1, 0.1f); Talk();
+            guest.Flip(1); Talk();
             float left = host.Light;
             Assert.Greater(left, 0f);
             host.Leave(1);
             Assert.AreEqual(left, host.Light, 1e-4f, "it stays that way when the guest goes home");
             host.Hear(1, float.MaxValue, -50f);
             Assert.AreEqual(0f, host.Light);
-            Hold(host, 0, 0.1f);
+            host.Flip(0);
             Assert.AreEqual(1f, host.Level, 1e-4f, "nonsense from the other end does no harm");
         }
 
