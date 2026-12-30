@@ -27,7 +27,7 @@ namespace TrafficStop
 
         // ---------------------------------------------------------------- shapes, white, made once
 
-        enum Shape { Corner, Edge, Up, Right, Heart, Ring }
+        enum Shape { Corner, Edge, Up, Right, Heart, Ring, Tear }
         static readonly Dictionary<Shape, Texture2D> made = new Dictionary<Shape, Texture2D>();
 
         /// <summary>at: x from the left, y from the bottom, both 0 to 1.</summary>
@@ -50,6 +50,8 @@ namespace TrafficStop
         static Texture2D Corner => Mask(Shape.Corner, 64, 128, (x, y) => (x - y + (Luck(Mathf.FloorToInt(y * 40f)) - 0.5f) * 0.14f) * 48f + 0.5f);
         /// <summary>A strip of grit, for along an edge.</summary>
         static Texture2D Edge => Mask(Shape.Edge, EdgeLong, 1, (x, y) => { int k = Mathf.FloorToInt(x * EdgeLong / 3f); return Luck(k) * 0.6f + Luck(k / 4 + 900) * 0.4f > 0.5f ? 1f : 0f; });
+        /// <summary>The same for as tall as the view: finer, and not as even.</summary>
+        static Texture2D Tear => Mask(Shape.Tear, 512, 1024, (x, y) => (x - y + (Luck(Mathf.FloorToInt(y * 230f) + 70) - 0.5f) * 0.035f + (Luck(Mathf.FloorToInt(y * 62f) + 400) - 0.5f) * 0.05f) * 300f + 0.5f);
         static float ArrowAt(float x, float y)
         {
             float off = Mathf.Abs(x - 0.5f), head = Mathf.Min((1f - y) * 0.95f - off, y - 0.45f), stem = Mathf.Min(0.2f - off, Mathf.Min(y - 0.03f, 0.6f - y));
@@ -57,10 +59,18 @@ namespace TrafficStop
         }
         static Texture2D ArrowUp => Mask(Shape.Up, 128, 128, ArrowAt);
         static Texture2D ArrowRight => Mask(Shape.Right, 128, 128, (x, y) => ArrowAt(y, x));
+        /// <summary>Two rounds on the upper sides of a square that stands on its corner.</summary>
         static Texture2D HeartShape => Mask(Shape.Heart, 256, 256, (x, y) =>
         {
-            float px = (x - 0.5f) * 2.5f, py = (y - 0.46f) * 2.5f, k = px * px + py * py - 1f;
-            return 0.5f - (k * k * k - px * px * py * py * py) * 50f;
+            const float size = 1.25f;
+            float px = Mathf.Abs(x - 0.5f) * size, py = (y - 0.5f) * size + 0.55f, far;
+            if (px + py > 1f) far = new Vector2(px - 0.25f, py - 0.75f).magnitude - 0.35355f;
+            else
+            {
+                float along = 0.5f * Mathf.Max(px + py, 0f);
+                far = Mathf.Min(new Vector2(px, py - 1f).magnitude, new Vector2(px - along, py - along).magnitude) * (px > py ? 1f : -1f);
+            }
+            return 0.5f - far * 256f / size;
         });
         static Texture2D RingShape => Mask(Shape.Ring, 512, 512, (x, y) => (0.018f - Mathf.Abs(new Vector2(x - 0.5f, y - 0.5f).magnitude - 0.48f)) * 512f + 0.5f);
 
@@ -176,8 +186,8 @@ namespace TrafficStop
         {
             if (t <= 0f) return;
             float wide = v.width * 0.32f * t, high = v.height * Mathf.Min(1f, 0.4f + t);
-            Tex(new Rect(v.x, v.y, wide, high), Corner, c, new Rect(1f, 1f, -1f, -1f));
-            Tex(new Rect(v.xMax - wide, v.yMax - high, wide, high), Corner, c, new Rect(0f, 0f, 1f, 1f));
+            Tex(new Rect(v.x, v.y, wide, high), Tear, c, new Rect(1f, 1f, -1f, -1f));
+            Tex(new Rect(v.xMax - wide, v.yMax - high, wide, high), Tear, c, new Rect(0f, 0f, 1f, 1f));
         }
 
         /// <summary>A rect cut from one corner to another: what's below a line that rises to the right; or above it.</summary>

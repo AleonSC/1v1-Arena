@@ -51,7 +51,7 @@ namespace TrafficStop
             {
                 case Happening.PulledOver: Say(driverNews, "PULLED OVER  ·  " + (s.Left > 0 ? s.Left + " still in plain sight" : "act normal"), Cut.Red, 4f); Say(officerNews, "PULL THEM OVER", Cut.Yellow, 3f); Speak("Evening. Licence and registration.", true, 3f); break;
                 case Happening.Fumbled: Say(driverNews, "FUMBLED IT", Cut.Red, 1.5f); break;
-                case Happening.Stashed: Say(driverNews, Car.Spots[n].Name.ToUpperInvariant() + "  ·  " + (s.Left == 0 ? "NONE OF IT SHOWS" : s.Left + " still in plain sight"), Cut.Cream, 2f); break;
+                case Happening.Stashed: Say(driverNews, Car.Spots[n].Name.ToUpperInvariant() + (s.Phase == Phase.Hide ? "" : "  ·  ") + (s.Phase == Phase.Hide ? "" : s.Left == 0 ? "NONE OF IT SHOWS" : s.Left + " still in plain sight"), Cut.Cream, 2f); break;
                 case Happening.Thrown: Say(driverNews, "OUT IT GOES  ·  " + (n >= Rules.Pieces ? "that was the last one" : Rules.Pieces - n + " more"), Cut.Cream, 2f); break;
                 case Happening.Splash: if (n == 1 && s.Outcome == 0) { Say(officerNews, "DID SOMETHING JUST FALL IN THE RIVER?", Cut.Yellow, 2f); Say(driverNews, "THEY HEARD THE SPLASH", Cut.Red, 2f); } break;
                 case Happening.Noise: Say(officerNews, "WHAT WAS THAT?", Cut.Yellow, 2f); Say(driverNews, "THEY HEARD THAT", Cut.Red, 2f); break;
@@ -132,10 +132,9 @@ namespace TrafficStop
         {
             Cut.Slab(new Rect(v.x - 20f, 28f, 336f, 58f), Cut.Of(p));
             UI.Heavy(new Rect(v.x + 30f, 28f, 270f, 58f), cop ? "THE OFFICER" : "THE DRIVER", 28, Cut.Cream, TextAnchor.MiddleLeft);
-            if (s.Phase != Phase.Hide && (s.Since > 6f || s.Outcome != 0)) return;
-            float y = v.width < 1700f ? 190f : 90f; // under the lights if they reach that far
-            Cut.Slab(new Rect(v.x - 20f, y, 500f, 42f), Cut.Ink);
-            UI.Note(new Rect(v.x + 30f, y, 440f, 42f), cop ? "Catch them, or finish your questions" : "Hide it, then lose it in the river", 24, Cut.Cream);
+            if (s.Phase != Phase.Hide && (s.Since > 6f || s.Outcome != 0) || v.width < 1700f) return; // no room for it next to the lights
+            Cut.Slab(new Rect(v.x - 20f, 90f, 500f, 42f), Cut.Ink);
+            UI.Note(new Rect(v.x + 30f, 90f, 440f, 42f), cop ? "Catch them, or finish your questions" : "Hide it, then lose it in the river", 24, Cut.Cream);
         }
 
         /// <summary>
@@ -219,19 +218,20 @@ namespace TrafficStop
 
         void DrawHide(CauseState s, Rect v, int p)
         {
+            Hands(s, v, p);
             int left = s.Left;
             if (left > 0) Cut.Row(v.center.x, 200f, 62f, 36, v.width - 80f, ("HIDE IT", Cut.Yellow), (left + " IN PLAIN SIGHT", Cut.Red));
             else Cut.Row(v.center.x, 200f, 62f, 36, v.width - 80f, ("NONE OF IT SHOWS", Cut.Cream));
-            Hands(s, v, p);
             Goods(s, v);
-            Ready(v, s.DriverReady, "WAITING FOR THE OFFICER", UI.H - 150f);
+            Ready(v, s.DriverReady, "WAITING FOR THE OFFICER", UI.H - 150f, 480f);
             Story(s, v);
         }
 
-        static void Ready(Rect v, bool ready, string waiting, float y)
+        static void Ready(Rect v, bool ready, string waiting, float y, float beside = 0f)
         {
-            if (ready) Cut.Row(v.center.x, y, 54f, 26, v.width - 80f, ("READY", Cut.Cream), (waiting, Cut.Ink));
-            else Cut.Row(v.center.x, y, 54f, 26, v.width - 80f, (Controls.Say("SPACE", "A"), Cut.Yellow), ("READY", Cut.Ink));
+            float mid = v.width < 1700f ? v.center.x - beside / 2f : v.center.x; // clear of what's in the corner
+            if (ready) Cut.Row(mid, y, 54f, 26, v.width - 80f, ("READY", Cut.Cream), (waiting, Cut.Ink));
+            else Cut.Row(mid, y, 54f, 26, v.width - 80f, (Controls.Say("SPACE", "A"), Cut.Yellow), ("READY", Cut.Ink));
         }
 
         /// <summary>What the driver's hands do or could do, and where to go next.</summary>
@@ -335,7 +335,7 @@ namespace TrafficStop
                 if (s.Left > 0)
                 {
                     Cut.Wedges(v, UI.Alpha(Cut.RedDark, 0.75f), 0.7f + 0.3f * UI.Pulse(9f));
-                    Cut.Row(mid.x, 326f, 82f, 50, v.width - 80f, ("GET RID OF IT!", UI.Pulse(12f) > 0.5f ? Cut.Red : Cut.RedPale));
+                    Cut.Row(mid.x, 326f, 82f, 50, v.width - 80f, ("GET RID OF IT!", UI.Pulse(12f) > 0.5f ? Cut.Red : Cut.RedDark));
                     Cut.Cells(new Rect(mid.x - 170f, 416f, 340f, 26f), 10, 1f - s.LookFor / Rules.WindowsDown, Cut.Red, Cut.Ink);
                 }
                 Hands(s, v, p);
@@ -364,11 +364,11 @@ namespace TrafficStop
             watchAt = watchAt == Vector2.zero ? to : Vector2.Lerp(watchAt, to, 1f - Mathf.Exp(-9f * dt));
             const float high = 60f;
             string what = seen ? "THEY SEE IT" : free ? "NOT LOOKING" : "WATCHING";
-            Color c = seen ? UI.Pulse(12f) > 0.5f ? Cut.Red : Cut.RedPale : free ? Cut.Ink : Cut.Yellow, ink = seen || free ? Cut.Cream : Cut.Ink;
-            float wide = Cut.Wide(what, 27, high) + 58f;
+            Color c = seen ? UI.Pulse(12f) > 0.5f ? Cut.Red : Cut.RedDark : free ? Cut.Ink : Cut.Yellow, ink = seen || free ? Cut.Cream : Cut.Ink;
+            float wide = Cut.Wide(what, 27, high) + 66f;
             Cut.Slab(new Rect(watchAt.x, watchAt.y, wide, high), c);
             Cut.Eye(new Vector2(watchAt.x + 52f, watchAt.y + high / 2f), 26f, free ? 0f : 1f, ink, c);
-            UI.Heavy(new Rect(watchAt.x + 84f, watchAt.y, wide - 90f, high), what, 27, ink, TextAnchor.MiddleLeft);
+            UI.Heavy(new Rect(watchAt.x + 92f, watchAt.y, wide - 98f, high), what, 27, ink, TextAnchor.MiddleLeft);
             if (!seen) return;
             Cut.Cells(new Rect(watchAt.x - 4f, watchAt.y + high + 6f, wide - 6f, 24f), 8, s.Sure, Cut.Red, Cut.Ink);
             float x = Cut.Tag(watchAt.x - 14f, watchAt.y + high + 36f, 44f, Controls.Say("C", "B"), 23, Cut.Yellow, Cut.Ink);
@@ -451,7 +451,7 @@ namespace TrafficStop
 
             if (d.Flinching > 0f) Cut.Row(mid.x, 950f, 60f, 30, v.width - 80f, ("YOU FLINCHED", Cut.Red), ("THEY SAW IT", Cut.Ink));
             else Cut.Row(mid.x, 950f, 60f, 30, v.width - 80f, (Controls.Say("CLICK", "RT"), Cut.Yellow), ("ON THE BEAT", Cut.Ink));
-            if (racing > 0.45f) Cut.Row(mid.x, 330f, 88f, racing > 0.8f ? 50 : 58, v.width - 80f, (racing > 0.8f ? "RIGHT ON TOP OF IT" : "TOO CLOSE", racing > 0.8f && UI.Pulse(9f) > 0.5f ? Cut.RedPale : Cut.Red));
+            if (racing > 0.45f) Cut.Row(mid.x, 330f, 88f, racing > 0.8f ? 50 : 58, v.width - 80f, (racing > 0.8f ? "RIGHT ON TOP OF IT" : "TOO CLOSE", racing > 0.8f && UI.Pulse(9f) > 0.5f ? Cut.RedDark : Cut.Red));
 
             float far = Mathf.Min(330f, v.width / 2f - 330f);
             UI.Heavy(new Rect(mid.x + far, 660f, 300f, 40f), "YOUR NERVES", 27, Cut.Cream, TextAnchor.MiddleLeft);
@@ -492,7 +492,7 @@ namespace TrafficStop
                 float half = Mathf.Lerp(105f, 64f, s.Sure);
                 var c = UI.Pulse(12f) > 0.5f ? Cut.Red : Cut.RedPale;
                 Cut.Brackets(mid, half, c);
-                Cut.Row(mid.x, mid.y - 214f, 54f, 30, v.width - 80f, ("IS THAT…?", c));
+                Cut.Row(mid.x, mid.y - 214f, 54f, 30, v.width - 80f, ("IS THAT…?", Cut.Red));
                 Cut.Cells(new Rect(mid.x - 125f, mid.y - 152f, 250f, 26f), 10, s.Sure, Cut.Red, Cut.Ink);
             }
             Dot(mid);
@@ -612,7 +612,7 @@ namespace TrafficStop
             if (s.Settling) { Task(v, "HAVE A LOOK", "The windows are coming down", Cut.Yellow); return; }
             if (s.Driver.Flinching > 0f) Cut.Wedges(v, UI.Alpha(Cut.Yellow, 0.4f), 0.35f * Mathf.Clamp01(s.Driver.Flinching));
             Dot(mid);
-            Looks(s, new Vector2(v.center.x, 330f));
+            Looks(s, new Vector2(v.xMax - 210f, UI.H - 130f)); // out of the way of the face they have to watch
             if (o.Aim >= 0)
             {
                 var spot = Car.Spots[o.Aim];
@@ -651,11 +651,11 @@ namespace TrafficStop
                 bool east = q.x > 0.5f;
                 for (int i = 0; i < edges.Count; i++) if ((edges[i].x > v.center.x) == east && Mathf.Abs(edges[i].y - p.y) < high + 6f) { p.y = edges[i].y + high + 6f; i = -1; }
                 edges.Add(p);
-                float wide = Cut.Wide(name, 21, high) + 66f;
+                float wide = Cut.Wide(name, 21, high) + 76f;
                 var r = new Rect(east ? v.xMax - wide + 16f : v.x - 16f, p.y - high / 2f, wide, high);
                 Cut.Slab(r, c);
                 Cut.Arrow(new Vector2(east ? v.xMax - 28f : v.x + 28f, p.y), 30f, east ? 1 : 3, Cut.On(c));
-                UI.Heavy(new Rect(east ? r.x : v.x + 46f, r.y, wide - 62f, high), name, 21, Cut.On(c), east ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
+                UI.Heavy(new Rect(east ? r.x : v.x + 56f, r.y, wide - 72f, high), name, 21, Cut.On(c), east ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
                 return;
             }
             UI.Fang(new Rect(p.x - 13f, p.y - 10f, 26f, 20f), Cut.Ink);
