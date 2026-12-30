@@ -18,21 +18,21 @@ Yellow line: the start. Yellow triangles: jumps. Coloured roads: the side lanes.
 
 # An intro before the countdown
 
-A mock-up; **it isn't in the game**. Neon City, 32 seconds with the countdown.
+**In the game now**, on all five tracks: `Scenarios/Racing/Sim/Intro.cs` has its times. 28 seconds, then the countdown. It can be skipped.
 
 ![](pictures/5-intro.jpg)
 
 | | Second |
 |---|---|
 | The road is laid along its length, slab after slab, from one point. The camera stands still | 0 |
-| Cuts to wider and wider still shots; the city rises from the same point and follows the road, until the whole map is there | 2, 3.6, 5.2 |
+| Cuts to wider and wider still shots; the world rises from the same point and follows the road, until the whole map is there | 2, 3.6, 5.2 |
 | Quiet, low on the road, going very slowly from its left side to its right | 8.8 |
 | The music starts, a car flies over the camera and lands | 12 |
 | The other cars out of their portals, a quick shot each | 13.6 |
 | They stand on the grid | 17.6 |
 | Red, slowly | 19.2 |
 | Blue, slowly | 22.4 |
-| Behind the player's car | 25.6 |
+| Round your own car, until the camera is behind it | 25.6 |
 | 3, 2, 1 | 27.6 |
 
-The whole film with sound: `Tools/ApexIntro/film.sh 0 intro.mp4`. The first number is the track; only the city (0) has been looked at.
+The whole film with sound: `Tools/ApexIntro/film.sh 0 intro.mp4`. The first number is the track.

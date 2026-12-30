@@ -50,7 +50,14 @@ namespace Racing
         }
 
         /// <summary>After the last race.</summary>
-        public static void Leave() => Enter(null);
+        public static void Leave()
+        {
+            Enter(null);
+            IntroView.Leave();
+        }
+
+        /// <summary>Nothing falls yet: in the intro, before there is a sky.</summary>
+        public bool Dry;
 
         void Fall(Weather w, Transform root)
         {
@@ -94,7 +101,7 @@ namespace Racing
                 if (weather[i] == null) continue;
                 CarState car = state.cars[i];
                 // Neither in the tunnel nor in a wormhole.
-                float open = car.Inside ? 0 : 1 - TrackMesh.Cover(track, car.pose.lane, track.Wrap(car.pose.progress - 4f));
+                float open = car.Inside || Dry ? 0 : 1 - TrackMesh.Cover(track, car.pose.lane, track.Wrap(car.pose.progress - 4f));
                 if (weather[i].enabled != open > 0) weather[i].enabled = open > 0;
                 Vector3 now = cameras[i].Camera.transform.position, moved = now - last[i];
                 last[i] = now;

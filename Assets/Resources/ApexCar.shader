@@ -27,6 +27,7 @@ Shader "Arena/Apex Car"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
+            #pragma multi_compile _ APEX_INTRO
             #pragma multi_compile _ APEX_HARBOUR APEX_PASS APEX_MESA APEX_ORBIT
             #include "ApexPhase.cginc"
             #include "ApexWorm.cginc"
@@ -184,7 +185,7 @@ Shader "Arena/Apex Car"
                     light = lerp(light, ghost * (0.7 + 0.5 * step(0.5, frac(i.world.y * 14.0))), _Phase.w * 0.85);
                 }
                 if (_Tunnel.w > 0.0) light /= ApexExposure; // as bright in there wherever it is entered
-                return float4(ApexOut(ApexHaze(light, i.world)), 1.0);
+                return ApexEmerge(float4(ApexOut(ApexHaze(light, i.world)), 1.0), i.world, false);
             }
             ENDCG
         }
@@ -197,6 +198,7 @@ Shader "Arena/Apex Car"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_shadowcaster
+            #pragma multi_compile _ APEX_INTRO
             #include "ApexPhase.cginc"
 
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; };
@@ -214,6 +216,7 @@ Shader "Arena/Apex Car"
             float4 frag(v2f i) : SV_Target
             {
                 ApexMissing(ApexBlock(i.world));
+                ApexAbsent(i.world);
                 SHADOW_CASTER_FRAGMENT(i)
             }
             ENDCG

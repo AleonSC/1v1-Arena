@@ -37,7 +37,7 @@ public partial class GameManager
         if (!ready[0] || !ready[1]) return;
 
         current.Hard = HardChosen;
-        CountDown();
+        OpenRound();
     }
 
     /// <summary>3, 2, 1.</summary>

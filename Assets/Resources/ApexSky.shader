@@ -15,6 +15,7 @@ Shader "Arena/Apex Sky"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile _ APEX_HARBOUR APEX_PASS APEX_MESA APEX_ORBIT
+            #pragma multi_compile _ APEX_INTRO
             #include "ApexArt.cginc"
 
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; };
@@ -140,7 +141,7 @@ Shader "Arena/Apex Sky"
                 float3 c = ApexSky(d);
                 float up = max(d.y, 0.0), toward = dot(d, ApexSunDir), side = saturate(toward * 0.5 + 0.5);
                 #ifdef APEX_COUNTRY
-                return float4(ApexOut(Scene(d, c, up, toward, side)), 1.0);
+                return float4(ApexNight(ApexOut(Scene(d, c, up, toward, side)), d), 1.0);
                 #else
 
                 // Stars, away from the sun.
@@ -169,7 +170,7 @@ Shader "Arena/Apex Sky"
                 float front = Skyline(around + 0.7, d.y + 0.006, 21.0, 0.085, 2.0, windows2);
                 c = lerp(c, haze * 0.30 + float3(0.014, 0.011, 0.03) + lerp(float3(0.9, 0.55, 0.28), float3(0.3, 0.6, 1.0), step(0.6, ApexHash(floor(around * 21.0)))) * windows2 * 0.34, front);
                 c = lerp(c, haze * 0.55, smoothstep(0.035, -0.03, d.y) * 0.75);
-                return float4(ApexOut(c), 1.0);
+                return float4(ApexNight(ApexOut(c), d), 1.0);
                 #endif
             }
             ENDCG

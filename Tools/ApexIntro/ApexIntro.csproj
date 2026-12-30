@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The mocked-up start of an Apex Rush race, for film.js: the game's own view, with cars that are told where to go. -->
+  <!-- The start of an Apex Rush race, for film.js: the game's own view and sound, from the intro to a moment after the countdown. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
@@ -11,8 +11,8 @@
     <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067;CS8632</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Intro.cs;Noises.cs;$(Press)Stand.cs;$(Press)Rest.cs;$(Press)Write.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs;$(Root)Assets/Scripts/Core/Net/Sim/*.cs" />
-    <Compile Include="$(Race)*.cs;$(Race)Sim/*.cs;$(Race)Procedural/**/*.cs" Exclude="$(Race)RaceAudio.cs;$(Race)SoundBank.cs" />
+    <Compile Include="Film.cs;Ears.cs;$(Press)Stand.cs;$(Press)Rest.cs;$(Press)Write.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs;$(Root)Assets/Scripts/Core/Net/Sim/*.cs" />
+    <Compile Include="$(Race)*.cs;$(Race)Sim/*.cs;$(Race)Procedural/**/*.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>
 </Project>

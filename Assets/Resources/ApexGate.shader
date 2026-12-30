@@ -1,5 +1,5 @@
 // The digital portals the cars burst out of: a ring of blocks that never settles, round a square shaft of grid lines that rushes at you.
-Shader "Arena/Intro Portal"
+Shader "Arena/Apex Gate"
 {
     Properties
     {
