@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Split the Party</title>
+<meta name="claude:search" content="A playable mockup of a turn-based dungeon crawl for two, played with painted miniatures on a table. Pick three of five heroes, walk, fight, shove and jump through four rooms full of monsters, chests and a sleeping dragon, and get out with more loot than the other party.">
+<style>
+@font-face{font-family:Grenze;font-weight:500;src:url(fonts/grenze-latin-500-normal.woff2)}
+@font-face{font-family:Grenze;font-weight:700;src:url(fonts/grenze-latin-700-normal.woff2)}
+@font-face{font-family:Gotisch;font-weight:700;src:url(fonts/grenze-gotisch-latin-700-normal.woff2)}
+:root{--ink:#101815;--ink2:#1b2622;--line:#38483f;--bone:#f1e8d4;--dim:#a9b3a4;--gold:#f5bb3d;--red:#e2493a;--blue:#4f97ec;--bad:#ff7a62;--good:#a6dc7c}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#0b0807;color:var(--bone);font:500 18px/1.2 Grenze,Georgia,serif;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+svg{fill:currentColor;display:block}
+#tags{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.tag{position:absolute;left:0;top:0;text-align:center;line-height:1}
+.tag i{display:block;width:42px;height:6px;background:#0c0f0ecc;border-radius:3px;padding:1px;margin:0 auto}
+.tag b{display:block;height:100%;border-radius:2px;background:#d8cfb8}.tag.s0 b{background:var(--red)}.tag.s1 b{background:var(--blue)}
+.tag span{display:none}.tag.rich span{display:inline-block;margin-top:2px;font-weight:700;font-size:17px;color:#ffd36b;text-shadow:0 0 4px #000,0 1px 2px #000,0 0 2px #000}
+.float{position:absolute;left:0;top:0;font-weight:700;font-size:24px;white-space:nowrap;text-shadow:0 0 6px #000,0 2px 3px #000,0 0 2px #000}
+.float.hurt{color:#ff8a72;font-size:30px}.float.big{font-size:44px;color:#ff5b40}.float.heal{color:#b9f08c;font-size:30px}.float.gold{color:#ffd36b;font-size:28px}.float.miss{color:#cfd6cb}.float.roar{font:700 46px/1 Gotisch;color:#ffb43a}
+#hud{position:fixed;inset:0;pointer-events:none}#hud button,#hud .hot{pointer-events:auto}
+.score{position:absolute;top:14px;display:flex;align-items:baseline;gap:9px;background:var(--ink);padding:7px 15px 8px;border-radius:4px;border-bottom:4px solid var(--c)}
+#s0{left:16px;--c:var(--red)}#s1{right:16px;--c:var(--blue);flex-direction:row-reverse}
+.score b{font-size:32px;line-height:.9;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}.score em{font-style:normal;color:#ffd98a;min-width:2.2em}#s1 em{text-align:right}.score span{font-weight:700}
+#order{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
+#faces{display:flex;gap:4px;align-items:flex-start}
+.face{width:44px;height:52px;border-radius:3px;background:#222 center/cover;border-bottom:4px solid var(--c);position:relative;opacity:.86;overflow:hidden}
+.face.on{width:60px;height:70px;opacity:1;box-shadow:0 0 0 2px var(--bone)}.face.out{opacity:.28;filter:grayscale(1)}
+.face i{position:absolute;left:0;bottom:0;width:100%;background:#a8140cb0;height:0}
+#round{position:absolute;right:calc(100% + 12px);top:9px;white-space:nowrap;background:var(--ink);padding:2px 12px 4px;border-radius:3px;font-size:17px;color:var(--dim)}#round b{color:var(--bone)}#round.last b{color:var(--bad)}
+#bar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:stretch;gap:12px;background:var(--ink);border-radius:6px;padding:10px;border-bottom:4px solid var(--c);transition:transform .25s,opacity .25s}
+#bar.off{transform:translate(-50%,130%);opacity:0;visibility:hidden}
+#who{display:flex;gap:11px;align-items:center;width:206px}#who>div:first-child{width:78px;height:90px;border-radius:4px;background:center/cover}
+#who h2{font:700 25px/1 Grenze}#who p{color:var(--dim);font-size:16px}
+.meter{height:9px;border-radius:5px;background:#050807;overflow:hidden;margin-top:5px;width:112px}.meter i{display:block;height:100%;background:var(--c)}
+#mid{display:flex;flex-direction:column;gap:8px}
+#res{display:flex;gap:15px;align-items:center;font-size:16px;height:20px;color:var(--dim)}#res span{display:flex;gap:6px;align-items:center}#res b{color:var(--bone);font-variant-numeric:tabular-nums}
+#res .pip{width:14px;height:14px;background:var(--good);border-radius:50%}#res .tri{width:0;height:0;border:8px solid transparent;border-top:0;border-bottom:13px solid #ffa24a}.spent .pip,.spent .tri{opacity:.2}.spent{opacity:.6}
+#walk{width:128px;margin:0}#walk i{background:var(--bone)}
+#acts{display:flex;gap:6px}.act{position:relative;width:64px;height:64px;border-radius:5px;background:var(--ink2);box-shadow:inset 0 0 0 1px var(--line);display:grid;place-items:center;color:var(--bone)}
+.act svg{width:38px;height:38px}.act kbd,#end kbd{position:absolute;left:5px;top:2px;font:500 14px/1 Grenze;color:var(--dim)}.act small{position:absolute;right:5px;top:2px;font-size:14px;line-height:1;color:var(--gold)}
+.act::after{content:"";position:absolute;left:8px;right:8px;bottom:5px;height:3px;border-radius:2px;background:var(--good)}.act.b::after{background:#ffa24a}
+.act:hover{background:#2a3a33}.act.on{background:var(--bone);color:var(--ink)}.act.on kbd,.act.on small{color:#4a5a50}.act:disabled{opacity:.32;cursor:default}.act:disabled:hover{background:var(--ink2)}.gap{width:5px}
+#end{position:relative;width:98px;border-radius:5px;background:var(--bone);color:var(--ink);font-weight:700;font-size:20px;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;overflow:hidden}
+#end:hover{background:#fff8e6}#end i{position:absolute;left:0;bottom:0;height:5px;background:var(--red);width:100%;transform-origin:left}#end small{font-weight:500;font-size:15px;color:#4e5c54}
+#tip{position:absolute;left:0;top:0;background:var(--ink);padding:7px 12px 9px;border-radius:4px;max-width:270px;line-height:1.12;font-size:17px;box-shadow:0 4px 18px #0009}#tip h3{font-size:20px;line-height:1.1;font-weight:700}#tip .pct{font-size:34px;line-height:1;font-weight:700;color:var(--good);float:right;margin-left:14px}#tip .pct.lo{color:var(--bad)}#tip .pct.mi{color:var(--gold)}#tip p{color:var(--dim)}#tip p.bad{color:var(--bad)}#tip p.gold{color:#ffd36b}
+#roll{position:absolute;left:0;top:0;text-align:center;line-height:1;text-shadow:0 0 6px #000,0 2px 3px #000,0 0 2px #000;white-space:nowrap}#roll b{display:block;font-size:32px}#roll b.ok{color:#b9f08c}#roll b.no{color:var(--bad)}#roll b.crit{font:700 44px/1 Gotisch;color:#ffd36b}#roll span{font-size:20px;font-weight:700}
+#hint{position:absolute;left:50%;bottom:142px;transform:translateX(-50%);background:#101815e6;padding:5px 15px 7px;border-radius:4px;white-space:nowrap}
+#wait{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);padding:8px 18px 10px;border-radius:4px;border-bottom:4px solid var(--c)}#wait span{color:var(--dim)}
+#card{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;background:radial-gradient(closest-side,#0b0807e0,#0b080700);opacity:0;transition:opacity .35s}#card.on{opacity:1}#card h1{font:700 104px/.9 Gotisch;color:var(--bone)}#card p{font-size:25px;margin-top:14px;color:#dccfae;max-width:26em}
+#haul{display:flex;gap:44px;justify-content:center;font-size:32px;font-weight:700;margin-bottom:14px}#haul span:first-child{color:#ff8472}#haul span:last-child{color:#84b9ff}
+#pick{position:fixed;inset:0;pointer-events:none}#pick>*{pointer-events:auto}
+#pick header{position:absolute;top:26px;left:0;right:0;text-align:center;pointer-events:none}#pick h1{font:700 76px/.9 Gotisch}#pick header p{font-size:22px;margin-top:10px;color:#dccfae}
+#pick header b{color:var(--c)}
+.name{position:absolute;transform:translate(-50%,0);text-align:center;line-height:1.05;padding:4px 14px 7px;border-radius:4px;min-width:120px}.name b{display:block;font-size:28px;font-weight:700}.name span{color:var(--dim)}.name.on{background:var(--c);color:#fff}.name.on span{color:#fff}
+#sheet{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);width:min(1120px,calc(100% - 32px));background:var(--ink);border-radius:6px;padding:14px 18px;display:flex;gap:24px;align-items:center}
+#sheet .l{flex:0 0 240px}#sheet h2{font:700 29px/1 Grenze}#sheet .l p{color:var(--dim);margin-top:5px;line-height:1.15}#kit{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}#kit div{display:grid;grid-template-columns:36px 1fr;grid-template-rows:auto 1fr;gap:0 10px;align-items:start;line-height:1.1;font-size:16px;color:var(--dim)}#kit svg{width:36px;height:36px;color:var(--bone);grid-row:span 2}#kit b{color:var(--bone);font-size:19px}
+.go{display:flex;flex-direction:column;gap:8px;flex:0 0 176px}.go button{height:44px;border-radius:5px;background:var(--ink2);box-shadow:inset 0 0 0 1px var(--line);font-weight:700;font-size:19px}.go button:not(:disabled):hover{background:#2a3a33}.go .main{background:var(--gold);color:#241503;box-shadow:none}.go .main:not(:disabled):hover{background:#ffd06a}.go button:disabled{opacity:.35;cursor:default}
+#done{position:fixed;inset:0;display:grid;place-items:center;background:#0b08078c}#done>div{background:var(--ink);border-radius:8px;padding:26px 34px 28px;width:min(860px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;text-align:center}
+#done h1{font:700 78px/.95 Gotisch;color:var(--c)}#cols{display:grid;grid-template-columns:1fr 1fr;gap:38px;margin:18px 0 22px;text-align:left}#cols h2{display:flex;justify-content:space-between;font:700 25px/1 Grenze;border-bottom:4px solid var(--c);padding-bottom:8px;margin-bottom:8px}#cols h2 b{color:var(--gold);font-size:34px}#cols li{display:flex;justify-content:space-between;gap:14px;list-style:none;padding:3px 0}#cols ul{padding:0}#cols li b{color:#ffd36b}#cols li.more{color:var(--dim)}
+#done .go{flex-direction:row;justify-content:center}#done .go button{padding:0 26px;min-width:170px}
+@media(max-width:1080px){#who{width:auto}#who>div:last-child{display:none}.act{width:52px;height:56px}#kit div{font-size:15px}#sheet{gap:14px}#sheet .l{flex-basis:170px}#pick h1{font-size:58px}}
+@media(max-width:760px){.face:not(.on){width:26px;height:34px}.face.on{width:36px;height:44px}.score{padding:5px 9px;top:8px;flex-wrap:wrap;max-width:112px;gap:0 7px}.score b{font-size:24px}#s0{left:6px}#s1{right:6px}#order{top:62px}#round{right:auto;top:-40px}#who{display:none}#bar{flex-wrap:wrap;width:calc(100% - 12px);bottom:6px;justify-content:center;padding:8px;gap:8px}#acts{gap:4px;flex-wrap:wrap}.act{width:46px;height:48px}.act svg{width:30px;height:30px}#end{width:100%;height:42px;flex-direction:row}#res{gap:9px}#walk{width:60px}#hint{white-space:normal;width:90%;bottom:170px;text-align:center}#card h1{font-size:62px}#sheet{flex-direction:column;align-items:stretch;gap:10px;max-height:46%;overflow:auto}#sheet .l,.go{flex:none}#kit{grid-template-columns:1fr;gap:7px}.go{flex-direction:row}.go button{flex:1}.name{min-width:0;padding:2px 5px 4px}.name b{font-size:19px}.name span{font-size:14px}#pick h1{font-size:46px}#cols{grid-template-columns:1fr;gap:16px}#done h1{font-size:52px}}
+</style></head><body>
+<canvas id="c" aria-label="A dungeon of stone tiles on a table, with painted miniatures"></canvas><div id="tags" aria-hidden="true"></div>
+<div id="hud" hidden><div class="score" id="s0"></div><div class="score" id="s1"></div><div id="order"><div id="faces"></div><div id="round"></div></div>
+<div id="hint" hidden></div><div id="wait" hidden></div>
+<div id="bar" class="hot off"><div id="who"><div></div><div><h2></h2><p></p><div class="meter"><i></i></div></div></div><div id="mid"><div id="res"></div><div id="acts"></div></div><button id="end"></button></div>
+<div id="roll" hidden></div><div id="tip" hidden></div><div id="card" role="status"></div></div>
+<div id="pick"><header><h1>Split the Party</h1><p></p></header><div id="names"></div><div id="sheet"><div class="l"><h2></h2><p></p></div><div id="kit"></div><div class="go"><button class="main" id="solo">Against the bot</button><button id="duo">Two players</button></div></div></div>
+<div id="done" hidden><div><h1></h1><div id="cols"></div><div class="go"><button class="main" id="again">Play again</button><button id="other">Other heroes</button></div></div></div>
+<script src="three.min.js"></script><script src="models.js"></script><script src="paint.js"></script><script src="rooms.js"></script><script src="rules.js"></script><script src="bot.js"></script><script src="sound.js"></script><script src="icons.js"></script><script src="board.js"></script><script src="view.js"></script><script src="main.js"></script>
+</body></html>

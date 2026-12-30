@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backyard treehouses</title>
+<meta name="claude:search" content="Three treehouse designs for the backyard of a cartoon 90s video game house at dusk: a patched-up clubhouse with a slide, a pirate ship stuck in an oak, and a cosy cabin with spiral stairs. Turn each 3D model round, look about inside it, or flip through rendered pictures. Concept art, model viewer, mockup.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@400;900&family=Nunito+Sans:wght@400;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#2b1c49;color:#fff3e4;color-scheme:dark;font:17px/1.5 "Nunito Sans","Segoe UI",sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:46px}button:focus-visible,canvas:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+nav{display:flex;background:#1c1133}nav button{flex:1;padding:8px 10px;font:400 clamp(20px,3.4vw,30px)/1.05 "Londrina Solid",Impact,sans-serif;color:#cbb9e6}nav button[aria-pressed=true]{background:#e8543f;color:#fff;font-weight:900}
+#stage{position:relative;flex:1 0 auto;height:min(66vh,56.25vw);min-height:min(420px,72vh);background:#171029;overflow:hidden}
+#stage canvas,#stage img{position:absolute;inset:0;width:100%;height:100%;display:block}#stage img{object-fit:cover}canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}[hidden]{display:none!important}
+#tip,#load{position:absolute;left:50%;transform:translateX(-50%);background:#1c1133d9;padding:6px 16px;border-radius:99px;pointer-events:none;font-size:15px;white-space:nowrap}#tip{bottom:14px}#load{top:50%}
+#views{display:flex;overflow-x:auto;background:#3b2763}#views button{flex:1 0 auto;padding:0 16px;font-weight:700;font-size:16px;color:#dccdf2}#views button[aria-pressed=true]{background:#ffd9a0;color:#2b1c49}
+main{padding:22px max(4vw,16px) 34px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:10px 5vw;max-width:1320px;width:100%;margin:auto}
+h1{font:900 clamp(34px,5vw,52px)/1 "Londrina Solid",Impact,sans-serif;margin:0 0 8px}main p{margin:0;max-width:44ch}dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px;align-content:start}dt{color:#ffb08a;font-weight:700}dd{margin:0}
+@media(max-width:700px){main{grid-template-columns:minmax(0,1fr)}#stage{height:62vw;min-height:min(330px,56vh)}#views button{font-size:15px;padding:0 13px}}
+</style></head><body>
+<nav id="which" aria-label="Treehouse"></nav>
+<div id="stage"><canvas id="c" tabindex="0" aria-label="The treehouse in 3D. Drag, or use the arrow keys, to turn it."></canvas><img id="pic" alt="" hidden><div id="load">Loading the model</div><div id="tip"></div></div>
+<div id="views" role="group" aria-label="View"></div>
+<main><div><h1 id="name"></h1><p id="what"></p></div><dl id="facts"></dl></main>
+<script src="three.min.js"></script><script src="view.js"></script>
+<script>{
+const IT={
+ fort:['Clubhouse','Nailed together from whatever was lying about. No two boards match, and the road sign is not theirs.',{'Way up':'Rope ladder','Way down':'Slide, onto the lawn','Inside':'Card table on a crate, bean bag, tapes, lava lamp, boombox','Extras':'Soda hatch, bucket on a pulley, tire swing'},{eye:[1.1,3.45,.72],turn:-.92,down:-.36}],
+ ship:['Pirate ship','A whole ship stuck in the oak, sailing at the house. A lawn flamingo is tied on as the figurehead.',{'Way up':'Cargo net up the side','Way down':'Walk the plank','On board':'Two cannons, treasure chest, small cabin, wheel on its roof','Extras':'Crow’s nest round the trunk, anchor, skull sail'},{eye:[.34,3.78,.34],turn:-2.92,down:-.4}],
+ cabin:['Cabin','The one a parent would build: proper posts, a shake roof, and stairs that wind round the trunk.',{'Way up':'Spiral stairs','Way down':'The same stairs','Inside':'Checkers table, window seat, wood stove, shelves','Extras':'Porch with a telescope, hammock underneath, flower boxes'},{eye:[2.42,3.72,.86],turn:-.77,down:-.42}]};
+const V={turn:'Turn it round',in3d:'Look about inside',yard:'From the patio',close:'Up close',inside:'Inside',game:'From above'},$=i=>document.getElementById(i);let k='fort',v='turn',view=null,ask=0;
+const load=n=>self.MODELS?.[n]||view?.made[n]?Promise.resolve():new Promise((yes,no)=>{const s=document.createElement('script');s.src=`models/${n}.js`;s.onload=yes;s.onerror=no;document.body.append(s)});
+const bar=(id,o,on,name)=>$(id).innerHTML=Object.keys(o).map(n=>`<button data-k="${n}" aria-pressed="${n==on}">${name(o[n])}</button>`).join('');
+async function draw(){
+ const [name,what,facts,spot]=IT[k],solid=v=='turn'||v=='in3d',mine=++ask;bar('which',IT,k,o=>o[0]);bar('views',V,v,o=>o=='Look about inside'&&k=='ship'?'Look about on deck':o=='Inside'&&k=='ship'?'On deck':o);
+ $('name').textContent=name;$('what').textContent=what;$('facts').innerHTML=Object.entries(facts).map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+ $('pic').hidden=solid;$('c').hidden=!solid;$('tip').hidden=!solid;$('load').hidden=true;if(view)view.on=false;
+ if(!solid){$('pic').src=`pictures/${k}-${v}.jpg`;$('pic').alt=`${name}, ${V[v].toLowerCase()}`;return}
+ $('tip').textContent=v=='turn'?'Drag to turn, scroll or pinch to zoom':'Drag to look round, scroll or pinch to zoom';$('load').hidden=!!view?.made[k];$('load').textContent='Loading the model';
+ try{view=view||(self.view=new View($('c')));await load(k);if(mine!=ask)return;await view.show(k,spot);if(mine!=ask)return;view.enter(v=='in3d');view.on=true;$('load').hidden=true}
+ catch(e){if(mine==ask){$('load').hidden=false;$('load').textContent='The 3D model didn’t load. The pictures still work.'}}}
+const pick=(id,f)=>$(id).addEventListener('click',e=>{const n=e.target.dataset.k;if(n){f(n);draw();$(id).querySelector(`[data-k=${n}]`).focus()}});
+pick('which',n=>k=n);pick('views',n=>v=n);if(IT[location.hash.slice(1)])k=location.hash.slice(1);draw();
+}</script></body></html>

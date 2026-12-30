@@ -84,7 +84,7 @@ Shader "Arena/Den"
                 if (a > 0.15 && a < 0.225) return 0;
                 if (a > 0.3 && a < 0.4) return 1;
                 if (p.z < NOOK.w) return p.x < BESIDE.x ? 5 : p.x < BESIDE.y ? 4 : 2;
-                return p.x < BETWEEN ? 3 : 0;
+                return p.x < BETWEEN ? 3 : a > 0.225 && a < 0.3 ? 7 : 0;
             }
 
             half4 frag (v2f i) : SV_Target
@@ -162,7 +162,7 @@ Shader "Arena/Den"
                 half low = i.world.z < NOOK.w, cook = i.world.x < BETWEEN && low < 0.5, deep = max(cook, low), back = low > 0.5 && (i.world.x < BESIDE.y || i.world.z < BATH_WALL);
                 float3 own = cook > 0.5 ? KITCHEN_LAMP_AT : back < 0.5 ? NOOK_LAMP_AT : i.world.x < BESIDE.x ? BED_LAMP_AT : i.world.x < BESIDE.y ? HALL_LAMP_AT : BATH_LAMP_AT;
                 // The baked light has no direction: pretend it comes from the middle of the ceiling, just for the bumps.
-                if (_Still > 0.5) light *= clamp(1 + dot(n - plain, normalize((back > 0.5 ? own : float3(0.75, 2.4, 0)) - i.world)) * 1.4, 0.2, 2);
+                if (_Still > 0.5) light *= clamp(1 + dot(n - plain, normalize((back > 0.5 ? own : float3(0.75, 2.6, 0)) - i.world)) * 1.4, 0.2, 2);
                 // Something thin and round shows a sliver of everything: blurring what it mirrors keeps it from glittering.
                 half3 bend = fwidth(plain);
                 smooth *= saturate(1.1 - dot(bend, bend) * 2);
@@ -171,10 +171,10 @@ Shader "Arena/Den"
                 half3 shine = lerp(spec, saturate(smooth + metal), pow(1 - facing, 5)) / (1 + rough * rough * 3);
                 half3 c = diff * light + mirror * shine;
                 // The lamps and the TV, small and bright in whatever is smooth. In the nook you see its own lamp, and none of the others, and so it is in the other rooms.
-                float3 bulb[4] = { FLOOR_LAMP_AT, TABLE_LAMP_AT, SCREEN_AT, own };
+                float3 bulb[5] = { FLOOR_LAMP_AT, TABLE_LAMP_AT, SCREEN_AT, own, FAN_LAMP_AT };
                 half mine = low > 0.5 && i.world.x > BESIDE.y && i.world.z < BATH_WALL ? 0.5 : _DenLampOf[Own(i.world, 0)].w; // nobody switches the bathroom's off
-                half3 burn[4] = { half3(1, 0.7, 0.4) * _DenLampOf[0].w * 1.6 * (1 - deep), half3(1, 0.7, 0.4) * _DenLampOf[1].w * (1 - deep), _DenTv.rgb * here.tv * 0.5 * (1 - deep), half3(1, 0.7, 0.4) * mine * 1.2 * deep };
-                for (int k = 0; k < 4; k++)
+                half3 burn[5] = { half3(1, 0.7, 0.4) * _DenLampOf[0].w * 1.6 * (1 - deep), half3(1, 0.7, 0.4) * _DenLampOf[1].w * (1 - deep), _DenTv.rgb * here.tv * 0.5 * (1 - deep), half3(1, 0.7, 0.4) * mine * 1.2 * deep, half3(1, 0.7, 0.4) * _DenLampOf[7].w * 1.3 * (1 - deep) };
+                for (int k = 0; k < 5; k++)
                 {
                     float3 to = bulb[k] - i.world;
                     float far = length(to);

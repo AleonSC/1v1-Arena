@@ -42,6 +42,7 @@ def art(game):
     if os.path.exists(cover): return Image.open(cover).convert('RGB')
     im = None
     for k in range(3):
+        if k and not os.path.exists(os.path.join(RES, game, f'Menu{k}.png')): break
         a = Image.open(os.path.join(RES, game, f'Menu{k}.png')).convert('RGBA')
         if im is None: im = a
         else: im.alpha_composite(a)
@@ -315,6 +316,9 @@ FILMS = {  # poster: (title, what it says over it, colour, cut)
     'DeadAir': ('DEAD AIR', 'SOMETHING CAME ABOARD', '#8dffb0', 0.5), 'Broadside': ('BROADSIDE', 'TWO SHIPS. ONE SEA.', '#ffd58a', 0.3), 'Sunrise': ('UNTIL SUNRISE', 'DON\'T LET THE FIRE GO OUT', '#ff9a4a', 0.75),
     'Aces': ('ACE HIGH', 'THE SKY HAS ROOM FOR ONE', '#ffffff', 0.72), 'Apex': ('APEX RUSH', 'NO BRAKES. NO MERCY.', '#ff5ad8', 0.12), 'Zombies': ('GRAVE SHIFT', 'THEY DON\'T TAKE BREAKS', '#8dff5a', 0.62),
     'Tightrope': ('TIGHTROPE', 'LOOK UP. NEVER DOWN.', '#ffe27a', 0.5), 'Masquerade': ('MASQUERADE', 'ONE OF THEM IS YOU', '#ffcf6a', 0.5),
+    # On Films.png:
+    'Taken': ('TAKEN', 'FIRST IT FLIES. THEN IT LANDS.', '#b8ff5a', 0.5), 'Train': ('LAST TRAIN', 'THREE MOVES. BOTH AT ONCE.', '#ffd24a', 0.2), 'Hang': ('HANG TIME', "IT'S A LONG WAY DOWN", '#ff4a3a', 0.42), 'Dress': ('DRESS CODE', "DON'T BE THERE WHEN IT LANDS", '#5affd2', 0.72),
+    'Fair': ("POP 'EM", 'YOU BROUGHT GUNS TO A DART GAME', '#ff5a4a', 0.12), 'Posts': ('POST HASTE', 'TWO OLD MASTERS. FOUR WET POSTS.', '#ff6a4a', 0.5), 'Monologue': ('MONOLOGUE', 'FINISH THE SPEECH. OR STOP IT.', '#ff5a6a', 0.92), 'Shoulder': ('HARD SHOULDER', "DON'T SLOW DOWN. DON'T LOOK UP.", '#ff9a3a', 0.45),
 }
 
 
@@ -368,6 +372,10 @@ def calendar(name, w, h):
 def Posters():
     im, _ = sheet('Paper', (('Poster', poster), ('Mag', magazine), ('Calendar', calendar)))
     store('Posters', im, 128 + 0 * noise(SHEET, SHEET, 1, 512))
+
+
+def Films():
+    im, _ = sheet('Film', (('Poster', poster),)); store('Films', im, 128 + 0 * noise(SHEET, SHEET, 1, 512))
 
 
 SOLD = [('DEAD AIR', '#10231a', '#8dffb0'), ('BROADSIDE', '#1d3a5f', '#ffd58a'), ('UNTIL SUNRISE', '#2a1230', '#ff9a4a'), ('ACE HIGH', '#2c6fb0', '#ffffff'), ('APEX RUSH', '#2a0638', '#ff5ad8'), ('GRAVE SHIFT', '#0d2b16', '#8dff5a'),
@@ -609,7 +617,7 @@ def Cards():
     store('Cards', im, Image.new('L', im.size, 128))
 
 
-ALL = [Carpet, Wallpaper, Rug, Plaid, Quilt, Stripes, Jazz, Denim, TieDye, Camo, Leopard, Checker, Tartan, Cow, Knit, Hair, Posters, Decals, Prints, Cards]
+ALL = [Carpet, Wallpaper, Rug, Plaid, Quilt, Stripes, Jazz, Denim, TieDye, Camo, Leopard, Checker, Tartan, Cow, Knit, Hair, Posters, Films, Decals, Prints, Cards]
 if __name__ == '__main__':
     for f in ALL:
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()
