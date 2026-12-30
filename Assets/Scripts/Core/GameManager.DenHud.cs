@@ -118,6 +118,7 @@ public partial class GameManager
             case Use.Wardrobe: return "Get changed";
             case Use.Arcade: return "Play Vector Sector";
             case Use.Pool when party.Axle.Top == Tabletop.Hockey: return PoolTable.At(party, 0) < 0 && PoolTable.At(party, 1) < 0 ? "Play air hockey" : "Join the air hockey";
+            case Use.Pool when party.Axle.Top == Tabletop.Foosball: return PoolTable.At(party, 0) < 0 && PoolTable.At(party, 1) < 0 ? "Play foosball" : "Join the foosball";
             case Use.Pool: return party.Pool.Alone || PoolTable.At(party, 0) < 0 && PoolTable.At(party, 1) < 0 ? "Play pool" : "Play the next game of pool";
             case Use.Phone: return "Phone a friend: play online";
             case Use.Boombox: return "Look through the tapes";

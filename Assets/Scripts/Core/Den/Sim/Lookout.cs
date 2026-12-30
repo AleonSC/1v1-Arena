@@ -129,6 +129,17 @@ namespace Den.Sim
             fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(23.5f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.5f / aspect)) * Mathf.Rad2Deg, 47f, 80f);
         }
 
+        /// <summary>Foosball from one's own side of the table, right over it so that the rail hides as little as it can. above: even more so.</summary>
+        public static void Foosball(int side, bool above, float aspect, out Vector3 at, out Vector3 look, out float fov)
+        {
+            int s = TableFoosball.Out(side);
+            at = new Vector3(Floor.PoolX, above ? 2.46f : 2.36f, Floor.PoolZ - s * (above ? 0.30f : 0.80f));
+            look = new Vector3(Floor.PoolX, Pool.High, Floor.PoolZ - s * (above ? 0.02f : 0.11f));
+            // From end to end, whatever shape the picture has.
+            float wide = above ? 0.72f : 0.70f, tall = above ? 0.50f : 0.46f;
+            fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Max(tall, wide / aspect)) * Mathf.Rad2Deg, 40f, 90f);
+        }
+
         /// <summary>The table while it's flipped over: all of it, up in the air too, from where they stand.</summary>
         public static void Flip(Vector2 from, float aspect, out Vector3 at, out Vector3 look, out float fov)
         {

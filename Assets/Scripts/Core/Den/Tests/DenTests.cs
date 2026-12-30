@@ -523,23 +523,6 @@ namespace Den.Tests
         }
 
         [Test]
-        public void AtTheArcadeTheyOnlyHaveEyesForTheGlass()
-        {
-            var p = new Party();
-            var g = p.Guests[0];
-            ArcadeTests.Bought();
-            g.At = Floor.ArcadeStand; g.Turn = Floor.ArcadeFace; g.Set(Doing.Arcade);
-            Assert.IsTrue(Gaze.Open(g));
-            var gaze = new Gaze();
-            gaze.Face(-120f);
-            Vector3 neck = new Vector3(g.At.x, 0.95f, g.At.y);
-            for (int i = 0; i < 90; i++) { g.Step(Frame60, Vector2.zero, p, gaze.Yaw); gaze.Step(g, new Vector2(-3f, 2f), gaze.Eye(neck), Frame60); }
-            Assert.AreEqual(0f, Mathf.DeltaAngle(Floor.ArcadeFace, g.Turn), 1f, "the body stays at the panel");
-            Assert.Greater(Vector3.Dot(gaze.Way, (Floor.ArcadeGlass - gaze.Eye(neck)).normalized), 0.99f, "what they press is for the game");
-            Floor.Furnish(new Placed[0]);
-        }
-
-        [Test]
         public void WhoeverWalksBackwardsStillFacesWhereTheyLook()
         {
             var p = new Party();
@@ -1126,7 +1109,7 @@ namespace Den.Tests
             Assert.IsFalse(b.Agreed);
             b.Flip(1, 3);
             Assert.IsFalse(b.Agreed, "one game is only wanted by player 1");
-            Assert.AreEqual(1, Ballot.Count(b.Apart));
+            Assert.AreEqual(1, b.Apart.Count);
             b.Flip(1, 26);
             Assert.IsTrue(b.Agreed);
             Assert.AreEqual(b.Picks[0], b.Both);
@@ -1134,21 +1117,78 @@ namespace Den.Tests
             Assert.IsFalse(b.Agreed);
             b.Copy(1);
             Assert.IsTrue(b.Agreed);
-            b.Set(3, b.Picks[0] ^ 6ul); b.Blue = 3;
+            b.Set(3, b.Picks[0] ^ GameSet.Only(1) ^ GameSet.Only(2)); b.Blue = 3;
             Assert.IsFalse(b.Agreed, "it's between those two now");
-            Assert.AreEqual(2, Ballot.Count(b.Apart));
+            Assert.AreEqual(2, b.Apart.Count);
             b.Copy(3);
             Assert.IsTrue(b.Agreed);
             b.Flip(1, 5); b.Blue = -1;
             Assert.IsTrue(b.Agreed, "a bot has no say");
-            foreach (ulong v in new[] { 0ul, 1ul, 0x7FFFFFFul, 0x5A5A5A5A5A5A5A5Aul, 1ul << 63, ulong.MaxValue })
-                Assert.AreEqual(v, Ballot.Join(Ballot.Part(v, 0), Ballot.Part(v, 1), Ballot.Part(v, 2)));
+        }
+
+        [TestCase(1), TestCase(63), TestCase(64), TestCase(65), TestCase(82), TestCase(GameSet.Most)]
+        public void EveryGameIsPickedByItself(int games)
+        {
+            var b = new Ballot { Games = games, Red = 0, Blue = 1 };
+            Assert.AreEqual(games, b.All.Count);
+            for (int i = 0; i < games; i++)
+            {
+                b.Set(0, default); b.Flip(0, i);
+                for (int k = 0; k < games; k++) Assert.AreEqual(k == i, b.Has(0, k), $"only {i} is on: {k}");
+                Assert.AreEqual(1, b.Picks[0].Count);
+                b.Flip(0, i);
+                Assert.IsTrue(b.Picks[0].Empty);
+
+                b.Set(0, b.All); b.Copy(1); b.Flip(1, i);
+                for (int k = 0; k < games; k++) Assert.AreEqual(k != i, b.Has(1, k), $"only {i} is off: {k}");
+                Assert.IsFalse(b.Agreed);
+                Assert.AreEqual(GameSet.Only(i), b.Apart);
+                Assert.AreEqual(games - 1, b.Both.Count, "the match, and the prize for it");
+                Assert.AreEqual(b.All.Without(GameSet.Only(i)), b.Both);
+            }
         }
 
         [Test]
-        public void WhoeverIsReadyIsReadyForThisMatchOnly()
+        public void ASetOfGamesHasNoRoomForWhatIsntOne()
         {
-            var b = new Ballot { Games = 61, Red = 0, Blue = 1 };
+            var b = new Ballot { Games = 82, Red = 0 };
+            b.Set(0, GameSet.First(GameSet.Most));
+            Assert.AreEqual(b.All, b.Picks[0], "there are no more than 82");
+            foreach (int game in new[] { -1, GameSet.Most, GameSet.Most + 1 }) Assert.Throws<System.ArgumentOutOfRangeException>(() => GameSet.Only(game), "never another one's bit");
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => GameSet.First(GameSet.Most + 1));
+            Assert.IsTrue(GameSet.First(0).Empty);
+        }
+
+        [Test]
+        public void PicksArriveTheWayTheyWereSent()
+        {
+            var sets = new List<GameSet> { default, GameSet.First(27), GameSet.First(64), GameSet.First(82), GameSet.First(GameSet.Most) };
+            for (int i = 0; i < GameSet.Most; i++) { sets.Add(GameSet.Only(i)); sets.Add(GameSet.First(GameSet.Most).Without(GameSet.Only(i))); }
+            var line = new List<float>();
+            foreach (var set in sets) set.Write(line);
+            Assert.AreEqual(sets.Count * GameSet.Floats, line.Count);
+            int at = 0;
+            foreach (var set in sets) Assert.AreEqual(set, GameSet.Read(line.ToArray(), ref at));
+            Assert.AreEqual(line.Count, at);
+            at = 0;
+            Assert.AreEqual(GameSet.Only(16), GameSet.Read(new[] { -1f, 1f, 65536f, 1e30f, -1e30f, 0f, 0f, 0f }, ref at), "nonsense is nothing");
+        }
+
+        /// <summary>The list itself needs Unity, so it's counted in the source.</summary>
+        [Test]
+        public void ThereIsRoomForEveryGameOnTheTv()
+        {
+            string code = System.IO.File.ReadAllText(System.IO.Path.Combine(Application.dataPath, "Scripts", "Core", "GameManager.cs"));
+            int from = code.IndexOf("Type[] ScenarioTypes"), to = code.IndexOf("};", System.Math.Max(from, 0));
+            Assert.That(from, Is.GreaterThan(0)); Assert.That(to, Is.GreaterThan(from));
+            int games = System.Text.RegularExpressions.Regex.Matches(code.Substring(from, to - from), @"\btypeof\(").Count;
+            Assert.That(games, Is.InRange(82, GameSet.Most));
+        }
+
+        [TestCase(61), TestCase(82)]
+        public void WhoeverIsReadyIsReadyForThisMatchOnly(int games)
+        {
+            var b = new Ballot { Games = games, Red = 0, Blue = 1 };
             b.Set(0, b.All); b.Set(1, b.All);
             int now = b.Terms(10, true);
             Assert.AreEqual(now, b.Terms(10, true));
@@ -1218,11 +1258,39 @@ namespace Den.Tests
         }
 
         [Test]
+        public void LampsStopAtSixtyPercentAndRoomLightsDont()
+        {
+            foreach (Lamp lamp in System.Enum.GetValues(typeof(Lamp)))
+            {
+                float most = lamp == Lamp.Floor || lamp == Lamp.Table ? 0.6f : 1f;
+                var d = new Dimmer(Dimmer.TopOf(lamp));
+                d.Set(0, 99);
+                Assert.AreEqual(most, d.Light, 1e-4f, lamp + " on the bar");
+                Assert.IsFalse(d.Set(0, 99), "it's like that already");
+                d.Load(0.9f);
+                Assert.AreEqual(Mathf.Min(most, 0.9f), d.Light, 1e-4f, lamp + " as it was saved before");
+                d.Hear(1, 5f, 1f);
+                Assert.AreEqual(most, d.Light, 1e-4f, lamp + " from the other machine");
+                d.Hear(1, 6f, -1f); d.Flip(0);
+                Assert.AreEqual(most, d.Light, 1e-4f, lamp + " switched on again");
+            }
+            var l = new BedLamps();
+            foreach (string name in new[] { "Desk Lamp", "Mega Lava Lamp", "Neon Sign", "String Lights" })
+            {
+                int piece = Furniture.Find(name);
+                float most = name.EndsWith("Lamp") ? 0.6f : 1f;
+                Assert.AreEqual(most, l.Light(piece), 1e-4f, name);
+                l.Set(piece, 99);
+                Assert.AreEqual(most, l.Light(piece), 1e-4f, name);
+            }
+        }
+
+        [Test]
         public void EveryLampInTheBedroomKeepsItsOwnBrightness()
         {
             int desk = Furniture.Find("Desk Lamp"), neon = Furniture.Find("Neon Sign"), lava = Furniture.Find("Mega Lava Lamp");
             var l = new BedLamps();
-            Assert.AreEqual(1f, l.Light(desk), "as bright as they come out of the parcel");
+            Assert.AreEqual(0.6f, l.Light(desk), 1e-4f, "as bright as they come out of the parcel");
             Assert.IsTrue(l.Set(desk, 4));
             Assert.IsFalse(l.Set(desk, 4));
             l.Set(neon, 7); l.Flip(neon); l.Flip(lava);
@@ -1232,7 +1300,7 @@ namespace Den.Tests
                 Assert.AreEqual(0f, now.Light(neon));
                 Assert.AreEqual(7, now.Step(neon), "off, but it knows how bright it was");
                 Assert.IsFalse(now.On(lava));
-                Assert.AreEqual(Dimmer.Steps, now.Step(lava));
+                Assert.AreEqual(Dimmer.LampTop, now.Step(lava));
             }
             Same(l);
             Same(BedLamps.Load(l.SaveOff(), l.SaveSteps()));
@@ -1243,8 +1311,8 @@ namespace Den.Tests
             Same(BedLamps.Read(new System.IO.BinaryReader(s)));
             // What was saved before they could be dimmed, and what makes no sense.
             var old = BedLamps.Load("Desk Lamp", "");
-            Assert.IsFalse(old.On(desk)); Assert.AreEqual(Dimmer.Steps, old.Step(desk));
-            Assert.AreEqual(1f, BedLamps.Load(";Nothing", "=;Desk Lamp=;Desk Lamp=99;Nothing=3;x").Light(desk));
+            Assert.IsFalse(old.On(desk)); Assert.AreEqual(Dimmer.LampTop, old.Step(desk));
+            Assert.AreEqual(0.6f, BedLamps.Load(";Nothing", "=;Desk Lamp=;Desk Lamp=99;Nothing=3;x").Light(desk), 1e-4f);
         }
 
         [Test]

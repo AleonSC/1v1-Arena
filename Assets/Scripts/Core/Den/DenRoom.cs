@@ -47,6 +47,8 @@ namespace Den
         public readonly DenYard Yard;
         /// <summary>The garage, and the table in it: pool, or air hockey.</summary>
         public readonly DenGarage Garage;
+        /// <summary>The neighbourhood, and who goes by.</summary>
+        readonly DenStreet street;
         /// <summary>For the pool table's shot: whether that's from above, and how far up it is behind the cue otherwise.</summary>
         public bool PoolAbove;
         public float PoolTilt = 0.32f;
@@ -159,6 +161,8 @@ namespace Den
             house.transform.SetParent(root.transform, false);
             Yard = new DenYard(root.transform);
             Garage = new DenGarage(root.transform);
+            street = new DenStreet(root.transform);
+            street.Garage(Garage.Room);
             room = DenLook.Add("Room", house.transform, true);
             for (int i = 0; i < 2; i++)
             {
@@ -176,6 +180,8 @@ namespace Den
             treats = new DenTreats(root.transform);
             Shop = new DenShop(house.transform);
             Nest = new DenNest(house.transform);
+            street.Windows(Nest.Fittings);
+            street.Windows(Nest.Pieces);
             Arcade = new DenArcade(root.transform, Nest);
             Decor = new DenDecor(house.transform, room, Nest);
             Polaroid = new DenPolaroid(root.transform, Kitchen.Fridge);
@@ -220,7 +226,7 @@ namespace Den
             var c = Make.Cam(root.transform, view == 0 ? "Living room camera" : "Second living room camera", new Color(0.02f, 0.02f, 0.04f));
             c.nearClipPlane = 0.08f;
             c.farClipPlane = 60f; // the sky over the yard
-            c.cullingMask &= ~(1 << Make.PrivateLayer(view)); // see DenKid.Behind
+            c.cullingMask &= ~(1 << Make.PrivateLayer(view) | 1 << DenStreet.Layer); // see DenKid.Behind
             var fx = c.GetComponent<PostFx>();
             fx.Set(0.55f, 0.8f, 0.42f, 1.08f, 0.18f);
             fx.Occlusion = 0.35f;
@@ -230,7 +236,7 @@ namespace Den
         public bool Shown
         {
             get => here;
-            set { if (here != value) { here = value; root.SetActive(here && !covered); placed = false; Through(-1); } }
+            set { if (here != value) { here = value; root.SetActive(here && !covered); placed = false; Through(-1); if (!here) street.Drop(); } }
         }
 
         /// <summary>The cups on the board: what this player has won.</summary>
@@ -316,6 +322,8 @@ namespace Den
             float burns = 0.80f + 0.26f * Mathf.PerlinNoise(t * 5.3f, 2f) + 0.14f * Mathf.PerlinNoise(t * 13f, 7f);
             DenLook.Fire(burns);
             room.Glow("Fire", 3.1f * burns);
+            street.Step();
+            if (!covered) Outlook(party);
         }
 
         /// <summary>
@@ -488,6 +496,7 @@ namespace Den
             shutter.fieldOfView = Snap.Open(g.Lens);
             Yard.For(shutter);
             Garage.For(shutter, false);
+            street.Draw(shutter, 1f, party.Door, Film.Size * 2, Film.Size * 2);
             // Twice as large as it has to be, which makes for clean edges.
             RenderTexture large = RenderTexture.GetTemporary(Film.Size * 2, Film.Size * 2, 24, RenderTextureFormat.ARGB32), small = RenderTexture.GetTemporary(Film.Size, Film.Size, 0, RenderTextureFormat.ARGB32), before = RenderTexture.active;
             shutter.targetTexture = large;
@@ -509,14 +518,16 @@ namespace Den
             if (outside) Walls(false);
             Seen();
             Outdoors(seen);
+            if (here && !covered) Outlook(party);
             root.SetActive(here && !covered);
             return picture;
         }
 
         float own;
-        /// <summary>Whether what's outside looks the way it does from right there, through somebody's own eyes, or from up where the room's camera hangs: 1 or 0, or on the way. See Yonder in Den.cginc.</summary>
-        void Outdoors(float how) => Shader.SetGlobalFloat(ownEyes, Q.Ease(own = how));
-        static readonly int ownEyes = Shader.PropertyToID("_DenOwn");
+        /// <summary>Whether what's outside looks the way it does from right there, through somebody's own eyes, or from up where the room's camera hangs: 1 or 0, or on the way. See DenStreet.Draw.</summary>
+        void Outdoors(float how) => own = how;
+        /// <summary>Draws what the room's camera sees of the street.</summary>
+        void Outlook(Party party) => street.Draw(cam, Q.Ease(own), party.Door, cam.pixelWidth, cam.pixelHeight);
 
         /// <summary>Where the picture's frame is for whoever aims, in pixels from the top left.</summary>
         public Rect Frame()
@@ -555,6 +566,7 @@ namespace Den
         {
             if (!party.Axle.Rests) return new Vector3(Floor.PoolX, 0.85f, Floor.PoolZ);
             if (party.Axle.Top == Tabletop.Hockey) { var at = party.Hockey.Game.Gone ? Vector2.zero : party.Hockey.Puck; return Pool.On(at.x, at.y); }
+            if (party.Axle.Top == Tabletop.Foosball) { var at = party.Foosball.Game.Gone ? Vector2.zero : party.Foosball.Ball; return Pool.On(at.x, at.y, TableFoosball.Low); }
             var table = party.Pool;
             int shooter = table.Shooter(party);
             if (table.Game.Moving) return table.Game.At[0].Gone ? Pool.On(0f, 0f) : table.Ball(0);
@@ -912,7 +924,7 @@ namespace Den
         Vector3 cueAt, cueLook; // where the camera was behind the cue when they shot
         float cueing = 0.42f;   // how fast it follows now
 
-        /// <summary>At the table in the garage, and at air hockey from their own end of it. At pool, the one who shoots: behind the cue, or from above, and up a little to see how it goes. The other one: from where they stand.</summary>
+        /// <summary>At the table in the garage, and at air hockey from their own end of it, at foosball from their side. At pool, the one who shoots: behind the cue, or from above, and up a little to see how it goes. The other one: from where they stand.</summary>
         void Cueing(Party party, float aspect, out Vector3 toAt, out Vector3 toLook, out float toFov)
         {
             if (!party.Axle.Rests)
@@ -927,6 +939,7 @@ namespace Den
                 if (PoolAbove) Lookout.Above(party.Pool, aspect, out toAt, out toLook, out toFov); else Lookout.Hockey(party.Guests[Me].Cue, aspect, out toAt, out toLook, out toFov);
                 return;
             }
+            if (party.Axle.Top == Tabletop.Foosball) { cueing = 0.30f; Lookout.Foosball(party.Guests[Me].Cue, PoolAbove, aspect, out toAt, out toLook, out toFov); return; }
             var table = party.Pool;
             bool mine = table.Shooter(party) == Me && !table.Idle;
             Lookout.Cue(table, PoolTilt, aspect, out toAt, out toLook, out toFov);
@@ -992,12 +1005,12 @@ namespace Den
         }
 
         /// <summary>Where a pixel, from the bottom left, is on the pool table, in the game's own metres. It doesn't have to be on the cloth.</summary>
-        public bool OnTable(Vector2 pixel, out Vector2 at)
+        public bool OnTable(Vector2 pixel, out Vector2 at, float up = Pool.Ball)
         {
             Ray ray = cam.ScreenPointToRay(pixel);
             at = Vector2.zero;
             if (ray.direction.y > -0.05f) return false;
-            Vector3 p = ray.GetPoint((ray.origin.y - Pool.High - Pool.Ball) / -ray.direction.y);
+            Vector3 p = ray.GetPoint((ray.origin.y - Pool.High - up) / -ray.direction.y);
             at = Pool.Off(p);
             return true;
         }

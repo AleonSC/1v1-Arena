@@ -98,6 +98,7 @@ namespace Den
             new Tape("MoonRace", null, All(() => Lunar.LunarMusic.All(), 32000, 1f, 0.9f, 1f)),
             new Tape("SplashPage", null, Mix((() => Raw(Splash.SplashMusic.Layer(0), Splash.SplashMusic.Rate), 1.15f), (() => Raw(Splash.SplashMusic.Layer(1), Splash.SplashMusic.Rate), 0.72f), (() => Raw(Splash.SplashMusic.Layer(2), Splash.SplashMusic.Rate), 0.85f))),
             new Tape("PointedOut", null, Mix((() => Raw(Pointed.PointSounds.Make(Pointed.Snd.Tune), 32000), 1f))),
+            new Tape("TinBull", null, All(() => Bull.BullMusic.All(), 32000, 1f, 1f, 0.8f)),
             new Tape("Shotgun", "Shotgun: The shop", All(() => Dibs.DibsMusic.All(), 32000, 1f, 0f, 0f)),
             new Tape("Shotgun", "Shotgun: The dash", All(() => Dibs.DibsMusic.All(), 32000, 0f, 0.34f, 0.38f)),
             new Tape("LooseBall", null, All(() => Giants.GiantsMusic.All(), 32000, 1f, 1f, 1f)),

@@ -7,7 +7,7 @@
     python3 garage.py air          the lamps for whatever moves  -> DenGarage.cginc
 
 Where everything stands is in Floor.cs (GarageThings), the table and its lamp in pooltable.py. Parts: 'Near' is the wall that the camera looks through, and the ceiling; 'Lamp' is what hangs over the table,
-which isn't there when you look down on that. 'Top...' is a game on that table: each of them is lit as if it were the one that's up, and 'Yoke' is what it hangs in (DenGarage.cs turns them). What's in the street comes from Outside.png: see Yonder in Den.cginc.
+which isn't there when you look down on that. 'Top...' is a game on that table: each of them is lit as if it were the one that's up, and 'Yoke' is what it hangs in (DenGarage.cs turns them). What's in the street is street.py's: see Yonder in Den.cginc.
 """
 import math, time
 from base import *
@@ -21,7 +21,7 @@ AHEAD = GX, 1.05, Z1            # and what you look through there: Den.cginc has
 SIZE, TOP, GAIN = 2048, 6.0, 8.0
 SETS = ('lamp', 'night')
 BLEND = os.path.join(WORK, 'garage.blend')
-TOPS = ('TopPool', 'TopHockey')  # all of them are in the same place
+TOPS = ('TopPool', 'TopHockey', 'TopFoosball')  # all of them are in the same place
 DARK = ('Glow', 'Screen', 'Shade', 'Pane')
 WARM, BULBS, SIGN = (1.0, 0.74, 0.46), [(PX + k * 0.62, 1.63, PZ) for k in (-1, 0, 1)], (X0 + 0.25, 1.86, T['Loveseat'][1])
 
@@ -121,7 +121,7 @@ def Garage():
     def put(name, model, part='Body'): x, z, a = T[name]; m.merge(model, standing(x, z, 0, a), part=part)
     def made(f): k = Model('K'); f(k); return k
     put('DrumKit', made(furniture.DrumKit)); put('GuitarAmp', made(furniture.GuitarAmp)); put('Guitar', stored('Guitar')); put('Loveseat', lounge.Loveseat(2, '#2f6b4f')); put('StereoTower', made(furniture.StereoTower)); put('Beanbag', props.Beanbag()); put('Bike', made(lambda k: bike(k, '#1f8a86')), 'Near')
-    put('PoolTable', pooltable.Feet()); put('PoolTable', pooltable.Yoke(), 'Yoke'); [put('PoolTable', f(), t) for f, t in ((pooltable.PoolTop, 'TopPool'), (pooltable.HockeyTop, 'TopHockey'))]; put('PoolTable', pooltable.Lamp(('#c0392f', '#f0b429', '#1f8a86'), tall=HIGH), 'Lamp')
+    put('PoolTable', pooltable.Feet()); put('PoolTable', pooltable.Yoke(), 'Yoke'); [put('PoolTable', f(), t) for f, t in ((pooltable.PoolTop, 'TopPool'), (pooltable.HockeyTop, 'TopHockey'), (pooltable.FoosballTop, 'TopFoosball'))]; put('PoolTable', pooltable.Lamp(('#c0392f', '#f0b429', '#1f8a86'), tall=HIGH), 'Lamp')
     m.merge(rack(4), RIGHT_ @ move(-1.05, 0, 0)); neon(m, LEFT_, SIGN[2], SIGN[1], 'LOUD', '#ff5a4a', 0.27)
     posters(m, LEFT_, (0.45, 1.10, 1.78), ('PosterAces', 'PosterSunrise', 'PosterBroadside')); posters(m, RIGHT_, (0.55,), ('PosterZombies',)); m.part = 'Near'; posters(m, NEAR_, (9.4, 8.75, 8.1), ('PosterMasquerade', 'PosterApex', 'PosterTightrope')); m.part = 'Body'
     return m
@@ -137,7 +137,7 @@ def build():
     from light import pieces_
     def sizes(v, f):
         which, lo, hi = pieces_(v, f); d = (hi - lo).max(1); k = np.full(len(d), 1.0); k[d < 0.3] = 0.7; k[d < 0.08] = 0.4; k[lo[:, 2] > HIGH - 0.1] = 0.4; dots = d < 0.01; k[hi[:, 1] < -Z1 - 0.2] = 0.4
-        mid = (lo + hi) / 2; on = (np.abs(mid[:, 0] + PX) < 1.2) & (np.abs(mid[:, 1] + PZ) < 0.7) & (hi[:, 2] > pooltable.HIGH - 0.06) & (hi[:, 2] < 1); k[on] = np.maximum(k[on], 1.0) * 1.6; k[dots] = 0.4; return k[which][:, None].astype(np.float32)  # what you look at from close by
+        mid = (lo + hi) / 2; on = (np.abs(mid[:, 0] + PX) < 1.2) & (np.abs(mid[:, 1] + PZ) < 0.7) & (hi[:, 2] > pooltable.HIGH - 0.125) & (hi[:, 2] < 1); k[on] = np.maximum(k[on], 1.0) * 1.6; k[dots] = 0.4; return k[which][:, None].astype(np.float32)  # what you look at from close by
     kit.clear(); t = time.time(); made = [kit.build(f'{part}_{mat}', b, mat) for (part, mat), b in sorted(Garage().bins.items())]
     for o in made: tri = o.modifiers.new('tri', 'TRIANGULATE'); tri.keep_custom_normals = True
     dg = bpy.context.evaluated_depsgraph_get()

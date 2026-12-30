@@ -201,6 +201,18 @@ public struct DressInput
     public bool Light, Heavy, Guard, Dodge, Focus, Take;
 }
 
+/// <summary>A god with a galaxy. See Controls.LocalCrunch.</summary>
+public struct CrunchInput
+{
+    /// <summary>Length ≤ 1. Aim: the same on a gamepad's right stick.</summary>
+    public Vector2 Move, Aim;
+    /// <summary>Held down.</summary>
+    public bool Throw, Halo, Swift, White, Famine, Lead, Quake;
+    /// <summary>Where the mouse is (same units as Controls.Pointer), if there is one.</summary>
+    public bool HasMouse;
+    public Vector2 Mouse;
+}
+
 /// <summary>Somebody who shoots on the beat. See Controls.LocalSector.</summary>
 public struct SectorInput
 {
@@ -258,6 +270,19 @@ public struct BikeInput
     public Vector2 Move;
     /// <summary>Crouch and jump, the three tricks, pedal harder, and a bunny hop.</summary>
     public bool Jump, Bars, Whip, Super, Pedal, Hop;
+}
+
+/// <summary>Somebody on a mechanical bull, who has to do whatever it asks. All of it is held. See Controls.LocalRodeo.</summary>
+public struct RodeoInput
+{
+    /// <summary>A bit each: E, Left Shift, Space, F; and the arrows up, right, down, left.</summary>
+    public int Keys, Arrows;
+    /// <summary>The left stick, for the arrows as well. Length ≤ 1.</summary>
+    public Vector2 Stick;
+    /// <summary>-1 = left, 1 = right.</summary>
+    public float Lean;
+    /// <summary>How far the mouse went this frame, and where the right stick is. Both can go round.</summary>
+    public Vector2 Mouse, Round;
 }
 
 /// <summary>A hand on a fingerboard. All of it is held. See Controls.LocalWheels.</summary>
@@ -386,6 +411,10 @@ public struct PointerEvent
 ///   W A S D, the mouse looks, Space burn and hop, Left Shift soft burn, E dig and climb in, Q drop
 ///   Gamepad:  left stick, right stick looks, A burn and hop, LT soft burn, X dig and climb in, B drop
 ///
+/// Tin Bull uses Controls.LocalRodeo():
+///   E, Left Shift, Space and F; W A S D or the arrows for the arrows, A / D lean, and the mouse goes round
+///   Gamepad:  X, LT, A and RT, left stick (or d-pad) for the arrows and to lean, right stick goes round
+///
 /// Loose Ball uses Controls.LocalBall():
 ///   W A S D, Space dash
 ///   Gamepad:  left stick, A dash
@@ -411,6 +440,10 @@ public struct PointerEvent
 ///   W A S D, left click (or J) light, right click (or K) heavy, Space guard and parry (with a direction: duck, weave, hop),
 ///   Left Shift dash and run, F focus, X take down
 ///   Gamepad:  left stick, X light, Y heavy, LB guard and parry, RT (or A) dash and run, LT focus, B (or Y and B) take down
+///
+/// Big Crunch uses Controls.LocalCrunch():
+///   W A S D, the mouse aims, left click (or Space) held and let go throws, Q E R F C V the six powers
+///   Gamepad:  left stick, right stick aims, RT (or A) held and let go throws, X Y B LB LT RB the six powers
 ///
 /// Double Time uses Controls.LocalSector():
 ///   Space (or left click, F) shoot, fire and load, W A S D or the arrows pull the sights
@@ -438,6 +471,9 @@ public struct PointerEvent
 ///
 /// That table flips over: F, or X on a gamepad. Held, it goes on to the next game, and the next. The air hockey on its other side uses Controls.LocalMallet():
 ///   The mouse moves the mallet, or W A S D or the arrows. Gamepad: the left stick. The rest is as at pool
+/// The foosball after that uses Controls.LocalRods():
+///   A man goes where the mouse is, or W S (or the arrows) slide the rods. Hold left click (or Space) to draw back and let go to kick,
+///   hold right click (or Left Shift) to keep the ball under a foot. Gamepad: left stick, A (or RT), LT
 ///
 /// Those are the keys everybody starts with. A player can move them, for each game apart: see Use.
 ///
@@ -922,6 +958,16 @@ public static class Controls
         return input;
     }
 
+    /// <summary>Foosball: which way the rods are pushed, or where the mouse is. Pull: draw back, and kick once it's let go. Pin: keep the ball under a foot.</summary>
+    public struct RodInput { public Vector2 Move, Mouse; public bool HasMouse, Pull, Click, Pin; }
+
+    public static RodInput LocalRods()
+    {
+        var input = new RodInput { Move = LocalWalk(), Pull = LocalHeld(Action) || PadFire(), Click = MouseHeld(), Pin = PadAim() || AimMouseHeld() || FpsKeyHeld(FpsSprint) };
+        input.HasMouse = LocalPointer(out input.Mouse, unused);
+        return input;
+    }
+
     /// <summary>F, or X (square) on the gamepad: flips the table in the garage over. Held.</summary>
     public static bool LocalFlip() => FpsKeyHeld(DenFlip) || PadReload();
 
@@ -1123,6 +1169,24 @@ public static class Controls
     }
 
     /// <summary>Nothing while the game is paused.</summary>
+    public static CrunchInput LocalCrunch()
+    {
+        var input = new CrunchInput();
+        if (frozen) return input;
+        PadCrunch(ref input);
+        input.Move = Vector2.ClampMagnitude(input.Move + KeyAxis(), 1f);
+        input.Throw |= MouseHeld() || KeyHeld(Action);
+        input.Halo |= FpsKeyHeld(FpsExtra);
+        input.Swift |= FpsKeyHeld(FpsAim);
+        input.White |= FpsKeyHeld(FpsReload);
+        input.Famine |= FpsKeyHeld(FpsFire);
+        input.Lead |= FpsKeyHeld(FpsDuck);
+        input.Quake |= FpsKeyHeld(DenView);
+        input.HasMouse = LocalPointer(out input.Mouse, unused);
+        return input;
+    }
+
+    /// <summary>Nothing while the game is paused.</summary>
     public static SectorInput LocalSector()
     {
         var input = new SectorInput();
@@ -1186,6 +1250,28 @@ public static class Controls
         input.Jump |= FpsKeyDown(FpsJump); input.Bars |= FpsKeyDown(BikeBars); input.Whip |= FpsKeyDown(BikeWhip); input.Super |= FpsKeyDown(BikeSuper);
         input.Pedal |= FpsKeyDown(BikePedal); input.Hop |= FpsKeyDown(BikeHop);
         input.Move = new Vector2(Mathf.Clamp(input.Move.x, -1f, 1f), Mathf.Clamp(input.Move.y, -1f, 1f));
+        return input;
+    }
+
+    // ================================================================ rodeo API
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static RodeoInput LocalRodeo()
+    {
+        var input = new RodeoInput();
+        if (frozen) return input;
+        PadRodeo(ref input);
+        if (FpsKeyDown(FpsAim)) input.Keys |= 1;
+        if (FpsKeyDown(FpsSprint)) input.Keys |= 2;
+        if (KeyHeld(Action) || KeyPressed(Action)) input.Keys |= 4;
+        if (FpsKeyDown(FpsFire)) input.Keys |= 8;
+        bool On(int button) => KeyHeld(button) || KeyPressed(button);
+        if (On(Up)) input.Arrows |= 1;
+        if (On(Right)) input.Arrows |= 2;
+        if (On(Down)) input.Arrows |= 4;
+        if (On(Left)) input.Arrows |= 8;
+        input.Lean = Mathf.Clamp(input.Lean + KeyAxis().x, -1f, 1f);
+        input.Mouse = MouseDelta();
         return input;
     }
 
@@ -1873,6 +1959,21 @@ public static class Controls
         input.Focus |= p.leftTrigger.isPressed;
     }
 
+    static void PadCrunch(ref CrunchInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        input.Move += p.leftStick.ReadValue() + p.dpad.ReadValue();
+        input.Aim = p.rightStick.ReadValue();
+        input.Throw |= p.rightTrigger.isPressed || p.buttonSouth.isPressed;
+        input.Halo |= p.buttonWest.isPressed;
+        input.Swift |= p.buttonNorth.isPressed;
+        input.White |= p.buttonEast.isPressed;
+        input.Famine |= p.leftShoulder.isPressed;
+        input.Lead |= p.leftTrigger.isPressed;
+        input.Quake |= p.rightShoulder.isPressed;
+    }
+
     static void PadSector(ref SectorInput input)
     {
         var p = Pad();
@@ -1908,6 +2009,24 @@ public static class Controls
         input.Move += p.leftStick.ReadValue() + p.dpad.ReadValue();
         input.Jump |= On(p.buttonSouth); input.Pedal |= On(p.rightTrigger); input.Hop |= On(p.rightShoulder);
         input.Bars |= On(p.buttonWest); input.Whip |= On(p.buttonNorth); input.Super |= On(p.buttonEast);
+    }
+
+    static void PadRodeo(ref RodeoInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        bool On(ButtonControl b) => b.isPressed || b.wasPressedThisFrame;
+        if (On(p.buttonWest)) input.Keys |= 1;
+        if (On(p.leftTrigger) || On(p.leftShoulder)) input.Keys |= 2;
+        if (On(p.buttonSouth)) input.Keys |= 4;
+        if (On(p.rightTrigger) || On(p.rightShoulder)) input.Keys |= 8;
+        if (On(p.dpad.up)) input.Arrows |= 1;
+        if (On(p.dpad.right)) input.Arrows |= 2;
+        if (On(p.dpad.down)) input.Arrows |= 4;
+        if (On(p.dpad.left)) input.Arrows |= 8;
+        input.Stick = p.leftStick.ReadValue();
+        input.Lean = input.Stick.x + p.dpad.ReadValue().x;
+        input.Round = p.rightStick.ReadValue();
     }
 
     static void PadCube(ref CubeInput input)
@@ -2134,11 +2253,13 @@ public static class Controls
     static void PadWheels(ref WheelsInput input) { }
     static void PadStand(ref StandInput input) { }
     static void PadDress(ref DressInput input) { }
+    static void PadCrunch(ref CrunchInput input) { }
     static void PadSector(ref SectorInput input) { }
     static void PadSword(ref SwordInput input) { }
     static void PadCube(ref CubeInput input) { }
     static void PadFists(ref FistInput input) { }
     static void PadBike(ref BikeInput input) { }
+    static void PadRodeo(ref RodeoInput input) { }
 #endif
 }
 

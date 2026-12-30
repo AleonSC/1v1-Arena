@@ -206,7 +206,7 @@ def Yard():
     m.ball(spot(9.3, -1.9, 0.075), (0.15, 0.085, 0.085), 'Leather', '#8a4a28', seg=18, rot=(0, 0, 35))
     for x, z, a in ((7.35, FAR - 0.17, 150), (7.72, FAR - 0.14, 215)):
         keep = m.place; m.place = standing(x, z, 0.0, a) @ scale(0.92); pink = '#f0648c'; m.ball((0, 0, 0.62), (0.10, 0.19, 0.10), 'Plastic', pink, seg=16, rot=(-12, 0, 0)); m.tube([(0, -0.15, 0.66), (0, -0.26, 0.80), (0, -0.17, 0.96), (0, -0.23, 1.06), (0, -0.31, 1.01)], [0.036, 0.028, 0.024, 0.036, 0.028], 'Plastic', pink, seg=9, smooth_path=4); m.tube([(0, -0.32, 1.01), (0, -0.38, 0.95)], [0.022, 0.006], 'Plastic', '#26222a', seg=6); [m.tube([(x_, 0, 0.55), (x_, 0.02, 0)], 0.007, 'Steel', '#8a8d90', seg=5) for x_ in (-0.035, 0.035)]; m.place = keep
-    # Outside.png all round: see Yonder in Den.cginc.
+    # The street all round: see Yonder in Den.cginc.
     m.part = 'Sky'; x0, x1, z0, z1, lo, hi = -14, END + 14, NEAR - 12, FAR + 18, -1.0, 22.0
     for (ax, az), (bx, bz) in (((x0, z0), (x0, z1)), ((x0, z1), (x1, z1)), ((x1, z1), (x1, z0)), ((x1, z0), (x0, z0))): m.quad([spot(ax, az, lo), spot(bx, bz, lo), spot(bx, bz, hi), spot(ax, az, hi)], 'Pane', '#1c2348', alpha=0)
     m.quad([spot(x0, z0, hi), spot(x0, z1, hi), spot(x1, z1, hi), spot(x1, z0, hi)], 'Pane', '#1c2348', alpha=0); m.part = 'Body'; return m
@@ -342,7 +342,7 @@ def up_from(p): return -p[0], p[2], -p[1]
 def behind(way):
     """What Outside.png has in these directions (n x 3, as in Unity), in linear colours."""
     from PIL import Image
-    a = np.asarray(Image.open(os.path.join(OUT, 'Outside.png')).convert('RGB'), np.float32) / 255; h, w = a.shape[:2]; (a0, a1), (e0, e1) = STREET; az = np.degrees(np.arctan2(way[..., 0], way[..., 2])); az = np.where(az < a0, az + 360, az); az = np.where(az > a1, a1 - (az - a1) * (a1 - a0) / (360 - a1 + a0), az); el = np.degrees(np.arctan2(way[..., 1], np.hypot(way[..., 0], way[..., 2])))
+    a = np.asarray(Image.open(os.path.join(OUT, 'Outside.png')).convert('RGB'), np.float32) / 255; h, w = a.shape[:2]; (a0, a1), (e0, e1) = STREET; az = np.degrees(np.arctan2(way[..., 0], way[..., 2])); el = np.degrees(np.arctan2(way[..., 1], np.hypot(way[..., 0], way[..., 2])))
     x, y = np.clip((az - a0) / (a1 - a0) * w, 0, w - 1).astype(int), np.clip((1 - (el - e0) / (e1 - e0)) * h, 0, h - 1).astype(int); return np.where(a[y, x] < 0.04045, a[y, x] / 12.92, ((a[y, x] + 0.055) / 1.055) ** 2.4)
 
 

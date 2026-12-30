@@ -103,12 +103,14 @@ Shader "Arena/Den"
                     }
                     if (_Look.w < 2.5) // the bulb shows through
                     {
-                        half on = _DenLampOf[Own(i.world, a)].w;
-                        on = saturate(on * 4) * (0.55 + 0.35 * on); // however far it's turned down, bright enough for PostFx to make it glow (see DenRoom.Eye)
+                        int own = Own(i.world, a);
+                        half on = _DenLampOf[own].w, dim = saturate(0.725 + (on - 0.5) * 3.4);
+                        on = saturate(on * 4) * (0.55 + 0.35 * on); // bright enough for PostFx to make it glow (see DenRoom.Eye)
+                        if (own < 2) on = min(on, dim); // but the living room's two lamps, turned down below cosy, get too dark for that
                         half3 weave = lerp(1, Lin(tex.rgb) * 4.6, 0.3), bulb = i.color.rgb / max(max(i.color.r, max(i.color.g, i.color.b)), 0.01); // a dark shade glows too, in its own colour
                         return Out(weave * (bulb * half3(1.4, 0.88, 0.80) * on + i.color.rgb * ((_Still > 0.5 ? Baked(i.uv.zw, i.world, i.normal, 0, Here(i.world)) : AirLight(i.world, i.normal)) * 0.1 + 0.03)), 1);
                     }
-                    if (_Look.w > 3.5) return Out(Outside(_Main, i.world, normalize(i.normal), i.color, _Still) * _Glow.a, 1);
+                    if (_Look.w > 3.5) return Out(Outside(i.world, normalize(i.normal), i.color, _Still) * _Glow.a, 1);
                     clip(tex.a - 0.5);
                 }
                 // The textures are painted round mid grey, so that colours come out as they were picked.

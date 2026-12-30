@@ -174,6 +174,8 @@ public abstract class Scenario
     public virtual bool Endless => false;
     public virtual bool OwnCountdown => false;
     public virtual void DrawCountdown(float left) { }
+    public virtual float Intro => 0f;
+    public virtual void DrawIntro(string round) { }
     public bool Hard { get; set; }
     public bool CountingDown { get; set; }
 }

@@ -26,7 +26,7 @@ float4 _DenBalls[28]; // heads, bodies and feet: middle and size. They keep the 
 half _DenHearth;        // how high the fire burns, about 1
 sampler2D _DenYardLight; // the light on everything that never moves out in the yard, by its second texture coordinates (Art/Den/yard.py)
 sampler2D _DenGarageLamp, _DenGarageNight; // and in the garage (Art/Den/garage.py): the lamps over the pool table's, and what's always on there
-float4 _DenPool[16];  // what lies on that table: x and z are where it touches it, y how far its shade reaches, and w how much it's there
+float4 _DenPool[24];  // what lies on that table: x and z are where it touches it, y how far its shade reaches, and w how much it's there
 // The bedroom, whose walls can be moved, and what stands in it (DenLook.Bedroom): its left wall, its near one, and where its lamp hangs.
 float4 _DenBed;
 float _DenStands;     // how many of these there are
@@ -367,55 +367,22 @@ half3 Around(float3 p, float3 r, float lod, half glass)
 }
 half3 Around(float3 p, float3 r, float lod) { return Around(p, r, lod, Here(p).glass); }
 
-// ---- What's outside: Outside.png, the street and the town all the way round, from the left of the front door to behind the house (Art/Den/outside.py)
+// ---- What's outside: the street, as a camera of its own has just seen it (DenStreet.cs)
 
-float _DenOwn; // how much of the picture is through somebody's own eyes, 0 to 1: see DenRoom.Outdoors
-static const float4 ROUND = float4(-85, 170, -24, 60); // from which direction to which, clockwise from +z, and from how far down to how far up, in degrees
-static const float3 DOORWAY_AT = float3(-2.3, 1.15, 2.5); // y: how high your eyes are
+sampler2D _StreetView;
+float4x4 _StreetSees; // from where something is to where that is in the picture
+float4 _StreetEye;    // where that camera stands: where this one does, or lower, if this one hangs up in the living room
+float4 _StreetEdge;   // how much of the picture there is: from left and below to right and above
+static const float DOORWAY = 2.5; // how far away the front door is
 
-// Through their own eyes, everything has to be where you'd see it from right there, however close they get to the glass. So the picture is on a stage:
-// the lawn up to the garden fence, and from there on a wall all the way round, the way both look from where it was drawn. Only the last bit of sky is made up.
-static const float3 DRAWN_AT = float3(-1.07, 1.2, -1.25); // EYE in outside.py
-static const float LAWN = -0.42, FENCE = 16;
-
-float2 Ahead(float3 eye, float3 way)
-{
-    eye -= DRAWN_AT;
-    float a = max(dot(way.xz, way.xz), 1e-6), b = dot(eye.xz, way.xz), t = (sqrt(max(b * b - a * (dot(eye.xz, eye.xz) - FENCE * FENCE), 0)) - b) / a;
-    if (way.y < 0) t = min(t, (LAWN - DRAWN_AT.y - eye.y) / way.y);
-    float3 d = eye + way * t;
-    return float2(atan2(d.x, d.z), atan2(d.y, length(d.xz))) * 57.29578;
-}
-
-// Which way you look out through p, in degrees. Seen from outside the room, you stand halfway between the camera and the window or the door, and no taller than you are:
-// from up where the camera hangs, all you'd get to see is lawn. Art/Den/look.py does the same sum. still: which model p is part of, as in Den.shader: 2 is what's behind the yard's fence, 3 what's under the garage's big door.
-float2 Yonder(float3 p, float still)
+// The street through p. What you look out on is only a wall some way behind the door, so it goes by where in the doorway you look through.
+half3 Yonder(float3 p, float still)
 {
     float3 eye = _WorldSpaceCameraPos, ray = p - eye;
-    if (still > 1.5 && still < 2.5)
-    {
-        // Over the fence, all the way round. What the picture doesn't have, behind the house, is the rest of it back again.
-        float2 round = float2(atan2(ray.x, ray.z), atan2(ray.y, length(ray.xz))) * 57.29578;
-        if (round.x < ROUND.x) round.x += 360;
-        if (round.x > ROUND.y) round.x = ROUND.y - (round.x - ROUND.y) * (ROUND.y - ROUND.x) / (360 - ROUND.y + ROUND.x);
-        return round;
-    }
-    if (still < 1.5 && InBed(p))
-    {
-        // The bedroom's windows are in its left wall, wherever they've put them. There's no picture of that side, but the other one will do, seen in a mirror.
-        float3 way = normalize(p - float3(eye.x, 1.35 + (eye.y - 2.05) * 0.3, eye.z));
-        float2 there = float2(atan2(abs(way.x), way.z), asin(way.y)) * 57.29578;
-        return _DenOwn > 0 ? lerp(there, Ahead(float3(-2.4 - eye.x, eye.y, eye.z + 5), ray * float3(-1, 1, 1)), _DenOwn) : there;
-    }
-    bool garage = still > 2.5;
-    float3 gap = garage ? GARAGE_STREET : DOORWAY_AT;
-    float3 at = eye + ray * ((gap.z - eye.z) / max(ray.z, 1e-3));
-    float3 from = lerp(gap, eye, 0.5);
-    from.y = gap.y + (eye.y - 2.05) * 0.3;
-    float3 d = normalize(at - from);
-    float2 way = float2(atan2(d.x, d.z), asin(d.y)) * 57.29578;
-    if (garage) return way - float2(47, 0); // there's more to see down the street
-    return _DenOwn > 0 ? lerp(way, Ahead(eye, ray), _DenOwn) : way;
+    if (still > 1.5 && still < 2.5) p = _StreetEye.xyz + ray; // over the yard's fence, all the way round
+    else if (still > 1.5 || !InBed(p)) p = eye + ray * (((still > 2.5 ? GARAGE_STREET.z : DOORWAY) - eye.z) / max(ray.z, 1e-3)); // and the bedroom's windows are right where the glass is
+    float4 at = mul(_StreetSees, float4(p, 1));
+    return tex2Dlod(_StreetView, float4(clamp(at.xy / max(at.w, 1e-3), _StreetEdge.xy, _StreetEdge.zw), 0, 0)).rgb;
 }
 
 // ---- The yard: what's baked, and the light on whoever walks about in it
@@ -455,13 +422,13 @@ half3 GarageAir(float3 p, half3 n)
     return lamp * _DenLampOf[6].rgb * GARAGE_LOUD.x + (lerp(GARAGE_NIGHT_LOW, GARAGE_NIGHT_HIGH, up) + GARAGE_SIGN * From(GARAGE_SIGN_AT, p, n, 0.15) + GARAGE_EVENING * From(GARAGE_EVENING_AT, p, n, 0.8)) * (_DenRoomOf[5].x * GARAGE_LOUD.y);
 }
 
-// What the balls on the pool table, or the puck and the mallets, leave of the light right under them.
+// What the balls on the pool table, the puck and the mallets, or the men on their rods leave of the light right under them.
 half Balls(float3 p, half3 n)
 {
     float2 off = abs(p.xz - GARAGE_TABLE.xy) - GARAGE_TABLE.zw;
-    if (max(off.x, off.y) > 0 || n.y < 0.7 || abs(p.y - 0.745) > 0.04) return 1;
+    if (max(off.x, off.y) > 0 || n.y < 0.7 || abs(p.y - 0.705) > 0.08) return 1;
     half open = 1;
-    for (int i = 0; i < 16; i++) { float2 d = p.xz - _DenPool[i].xz; open *= 1 - 0.72 * _DenPool[i].w * smoothstep(_DenPool[i].y, _DenPool[i].y * 0.14, length(d)); }
+    for (int i = 0; i < 24; i++) { float2 d = p.xz - _DenPool[i].xz; open *= 1 - 0.72 * _DenPool[i].w * smoothstep(_DenPool[i].y, _DenPool[i].y * 0.14, length(d)); }
     return open;
 }
 
@@ -493,16 +460,9 @@ half3 Parked(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec,
 }
 
 // tint.a: 1 behind glass, 0 in the open air. tint.rgb: what the door's panes look like once it's open and there's a wall behind them.
-half3 Outside(sampler2D picture, float3 p, half3 n, half4 tint, float still)
+half3 Outside(float3 p, half3 n, half4 tint, float still)
 {
-    float2 way = Yonder(p, still);
-    half4 tex = tex2D(picture, (way - ROUND.xz) / (ROUND.yw - ROUND.xz));
-    // Alpha is how much of it stays as it is. Fireflies, the yellow ones, come and go; stars twinkle; televisions flicker.
-    float t = _Time.y;
-    half fly = saturate(sin(t * 1.3 + way.x * 0.9 + way.y * 2.1) * 1.6), star = 0.65 + 0.35 * sin(t * 3.1 + way.x * 9 + way.y * 7);
-    half tv = 0.74 + 0.26 * sin(t * 6.1 + way.x * 0.3 + 2.4 * sin(t * 2.3 + way.x * 0.2));
-    half life = lerp(way.y > 5 ? star : tv, fly, saturate((tex.g - max(tex.b, tex.r * 0.75)) * 4));
-    half3 c = lerp(Lin(tex.rgb) * lerp(life, 1, tex.a), half3(0.0052, 0.0091, 0.0497), smoothstep(ROUND.w - 8, ROUND.w, way.y)); // the picture ends up there
+    half3 c = Yonder(p, still);
     if (tint.a < 0.5) return c;
     half3 view = normalize(_WorldSpaceCameraPos - p);
     bool bed = InBed(p);
