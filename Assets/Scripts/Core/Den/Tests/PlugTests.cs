@@ -206,7 +206,7 @@ namespace Den.Tests
         }
 
         [Test]
-        public void WhoeverReadsTheCatalogueStandsAtTheTableNotInIt([Values(0f, 90f, 180f, 270f)] float from)
+        public void WhoeverReadsTheCatalogueSitsAtTheTableNotInIt([Values(0f, 90f, 180f, 270f)] float from)
         {
             var party = new Party();
             var g = party.Guests[0];
@@ -228,6 +228,8 @@ namespace Den.Tests
                     var flat = new Vector2(at.x, at.z);
                     if (table.Off(flat) < 0.02f) Assert.IsTrue(at.y > Floor.KitchenTop + 0.02f || at.y < Floor.KitchenTop - 0.15f, $"{(Limb)i} in the table at {at}, {g.Now} {g.Clock:0.00}");
                     if (!reads) continue;
+                    if ((Limb)i == Limb.Hips) { Assert.Less((flat - Floor.Thing("ReadStool").At).magnitude, 0.04f, "on the stool"); Assert.AreEqual(Floor.ReadHeight + 0.085f, at.y, 0.01f); }
+                    if ((Limb)i == Limb.FootL || (Limb)i == Limb.FootR) Assert.AreEqual(Frame.Ankle, at.y, 0.01f, "on the floor");
                     if ((Limb)i == Limb.HandL || (Limb)i == Limb.HandR) { read = true; Assert.AreEqual(0f, table.Off(flat), 1e-4f, $"{(Limb)i} is on the table"); Assert.Less(at.y, Floor.KitchenTop + 0.1f); Assert.Greater((flat - stash.At).magnitude, 0.13f, "not in the shoebox"); }
                     if ((Limb)i == Limb.HandR) Assert.Less((flat - book.At).magnitude, 0.25f, "on the page");
                 }
@@ -251,7 +253,7 @@ namespace Den.Tests
             foreach (var other in Floor.Things)
                 if (other.Name != "KitchenTable" && other.Half != Vector2.zero)
                     for (int i = -4; i <= 4; i++)
-                        for (int k = -4; k <= 4; k++) Assert.Greater(other.Off(table.At + new Vector2(i / 4f * Floor.TableDeep / 2f, k / 4f * Floor.TableWide / 2f)), 0.05f, $"the {other.Name} stands in it");
+                        for (int k = -4; k <= 4; k++) Assert.Greater(other.Off(table.At + new Vector2(i / 4f * Floor.TableWide / 2f, k / 4f * Floor.TableDeep / 2f)), other.Name == "ReadStool" ? 0.02f : 0.05f, $"the {other.Name} stands in it");
         }
 
         [Test]

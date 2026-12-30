@@ -252,14 +252,59 @@ def draped(m, x, path, wide, col, paint=None, seed=0, n=16, hem=lambda u: 0):
     if paint: each = iter([p for p in places for _ in range(4)]); repaint(m, 'Cloth', since, lambda p, mid, c: paint(*next(each)) or c)
 
 
-def Radiator():
-    m = Model('Radiator')
-    for k in range(12):
-        x = -0.44 + k * 0.08
-        m.box((x, 0, 0.36), (0.066, 0.10, 0.52), 'Gloss', '#e4dcc8', bevel=0.022, seg=3)
-        if k: m.cyl((x - 0.04, 0, 0.18), 0.018, 0.04, 'Gloss', '#e4dcc8', rot=(0, 90, 0), seg=12); m.cyl((x - 0.04, 0, 0.54), 0.018, 0.04, 'Gloss', '#e4dcc8', rot=(0, 90, 0), seg=12)
-    for x in (-0.36, 0.36): m.box((x, 0, 0.05), (0.03, 0.08, 0.1), 'Gloss', '#d8cfb8', bevel=0.008)
-    m.tube([(0.47, 0, 0.18), (0.54, 0, 0.18), (0.54, 0, 0.0)], 0.013, 'Steel', '#b9b3a4', seg=10); m.lathe([(0.02, 0), (0.024, 0.01), (0.022, 0.04), (0, 0.045)], 'Plastic', INK, c=(0.54, 0, 0.2), seg=14)
+def coat(m, long, wide, deep, bands, seed, sleeve, open_=0.0):
+    """A coat on a hook, which is at the origin, with the wall behind it at y = 0. bands: from the top down, (as far as where, 0 to 1, material, colour). sleeve: the same for a sleeve."""
+    from furniture import smooth_grid  # which has things of this one's
+    r = random.Random(seed); lean, turns = r.uniform(-0.012, 0.012), [r.uniform(0, 6.28) for _ in range(3)]
+    ease = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(max(0.0, min(1.0, (v - a) / (b - a))))
+    def at_(u, t):
+        a = -2 * math.pi * u; c, s = math.cos(a), math.sin(a); fall = ease(0.0, 0.17, t)
+        w = 0.045 + (wide * (0.44 + 0.06 * t) - 0.045) * fall; d = 0.030 + (deep * (0.36 + 0.14 * t) - 0.030) * fall
+        fold = 1 + (0.02 + 0.10 * ease(0.15, 1, t)) * (math.sin(a * 5 + turns[0]) * 0.6 + math.sin(a * 9 + turns[1] + t * 1.5) * 0.4)
+        x = w * math.copysign(abs(c) ** 0.8, c) * fold + lean * t; y = -d - d * math.copysign(abs(s) ** 0.8, s) * fold
+        if open_ and s > 0.3: y += open_ * math.exp(-(c / 0.10) ** 2) * ease(0.1, 0.3, t)  # it falls open a little
+        return Vector((x, min(-0.004, y), 0.012 - long * t - 0.05 * (1 - fall) * abs(c) - 0.008 * math.sin(a * 3 + turns[2]) * t))
+    was = 0.0
+    for to, mat, col in bands:
+        smooth_grid(m, 72, max(3, int(30 * (to - was))), lambda u, v, was=was, to=to: at_(u, was + (to - was) * (1 - v)), mat, col, thick=0.004); was = to
+    # The sleeves hang down at the sides, a little to the front.
+    for side in (-1, 1):
+        top = at_(0.5 if side < 0 else 0.0, 0.15); way = [(0.004, 0.0, 0.0), (0.026, -0.008, -0.05), (0.034, -0.016, -0.20), (0.028, -0.030, -0.36), (0.020, -0.038, -0.50)]
+        pts = [top + Vector((side * (x - 0.030), y - 0.012, z * long / 0.72)) for x, y, z in way]; was = 0
+        for to, mat, col in sleeve: m.tube(pts[was:to + 1], [(0.026, 0.036, 0.034, 0.032, 0.030)[k] for k in range(was, to + 1)], mat, col, seg=16, smooth_path=4); was = to
+    return at_
+
+
+def Coats():
+    """What hangs next to the front door: a board with hooks, a raincoat, a denim jacket and a windbreaker."""
+    m = Model('Coats'); BACK = 0.12; UP = 1.62  # how far behind its middle the wall is, and how high the hooks are
+    m.box((0, BACK - 0.011, UP + 0.03), (0.77, 0.022, 0.115), 'Panel', TIMBER, bevel=0.006); m.box((0, BACK - 0.024, UP + 0.094), (0.80, 0.048, 0.016), 'Panel', TIMBER, bevel=0.005)
+    hooks = [-0.325, -0.195, 0.045, 0.278]  # the light switch is on the left: only the cap goes there, well above it
+    for x in hooks:
+        m.lathe([(0.019, 0), (0.019, 0.004), (0.010, 0.008), (0, 0.008)], 'Steel', BRASS, c=(x, BACK - 0.022, UP + 0.035), rot=(90, 0, 0), seg=18)
+        m.tube([(x, BACK - 0.026, UP + 0.035), (x, BACK - 0.055, UP + 0.032), (x, BACK - 0.074, UP + 0.052), (x, BACK - 0.078, UP + 0.070)], 0.0055, 'Steel', BRASS, seg=10, smooth_path=4); m.ball((x, BACK - 0.078, UP + 0.074), 0.0095, 'Steel', BRASS, seg=12)
+        m.tube([(x, BACK - 0.026, UP + 0.022), (x, BACK - 0.044, UP + 0.004), (x, BACK - 0.058, UP + 0.010), (x, BACK - 0.060, UP + 0.022)], 0.0050, 'Steel', BRASS, seg=10, smooth_path=4); m.ball((x, BACK - 0.060, UP + 0.024), 0.0085, 'Steel', BRASS, seg=12)
+    def hang(x, turn_, f):
+        keep, m.place = m.place, m.place @ move(x, BACK - 0.024, UP) @ turn(z=turn_); f(); m.place = keep
+    def rain():
+        c = '#e8b022'; at_ = coat(m, 0.86, 0.200, 0.140, [(1.0, 'Plastic', c)], 3, [(4, 'Plastic', c)]); m.blob([((0, -0.060, -0.040), (0.050, 0.034, 0.050)), ((-0.030, -0.074, -0.105), (0.036, 0.034, 0.062)), ((0.030, -0.074, -0.105), (0.036, 0.034, 0.062)), ((0, -0.086, -0.158), (0.030, 0.026, 0.030))], 'Plastic', shade(c, 0.94), voxel=0.010, smooth=5, faces=1100); m.ball((0, -0.094, -0.090), (0.024, 0.020, 0.056), 'Plastic', shade(c, 0.5), seg=18)  # its hood, and what you see of the inside
+        m.tube([at_(0.75, t) + Vector((0, -0.004, 0)) for t in (0.22, 0.4, 0.6, 0.8, 0.97)], 0.006, 'Plastic', shade(c, 0.78), seg=8, smooth_path=4)
+        for t in (0.26, 0.42, 0.58, 0.74): m.cyl(at_(0.75, t) + Vector((0.016, -0.007, 0)), 0.009, 0.005, 'Steel', '#c4c8cb', rot=(90, 0, 0), seg=14)
+    def denim():
+        c = '#476a99'; at_ = coat(m, 0.64, 0.200, 0.145, [(0.94, 'Denim', c), (1.0, 'Denim', shade(c, 0.82))], 8, [(3, 'Denim', c), (4, 'Denim', shade(c, 0.82))], open_=0.020)
+        for side in (-1, 1):  # a woolly collar, and its pockets
+            m.blob([(Vector((0, -0.050, -0.012)), Vector((side * 0.052, -0.078, -0.060)), 0.022, 0.026), (Vector((side * 0.052, -0.078, -0.060)), Vector((side * 0.026, -0.128, -0.135)), 0.026, 0.014)], 'Cloth', '#e8dfc8', voxel=0.009, smooth=4, faces=700)
+            q = at_(0.75 + side * 0.09, 0.42); m.box(q + Vector((0, -0.003, 0)), (0.050, 0.006, 0.052), 'Denim', shade(c, 0.88), bevel=0.003); m.cyl(q + Vector((0, -0.008, 0.016)), 0.0055, 0.004, 'Steel', BRASS, rot=(90, 0, 0), seg=10)
+        for t in (0.34, 0.50, 0.66, 0.82, 0.96): m.cyl(at_(0.79, t) + Vector((0, -0.003, 0)), 0.0065, 0.005, 'Steel', BRASS, rot=(90, 0, 0), seg=12)
+    def wind():
+        a, b, c, w = '#5b3a94', '#d8407c', '#1f8a86', WHITE; at_ = coat(m, 0.70, 0.200, 0.145, [(0.40, 'Cloth', a), (0.45, 'Cloth', w), (0.58, 'Cloth', b), (0.63, 'Cloth', w), (0.95, 'Cloth', c), (1.0, 'Cloth', shade(a, 0.8))], 21, [(2, 'Cloth', a), (3, 'Cloth', b), (4, 'Cloth', c)])
+        m.ring((0, -0.056, -0.030), 0.046, 0.016, 'Cloth', shade(a, 0.85), rot=(16, 0, 0), seg=28, sides=10); m.tube([at_(0.75, t) + Vector((0, -0.003, 0)) for t in (0.12, 0.3, 0.5, 0.7, 0.98)], 0.0035, 'Steel', '#c4c8cb', seg=6, smooth_path=4)
+    hang(hooks[1], 3, rain); hang(hooks[2], -3, denim); hang(hooks[3], -4, wind)
+    # And a cap.
+    keep, m.place = m.place, m.place @ at((hooks[0], BACK - 0.078, UP + 0.030), (-64, 0, 0)); red = '#c0392f'
+    m.lathe([(0.082, 0), (0.084, 0.018), (0.076, 0.052), (0.050, 0.078), (0.016, 0.088), (0, 0.088)], 'Cloth', red, seg=32); m.ball((0, 0, 0.089), 0.008, 'Cloth', shade(red, 0.8), seg=10)
+    m.slab([(-0.074 * math.cos(math.radians(k)), -0.028 - 0.115 * math.sin(math.radians(k)) ** 0.7) for k in range(0, 181, 12)], 0.006, 'Cloth', shade(red, 0.85), bevel=0.002)
+    m.place = keep
     return m
 
 
