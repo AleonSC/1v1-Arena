@@ -1,0 +1,6 @@
+{
+    "name": "Crunch.Sim",
+    "rootNamespace": "Crunch.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}
