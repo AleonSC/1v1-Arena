@@ -12,7 +12,7 @@ float _DenAttic;  // 1 for one that looks at the attic, from in there or through
 bool Garaged(float3 p) { return p.x < GARAGE_DOOR.x && p.z > GARAGE_NEAR && p.z < GARAGE_STREET.z + 0.06; }
 
 #define LOFT (ATTIC_CEILING + 0.06) // between the garage's ceiling and the attic's floor
-bool Upstairs(float3 p) { return p.y > LOFT && Garaged(p); }
+bool Lofted(float3 p) { return p.y > LOFT && Garaged(p); }
 bool InHole(float2 p) { return p.x > ATTIC_HOLE.x - 0.03 && p.x < ATTIC_HOLE.y + 0.03 && p.y > ATTIC_HOLE.z - 0.03 && p.y < ATTIC_HOLE.w + 0.03; }
 
 // Whether the way from the camera to p misses the hole in the wall at door.x, with p on the other side of it than the camera.
@@ -28,7 +28,7 @@ bool Missed(float3 p, float4 door)
 bool Walled(float3 p, float still)
 {
     float3 eye = _WorldSpaceCameraPos;
-    bool parked = still > 2.5 || Garaged(p), from = _DenGarage > 0.5, up = still > 3.5 || Upstairs(p), aloft = _DenAttic > 0.5;
+    bool parked = still > 2.5 || Garaged(p), from = _DenGarage > 0.5, up = still > 3.5 || Lofted(p), aloft = _DenAttic > 0.5;
     if (up != aloft)
     {
         if (!from || !parked) return true; // from up there you don't see the house, nor the other way round

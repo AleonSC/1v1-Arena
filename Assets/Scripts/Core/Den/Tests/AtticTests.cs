@@ -307,6 +307,22 @@ namespace Den.Tests
         }
 
         [Test]
+        public void AllOfItFitsInThePicture()
+        {
+            foreach (float aspect in new[] { 4f / 3f, 16f / 10f, 16f / 9f, 21f / 9f })
+            foreach (float x in new[] { Floor.LoftLeft, Floor.AtticMid, Floor.GarageWall - 0.9f })
+            {
+                Lookout.Attic(aspect, new Vector2(x, 0f), out var at, out var look, out float fov);
+                Assert.Less(at.z, Floor.GarageNear, "it looks in from outside");
+                Vector3 way = (look - at).normalized, right = Vector3.Cross(Vector3.up, way).normalized, up = Vector3.Cross(way, right);
+                float tall = Mathf.Tan(fov / 2f * Mathf.Deg2Rad);
+                bool Shown(Vector3 p) { var d = p - at; float z = Vector3.Dot(d, way); return z > 0f && Mathf.Abs(Vector3.Dot(d, up)) < tall * z && Mathf.Abs(Vector3.Dot(d, right)) < tall * aspect * z; }
+                for (int n = 0; n < Floor.Stands; n++) Assert.IsTrue(Shown(Floor.StandAt(n)) && Shown(Floor.StandAt(n) + Vector3.up * 0.4f), $"place {n} at {aspect}, from {x}");
+                Assert.IsTrue(Shown(new Vector3(Floor.LoftLeft, Floor.AtticUp, Floor.LoftZ)), $"the hatch at {aspect}, from {x}");
+            }
+        }
+
+        [Test]
         public void EachHasAPlaceWithRoomUnderTheRoof()
         {
             Assert.AreEqual(Trophies.Count, Trophies.Wins.Length); Assert.AreEqual(Trophies.Count, Trophies.Names.Length);

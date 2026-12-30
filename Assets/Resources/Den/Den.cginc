@@ -4,12 +4,13 @@
 #define DEN_INCLUDED
 #include "UnityCG.cginc"
 
-sampler2D _DenLamps;  // all the lamps together, on everything that never moves, by its second texture coordinates
-sampler2D _DenLamps1; // whose share of that is how large, as its square root: the floor lamp's, the one on the long table, the nook's
-sampler2D _DenLamps2; // the kitchen's, the hallway's, the bedroom's
-sampler2D _DenNight;  // the same for what's always on: the lights on the games' shelf, lava lamp, the fire, the yard
-sampler2D _DenExtra;  // red: the big TV; green: the porch, through the open door; blue: the small TV
-sampler2D _DenAround; // all round, from over the coffee table: 1024 x 512
+// Direct3D has room for 16 ways to look at a texture in a shader, and there are more textures than that. Everything baked is looked at the same way: the lamps' way, or what's all round the way Around is.
+UNITY_DECLARE_TEX2D(_DenLamps); // all the lamps together, on everything that never moves, by its second texture coordinates
+UNITY_DECLARE_TEX2D_NOSAMPLER(_DenLamps1); // whose share of that is how large, as its square root: the floor lamp's, the one on the long table, the nook's
+UNITY_DECLARE_TEX2D_NOSAMPLER(_DenLamps2); // the kitchen's, the hallway's, the bedroom's
+UNITY_DECLARE_TEX2D_NOSAMPLER(_DenNight);  // the same for what's always on: the lights on the games' shelf, lava lamp, the fire, the yard
+UNITY_DECLARE_TEX2D_NOSAMPLER(_DenExtra);  // red: the big TV; green: the porch, through the open door; blue: the small TV
+UNITY_DECLARE_TEX2D(_DenAround); // all round, from over the coffee table: 1024 x 512
 
 // Every lamp is switched by itself (DenLook.Light, which has room for as many: DenLook.Room), and how well the eye sees in the dark depends on how light it is in the room that something is in.
 half4 _DenLampOf[16];    // the floor lamp, the one on the long table, the nook's, the kitchen's, the hallway's, the bedroom's, the garage's: how strong and what colour (turned down, a bulb gets redder), and how strong the bulb looks
@@ -24,9 +25,9 @@ float4 _DenBalls[28]; // heads, bodies and feet: middle and size. They keep the 
 #include "DenAir.cginc"
 #include "DenDoor.cginc"
 half _DenHearth;        // how high the fire burns, about 1
-sampler2D _DenYardLight; // the light on everything that never moves out in the yard, by its second texture coordinates (Art/Den/yard.py)
-sampler2D _DenGarageLamp, _DenGarageNight; // and in the garage (Art/Den/garage.py): the lamps over the pool table's, and what's always on there
-sampler2D _DenAtticLight, _DenAtticAround; // the attic's, where the lamps are always on, and what it looks like all round (Art/Den/attic.py)
+UNITY_DECLARE_TEX2D_NOSAMPLER(_DenYardLight); // the light on everything that never moves out in the yard, by its second texture coordinates (Art/Den/yard.py)
+UNITY_DECLARE_TEX2D_NOSAMPLER(_DenGarageLamp); UNITY_DECLARE_TEX2D_NOSAMPLER(_DenGarageNight); // and in the garage (Art/Den/garage.py): the lamps over the pool table's, and what's always on there
+UNITY_DECLARE_TEX2D_NOSAMPLER(_DenAtticLight); UNITY_DECLARE_TEX2D_NOSAMPLER(_DenAtticAround); // the attic's, where the lamps are always on, and what it looks like all round (Art/Den/attic.py)
 float4 _DenPool[24];  // what lies on that table: x and z are where it touches it, y how far its shade reaches, and w how much it's there
 // The bedroom, whose walls can be moved, and what stands in it (DenLook.Bedroom): its left wall, its near one, and where its lamp hangs.
 float4 _DenBed;
@@ -37,7 +38,7 @@ half4 _DenGlows[8];
 // What has been moved in the dev mode (DenLook.Moved), if anything: how many boxes things have left, and how many they're in now. The middle and which way it's turned, and half its size.
 float4 _DenMoved;
 float4 _DenLeftAt[24], _DenLeftHalf[24], _DenPutAt[24], _DenPutHalf[24];
-sampler2D _DenBare; // the light behind them and in their shadows without them, by the second texture coordinates: the lamps in red, what's always on in green, the big TV in blue (decor.light in Art/Den)
+UNITY_DECLARE_TEX2D_NOSAMPLER(_DenBare); // the light behind them and in their shadows without them, by the second texture coordinates: the lamps in red, what's always on in green, the big TV in blue (decor.light in Art/Den)
 #undef BED_LAMP_AT
 #define BED_LAMP_AT float3(_DenBed.z, 1.93, _DenBed.w)
 #define BED_TOP 2.4
@@ -257,7 +258,7 @@ half Door(float3 lamp, float3 p)
 // And past the one between the kitchen and the garage.
 half Way(float3 lamp, float3 p)
 {
-    if (Upstairs(p) != Upstairs(lamp)) return 0; // the hatch lets hardly any of it through
+    if (Lofted(p) != Lofted(lamp)) return 0; // the hatch lets hardly any of it through
     if (Garaged(p) == Garaged(lamp)) return 1;
     if ((p.x < GARAGE_DOOR.x) == (lamp.x < GARAGE_DOOR.x)) return 0; // it's in the bedroom
     return Gap((p + (lamp - p) * ((GARAGE_DOOR.x - p.x) / (lamp.x - p.x))).zy, float4(GARAGE_DOOR.yz, -1, GARAGE_DOOR.w));
@@ -326,13 +327,13 @@ half Close(float3 p, float4 at, float4 size)
 // The light on something that never moves. hid: it was behind something, so nothing is baked, and uv says how light it would be.
 half3 Baked(float2 uv, float3 p, half3 n, half hid, Mood m)
 {
-    half3 lamps = tex2D(_DenLamps, uv).rgb, night = tex2D(_DenNight, uv).rgb;
+    half3 lamps = UNITY_SAMPLE_TEX2D(_DenLamps, uv).rgb, night = UNITY_SAMPLE_TEX2D_SAMPLER(_DenNight, _DenLamps, uv).rgb;
     // Whose light it is. The shares add up to 1, or nearly: with all the lamps at the same setting nothing depends on them.
-    half3 one = tex2D(_DenLamps1, uv).rgb, two = tex2D(_DenLamps2, uv).rgb;
+    half3 one = UNITY_SAMPLE_TEX2D_SAMPLER(_DenLamps1, _DenLamps, uv).rgb, two = UNITY_SAMPLE_TEX2D_SAMPLER(_DenLamps2, _DenLamps, uv).rgb;
     one *= one; two *= two;
     half all = dot(one + two, 1);
     half3 power = all < 0.05 ? m.lamps : (one.r * _DenLampOf[0].rgb + one.g * _DenLampOf[1].rgb + one.b * _DenLampOf[2].rgb + two.r * _DenLampOf[3].rgb + two.g * _DenLampOf[4].rgb + two.b * _DenLampOf[5].rgb) / all;
-    half3 extra = tex2D(_DenExtra, uv).rgb;
+    half3 extra = UNITY_SAMPLE_TEX2D_SAMPLER(_DenExtra, _DenLamps, uv).rgb;
     if (hid > 0.5) lamps = night = extra = 0;
     lamps *= lamps * TOP; night *= night * TOP; extra *= extra * TOP;
     half2 most = Homely(p);
@@ -345,7 +346,7 @@ half3 Baked(float2 uv, float3 p, half3 n, half hid, Mood m)
         // The shadow of something that isn't there any more: next to that it's as light as it is round there.
         half bare = hid;
         for (int i = 0; i < (int)_DenMoved.x; i++) bare = max(bare, Close(p, _DenLeftAt[i], _DenLeftHalf[i]));
-        half3 open = tex2D(_DenBare, uv).rgb;
+        half3 open = UNITY_SAMPLE_TEX2D_SAMPLER(_DenBare, _DenLamps, uv).rgb;
         open *= open * TOP;
         if (hid > 0.5) open = half3(uv, Screen(p, n));
         c = lerp(c, max(c, open.r * BARE_LAMPS * (hid > 0.5 ? m.lamps : power) + open.g * BARE_NIGHT * m.night + open.b * _DenTv.rgb * m.tv), bare);
@@ -365,7 +366,7 @@ half3 Around(float3 p, float3 r, float lod, half glass)
     float3 t = max((lo - p) / d, (hi - p) / d);
     r = normalize(p + d * min(min(t.x, t.y), t.z) - float3(1.9, 1.1, 0));
     float2 uv = float2(atan2(r.x, r.z) * 0.15915494 + 0.5, asin(clamp(r.y, -1, 1)) * 0.31830989 + 0.5);
-    half3 c = tex2Dlod(_DenAround, float4(uv, 0, lod)).rgb;
+    half3 c = UNITY_SAMPLE_TEX2D_LOD(_DenAround, uv, lod).rgb;
     return c * c * TOP * glass;
 }
 half3 Around(float3 p, float3 r, float lod) { return Around(p, r, lod, Here(p).glass); }
@@ -399,7 +400,7 @@ half3 YardAir(float3 p, half3 n)
 
 half3 OutBack(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec, half smooth, float2 uv, half baked, half walks)
 {
-    half3 light = tex2D(_DenYardLight, uv).rgb;
+    half3 light = UNITY_SAMPLE_TEX2D_SAMPLER(_DenYardLight, _DenLamps, uv).rgb;
     light = baked > 0.5 ? light * light * (TOP * YARD_GAIN) * clamp(1 + dot(n - plain, half3(0, 0.9, 0)) * 1.4, 0.2, 2) : YardAir(p, n);
     light = light * Shade(p, plain) + Flash(p, n);
     half facing = saturate(dot(n, view)), rough = 1 - smooth;
@@ -441,7 +442,7 @@ half Lit(half up) { return 0.30 + 0.70 * saturate(up * 1.2 + 0.15); }
 half3 Parked(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec, half smooth, float2 uv, half baked, half walks, float turned)
 {
     half4 air = _DenRoomOf[5];
-    half3 lamp = tex2D(_DenGarageLamp, uv).rgb, night = tex2D(_DenGarageNight, uv).rgb;
+    half3 lamp = UNITY_SAMPLE_TEX2D_SAMPLER(_DenGarageLamp, _DenLamps, uv).rgb, night = UNITY_SAMPLE_TEX2D_SAMPLER(_DenGarageNight, _DenLamps, uv).rgb;
     half3 light = baked > 0.5 ? (lamp * lamp * _DenLampOf[6].rgb * GARAGE_LOUD.x + night * night * (air.x * GARAGE_LOUD.y)) * TOP : GarageAir(p, n) + half3(0.085, 0.07, 0.06) * air.z;
     light = Eye(light, air.z, air.w);
     if (baked > 0.5) light *= clamp(1 + dot(n - plain, normalize(GARAGE_CEILING_AT - p)) * 1.4, 0.2, 2) * Balls(p, plain) * clamp(Lit(plain.y) / Lit(plain.y * cos(turned) + plain.z * sin(turned)), 0.22, 1.35);
@@ -485,15 +486,16 @@ half3 AtticAround(float3 p, float3 r, float lod)
     p = clamp(p, ATTIC_LO + 0.05, ATTIC_HI - 0.05);
     float3 d = abs(r) < 1e-4 ? 1e-4 : r, t = max((ATTIC_LO - p) / d, (ATTIC_HI - p) / d);
     r = normalize(p + d * min(min(t.x, t.y), t.z) - ATTIC_MIDDLE);
-    half3 c = tex2Dlod(_DenAtticAround, float4(atan2(r.x, r.z) * 0.15915494 + 0.5, asin(clamp(r.y, -1, 1)) * 0.31830989 + 0.5, 0, lod)).rgb;
+    half3 c = UNITY_SAMPLE_TEX2D_SAMPLER_LOD(_DenAtticAround, _DenAround, float2(atan2(r.x, r.z) * 0.15915494 + 0.5, asin(clamp(r.y, -1, 1)) * 0.31830989 + 0.5), lod).rgb;
     return c * c * TOP;
 }
 
 half3 InAttic(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec, half smooth, half metal, float2 uv, half baked, half walks)
 {
-    half3 light = tex2D(_DenAtticLight, uv).rgb;
+    half3 light = UNITY_SAMPLE_TEX2D_SAMPLER(_DenAtticLight, _DenLamps, uv).rgb;
     light = Eye(baked > 0.5 ? light * light * TOP : AtticAir(p, n), 0, ATTIC_LOUD);
     if (baked > 0.5) light *= clamp(1 + dot(n - plain, normalize(float3(ATTIC_MIDDLE.x, ATTIC_FLOOR + 2.3, p.z) - p)) * 1.4, 0.2, 2);
+    light /= 1 + 0.6 * max(max(light.r, max(light.g, light.b)) - 0.55, 0); // right under the lamps a white sheet would be nothing but white
     light = light * Shade(p, plain) + Flash(p, n);
     half3 bend = fwidth(plain);
     smooth *= saturate(1.1 - dot(bend, bend) * 2);

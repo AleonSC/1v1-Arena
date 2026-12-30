@@ -24,8 +24,4 @@ A hatch in the garage's ceiling with a cord on it. Pull it and the stairs unfold
 - `rules.js` counts and places, `node test.js` checks it. `attic.js` draws and walks.
 - `attic.py` has the attic, the hatch and the lights, `trophies.py` the trophies, `paint.py` what the page needs from them. `./run.sh` makes all of it again. Everything else is the game's own (`Art/Den`).
 
-What it would need in the game:
-
-- **Counting:** `Record.Online` in `Locker.cs` already counts matches won online. A bot in an online room should be left out.
-- **The hatch:** a hole in the garage's ceiling (`Art/Den/garage.py`), the room baked again, `Floor.cs` for the way round the stairs and the floor above, `DenGarage.cs` for the cord, `Lookout.cs` for the camera.
-- **Visitors:** they see the host's trophies, in the places the host gave them, so those go along with the room.
+It has been built into the game since: `Art/Den/attic.py`, `Assets/Scripts/Core/Den/DenAttic.cs` and `Assets/Scripts/Core/GameManager.DenAttic.cs`. There the HUD says how many wins a trophy takes, instead of tags on the sheets.
