@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..'); WORK = os.path.join(ROOT, 'Art', 'CubeRage', 'work'); TO = os.path.join(WORK, 'hud')
-BEHIND = {'smash': 'free', 'free': 'free', 'hold': 'free', 'pad': 'free', 'threat': 'threat', 'braced': 'threat'}
+BEHIND = {'smash': 'free', 'free': 'free', 'hold': 'free', 'pad': 'free', 'threat': 'threat', 'braced': 'threat', 'numb': 'threat'}
 
 
 def tinted(im, c):

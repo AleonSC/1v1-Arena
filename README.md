@@ -1156,7 +1156,7 @@ At half its spin a blade wakes its beast. From then on Action calls its power by
 - **Where a piece goes:** the six middles never come off. Those with the colours of the piece in your hand light up: it goes where they meet, with its colours matching.
 - **Right** snaps in for good. **Wrong** stays loose; click it to take it out again.
 - **Thump the table** when it's charged: wrong pieces, the one in their hand and the last one they fitted all jump out.
-- **Hold on:** their fist goes up first, for three quarters of a second. Press the same button before it lands and you lose nothing. Their meter turns red once they can thump.
+- **Hold on:** their fist goes up first, for three quarters of a second. Press the same button before it lands and you lose nothing. Their meter turns red once they can thump. Press too early, with no thump of your own ready, and you can't hold on for a second.
 
 The arrows turn the cube too.
 
@@ -1791,6 +1791,7 @@ All in `Scenarios/CubeRage/Sim/Rules.cs`:
 - `Lift`, `Impact`, `Free` — when the cubes are up, when they hit the table, and when you can start
 - `FirstCharge`, `Charge` — seconds until the first thump, and until each one after it
 - `WindUp` — how long a fist is up: the time to hold on. Online, `Grace` is how much longer the host waits at the most to hear whether the joiner did
+- `TooEarly` — how long somebody who pressed too early can't hold on
 - `Recover`, `Shaken` — how long hands are of no use after a thump
 - `Near`, `Far`, `Narrow`, `Wide`, `Apart` — where pieces land
 

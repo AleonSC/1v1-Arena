@@ -246,6 +246,51 @@ namespace Cubes.Tests
         }
 
         [Test]
+        public void PressingTooEarlyCostsTheChanceToHoldOn()
+        {
+            var act = new Order { Verb = Verb.Act };
+            var t = Charged();
+            t.Sides[1].Charge = 0f;
+            Assert.IsTrue(t.Do(1, act));
+            Assert.IsTrue(t.Moments.Any(m => m.Kind == Happening.Early && m.Who == 1));
+            Assert.IsTrue(t.Able(1), "they can still build");
+            t.Do(0, act);
+            Run(t, 0.4f);
+            t.Do(1, act);
+            Assert.IsFalse(t.Sides[1].Braced);
+            Run(t, Rules.WindUp);
+            Assert.AreEqual(4, t.Sides[1].Right);
+
+            t = Charged();
+            t.Sides[1].Charge = 0f;
+            t.Do(1, act);
+            Run(t, Rules.TooEarly);
+            t.Do(0, act);
+            Run(t, 0.3f);
+            t.Do(1, act);
+            Assert.IsTrue(t.Sides[1].Braced, "it passes");
+            t.Do(1, act);
+            Run(t, Rules.WindUp);
+            Assert.AreEqual(5, t.Sides[1].Right);
+            Assert.Less(t.Sides[1].Numb, t.Clock, "pressing again while they hold on costs nothing");
+        }
+
+        [Test]
+        public void WhoeverJustKeepsPressingNeverHoldsOn([Values(4, 12, 25, 45)] int every)
+        {
+            var t = Charged();
+            for (int i = 0; i < 200; i++)
+            {
+                t.Sides[1].Charge = 0f;
+                if (i == 100) t.Do(0, new Order { Verb = Verb.Act });
+                if (i % every == 0) t.Do(1, new Order { Verb = Verb.Act });
+                Assert.IsFalse(t.Sides[1].Braced);
+                t.Step(Dt);
+            }
+            Assert.AreEqual(4, t.Sides[1].Right);
+        }
+
+        [Test]
         public void ThumpingNeverLosesAPiece()
         {
             var t = Smashed(9);
@@ -393,9 +438,10 @@ namespace Cubes.Tests
         }
 
         /// <summary>Whether a joiner so many frames away, who holds on so long after they see the fist go up, still loses pieces. Below 0: never does.</summary>
-        static bool Shakes(int late, float after)
+        static bool Shakes(int late, float after, bool early = false)
         {
             var t = Charged();
+            t.Sides[1].Charge = 0f;
             var log = new Online.Log();
             var f = new Online.Follower(false);
             var down = new System.Collections.Generic.Queue<float[]>();
@@ -412,6 +458,7 @@ namespace Cubes.Tests
                 down.Enqueue((float[])Online.Write(t, log, false, true, null).Clone());
                 if (down.Count > late) f.Receive(down.Dequeue());
                 f.Run(Dt);
+                if (early && i % 12 == 0 && f.On) f.Do(new Order { Verb = Verb.Act });
                 if (f.Table.Threatened(1))
                 {
                     if (seen < 0f) seen = f.Table.Clock;
@@ -430,6 +477,7 @@ namespace Cubes.Tests
             Assert.IsFalse(Shakes(late, Rules.WindUp - 0.08f), "just in time, where they are");
             Assert.IsTrue(Shakes(late, Rules.WindUp + 0.03f), "too late");
             Assert.IsTrue(Shakes(late, -1f), "not at all");
+            Assert.IsTrue(Shakes(late, -1f, true), "all the time");
         }
 
         [Test]

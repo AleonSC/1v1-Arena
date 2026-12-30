@@ -130,7 +130,6 @@ public class CubeRage : Scenario
         bool Give(Order o) => follower != null ? follower.Do(o) : IsPlaying && own.Do(p, o);
         hands[p].Update(table, desk.Sight, touch, Give, dt);
         desk.OnPiece = hands[p].OnPiece; desk.OnSlot = hands[p].OnSlot;
-        if (hands[p].Refused) hud.Refuse(p);
     }
 
     protected override void Tick()

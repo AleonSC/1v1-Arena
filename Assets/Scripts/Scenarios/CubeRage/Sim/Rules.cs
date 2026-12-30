@@ -23,6 +23,7 @@ namespace Cubes.Sim
         public const float FirstCharge = 14f, Charge = 22f; // until the first one, and until the next
         public const float WindUp = 0.75f;              // their fist is up this long: time to hold on
         public const float Grace = 0.3f;                // online it waits this much longer at the most, to hear whether the joiner held on in time
+        public const float TooEarly = 1f;               // whoever presses that before a fist is up can't hold on for this long. Every press starts it anew
         public const float Recover = 0.45f;             // and this long after it, their hands are of no use
         public const float Shaken = 0.55f;              // nor are the other's
 

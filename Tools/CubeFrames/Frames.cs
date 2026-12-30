@@ -46,6 +46,8 @@ static class Frames
         ["fitted"] = () => { Halfway(); table.Sides[0].Charge = 0.55f; Do(0, Verb.Fit, 7); Run(0.08f); },
         ["ready"] = () => { Halfway(); table.Sides[0].Charge = 1f; table.Sides[1].Charge = 1f; Run(0.1f); },
         ["threat"] = () => { Halfway(); Fist(1); Run(0.3f); },
+        ["early"] = () => { Halfway(); table.Sides[0].Charge = 0.4f; Do(0, Verb.Act); Run(0.15f); },
+        ["numb"] = () => { Halfway(); table.Sides[0].Charge = 0.4f; Do(0, Verb.Act); Run(0.1f); Fist(1); Run(0.3f); },
         ["braced"] = () => { Halfway(); Fist(1); Run(0.3f); Do(0, Verb.Act); Run(0.1f); },
         ["shaken"] = () => { Halfway(); Fist(1); Run(Rules.WindUp + 0.2f); },
         ["close"] = () => { Halfway(); Fit(1, Enumerable.Range(0, 17).ToArray()); Run(0.5f); },

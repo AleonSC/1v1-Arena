@@ -9,7 +9,7 @@ namespace Cubes
         static readonly Color[] all = CubeLook.Stickers, gold = { CubeInk.Gold }, red = { UI.Danger }, green = { CubeInk.Green }, white = { CubeInk.White };
 
         readonly int viewer;
-        readonly float[] pop = new float[2], hurt = new float[2], refused = new float[2], hint = { 1f, 1f };
+        readonly float[] pop = new float[2], hurt = new float[2], early = new float[2], hint = { 1f, 1f };
         readonly string[] title = { "", "" }, note = { "", "" };
         readonly Color[][] tint = { white, white };
         readonly float[] left = new float[2], lasts = new float[2];
@@ -32,6 +32,7 @@ namespace Cubes
             switch (m.Kind)
             {
                 case Happening.Smashed: Say(m.Who, "SMASH!", "Now put it back together", all, 1.7f); break;
+                case Happening.Early: early[m.Who] = 1f; break;
                 case Happening.Fitted: pop[m.Who] = 1f; break;
                 case Happening.Shaken: hurt[m.Who] = 1f; Say(m.Who, "SHAKEN!", "Hold on before the fist lands", red, 1.3f); Say(1 - m.Who, "GOT THEM!", "", gold, 1.1f); break;
                 case Happening.Held: Say(m.Who, "HELD ON!", "Nothing fell off", green, 1.1f); Say(1 - m.Who, "THEY HELD ON", "", white, 1.1f); break;
@@ -44,8 +45,6 @@ namespace Cubes
             }
         }
 
-        public void Refuse(int p) => refused[p] = 1f;
-
         public void Update(Table table, float dt)
         {
             for (int p = 0; p < 2; p++)
@@ -54,7 +53,7 @@ namespace Cubes
                 left[p] -= dt;
                 pop[p] = Mathf.MoveTowards(pop[p], 0f, dt * 3f);
                 hurt[p] = Mathf.MoveTowards(hurt[p], 0f, dt * 1.4f);
-                refused[p] = Mathf.MoveTowards(refused[p], 0f, dt * 1.6f);
+                early[p] = Mathf.MoveTowards(early[p], 0f, dt * 2.5f);
                 // Whoever has got a few in knows how.
                 if (side.Right >= 4) hint[p] = Mathf.MoveTowards(hint[p], 0f, dt);
                 for (int n = 0; n < Puzzle.Pieces; n++)
@@ -111,7 +110,7 @@ namespace Cubes
 
             // The thump.
             bool ready = s.Charge >= 1f && table.Phase == Phase.Build, mine = p == viewer;
-            float shy = refused[p] > 0f && !ready ? 4f * Mathf.Sin(refused[p] * 40f) * refused[p] : 0f, beat = UI.Pulse(7f);
+            float shy = 4f * Mathf.Sin(early[p] * 25f) * early[p], beat = UI.Pulse(7f);
             var loud = mine ? CubeInk.Gold : UI.Danger;
             var icon = In(124f + shy, 81f, 30f, 30f);
             if (ready) UI.Glow(icon.center, 34f * k, UI.Alpha(loud, 0.35f + 0.3f * beat));
@@ -127,11 +126,12 @@ namespace Cubes
             }
             if (table.Phase != Phase.Build) return;
 
-            string say = !ready ? refused[p] > 0f && s.Held < 0 ? "Not charged yet" : "" : mine && hand != null ? s.Fist < 0f ? Controls.Say("[Space]", "[Y]") + " Thump the table" : "" : s.Fist < 0f ? "Thump ready" : "";
+            bool numb = mine && table.Clock < s.Numb;
+            string say = numb ? "Too early! You can't hold on" : !ready ? "" : mine && hand != null ? s.Fist < 0f ? Controls.Say("[Space]", "[Y]") + " Thump the table" : "" : s.Fist < 0f ? "Thump ready" : "";
             if (say == "") return;
             int size = Px(24f);
             float half = CubeInk.Line(0f, 0f, say, size, CubeInk.White, 0f) / 2f + size * 0.8f;
-            CubeInk.Sign(new Vector2(p == 0 ? x + half : x + wide - half, y + 122f * k + 8f + size * 1.05f), say, size, ready ? loud : CubeInk.Pale, wide, ready ? 1f : Mathf.Clamp01(refused[p] * 3f), ready ? Color.Lerp(loud, CubeInk.Rim, beat * 0.6f) : (Color?)null);
+            CubeInk.Sign(new Vector2(p == 0 ? x + half : x + wide - half, y + 122f * k + 8f + size * 1.05f), say, size, numb ? UI.Danger : loud, wide, 1f, Color.Lerp(numb ? UI.Danger : loud, CubeInk.Rim, beat * 0.6f));
         }
 
         // ---------------------------------------------------------------- over their own picture
@@ -146,7 +146,7 @@ namespace Cubes
 
             if (hurt[p] > 0f) UI.Vignette(r, UI.Alpha(UI.Danger, 0.5f * hurt[p]));
 
-            if (table.Threatened(p)) Threat(table.TimeToHold(p), r, k, hand != null);
+            if (table.Threatened(p)) Threat(table.TimeToHold(p), r, k, hand != null, table.Clock < side.Numb);
             else if (side.Braced)
             {
                 // In time. Now it only has to come down.
@@ -178,21 +178,21 @@ namespace Cubes
             UI.Circle(at, 5f, CubeInk.White);
         }
 
-        /// <summary>Somebody's fist is up. The bar closes from both sides, and is gone when it lands. time: what's left, 1 to 0.</summary>
-        static void Threat(float time, Rect r, float k, bool playing)
+        /// <summary>Somebody's fist is up. The bar closes from both sides, and is gone when it lands. time: what's left, 1 to 0. numb: they pressed too early, and can only watch.</summary>
+        static void Threat(float time, Rect r, float k, bool playing, bool numb)
         {
             float beat = UI.Pulse(22f);
             UI.Vignette(r, UI.Alpha(UI.Danger, 0.35f + 0.25f * beat));
-            const string word = "HOLD ON!";
+            string word = numb ? "TOO EARLY" : "HOLD ON!";
             float tile = Mathf.Min(104f * k, r.width * 0.86f / word.Length), y = r.y + 430f;
-            CubeInk.Word(new Vector2(r.center.x, y), word, tile, red, 9f, 1f);
+            CubeInk.Word(new Vector2(r.center.x, y), word, tile, numb ? white : red, 9f, 1f);
 
             float wide = tile * 7.45f, high = 30f * k;
             var bar = new Rect(r.center.x - wide / 2f, y + tile * 0.5f + 14f, wide, high);
             CubeInk.Plate(bar);
             float now = (wide - 12f) * time;
             if (now > 1f) UI.Panel(new Rect(r.center.x - now / 2f, bar.y + 6f, now, high - 12f), Color.Lerp(UI.Danger, CubeInk.Gold, time), true);
-            if (playing) CubeInk.Sign(new Vector2(r.center.x, bar.yMax + 12f + 44f * k), Controls.Say("[Space]", "[Y]"), Mathf.Max(10, Mathf.RoundToInt(42f * k)), CubeInk.White, r.width - 40f, 1f, CubeInk.Gold);
+            if (playing && !numb) CubeInk.Sign(new Vector2(r.center.x, bar.yMax + 12f + 44f * k), Controls.Say("[Space]", "[Y]"), Mathf.Max(10, Mathf.RoundToInt(42f * k)), CubeInk.White, r.width - 40f, 1f, CubeInk.Gold);
         }
     }
 }

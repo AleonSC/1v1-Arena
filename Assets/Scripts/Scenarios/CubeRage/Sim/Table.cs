@@ -18,7 +18,7 @@ namespace Cubes.Sim
     public enum Happening
     {
         Lifted, Smashed, Took, Put, Fitted, Loose, Pulled, Landed,
-        FistUp, Braced, Thump, Held, Shaken, Fell, Charged, Close, Won, Time,
+        FistUp, Braced, Thump, Held, Shaken, Fell, Charged, Close, Won, Time, Early,
     }
     /// <summary>Something to see or hear. What: the piece or slot it is about.</summary>
     public struct Moment { public Happening Kind; public int Who, What; }
@@ -54,6 +54,8 @@ namespace Cubes.Sim
         public float Fist = -1f, Busy;
         /// <summary>They hold on tight until this fist has come down.</summary>
         public bool Braced;
+        /// <summary>They pressed too early, and can't hold on until then.</summary>
+        public float Numb;
         /// <summary>The last order from the joiner that was carried out or turned down: see Online.cs.</summary>
         public int Heard;
         /// <summary>The joiner's own clock, as it last told the host. Below 0 for whoever plays on this machine. A fist is judged by it: they see it later.</summary>
@@ -260,7 +262,7 @@ namespace Cubes.Sim
         {
             var s = Sides[who];
             if (Phase != Phase.Build) return false;
-            if (o.Verb == Verb.Act) return Act(who);
+            if (o.Verb == Verb.Act) return Act(who, Sides[who].Sees < 0f ? Clock : Mathf.Clamp(o.At.x, Clock - 1f, Clock), o.What == TooSoon);
             if (!Able(who)) return false;
             switch (o.Verb)
             {
@@ -314,14 +316,23 @@ namespace Cubes.Sim
             return false;
         }
 
-        /// <summary>One button for both: hold on while the other's fist is up, or else raise your own.</summary>
-        bool Act(int who)
+        /// <summary>What an order to Act says if it was too early where the joiner is: it must not become a thump on the way here.</summary>
+        public const int TooSoon = 1;
+
+        /// <summary>
+        /// One button for both: hold on while the other's fist is up, or else raise your own. If it's time for neither, that costs them:
+        /// or they could just keep pressing. now: when they pressed, by their own clock.
+        /// </summary>
+        bool Act(int who, float now, bool soon)
         {
             var s = Sides[who];
-            if (Threatened(who)) { s.Braced = true; Tell(Happening.Braced, who); return true; }
-            if (s.Charge < 1f || !Able(who)) return false;
-            s.Fist = Clock;
-            Tell(Happening.FistUp, who);
+            if (s.Braced || s.Fist >= 0f || Clock < s.Busy) return false;
+            bool ready = s.Charge >= 1f && !soon;
+            // A joiner who was about to thump holds on instead, even if they hadn't seen the fist yet.
+            if (Threatened(who) && now >= s.Numb && (ready || Sides[1 - who].Fist <= now)) { s.Braced = true; Tell(Happening.Braced, who); return true; }
+            if (ready && !Threatened(who)) { s.Fist = Clock; Tell(Happening.FistUp, who); return true; }
+            s.Numb = now + Rules.TooEarly;
+            Tell(Happening.Early, who);
             return true;
         }
 
