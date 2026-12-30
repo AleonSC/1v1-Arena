@@ -62,7 +62,7 @@ class Game {
     }
   }
   miss(r, n) { // you stumble on, slower
-    if (!this.tier(r)) return this.trip(r, n); r.f = Math.max(SLOW, r.f - BAR); r.slip = this.now; if (r.me) { this.shake = 9; this.say(r, 'Miss', 0); } this.on('stumble', r);
+    if (!this.tier(r)) return this.trip(r, n); r.f = Math.max(SLOW, Math.min(r.f, FAST - .01) - BAR); r.slip = this.now; if (r.me) { this.shake = 9; this.say(r, 'Miss', 0); } this.on('stumble', r);
   }
   trip(r, n) { // flat on your face, right here. The song stops with you, and counts you back in when you're up
     const from = r.lb, next = r.notes.find(q => !q.done && q.b > n.b)?.b ?? this.course.N, wall = this.course.legs[r.leg].o.find(o => o.b > n.b)?.b ?? 1e9; let to = Math.max(from, Math.min(from + .4, next - .35, wall - .95)); r.f = .95;
