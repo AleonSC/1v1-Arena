@@ -320,10 +320,11 @@ def pack():
         a = np.clip(a[::-1], 0, 1) * 255 + np.random.default_rng(1).random(a.shape[:2] + (1,))
         Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGB').save(os.path.join(OWN, name + '.png'), optimize=True)
         print(name, os.path.getsize(os.path.join(OWN, name + '.png')) >> 10, 'KB', flush=True)
+    gain = maps.LIGHT.get('gain', 1.0)
     read = lambda n: np.load(os.path.join(WORK, n + '.npz'))['a'].astype(np.float32)
     for n in ('fields', 'town'):
         if not os.path.exists(os.path.join(WORK, n + '.npz')): continue
-        raw = read(n); cover = raw[..., 3] > 0.5; raw = raw[..., :3]
+        raw = read(n); cover = raw[..., 3] > 0.5; raw = raw[..., :3] * gain
         # How bright and what colour apart: cleaned one colour at a time, the snow round the lamps would come out in rainbow patches.
         bright = raw @ np.array((0.30, 0.55, 0.15), np.float32)
         calm = bake.quiet(bright, cover)
@@ -333,7 +334,7 @@ def pack():
         lit = bake.denoise(calm, cover)[..., None] * tint
         print('cover', cover.mean().round(2), 'mean light', raw[cover].mean(0).round(3), '99%', np.percentile(raw[cover], 99, 0).round(2))
         save(n.capitalize(), bake.spread(code(lit), cover))
-    a = read('air')[..., :3]
+    a = read('air')[..., :3] * gain
     a = np.stack([ndimage.gaussian_filter(ndimage.median_filter(a[..., i], 3), 0.8, mode='nearest') for i in range(3)], -1)
     print('air', a.mean((0, 1)).round(3), a.max().round(2))
     save('Air', code(a))
