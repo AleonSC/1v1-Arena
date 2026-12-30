@@ -38,7 +38,7 @@ if not NOW:
 for f in ast.parse(open(os.path.join(PAGE, '..', 'Garage', 'garage.py')).read()).body:
     if isinstance(f, ast.FunctionDef) and f.name in ('boxed',): exec(compile(ast.Module([f], []), 'garage', 'exec'))
 
-kit.MATERIALS['Stock'] = ('Furniture', 0.0, 0.35, 0.0); base.PICTURES += ('Stock',)  # the catalogue's photos
+kit.MATERIALS['Stock'] = ('Furniture', 0.0, 0.35, 0.0); kit.MATERIALS['Ad'] = ('ArcadeAd', 0.0, 0.35, 0.0); base.PICTURES += ('Stock', 'Ad')  # the catalogue's photos
 HAVE = next((int(x[7:]) for x in sys.argv if x.startswith('--have=')), 34)
 LIGHTS = []
 CHROME, ENAMEL = '#d5d9dc', '#f3efe4'
@@ -222,8 +222,9 @@ def got(name): return name in STOCK[:HAVE]
 
 def photo(m, name, c, w):
     """Out of the catalogue, on whatever faces -y."""
-    i = ORDER.index(name); q = 340 / 2048; u, v, e = i % 6 * q, 1 - (i // 6 + 1) * q, 0.006; x, y, z = c
-    m.quad([(x - w / 2, y, z - w / 2), (x + w / 2, y, z - w / 2), (x + w / 2, y, z + w / 2), (x - w / 2, y, z + w / 2)], 'Stock', (1, 1, 1), uv=(u + e, v + e, u + q - e, v + q - e))
+    i = ORDER.index(name); q = 340 / 2048; u, v, e = i % 6 * q, 1 - (i // 6 + 1) * q, 0.006; x, y, z = c; uv = (u + e, v + e, u + q - e, v + q - e)
+    if name == 'Vector Sector Cabinet': uv = (0.14, 0.27, 0.86, 0.27 + 0.72 * 1064 / 1480)  # that one has an ad to itself: see FurniturePhoto
+    m.quad([(x - w / 2, y, z - w / 2), (x + w / 2, y, z - w / 2), (x + w / 2, y, z + w / 2), (x - w / 2, y, z + w / 2)], 'Ad' if name == 'Vector Sector Cabinet' else 'Stock', (1, 1, 1), uv=uv)
 
 
 def Carton(name, w, h, d=0.46):
@@ -231,9 +232,9 @@ def Carton(name, w, h, d=0.46):
     m = Model('Carton'); r = random.Random(name); col = shade(r.choice(('#b98c5a', '#c1935f', '#b08250')), r.uniform(0.93, 1.05)); m.box((0, -d / 2, h / 2), (w, d, h), 'Paint', col, bevel=0.006)
     m.box((0, -d / 2, h + 0.0006), (w * 0.99, 0.055, 0.0016), 'Paint', '#d8b987'); m.box((w / 2 - 0.10, -d - 0.0004, h - 0.035), (0.055, 0.0012, 0.07), 'Paint', '#d8b987') if h > 0.3 else None
     k = min(h - 0.05, w * 0.52, 0.40); words = name.upper(); tall = w < 0.36
-    if tall: k = min(w - 0.05, h - 0.09); m.box((0, -d - 0.0008, h - 0.03 - k / 2), (k + 0.012, 0.0016, k + 0.012), 'Paint', WHITE); photo(m, name, (0, -d - 0.0022, h - 0.03 - k / 2), k); parts, x, wide, z0 = words.rsplit(' ', 1), 0, w - 0.03, (h - 0.045 - k) / 2 + 0.004
+    if tall: k = min(w - 0.05, h - 0.12); m.box((0, -d - 0.0008, h - 0.03 - k / 2), (k + 0.012, 0.0016, k + 0.012), 'Paint', WHITE); photo(m, name, (0, -d - 0.0022, h - 0.03 - k / 2), k); parts, x, wide, z0 = words.rsplit(' ', 1), 0, w - 0.03, (h - 0.036 - k) / 2
     else: x0 = -w / 2 + 0.03 + k / 2; m.box((x0, -d - 0.0008, h / 2), (k + 0.012, 0.0016, k + 0.012), 'Paint', WHITE); photo(m, name, (x0, -d - 0.0022, h / 2), k); parts, wide = words.split(' ', 1) if ' ' in words else [words], w - k - 0.09; x, z0 = x0 + k / 2 + 0.03 + wide / 2, h / 2
-    size = min(0.085, wide / (0.70 * max(map(len, parts))), (h - 0.06) / (1.35 * len(parts))) if not tall else min(0.030, wide / (0.70 * max(map(len, parts))))
+    size = min(0.085, wide / (0.70 * max(map(len, parts))), (h - 0.06) / (1.35 * len(parts))) if not tall else min(0.030, wide / (0.70 * max(map(len, parts))), (h - 0.036 - k) / (1.45 * len(parts)))
     for i, t in enumerate(parts): m.text(t, (x, -d - 0.0010, z0 + ((len(parts) - 1) / 2 - i) * size * 1.25 - size * 0.10), size, 'Paint', INK, 0.0006, fine=2)
     return m
 
