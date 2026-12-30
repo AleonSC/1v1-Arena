@@ -58,10 +58,12 @@ namespace Den
         }
 
         static readonly int garage = Shader.PropertyToID("_DenGarage"), poolAt = Shader.PropertyToID("_DenPool");
-        static readonly Vector4[] pool = new Vector4[16];
+        static readonly Vector4[] pool = new Vector4[OnTable];
         /// <summary>Whether the next picture is one of the garage (see DenDoor.cginc).</summary>
         public static void Garage(bool looks) => Shader.SetGlobalFloat(garage, looks ? 1f : 0f);
-        /// <summary>What lies on the table in the garage, sixteen at most: x and z are where it touches that, y is how far its shade reaches, and w is 1 if it's there.</summary>
+        /// <summary>The most things on the table in the garage that leave a shade there. Den.cginc has the same.</summary>
+        public const int OnTable = 24;
+        /// <summary>What lies on the table in the garage, so many at most: x and z are where it touches that, y is how far its shade reaches, and w is 1 if it's there.</summary>
         public static void Pool(Vector4[] at) => Shader.SetGlobalVectorArray(poolAt, at);
 
         /// <summary>The light that was baked: the house's, the yard's and the garage's.</summary>

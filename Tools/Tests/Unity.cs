@@ -242,6 +242,7 @@ namespace UnityEngine
         public float x, y, z, w;
         public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
         public Vector4(float x, float y) : this(x, y, 0f, 0f) { }
+        public Vector4(float x, float y, float z) : this(x, y, z, 0f) { }
         public float this[int i]
         {
             get => i == 0 ? x : i == 1 ? y : i == 2 ? z : i == 3 ? w : throw new IndexOutOfRangeException();

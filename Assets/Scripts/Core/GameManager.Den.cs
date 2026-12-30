@@ -11,7 +11,7 @@ using UnityEngine;
 ///
 /// There are two TVs, each with a console for two. Offline you play against the bot. Online there can be four people in the room,
 /// with one match at each TV and the rest looking on, or in the nook with the board games: see GameManager.Lobby.cs and
-/// GameManager.DenTable.cs. The arcade cabinet, which they can buy for the bedroom, is in GameManager.DenArcade.cs, the way out to the yard in Den/DenYard.cs, the kitchen in GameManager.DenKitchen.cs, the table in the garage in GameManager.DenPool.cs and GameManager.DenFlip.cs, the instant camera in GameManager.DenPolaroid.cs, the lamps and the bar that dims them in GameManager.DenDim.cs, and crouching and the emotes in GameManager.DenEmote.cs.
+/// GameManager.DenTable.cs. The arcade cabinet, which they can buy for the bedroom, is in GameManager.DenArcade.cs, the way out to the yard in Den/DenYard.cs, the kitchen in GameManager.DenKitchen.cs, the table in the garage in GameManager.DenPool.cs, GameManager.DenFlip.cs and GameManager.DenFoosball.cs, the instant camera in GameManager.DenPolaroid.cs, the lamps and the bar that dims them in GameManager.DenDim.cs, and crouching and the emotes in GameManager.DenEmote.cs.
 /// </summary>
 public partial class GameManager
 {
@@ -25,7 +25,7 @@ public partial class GameManager
     DenRoom den;
     DenTune music;
 
-    readonly Dimmer[] dimmers = { new Dimmer(), new Dimmer(), new Dimmer(), new Dimmer(), new Dimmer(), new Dimmer(), new Dimmer() }; // one for each Lamp
+    readonly Dimmer[] dimmers = System.Array.ConvertAll((Lamp[])System.Enum.GetValues(typeof(Lamp)), l => new Dimmer(Dimmer.TopOf(l))); // one for each Lamp
     readonly float[] dimWas = { -1f, -1f, -1f, -1f, -1f, -1f, -1f }, dimShown = new float[DenLook.Lamps], lampLight = new float[DenLook.Lamps]; // dimShown: seconds left to show how bright it is
 
     /// <summary>The lamps the way they were left. They used to have one switch together: that's where one starts that nobody has touched since.</summary>

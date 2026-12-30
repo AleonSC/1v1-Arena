@@ -56,6 +56,7 @@ float ApexValue(float2 p)
 float ApexBand(float x, float a, float b, float soft) { return saturate((x - a) / soft + 0.5) * saturate((b - x) / soft + 0.5); }
 
 #include "ApexPlaces.cginc"
+#include "ApexEmerge.cginc"
 
 // ---------------------------------------------------------------- colour
 
@@ -85,6 +86,9 @@ float3 ApexHaze(float3 c, float3 p)
     float3 d = p - _WorldSpaceCameraPos;
     float far = length(d);
     d /= max(far, 0.001);
+    #ifdef APEX_INTRO
+    far *= _ApexLaid.w; // from high up all of it would hide the map
+    #endif
     float3 air = ApexSky(normalize(float3(d.x, max(d.y, 0.0) * 0.6 + 0.015, d.z)));
     float away = far * ApexMist.x, low = saturate(1.0 - p.y / ApexMist.z);
     return lerp(air * 0.92, c, exp(-away * away - far * ApexMist.y * low * low));

@@ -19,6 +19,7 @@ Shader "Arena/Apex Tower"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
+            #pragma multi_compile _ APEX_INTRO
             #include "ApexArt.cginc"
             #include "AutoLight.cginc"
 
@@ -40,7 +41,7 @@ Shader "Arena/Apex Tower"
             v2f vert(appdata v)
             {
                 v2f o;
-                o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
+                o.world = ApexLift(mul(unity_ObjectToWorld, v.vertex).xyz);
                 o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1.0));
                 o.normal = v.normal;
                 o.color = v.color;
@@ -162,7 +163,7 @@ Shader "Arena/Apex Tower"
                 float3 c;
                 if (_Kind > 0.5) c = Streets(i, far);
                 else c = Tower(i, normalize(i.normal), v, shadow, far);
-                return float4(ApexOut(ApexHaze(c, i.world)), 1.0);
+                return ApexEmerge(float4(ApexOut(ApexHaze(c, i.world)), 1.0), i.world, false);
             }
             ENDCG
         }
@@ -171,9 +172,11 @@ Shader "Arena/Apex Tower"
         {
             Tags { "LightMode" = "ShadowCaster" }
             CGPROGRAM
+            #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_shadowcaster
+            #pragma multi_compile _ APEX_INTRO
             #include "ApexCaster.cginc"
             ENDCG
         }

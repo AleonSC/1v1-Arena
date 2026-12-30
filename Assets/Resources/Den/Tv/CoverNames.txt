@@ -70,6 +70,7 @@ MoonRace
 SplashPage
 PointedOut
 SayCheese
+TinBull
 Shotgun
 LooseBall
 ShortCircuit
@@ -81,4 +82,5 @@ DoubleTime
 FloorModel
 DressCode
 HalfLight
+BigCrunch
 Handoff

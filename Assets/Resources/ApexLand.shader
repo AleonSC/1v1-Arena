@@ -16,6 +16,7 @@ Shader "Arena/Apex Land"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
+            #pragma multi_compile _ APEX_INTRO
             #pragma multi_compile APEX_HARBOUR APEX_PASS APEX_MESA APEX_ORBIT
             #include "ApexArt.cginc"
             #include "AutoLight.cginc"
@@ -34,7 +35,7 @@ Shader "Arena/Apex Land"
             v2f vert(appdata v)
             {
                 v2f o;
-                o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
+                o.world = ApexLift(mul(unity_ObjectToWorld, v.vertex).xyz);
                 o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1.0));
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 o.at = v.at;
@@ -123,7 +124,7 @@ Shader "Arena/Apex Land"
                     extra += ApexLamps(i.at.xyz, float3(0.0, 1.0, 0.0), i.at.w, 0.0) * (0.55 + 0.45 * n.y) * saturate(1.0 - (abs(i.at.x) - i.at.w) / 26.0);
                     extra += ApexNeon(i.at.w + i.at.x, i.at.w - i.at.x, i.at.y) * 0.45;
                 }
-                return float4(ApexOut(ApexHaze(ApexLight(m, v, shadow, extra), p)), 1.0);
+                return ApexEmerge(float4(ApexOut(ApexHaze(ApexLight(m, v, shadow, extra), p)), 1.0), i.world, false);
             }
             ENDCG
         }
@@ -132,9 +133,11 @@ Shader "Arena/Apex Land"
         {
             Tags { "LightMode" = "ShadowCaster" }
             CGPROGRAM
+            #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_shadowcaster
+            #pragma multi_compile _ APEX_INTRO
             #include "ApexCaster.cginc"
             ENDCG
         }
