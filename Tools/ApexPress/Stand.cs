@@ -57,6 +57,7 @@ namespace UnityEngine
         public GameObject gameObject;
         public Transform transform => gameObject.transform;
         public T GetComponent<T>() where T : class => gameObject.GetComponent<T>();
+        public T[] GetComponentsInChildren<T>(bool off = false) where T : class => gameObject.GetComponentsInChildren<T>(off);
     }
     public class Behaviour : Component { public bool enabled = true; }
     public class MonoBehaviour : Behaviour { }
@@ -79,6 +80,7 @@ namespace UnityEngine
             return c;
         }
         public static object Say(Component c, string what, params object[] with) => c.GetType().GetMethod(what, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)?.Invoke(c, with);
+        public T[] GetComponentsInChildren<T>(bool off = false) where T : class => All.Where(g => (off || g.activeInHierarchy) && g.transform.Under(transform)).SelectMany(g => g.Parts).OfType<T>().ToArray();
         public T GetComponent<T>() where T : class => typeof(T) == typeof(Transform) ? transform as T : Parts.OfType<T>().FirstOrDefault();
     }
 
@@ -87,6 +89,7 @@ namespace UnityEngine
         public Transform parent { get; private set; }
         public Vector3 localPosition, localScale = Vector3.one;
         public Quaternion localRotation = Quaternion.identity;
+        public bool Under(Transform p) { for (var t = this; t != null; t = t.parent) if (t == p) return true; return false; }
         public void SetParent(Transform p, bool stay = true) => parent = p;
         public Matrix4x4 localToWorldMatrix { get { var m = Matrix4x4.TRS(localPosition, localRotation, localScale); return parent == null ? m : parent.localToWorldMatrix * m; } }
         public Vector3 position { get => localToWorldMatrix.At; set => localPosition = parent == null ? value : parent.localToWorldMatrix.inverse.MultiplyPoint3x4(value); }
@@ -144,7 +147,7 @@ namespace UnityEngine
         public Material sharedMaterial;
         public Dictionary<string, float[]> Own;
         public Dictionary<string, Texture> OwnTextures;
-        public void SetPropertyBlock(MaterialPropertyBlock b) { Own = b.Values.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()); OwnTextures = b.Textures.Count > 0 ? new Dictionary<string, Texture>(b.Textures) : null; }
+        public void SetPropertyBlock(MaterialPropertyBlock b) { Own = b?.Values.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()); OwnTextures = b != null && b.Textures.Count > 0 ? new Dictionary<string, Texture>(b.Textures) : null; }
         /// <summary>Good enough for things that are not turned.</summary>
         public Bounds bounds { get { var b = GetComponent<MeshFilter>().sharedMesh.bounds; b.center += transform.position; return b; } }
     }
@@ -169,7 +172,7 @@ namespace UnityEngine
     public sealed class Texture2D : Texture
     {
         public Color32[] Pixels;
-        /// <summary>For one that keeps numbers instead: four of them a dot.</summary>
+        /// <summary>Or numbers: one, two or four for each pixel.</summary>
         public byte[] Raw;
         public bool Full => Pixels != null || Raw != null;
         public int Version;
@@ -189,7 +192,7 @@ namespace UnityEngine
         public void SetPixelData<T>(T[] all, int mip) where T : struct { Raw = new byte[Buffer.ByteLength(all)]; Buffer.BlockCopy(all, 0, Raw, 0, Raw.Length); Version++; }
         public void Apply(bool mips = false) { }
     }
-    public enum TextureFormat { RGBA32, RGBAFloat }
+    public enum TextureFormat { RGBA32, RGFloat, RFloat, RGBAFloat }
     public enum TextureWrapMode { Clamp, Repeat }
     public enum FilterMode { Point, Bilinear, Trilinear }
 
@@ -234,6 +237,7 @@ namespace UnityEngine
         public static void SetGlobalFloat(string name, float v) => Globals[name] = new[] { v };
         public static void SetGlobalFloat(int id, float v) => SetGlobalFloat(ids[id], v);
         public static void SetGlobalVector(int id, Vector4 v) => Globals[ids[id]] = new[] { v.x, v.y, v.z, v.w };
+        public static void SetGlobalVector(string name, Vector4 v) => Globals[name] = new[] { v.x, v.y, v.z, v.w };
         public static void SetGlobalVectorArray(int id, Vector4[] v) => SetGlobalVectorArray(ids[id], v);
         public static void SetGlobalVectorArray(string name, Vector4[] v) => Globals[name] = Flat(v);
         public static void SetGlobalTexture(string name, Texture t) => GlobalTextures[name] = t;

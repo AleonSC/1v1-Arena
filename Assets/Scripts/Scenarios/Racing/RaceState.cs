@@ -83,6 +83,8 @@ namespace Racing
         const int MaxBoxes = 48;
 
         public bool BoxThere(int i) => boxes[i];
+        /// <summary>For the intro: there are none yet.</summary>
+        public void NoBoxes() => System.Array.Clear(boxes, 0, boxes.Length);
         public Slot SlotOf(int player, int i) => slots[player * Items.Slots + i];
 
         /// <summary>Copies the simulation, drawn `blend` of the way from the previous step to the latest.</summary>

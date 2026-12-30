@@ -49,8 +49,9 @@ class Press {
   }
   image(name, bytes, size, point) {
     if (name.endsWith('.deep')) return this.deep(name, bytes);
-    if (name.includes('.numbers')) {
-      const g = this.g, t = this.pictures[name] = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA32F, size, bytes.length / 16 / size, 0, g.RGBA, g.FLOAT, new Float32Array(bytes.slice().buffer));
+    if (name.endsWith('.numbers')) { // one, two or four of them a pixel, as they are
+      const g = this.g, t = this.pictures[name] = g.createTexture(), n = +name.split('.')[2]; g.bindTexture(g.TEXTURE_2D, t);
+      g.texImage2D(g.TEXTURE_2D, 0, n === 4 ? g.RGBA32F : n === 2 ? g.RG32F : g.R32F, size, bytes.length / 4 / n / size, 0, n === 4 ? g.RGBA : n === 2 ? g.RG : g.RED, g.FLOAT, new Float32Array(bytes.slice().buffer));
       for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, g.NEAREST); for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, k, g.CLAMP_TO_EDGE); return;
     }
     (this.raw = this.raw || {})[name] = { bytes, size };

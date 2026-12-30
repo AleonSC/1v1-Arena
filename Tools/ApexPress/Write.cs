@@ -66,7 +66,7 @@ static class Paper
             globals = Shader.Globals.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()), images = Shader.GlobalTextures.ToDictionary(p => p.Key, p => Image(p.Value)),
             materials = materials.Select(m => new { shader = m.shader.name, queue = m.renderQueue, values = m.Values.ToDictionary(p => p.Key, p => (float[])p.Value.Clone()), images = m.Textures.Where(p => p.Value is Texture3D || p.Value is Texture2D q && q.Full).ToDictionary(p => p.Key, p => Image(p.Value)) }).ToList(),
             post = Graphics.Steps.Select(s => new { s.shader, from = s.from.name, to = s.to?.name, width = s.to?.width ?? Screen.width, height = s.to?.height ?? Screen.height, fromWidth = s.from.width, fromHeight = s.from.height, hdr = s.to != null && (s.to.format == RenderTextureFormat.DefaultHDR || s.to.format == RenderTextureFormat.ARGBHalf), s.pass, s.values, textures = s.textures.ToDictionary(p => p.Key, p => p.Value is Texture2D q && q.Full ? Image(q) : p.Value.name) }).ToList(),
-            hud = UI.Drawn.ToList(),
+            hud = UI.Drawn.ToList(), keywords = Shader.Keywords.ToArray(),
             map = Map == null ? null : new { Map.image, Map.shader, Map.size, Map.without, Map.fov, Map.near, Map.far, eye = V(Map.eye), right = V(Map.turn * Vector3.right), up = V(Map.turn * Vector3.up), ahead = V(Map.turn * Vector3.forward) },
         });
     }
@@ -84,7 +84,7 @@ static class Paper
         }
         var p = t as Texture2D;
         if (textures.TryGetValue((t, p?.Version ?? 0), out string name) || p == null) return name;
-        name = textures[(t, p.Version)] = "texture" + textures.Count + "." + t.width + (p.Raw != null ? ".numbers" : "") + (t.filterMode == FilterMode.Point ? ".point" : "");
+        name = textures[(t, p.Version)] = "texture" + textures.Count + "." + t.width + (p.Raw != null ? "." + p.Raw.Length / 4 / t.width / t.height + ".numbers" : t.filterMode == FilterMode.Point ? ".point" : "");
         File.WriteAllBytes(Path.Combine(folder, name), p.Raw ?? p.Pixels.SelectMany(c => new[] { c.r, c.g, c.b, c.a }).ToArray());
         return name;
     }
