@@ -7,7 +7,7 @@
     python3 garage.py air          the lamps for whatever moves  -> DenGarage.cginc
 
 Where everything stands is in Floor.cs (GarageThings), the table and its lamp in pooltable.py. Parts: 'Near' is the wall that the camera looks through, and the ceiling; 'Lamp' is what hangs over the table,
-which isn't there when you look down on that. What's in the street comes from Outside.png: see Yonder in Den.cginc.
+which isn't there when you look down on that. 'Top...' is a game on that table: each of them is lit as if it were the one that's up, and 'Yoke' is what it hangs in (DenGarage.cs turns them). What's in the street comes from Outside.png: see Yonder in Den.cginc.
 """
 import math, time
 from base import *
@@ -21,6 +21,7 @@ AHEAD = GX, 1.05, Z1            # and what you look through there: Den.cginc has
 SIZE, TOP, GAIN = 2048, 6.0, 8.0
 SETS = ('lamp', 'night')
 BLEND = os.path.join(WORK, 'garage.blend')
+TOPS = ('TopPool', 'TopHockey')  # all of them are in the same place
 DARK = ('Glow', 'Screen', 'Shade', 'Pane')
 WARM, BULBS, SIGN = (1.0, 0.74, 0.46), [(PX + k * 0.62, 1.63, PZ) for k in (-1, 0, 1)], (X0 + 0.25, 1.86, T['Loveseat'][1])
 
@@ -120,7 +121,7 @@ def Garage():
     def put(name, model, part='Body'): x, z, a = T[name]; m.merge(model, standing(x, z, 0, a), part=part)
     def made(f): k = Model('K'); f(k); return k
     put('DrumKit', made(furniture.DrumKit)); put('GuitarAmp', made(furniture.GuitarAmp)); put('Guitar', stored('Guitar')); put('Loveseat', lounge.Loveseat(2, '#2f6b4f')); put('StereoTower', made(furniture.StereoTower)); put('Beanbag', props.Beanbag()); put('Bike', made(lambda k: bike(k, '#1f8a86')), 'Near')
-    put('PoolTable', pooltable.Table('#164a86', '#5a371f', '#3a2417')); put('PoolTable', pooltable.Lamp(('#c0392f', '#f0b429', '#1f8a86'), tall=HIGH), 'Lamp')
+    put('PoolTable', pooltable.Feet()); put('PoolTable', pooltable.Yoke(), 'Yoke'); [put('PoolTable', f(), t) for f, t in ((pooltable.PoolTop, 'TopPool'), (pooltable.HockeyTop, 'TopHockey'))]; put('PoolTable', pooltable.Lamp(('#c0392f', '#f0b429', '#1f8a86'), tall=HIGH), 'Lamp')
     m.merge(rack(4), RIGHT_ @ move(-1.05, 0, 0)); neon(m, LEFT_, SIGN[2], SIGN[1], 'LOUD', '#ff5a4a', 0.27)
     posters(m, LEFT_, (0.45, 1.10, 1.78), ('PosterAces', 'PosterSunrise', 'PosterBroadside')); posters(m, RIGHT_, (0.55,), ('PosterZombies',)); m.part = 'Near'; posters(m, NEAR_, (9.4, 8.75, 8.1), ('PosterMasquerade', 'PosterApex', 'PosterTightrope')); m.part = 'Body'
     return m
@@ -135,13 +136,17 @@ def build():
     import xatlas
     from light import pieces_
     def sizes(v, f):
-        which, lo, hi = pieces_(v, f); d = (hi - lo).max(1); k = np.full(len(d), 1.0); k[d < 0.3] = 0.7; k[d < 0.08] = 0.4; k[lo[:, 2] > HIGH - 0.1] = 0.4; k[hi[:, 1] < -Z1 - 0.2] = 0.4
-        mid = (lo + hi) / 2; on = (np.abs(mid[:, 0] + PX) < 1.2) & (np.abs(mid[:, 1] + PZ) < 0.7) & (hi[:, 2] > pooltable.HIGH - 0.06) & (hi[:, 2] < 1); k[on] = np.maximum(k[on], 1.0) * 1.6; return k[which][:, None].astype(np.float32)  # what you look at from close by
+        which, lo, hi = pieces_(v, f); d = (hi - lo).max(1); k = np.full(len(d), 1.0); k[d < 0.3] = 0.7; k[d < 0.08] = 0.4; k[lo[:, 2] > HIGH - 0.1] = 0.4; dots = d < 0.01; k[hi[:, 1] < -Z1 - 0.2] = 0.4
+        mid = (lo + hi) / 2; on = (np.abs(mid[:, 0] + PX) < 1.2) & (np.abs(mid[:, 1] + PZ) < 0.7) & (hi[:, 2] > pooltable.HIGH - 0.06) & (hi[:, 2] < 1); k[on] = np.maximum(k[on], 1.0) * 1.6; k[dots] = 0.4; return k[which][:, None].astype(np.float32)  # what you look at from close by
     kit.clear(); t = time.time(); made = [kit.build(f'{part}_{mat}', b, mat) for (part, mat), b in sorted(Garage().bins.items())]
     for o in made: tri = o.modifiers.new('tri', 'TRIANGULATE'); tri.keep_custom_normals = True
     dg = bpy.context.evaluated_depsgraph_get()
     for o in made: me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg); me.name = o.name; o.modifiers.clear(); o.data = me
-    gone = bake.seen([o for o in made if not o.name.startswith('Sky')], eyes()); print(f'{gone} hidden triangles taken out, {sum(len(o.data.polygons) for o in made)} left, {time.time() - t:.0f}s', flush=True)
+    gone = 0
+    for top in TOPS[1:]:  # each as if it were the only one
+        rest = [o for o in made if not o.name.startswith(TOPS) and not o.name.startswith('Sky')]; keep = [(o, o.data) for o in rest]; gone += bake.seen(rest + [o for o in made if o.name.startswith(top)], eyes())
+        for o, me in keep: o.data = me
+    gone += bake.seen([o for o in made if not o.name.startswith(TOPS[1:] + ('Sky',))], eyes()); print(f'{gone} hidden triangles taken out, {sum(len(o.data.polygons) for o in made)} left, {time.time() - t:.0f}s', flush=True)
     lit = [o for o in made if o.name.split('_')[-1] not in DARK]; atlas = xatlas.Atlas()
     for o in lit:
         me = o.data; v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); f = np.empty(len(me.loops), np.uint32); me.loops.foreach_get('vertex_index', f); v, f = v.reshape(-1, 3), f.reshape(-1, 3); atlas.add_mesh(v * sizes(v, f), f)
@@ -188,7 +193,12 @@ def light(which, samples):
         n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = im; m.node_tree.nodes.active = n
     lit = [o for o in bpy.data.objects['Garage'].children if o.name.split('_')[-1] not in DARK and len(o.data.polygons)]; bpy.ops.object.select_all(action='DESELECT')
     for o in lit: o.data.uv_layers.active = o.data.uv_layers['Light']; o.select_set(True)
-    bpy.context.view_layer.objects.active = lit[0]; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=0, use_clear=True, uv_layer='Light')
+    # The room with the first game on the table, and then the others where that was.
+    for n, top in enumerate(TOPS):
+        for o in bpy.data.objects:
+            if o.name.startswith(TOPS): o.hide_render = not o.name.startswith(top)
+        for o in lit: o.select_set(o.name.startswith(top) or n == 0 and not o.name.startswith(TOPS))
+        bpy.context.view_layer.objects.active = next(o for o in lit if o.select_get()); bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=0, use_clear=n == 0, uv_layer='Light')
     np.savez_compressed(os.path.join(WORK, f'garage-{which}.npz'), light=bake.pixels(im).astype(np.float16)); print(which, f'baked, {time.time() - t:.0f}s', flush=True)
 
 
@@ -208,7 +218,7 @@ def air():
     from scipy.optimize import nnls
     bpy.ops.wm.open_mainfile(filepath=BLEND); P, N, U, dice = [], [], [], np.random.default_rng(4)
     for o in bpy.data.objects:  # 150 places on every square metre
-        if o.type != 'MESH' or o.name.split('_')[-1] in DARK or o.name.startswith(('Sky', 'Lamp')): continue
+        if o.type != 'MESH' or o.name.split('_')[-1] in DARK or o.name.startswith(('Sky', 'Lamp') + TOPS[1:]): continue
         me = o.data; me.calc_loop_triangles(); uv = me.uv_layers['Light'].data
         for t in me.loop_triangles:
             for _ in range(dice.poisson(t.area * 150)):
@@ -240,7 +250,8 @@ def air():
 #define GARAGE_SIGN_AT float3({v(SIGN)})
 #define GARAGE_EVENING half3({v(night[3])})
 #define GARAGE_EVENING_AT float3({v(street_)})
-#define GARAGE_TABLE float4({v((PX, PZ, pooltable.OUTX, pooltable.OUTY))}) // the pool table: its middle, and half its size
+#define GARAGE_TABLE float4({v((PX, PZ, pooltable.OUTX, pooltable.OUTY))}) // the table that flips over: its middle, and half its size
+#define GARAGE_AXLE {pooltable.MID:.3f} // how high the axle is that it turns on
 static const float3 GARAGE_BULB_AT[3] = {{ {', '.join(f'float3({v(b)})' for b in BULBS)} }};
 """); print('DenGarage.cginc')
 

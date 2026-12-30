@@ -33,7 +33,7 @@ PICTURES = ('Page', 'Ware', 'Decal', 'Paper', 'Print', 'Card', 'Rug', 'Quilt', '
 NEUTRAL = '#808080'  # what the pictures that repeat are painted for
 BLACK, INK, GREY, PUTTY, CREAM, WHITE = '#1b1b1e', '#0e0e10', '#6d6e73', '#b9b1a0', '#e8dfc8', '#f2eee4'
 OAK, WALNUT, PINE, BRASS, STEEL = '#8a5a34', '#4e2f1d', '#b98650', '#b98a3c', '#a9adb1'
-TIMBER = '#5a371f'  # the house's trim: door and window frames, skirting, mouldings, and the nook's posts and beams. Shell.cs has it too
+TIMBER = '#5a371f'  # the house's trim: door and window frames, skirting, mouldings, and the nook's posts and beams. Shell.cs has it too, and Dyed in Den.cginc goes by it
 RED, TEAL, PURPLE, YELLOW, PINK = '#c0392f', '#1f8a86', '#6a3fa0', '#f0b429', '#e4528f'
 
 # Where things are on the picture sheets, from the top left, in pixels of a 2048 sheet. textures.py paints them there.

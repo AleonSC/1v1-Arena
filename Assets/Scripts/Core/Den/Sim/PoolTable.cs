@@ -5,7 +5,8 @@ using UnityEngine;
 namespace Den.Sim
 {
     /// <summary>
-    /// The pool table in the garage, and who's at it: two at most, or one alone, who then shoots for both. The rules are in Pool.cs.
+    /// The pool table in the garage, and who's at it: two at most, or one alone, who then shoots for both. The rules are in Pool.cs. There's another
+    /// game on its other side: see Axle.cs. Whoever is at that is at the same table, on the same two sides.
     ///
     /// The machine of whoever's turn it is works everything out, so nobody waits for the line with their own shot. The others hear thirty
     /// times a second where every ball is and how it goes (Write, Read), and roll them on by themselves in between. Every shot, every new
@@ -72,7 +73,7 @@ namespace Den.Sim
         }
 
         /// <summary>Whether they may aim and shoot right now.</summary>
-        public bool May(Party party, int p) => p >= 0 && !Game.Moving && Game.Winner < 0 && !Idle && Shooter(party) == p;
+        public bool May(Party party, int p) => p >= 0 && party.Axle.Plays(Tabletop.Pool) && !Game.Moving && Game.Winner < 0 && !Idle && Shooter(party) == p;
 
         /// <summary>One frame. runs: it's worked out here.</summary>
         public void Step(Party party, float dt, bool runs)
@@ -100,7 +101,7 @@ namespace Den.Sim
                 if (!Idle && !Game.Moving) { Idle = Alone = true; Power = 0f; Placing = false; Count++; }
                 return;
             }
-            if (Game.Moving) return;
+            if (Game.Moving || !party.Axle.Plays(Tabletop.Pool)) return; // or it waits on the other side, as it was
             bool alone = !(one && two);
             // A new game: for somebody who has just come, for two instead of one, or once the last one has sunk in.
             if (Idle || Alone && !alone || Game.Winner >= 0 && Rest > Again) New(alone ? one ? 0 : 1 : Idle || Alone ? one ? 0 : 1 : first);

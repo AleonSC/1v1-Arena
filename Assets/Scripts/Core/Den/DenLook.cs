@@ -31,7 +31,7 @@ namespace Den
 
         static readonly Dictionary<string, Material> still = new Dictionary<string, Material>(), moving = new Dictionary<string, Material>();
         static Shader solid, screen, glass;
-        static readonly int lampsAt = Shader.PropertyToID("_DenLamp"), airs = Shader.PropertyToID("_DenRoom"), roomLamps = Shader.PropertyToID("_DenRoomLamp"), porchAt = Shader.PropertyToID("_DenPorch"), tv = Shader.PropertyToID("_DenTv"), tv2 = Shader.PropertyToID("_DenTv2"), count = Shader.PropertyToID("_DenCount"), balls = Shader.PropertyToID("_DenBalls"), boxes = Shader.PropertyToID("_DenBox");
+        static readonly int lampsAt = Shader.PropertyToID("_DenLampOf"), airs = Shader.PropertyToID("_DenRoomOf"), roomLamps = Shader.PropertyToID("_DenRoomLampOf"), porchAt = Shader.PropertyToID("_DenPorch"), tv = Shader.PropertyToID("_DenTv"), tv2 = Shader.PropertyToID("_DenTv2"), count = Shader.PropertyToID("_DenCount"), balls = Shader.PropertyToID("_DenBalls"), boxes = Shader.PropertyToID("_DenBox");
 
         static Shader Load(string name)
         {
@@ -61,7 +61,7 @@ namespace Den
         static readonly Vector4[] pool = new Vector4[16];
         /// <summary>Whether the next picture is one of the garage (see DenDoor.cginc).</summary>
         public static void Garage(bool looks) => Shader.SetGlobalFloat(garage, looks ? 1f : 0f);
-        /// <summary>The balls on the pool table, all sixteen: where they touch it, and w: 1 if they're there. They darken the cloth under them.</summary>
+        /// <summary>What lies on the table in the garage, sixteen at most: x and z are where it touches that, y is how far its shade reaches, and w is 1 if it's there.</summary>
         public static void Pool(Vector4[] at) => Shader.SetGlobalVectorArray(poolAt, at);
 
         /// <summary>The light that was baked: the house's, the yard's and the garage's.</summary>
@@ -80,6 +80,19 @@ namespace Den
             Shader.SetGlobalVectorArray(leftAt, left); Shader.SetGlobalVectorArray(leftHalf, leftSize);
             Shader.SetGlobalVectorArray(putAt, put); Shader.SetGlobalVectorArray(putHalf, putSize);
             Shader.SetGlobalVector(moved, new Vector4(gone, here));
+        }
+
+        static readonly int dyes = Shader.PropertyToID("_DenDye");
+        static readonly Vector4[] dye = new Vector4[Den.Sim.Decor.Surfaces];
+        /// <summary>What colours the wallpaper, the trim and the boards have been painted: see Dyed in Den.cginc.</summary>
+        public static void Paint(Den.Sim.Decor all)
+        {
+            for (int i = 0; i < dye.Length; i++)
+            {
+                var c = Rgb(all.Paint[i] ?? 0);
+                dye[i] = new Vector4(c.r, c.g, c.b, all.Paint[i].HasValue ? 1f : 0f);
+            }
+            Shader.SetGlobalVectorArray(dyes, dye);
         }
 
         static readonly int bed = Shader.PropertyToID("_DenBed"), stands = Shader.PropertyToID("_DenStands"), standAt = Shader.PropertyToID("_DenStandAt"), standHalf = Shader.PropertyToID("_DenStandHalf"), glowAt = Shader.PropertyToID("_DenGlowAt"), glows = Shader.PropertyToID("_DenGlows");
@@ -138,7 +151,12 @@ namespace Den
         /// <summary>How many lamps there are to switch: Den.Sim.Lamp says which. The first two share the living room, and each of the others has a room to itself.</summary>
         public const int Lamps = 7;
         const float Tall = 0.6f; // how much of the living room's light is the floor lamp's
-        static readonly Vector4[] bulbs = new Vector4[Lamps], rooms = new Vector4[Lamps - 1], roomLight = new Vector4[Lamps - 1];
+        /// <summary>
+        /// How many the shaders have room for (Den.cginc). Unity keeps a global array as long as it was the first time it was set, until the editor is started again: when a lamp was
+        /// added to arrays that just fitted, it stayed dark there, whatever its switch did. If this ever has to grow, give the three arrays new names.
+        /// </summary>
+        const int Room = 16;
+        static readonly Vector4[] bulbs = new Vector4[Room], rooms = new Vector4[Room], roomLight = new Vector4[Room];
         static readonly float[] same = new float[Lamps];
 
         /// <summary>How bright each of the lamps is, 0 to 1, what light the big TV and the small one give, and the porch.</summary>
@@ -203,6 +221,7 @@ namespace Den
             if (name != "Mirror") Picture(m, "_Bumps", row.texture + "Bumps");
             m.SetVector("_Look", new Vector4(row.smooth, row.metal, row.sort, name == "Glow" ? 1f : name == "Shade" ? 2f : name == "Print" ? 3f : name == "Sky" ? 4f : 0f));
             m.SetFloat("_Still", room ? 1f : 0f);
+            m.SetFloat("_Dye", name == "Wallpaper" ? 1f : name == "Panel" ? 2f : 0f);
             m.SetColor("_Glow", new Color(0f, 0f, 0f, name == "Glow" ? 2.6f : name == "Sky" ? 0.75f : 1f));
             return all[name] = m;
         }
@@ -348,7 +367,7 @@ namespace Den
         public readonly Transform Root;
         public readonly List<(string part, string made, Renderer r)> All = new List<(string, string, Renderer)>();
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
-        static readonly int tint = Shader.PropertyToID("_Tint"), trim = Shader.PropertyToID("_Trim"), glow = Shader.PropertyToID("_Glow"), cell = Shader.PropertyToID("_Cell");
+        static readonly int turned = Shader.PropertyToID("_Turned"), tint = Shader.PropertyToID("_Tint"), trim = Shader.PropertyToID("_Trim"), glow = Shader.PropertyToID("_Glow"), cell = Shader.PropertyToID("_Cell");
 
         public DenModel(Transform root) => Root = root;
 
@@ -371,6 +390,18 @@ namespace Den
             block.SetColor(tint, main);
             block.SetColor(trim, second);
             r.SetPropertyBlock(block);
+        }
+
+        /// <summary>How far round its left and right a part has been turned since its light was baked, in radians: that light goes along with it then (see Parked in Den.cginc).</summary>
+        public void Turned(string part, float by)
+        {
+            foreach (var (name, _, r) in All)
+            {
+                if (name != part) continue;
+                r.GetPropertyBlock(block);
+                block.SetFloat(turned, by);
+                r.SetPropertyBlock(block);
+            }
         }
 
         /// <summary>How strong a lamp shines.</summary>

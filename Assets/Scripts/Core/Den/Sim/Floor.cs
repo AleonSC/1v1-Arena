@@ -151,8 +151,8 @@ namespace Den.Sim
         public const float GarageWayNear = -2.32f, GarageWayFar = -1.46f, GarageWayTall = 2.04f, GarageWay = (GarageWayNear + GarageWayFar) / 2f;
         /// <summary>The middle of the wall between the two: what's to the left of this is in the garage.</summary>
         public const float GarageWall = (GarageRight + KitchenLeft) / 2f;
-        /// <summary>The middle of the pool table, and half of it with its rails: it stands along x. How high the cloth is, and everything on it, is in Pool.cs.</summary>
-        public const float PoolX = -7.85f, PoolZ = 0.05f, PoolHalf = 1.14f, PoolDeep = 0.645f;
+        /// <summary>The middle of the table that flips over, and half of it with its rails: it stands along x. The two feet it hangs between stick out a little at either end. How high the cloth is, and everything on it, is in Pool.cs.</summary>
+        public const float PoolX = -7.85f, PoolZ = 0.05f, PoolHalf = 1.14f, PoolDeep = 0.645f, PoolFeet = 1.23f, PoolFoot = 0.46f;
 
         // Up here, since what follows needs them.
         static readonly Vector2 Nowhere = new Vector2(99f, 99f);
@@ -270,7 +270,7 @@ namespace Den.Sim
             // On the bench in the nook, to watch whoever plays there.
             OnBench(-0.60f), OnBench(0f), OnBench(0.60f),
             // In the garage, to watch whoever plays pool: on the loveseat, and in the beanbag.
-            On(-9.90f, -1.20f, 90f, -0.31f, -1), On(-9.90f, -1.20f, 90f, 0.31f, -1), Sit(Rest.Beanbag, -6.196f, 1.778f, 235f, -6.59f, 1.50f, 0, -1),
+            On(-9.90f, -1.50f, 90f, -0.31f, -1), On(-9.90f, -1.50f, 90f, 0.31f, -1), Sit(Rest.Beanbag, -6.196f, 1.778f, 235f, -6.59f, 1.50f, 0, -1),
         };
 
         /// <summary>Next to every seat at a TV, where the rest of a very long controller cord ends up.</summary>
@@ -408,8 +408,8 @@ namespace Den.Sim
         /// <summary>What you walk round in there.</summary>
         public static readonly Placed[] GarageThings =
         {
-            Put("PoolTable", PoolX, PoolZ, 0f, PoolHalf, PoolDeep), Put("DrumKit", -9.62f, 1.95f, 140f, 0.62f, 0.62f, true), Put("GuitarAmp", -10.10f, 0.88f, 90f, 0.30f, 0.20f), Put("Guitar", -10.12f, 0.30f, 90f, 0.17f, 0.17f, true),
-            Put("Loveseat", -9.90f, -1.20f, 90f, 0.82f, 0.43f), Put("StereoTower", -5.62f, 0.10f, 270f, 0.26f, 0.22f), Put("Beanbag", -5.95f, 1.95f, 235f, 0.40f, 0.40f, true), Put("Bike", -6.90f, GarageNear + 0.32f, 4f, 0.86f, 0.18f),
+            Put("PoolTable", PoolX, PoolZ, 0f, PoolHalf, PoolDeep), Put("PoolFeet", PoolX, PoolZ, 0f, PoolFeet, PoolFoot), Put("DrumKit", -9.62f, 1.95f, 140f, 0.62f, 0.62f, true), Put("GuitarAmp", -10.10f, 0.88f, 90f, 0.30f, 0.20f), Put("Guitar", -10.12f, 0.30f, 90f, 0.17f, 0.17f, true),
+            Put("Loveseat", -9.90f, -1.50f, 90f, 0.82f, 0.43f), Put("StereoTower", -5.62f, 0.10f, 270f, 0.26f, 0.22f), Put("Beanbag", -5.95f, 1.95f, 235f, 0.40f, 0.40f, true), Put("Bike", -6.90f, GarageNear + 0.32f, 4f, 0.86f, 0.18f),
         };
 
         public static bool InGarage(Vector2 p, float more = 0f) => p.x < GarageWall - more && p.y > GarageNear - 0.06f;
@@ -830,7 +830,7 @@ namespace Den.Sim
             // Through the doorway, and along between the bar and the stove.
             new Vector2(-2.86f, 0.99f), new Vector2(-3.50f, 0.99f), new Vector2(-3.98f, 0.62f), new Vector2(-4.23f, 0.30f), new Vector2(-4.23f, -1.00f), new Vector2(-4.20f, -1.89f), new Vector2(-4.10f, -2.20f),
             // Through the door into the garage, and round the pool table.
-            new Vector2(-4.86f, GarageWay), new Vector2(-5.62f, GarageWay), new Vector2(-6.34f, -1.02f), new Vector2(-6.34f, 1.08f), new Vector2(-9.20f, 1.02f), new Vector2(-9.22f, -0.92f), new Vector2(-7.85f, -1.02f), new Vector2(-7.85f, 1.08f), new Vector2(-6.00f, 0.90f),
+            new Vector2(-4.86f, GarageWay), new Vector2(-5.62f, GarageWay), new Vector2(-6.34f, -1.02f), new Vector2(-6.34f, 1.08f), new Vector2(-9.20f, 1.02f), new Vector2(-9.32f, 0.72f), new Vector2(-9.32f, -0.42f), new Vector2(-9.23f, -0.67f), new Vector2(-9.22f, -0.92f), new Vector2(-7.85f, -1.02f), new Vector2(-7.85f, 1.08f), new Vector2(-6.00f, 0.90f),
             // Round the table in the nook.
             new Vector2(0.67f, -2.20f), new Vector2(0.67f, -2.62f), new Vector2(NookLeft + 0.26f, NookZ + 0.47f), new Vector2(NookLeft + 0.26f, ShelfWalk), new Vector2(ShelfX, ShelfWalk), new Vector2(1.72f, ShelfWalk), new Vector2(2.18f, ShelfWalk + 0.2f), new Vector2(2.18f, NookZ + 0.47f), new Vector2(1.60f, -2.62f), new Vector2(BenchX, BenchZ + 0.60f), new Vector2(NookRight - 0.35f, NookZ + 0.30f),
             // Down the hallway, and into the bedroom.
