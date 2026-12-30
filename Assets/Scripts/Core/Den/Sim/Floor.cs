@@ -207,7 +207,7 @@ namespace Den.Sim
             Put("CoffeeTable", 1.87f, -0.06f, 0f, 0.38f, 0.38f, true), Put("Beanbag", 3.66f, -0.36f, -3f, 0.40f, 0.40f, true),
             Put("Fireplace", FireX, Deep - 0.285f, 180f, 0.86f, 0.285f), Put("TvStand", TvX, TvZ, TvTurn, 0.78f, 0.27f), Put("Console", Tvs[0].Console.x, Tvs[0].Console.z, TvTurn, 0.16f, 0.14f),
             Put("Shelf", 4.42f, -1.85f, 270f, 0.55f, 0.18f), Put("FloorLamp", 4.32f, -1.12f, 270f, 0.16f, 0.16f, true),
-            Put("Plant", -2.86f, -2.26f, 0f, 0.24f, 0.24f, true), Put("Coats", -1.16f, Deep - 0.12f, 180f, 0.36f, 0.12f), Put("Guitar", 0.76f, 2.28f, 172f, 0.17f, 0.17f, true),
+            Put("Plant", -2.86f, -2.26f, 0f, 0.24f, 0.24f, true), Put("Coats", -1.14f, Deep - 0.12f, 180f, 0.36f, 0.12f), Put("Guitar", 0.76f, 2.28f, 172f, 0.17f, 0.17f, true),
             Put("Records", -0.18f, 2.3f, 180f, 0.2f, 0.17f), Put("Rug", 2.12f, 0.10f, 0f),
             Put("GameTable", NookX, NookZ, 0f, 0.34f, 0.28f), Put("StoolRed", NookX - 0.5f, NookZ, 90f, 0.15f, 0.15f, true), Put("StoolYellow", NookX + 0.5f, NookZ, 270f, 0.15f, 0.15f, true),
             Put("GameShelf", ShelfX, -Deep - NookDeep + 0.13f, 0f, 1.16f, 0.13f),

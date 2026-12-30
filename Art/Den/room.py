@@ -244,7 +244,7 @@ def Furniture():
 
 
 FILM = 0.42, 0.63  # how large, without its frame
-FILMS_UP = [('Poster' + n, label, x, 1.88) for n, label, x in (('Taken', 'Taken', -0.51), ('Zombies', 'Grave Shift', 0.17), ('Hang', 'Hang Time', 0.85), ('Train', 'Last Train', 2.90), ('Dress', 'Dress Code', 3.53), ('Masquerade', 'Masquerade', 4.16))]
+FILMS_UP = [('Poster' + n, label, x, 1.88) for n, label, x in (('Taken', 'Taken', -0.47), ('Zombies', 'Grave Shift', 0.19), ('Hang', 'Hang Time', 0.85), ('Train', 'Last Train', 2.90), ('Dress', 'Dress Code', 3.53), ('Masquerade', 'Masquerade', 4.16))]
 
 
 def movable():

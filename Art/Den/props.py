@@ -278,8 +278,8 @@ def coat(m, long, wide, deep, bands, seed, sleeve, open_=0.0):
 def Coats():
     """What hangs next to the front door: a board with hooks, a raincoat, a denim jacket and a windbreaker."""
     m = Model('Coats'); BACK = 0.12; UP = 1.62  # how far behind its middle the wall is, and how high the hooks are
-    m.box((0, BACK - 0.011, UP + 0.03), (0.72, 0.022, 0.115), 'Panel', TIMBER, bevel=0.006); m.box((0, BACK - 0.024, UP + 0.094), (0.76, 0.048, 0.016), 'Panel', TIMBER, bevel=0.005)
-    hooks = [-0.265, -0.022, 0.118, 0.262]
+    m.box((0, BACK - 0.011, UP + 0.03), (0.77, 0.022, 0.115), 'Panel', TIMBER, bevel=0.006); m.box((0, BACK - 0.024, UP + 0.094), (0.80, 0.048, 0.016), 'Panel', TIMBER, bevel=0.005)
+    hooks = [-0.325, -0.195, 0.045, 0.278]  # the light switch is on the left: only the cap goes there, well above it
     for x in hooks:
         m.lathe([(0.019, 0), (0.019, 0.004), (0.010, 0.008), (0, 0.008)], 'Steel', BRASS, c=(x, BACK - 0.022, UP + 0.035), rot=(90, 0, 0), seg=18)
         m.tube([(x, BACK - 0.026, UP + 0.035), (x, BACK - 0.055, UP + 0.032), (x, BACK - 0.074, UP + 0.052), (x, BACK - 0.078, UP + 0.070)], 0.0055, 'Steel', BRASS, seg=10, smooth_path=4); m.ball((x, BACK - 0.078, UP + 0.074), 0.0095, 'Steel', BRASS, seg=12)
@@ -299,9 +299,9 @@ def Coats():
     def wind():
         a, b, c, w = '#5b3a94', '#d8407c', '#1f8a86', WHITE; at_ = coat(m, 0.70, 0.200, 0.145, [(0.40, 'Cloth', a), (0.45, 'Cloth', w), (0.58, 'Cloth', b), (0.63, 'Cloth', w), (0.95, 'Cloth', c), (1.0, 'Cloth', shade(a, 0.8))], 21, [(2, 'Cloth', a), (3, 'Cloth', b), (4, 'Cloth', c)])
         m.ring((0, -0.056, -0.030), 0.046, 0.016, 'Cloth', shade(a, 0.85), rot=(16, 0, 0), seg=28, sides=10); m.tube([at_(0.75, t) + Vector((0, -0.003, 0)) for t in (0.12, 0.3, 0.5, 0.7, 0.98)], 0.0035, 'Steel', '#c4c8cb', seg=6, smooth_path=4)
-    hang(hooks[0], 5, rain); hang(hooks[1], -3, denim); hang(hooks[3], -4, wind)
-    # And a cap on the hook between them.
-    keep, m.place = m.place, m.place @ at((hooks[2], BACK - 0.078, UP + 0.030), (-64, 0, 0)); red = '#c0392f'
+    hang(hooks[1], 3, rain); hang(hooks[2], -3, denim); hang(hooks[3], -4, wind)
+    # And a cap.
+    keep, m.place = m.place, m.place @ at((hooks[0], BACK - 0.078, UP + 0.030), (-64, 0, 0)); red = '#c0392f'
     m.lathe([(0.082, 0), (0.084, 0.018), (0.076, 0.052), (0.050, 0.078), (0.016, 0.088), (0, 0.088)], 'Cloth', red, seg=32); m.ball((0, 0, 0.089), 0.008, 'Cloth', shade(red, 0.8), seg=10)
     m.slab([(-0.074 * math.cos(math.radians(k)), -0.028 - 0.115 * math.sin(math.radians(k)) ** 0.7) for k in range(0, 181, 12)], 0.006, 'Cloth', shade(red, 0.85), bevel=0.002)
     m.place = keep
