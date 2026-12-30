@@ -21,7 +21,7 @@ static class Pictures
         var view = new ScrapView(new GameObject("Game").transform, who);
         var hud = new ScrapHud(who);
         Console.WriteLine($"built in {clock.ElapsedMilliseconds} ms");
-        int seen = 0;
+        int seen = 0, blows = 0;
         float t = 0f;
         void Frame(bool still = false)
         {
@@ -29,7 +29,7 @@ static class Pictures
             if (!still && box.Phase >= Phase.Set) for (int p = 0; p < 2; p++) pads[p] = brains[p].Think(box, p);
             if (!still) box.Step(pads[0], pads[1]);
             view.Tick(box);
-            for (; seen < box.Moments.Count; seen++) { var e = box.Moments[seen]; view.Happen(box, e); hud.Happen(box, e); }
+            for (; seen < box.Moments.Count; seen++) { var e = box.Moments[seen]; view.Happen(box, e); hud.Happen(box, e); if (e.Kind == Happening.Toll && e.What == 1) blows++; }
             Time.time = Time.unscaledTime = t += Rules.Frame;
             Time.deltaTime = Rules.Frame;
             view.Draw(box, 1f, Rules.Frame);
@@ -54,6 +54,12 @@ static class Pictures
             Picture(w.Replace(':', '-'));
         }
         while (box.Phase == Phase.Set) Frame();
+        foreach (string w in wanted.Where(w => w.StartsWith("blow:")))
+        {
+            while (box.Phase == Phase.Fight && blows < int.Parse(w.Split(':')[1])) Frame();
+            for (int n = 0; n < 6; n++) Frame();
+            Picture(w.Replace(':', '-'));
+        }
         foreach (float at in wanted.Where(w => !w.Contains(':')).Select(float.Parse).OrderBy(w => w))
         {
             while (box.Phase == Phase.Fight && box.Age < at) Frame();

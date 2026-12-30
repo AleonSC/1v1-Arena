@@ -45,7 +45,7 @@ namespace Scrap.Sim
 
         // ---- Damage
         /// <summary>How much a part inside, the frame, and a wheel can take, in joules.</summary>
-        public const float PartHealth = 32000f, FrameHealth = 88000f;
+        public const float PartHealth = 42000f, FrameHealth = 130000f;
         /// <summary>Of a hit: what shakes everything inside, however good the plate, and what goes into the frame.</summary>
         public const float Shock = 0.020f, ToFrame = 0.22f;
         /// <summary>What of a hit goes into the attacker's own weapon.</summary>
@@ -53,6 +53,22 @@ namespace Scrap.Sim
         /// <summary>What the bolts of a plate stand, in newton seconds for every metre round it.</summary>
         public const float Bolts = 620f;
         public const float FirePower = 1500f, FireSeconds = 9f;
+
+        // ---- Blows: the hits that count. Each costs a good piece of the frame, throws both apart and breaks something.
+        /// <summary>How far a spinning weapon has to be wound up (of its top speed) for one, the seconds after it in which it only passes by, and how much of its power is there to wind it up.</summary>
+        public const float BlowAt = 0.42f, BlowWait = 2.2f, WindUp = 0.58f;
+        /// <summary>What a blow of so many joules takes of the frame. Half the joules: about 0.7 of it.</summary>
+        public const float Blow = 0.14f, BlowJoules = 13000f;
+        /// <summary>How much of that it is where nothing is left of the plate, and under the thickest.</summary>
+        public const float BlowOpen = 1.3f, BlowPlate = 0.8f;
+        /// <summary>A hammer's; a flipper's throw itself; the fall after it and a ram's run, for every metre a second, from so many on.</summary>
+        public const float BlowHammer = 0.5f, BlowToss = 0.05f, BlowFall = 0.024f, BlowRam = 0.023f, FallFrom = 2.6f, RamFrom = 2.6f, RamWait = 2f;
+        /// <summary>Seconds from one swing of a hammer to the next, and from one throw of a flipper.</summary>
+        public const float SwingWait = 3.6f, FlipWait = 2.6f;
+        /// <summary>What holds on does it every so many seconds of holding on: jaws, saw, flame. And what that takes.</summary>
+        public const float JawsEvery = 2f, JawsWait = 5f, SawBites = 2.1f, FlameBites = 2.4f, BlowJaws = 0.09f, BlowSaw = 0.095f, BlowFlame = 0.045f;
+        /// <summary>Whatever else wears the frame down is told once it's this much, and not more often than that.</summary>
+        public const float TollFrom = 0.02f, TollEvery = 0.6f;
 
         public struct ShapeSpec { public string Name, Note; public float Wide, Long, High, Mass, SlopeTop, Room; }
         public struct DriveSpec { public string Name, Note; public float Mass, Speed, Force, Grip, Radius, Health; public int Feet; public bool Strafes; }
@@ -87,15 +103,15 @@ namespace Scrap.Sim
         /// <summary>Rate: top speed in radians a second. Power: watts (Spins), else newton metres, or watts of cutting, squeezing or heat.</summary>
         public static readonly WeaponSpec[] Weapons =
         {
-            new WeaponSpec { Name = "Vertical disc", Note = "Throws them in the air", Use = "Spin on and off", Mass = 19f, Radius = 0.25f, HalfWidth = 0.025f, Rate = 270f, Power = 5200f, Health = 46000f, Teeth = 2, Spins = true },
-            new WeaponSpec { Name = "Drum", Note = "Small, quick, hard to break", Use = "Spin on and off", Mass = 21f, Radius = 0.115f, HalfWidth = 0.23f, Rate = 435f, Power = 3300f, Health = 60000f, Teeth = 2, Spins = true },
-            new WeaponSpec { Name = "Spinning bar", Note = "Long reach, terrible hits", Use = "Spin on and off", Mass = 25f, Radius = 0.40f, HalfWidth = 0.022f, Rate = 190f, Power = 6400f, Health = 56000f, Teeth = 2, Spins = true },
-            new WeaponSpec { Name = "Full shell", Note = "All of you is the weapon", Use = "Spin on and off", Mass = 33f, Radius = 0.60f, HalfWidth = 0.05f, Rate = 95f, Power = 5600f, Health = 62000f, Teeth = 3, Spins = true },
+            new WeaponSpec { Name = "Vertical disc", Note = "Throws them in the air", Use = "Spin on and off", Mass = 19f, Radius = 0.25f, HalfWidth = 0.025f, Rate = 270f, Power = 6200f, Health = 46000f, Teeth = 2, Spins = true },
+            new WeaponSpec { Name = "Drum", Note = "Small, quick, hard to break", Use = "Spin on and off", Mass = 21f, Radius = 0.115f, HalfWidth = 0.23f, Rate = 435f, Power = 2100f, Health = 60000f, Teeth = 2, Spins = true },
+            new WeaponSpec { Name = "Spinning bar", Note = "Long reach, terrible hits", Use = "Spin on and off", Mass = 25f, Radius = 0.40f, HalfWidth = 0.022f, Rate = 190f, Power = 10000f, Health = 56000f, Teeth = 2, Spins = true },
+            new WeaponSpec { Name = "Full shell", Note = "All of you is the weapon", Use = "Spin on and off", Mass = 33f, Radius = 0.60f, HalfWidth = 0.05f, Rate = 95f, Power = 7200f, Health = 62000f, Teeth = 3, Spins = true },
             new WeaponSpec { Name = "Flipper", Note = "Twelve or so great throws", Use = "Fire", Mass = 21f, Radius = 0.62f, HalfWidth = 0.27f, Rate = 0f, Power = 4600f, Health = 45000f },
-            new WeaponSpec { Name = "Hammer", Note = "Through the roof", Use = "Swing", Mass = 18f, Radius = 0.62f, HalfWidth = 0.05f, Rate = 0f, Power = 3600f, Health = 52000f },
-            new WeaponSpec { Name = "Crusher", Note = "Grabs hold and squeezes", Use = "Hold to bite", Mass = 27f, Radius = 0.52f, HalfWidth = 0.05f, Rate = 0f, Power = 5000f, Health = 55000f },
+            new WeaponSpec { Name = "Hammer", Note = "Through the roof", Use = "Swing", Mass = 18f, Radius = 0.72f, HalfWidth = 0.05f, Rate = 0f, Power = 3600f, Health = 52000f },
+            new WeaponSpec { Name = "Crusher", Note = "Grabs hold and squeezes", Use = "Hold to bite", Mass = 27f, Radius = 0.52f, HalfWidth = 0.05f, Rate = 0f, Power = 4000f, Health = 55000f },
             new WeaponSpec { Name = "Saw arm", Note = "Cuts for as long as it touches", Use = "Hold to cut", Mass = 16f, Radius = 0.17f, HalfWidth = 0.02f, Rate = 300f, Power = 8200f, Health = 34000f, Teeth = 24 },
-            new WeaponSpec { Name = "Flamethrower", Note = "Cooks what is inside", Use = "Hold to burn", Mass = 12f, Radius = 1.5f, HalfWidth = 0.05f, Rate = 0f, Power = 8800f, Health = 34000f },
+            new WeaponSpec { Name = "Flamethrower", Note = "Cooks what is inside", Use = "Hold to burn", Mass = 12f, Radius = 1.5f, HalfWidth = 0.05f, Rate = 0f, Power = 5800f, Health = 34000f },
             new WeaponSpec { Name = "Ram", Note = "No moving parts, all speed", Use = "Just drive", Mass = 13f, Radius = 0.18f, HalfWidth = 0.30f, Rate = 0f, Power = 11f, Health = 90000f },
         };
         public static readonly string[] Sizes = { "Light", "Medium", "Heavy" };

@@ -101,7 +101,8 @@ static class Poses
             ["free"] = Scene(t => Run(t, 2.3f)),
             ["build"] = Scene(Halfway),
             ["reach"] = Scene(t => { Halfway(t); t.Steer(0, new Hand { At = new Vector2(-0.33f, 0.4f), High = 0.05f }); t.Steer(1, new Hand { At = new Vector2(0.38f, 0.5f), High = 0.05f }); }, lefty: 1f),
-            ["fist"] = Scene(t => { Halfway(t); t.Sides[1].Charge = 1f; Act(t, 1); Run(t, 0.4f); Act(t, 0); Run(t, 0.15f); }),
+            ["threat"] = Scene(t => { Halfway(t); t.Sides[1].Charge = 1f; Act(t, 1); Run(t, 0.3f); }),
+            ["fist"] = Scene(t => { Halfway(t); t.Sides[1].Charge = 1f; Act(t, 1); Run(t, 0.3f); Act(t, 0); Run(t, 0.15f); }),
             ["thump"] = Scene(t => { Halfway(t); t.Sides[1].Charge = 1f; Act(t, 1); Run(t, Rules.WindUp + 0.08f); }, 0.08f, 0.08f),
             ["won"] = Scene(Finished),
         };

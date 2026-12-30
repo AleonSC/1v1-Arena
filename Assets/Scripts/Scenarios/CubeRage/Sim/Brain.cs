@@ -38,10 +38,10 @@ namespace Cubes.Sim
             Side mine = table.Sides[me], other = table.Sides[1 - me];
             if (table.Phase != Phase.Build) return;
 
-            // Somebody's fist is up: hold on, if it noticed.
+            // Somebody's fist is up: hold on, if it noticed. Slow ones may be too late.
             if (table.Threatened(me))
             {
-                if (flinch < 0f) flinch = Any(0f, 1f) < Between(0.2f, 0.85f) ? Between(0.6f, 0.3f) + Any(0f, 0.15f) : 99f;
+                if (flinch < 0f) flinch = Any(0f, 1f) < Between(0.2f, 0.75f) ? Between(0.6f, 0.36f) + Any(0f, 0.25f) : 99f;
                 flinch -= dt;
                 if (flinch < 0f) table.Do(me, new Order { Verb = Verb.Act });
             }
