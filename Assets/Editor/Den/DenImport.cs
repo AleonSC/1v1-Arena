@@ -10,12 +10,12 @@ using UnityEngine;
 public class DenImport : AssetPostprocessor
 {
     const string Folder = "Assets/Resources/Den/";
-    static readonly string[] Baked = { "Lamps", "Lamps1", "Lamps2", "Night", "Extra", "Around", "Bare", "YardLight" };
+    static readonly string[] Baked = { "Lamps", "Lamps1", "Lamps2", "Night", "Extra", "Around", "Bare", "YardLight", "GarageLamp", "GarageNight" };
 
     bool Ours => assetPath.StartsWith(Folder);
 
     // Raise this after changing anything below: Unity then imports the files again.
-    public override uint GetVersion() => 7;
+    public override uint GetVersion() => 8;
 
     void OnPreprocessModel()
     {

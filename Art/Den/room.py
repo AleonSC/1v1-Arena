@@ -221,13 +221,12 @@ def movable():
     m = Model('Sneakers'); props.Sneakers(m, (0, 0, 0), 0, '#24324f', '#e0a93a'); put('Sneakers', 'Sneakers', m, Matrix.Translation(spot(-2.84, 1.55)) @ turn(z=78))
     m = Model('Bat'); m.merge(stored('Bat'), move(0, 0, 0.42) @ turn(x=6) @ turn(y=90)); put('Bat', 'Baseball bat', m, Matrix.Translation(spot(-1.67, 2.40)))
     # On the walls. On the far one x is the room's own; along the right one it's -z.
-    far, right, kitchen_, hall_ = move(0, -DEEP, 0) @ turn(z=180), move(-RIGHT, 0, 0) @ turn(z=90), spot(kitchen.LEFT + 0.012, 0), spot(hall.X0 + 0.026, 0)
+    far, right, hall_ = move(0, -DEEP, 0) @ turn(z=180), move(-RIGHT, 0, 0) @ turn(z=90), spot(hall.X0 + 0.026, 0)
     behind = move(0, DEEP, 0)  # the near wall: there x is minus the room's
     def pin(name, label, frame, x, y, w, h, tilt=0.0, tape=True, part='Body'): put(name, label, Pinned(name, w, h, tape), frame @ at((x, -0.006, y), (0, tilt, 0)), part)
     pin('PosterDeadAir', 'Poster: Dead Air', far, -1.00, 1.90, 0.50, 0.75, -1.2); pin('PosterZombies', 'Poster: Zombies', far, 0.56, 1.98, 0.50, 0.75, 2.0)
     pin('PosterTightrope', 'Poster: Tightrope', far, 3.24, 1.92, 0.5, 0.75, 1.4); pin('PosterMasquerade', 'Poster: Masquerade', far, 3.92, 1.86, 0.48, 0.72, -2.2); pin('Calendar', 'Calendar', right, -1.72, 1.62, 0.27, 0.36, 0, False)
     put('Clock', 'Wall clock', Clock(), move(-1.07, -DEEP, 2.21) @ turn(z=180))
-    for name, label, z, y, tilt in (('PosterBroadside', 'Poster: Broadside', -1.58, 1.66, 1.2), ('PosterSunrise', 'Poster: Sunrise', -2.10, 1.60, -1.4)): put(name, label, Pinned(name, 0.44, 0.66, False), Matrix.Translation(kitchen_ + Vector((0, -z, y))) @ turn(z=-90) @ turn(y=tilt))
     # Down the hallway, next to the bedroom's door, and the family, across from it.
     put('PosterHall', 'Poster: Zombies, hallway', Pinned('PosterZombies', 0.40, 0.60, False), Matrix.Translation(hall_ + Vector((0, 4.62, 1.50))) @ turn(z=-90) @ turn(y=2.5), 'Near')
     for name, z, y, w, h, who in hall.PHOTOS: put(name, 'Photo', hall.Photo(w, h, who), Matrix.Translation(spot(hall.X1 - 0.026, z, y)) @ turn(z=90), 'Near')

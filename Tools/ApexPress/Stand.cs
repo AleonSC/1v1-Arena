@@ -238,6 +238,7 @@ namespace UnityEngine
         public void SetFloat(string name, float v) => Values[name] = new[] { v };
         public void SetFloat(int id, float v) => SetFloat(Shader.Name(id), v);
         public void SetVectorArray(int id, Vector4[] v) => Values[Shader.Name(id)] = Shader.Flat(v);
+        public void Clear() => Values.Clear();
     }
     public sealed class Material : Object
     {
