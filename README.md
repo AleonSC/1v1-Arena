@@ -981,7 +981,7 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 - **Flags** give 10 coins each, the first time you pass. **Falling** costs 6 and takes you back to the last one.
 - **At the pot:** the first one there gets 10 extra coins, and the other has 20 seconds left. Most gold in the pot wins.
 
-**Thin Ice (behind your skater):** a race down a frozen canal, 940 metres from the fields into the old town. You skate by clicking.
+**Thin Ice (behind your skater):** a race over 940 metres of ice. You skate by clicking. Every race is on one of four maps, never the same twice in a row: the Old Canal at dusk, a fjord under the Northern Lights, an Icebound Harbour in the sun, or the Winter Palace at dawn.
 | | Left foot | Right foot | Steer |
 |---|---|---|---|
 | Keyboard, mouse | Left click or F | Right click or G | A D |
@@ -989,6 +989,7 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 
 - **Rhythm:** a light glides from one circle to the other. Click that side while the light is inside. The better your timing, the harder you push.
 - **Streak:** every perfect push in a row, up to eight, makes them all stronger.
+- **Burst:** with all eight, push both feet at once to spend them on a short sprint: to pass, to escape or to save for the end. Afterwards you catch your breath before a new streak begins.
 - **Off the beat:** a push too soon or too late is weak, so clicking faster only slows you down. The same foot twice makes you stumble.
 - **Bends:** the beat gets quicker as you speed up, and quicker still in a bend. Miss it and you drift wide.
 - **Slipstream:** there's less wind right behind your rival. You can also shove them aside.
@@ -1433,9 +1434,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Broadside/` — Broadside. `Sim/` is the game itself (no scene objects, 60 steps a second): `ShipSim.cs` (rules), `Ship.cs` (a ship and its sailor), `Hull.cs` (its shape, where you can walk), `Sea.cs` (waves, rocks), `Rules.cs` (every number to tune), `Brain.cs` (bot; walks and aims by the same rules).
   `ShipState.cs` is one moment of it, from the simulation or the network. `ShipView.cs` (camera), `ShipBody.cs` (a ship), `ShipCrew.cs` (sailors and hands), `ShipAir.cs` (sea and weather), `ShipFx.cs`, `ShipLook.cs` (models, materials), `ShipHud.cs` and `ShipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Broadside/` + `Resources/Broadside/` — its ships, sailors and rocks, made in Blender by script, and their shaders. [How to change them](Art/Broadside/README.md)
-- `Scenarios/Skate/` — Thin Ice. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (pushing, gliding, bumping, breaking through), `Course.cs` (the canal and where its ice is thin), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead).
-  `ThinIce.cs` ties it to the match; `SkateView.cs` (canal, cameras, holes), `SkaterPose.cs` (every bone of the stride), `SkaterModel.cs`, `SkateScarf.cs`, `SkateFolk.cs` (onlookers), `SkateFx.cs`, `SkateLook.cs` (materials), `SkateHud.cs`, `SkateSounds.cs` and `SkateAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Skate/` + `Resources/Skate/` — its canal, town, skaters and baked light, made in Blender by script, and their shaders. [How to change them](Art/Skate/README.md)
+- `Scenarios/Skate/` — Thin Ice. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (pushing, sprinting, gliding, bumping, breaking through), `Course.cs` (the maps: how each one bends, and where the ice is thin), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead).
+  `ThinIce.cs` ties it to the match; `SkateView.cs` (the map, cameras, holes), `SkateMood.cs` (each map's light, air and snow), `SkaterPose.cs` (every bone of the stride), `SkaterModel.cs`, `SkateScarf.cs`, `SkateFolk.cs` (onlookers), `SkateFx.cs`, `SkateLook.cs` (materials), `SkateHud.cs`, `SkateSounds.cs` and `SkateAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Skate/` + `Resources/Skate/` — its four maps, skaters and baked light, made in Blender by script, and their shaders. What each map has of its own is in a folder of that name. [How to change them, or add a map](Art/Skate/README.md)
+- `Tools/SkatePress/` — lets two bots race and makes pictures of any moment on any map without Unity: `node press.js fjord 1280 720 0 @300 burst+0.4 --hud`. The top of `press.js` says what it needs
 - `Scenarios/Aces/` — Ace High. `Sim/` is the dogfight itself (no scene objects, 60 steps a second): `Battle.cs` (guns, rockets, supplies, shoot-downs), `Plane.cs` (flying), `World.cs` (cliffs, clouds, airship), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `AceHigh.cs` ties it to the match and `Yoke.cs` turns mouse, keys and sticks into flying; `AcesView.cs` (world, effects), `AcesPlane.cs`, `AcesClouds.cs`, `AcesGlow.cs` (tracers, fire, smoke), `AcesLook.cs` (models, materials, light), `AcesCamera.cs`, `AcesHud.cs`, `AcesAudio.cs` (engines, wind) and `AcesMusic.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Aces/` + `Resources/Aces/` — its planes, islands, clouds and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Aces/README.md)
@@ -1694,10 +1696,11 @@ All in `Scenarios/Skate/Sim/Rules.cs`:
 - `Perfect`, `Good` — how far off the beat a push may be; more = easier. The circles on screen grow along
 - `Drive`, `Wind` — how hard a push drives, and what holds a skater back at speed
 - `FlowWorth`, `MostFlow` — how much a streak adds
+- `BurstDrive`, `BurstTime`, `Breath` — how hard and how long a sprint drives, and how long after it a new streak has to wait. `Together` is how far apart the two pushes may be
 - `Shelter`, `ChaseEach`, `ChaseMost` — how much easier it is behind; 0 = every skater for themselves
 - `CrackKeeps`, `CrackTime` — what breaking through costs
 
-Where the ice is thin is in `Course.cs` (`spots`). In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot keeps time.
+Where the ice is thin is in `Course.cs`. In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot keeps time.
 
 ## Tune Ace High
 All in `Scenarios/Aces/Sim/Rules.cs`:
