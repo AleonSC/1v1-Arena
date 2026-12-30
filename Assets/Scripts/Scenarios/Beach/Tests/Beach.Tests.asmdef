@@ -1,0 +1,13 @@
+{
+    "name": "Beach.Tests",
+    "rootNamespace": "Beach.Tests",
+    "references": ["Beach.Sim", "Foresight", "Foresight.Tests"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "BEACH_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "BEACH_TESTS" }
+    ]
+}
