@@ -148,7 +148,7 @@ public partial class GameManager
         HearArcade(body, HearPool(body, least, -1), -1);
     }
 
-    public const int PersonSize = 57 + Outfit.Floats + RaceSize;
+    public const int PersonSize = 54 + Ballot.Parts + Outfit.Floats + RaceSize;
 
     /// <summary>Everything about a guest that the other machines have to know.</summary>
     float[] Person(int p)
@@ -195,7 +195,7 @@ public partial class GameManager
         party.Yard.Hear(p, Next(), Next());
         tapes[p] = Whole(0, 1 << 20);
         firstTo[p] = Whole(MinWinScore, MaxWinScore); wildcardsOf[p] = Next() != 0f; readyFor[p] = Whole(0, Ballot.MostTerms);
-        ballot.Set(p, Ballot.Join(Next(), Next(), Next()));
+        ballot.Set(p, Ballot.Join(Next(), Next(), Next(), Next(), Next(), Next()));
         g.Match = Whole(0, 255); g.Against = Whole(-1, Party.Most - 1); g.View = Whole(-1, Party.Most - 1);
         g.Red = Whole(0, 99); g.Blue = Whole(0, 99); g.Game = Whole(-1, ScenarioTypes.Length - 1);
         g.Hover = Whole(0, GameTable.Far); g.Put = Whole(0, GameTable.Tokens); g.Pick = Whole(0, GameTable.Picks); // what they mean is up to the game: see GameTable

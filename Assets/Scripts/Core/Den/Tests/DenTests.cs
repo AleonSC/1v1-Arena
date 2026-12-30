@@ -1126,7 +1126,7 @@ namespace Den.Tests
             Assert.IsFalse(b.Agreed);
             b.Flip(1, 3);
             Assert.IsFalse(b.Agreed, "one game is only wanted by player 1");
-            Assert.AreEqual(1, Ballot.Count(b.Apart));
+            Assert.AreEqual(1, b.Apart.Count);
             b.Flip(1, 26);
             Assert.IsTrue(b.Agreed);
             Assert.AreEqual(b.Picks[0], b.Both);
@@ -1134,21 +1134,55 @@ namespace Den.Tests
             Assert.IsFalse(b.Agreed);
             b.Copy(1);
             Assert.IsTrue(b.Agreed);
-            b.Set(3, b.Picks[0] ^ 6ul); b.Blue = 3;
+            b.Set(3, b.Picks[0] ^ new GameSet(6ul, 0ul)); b.Blue = 3;
             Assert.IsFalse(b.Agreed, "it's between those two now");
-            Assert.AreEqual(2, Ballot.Count(b.Apart));
+            Assert.AreEqual(2, b.Apart.Count);
             b.Copy(3);
             Assert.IsTrue(b.Agreed);
             b.Flip(1, 5); b.Blue = -1;
             Assert.IsTrue(b.Agreed, "a bot has no say");
-            foreach (ulong v in new[] { 0ul, 1ul, 0x7FFFFFFul, 0x5A5A5A5A5A5A5A5Aul, 1ul << 63, ulong.MaxValue })
-                Assert.AreEqual(v, Ballot.Join(Ballot.Part(v, 0), Ballot.Part(v, 1), Ballot.Part(v, 2)));
+            var halves = new[] { 0ul, 1ul, 0x7FFFFFFul, 0x5A5A5A5A5A5A5A5Aul, 1ul << 63, ulong.MaxValue };
+            foreach (ulong low in halves)
+                foreach (ulong high in halves)
+                {
+                    var v = new GameSet(low, high);
+                    var sent = new float[Ballot.Parts];
+                    for (int i = 0; i < sent.Length; i++) sent[i] = Ballot.Part(v, i);
+                    Assert.AreEqual(v, Ballot.Join(sent[0], sent[1], sent[2], sent[3], sent[4], sent[5]));
+                }
+        }
+
+        [Test]
+        public void PickingAGamePicksNoOther()
+        {
+            var b = new Ballot { Games = GameSet.Most, Red = 0 };
+            for (int i = 0; i < b.Games; i++)
+            {
+                b.Set(0, default);
+                b.Flip(0, i);
+                for (int k = 0; k < b.Games; k++) Assert.AreEqual(k == i, b.Both.Has(k), $"game {k}, with only {i} picked");
+                Assert.AreEqual(1, b.Both.Count);
+                b.Set(0, b.All);
+                b.Flip(0, i);
+                Assert.IsFalse(b.Both.Has(i));
+                Assert.AreEqual(b.Games - 1, b.Both.Count, "without game " + i);
+            }
+            foreach (int games in new[] { 0, 1, 63, 64, 65, 80, 127, 128 })
+            {
+                b.Games = games;
+                Assert.AreEqual(games, b.All.Count);
+                Assert.IsTrue(games == 0 || b.All.Has(games - 1));
+                Assert.IsFalse(b.All.Has(games));
+            }
+            // One too many is an error at once, rather than another game.
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => GameSet.Of(GameSet.Most));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => GameSet.First(GameSet.Most + 1));
         }
 
         [Test]
         public void WhoeverIsReadyIsReadyForThisMatchOnly()
         {
-            var b = new Ballot { Games = 61, Red = 0, Blue = 1 };
+            var b = new Ballot { Games = GameSet.Most, Red = 0, Blue = 1 };
             b.Set(0, b.All); b.Set(1, b.All);
             int now = b.Terms(10, true);
             Assert.AreEqual(now, b.Terms(10, true));

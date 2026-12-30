@@ -11,7 +11,7 @@ namespace Den
         /// <summary>Before the last match, to tell what's new.</summary>
         public Record Before;
         public Savings Savings;
-        public ulong Picks;
+        public GameSet Picks;
         /// <summary>What's theirs in the kitchen, and what they've had since their last match.</summary>
         public Fridge Fridge;
         /// <summary>The bedroom, and which of the lamps in it are switched off: a bit for each piece.</summary>
@@ -28,7 +28,7 @@ namespace Den
 
         static string Key(string what) => "den" + what;
 
-        public static Profile Load(ulong picks)
+        public static Profile Load(GameSet picks)
         {
             var p = new Profile { Picks = picks };
             p.Outfit = Outfit.Parse(PlayerPrefs.GetString(Key("Outfit"), ""), Locker.First(0));
