@@ -865,12 +865,12 @@ The mouse moves your mallet and Click uses a power-up (W A S D + Space work too)
 
 **Castle Siege (side on):** build a castle, then bring down the other king. You start with a small keep, some gold and 40 seconds of truce.
 
-| | Build, aim, fire | Cancel | Next tool | Next weapon |
-|---|---|---|---|---|
-| Keyboard, mouse | Mouse | Right-click | Q, E | F |
-| Gamepad | Left stick + A | B | LB, RB | X |
+| | Build, aim, fire | Cancel | Next tab | Tool on it | Next weapon |
+|---|---|---|---|---|---|
+| Keyboard, mouse | Mouse | Right-click | Q, E | 1 to 4 | F |
+| Gamepad | Left stick + A | B | LB, RB | D-pad left, right | X |
 
-1 to 0 and Z X C V B pick a tool, W A S D and the wheel move the view, Space switches between your castle and the whole field.
+The tools are on four tabs: Build, Weapons, Workshop, Troops. Looking at another tab leaves the tool or weapon in your hand. W A S D and the wheel move the view, Space switches between your castle and the whole field.
 - **Walls:** drag from the ground or from a wall, in any of eight directions. Everything has weight. Floors need walls or braces under them, or they sag, glow red and break. The preview turns red if it won't hold.
 - **Timber** is cheap and bends, but burns. **Stone** is strong and fireproof, but heavy. Drag stone over timber to replace it.
 - **Weapons** go on a floor, and reload after each shot. Hold one and drag to aim, let go to fire. The dots show the way; the wind pushes boulders and fire pots most.
@@ -1418,7 +1418,8 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Heist/` — Heist. `Sim/` is the game itself (no scene objects, 60 steps a second): `Museum.cs` (floor plan, walls, finding the way), `HeistSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `HeistState.cs` is one moment of it, from the simulation or the network; `HeistView.cs`, `HeistPeople.cs`, `HeistHud.cs`, `HeistSounds.cs` and `HeistAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Scenarios/Siege/` — Castle Siege. `Sim/` is the game itself (no scene objects, 60 steps a second): `Truss.cs` (what holds and what breaks), `Castle.cs`, `Battle*.cs` (rules, shots, troops), `Plot.cs` (what may be built, and whether it will hold), `Field.cs` (the four battlefields), `Rules.cs` (every number to tune), `Commander.cs` (bot).
-  `SiegeState.cs` is one moment of it, from the simulation or the network; `SiegeView.cs`, `SiegeEngines.cs`, `SiegeFx.cs`, `SiegeGhosts.cs` and `SiegeHud.cs` draw it, and `SiegeHand.cs` turns a cursor into orders. The models are in `Core/Art/SiegeArt*.cs`. Tested in `Tests/`.
+  `SiegeState.cs` is one moment of it, from the simulation or the network; `SiegeView.cs`, `SiegeCamera.cs`, `SiegeEngines.cs`, `SiegeFx.cs`, `SiegeGhosts.cs` and `SiegeHud.cs` draw it, and `SiegeHand.cs` turns a cursor into orders. The models are in `Core/Art/SiegeArt*.cs`, the kings' portraits in `Resources/Siege/`. Tested in `Tests/`.
+- `Tools/SiegeFrames/` — draws its HUD at a few moments of a battle, with the game's own code and without Unity: `python3 Tools/SiegeFrames/frames.py`. `dotnet run --project Tools/SiegeFrames -- test` goes through what its keys and tabs do. The layouts it was picked from are in `Mockups/CastleSiege/`.
 - `Art/Heist/` + `Resources/Heist/` — Heist's models, textures and baked light, made in Blender by script. [How to change them](Art/Heist/README.md)
 - `Scenarios/Curse/` — The Curse. `Sim/` is the game itself (no scene objects, 60 steps a second): `House.cs` (floor plan, furniture, finding the way), `CurseSim.cs` (rules), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `CurseState.cs` is one moment of it, from the simulation or the network; `CurseView.cs`, `CurseHud.cs` and `CurseAudio.cs` turn that into picture and sound. Everything is made from code when the game starts: `Rooms.cs` builds the house, `Figure.cs`, `Visitor.cs` and `Rig.cs`

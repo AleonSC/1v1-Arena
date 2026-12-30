@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What Castle Siege writes over its picture, without Unity: the game's own HUD, hand, camera and rules at a few moments. Run by frames.py. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Root>$(MSBuildThisFileDirectory)../../</Root>
+    <Siege>$(Root)Assets/Scripts/Scenarios/Siege/</Siege>
+    <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="*.cs;$(Root)Tools/NightFrames/Stand.cs;$(Root)Tools/Tests/Unity.cs" />
+    <Compile Include="$(Root)Assets/Scripts/Core/UI.cs;$(Root)Assets/Scripts/Core/Pixel.cs" />
+    <Compile Include="$(Siege)Sim/*.cs;$(Siege)SiegeState.cs;$(Siege)SiegeCamera.cs;$(Siege)SiegeHand.cs;$(Siege)SiegeHud.cs" />
+    <!-- Unity.cs uses it. -->
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+
+</Project>
