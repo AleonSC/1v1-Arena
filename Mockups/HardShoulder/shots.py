@@ -36,7 +36,7 @@ def haze(k):
 def neon(seed=5):
     """Signs over the street, for the rain."""
     kind('neon'); r = random.Random(seed); glows = {'#ff2050': 16, '#0fd8b8': 13, '#ff3010': 16, '#2a8cff': 16, '#ffb81a': 12, '#ff2ad0': 14}; font = os.path.join(FONTS, 'NotoSansTC-Black.ttf'); W_ = ['大酒店', '夜總會', '麻雀', '海鮮', '金龍', '電器', '大押', '茶餐廳', '桑拿', '酒樓']
-    for c, e in glows.items(): kit.GLOW['neon' + c] = (c, e)
+    for c, e in glows.items(): kit.GLOW['neon' + c] = (c, e * .22)
     for y in range(-120, 260, 9):
         for s in (-1, 1):
             c = r.choice(list(glows)); x = s * r.uniform(12, 22); z = r.uniform(2.5, 15); t = r.choice(W_); h = len(t) * 2.3; o = cube(x - 1.25, x + 1.25, y - .15, y + .15, z, z + h, 'black', .05)
