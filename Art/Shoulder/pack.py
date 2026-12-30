@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Packs the models of Hard Shoulder into Assets/Resources/Shoulder/Shoulder.bytes. Run from anywhere: python3 Art/Shoulder/pack.py
+"""Packs the models of Hard Shoulder into Assets/Resources/Shoulder/Models.bytes. Run from anywhere: python3 Art/Shoulder/pack.py
 Needs bpy, numpy, scikit-image, scipy and pillow. What was made once is kept in $WORK (/tmp/hardshoulder).
 
 They are the mockup's (Mockups/HardShoulder: cast.py, truck.py, road.py), with fewer corners, in Unity's axes (x right, y up, z ahead).
@@ -209,4 +209,4 @@ for name, d in pieces.items():
     look_ = np.stack([l[:, 3], l[:, 4], l[:, 5], l[:, 6]], 1) * 255; more = np.stack([l[:, 7], l[:, 8], X[:, 0], X[:, 1]], 1) * 255
     if d['uv'] is not None: look_[:, :2] = d['uv'] * 255
     b = name.encode(); out += bytes([len(b)]) + b + struct.pack('<iif', len(p), f.size, step) + np.round(p / step).astype('<i2').tobytes() + np.round(n * 127).astype('i1').tobytes() + byte(np.concatenate([l[:, :3], a[:, None] * 255], 1)).tobytes() + byte(look_).tobytes() + byte(more).tobytes() + f.astype('<i4').tobytes()
-to = root / 'Assets' / 'Resources' / 'Shoulder' / 'Shoulder.bytes'; to.parent.mkdir(exist_ok=True); to.write_bytes(out); print(to, len(out) // 1024, 'KB', sum(len(d['f']) for d in pieces.values()), 'triangles')
+to = root / 'Assets' / 'Resources' / 'Shoulder' / 'Models.bytes'; to.parent.mkdir(exist_ok=True); to.write_bytes(out); print(to, len(out) // 1024, 'KB', sum(len(d['f']) for d in pieces.values()), 'triangles')

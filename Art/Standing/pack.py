@@ -2,7 +2,7 @@
 """Packs the models and textures of Last Two Standing into Assets/Resources/Standing. Run from anywhere: python3 Art/Standing/pack.py
 
 They were made for the mockup (Mockups/LastTwoStanding: make_models.py, make_textures.py), and are read from its art_data.js. The medkit
-is made here. In Standing.bytes, all of it little-endian and right-handed (z towards you, as in the mockup: StandingLook turns it round):
+is made here. In Models.bytes, all of it little-endian and right-handed (z towards you, as in the mockup: StandingLook turns it round):
   the 6 joints of the soldiers' left side (3 floats each): shoulder, elbow, wrist, hip, knee, ankle
   how many models, and for each: a byte with the length of its name, the name; corners, indices, metres per step (int, int, float);
   how many bones a corner hangs on (int: 0, or 2 for the soldiers); how many materials (int), and for each its number in Mats, its first
@@ -128,7 +128,7 @@ P, N, C, U, X = medkit()
 write('medkit', P, N, C, U, X, [('cloth', 0, len(X))], float(np.abs(P).max()) / 32767)
 
 to.mkdir(parents=True, exist_ok=True)
-(to / 'Standing.bytes').write_bytes(out)
+(to / 'Models.bytes').write_bytes(out)
 print(len(out) // 1024, 'KB')
 total = 0
 for name in art:

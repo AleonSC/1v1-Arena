@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Packs the models of Hang Time into Assets/Resources/Hang/Hang.bytes. Run from anywhere: python3 Art/Hang/pack.py
+"""Packs the models of Hang Time into Assets/Resources/Hang/Models.bytes. Run from anywhere: python3 Art/Hang/pack.py
 
 They were made for the mockup (Mockups/HangTime: make_people.py, make_props.py), and are read from what those wrote. In the file, all of
 it little-endian: first The Magpie, then The Gumshoe (player 1 is red, player 2 blue), then the things in Props below.
@@ -47,6 +47,6 @@ for name in Props:
     p, i = raw(d['p']), raw(d['i'])
     out += struct.pack('<iif', len(p) // 6, len(i) // 2, d['s']) + p + raw(d['n']) + raw(d['c']) + i
     print(name, len(p) // 6, 'corners', len(i) // 6, 'triangles')
-to = here.parent.parent / 'Assets' / 'Resources' / 'Hang' / 'Hang.bytes'
+to = here.parent.parent / 'Assets' / 'Resources' / 'Hang' / 'Models.bytes'
 to.write_bytes(out)
 print(to, len(out) // 1024, 'KB')

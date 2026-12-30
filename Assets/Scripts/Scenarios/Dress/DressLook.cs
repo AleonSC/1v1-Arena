@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Robed
 {
     /// <summary>
-    /// The four robes, and the shapes of Dress Code from Resources/Dress/Dress.bytes: the mannequin, what they wear and the giants round
+    /// The four robes, and the shapes of Dress Code from Resources/Dress/Models.bytes: the mannequin, what they wear and the giants round
     /// the stage. Art/Dress/bake.js makes that file.
     /// </summary>
     public static class DressLook
@@ -76,7 +76,7 @@ namespace Robed
         public static void Load()
         {
             if (Body != null) return;
-            b = Resources.Load<TextAsset>("Dress/Dress").bytes;
+            b = Resources.Load<TextAsset>("Dress/Models").bytes;
             at = 4;
             for (int i = 0; i < Inverse.Length; i++) Inverse[i] = new Vector4(Float(), Float(), Float(), Float());
             Body = Shape("Mannequin");

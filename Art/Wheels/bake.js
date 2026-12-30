@@ -1,7 +1,7 @@
 // Takes the room of Small Wheels out of its mockup (Mockups/SmallWheels) for Unity: every picture that is painted there, and the shapes of
 // everything but the tops, which Assets/Scripts/Scenarios/Wheels/WheelsRoom.cs makes itself from the course in Sim/Park.cs.
 //   node bake.js <three.min.js, r128: npm pack three@0.128.0>
-// Needs Playwright with Chromium. Writes to Assets/Resources/Wheels: *.jpg and *.png, and Wheels.bytes, read by WheelsLook.cs:
+// Needs Playwright with Chromium. Writes to Assets/Resources/Wheels: *.jpg and *.png, and Models.bytes, read by WheelsLook.cs:
 //   how many shapes there are, and for each one: its name and its picture's (a byte for how long, then letters), a byte of flags (1 doesn't
 //   shine: no light on it, 2 seen from both sides, 4 an ink line round it, 8 throws a shadow, 16 is in the shade of others, 32 its picture
 //   repeats, 64 no haze), how many points and corners, the lowest and the highest place, then for all points: place (3 ushort between those), normal (3
@@ -70,8 +70,8 @@ function inPage() {
   await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
   const got = await page.evaluate(inPage);
   fs.mkdirSync(out, { recursive: true }); for (const f of fs.readdirSync(out)) if (/\.(jpg|png|bytes)$/.test(f) && !f.startsWith('Menu')) fs.unlinkSync(path.join(out, f));
-  fs.writeFileSync(path.join(out, 'Wheels.bytes'), Buffer.from(got.shapes, 'base64'));
+  fs.writeFileSync(path.join(out, 'Models.bytes'), Buffer.from(got.shapes, 'base64'));
   let sum = 0; for (const [name, p] of Object.entries(got.pictures)) { const b = Buffer.from(p.url.split(',')[1], 'base64'); sum += b.length; fs.writeFileSync(path.join(out, name + (p.clear ? '.png' : '.jpg')), b); console.log(name, p.wide + 'x' + p.high, (b.length / 1024 | 0) + ' kB', p.clear ? 'png' : 'jpg'); }
-  console.log(got.about.join('\n')); console.log('pictures', (sum / 1e6).toFixed(1), 'MB, shapes', (fs.statSync(path.join(out, 'Wheels.bytes')).size / 1e6).toFixed(1), 'MB');
+  console.log(got.about.join('\n')); console.log('pictures', (sum / 1e6).toFixed(1), 'MB, shapes', (fs.statSync(path.join(out, 'Models.bytes')).size / 1e6).toFixed(1), 'MB');
   await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });
