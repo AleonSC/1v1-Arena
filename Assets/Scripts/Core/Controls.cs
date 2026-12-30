@@ -179,6 +179,13 @@ public struct HangInput
     public bool Swing, Kick, Yank, Dodge, Dive;
 }
 
+/// <summary>Somebody who shoots on the beat. See Controls.LocalSector.</summary>
+public struct SectorInput
+{
+    /// <summary>Held down. Only the moment it goes down counts.</summary>
+    public bool Fire, Left, Right, Up, Down;
+}
+
 /// <summary>A ninja: runs, climbs, fights and sneaks. See Controls.LocalNinja.</summary>
 public struct NinjaInput
 {
@@ -352,6 +359,10 @@ public struct PointerEvent
 /// Hang Time uses Controls.LocalHang():
 ///   Space swing, A D steer, S drop faster, left click (or F) kick, right click (or E) yank, Left Shift dodge
 ///   Gamepad:  A swing, left stick steer and drop faster, X (or RT) kick, Y (or LT) yank, B (or RB) dodge
+///
+/// Double Time uses Controls.LocalSector():
+///   Space (or left click, F) shoot, fire and load, W A S D or the arrows pull the sights
+///   Gamepad:  A (or X, RT) shoot, fire and load, d-pad or left stick pull the sights
 ///
 /// The fighting game uses Controls.Fight(player):
 ///   W A S D, F light, G heavy, H special, T throw (or J K L I), Left Shift (or Space) dash, Q weave
@@ -982,6 +993,18 @@ public static class Controls
         input.Kick |= MouseHeld() || FpsKeyHeld(FpsFire);
         input.Yank |= AimMouseHeld() || FpsKeyHeld(FpsAim);
         input.Dodge |= FpsKeyHeld(FpsSprint);
+        return input;
+    }
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static SectorInput LocalSector()
+    {
+        var input = new SectorInput();
+        if (frozen) return input;
+        PadSector(ref input);
+        var keys = KeyAxis();
+        input.Left |= keys.x < -0.5f; input.Right |= keys.x > 0.5f; input.Down |= keys.y < -0.5f; input.Up |= keys.y > 0.5f;
+        input.Fire |= KeyHeld(Action) || MouseHeld() || FpsKeyHeld(FpsFire);
         return input;
     }
 
@@ -1654,6 +1677,15 @@ public static class Controls
         input.Dodge |= p.buttonEast.isPressed || p.rightShoulder.isPressed;
     }
 
+    static void PadSector(ref SectorInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        var stick = p.leftStick.ReadValue() + p.dpad.ReadValue();
+        input.Left |= stick.x < -0.55f; input.Right |= stick.x > 0.55f; input.Down |= stick.y < -0.55f; input.Up |= stick.y > 0.55f;
+        input.Fire |= p.buttonSouth.isPressed || p.buttonWest.isPressed || p.rightTrigger.isPressed;
+    }
+
     static void PadSword(ref SwordInput input)
     {
         var p = Pad();
@@ -1900,6 +1932,7 @@ public static class Controls
     static void PadThief(ref ThiefInput input) { }
     static void PadShopper(ref ShopperInput input) { }
     static void PadHang(ref HangInput input) { }
+    static void PadSector(ref SectorInput input) { }
     static void PadSword(ref SwordInput input) { }
     static void PadCube(ref CubeInput input) { }
     static void PadFists(ref FistInput input) { }
