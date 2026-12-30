@@ -995,7 +995,7 @@ namespace Den
         {
             Yard.For(c);
             bool up = DenAttic.Up(c, of == View.Attic), parked = Garage.For(c, of == View.Garage, up, Attic.Ajar);
-            Attic.For(c, up, parked && of != View.Garage, Garage.Drawn);
+            Attic.For(c, up, of != View.Garage, Garage.Drawn);
             return parked;
         }
 

@@ -31,7 +31,7 @@ bool Walled(float3 p, float still)
     bool parked = still > 2.5 || Garaged(p), from = _DenGarage > 0.5, up = still > 3.5 || Lofted(p), aloft = _DenAttic > 0.5;
     if (up != aloft)
     {
-        if (!from || !parked) return true; // from up there you don't see the house, nor the other way round
+        if (!parked) return true; // from up there you don't see the house. Up into it you do, but only through the hatch, and from the kitchen through the door as well: see below
         if (!InHole((eye + (p - eye) * saturate((LOFT - eye.y) / (p.y - eye.y))).xz)) return true;
     }
     // The garage's ceiling has no hole in it. This is where that is.
