@@ -119,7 +119,7 @@ Shader "Arena/Toy"
                 half3 c = diff * light + mirror * shine * (grass ? 0 : 1);
                 // The lamps, small and bright in whatever is smooth.
                 float3 bulb[4] = { away ? _ToyBulbs[0].xyz : FLOOR_LAMP_AT, away ? _ToyBulbs[1].xyz : TABLE_LAMP_AT, _ToyFrom[0].xyz, _ToyFrom[1].xyz };
-                half3 burn[4] = { away ? _ToyBulbColors[0].rgb : half3(1, 0.7, 0.4) * _DenLamp[0].w * 1.6, away ? _ToyBulbColors[1].rgb : half3(1, 0.7, 0.4) * _DenLamp[1].w, _ToyColor[0].rgb * _ToyFrom[0].w, _ToyColor[1].rgb * _ToyFrom[1].w };
+                half3 burn[4] = { away ? _ToyBulbColors[0].rgb : half3(1, 0.7, 0.4) * _DenLampOf[0].w * 1.6, away ? _ToyBulbColors[1].rgb : half3(1, 0.7, 0.4) * _DenLampOf[1].w, _ToyColor[0].rgb * _ToyFrom[0].w, _ToyColor[1].rgb * _ToyFrom[1].w };
                 for (int k = 0; k < 4; k++)
                 {
                     float3 to = bulb[k] - i.world;

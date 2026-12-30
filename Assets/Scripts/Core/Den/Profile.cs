@@ -14,9 +14,9 @@ namespace Den
         public ulong Picks;
         /// <summary>What's theirs in the kitchen, and what they've had since their last match.</summary>
         public Fridge Fridge;
-        /// <summary>The bedroom, and which of the lamps in it are switched off: a bit for each piece.</summary>
+        /// <summary>The bedroom, and how the lamps in it are set.</summary>
         public Nest Nest;
-        public ulong LampsOff;
+        public BedLamps Lamps;
         /// <summary>The Pocket Pet and the Space Egg, or null for whichever they don't have.</summary>
         public readonly Pet[] Pets = new Pet[2];
         /// <summary>Their favorite robot in Spare Parts, or nothing: see Build.Text there.</summary>
@@ -37,7 +37,7 @@ namespace Den
             p.Fridge = Fridge.Load(PlayerPrefs.GetString(Key("Fridge"), ""));
             p.Savings = Savings.Load(PlayerPrefs.GetString(Key("Savings"), ""));
             p.Nest = Nest.Load(PlayerPrefs.GetString(Key("Bedroom"), ""), name => p.Record.Has(Catalogue.Of(name)));
-            foreach (string name in PlayerPrefs.GetString(Key("LampsOff"), "").Split(';')) { int i = Furniture.Find(name); if (i >= 0) p.LampsOff |= 1ul << i; }
+            p.Lamps = BedLamps.Load(PlayerPrefs.GetString(Key("LampsOff"), ""), PlayerPrefs.GetString(Key("LampsDim"), ""));
             for (int i = 0; i < p.Pets.Length; i++) p.Pets[i] = Pet.Load(PlayerPrefs.GetString(Key("Pet" + i), ""), i == 1);
             p.Keys = Keymaps.Load(PlayerPrefs.GetString(Key("Keys"), ""));
             p.Robot = PlayerPrefs.GetString(Key("Robot"), "");
@@ -58,9 +58,8 @@ namespace Den
         public void SaveNest()
         {
             PlayerPrefs.SetString(Key("Bedroom"), Nest.Save());
-            var off = new System.Collections.Generic.List<string>();
-            for (int i = 0; i < Furniture.All.Length; i++) if ((LampsOff >> i & 1ul) != 0) off.Add(Furniture.All[i].Name); // by name: the catalogue may grow
-            PlayerPrefs.SetString(Key("LampsOff"), string.Join(";", off));
+            PlayerPrefs.SetString(Key("LampsOff"), Lamps.SaveOff());
+            PlayerPrefs.SetString(Key("LampsDim"), Lamps.SaveSteps());
             PlayerPrefs.Save();
         }
     }

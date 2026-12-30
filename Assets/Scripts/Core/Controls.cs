@@ -808,6 +808,21 @@ public static class Controls
     /// <summary>The wheel with the emotes: T, or X (square) on the gamepad. Held.</summary>
     public static bool LocalEmote() => FpsKeyHeld(DenEmote) || PadReload();
 
+    /// <summary>The bar that says how bright a lamp is: a right click on it. On the gamepad LT or LB, for the lamp they stand at.</summary>
+    public static bool DimClicked() => CancelMousePressed();
+    public static bool DimPressed() => PadAimPressed();
+
+    static float notchedAt = -1f;
+
+    /// <summary>One notch of the mouse's wheel, 1 up or -1 down. A trackpad that keeps rolling gives a few a second.</summary>
+    public static int LocalNotch()
+    {
+        float wheel = Wheel(), since = Time.unscaledTime - notchedAt;
+        if (wheel == 0f || since >= 0f && since < 0.05f) return 0;
+        notchedAt = Time.unscaledTime;
+        return wheel > 0f ? 1 : -1;
+    }
+
     /// <summary>V, or a press on the right stick of any gamepad: the living room through your own eyes, or from outside.</summary>
     public static bool ViewPressed() => FpsKeyPressed(DenView) || PadViewPressed();
 
@@ -1606,6 +1621,7 @@ public static class Controls
     static bool PadFire() { var p = Pad(); return p != null && (p.rightTrigger.isPressed || p.rightShoulder.isPressed); }
     static bool PadJump() { var p = Pad(); return p != null && p.buttonSouth.wasPressedThisFrame; }
     static bool PadReload() { var p = Pad(); return p != null && p.buttonWest.isPressed; }
+    static bool PadAimPressed() { var p = Pad(); return p != null && (p.leftTrigger.wasPressedThisFrame || p.leftShoulder.wasPressedThisFrame); }
     static bool PadAim() { var p = Pad(); return p != null && (p.leftTrigger.isPressed || p.leftShoulder.isPressed); }
     static bool PadCrouch() { var p = Pad(); return p != null && p.buttonEast.isPressed; }
     static bool PadSprint() { var p = Pad(); return p != null && p.leftStickButton.isPressed; }
@@ -2032,6 +2048,7 @@ public static class Controls
     static bool PadFire() => false;
     static bool PadJump() => false;
     static bool PadReload() => false;
+    static bool PadAimPressed() => false;
     static bool PadAim() => false;
     static bool PadCrouch() => false;
     static bool PadSprint() => false;
