@@ -371,7 +371,7 @@ public partial class GameManager
         int seer = Seer();
         bool free = over == Over.None && phase != Phase.Connecting;
         if (shot == DenRoom.Shot.Room && seer < 0 && ArcadePlayer < 0 && free) den.Swing(Controls.LocalSwing(!Arranges(Me, party.Guests[Me]) && !Pictured(Me, party.Guests[Me])));
-        if (free && den.Seer == Me) den.Look(Me, Controls.LocalGlance());
+        if (free && den.Seer == Me) den.Look(Me, Controls.LocalGlance(!wheel[Me]));
         den.Me = Me;
         ShowGames();
         ShowKitchen();
@@ -461,7 +461,7 @@ public partial class GameManager
         for (int p = 0; p < Party.Most; p++)
         {
             var g = party.Guests[p];
-            if (!Mine(p) || !g.Here || homeward[p] || wheel[p]) continue;
+            if (!Mine(p) || !g.Here || homeward[p] || OnWheel(p)) continue;
             if (g.Now == Doing.Dressing) { WardrobeKeys(p); continue; }
             if (g.Lens != Lens.None) { CameraKeys(p, g); continue; }
             if (Pictured(p, g) && Controls.InfoPressed()) { OpenDoor(p); return; }
@@ -551,7 +551,7 @@ public partial class GameManager
     void Dim(int p, Guest g, float dt)
     {
         bool there = g.Near(party, out int lamp) == Use.Lights && g.Here && over == Over.None && g.Now == Doing.Free;
-        bool down = there && (Controls.LocalHeld(Controls.Action) || p == Me && Controls.LocalPointerHeld());
+        bool down = there && (Controls.LocalHeld(Controls.Action) || p == Me && !OnWheel(p) && Controls.LocalPointerHeld());
         for (int i = 0; i < dimmers.Length; i++) if (dimmers[i].Step(p, down && lamp == i, dt) && !visiting) PlayerPrefs.SetFloat("denLamp" + (Lamp)i, dimmers[i].Level);
     }
 
@@ -587,7 +587,7 @@ public partial class GameManager
     void Pointing()
     {
         pointed = Use.None; pointedToy = -1;
-        if (shot != DenRoom.Shot.Room || !Controls.LocalPointer(out var pos, clicks)) return;
+        if (shot != DenRoom.Shot.Room || OnWheel(Me) || !Controls.LocalPointer(out var pos, clicks)) return;
         var g = party.Guests[Me];
         if (g.Lens != Lens.None) return; // see CameraKeys
         bool own = den.Seer == Me;

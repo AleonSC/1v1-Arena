@@ -40,7 +40,7 @@ static class Pictures
             var more = w.Split('+'); var which = more[0].Split(':');
             return (Name: w.Replace(':', '-'), What: which[0], Count: which.Length > 1 ? int.Parse(which[1]) : 1, After: more.Length > 1 ? float.Parse(more[1]) : 0f, IsTime: float.TryParse(which[0], out float t), Time: t);
         }).ToList();
-        if (args[7].StartsWith("stage")) { foreach (var w in wanted) Stage(w.Name, view, hud); Paper.End("Shotgun", true); return; }
+        if (args[7].StartsWith("stage")) { foreach (var w in wanted) Stage(w.Name, view, hud); Paper.End("Shotgun", fonts: 2); return; }
         var due = wanted.Where(w => w.IsTime).Select(w => (w.Name, At: w.Time)).ToList();
         var counts = new Dictionary<string, int>();
         float now = 0f;
@@ -75,7 +75,7 @@ static class Pictures
         }
         spent.Sort();
         Console.WriteLine($"the view takes {spent[spent.Count / 2]:F2} ms a frame, {spent[spent.Count * 99 / 100]:F2} at worst");
-        Paper.End("Shotgun", true);
+        Paper.End("Shotgun", fonts: 2);
     }
 
     static void Shoot(Game g, DibsView view, DibsHud hud, int me, string name, string about)
@@ -93,12 +93,13 @@ static class Pictures
         Runner red = g.P[0], blue = g.P[1];
         for (int i = 0; i < Mathf.RoundToInt((Rules.Shop + 3f) / Rules.Frame); i++) g.Step(default, default);
         g.Events.Clear();
-        red.Pos = new Vector2(-2.6f, 65.5f); blue.Pos = new Vector2(0.3f, 62.4f); red.Vel = blue.Vel = new Vector2(0f, 6f); red.Fast = 2f; blue.Shield = 5f;
+        bool menu = name == "stage menu"; // both of them from the front, and what they run from behind them
+        red.Pos = menu ? new Vector2(0.55f, 33.6f) : new Vector2(-2.6f, 65.5f); blue.Pos = menu ? new Vector2(-0.75f, 34.4f) : new Vector2(0.3f, 62.4f); red.Vel = blue.Vel = new Vector2(0f, 6f); red.Fast = 2f; blue.Shield = menu ? 0f : 5f;
         view.Reset(g);
-        for (int n = 0; n < 80; n++)
+        for (int n = 0; n < (menu ? 73 : 80); n++)
         {
             Time.time = Time.unscaledTime = n / 60f;
-            if (n == 58) view.Boom(new Vector3(-9.6f, 0.2f, 84f), 6.5f, true);
+            if (n == (menu ? 40 : 58)) view.Boom(menu ? new Vector3(1.5f, 0.3f, 22f) : new Vector3(-9.6f, 0.2f, 84f), menu ? 4.2f : 6.5f, true);
             view.Tick(g); view.Draw(g, 1, 1f, Rules.Frame); hud.Tick(g, 1, Rules.Frame);
         }
         Shoot(g, view, hud, 1, name, "");

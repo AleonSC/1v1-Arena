@@ -436,7 +436,7 @@ namespace Dibs
 
             // Too bright to look into, right after it
             blaze.Shown = boomT < 1.1f;
-            if (blaze.Shown) { float k = 1f - boomT / 1.1f; blaze.Put(boomAt + Vector3.up * boomSize * 0.35f, Quaternion.identity, boomSize * (1.15f + 0.5f * boomT)); blaze.Tint(new Color(1f, 0.62f, 0.46f), 0.62f * k * k); }
+            if (blaze.Shown) { float k = 1f - boomT / 1.1f; blaze.Put(boomAt + Vector3.up * boomSize * 0.35f, Quaternion.identity, boomSize * (1.15f + 0.5f * boomT)); blaze.Tint(new Color(1f, 0.62f, 0.46f), 0.62f * k * k * Mathf.Clamp01((boomAt - Eye.At).magnitude / 34f)); }
 
             // A car that was too near to an explosion. It comes down where nobody sees it
             tossT += dt;
@@ -523,7 +523,7 @@ namespace Dibs
                 {
                     // An explosion: there at once, and then it cools down from white to red
                     float grown = 1f - Mathf.Exp(-k * 14f), ends = Mathf.Clamp01((1f - k) * 2.2f);
-                    size *= grown * (1f + 0.12f * k) * ends * (2f - ends); b.Prop.Hot(0.15f + 5.5f * (1f - k) * (1f - k));
+                    size *= grown * (1f + 0.12f * k) * ends * (2f - ends); b.Prop.Hot(0.15f + 5.5f * (1f - k) * (1f - k) * Mathf.Clamp01((b.At - Eye.At).magnitude / 30f)); // the nearer, the less it blinds
                 }
                 else size *= Mathf.Clamp01((1f - k) * 4f);
                 if (b.Streak && b.Vel.sqrMagnitude > 0.5f) b.Prop.Put(b.At, Quaternion.LookRotation(b.Vel), new Vector3(size.x, size.y, size.z * (1.5f + 0.35f * b.Vel.magnitude)));
@@ -542,7 +542,7 @@ namespace Dibs
             }
             // Out of the shop, the front seat, and the car's own lights
             lamps.Add(new Lamp { At = new Vector3(0f, 2.6f, 1.2f), Reach = 9f, Hue = new Vector3(1f, 0.82f, 0.6f) * 1.3f, Counts = 1.6f });
-            lamps.Add(new Lamp { At = new Vector3(0.35f, 1.5f, Place.Goal - 0.35f), Reach = 3.4f, Hue = new Vector3(1f, 0.78f, 0.45f) * (g.Over ? 0.55f : 1.0f), Counts = 9f });
+            lamps.Add(new Lamp { At = new Vector3(0.35f, 1.5f, Place.Goal - 0.35f), Reach = 3.4f, Hue = new Vector3(1f, 0.78f, 0.45f) * (g.Over ? 1.3f : 1.0f), Counts = 9f });
             lamps.Add(new Lamp { At = new Vector3(5.6f, 0.7f, Place.Goal), Reach = 9f, Hue = new Vector3(1f, 0.92f, 0.75f) * 1.6f, Counts = 1.5f });
             lamps.Add(new Lamp { At = new Vector3(-19f, 9f, 77f), Reach = 14f, Hue = new Vector3(1f, 0.24f, 0.14f) * 1.4f, Counts = 1.0f });
             if (boomT < 1.5f) lamps.Add(new Lamp { At = boomAt + Vector3.up * boomSize * 0.6f, Reach = boomSize * 4.6f, Hue = fire * (1.7f * (1f - boomT / 1.5f) * (1f - boomT / 1.5f)), Counts = 8f });

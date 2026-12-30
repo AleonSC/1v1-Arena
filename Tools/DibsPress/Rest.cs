@@ -23,7 +23,7 @@ public static class UI
     public static void Fill(Rect r, Color c) => Put("fill", r, c);
     public static void Circle(Vector2 at, float radius, Color c) => Put("circle", new Rect(at.x - radius, at.y - radius, radius * 2f, radius * 2f), c);
     public static void Image(Rect r, Texture t, Color c) => Put("image", r, c, Paper.Image(t), 0, M, "");
-    public static void Label(Rect r, string text, int size, TextAnchor how, bool second) => Put("label", r, GUI.color, size, (int)how, M, text, second);
+    public static void Label(Rect r, string text, int size, TextAnchor how, bool second) => Put("label", r, GUI.color, size, (int)how, M, text, second ? "2" : "");
 }
 
 /// <summary>How wide the letters of the HUD's two fonts are, from the fonts themselves.</summary>

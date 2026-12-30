@@ -66,4 +66,9 @@ RobbersAndRobbers
 LaserTag
 RunItBack
 WishYouWereHere
+MoonRace
+SplashPage
+PointedOut
+SayCheese
+Shotgun
 Handoff

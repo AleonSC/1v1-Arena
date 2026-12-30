@@ -55,7 +55,7 @@ float3 Mist(float3 c, float3 p, float3 eye)
 }
 
 /// The cold light from behind the storm
-static const float3 Cold = float3(0.11, 0.60, 0.96) * 1.6;
+static const float3 Cold = float3(0.20, 0.60, 0.92) * 1.55;
 
 /// How much of a lamp gets there
 float3 Lamp(int k, float3 p, out float3 d)

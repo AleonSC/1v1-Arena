@@ -79,7 +79,7 @@ const inlined = (text, seen) => text.replace(/^[ \t]*#include "([^"]+)".*$/mg, (
   return inlined(fs.readFileSync(path.join(near, f), 'utf8'), seen);
 });
 // Samplers the old way, all at the top so that nothing uses one before it is there.
-const modern = text => text.replace(/\bsampler2D\s+([\w\s,]+);/g, (_, all) => all.split(',').map(n => n.trim()).map(n => `Texture2D ${n}; SamplerState smp${n};`).join(' '));
+const modern = text => text.replace(/\bsampler2D(?:_float)?\s+([\w\s,]+);/g, (_, all) => all.split(',').map(n => n.trim()).map(n => `Texture2D ${n}; SamplerState smp${n};`).join(' '));
 
 function run(text, stage, entry, name, defines) {
   const key = crypto.createHash('sha1').update([text, stage, entry, defines].join('|')).digest('hex').slice(0, 16), file = path.join(keep, key);
@@ -117,7 +117,7 @@ function shader(file, defines) {
     if (mode === 'ShadowCaster' && !/clip|discard|Missing/.test(m[1])) own = [];
     const vert = run(source, 'vert', entry('vertex'), file, own), frag = run(source, 'frag', entry('fragment'), file, own);
     // Which of a mesh's numbers each corner takes, in the order they are asked for.
-    const name = entry('vertex'), sign = source.match(new RegExp('\\b' + name + '\\s*\\(([^)]*)\\)'))[1], struct = sign.match(/^\s*(\w+)\s+\w+\s*$/);
+    const name = entry('vertex'), sign = source.match(new RegExp('\\b' + name + '\\s*\\(([^)]*)\\)'))[1], struct = sign.match(/^\s*(\w+)\s+\w+\s*(,\s*uint\s+\w+\s*:\s*SV_InstanceID\s*)?$/);
     const fields = struct ? [...source.matchAll(new RegExp('struct\\s+' + struct[1] + '\\s*\\{([\\s\\S]*?)\\}\\s*;', 'g'))].pop()[1] : sign;
     const attributes = [...fields.matchAll(/:\s*(POSITION|NORMAL|COLOR|TEXCOORD\d)/g)].map(a => a[1]);
     passes.push({ mode, cull: (last(/Cull\s+(\w+)/g) || ['Back'])[0], write: (last(/ZWrite\s+(\w+)/g) || ['On'])[0] === 'On', test: (last(/ZTest\s+(\w+)/g) || ['LEqual'])[0] !== 'Always', testBy: (last(/ZTest\s+\[(\w+)\]/g) || [null])[0], blend: last(/Blend\s+(\w+)\s+(\w+)/g) || null, unseen: !!last(/ColorMask\s+(0)/g), stencil: (s => s && Object.fromEntries(s[0].trim().split(/\s+/).reduce((a, w, i) => (i % 2 ? a[a.length - 1].push(w) : a.push([w]), a), [])))(last(/Stencil\s*\{([^}]*)\}/g)), queue, vert, frag, attributes, name: file });

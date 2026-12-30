@@ -23,10 +23,11 @@ static class Paper
         bytes = new BinaryWriter(new BufferedStream(File.Create(Path.Combine(folder, "meshes.bin"))));
     }
 
-    public static void End(string name, bool font = false)
+    /// <summary>fonts: how many the HUD writes with. The first is font.ttf, the next font2.ttf.</summary>
+    public static void End(string name, bool font = false, int fonts = 0)
     {
         bytes.Dispose();
-        File.WriteAllText(Path.Combine(folder, "scene.json"), JsonSerializer.Serialize(new { name, font, keywords = Shader.Keywords, meshes, blocks, shots, textures = textures.Values }, new JsonSerializerOptions { NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals }));
+        File.WriteAllText(Path.Combine(folder, "scene.json"), JsonSerializer.Serialize(new { name, fonts = Math.Max(fonts, font ? 1 : 0), keywords = Shader.Keywords, meshes, blocks, shots, textures = textures.Values }, new JsonSerializerOptions { NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals }));
     }
 
     static float[] V(Vector3 v) => new[] { v.x, v.y, v.z };
