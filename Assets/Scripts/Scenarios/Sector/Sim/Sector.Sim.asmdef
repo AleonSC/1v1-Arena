@@ -1,0 +1,6 @@
+{
+    "name": "Sector.Sim",
+    "rootNamespace": "Sector.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}

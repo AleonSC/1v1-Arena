@@ -90,6 +90,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Shotgun), typeof(LooseBall),
         typeof(ShortCircuit),
         typeof(HangTime),
+        typeof(DoubleTime),
         typeof(FloorModel),
     };
     /// <summary>What turns up between two of them now and then. It isn't on the TV.</summary>
