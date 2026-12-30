@@ -183,7 +183,7 @@ A lowered shade hides you, but only for 10 seconds, then it goes back up by itse
 You each get 10 bullets. A head shot kills, crouching steadies the scope, and your scope glints when it points at your rival.
 In the elevator, jump rides up and crouch rides down. Robots are decoys. For the last 40 seconds both positions are marked and the shades stay up.
 
-**Spray Rush (first-person):** same move, look and jump keys as Zombie Survival. Click (or hold) sprays the outlined block your colour. Gold outline = your rival's, spray it to steal it. It's midnight and paint glows: whoever paints a roof lights it up in their colour. Fall off and the net below throws you back up, high enough for any roof but the tower's top, so jump off on purpose to paint walls or get across.
+**Spray Rush (first-person):** same move, look and jump keys as Zombie Survival. Click (or hold) sprays the outlined block your colour. Gold outline = your rival's, spray it to steal it. It's midnight and paint glows: whoever paints a roof lights it up in their colour. Fall off and the net below throws you back up, high enough for any roof but the tower's top, so jump off on purpose to paint walls or get across. Each match picks one of five maps, never the same one twice in a row: the rooftops, a train yard (ride the trains, or be knocked off the track), docks (cranes carry containers across), a funfair (ride the big wheels) and a factory (vents blow you up high, belts carry you along). You can paint what moves too.
 - Jump at a ledge to climb it. Hold jump to go higher.
 - Jump along a wall to run on it, jump again to kick off. Yellow pads launch you.
 - Falling into the clouds only costs a second. The rooftops are different every round.
@@ -217,10 +217,10 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 
 **The Curse (first-person):** something walks towards whoever is cursed. It never stops, and only they can see it. Don't let it catch you, and don't be the cursed one at midnight (2 minutes).
 W A S D move, Mouse look, Click lunge, Space slam a door. Gamepad: RT lunge, A slam. M: music on/off.
-- **Cursed:** touch your rival to pass it on. They can't give it back for 4 seconds. You run faster, and an arrow on your camera shows where they are.
+- **Cursed:** touch your rival to pass it on. They can't give it back for 4 seconds. You run faster. The blue arrow on your camera shows where they are, the red one where it is.
 - **The televisions and night-lights** go dim when it comes near, whoever it's after. Lightning shows it to both of you.
 - **Doors:** slam one behind you. Your rival has to break through; it just opens them.
-- The longer you keep the curse, the faster it walks.
+- It stands still for the first 5 seconds and starts slow. The longer you keep the curse, the faster it walks.
 
 **Wizard Duel (over the shoulder):** mouse look, W A S D move. Every spell has its own cooldown.
 
@@ -610,6 +610,7 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 | Big coin | R | X |
 
 - **Every coin is real:** whatever you shoot in shoves what lies there. What falls off your own edge lands in your tray, to be shot again.
+- **Coins to shoot:** you begin with 80. Below 25 you're given four a second. When the table is full, shooting makes coins at your own edge slide back into your tray.
 - **Ram:** shoves the whole lane in front of your chute, statue and all. Feed the lane with coins first.
 - **Gate:** comes up behind the statue for two seconds and stops a ram dead. A big coin smashes it.
 - **Tilt:** for a moment everything slides their way. **Magnet:** holds your half where it is, and pulls big coins over.
@@ -1382,14 +1383,15 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Core/Pixel.cs` — the look of a 16-bit cartridge, which every menu, window and score has: its colours, windows, buttons and titles. What a game draws during a round is up to that game
 - `Core/UI.cs` — rounded panels, outlined text, slanted slabs and bars for the games' HUDs, plus keyboard/gamepad focus
 - `Scenarios/Zombies/` — Zombie Survival's street, zombies, survivors and effects (rules and players are in `ZombieSurvival.cs`)
-- `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (random rooftops), `SprayRunner.cs` (parkour movement), `SprayNet.cs` (the net below that throws you back up), `SprayPlayer.cs` (view, spray can, what the rival looks like), `SprayNav.cs` + `SprayBot.cs` (bot),
-  `SprayGlow.cs` (the light that paint throws), `SprayNight.cs` (colours, sky, mist, far towers) + `Resources/Spray/` (their shaders; `Town.shader` draws the blocks and the paint, `Net.shader` the net). `Mockups/SprayRush/` has the pictures it was made after
+- `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (what a map is, and the random rooftops), `SpraySites.cs` (the other four maps), `SprayMover.cs` (their trains, containers and gondolas), `SprayRunner.cs` (parkour movement), `SprayNet.cs` (the net below that throws you back up), `SprayPlayer.cs` (view, spray can, what the rival looks like), `SprayNav.cs` + `SprayBot.cs` (bot),
+  `SprayGlow.cs` (the light that paint throws), `SprayNight.cs` (each map's colours, sky and distance) + `Resources/Spray/` (their shaders; `Town.shader` draws the blocks and the paint, `Net.shader` the net). `Mockups/SprayRush/` has the pictures it was made after
 - `Scenarios/Duel/` — shared by Sniper Showdown and Archery Duel: `WalkGraph.cs` (where bots can walk), `WalkingDecoy.cs` (the wandering decoys), `Figure.cs` (the jointed people)
 - `Scenarios/Racing/` — Apex Rush. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (tyres, contact), `Drift.cs`, `Race.cs`
   (rules, collisions), `Items.cs` and `Wormholes.cs` (power-ups), `Driver.cs` (AI), `Layout.cs` (the five tracks), `Track.cs` and `Fork.cs` (side lanes), `Online.cs` (the race on the joiner's machine). `RaceView.cs` draws a `RaceState`,
   which comes from the simulation or, for spectators, from the network. `Procedural/` generates models, textures, sounds and music, and `Procedural/Worlds/` what stands around each track; the light is in
   `Resources/Apex*.shader`. `SoundBank.cs` makes the sounds in the background, `RaceAudio.cs` mixes them. Tested in `Tests/`.
 - `Tools/ApexPress/` — draws any moment of a race on any track without Unity, with the game's own models and shaders: `node press.js 1 1280 720 0 5 20` is Breakwater after 5 and 20 seconds. The top of `press.js` says what it needs
+- `Tools/SprayPress/` — Spray Rush without Unity: `dotnet run -c Release -- check` rides everything that moves, lets people run about and bots play on all five maps, and `node press.js Yard 1280 720 30 12.5,11.6,3,2,-4` makes a picture with the game's own shaders after two bots have painted for 30 seconds
 - `Mockups/ApexRush/` — the pictures the four newer tracks were picked from
 - `Scenarios/Fighting/` — Square Up, brought over from the [Fighting-Game](https://github.com/AleonSC/Fighting-Game) repository: `Moves.cs` (every pose and move), `Sim.cs` (rules, no Unity code), `Cpu.cs` (bot), `View.cs`, `Motion.cs` and `Shapes.cs` (drawing), `Stage.cs` (camera, health bars)
 - `Scenarios/Saber/` — Saber Duel: `SaberMoves.cs` (every attack in numbers), `SaberSim.cs` (rules, no scene objects), `SaberBot.cs`, `SaberPose.cs` (how each move looks), `Duelist.cs` (feet, arms, blade),

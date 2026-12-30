@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// The computer's Player 2 in Spray Rush. Legs and eyes work separately: it runs a route to somewhere with
 /// plenty left to paint, and sprays whatever it can see on the way. That can be a wall below the roofs: it jumps off, and lets
-/// the net throw it back up.
+/// the net throw it back up. It doesn't ride what moves, but gets out of the way of trains and off whatever else has picked it up.
 /// </summary>
 public class SprayBot
 {
@@ -22,7 +22,8 @@ public class SprayBot
     int target = -1;     // the block we're about to paint
     int bounced = -1;    // the pad that last threw us up, until we land
     bool airborne;
-    float rise;
+    float rise, lost;
+    readonly bool wary;
     readonly List<(int Spot, Vector3 Way)> ledges = new List<(int, Vector3)>(); // where there's nothing but the net past the edge
     Vector3 dive;        // which way to jump off once we've arrived, zero = not
     Vector3 home;        // where to come down after the net has thrown us
@@ -32,6 +33,7 @@ public class SprayBot
     {
         this.map = map; grid = map.Grid; nav = map.Nav; me = runner; this.player = player;
         rng = new System.Random(seed);
+        wary = rng.NextDouble() < Bot.BySkill(0.3f, 1f);
         for (int i = 0; i < nav.Spots.Count; i++)
             foreach (var way in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
             {
@@ -61,6 +63,7 @@ public class SprayBot
     {
         if (me.Thrown) return Home();
         homing = false;
+        if (me.Grounded && (me.On != null || nav.SpotUnder(me.Feet) < 0)) return Lost(ref input, dt);
 
         // A pad never lets us stand on it, so being thrown up counts as being there.
         bool thrown = !me.Grounded && me.Velocity.y > SprayRunner.JumpSpeed + 2f && rise < me.Velocity.y;
@@ -85,14 +88,18 @@ public class SprayBot
         {
             bool moving = Flat(me.Feet - lastFeet).magnitude > 1.5f * dt;
             lastFeet = me.Feet;
-            stuckFor = moving || leg >= route.Count ? 0f : stuckFor + dt; // standing still is fine once we've arrived
+            stuckFor = moving || leg >= route.Count && dive == Vector3.zero ? 0f : stuckFor + dt; // standing still is fine once we've arrived
             if (stuckFor > 0.8f) { stuckFor = 0f; NewRoute(); input.Jump = input.JumpHeld = true; }
         }
 
         if (route.Count == 0 || leg >= route.Count)
         {
             if (dive != Vector3.zero) // off we go, and then down the middle of the street
-                return me.Grounded ? dive : Vector3.ClampMagnitude(Flat(nav.Spots[route[route.Count - 1]] + dive * 2f - me.Feet), 1f);
+            {
+                var over = Flat(nav.Spots[route[route.Count - 1]] - me.Feet);
+                if (!me.Grounded) return Vector3.ClampMagnitude(over + dive * 2f, 1f);
+                return (dive + (over - dive * Vector3.Dot(over, dive)) * 2f).normalized; // straight, not to catch on what's beside us
+            }
 
             // Arrived: empty the can here for a while, then find somewhere better.
             stay -= dt;
@@ -102,12 +109,50 @@ public class SprayBot
         return Leg(ref input);
     }
 
+    /// <summary>On something that moves, or out past the town: back to where we know our way.</summary>
+    Vector3 Lost(ref FpsInput input, float dt)
+    {
+        if (route.Count > 0 || lost <= 0f)
+        {
+            NewRoute();
+            home = nav.Spots[0];
+            float nearest = float.MaxValue;
+            foreach (var spot in nav.Spots)
+            {
+                var way = spot - me.Feet;
+                float far = Flat(way).magnitude + (way.y > 1f ? 20f : Mathf.Abs(way.y) * 0.3f);
+                if (far > 2f && far < nearest) { nearest = far; home = spot; }
+            }
+            lost = 1.5f;
+        }
+        lost -= dt;
+        airborne = true; // so that we make a new plan once we're down
+        if (lost < 0.8f) input.Jump = input.JumpHeld = true;
+        return Flat(home - me.Feet).normalized;
+    }
+
+    /// <summary>Is something fast about to come through here?</summary>
+    bool Danger(Vector3 spot)
+    {
+        const float soon = 1.1f;
+        foreach (var m in map.Movers)
+        {
+            if (!m.Solid || Mathf.Abs(m.Speed.x) + Mathf.Abs(m.Speed.z) < 7f) continue;
+            var side = new Vector3(0.8f, 0f, 0.8f);
+            for (float t = 0f; t <= soon; t += 0.2f)
+                if (m.Near(spot - side - m.Speed * t, spot + side + Vector3.up * SprayRunner.Height - m.Speed * t)) return true;
+        }
+        return false;
+    }
+
     Vector3 Leg(ref FpsInput input)
     {
         Vector3 from = nav.Spots[route[leg - 1]], to = nav.Spots[route[leg]], left = Flat(to - me.Feet);
         var move = SprayNav.Move.Walk;
         foreach (var e in nav.Edges[route[leg - 1]]) if (e.To == route[leg]) { move = e.Move; break; }
+        if (me.Grounded && wary && Danger(to) && !Danger(me.Feet)) { stuckFor = 0f; return Vector3.zero; } // let it pass
         if (move == SprayNav.Move.Walk) return left.normalized;
+        if (move == SprayNav.Move.Pad && me.Grounded) { stuckFor = 0f; return Vector3.ClampMagnitude(Flat(from - me.Feet) * 2f, 1f); } // a vent: wait for the puff
 
         var dir = Flat(to - from).normalized;
         if (!me.Grounded)

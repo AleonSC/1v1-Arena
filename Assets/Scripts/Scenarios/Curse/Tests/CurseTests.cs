@@ -66,6 +66,21 @@ namespace Cursed.Tests
         }
 
         [Test]
+        public void ItGivesThemTimeAtTheStart()
+        {
+            for (int seed = 0; seed < 25; seed++)
+            {
+                var sim = new CurseSim(seed);
+                var from = sim.It;
+                Run(sim, Rules.WakeTime - 0.1f);
+                Assert.Less((sim.It - from).magnitude, 0.01f, "it waits, seed " + seed);
+                Run(sim, 10f);
+                Assert.Less(sim.ItSpeed, 2f, "it's slow, seed " + seed);
+                Assert.AreEqual(0, sim.Outcome, "seed " + seed);
+            }
+        }
+
+        [Test]
         public void ALungePassesTheCurseOn()
         {
             var sim = FaceToFace(2f);

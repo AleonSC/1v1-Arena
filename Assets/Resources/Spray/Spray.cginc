@@ -11,10 +11,17 @@ UNITY_DECLARE_TEX3D(_SprayBlue);
 float4 _SpraySize;                // blocks in the town along x, z and y, which is how all its textures lie
 float4 _SprayMoon;                // xyz: towards the moon
 
+// What this site looks like, in linear light (see SprayNight.Palette).
+float4 _SprayEdge, _SprayLit, _SprayCurtain, _SprayLamp; // neon, windows with the light on or the curtain drawn, lamps
+float4 _SprayFloor, _SprayGlow, _SprayLow, _SprayHigh;   // what lies below, what it sheds on the walls; light from below and above
+float4 _SprayHaze, _SprayFar;     // the air, and what stands in the distance
+float4 _SpraySky[6];              // from straight down to straight up
+float4 _SpraySite;                // x: water below, not mist, y: searchlights
+
 // Colours picked by eye, in linear light. These match SprayNight.cs.
 static const float3 RED = float3(1.0, 0.0232, 0.0296), BLUE = float3(0.008, 0.1384, 1.0);
 static const float3 REDHOT = float3(1.0, 0.3231, 0.107), BLUEHOT = float3(0.159, 0.8714, 1.0); // where it's thick
-static const float3 MOONLIGHT = float3(0.074, 0.083, 0.135), VIOLET = float3(0.42, 0.12, 1.0), NIGHT = float3(0.050, 0.022, 0.125);
+static const float3 MOONLIGHT = float3(0.074, 0.083, 0.135);
 static const float SHINE = 4.7; // how much brighter paint is than what it lights
 
 float Hash1(float3 p) { p = frac(p * 0.1031 + 0.071); p += dot(p, p.zyx + 31.32); return frac((p.x + p.y) * p.z * 5.17); }
@@ -25,11 +32,11 @@ float Smooth(float a, float b, float x) { return smoothstep(a, b, x); }
 // The sky from the horizon up, without its stars.
 float3 SkyColor(float up)
 {
-    float3 c = lerp(float3(0.0103, 0.0052, 0.0369), float3(0.0423, 0.0123, 0.1559), saturate((up + 0.25) / 0.22));
-    c = lerp(c, float3(0.0704, 0.0176, 0.2159), saturate((up + 0.03) / 0.06));
-    c = lerp(c, float3(0.0232, 0.0103, 0.1119), saturate((up - 0.03) / 0.09));
-    c = lerp(c, float3(0.0065, 0.0060, 0.0395), saturate((up - 0.12) / 0.23));
-    c = lerp(c, float3(0.0030, 0.0030, 0.0160), saturate((up - 0.35) / 0.65));
+    float3 c = lerp(_SpraySky[0].rgb, _SpraySky[1].rgb, saturate((up + 0.25) / 0.22));
+    c = lerp(c, _SpraySky[2].rgb, saturate((up + 0.03) / 0.06));
+    c = lerp(c, _SpraySky[3].rgb, saturate((up - 0.03) / 0.09));
+    c = lerp(c, _SpraySky[4].rgb, saturate((up - 0.12) / 0.23));
+    c = lerp(c, _SpraySky[5].rgb, saturate((up - 0.35) / 0.65));
     return c * 0.55;
 }
 
@@ -37,7 +44,7 @@ float3 SkyColor(float up)
 float3 Hazy(float3 c, float3 world)
 {
     float far = length(world - _WorldSpaceCameraPos);
-    return lerp(c, NIGHT, 0.85 * (1.0 - exp(-max(far - 6.0, 0.0) * 0.010)));
+    return lerp(c, _SprayHaze.rgb, 0.85 * (1.0 - exp(-max(far - 6.0, 0.0) * 0.010)));
 }
 
 // One colour of paint's light on a surface. shine: towards where a mirror would send the eye.

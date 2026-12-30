@@ -40,7 +40,15 @@ class Press {
   }
   depthOnly(w, h) { const g = this.g, o = { w, h, tex: this.texture(w, h, g.DEPTH_COMPONENT32F, g.FLOAT, g.DEPTH_COMPONENT, false), fb: g.createFramebuffer() }; g.bindFramebuffer(g.FRAMEBUFFER, o.fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, o.tex, 0); g.drawBuffers([g.NONE]); g.readBuffer(g.NONE); return o; }
   target(w, h, hdr) { const g = this.g, o = { w, h, tex: hdr ? this.texture(w, h, g.RGBA16F, g.HALF_FLOAT, g.RGBA, true) : this.texture(w, h, g.RGBA8, g.UNSIGNED_BYTE, g.RGBA, true), fb: g.createFramebuffer() }; g.bindFramebuffer(g.FRAMEBUFFER, o.fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, o.tex, 0); return o; }
+  /** Three numbers across, and how many bytes there are says what's in them: 1, 2, or 4 halves. */
+  deep(name, bytes) {
+    const g = this.g, [w, h, d] = name.split('.').slice(1).map(Number), t = this.pictures[name] = g.createTexture(), each = bytes.length / (w * h * d), [inside, format, type] = { 1: [g.R8, g.RED, g.UNSIGNED_BYTE], 2: [g.RG8, g.RG, g.UNSIGNED_BYTE], 8: [g.RGBA16F, g.RGBA, g.HALF_FLOAT] }[each];
+    g.bindTexture(g.TEXTURE_3D, t); g.pixelStorei(g.UNPACK_ALIGNMENT, 1); g.texImage3D(g.TEXTURE_3D, 0, inside, w, h, d, 0, format, type, each === 8 ? new Uint16Array(bytes.slice().buffer) : bytes); g.pixelStorei(g.UNPACK_ALIGNMENT, 4);
+    const how = name.includes('.point') ? g.NEAREST : g.LINEAR; for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_3D, k, how);
+    for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T, g.TEXTURE_WRAP_R]) g.texParameteri(g.TEXTURE_3D, k, g.CLAMP_TO_EDGE);
+  }
   image(name, bytes, size, point) {
+    if (name.endsWith('.deep')) return this.deep(name, bytes);
     (this.raw = this.raw || {})[name] = { bytes, size };
     const g = this.g, t = this.pictures[name] = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, size, bytes.length / 4 / size, 0, g.RGBA, g.UNSIGNED_BYTE, bytes); g.generateMipmap(g.TEXTURE_2D);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); const any = g.getExtension('EXT_texture_filter_anisotropic'); if (any) g.texParameterf(g.TEXTURE_2D, any.TEXTURE_MAX_ANISOTROPY_EXT, 8);
@@ -81,7 +89,7 @@ class Press {
       p.blocks.push({ size, buffer: g.createBuffer(), data: new Float32Array(size / 4), fields: list.map((u, i) => { const a = g.getActiveUniform(q, u); return { name: a.name.replace(/^.*\./, '').replace('[0]', ''), type: a.type, count: a.size, off: off[i] / 4, step: step[i] / 4, col: cols[i] / 4, row: rows[i] }; }) });
       g.uniformBlockBinding(q, b, b);
     }
-    p.samplers = []; for (let i = 0, n = g.getProgramParameter(q, g.ACTIVE_UNIFORMS); i < n; i++) { const a = g.getActiveUniform(q, i); if (a.type === g.SAMPLER_2D) p.samplers.push([g.getUniformLocation(q, a.name), a.name.replace(/^SPIRV_Cross_Combined/, '').replace(/smp.*$/, '')]); }
+    p.samplers = []; for (let i = 0, n = g.getProgramParameter(q, g.ACTIVE_UNIFORMS); i < n; i++) { const a = g.getActiveUniform(q, i); if (a.type === g.SAMPLER_2D || a.type === g.SAMPLER_3D) p.samplers.push([g.getUniformLocation(q, a.name), a.name.replace(/^SPIRV_Cross_Combined/, '').replace(/smp.*$/, ''), a.type === g.SAMPLER_3D ? g.TEXTURE_3D : g.TEXTURE_2D]); }
     return p;
   }
   /** Sets a pass up, the first of `from` that knows a number having the last word on it. */
@@ -99,7 +107,7 @@ class Press {
       }
       g.bindBufferBase(g.UNIFORM_BUFFER, i, b.buffer); g.bufferData(g.UNIFORM_BUFFER, b.data, g.STREAM_DRAW);
     });
-    p.samplers.forEach(([where, name], i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, images[name] || this.pictures.white); g.uniform1i(where, i); });
+    p.samplers.forEach(([where, name, kind], i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(kind, images[name] || (kind === g.TEXTURE_2D ? this.pictures.white : null)); g.uniform1i(where, i); });
     if (p.cull === 'Off') g.disable(g.CULL_FACE); else { g.enable(g.CULL_FACE); g.cullFace(p.cull === 'Front' ? g.FRONT : g.BACK); }
     let test = p.test; if (p.testBy) for (const s of from) if (s && s[p.testBy] !== undefined) { test = [].concat(s[p.testBy])[0] !== 8; break; }
     g.depthMask(p.write); g.depthFunc(test ? g.LEQUAL : g.ALWAYS);
@@ -128,13 +136,14 @@ class Press {
     // One picture of the shadows, round where the camera looks.
     const reach = how.reach || REACH, s = how.shade || reach * 0.62, mid = V.add(eye, ahead, reach * 0.45), sf = shot.sun, sr = V.unit(V.cross(Math.abs(sf[1]) > 0.99 ? [1, 0, 0] : [0, 1, 0], sf)), su = V.cross(sf, sr), pixel = 2 * s / SHADE;
     const snap = V.add(V.add(V.add([0, 0, 0], sr, Math.round(V.dot(mid, sr) / pixel) * pixel), su, Math.round(V.dot(mid, su) / pixel) * pixel), sf, V.dot(mid, sf)), shadeAll = M.mul(M.flat(s, -1200, 400), M.look(snap, sr, su, sf));
-    const unity = { unity_MatrixVP: all, unity_MatrixV: view, _WorldSpaceCameraPos: eye, _ZBufferParams: [1 - f / n, f / n, (1 - f / n) / f, 1 / n], _ScreenParams: [w, h, 1 + 1 / w, 1 + 1 / h], _ProjectionParams: [1, n, f, 1 / f], _Time: [0, 0.37, 0, 0], press_ToShade: shadeAll, press_ShadeSize: [1 / SHADE, pixel, REACH, 1 / 1600] };
+    const unity = { unity_MatrixVP: all, unity_MatrixV: view, _WorldSpaceCameraPos: eye, _ZBufferParams: [1 - f / n, f / n, (1 - f / n) / f, 1 / n], _ScreenParams: [w, h, 1 + 1 / w, 1 + 1 / h], _ProjectionParams: [1, n, f, 1 / f], _Time: [0, 0.37, 0, 0], _WorldSpaceLightPos0: [...shot.sun.map(v => -v), 0], press_ToShade: shadeAll, press_ShadeSize: [1 / SHADE, pixel, REACH, 1 / 1600] };
     const globals = { ...shot.globals, ...how.globals }, images = { press_Shade: this.shade.tex, _CameraDepthTexture: this.depth.tex }; for (const k in shot.images) images[k] = this.pictures[shot.images[k]];
     const place = m => ({ unity_ObjectToWorld: m, unity_WorldToObject: M.invert(m) }), queue = t => { const m = shot.materials[t.material]; return m.queue >= 0 ? m.queue : shaders[m.shader].passes[0].queue; };
     const things = shot.things.filter(t => !how.without || !how.without.test(t.name)).map(t => ({ ...t, m: shot.materials[t.material], queue: queue(t), away: Math.hypot(...V.sub(t.middle, eye)) }));
     const planes = [0, 1, 2, 3].map(k => { const a = k >> 1, sg = k & 1 ? -1 : 1, q = [0, 1, 2, 3].map(c => all[c * 4 + 3] + sg * all[c * 4 + a]), l = Math.hypot(q[0], q[1], q[2]); return q.map(v => v / l); });
     const seen = t => t.size > 9000 || planes.every(p => V.dot(p, t.middle) + p[3] > -t.size), mesh = t => this.uploaded[t.mesh] || (this.uploaded[t.mesh] = this.mesh(bytes, scene.meshes[t.mesh]));
-    const put = (t, mode, extra) => { const sh = shaders[t.m.shader], block = t.block >= 0 ? scene.blocks[t.block] : null; for (const p of sh.passes) if (p.mode === mode || mode === 'Lit' && p.mode !== 'ShadowCaster') { this.use(p, [extra, place(t.at), block, t.m.values, globals, unity, sh.defaults], images); this.draw(mesh(t), p); } };
+    const theirs = m => { if (!m.own) { m.own = Object.create(images); for (const k in m.images) m.own[k] = this.pictures[m.images[k]]; } return m.own; };
+    const put = (t, mode, extra) => { const sh = shaders[t.m.shader], block = t.block >= 0 ? scene.blocks[t.block] : null; for (const p of sh.passes) if (p.mode === mode || mode === 'Lit' && p.mode !== 'ShadowCaster') { this.use(p, [extra, place(t.at), block, t.m.values, globals, unity, sh.defaults], theirs(t.m)); this.draw(mesh(t), p); } };
     const solid = things.filter(t => t.queue <= 2500);
 
     // Shadows only make it dark: what is in the shade is read as a picture, so nothing may be written to it later.

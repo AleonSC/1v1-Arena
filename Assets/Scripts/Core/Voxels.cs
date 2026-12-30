@@ -3,8 +3,20 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 
-/// <summary>What a voxel is made of. Air is empty space.</summary>
-public enum Block : byte { Air, Concrete, Plaster, Brick, Window, Wood, Metal, Trim, Leaves, Pad }
+/// <summary>What a voxel is made of. Air is empty space. The numbers are the same in Resources/Spray/Town.shader.</summary>
+public enum Block : byte
+{
+    Air, Concrete, Plaster, Brick, Window, Wood, Metal, Trim, Leaves, Pad,
+    /// <summary>Ribbed metal, in three colours: containers and carriages.</summary>
+    Rib, Rib2, Rib3,
+    /// <summary>A carriage's windows, a railway line, lamps.</summary>
+    Car, Rail, Bulb,
+    /// <summary>The two stripes of a tent.</summary>
+    Cloth, Cloth2,
+    /// <summary>A conveyor, a pipe, and what blows you up when it puffs.</summary>
+    Belt, Pipe, Vent,
+    Clock, Tube,
+}
 
 /// <summary>What a ray through a VoxelGrid ran into.</summary>
 public struct VoxelHit
@@ -41,7 +53,7 @@ public class VoxelGrid
     public Block At(int x, int y, int z) => Inside(x, y, z) ? BlockOf(Cells[Index(x, y, z)]) : Block.Air;
     public bool Solid(int x, int y, int z) => At(x, y, z) != Block.Air;
     public int Owner(int index) => OwnerOf(Cells[index]);
-    public bool Paintable(int index) { var b = BlockOf(Cells[index]); return b != Block.Air && b != Block.Pad; }
+    public bool Paintable(int index) { var b = BlockOf(Cells[index]); return b != Block.Air && b != Block.Pad && b != Block.Vent; }
 
     public void Set(int x, int y, int z, Block block) { if (Inside(x, y, z)) Cells[Index(x, y, z)] = (byte)block; }
 
@@ -122,7 +134,8 @@ public class VoxelGrid
 /// <summary>
 /// Draws a VoxelGrid at night, with everything around it (SprayNight) and the net below it (SprayNet): one mesh per 16x16 column of blocks that never changes. What is
 /// painted, and the light it gives (SprayGlow), goes to Resources/Spray/Town.shader in small 3D textures with a pixel for each block, which
-/// draws the rest. The online Mirror sends the grid itself.
+/// draws the rest. The online Mirror sends the grid itself. What moves about in the town (SprayMover) has a view of its own, which is
+/// just the blocks: the light on them is the town's.
 /// </summary>
 public class VoxelView : MonoBehaviour
 {
@@ -137,48 +150,73 @@ public class VoxelView : MonoBehaviour
     public SprayGlow Glow { get; private set; }
     public SprayNet Net { get; private set; }
 
+    static VoxelView around; // the town that is being shown now
+    static readonly int openId = Shader.PropertyToID("_SprayOpen"), redId = Shader.PropertyToID("_SprayRed"), blueId = Shader.PropertyToID("_SprayBlue"), ownId = Shader.PropertyToID("_SprayOwn");
+
+    SpraySite site;
+    bool moves;
+    VoxelView lit; // whose light we've got
+
     readonly List<Object> made = new List<Object>(); // Unity won't clean these up by itself
     readonly Texture3D[] lights = new Texture3D[2];
-    Texture3D town;
+    Texture3D cells, open;
     Material material;
     SprayNight night;
     bool repainted;
 
-    /// <summary>Build the meshes for a grid. After this only its paint may change (call Repaint).</summary>
-    public void Show(VoxelGrid grid)
+    /// <summary>Build the meshes for a town, and all that lies around it. After this only its paint may change (call Repaint).</summary>
+    public void Show(VoxelGrid grid, SpraySite site)
     {
-        Clear();
-        Grid = grid;
+        Begin(grid, site, false);
+        around = this;
         Glow = new SprayGlow(grid);
         night = new SprayNight();
-        material = SprayNight.Look("Town", grid);
-        made.Add(material);
-        var around = night.Show(transform, grid);
-        Net = new SprayNet(transform, grid);
+        var land = night.Show(transform, grid, site);
+        Net = new SprayNet(transform, grid, site);
 
-        town = Pixels("Town", GraphicsFormat.R8_UNorm, FilterMode.Point);
-        var open = Pixels("Open", GraphicsFormat.R8G8_UNorm, FilterMode.Bilinear);
+        open = Pixels("Open", GraphicsFormat.R8G8_UNorm, FilterMode.Bilinear);
         open.SetPixelData(Glow.Open, 0);
         open.Apply(false);
         for (int p = 0; p < 2; p++) lights[p] = Pixels("Light", GraphicsFormat.R16G16B16A16_SFloat, FilterMode.Bilinear);
-        material.SetTexture("_SprayCells", town);
-        foreach (var m in new[] { material, around, Net.Material })
-        {
-            m.SetTexture("_SprayOpen", open);
-            m.SetTexture("_SprayRed", lights[0]);
-            m.SetTexture("_SprayBlue", lights[1]);
-        }
+        foreach (var m in new[] { material, land, Net.Material }) Light(m);
+        LateUpdate();
+    }
 
+    /// <summary>The same for something that moves about in the town. Whoever has made it puts this object where it is.</summary>
+    public void ShowMoving(VoxelGrid grid, SpraySite site)
+    {
+        Begin(grid, site, true);
+        LateUpdate();
+    }
+
+    void Begin(VoxelGrid grid, SpraySite where, bool moving)
+    {
+        Clear();
+        Grid = grid;
+        site = where;
+        moves = moving;
+        material = SprayNight.Look("Town", site);
+        material.SetVector(ownId, new Vector4(grid.W, grid.D, grid.H, moving ? 1f : 0f));
+        made.Add(material);
+        cells = Pixels("Town", GraphicsFormat.R8_UNorm, FilterMode.Point);
+        material.SetTexture("_SprayCells", cells);
         for (int z = 0; z < grid.D; z += ChunkSize)
             for (int x = 0; x < grid.W; x += ChunkSize) Build(x, z);
         repainted = true;
-        LateUpdate();
+    }
+
+    /// <summary>Have the paint in this town shine on something.</summary>
+    void Light(Material m)
+    {
+        m.SetTexture(openId, open);
+        m.SetTexture(redId, lights[0]);
+        m.SetTexture(blueId, lights[1]);
     }
 
     /// <summary>Show that a block has a new owner.</summary>
     public void Repaint(int index)
     {
-        Glow.Repaint(index);
+        Glow?.Repaint(index);
         repainted = true;
     }
 
@@ -186,10 +224,12 @@ public class VoxelView : MonoBehaviour
     void LateUpdate()
     {
         Net?.Tick(Time.deltaTime);
+        if (moves && lit != around && around != null) { lit = around; around.Light(material); } // the joiner may get to know us before the town
         if (!repainted) return;
         repainted = false;
-        town.SetPixelData(Grid.Cells, 0);
-        town.Apply(false);
+        cells.SetPixelData(Grid.Cells, 0);
+        cells.Apply(false);
+        if (moves) return;
         for (int p = 0; p < 2; p++)
         {
             if (!Glow.Changed[p]) continue;
@@ -209,6 +249,9 @@ public class VoxelView : MonoBehaviour
         Net?.Drop();
         night = null;
         Net = null;
+        Glow = null;
+        lit = null;
+        if (around == this) around = null;
         repainted = false;
     }
 
@@ -225,7 +268,7 @@ public class VoxelView : MonoBehaviour
         var verts = new List<Vector3>();
         var normals = new List<Vector3>();
         var uvs = new List<Vector2>();
-        var cells = new List<Vector3>();
+        var whose = new List<Vector3>();
         var shades = new List<Vector4>();
         var tris = new List<int>();
         for (int y = 0; y < Grid.H; y++)
@@ -236,13 +279,13 @@ public class VoxelView : MonoBehaviour
                     for (int f = 0; f < 6; f++)
                     {
                         Vector3Int n = Normal[f], front = new Vector3Int(x, y, z) + n;
-                        if (Solid(front) || front.y < 0) continue;
+                        if (Solid(front) || front.y < 0 && !moves) continue;
                         Vector3 out_ = n, right = Right[f], up = Up[f], at = new Vector3(x + 0.5f, y + 0.5f, z + 0.5f) + (out_ - right - up) * 0.5f;
                         int q = verts.Count;
                         verts.Add(at); verts.Add(at + right); verts.Add(at + right + up); verts.Add(at + up);
                         uvs.Add(new Vector2(0, 0)); uvs.Add(new Vector2(1, 0)); uvs.Add(new Vector2(1, 1)); uvs.Add(new Vector2(0, 1));
                         var shade = Shade(front, Right[f], Up[f]);
-                        for (int k = 0; k < 4; k++) { normals.Add(out_); cells.Add(new Vector3(x, y, z)); shades.Add(shade); }
+                        for (int k = 0; k < 4; k++) { normals.Add(out_); whose.Add(new Vector3(x, y, z)); shades.Add(shade); }
                         tris.Add(q); tris.Add(q + 3); tris.Add(q + 2); tris.Add(q); tris.Add(q + 2); tris.Add(q + 1);
                     }
                 }
@@ -253,7 +296,7 @@ public class VoxelView : MonoBehaviour
         mesh.SetVertices(verts);
         mesh.SetNormals(normals);
         mesh.SetUVs(0, uvs);
-        mesh.SetUVs(1, cells);
+        mesh.SetUVs(1, whose);
         mesh.SetUVs(2, shades);
         mesh.SetTriangles(tris, 0);
         mesh.RecalculateBounds();
@@ -284,29 +327,33 @@ public class VoxelView : MonoBehaviour
 
     public void Write(BinaryWriter w)
     {
+        w.Write((byte)site);
+        w.Write(moves);
         w.Write((byte)Grid.W); w.Write((byte)Grid.H); w.Write((byte)Grid.D);
         w.Write(Grid.Cells); // mostly runs of the same byte: snapshots are compressed
-        Net.Write(w);
+        if (!moves) Net.Write(w);
     }
 
     public void Read(BinaryReader r)
     {
+        var where = (SpraySite)r.ReadByte();
+        bool moving = r.ReadBoolean();
         int w = r.ReadByte(), h = r.ReadByte(), d = r.ReadByte();
-        var cells = r.ReadBytes(w * h * d);
-        bool same = Grid != null && Grid.W == w && Grid.H == h && Grid.D == d;
-        for (int i = 0; same && i < cells.Length; i++) same = VoxelGrid.SameBlock(cells[i], Grid.Cells[i]);
+        var now = r.ReadBytes(w * h * d);
+        bool same = Grid != null && site == where && moves == moving && Grid.W == w && Grid.H == h && Grid.D == d;
+        for (int i = 0; same && i < now.Length; i++) same = VoxelGrid.SameBlock(now[i], Grid.Cells[i]);
         if (!same)
         {
             var grid = new VoxelGrid(w, h, d);
-            System.Array.Copy(cells, grid.Cells, cells.Length);
-            Show(grid);
+            System.Array.Copy(now, grid.Cells, now.Length);
+            if (moving) ShowMoving(grid, where); else Show(grid, where);
         }
-        for (int i = 0; same && i < cells.Length; i++)
+        for (int i = 0; same && i < now.Length; i++)
         {
-            if (cells[i] == Grid.Cells[i]) continue;
-            Grid.Cells[i] = cells[i];
+            if (now[i] == Grid.Cells[i]) continue;
+            Grid.Cells[i] = now[i];
             Repaint(i);
         }
-        Net.Read(r);
+        if (!moving) Net.Read(r);
     }
 }
