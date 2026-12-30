@@ -26,6 +26,8 @@ namespace Scrap.Sim
         Count, Moving, Out, Won,
         /// <summary>They have been hanging in each other for too long: pushed apart.</summary>
         Apart,
+        /// <summary>What it has cost somebody's frame (Power: of 1). What: 1 for a blow, 0 for whatever has added up since the last time.</summary>
+        Toll,
     }
 
     public struct Moment : IMoment
@@ -53,7 +55,7 @@ namespace Scrap.Sim
     public sealed partial class Box : ITold<Moment>
     {
         public int Tick { get; private set; }
-        public Moments<Moment> Moments { get; } = new Moments<Moment>(14);
+        public Moments<Moment> Moments { get; } = new Moments<Moment>(16);
         public const int Kept = 16;
         public Phase Phase;
         /// <summary>Seconds since this phase began.</summary>
@@ -226,7 +228,7 @@ namespace Scrap.Sim
                 if (Clock <= Rules.PitLeft && Clock > Rules.PitLeft - Rules.Frame) Tell(Happening.Pit, -1);
             }
             for (int k = 0; k < Rules.Sub; k++) Physics(Rules.Frame / Rules.Sub);
-            for (int p = 0; p < 2; p++) { Tidy(Robots[p]); Burn(p); Robots[p].Snap(); Robots[p].Prepare(); }
+            for (int p = 0; p < 2; p++) { Tidy(Robots[p]); Burn(p); Tally(p); Robots[p].Snap(); Robots[p].Prepare(); }
             if (on) Judge();
         }
 

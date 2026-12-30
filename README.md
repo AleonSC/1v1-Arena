@@ -783,6 +783,8 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 
 - **Parts:** 5 bodies, 8 drives (wheels, magnets, tracks, mecanum, legs, hover), 10 weapons in 3 sizes, 5 metals, a thickness for every plate, and an extra. 110 kg in all, or 138 on legs. With a mouse you can click them.
 - **Favorite:** saves the robot on your table, for good. Load it in any later match. There is one slot.
+- **Big hits:** each takes about 5 to 20% of the rival's bar, throws or stops them, and breaks something off. The number shows where it landed.
+- **How to land one:** anything that spins has to be wound up past the mark on its gauge; the faster, the harder. Then it needs 2 seconds. A hammer swings, a flipper throws, a ram takes a run, and jaws, saw and flames hold on for 2 seconds.
 - **Damage:** a hit bends, tears or goes through the plate right where it lands. What is behind that spot takes the rest: battery, brain, motors. Wheels, weapons and whole plates come off.
 - **You lose** when the frame, the battery or the brain is gone, when you can't move for 10 seconds, or in the pit.
 - **Arrow:** the green one on the floor in front of your robot shows which way it faces.
@@ -1185,9 +1187,9 @@ The arrows turn the cube too.
 - **Nobody buzzes?** Then you both answer in secret, and everyone who's wrong loses a bolt.
 - **Numbers:** you both turn a dial, and the nearest wins. Exactly right also gives you a bolt back.
 **Updraft (balcony, then behind your own plane):** two players at the top of a skyscraper, one sheet of paper each. Fold a plane, throw it, and nudge it along with gusts of wind.
-1. **Fold (60 seconds):** six settings. Every change is flown at once in still air, and the chart says what's wrong with it. The plane in your hands turns to show the part you're changing, which lights up. Up/down to choose, left/right to change, Action when done. Or the mouse vs the bot and online.
+1. **Fold (60 seconds):** six settings. Every change is flown at once in still air, and the chart says what's wrong with it. The plane in your hands turns to show the part you're changing, which lights up. Up/down to choose, left/right to change, Action when done. Or the mouse. A drawing of the plane shows which part each setting is about; of your rival you only see whether they're done.
 2. **Throw:** aim, hold Action (or click) to wind up, let go. Hold too long and your hand shakes. The dots show how it will set off; gusts can still change that.
-3. **Fly:** you can't steer it, only blow at it. Press a direction for one gust that way: to the side it leans over and turns a bit, down it drops, up it climbs a little. Or click, and it blows from the plane towards the mouse. You have three gusts, and one comes back every 3 seconds. Vs the bot and online, Action shows your rival's plane.
+3. **Fly:** you can't steer it, only blow at it. Press a direction for one gust that way: to the side it leans over and turns a bit, down it drops, up it climbs a little. Or click, and it blows from the plane towards the mouse. You have three gusts, and one comes back every 3 seconds. The line along the bottom shows how far both planes are, and where the marked roofs come. Action shows your rival's plane.
 
 | Setting | More of it |
 |---|---|
@@ -1499,7 +1501,8 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `YoureWelcome.cs` ties it to the match and `CatsState.cs` is what the joiner is sent; `CatsView.cs` (cameras, what happens), `CatsCat.cs`, `CatsOwner.cs` and `CatsWild.cs` (how everybody moves), `CatsBones.cs`, `CatsGrass.cs` (the lawn), `CatsLight.cs`, `CatsMarks.cs` (ring, hearts, feathers), `CatsLook.cs` (models, materials), `CatsHud.cs`, `CatsSounds.cs` and `CatsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Cats/` + `Resources/Cats/` — its garden, cats, owner, prey and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Cats/README.md)
 - `Scenarios/Updraft/` — Updraft. `Sim/` is the game itself (no scene objects, 240 steps a second): `Design.cs` (the six settings), `Craft.cs` (the folded sheet: weight, balance, every part of its wings), `Flight.cs` and `Flier.cs` (the air on each part, bumps, landing, tricks), `Wind.cs` (the wind around the houses, gusts, warm air), `Breath.cs` (the gusts players blow), `City.cs` (the houses), `Trial.cs` (the test glide and its advice), `Game.cs` (folding, throwing, the score), `Brain.cs` (bot; it folds and tests as a person does), `Online.cs` (the joiner), `Tape.cs` (what is sent), `Rules.cs` (every number to tune).
-  `FoldView.cs` (cameras, what happens), `FoldPlane.cs` (a design as a mesh), `FoldCity.cs` (town, harbour, birds), `FoldBalcony.cs`, `FoldAir.cs` (wind, trails, dust), `FoldLook.cs` (materials, light), `FoldHud.cs`, `FoldSounds.cs` and `FoldAudio.cs` turn that into picture and sound. Tested in `Tests/`.
+  `FoldView.cs` (cameras, what happens), `FoldPlane.cs` (a design as a mesh), `FoldCity.cs` (town, harbour, birds), `FoldBalcony.cs`, `FoldAir.cs` (wind, trails, dust), `FoldLook.cs` (materials, light), `FoldHud.cs` (what's written over it), `FoldPens.cs` (its letters, lines and signs), `FoldSketch.cs` (the drawing of the plane), `FoldSounds.cs` and `FoldAudio.cs` turn that into picture and sound. Tested in `Tests/`.
+- `Tools/FoldFrames/` — draws its HUD at a few moments of a round, with the game's own code and without Unity: `python3 Tools/FoldFrames/frames.py`
 - `Art/Updraft/` + `Resources/Updraft/` — what stands on its balcony and roofs, and its menu picture, made in Blender by script from the Model-Storage repository, and its shaders. [How to change them](Art/Updraft/README.md)
 - `Scenarios/Buzz/` — Buzz Off. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (flying, charge, crashes), `Course.cs` (the way round the house), `Things.cs` (train, pendulum, toast, fan, cat), `Solid.cs` (what a drone can hit: the drawn house itself), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `BuzzOff.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into flying; `BuzzView.cs` (house, what moves in it), `BuzzCamera.cs`, `BuzzDrone.cs`, `BuzzFx.cs` (flames, dust, sparks, guide lights), `BuzzLook.cs` (models, materials), `BuzzHud.cs`, `BuzzSounds.cs` and `BuzzAudio.cs` turn it into picture and sound. Tested in `Tests/`.
@@ -2243,7 +2246,10 @@ All in `Scenarios/Scrap/Sim/Rules.cs`:
 - `BuildSeconds`, `RebuildSeconds`, `FightSeconds`, `CountSeconds` — times
 - `Shapes`, `Drives`, `Weapons`, `Metals`, `Extras` — every part: weight, speed, grip, power, health
 - `MostMass`, `MostWalker`, `PlateStep` — how heavy a robot may be, and how much a step of armour weighs
-- `PartHealth`, `FrameHealth`, `Shock`, `ToFrame`, `Bolts` — how much a robot takes. Higher `FrameHealth`: longer fights
+- `Blow…` — the big hits: what each kind takes of the frame (0.1 is 10%). Lower `Blow`: longer fights
+- `BlowAt`, `BlowWait`, `WindUp` — how far a spinning weapon has to be wound up for one, seconds until the next, and how fast it winds up
+- `SwingWait`, `FlipWait`, `RamWait`, `JawsEvery`, `SawBites`, `FlameBites` — seconds between big hits of the others
+- `PartHealth`, `FrameHealth`, `Shock`, `ToFrame`, `Bolts` — how much a robot takes from everything else
 - `SawEvery`, `SawEnergy`, `PitLeft` — floor saws and pit
 
 The ready-made robots are `Presets` in `Build.cs`. After a change, run the test `AllAgainstAll`: it lets all of them fight each other and lists who wins.
