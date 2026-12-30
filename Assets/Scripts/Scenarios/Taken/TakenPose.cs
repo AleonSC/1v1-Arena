@@ -9,7 +9,7 @@ namespace Abduction
 
     /// <summary>
     /// How the farmer and the alien stand, run, hide their eyes, drag and get dragged: where every part of a body goes, and the
-    /// arms that players see of themselves. Parts are measured in Art/Taken/people.py.
+    /// arms that players see of themselves. Parts are measured in Art/Taken/clothes.py.
     /// </summary>
     public sealed class TakenPose
     {

@@ -41,10 +41,12 @@ namespace Flesh.Sim
             double gap = Rules.Apart - (b.X - a.X) * a.Face;
             if (gap > 0 && !a.Down && !b.Down) { a.X -= a.Face * gap / 2; b.X += a.Face * gap / 2; }
             a.Swing(dt); b.Swing(dt);
-            if (!a.Down && !b.Down) for (int i = 0; i < 2; i++) Steel(a, b);
-            a.Hold(); b.Hold(); a.Limbs(dt); b.Limbs(dt);
+            Settle(a, b);
+            a.Limbs(dt); b.Limbs(dt);
             foreach (var f in Fighters) { f.Held = f.Stuck; f.Stuck = null; f.StuckHold = 0; }
             Strike(a, b, dt); Strike(b, a, dt);
+            // Bodies have pushed the swords about: once more, so that they still aren't through each other, the floor or the arm.
+            Settle(a, b);
             foreach (var f in Fighters) { Crack(f, dt); Suffer(f, dt); }
             if (Over || !a.Down && !b.Down) return;
             // Whoever is bleeding out in the next second or two falls as well: both can lose.
@@ -52,14 +54,25 @@ namespace Flesh.Sim
             if ((a.Down && b.Down) || Time - fell > 1.6) { Over = true; Winner = a.Down && b.Down ? -1 : a.Down ? 1 : 0; }
         }
 
+        void Settle(Fighter a, Fighter b)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                bool met = !a.Down && !b.Down && Steel(a, b);
+                a.Hold(); b.Hold(); a.Ground(); b.Ground();
+                if (!met) break;
+            }
+        }
+
         // ---------------------------------------------------------------- sword against sword
 
         /// <summary>The two swords can't pass through each other. Whoever has more blade behind the contact gives way more.</summary>
-        void Steel(Fighter a, Fighter b)
+        bool Steel(Fighter a, Fighter b)
         {
-            if (!Part(a, a.BladeLine, false, b, b.BladeLine, false) && !Part(a, a.BladeLine, false, b, b.GuardLine, true)) Part(b, b.BladeLine, false, a, a.GuardLine, true);
-            if (b.Raised > 0.6) Part(a, a.BladeLine, false, b.Shield, b.ShieldLine, true);
-            if (a.Raised > 0.6) Part(b, b.BladeLine, false, a.Shield, a.ShieldLine, true);
+            bool met = Part(a, a.BladeLine, false, b, b.BladeLine, false) || Part(a, a.BladeLine, false, b, b.GuardLine, true) || Part(b, b.BladeLine, false, a, a.GuardLine, true);
+            if (b.Raised > 0.6) met |= Part(a, a.BladeLine, false, b.Shield, b.ShieldLine, true);
+            if (a.Raised > 0.6) met |= Part(b, b.BladeLine, false, a.Shield, a.ShieldLine, true);
+            return met;
         }
 
         bool Part(ISteel a, Seg p, bool pg, ISteel b, Seg q, bool qg)
@@ -96,7 +109,8 @@ namespace Flesh.Sim
                     Moments.Add(new Moment { Kind = Happening.Clash, X = x, Y = y, Force = into, On = held.Who, At = (held == f ? sf : so) / Rules.Blade, Flag = board != null });
                 }
             }
-            double by = Math.Min(d, 0.02) + 0.0005;
+            // Deep through each other they can only be if they slipped past each other's hilts: then they come apart without a jump.
+            double by = d > 0.08 ? 0.002 : Math.Min(d, 0.02) + 0.0005;
             f.Shift(sf, nx, ny, by * kf / sum); o.Shift(so, -nx, -ny, by * ko / sum);
             return true;
         }
@@ -119,9 +133,9 @@ namespace Flesh.Sim
                 var m = b.Moves(n, c.T);
                 if (t == null)
                 {
-                    if (a.Down || b.Down) continue;
                     a.Touching[n] = t = Meet(a, b, n, spec, q, c, s, m);
                 }
+                if (!t.Thrust) c = Side(a, t, q, c, ref s);
                 t.Age += dt; t.Still += dt;
                 double was = t.Depth;
                 b.Leaned = t.Wedged && a.Burst <= 0; // just leaning on a stuck sword breaks nothing. A blow or a wrench can.
@@ -146,15 +160,60 @@ namespace Flesh.Sim
             nx /= l; ny /= l;
             var v = a.Speed(s);
             double rx = v.X - m.X, ry = v.Y - m.Y, along = rx * dx + ry * dy, across = Math.Abs(rx * dy - ry * dx), square = -(dx * nx + dy * ny);
-            bool point = s > L - 0.035 && along > 0.3 && along > across * (Math.Abs(a.W) < 5 ? 0.4 : 0.75) && square > 0.35;
+            bool point = s > L - 0.035 && along > 0.3 && along > across * 0.5 && square > 0.35;
             double speed = Geo.Hypot(rx, ry), into = -(rx * nx + ry * ny);
-            var t = new Touch { Part = n, Thrust = point, Speed = speed, Angle = Math.Asin(Geo.Clamp(into / Geo.Or(speed, 1), 0, 1)) * 180 / Math.PI };
-            if (!point) return t;
+            var t = new Touch { Part = n, Nx = nx, Ny = ny, Free = Inside(a, n, s), Thrust = point, Speed = speed, Angle = Math.Asin(Geo.Clamp(into / Geo.Or(speed, 1), 0, 1)) * 180 / Math.PI };
+            if (!point || t.Free) { t.Thrust = false; return t; }
             // Where the point went in: back along the blade to the skin.
             double back = 0, tx = a.Hx + dx * L, ty = a.Hy + dy * L;
             while (back < 0.12 && Deep(spec, q, tx - dx * back, ty - dy * back) > 0) back += 0.002;
             t.Hole = b.Local(n, tx - dx * back, ty - dy * back);
             return t;
+        }
+
+        /// <summary>Is this just more of the body around a blade that was run through the part next to it? The wound that's there holds it already.</summary>
+        static bool Inside(Fighter a, int n, double s)
+        {
+            foreach (var t in a.Touching) if (t != null && t.Thrust && Next(t.Part, n) && s > Rules.Blade - t.Now - 0.02) return true;
+            return false;
+        }
+        /// <summary>Do these two parts meet at a joint?</summary>
+        static bool Next(int a, int b)
+        {
+            if (a > b) { int c = a; a = b; b = c; }
+            return b <= 3 || a >= 4 && (a - 4) % 3 != 2 ? b == a + 1 : a == 3 ? b == 10 || b == 13 : a == 2 && (b == 4 || b == 7);
+        }
+
+        /// <summary>
+        /// Which side of a part an edge is on. One that has cut past the middle is still on its way in, not suddenly on the other side:
+        /// then D is less than nothing, by how far past it is.
+        /// </summary>
+        static Near Side(Fighter a, Touch t, Seg q, Near c, ref double s)
+        {
+            const double L = Rules.Blade;
+            if (c.D > 1e-6)
+            {
+                double x = c.X / c.D, y = c.Y / c.D;
+                if (x * t.Nx + y * t.Ny < -0.2) { c.X = -c.X; c.Y = -c.Y; c.D = -c.D; } else { t.Nx = x; t.Ny = y; }
+                return c;
+            }
+            // They cross. The shortest way back out: the point of the blade over the part's middle line, or an end of that line over the blade.
+            double least = double.MaxValue, lx = q.Bx - q.Ax, ly = q.By - q.Ay, l = Geo.Or(Geo.Hypot(lx, ly), 1e-9), px = 0, py = 0, at = s;
+            void Look(double nx, double ny, double far, double where)
+            {
+                if (nx * t.Nx + ny * t.Ny < 0) { nx = -nx; ny = -ny; }
+                if (Math.Abs(far) < least) { least = Math.Abs(far); px = nx; py = ny; at = where; }
+            }
+            var tip = a.Tip();
+            Look(-ly / l, lx / l, ((tip.X - q.Ax) * -ly + (tip.Y - q.Ay) * lx) / l, L);
+            for (int end = 0; end < 2; end++)
+            {
+                double ex = (end == 0 ? q.Ax : q.Bx) - a.Hx, ey = (end == 0 ? q.Ay : q.By) - a.Hy;
+                Look(-a.Dy, a.Dx, -ex * a.Dy + ey * a.Dx, Geo.Clamp(ex * a.Dx + ey * a.Dy, 0.07, L));
+            }
+            s = at; t.Nx = px; t.Ny = py;
+            c.D = -Math.Max(least, 1e-6); c.X = px * c.D; c.Y = py * c.D;
+            return c;
         }
 
         /// <summary>How far under the skin a point is. Less than nothing: outside.</summary>
@@ -183,8 +242,8 @@ namespace Flesh.Sim
 
         void Slash(Fighter a, Fighter b, Touch t, Tissue spec, Near c, double s, Vec m)
         {
-            if (t.Free || c.D < 1e-6) { t.Free = true; return; }
-            double nx = c.X / c.D, ny = c.Y / c.D, depth = spec.R - c.D;
+            if (t.Free) return;
+            double nx = t.Nx, ny = t.Ny, depth = spec.R - c.D;
             t.Now = Math.Max(0, depth);
             var p = a.Tip(s);
             var here = b.Local(t.Part, p.X + nx * depth, p.Y + ny * depth);
@@ -202,14 +261,19 @@ namespace Flesh.Sim
                 {
                     bone = false;
                     if (d < Rules.Skin) return Rules.CutSkin;
-                    if (d > boneAt) { bone = true; return Rules.CutBone; }
+                    if (d > boneAt && d < boneAt + spec.BoneR * 2) { bone = true; return Rules.CutBone; }
                     if (spec.Shell && d > spec.ShellFrom && d < spec.ShellTo) { bone = true; return spec.ShellForce; }
                     return Rules.CutFlesh;
                 });
             }
             double after = left > 0 ? Math.Sqrt(2 * left * k) : 0;
             if (into > after) { double j = (into - after) / k; a.Hit(s, nx, ny, j); b.Shove(t.Part, c.T, -nx * j, -ny * j); }
-            if (depth > t.Depth) a.Shift(s, nx, ny, Math.Min(0.03, depth - t.Depth));
+            if (depth > t.Depth)
+            {
+                // Out of each other again: a loose limb gives way as much as the blade does.
+                double by = Math.Min(0.03, depth - t.Depth) / k, mine = by * a.GiveAt(s, nx, ny);
+                a.Shift(s, nx, ny, mine); b.Nudge(t.Part, c.T, -nx * by, -ny * by);
+            }
             if (t.Depth > 0.001 && (!any || Apart(here, last) > 0.012) && t.Trace.Count < 40) t.Trace.Add(new Mark(here.X, here.Y, t.Depth));
             else if (any) { last.Depth = Math.Max(last.Depth, t.Depth); t.Trace[t.Trace.Count - 1] = last; }
             if (spec.Kind == Kind.Head && !t.Rung && into > 3 && into * into / (2 * k) > 9) { t.Rung = true; b.Daze = Math.Max(b.Daze, 0.9); }
@@ -233,7 +297,7 @@ namespace Flesh.Sim
             }
             if (depth <= t.Depth) return;
             var v = a.Speed(L);
-            double dx = a.Dx, dy = a.Dy, into = (v.X - m.X) * dx + (v.Y - m.Y) * dy, k = 1 / Rules.Weight + b.Heft(t.Part, u0), left = 0;
+            double dx = a.Dx, dy = a.Dy, into = (v.X - m.X) * dx + (v.Y - m.Y) * dy, k = 1 / a.Mass + b.Heft(t.Part, u0), left = 0;
             if (into > (t.Wedged && a.Burst > 0 ? 0.1 : Rules.ThrustSlowest))
                 left = Dig(t, depth, into * into / (2 * k), 1, (double d, out bool bone) =>
                 {
@@ -246,7 +310,7 @@ namespace Flesh.Sim
                     return Rules.ThrustFlesh;
                 });
             double after = left > 0 ? Math.Sqrt(2 * left * k) : 0;
-            if (into > after) { double j = (into - after) / k; a.Hvx -= dx * j / Rules.Weight; a.Hvy -= dy * j / Rules.Weight; b.Shove(t.Part, u0, dx * j, dy * j); }
+            if (into > after) { double j = (into - after) / k; a.Hvx -= dx * j / a.Mass; a.Hvy -= dy * j / a.Mass; b.Shove(t.Part, u0, dx * j, dy * j); }
             if (depth > t.Depth) { double by = Math.Min(0.03, depth - t.Depth); a.Hx -= dx * by; a.Hy -= dy * by; }
         }
 
@@ -264,7 +328,7 @@ namespace Flesh.Sim
             if (a.Burst > 0 && a.Held == t)
             {
                 double pull = a.Burst * dt;
-                a.Hvx += a.BurstX * pull / Rules.Weight; a.Hvy += a.BurstY * pull / Rules.Weight;
+                a.Hvx += a.BurstX * pull / a.Mass; a.Hvy += a.BurstY * pull / a.Mass;
                 t.Loose += pull / Rules.FlickLoosen * Geo.Lerp(0.2, 1, Math.Abs(a.BurstX * a.Dx + a.BurstY * a.Dy)) * Geo.Clamp(1 - b.Moves(n, u).Length / 1.5, 0, 1);
                 b.Bleed += pull * Rules.FlickTear * Math.Min(1, t.Now / 0.05);
             }
@@ -274,11 +338,11 @@ namespace Flesh.Sim
             Vec v = a.Speed(s), w = b.Moves(n, u);
             double rx = v.X - w.X, ry = v.Y - w.Y;
             if (t.Thrust) { double along = rx * a.Dx + ry * a.Dy; rx = a.Dx * along; ry = a.Dy * along; }
-            else if (c.D > 1e-6) { double ox = c.X / c.D, oy = c.Y / c.D, back = rx * ox + ry * oy; if (back < 0) { rx -= ox * back; ry -= oy * back; } }
+            else { double ox = t.Nx, oy = t.Ny, back = rx * ox + ry * oy; if (back < 0) { rx -= ox * back; ry -= oy * back; } }
             double slip = Geo.Hypot(rx, ry), nx = slip != 0 ? rx / slip : 0, ny = slip != 0 ? ry / slip : 0;
-            double k = (t.Thrust ? 1 / Rules.Weight : a.GiveAt(s, nx, ny)) + b.Heft(n, u), j = Math.Min(slip / k, hold * dt);
+            double k = (t.Thrust ? 1 / a.Mass : a.GiveAt(s, nx, ny)) + b.Heft(n, u), j = Math.Min(slip / k, hold * dt);
             bool held = slip / k < hold * dt;
-            if (t.Thrust) { a.Hvx -= nx * j / Rules.Weight; a.Hvy -= ny * j / Rules.Weight; } else a.Hit(s, -nx, -ny, j);
+            if (t.Thrust) { a.Hvx -= nx * j / a.Mass; a.Hvy -= ny * j / a.Mass; } else a.Hit(s, -nx, -ny, j);
             b.Shove(n, u, nx * j, ny * j);
             if (t.Thrust)
             {
@@ -300,9 +364,9 @@ namespace Flesh.Sim
             var q = b.Parts[n];
             double lx = q.Bx - q.Ax, ly = q.By - q.Ay, len = Geo.Or(Geo.Hypot(lx, ly), 1e-6);
             Vec p0 = b.Moves(n, 0), p1 = b.Moves(n, 1);
-            double spin = a.W - (lx * (p1.Y - p0.Y) - ly * (p1.X - p0.X)) / (len * len), ease = 1 / Rules.Swing + (b.Heft(n, 0) + b.Heft(n, 1)) / (len * len);
+            double spin = a.W - (lx * (p1.Y - p0.Y) - ly * (p1.X - p0.X)) / (len * len), ease = 1 / a.Inertia + (b.Heft(n, 0) + b.Heft(n, 1)) / (len * len);
             double twist = Geo.Clamp(spin / ease, -hold * Rules.GripPry * dt, hold * Rules.GripPry * dt);
-            a.W -= twist / Rules.Swing;
+            a.Turn(-twist);
             b.Shove(n, 1, -ly / len * twist / len, lx / len * twist / len); b.Shove(n, 0, ly / len * twist / len, -lx / len * twist / len);
             t.Rest = slip < 0.8 ? t.Rest + dt : 0;
             if (t.Rest > 0.05) t.Wedged = true;
@@ -394,7 +458,7 @@ namespace Flesh.Sim
             if (f.ArmPower(f.Arm) >= Rules.UselessArm) return;
             int other = 1 - f.Arm;
             if (f.ArmPower(other) < Rules.UselessArm) { Drop(f, NoArms, -2); return; }
-            f.Arm = other; f.Swap = Rules.SwapTime; f.Holds = 0; f.ShieldLost = true; f.Raised = 0;
+            f.SwapHands();
             Moments.Add(new Moment { Kind = Happening.Swap, On = f.Who, X = f.Hx, Y = f.Hy });
         }
         public const string BledOut = "bled out", NoArms = "can't hold a sword any more";
@@ -402,9 +466,10 @@ namespace Flesh.Sim
         void Drop(Fighter f, string cause, int organ)
         {
             if (f.Down) return;
-            f.Down = true; f.Cause = cause; f.CauseOrgan = organ; f.Raised = 0;
+            f.Down = true; f.Raised = 0; f.Cause = cause; f.CauseOrgan = organ;
             // Falls the way it was going, or else backwards.
             int way = f.V * f.Face > 0.9 ? 1 : -1;
+            f.Topple = way * f.Face;
             f.Joints[Bones.Neck].Vx += way * f.Face * 1.1; f.Joints[Bones.Head].Vx += way * f.Face * 1.5;
             Moments.Add(new Moment { Kind = Happening.Down, On = f.Who, What = organ, X = f.Joints[Bones.Hip].X, Y = f.Joints[Bones.Hip].Y });
         }
