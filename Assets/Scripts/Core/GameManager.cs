@@ -85,6 +85,7 @@ public partial class GameManager : MonoBehaviour
         typeof(BigAir),
         typeof(DrawTheLine), typeof(SpareParts), typeof(RabbitHole),
         typeof(RobbersAndRobbers), typeof(LaserTag), typeof(RunItBack), typeof(WishYouWereHere), typeof(SayCheese),
+        typeof(MoonRace),
     };
     /// <summary>What turns up between two of them now and then. It isn't on the TV.</summary>
     static readonly Type wildcard = typeof(Handoff);

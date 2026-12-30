@@ -1,0 +1,6 @@
+{
+    "name": "Lunar.Sim",
+    "rootNamespace": "Lunar.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}
