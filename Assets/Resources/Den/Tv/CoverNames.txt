@@ -71,5 +71,6 @@ SplashPage
 PointedOut
 SayCheese
 Shotgun
+LooseBall
 ShortCircuit
 Handoff

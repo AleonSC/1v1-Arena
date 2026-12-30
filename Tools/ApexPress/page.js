@@ -110,7 +110,7 @@ class Press {
     p.samplers.forEach(([where, name, kind], i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(kind, images[name] || (kind === g.TEXTURE_2D ? this.pictures.white : null)); g.uniform1i(where, i); });
     if (p.cull === 'Off') g.disable(g.CULL_FACE); else { g.enable(g.CULL_FACE); g.cullFace(p.cull === 'Front' ? g.FRONT : g.BACK); }
     let test = p.test; if (p.testBy) for (const s of from) if (s && s[p.testBy] !== undefined) { test = [].concat(s[p.testBy])[0] !== 8; break; }
-    g.depthMask(p.write); g.depthFunc(test ? g.LEQUAL : g.ALWAYS);
+    g.colorMask(!p.unseen, !p.unseen, !p.unseen, !p.unseen); g.depthMask(p.write); g.depthFunc(test ? g.LEQUAL : g.ALWAYS);
     const how = { One: g.ONE, OneMinusSrcAlpha: g.ONE_MINUS_SRC_ALPHA, SrcAlpha: g.SRC_ALPHA, Zero: g.ZERO };
     if (p.blend) { g.enable(g.BLEND); g.blendFunc(how[p.blend[0]], how[p.blend[1]]); } else g.disable(g.BLEND);
   }
@@ -160,7 +160,7 @@ class Press {
     if (shot.sky >= 0) { const sky = shaders[shot.materials[shot.sky].shader]; g.depthRange(1, 1);
     this.use(sky.passes[0], [place(new Float64Array([10, 0, 0, 0, 0, 10, 0, 0, 0, 0, 10, 0, ...eye, 1])), shot.materials[shot.sky].values, globals, unity, sky.defaults], images); this.draw(this.cube, sky.passes[0]); g.depthRange(0, 1); }
     for (const t of things.filter(t => t.queue > 2500).sort((a, b) => a.queue - b.queue || b.away - a.away)) if (seen(t)) put(t, 'Lit');
-    g.depthMask(true); if (!shot.film) { g.bindFramebuffer(g.READ_FRAMEBUFFER, this.fine.fb); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, this.picture.fb); g.blitFramebuffer(0, 0, w, h, 0, 0, w, h, g.COLOR_BUFFER_BIT, g.NEAREST); }
+    g.depthMask(true); g.colorMask(true, true, true, true); if (!shot.film) { g.bindFramebuffer(g.READ_FRAMEBUFFER, this.fine.fb); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, this.picture.fb); g.blitFramebuffer(0, 0, w, h, 0, 0, w, h, g.COLOR_BUFFER_BIT, g.NEAREST); }
 
     const drawn = { [shot.film || 'picture']: this.picture }; g.disable(g.DEPTH_TEST);
     for (const b of shot.post) {

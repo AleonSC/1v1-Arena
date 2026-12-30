@@ -312,6 +312,7 @@ namespace UnityEngine
         public static Quaternion Euler(float x, float y, float z) => AngleAxis(y, Vector3.up) * AngleAxis(x, Vector3.right) * AngleAxis(z, Vector3.forward);
         public static Quaternion Euler(Vector3 v) => Euler(v.x, v.y, v.z);
         public static Quaternion Inverse(Quaternion q) => new Quaternion(-q.x, -q.y, -q.z, q.w);
+        public Quaternion normalized { get { float n = Mathf.Sqrt(x * x + y * y + z * z + w * w); return n < 1e-6f ? identity : new Quaternion(x / n, y / n, z / n, w / n); } }
         /// <summary>The other way round, each from 0 to 360.</summary>
         public Vector3 eulerAngles
         {
