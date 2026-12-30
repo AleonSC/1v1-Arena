@@ -27,11 +27,11 @@ namespace Den.Sim
     {
         public static readonly Dish[] Menu =
         {
-            new Dish { Food = Food.Pizza, Name = "Pizza Slice", Price = 250, Weeks = 2, Hot = true, Does = "The first round you lose doesn't count.", Short = "First loss doesn't count" },
-            new Dish { Food = Food.Wings, Name = "Hot Wings", Price = 275, Weeks = 2, Hot = true, Does = "The next win is worth 2 points: yours or theirs.", Short = "Next win counts double" },
+            new Dish { Food = Food.Pizza, Name = "Pizza Slice", Price = 250, Weeks = 1, Hot = true, Does = "The first round you lose doesn't count.", Short = "First loss doesn't count" },
+            new Dish { Food = Food.Wings, Name = "Hot Wings", Price = 275, Weeks = 1, Hot = true, Does = "The next win is worth 2 points: yours or theirs.", Short = "Next win counts double" },
             new Dish { Food = Food.Cookie, Name = "Fortune Cookie", Price = 150, Weeks = 1, Does = "Once a match you can swap the next game for another one.", Short = "Swap one game" },
             new Dish { Food = Food.Soda, Name = "Grape Soda", Price = 125, Weeks = 1, Does = "Draws go to you.", Short = "Draws go to you" },
-            new Dish { Food = Food.Mac, Name = "Mac & Cheese", Price = 225, Weeks = 2, Hot = true, Does = "When they need just one more and you're behind, your next win is worth 2.", Short = "Comeback counts double" },
+            new Dish { Food = Food.Mac, Name = "Mac & Cheese", Price = 225, Weeks = 1, Hot = true, Does = "When they need just one more and you're behind, your next win is worth 2.", Short = "Comeback counts double" },
             new Dish { Food = Food.Garlic, Name = "Garlic Bread", Price = 175, Weeks = 1, Hot = true, Does = "Whatever the other one ate does nothing.", Short = "Their snack does nothing" },
         };
 
