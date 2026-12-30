@@ -145,7 +145,7 @@ namespace Den
         void Carry(Guest g, int p, DenKid kid)
         {
             var post = posts[p] ??= new Post();
-            bool letter = g.Here && g.Letter && (g.Up || g.Now == Doing.Mailing && g.Clock < Guest.MailedAt);
+            bool letter = g.Here && !kid.Away && g.Letter && (g.Up || g.Now == Doing.Mailing && g.Clock < Guest.MailedAt);
             if (letter && post.Envelope == null)
             {
                 var m = DenLook.Add("Mail", parent);
@@ -171,7 +171,7 @@ namespace Den
             }
 
             var s = kid.Stance;
-            bool box = g.Here && g.Boxed && s.BoxShown;
+            bool box = g.Here && !kid.Away && g.Boxed && s.BoxShown;
             if (box && post.Box == null) post.Box = new Box(parent);
             if (post.Box == null) return;
             var root = post.Box.Root;

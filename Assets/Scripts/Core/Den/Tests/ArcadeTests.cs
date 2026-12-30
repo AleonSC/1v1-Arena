@@ -151,7 +151,7 @@ namespace Den.Tests
             for (int i = 0; i < 2; i++) { p.Guests[i].Arrive(); }
             void Run(float s) { for (float t = 0f; t < s; t += Frame60) { foreach (var g in p.Guests) if (g.Here) g.Step(Frame60, Vector2.zero, p); p.StepDoor(Frame60); } }
             Run(8f);
-            p.Guests[0].At = new Vector2(-2.6f, -4.4f); p.Guests[1].At = new Vector2(-2.6f, -5.2f); // up in the bedroom
+            p.Guests[0].At = new Vector2(-2.6f, -5.4f); p.Guests[1].At = new Vector2(-2.6f, -6.2f); // up in the bedroom
             Guest one = p.Guests[0], two = p.Guests[1];
             Assert.AreEqual(Doing.Free, one.Now); Assert.AreEqual(Doing.Free, two.Now);
             Assert.AreEqual(-1, p.Player);
@@ -166,7 +166,7 @@ namespace Den.Tests
             one.Set(Doing.Free);
             Run(0.1f);
             Assert.AreEqual(Use.Arcade, one.Near(p, out _));
-            // It goes back into the attic while somebody plays: they're only left standing there.
+            // It goes down to the basement while somebody plays: they're only left standing there.
             one.Go(Use.Arcade);
             Run(3f);
             Assert.AreEqual(Doing.Arcade, one.Now);

@@ -85,6 +85,9 @@ namespace Den
             }
         }
 
+        /// <summary>They're here, but not where this picture is of: see DenBasement.Hides.</summary>
+        public bool Away;
+
         public bool Shown { set { if (Root.gameObject.activeSelf != value) Root.gameObject.SetActive(value); } }
 
         public void Dress(in Outfit o)
@@ -221,7 +224,7 @@ namespace Den
         /// <summary>Puts the body where the guest is. t: any clock, a little different for each. look: a spot in the room.</summary>
         public void Show(Guest g, float t, float dt, Vector3 look)
         {
-            Shown = g.Here;
+            Shown = g.Here && !Away;
             if (!g.Here) return;
             if (t > nextBusy) { nextBusy = t + 0.6f + Mathf.Repeat(t * 7.3f, 1.6f); wantBusy = Mathf.Repeat(t * 3.7f, 1f); }
             busy = Mathf.MoveTowards(busy, wantBusy, dt * 1.5f);

@@ -85,8 +85,8 @@ namespace Den.Tests
                 Assert.IsNotNull(n.WhyNot(n.Settle(Of(name), Floor.Doormat, 0)), name);
                 Assert.IsNotNull(n.WhyNot(n.Settle(Of(name), Floor.ClosetStand, 0)), name);
             }
-            Assert.IsNotNull(n.WhyNot(n.Settle(Of("Monster Poster"), new Vector2(Floor.BedLeft, -3.6f), 0)), "over the closet's door");
-            Assert.IsNotNull(n.WhyNot(n.Settle(Of("Monster Poster"), new Vector2(Floor.BedRight, -4.4f), 0)), "behind the open door");
+            Assert.IsNotNull(n.WhyNot(n.Settle(Of("Monster Poster"), new Vector2(Floor.BedLeft, Plan.Middle), 0)), "over the closet's door");
+            Assert.IsNotNull(n.WhyNot(n.Settle(Of("Monster Poster"), new Vector2(Floor.BedRight, Floor.BedWayNear - 0.45f), 0)), "behind the open door");
             Assert.IsNull(n.WhyNot(n.Settle(Of("Checkerboard Rug"), Floor.Doormat, 0)), "you can walk on that");
         }
 
@@ -115,12 +115,12 @@ namespace Den.Tests
             Set(n, "Home Computer", desk.At.x + 0.2f, desk.At.y);
             Assert.AreEqual(desk.Of.High, lamp.Up, 1e-4f);
             Assert.IsNotNull(n.WhyNot(n.Settle(Of("Mega Lava Lamp"), lamp.At, 0)), "the lamp is there");
-            Assert.AreEqual(0f, n.Settle(Of("Mega Lava Lamp"), new Vector2(-3.5f, -5f), 0).Up);
+            Assert.AreEqual(0f, n.Settle(Of("Mega Lava Lamp"), new Vector2(-3.5f, -6.07f), 0).Up);
 
             var with = n.Lift(desk.Piece);
             Assert.AreEqual(3, with.Count); Assert.AreEqual(0, n.Count);
             Assert.IsFalse(n.Drop(with, Floor.Doormat, 0)); Assert.AreEqual(0, n.Count);
-            Assert.IsTrue(n.Drop(with, new Vector2(Floor.BedLeft, -5.2f), 2));
+            Assert.IsTrue(n.Drop(with, new Vector2(Floor.BedLeft, -6.27f), 2));
             Assert.AreEqual(3, n.Count, "all of it came along");
             var moved = n.All[n.Where(lamp.Piece)]; var to = n.All[n.Where(desk.Piece)];
             Assert.AreEqual(desk.Of.High, moved.Up, 1e-4f);
@@ -200,7 +200,7 @@ namespace Den.Tests
                     Vector2 was = g.At;
                     g.Step(Frame60, way, p);
                     if (!Floor.InBedroom(g.At)) { g.At = Floor.Doormat; continue; }
-                    Assert.IsFalse(Floor.Blocked(g.At, Floor.Body - 0.05f), $"{i}: inside something at {g.At} in {n.Save()}");
+                    Assert.IsFalse(Floor.Blocked(g.At, Floor.Body - 0.05f), $"{i}: inside something at {g.At}, from {was}, walking {way}, in {n.Save()}");
                     Assert.Less((g.At - was).magnitude, 0.16f, $"{i}: thrown from {was} to {g.At} in {n.Save()}");
                 }
             }
@@ -210,7 +210,7 @@ namespace Den.Tests
         public void ItsWallsCanBeMoved()
         {
             var n = new Nest();
-            var poster = Set(n, "Monster Poster", -5.4f, -5.2f);
+            var poster = Set(n, "Monster Poster", -5.4f, -6.27f);
             var bed = Set(n, "Cabin Bed", Floor.BedLeft, Floor.BedNear);
             Assert.AreEqual(2, poster.Turn);
             n.Build(Furniture.Wider); n.Build(Furniture.Deeper);
@@ -236,7 +236,7 @@ namespace Den.Tests
             var n = new Nest();
             Assert.IsFalse(n.Moves(Furniture.Closet)); n.Build(Furniture.Wheels); Assert.IsTrue(n.Moves(Furniture.Closet));
             n.Build(Furniture.Deeper);
-            var closet = n.Settle(Furniture.Closet, new Vector2(0f, -9f), 5);
+            var closet = n.Settle(Furniture.Closet, new Vector2(0f, -10f), 5);
             Assert.AreEqual(2, closet.Turn);
             Assert.IsTrue(n.Place(closet)); Assert.AreEqual(1, n.All.Count);
             Assert.AreEqual(n.Room.Near + 0.6f, n.Room.Closet, 0.011f);
@@ -248,7 +248,7 @@ namespace Den.Tests
             var drums = n.Settle(Of("Drum Kit"), new Vector2(-4.4f, n.Room.Closet), 0);
             Assert.IsNotNull(n.WhyNot(drums), "not in front of the closet, wherever that is");
             // Wherever it goes, its door opens, and you get to it.
-            for (float z = -8f; z < -2f; z += 0.1f)
+            for (float z = -9f; z < -3f; z += 0.1f)
             {
                 var m = new Nest(); m.Build(Furniture.Deeper);
                 Assert.IsTrue(m.Place(m.Settle(Furniture.Closet, new Vector2(0f, z), 0)));
@@ -258,8 +258,8 @@ namespace Den.Tests
                 Assert.IsFalse(Floor.Blocked(Floor.ClosetStand));
                 var p = new Party(); var g = p.Guests[0];
                 g.At = new Vector2(-1.4f, -3f); g.Set(Doing.Free); g.Go(Use.Wardrobe);
-                for (float t = 0f; t < 9f && g.Now != Doing.Dressing; t += Frame60) g.Step(Frame60, Vector2.zero, p);
-                Assert.Less((g.At - Floor.ClosetStand).magnitude, 0.13f);
+                for (float t = 0f; t < 11f && g.Now != Doing.Dressing; t += Frame60) g.Step(Frame60, Vector2.zero, p);
+                Assert.Less((g.At - Floor.ClosetStand).magnitude, 0.13f, $"to a closet at {z}");
             }
         }
 
@@ -277,7 +277,7 @@ namespace Den.Tests
         public void WhoeverStandsThereIsPushedOut()
         {
             var n = new Nest();
-            Vector2 at = new Vector2(-3.6f, -5f);
+            Vector2 at = new Vector2(-3.6f, -6.07f);
             Set(n, "Drum Kit", at.x, at.y);
             n.Open();
             Assert.IsFalse(Floor.Blocked(Floor.Clear(at), Floor.Body - 0.01f));
