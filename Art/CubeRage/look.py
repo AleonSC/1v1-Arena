@@ -29,10 +29,12 @@ def lit_material(name, light):
 
 
 def room():
-    bpy.ops.wm.open_mainfile(filepath=os.path.join(WORK, 'room.blend'))
+    made = os.path.join(WORK, 'room.blend')
+    if os.path.exists(made): bpy.ops.wm.open_mainfile(filepath=made)
+    else: bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=os.path.join(OUT, 'Room.fbx')) # as the game has it
     light = bpy.data.images.load(os.path.join(OUT, 'Light.png')); light.colorspace_settings.name = 'Non-Color'
     for o in bpy.data.objects:
-        if o.type == 'MESH': o.data.materials[0] = lit_material(o.name.split('_')[-1], light)
+        if o.type == 'MESH': o.data.materials.clear(); o.data.materials.append(lit_material(o.name.split('.')[0].split('_')[-1], light))
 
 
 def shot(name, eye, to, fov, size=(960, 600), samples=8, tall=True):
@@ -131,5 +133,5 @@ if __name__ == '__main__':
                 for o in [o for o in bpy.data.objects if o.get('now')]: bpy.data.objects.remove(o)
                 before = set(bpy.data.objects); scene(w, e)
                 for o in set(bpy.data.objects) - before: o['now'] = 1
-                if e < 2: shot(f'{w}{e}', *eye(e, w), (620, 700) if '-tall' in sys.argv else (900, 560), 6)
+                if e < 2: shot(f'{w}{e}', *eye(e, w), (620, 700) if '-tall' in sys.argv else (1920, 1080) if '-wide' in sys.argv else (900, 560), 6)
                 else: shot(f'{w}2', (0.15, 1.35, -2.1), (0, 0.85, 0), 45, (900, 560), 6)
