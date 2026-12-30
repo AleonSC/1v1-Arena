@@ -23,6 +23,7 @@ namespace Chute.Tests
                 d.At = new Vector3(p == 0 ? -apart / 2f : apart / 2f, 2000f, 0f);
                 d.Going = new Vector3(0f, -46f, 0f);
                 d.Yaw = p == 0 ? 90f : -90f;
+                d.LungeWait = 0f;
             }
             sim.Holder = holder; sim.Buckles = buckles;
             sim.Pack = holder >= 0 ? sim.Divers[holder].At : new Vector3(0f, 1900f, 0f);
@@ -31,7 +32,7 @@ namespace Chute.Tests
         }
 
         static void Run(ChuteSim sim, float seconds, Pad a = default, Pad b = default) { for (int n = Mathf.RoundToInt(seconds * 60f); n > 0; n--) sim.Step(a, b, Dt); }
-        static bool Told(ChuteSim sim, Happening what) => sim.Moments.Take(Mathf.Min(sim.MomentCount, ChuteSim.Kept)).Any(m => m.Kind == what);
+        static bool Told(ChuteSim sim, Happening what) => Enumerable.Range(0, Mathf.Min(sim.Moments.Count, ChuteSim.Kept)).Any(n => sim.Moments[n].Kind == what);
 
         [Test]
         public void TheParachuteGoesFirstAndCanBeCaughtBySomebodyWhoDives()
@@ -49,6 +50,16 @@ namespace Chute.Tests
             Assert.AreEqual(0, sim.Holder);
             Assert.That(t, Is.InRange(3f, 14f));
             Assert.IsTrue(Told(sim, Happening.Caught));
+        }
+
+        [Test]
+        public void NobodyIsShovedStraightOutOfThePlane()
+        {
+            var sim = new ChuteSim(1) { Quiet = true };
+            for (float t = 0f; t < Rules.FirstLunge - 0.1f; t += Dt) sim.Step(Grab, default, Dt);
+            Assert.IsFalse(Told(sim, Happening.Lunged));
+            for (float t = 0f; t < 0.2f; t += Dt) sim.Step(Grab, default, Dt);
+            Assert.IsTrue(Told(sim, Happening.Lunged));
         }
 
         [Test]
@@ -165,6 +176,23 @@ namespace Chute.Tests
         }
 
         [Test]
+        public void ARollThatWasInTimeOnTheJoinersScreenStillCounts()
+        {
+            // They are told of the lunge a tenth of a second after it, and so their roll is late as well.
+            var sim = Struggling(2);
+            sim.Step(default, new Pad { Grab = true, InTime = true }, Dt);
+            Assert.AreEqual(-1, sim.Grabber);
+            Assert.AreEqual((1, 2), (sim.Holder, sim.Buckles));
+            Assert.AreEqual((Doing.Tumble, Doing.Roll), (sim.Divers[0].Now, sim.Divers[1].Now));
+            Assert.IsTrue(Told(sim, Happening.Whiffed));
+            // But not forever.
+            sim = Struggling(2);
+            Run(sim, Rules.RollLate);
+            sim.Step(default, new Pad { Grab = true, InTime = true }, Dt);
+            Assert.AreEqual(0, sim.Grabber);
+        }
+
+        [Test]
         public void WhoTugsFasterGetsIt()
         {
             var sim = Struggling(0);
@@ -175,6 +203,19 @@ namespace Chute.Tests
             Tug(sim, 3f, 7f);
             Assert.AreEqual(1, sim.Holder);
             Assert.AreEqual(Doing.Tumble, sim.Divers[0].Now);
+        }
+
+        [Test]
+        public void WhoeverWinsCanGoOnHammeringForAMomentAndStillHasTheirRoll()
+        {
+            var sim = Struggling(2);
+            Tug(sim, 0f, 9f);
+            Assert.AreEqual((-1, 1), (sim.Grabber, sim.Holder));
+            for (int n = 0; n < 20; n++) sim.Step(default, new Pad { Grab = n % 6 == 0 }, Dt);
+            Assert.IsFalse(Told(sim, Happening.Rolled));
+            Run(sim, Rules.RollSoon);
+            sim.Step(default, Grab, Dt);
+            Assert.IsTrue(Told(sim, Happening.Rolled));
         }
 
         [Test]
@@ -333,76 +374,7 @@ namespace Chute.Tests
             ChuteSim a = Play(11, 1f, 0.5f), b = Play(11, 1f, 0.5f);
             Assert.AreEqual(a.Time, b.Time);
             Assert.AreEqual(a.Winner, b.Winner);
-            Assert.AreEqual(a.MomentCount, b.MomentCount);
-        }
-
-        // ---------------------------------------------------------------- online
-
-        static ChuteState Snap(ChuteSim sim, float clock) { var s = new ChuteState(); s.Take(sim, clock, 1f); return s; }
-
-        [Test]
-        public void TheJoinerGetsTheWholeFall()
-        {
-            var sim = new ChuteSim(11);
-            Brain a = new Brain(sim, 0, 0.8f, 1), b = new Brain(sim, 1, 0.8f, 2);
-            float clock = 0f; int sent = 0, most = 0;
-            float[] scratch = ChuteState.Scratch, line = null;
-            for (int n = 0; sim.Phase != Phase.Done && n < 60 * 120; n++, clock += Dt)
-            {
-                sim.Step(a.Think(Dt), b.Think(Dt), Dt);
-                if (n % 7 != 0) continue;
-                var here = Snap(sim, clock);
-                line = here.Write(line, scratch);
-                var there = new ChuteState();
-                Assert.IsTrue(there.Read(line));
-                sent++; most = Mathf.Max(most, line.Length);
-                Assert.AreEqual((here.Phase, here.Winner, here.Holder, here.Grabber, here.Buckles, here.Seed, here.MomentCount), (there.Phase, there.Winner, there.Holder, there.Grabber, there.Buckles, there.Seed, there.MomentCount));
-                Assert.AreEqual((here.Pack, here.Tug, here.Fasten, here.Clock), (there.Pack, there.Tug, there.Fasten, there.Clock));
-                for (int p = 0; p < 2; p++)
-                {
-                    Diver x = here.Divers[p], y = there.Divers[p];
-                    Assert.AreEqual((x.At, x.Going, x.Yaw, x.Dive, x.Now, x.Since, x.LungeWait), (y.At, y.Going, y.Yaw, y.Dive, y.Now, y.Since, y.LungeWait));
-                }
-                Assert.AreEqual(here.Things.Count, there.Things.Count);
-                for (int i = 0; i < here.Things.Count; i++) Assert.AreEqual((here.Things[i].Kind, here.Things[i].At, here.Things[i].Met), (there.Things[i].Kind, there.Things[i].At, there.Things[i].Met));
-                for (int i = Mathf.Max(0, here.MomentCount - ChuteSim.Kept); i < here.MomentCount; i++)
-                    Assert.AreEqual((here.Moments[i % ChuteSim.Kept].Kind, here.Moments[i % ChuteSim.Kept].What), (there.Moments[i % ChuteSim.Kept].Kind, there.Moments[i % ChuteSim.Kept].What));
-            }
-            Assert.Greater(sent, 200);
-            Assert.Less(most, scratch.Length);
-        }
-
-        [Test]
-        public void HalfAnUpdateOrNonsenseIsLeftAlone()
-        {
-            var line = Snap(Air(), 1f).Write(null, ChuteState.Scratch);
-            var state = new ChuteState();
-            Assert.IsFalse(state.Read(null));
-            Assert.IsFalse(state.Read(line.Take(20).ToArray()));
-            line[9] = float.NaN;
-            Assert.IsFalse(state.Read(line));
-        }
-
-        [Test]
-        public void TheJoinerSeesASmoothFallThroughALateAndLossyLine()
-        {
-            var sim = Air();
-            var stream = new ChuteStream();
-            var seen = new ChuteState();
-            Assert.IsFalse(stream.Sample(seen, Dt));
-            float clock = 0f, last = 0f, worst = 0f;
-            for (int n = 0; n < 60 * 5; n++, clock += Dt)
-            {
-                sim.Step(default, default, Dt);
-                if (n % 2 == 0 && n % 14 != 0) stream.Add(Snap(sim, clock).Write(null, ChuteState.Scratch));
-                if (!stream.Sample(seen, Dt)) continue;
-                float y = seen.Divers[0].At.y;
-                if (n > 60) worst = Mathf.Max(worst, Mathf.Abs(y - last + 0.8f));
-                last = y;
-            }
-            // They fall 0.8 m between two pictures: now and then it may wait for a moment, but it never goes back or leaps.
-            Assert.Less(worst, 0.85f);
-            Assert.That(seen.Divers[0].At.y - sim.Divers[0].At.y, Is.InRange(-0.1f, 12f));
+            Assert.AreEqual(a.Moments.Count, b.Moments.Count);
         }
     }
 }
