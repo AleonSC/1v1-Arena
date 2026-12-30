@@ -11,6 +11,9 @@ public partial class GameManager
     /// <summary>The window ignores buttons for this long, so mashing at the end of a round doesn't skip it.</summary>
     const float OpenSeconds = 0.6f;
     const float CountdownSeconds = 3f;
+    /// <summary>The game that is on has a film of its own instead of a 3-2-1 (see Scenario.Intro).</summary>
+    bool HasIntro => hudScenario != null && hudScenario.Intro > 0f;
+    float Counted => HasIntro ? hudScenario.Intro : CountdownSeconds;
 
     readonly bool[] ready = new bool[2];
     /// <summary>Hard mode, for games that have one: each player lights their half of a skull, and it takes both. Asked anew before every round.</summary>
@@ -40,13 +43,13 @@ public partial class GameManager
         OpenRound();
     }
 
-    /// <summary>3, 2, 1.</summary>
+    /// <summary>3, 2, 1. Or a film.</summary>
     void CountDown()
     {
         phase = Phase.Countdown;
-        phaseTimer = CountdownSeconds;
+        phaseTimer = current.Intro > 0f ? current.Intro : CountdownSeconds;
         current.CountingDown = true;
-        Sfx.Play(Sound.Beep);
+        if (current.Intro <= 0f) Sfx.Play(Sound.Beep);
     }
 
     /// <summary>Pressing again takes it back, as long as the other player isn't ready.</summary>
@@ -313,6 +316,7 @@ public partial class GameManager
 
     void DrawCountdown(float w, float h)
     {
+        if (HasIntro) { hudScenario.DrawIntro(bouts.Decider ? "DECIDING ROUND" : "ROUND " + bouts.Round); return; }
         if (hudScenario != null && hudScenario.OwnCountdown) { hudScenario.DrawCountdown(phaseTimer); return; }
         Pixel.Dim(w, h, 0.3f);
         Pixel.Title(new Rect(0f, h / 2f - 200f, w, 400f), Mathf.Max(1, Mathf.CeilToInt(phaseTimer)).ToString(), Popping(phaseTimer, 190));

@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 from scipy.spatial import cKDTree
 import fast_simplification, meshoptimizer, trimesh
-import folk, hall
+import arms, folk, hall
 from folk import *
 
 OUT = os.path.join(folk.HERE, '..', '..', 'Assets', 'Resources', 'Cosplay')
@@ -325,7 +325,7 @@ def main(only):
     e, d = light.over(s); print('people can stand', len(s), 'well seen', sum(x[2] >= 14 for x in s), 'light', np.percentile(e, (5, 50, 95)).round(1)); out.append(struct.pack('<H', len(s))); out += [struct.pack('<2f3B3b', *x, code(a), *np.round(b[[0, 2, 1]] * 127).astype(int)) for x, a, b in zip(s, e, d)]
     out.append(struct.pack('<B', len(h.where))); out += [text(name) + struct.pack('<2f', *w) for name, w in h.where.items()]
     out += [struct.pack('<2H4f', depth.shape[1], depth.shape[0], WIDE, LOW, STEP, hall.EYE), depth.tobytes()]
-    raw = b''.join(out); z = gzip.compress(raw, 9, mtime=0); open(os.path.join(OUT, 'World.bytes'), 'wb').write(z); print('World.bytes', len(raw) // 1024, 'KB,', len(z) // 1024, 'packed')
+    raw = b''.join(out); z = gzip.compress(raw, 9, mtime=0); open(os.path.join(OUT, 'World.bytes'), 'wb').write(z); print('World.bytes', len(raw) // 1024, 'KB,', len(z) // 1024, 'packed'); arms.mark()
 
 
 T0 = time.time()

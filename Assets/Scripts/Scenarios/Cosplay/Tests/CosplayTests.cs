@@ -114,13 +114,13 @@ namespace Cosplay.Tests
         public void EverybodyOnTheListCanBePhotographed()
         {
             float nearest = 999f, furthest = 0f;
-            for (int seed = 1; seed <= 40; seed++)
+            for (int seed = 1; seed <= 150; seed++)
             {
                 var s = New(seed);
                 for (int e = 0; e < Rules.List; e++)
                 {
                     int who = s.List[e];
-                    float far = s.People[who].At.magnitude;
+                    float far = s.People[who].Home.magnitude;
                     nearest = Mathf.Min(nearest, far); furthest = Mathf.Max(furthest, far);
                     Assert.That(far, Is.InRange(Rules.Nearest, Rules.Furthest));
                     for (int f = 0; f < e; f++) Assert.Greater((s.At(who) - s.At(s.List[f])).magnitude, 3f);
@@ -131,6 +131,100 @@ namespace Cosplay.Tests
                 }
             }
             Assert.Less(nearest, 25f); Assert.Greater(furthest, 60f);
+        }
+
+        // ---------------------------------------------------------------- how they move
+
+        [Test]
+        public void NobodyWalksInFrontOfThoseOnTheList()
+        {
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var s = New(seed);
+                foreach (int who in s.List) Assert.IsFalse(s.Life.IsWalking(who));
+                for (int t = 0; t < 60; t++)
+                {
+                    s.Life.Move(3.1f);
+                    int who = s.List[t % Rules.List];
+                    Assert.AreEqual(who, Aim(s, who).At(s, out float big), $"seed {seed}, after {t * 3.1f:F0} s: somebody is in front of the {s.Name(t % Rules.List)}");
+                    Assert.Greater(big, Rules.Big);
+                }
+            }
+        }
+
+        [Test]
+        public void NobodyBumpsIntoAnybody()
+        {
+            var s = New();
+            int walking = Enumerable.Range(0, s.People.Length).Count(s.Life.IsWalking);
+            Assert.That(walking, Is.InRange(700, 1300));
+            for (int t = 0; t < 12; t++)
+            {
+                s.Life.Move(t == 0 ? 0f : 17.3f);
+                var cells = Enumerable.Range(0, s.People.Length).ToLookup(i => (Mathf.FloorToInt(s.People[i].At.x), Mathf.FloorToInt(s.People[i].At.y)));
+                for (int i = 0; i < s.People.Length; i++)
+                {
+                    if (!s.Life.IsWalking(i)) continue;
+                    Vector2 at = s.People[i].At;
+                    int x = Mathf.FloorToInt(at.x), y = Mathf.FloorToInt(at.y);
+                    for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) foreach (int j in cells[(x + a, y + b)])
+                        if (j != i) Assert.Greater((s.People[j].At - at).magnitude, 0.36f, $"at {at.x:F1}, {at.y:F1}");
+                }
+            }
+        }
+
+        [Test]
+        public void NothingIsInTheWay()
+        {
+            // Whatever of the hall is as high as somebody's body: points on its shapes, a hand's breadth from each other
+            var full = new System.Collections.Generic.HashSet<(int, int)>();
+            const float cell = 0.2f;
+            var hall = Hall.Hall;
+            for (int i = 0; i < hall.Corners.Length; i += 3)
+            {
+                Vector3 a = hall.At[hall.Corners[i]], b = hall.At[hall.Corners[i + 1]] - a, c = hall.At[hall.Corners[i + 2]] - a;
+                float low = Mathf.Min(a.y, Mathf.Min(a.y + b.y, a.y + c.y)), high = Mathf.Max(a.y, Mathf.Max(a.y + b.y, a.y + c.y));
+                if (high < 0.1f || low > 1.9f) continue;
+                int n = Mathf.Min(150, (int)(Mathf.Max(b.magnitude, c.magnitude) / 0.12f) + 1);
+                for (int j = 0; j <= n; j++) for (int k = 0; k <= n - j; k++)
+                {
+                    Vector3 p = a + b * (j / (float)n) + c * (k / (float)n);
+                    if (p.y > 0.1f && p.y < 1.9f) full.Add((Mathf.FloorToInt(p.x / cell), Mathf.FloorToInt(p.z / cell)));
+                }
+            }
+            foreach (var lane in Hall.Walks.Lanes)
+                foreach (var p in lane.At)
+                    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) Assert.IsFalse(full.Contains((Mathf.FloorToInt(p.x / cell) + x, Mathf.FloorToInt(p.y / cell) + y)), $"they walk into something at {p.x:F1}, {p.y:F1}");
+        }
+
+        [Test]
+        public void EverybodyMovesAtTheirOwnPace()
+        {
+            var s = New();
+            Person[] before = s.People.ToArray(), first = s.People.ToArray();
+            for (int t = 0; t < 600; t++)
+            {
+                s.Life.Move(1f / 30f);
+                for (int i = 0; i < before.Length; i++)
+                {
+                    var p = s.People[i];
+                    float went = (p.At - before[i].At).magnitude * 30f;
+                    if (s.Life.IsWalking(i)) { Assert.That(went, Is.InRange(0.5f, 1.9f), "metres a second"); Assert.Greater(p.Lamp.w, 0f); }
+                    else { Assert.Less(went, 0.7f); Assert.Less((p.At - p.Home).magnitude, 0.14f); }
+                    before[i] = p;
+                }
+            }
+            Assert.Greater(Enumerable.Range(0, first.Length).Count(i => !s.Life.IsWalking(i) && Mathf.Abs(first[i].Yaw - before[i].Yaw) > 3f), 3500, "turned round a little");
+        }
+
+        [Test]
+        public void LegsAndArmsAreFound()
+        {
+            int stepping = 0;
+            for (int look = Hall.Costumes; look < Hall.Looks; look++) { float k = Mathf.Abs(Hall.Stride(look)); Assert.Less(k, 0.55f); if (k > 0.35f) stepping++; }
+            Assert.Greater(stepping, 20, "made in the middle of a step");
+            for (int look = 0; look < Hall.Bodies.Length; look++) Assert.Less(Mathf.Abs(Hall.Stride(look)), 0.05f, Hall.Bodies[look].Name);
+            Assert.Greater(Hall.Visitors.Count(l => l[0].Kind.Any(k => k >= Mould.Arm)), 60, "run Art/Cosplay/arms.py");
         }
 
         // ---------------------------------------------------------------- the phone

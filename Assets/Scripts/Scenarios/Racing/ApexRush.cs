@@ -39,7 +39,7 @@ public class ApexRush : Scenario
     public override float TimeLimit => 240f;
     public override bool BuiltByJoiner => true;
     public override float ShadowDistance => 180f;
-    public override float IntroSeconds => Intro.Whole;
+    public override float IntroSeconds => Racing.Sim.Intro.Whole;
 
     static int last = -1;    // the circuit of the race before
     static ApexRush current; // whose sky it is

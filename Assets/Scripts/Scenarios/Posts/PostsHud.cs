@@ -134,8 +134,22 @@ namespace Posts
                 if (started && !g.Over) Own(g, p, r.width);
             }
             Health(g, w);
+            if (started && open < Fight && !g.Over) Banner(w / 2f, UI.H - 218f, "FIGHT", 84, PostsLook.Seal, open, Fight);
             if (sudden < 2.6f && !g.Over) Banner(w / 2f, 236f, "NEXT BLOW WINS", 58, PostsLook.Seal, sudden, 2.6f);
             if (end != null && over < 9f) End(w);
+        }
+
+        /// <summary>For so long it says so.</summary>
+        const float Fight = 0.9f;
+
+        /// <summary>Over the film before a round, t seconds into it: ink above and below, closer together for the eyes, and which round it is.</summary>
+        public void Film(float t, string round)
+        {
+            float w = UI.W, h = UI.H, bar = h * Mathf.Lerp(0.19f, 0.10f, Mathf.Clamp01((t - PostsFilm.Around) * 3f));
+            UI.Fill(new Rect(0f, 0f, w, bar), PostsLook.Ink);
+            UI.Fill(new Rect(0f, h - bar, w, bar), PostsLook.Ink);
+            float age = t - PostsFilm.Around - 0.25f;
+            if (age > 0f) Banner(w / 2f, h - bar - 110f, round, 64, PostsLook.Seal, age, PostsFilm.Cut - PostsFilm.Around);
         }
 
         /// <summary>What both have left, on either side of the round: strokes that get shorter from the far end.</summary>
