@@ -50,6 +50,7 @@ Shader "Arena/BuzzSolid"
                 if (_Spot.z > 0) clip(1 - _Spot.z - Hash(floor(i.pos.xy))); // coming back, bit by bit
                 if (kind > 2.5)
                 {
+                    if (i.color.a > 0.9) return Out(i.color.rgb, 1); // the sky
                     // It shines by itself. Fairy lights wax and wane in three beats.
                     half beat = i.color.a * 4, k = 1;
                     if (beat > 0.5) k = 0.62 + 0.38 * sin(_BuzzMood.y * 1.9 + floor(beat + 0.5) * 2.094);

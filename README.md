@@ -1363,7 +1363,7 @@ The arrows turn the cube too.
 - **Tiny one:** stand by a gem for a second to work it loose. The eye on your screen shows how close you are to being spotted: running in the open fills it fast, sneaking slowly. The laser can't get into the cracks in the table, houses have mouse holes, cars and trees shield you until they've burnt down, and next to a figure you pass for one if you hold still.
 - **Giant:** look for whatever moves. Whenever a gem is taken, a ring on the table shows you roughly where for 5 seconds. You can hold one roof up at a time, but can't walk while you do. The laser burns whoever stays in it for most of a second, but overheats after 4. Up on your toes (hold up) you see over the houses. The magnifying glass shows things 2.6 times larger and makes the laser hotter, for 7 seconds; then it needs a rest. When the 3 minutes are up you win.
 
-**Buzz Off (3D drone race):** two four-centimetre drones, twice round a house on Christmas night. First home wins.
+**Buzz Off (3D drone race):** two four-centimetre drones, two laps, first home wins. Every match is on another map: a house on Christmas night, a garden in summer, an arcade after closing time, or dad's garage.
 
 | | Fly (up is up) | Boost (hold) | Brake, turn tighter (hold) | Goggles |
 |---|---|---|---|---|
@@ -1420,7 +1420,7 @@ The arrows turn the cube too.
 | Redline | Behind your car | First over the line, twice |
 | You're Welcome | Third person | Give your owner the most (2½ minutes; level: the next gift) |
 | Updraft | Balcony, then behind your own plane | Fold and throw the better paper plane, and nudge it with gusts: distance, air time, landing and tricks (60 seconds to fold) |
-| Buzz Off | Behind your drone, or through its goggles | First to fly twice round the house (3½ minutes; time-out: furthest ahead) |
+| Buzz Off | Behind your drone, or through its goggles | First to fly two laps (3½ minutes; time-out: furthest ahead) |
 | Stopgap | First person | First across the canyon and into the outhouse (3 minutes; time-out: whoever got farther) |
 | Floor War | From above | Hold two of three spots for 75 points, or leave them no soldiers (4 minutes; time-out: most points) |
 | The Floor Is Lava | Third person | First on the couch (3 minutes; time-out: whoever got further) |
@@ -1648,9 +1648,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `FoldView.cs` (cameras, what happens), `FoldPlane.cs` (a design as a mesh), `FoldCity.cs` (town, harbour, birds), `FoldBalcony.cs`, `FoldAir.cs` (wind, trails, dust), `FoldLook.cs` (materials, light), `FoldHud.cs` (what's written over it), `FoldPens.cs` (its letters, lines and signs), `FoldSketch.cs` (the drawing of the plane), `FoldSounds.cs` and `FoldAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Tools/FoldFrames/` — draws its HUD at a few moments of a round, with the game's own code and without Unity: `python3 Tools/FoldFrames/frames.py`
 - `Art/Updraft/` + `Resources/Updraft/` — what stands on its balcony and roofs, and its menu picture, made in Blender by script from the Model-Storage repository, and its shaders. [How to change them](Art/Updraft/README.md)
-- `Scenarios/Buzz/` — Buzz Off. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (flying, charge, crashes), `Course.cs` (the way round the house), `Things.cs` (train, pendulum, toast, fan, cat), `Solid.cs` (what a drone can hit: the drawn house itself), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
-  `BuzzOff.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into flying; `BuzzView.cs` (house, what moves in it), `BuzzCamera.cs`, `BuzzDrone.cs`, `BuzzFx.cs` (flames, dust, sparks, guide lights), `BuzzLook.cs` (models, materials), `BuzzHud.cs`, `BuzzSounds.cs` and `BuzzAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Buzz/` + `Resources/Buzz/` — its house, drones, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Buzz/README.md)
+- `Scenarios/Buzz/` — Buzz Off. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (flying, charge, crashes), `Map.cs` (what a map is, and the list of them), `House.cs`, `Garden.cs`, `Arcade.cs`, `Garage.cs` (each one's course, hoops and what moves), `Things.cs` (the house's train, pendulum, toast, fan, cat), `Solid.cs` (what a drone can hit: the drawn map itself), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
+  `BuzzOff.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into flying; `BuzzView.cs` (the map, what moves in it), `BuzzSetting.cs` (each map's light, words and sounds), `BuzzCamera.cs`, `BuzzDrone.cs`, `BuzzFx.cs` (flames, dust, sparks, guide lights), `BuzzLook.cs` (models, materials), `BuzzHud.cs`, `BuzzSounds.cs`, `BuzzTunes.cs` and `BuzzAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Buzz/` + `Resources/Buzz/` — its maps, drones, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Buzz/README.md)
 - `Scenarios/Stopgap/` — Stopgap. `Sim/` is the game itself (no scene objects, 60 steps a second) with a small physics engine of its own, so that it can be tested without Unity: `World.cs` (bodies, contacts, friction), `Hull.cs` (shapes and where they touch), `Joints.cs` (hands and tape), `Hauler.cs` (a player), `GapSim.cs` (picking up, throwing, bridges that snap, the plane), `Laying.cs` (taping things into one, where a bridge would lie, and sliding it there), `Canyon.cs` (rims, rocks, the outhouse), `Junk.cs` (what there is, how heavy, what it is shaped like), `Rules.cs` (every number to tune), `Brain.cs` (bot; it plays through the same inputs as a person).
   `GapState.cs` is one moment of it, from the simulation or the network. `GapView.cs` (cameras), `GapLand.cs` (cliffs and rocks, different every round), `GapAir.cs` (sun, plane, vulture), `GapPose.cs` and `GapBody.cs` (how a tourist moves), `GapLook.cs` (models, materials, tape), `GapFx.cs` (dust, splinters, the lines that show where things land), `GapHud.cs`, `GapSounds.cs` and `GapAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Stopgap/` + `Resources/Stopgap/` — its junk, tourists, outhouse, plane and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Stopgap/README.md)
@@ -2125,7 +2125,7 @@ All in `Scenarios/Buzz/Sim/Rules.cs`:
 - `TowSteal`, `TowSpeed`, `ChaseMost` — how much it helps to be behind
 - `CrashAt`, `ScrapeCosts`, `TumbleTime`, `HoldTime`, `SetBack` — what counts as a crash, and what it costs
 
-How often the train, the toast and the cat come is in `Things.cs`. The way round and the hoops are in `Course.cs`: after moving any, see [Art/Buzz](Art/Buzz/README.md).
+How often the train, the toast and the cat come is in `Things.cs`; what moves on the other maps is in `Garden.cs`, `Arcade.cs` and `Garage.cs`. Each map's way round and hoops are in its own file: after moving any, see [Art/Buzz](Art/Buzz/README.md). `Tools/BuzzPress` draws the race without Unity: see the top of `press.js`.
 
 ## Tune Stopgap
 All in `Scenarios/Stopgap/Sim/Rules.cs`, unless it says otherwise:

@@ -53,7 +53,7 @@ namespace Buzz.Sim
             // Its state, the last hoop, laps and crashes, all in one number
             int all = (int)State | Hoop + 1 << 2 | Lap << 7 | Mathf.Min(Crashes, 255) << 10;
             t.Do(ref all);
-            State = (State)Mathf.Min(all & 3, 2); Hoop = Mathf.Min(all >> 2 & 31, Course.Hoops) - 1; Lap = all >> 7 & 7; Crashes = all >> 10 & 255;
+            State = (State)Mathf.Min(all & 3, 2); Hoop = (all >> 2 & 31) - 1; Lap = all >> 7 & 7; Crashes = all >> 10 & 255;
             t.Open();
             t.Rare(ref Turning); t.Rare(ref Left); t.Rare(ref Safe); t.Rare(ref Lost); t.Rare(ref Stuck); t.Rare(ref Shaving); t.Rare(ref Shaved); t.Rare(ref Fizz); t.Rare(ref Finished); t.Rare(ref HoopAt);
             t.Rare(ref Boosting); t.Rare(ref Towing); t.Rare(ref Held.Fly); t.Rare(ref Held.Boost); t.Rare(ref Held.Brake);
@@ -82,7 +82,7 @@ namespace Buzz.Sim
     }
 
     /// <summary>
-    /// The race itself: two drones, the house, and what moves about in it. No scene objects and no dice, so the same sticks always lead
+    /// The race itself: two drones, a map, and what moves about in it. No scene objects and no dice, so the same sticks always lead
     /// to the same race. That is what lets the joiner's machine run one of its own, a little ahead of the host's: see Online.cs.
     /// </summary>
     public sealed class Race : ITold<Moment>
@@ -95,6 +95,9 @@ namespace Buzz.Sim
         public readonly List<Moment> Events = new List<Moment>();
         /// <summary>The latest of them once more, numbered.</summary>
         public Moments<Moment> Moments { get; } = new Moments<Moment>(Kept);
+        public readonly Map Map;
+        readonly Course Course;
+        /// <summary>Everything in the map that stands still.</summary>
         public readonly Solid House;
         public Cat Cat;
         public int Tick { get; private set; }
@@ -116,9 +119,9 @@ namespace Buzz.Sim
         /// <summary>Who's ahead, or -1 while it's too close to tell.</summary>
         public int Leader => Winner >= 0 ? Winner : Mathf.Abs(D[0].Best - D[1].Best) < 0.05f ? -1 : D[0].Best > D[1].Best ? 0 : 1;
 
-        public Race(Solid house)
+        public Race(Map map, Solid house)
         {
-            House = house;
+            Map = map; Course = map.Course; House = house;
             for (int i = 0; i < 2; i++)
             {
                 ref var d = ref D[i];
@@ -200,7 +203,7 @@ namespace Buzz.Sim
             want -= nose.y * Rules.Dive;
             Tow(i, ref want);
             d.Speed += (want - d.Speed) * Ease(want > d.Speed ? Rules.SpeedUp : Rules.SlowDown);
-            if (Thick(d.Pos, d.S)) d.Speed -= d.Speed * Rules.Thicket * Dt;
+            if (Map.Thick(d.Pos, d.S)) d.Speed -= d.Speed * Rules.Thicket * Dt;
 
             // Which way.
             Point(Wanted(d, new Vector2(x, y), stick.Brake, boost), out float toYaw, out float toPitch);
@@ -217,7 +220,7 @@ namespace Buzz.Sim
         }
 
         /// <summary>How far the stick turns it away from the course, as slopes: to the side and up.</summary>
-        static Vector2 Reach(float s, bool brake, bool boost)
+        Vector2 Reach(float s, bool brake, bool boost)
         {
             float a = Mathf.Lerp(Rules.Swing, Rules.SwingWide, (Course.Wide(s) - 3f) / 6f) * (brake ? Rules.BrakeTurn : boost ? Rules.BoostTurn : 1f) * Rad;
             return new Vector2(Mathf.Tan(a), Mathf.Tan(a * Rules.Lift));
@@ -226,7 +229,7 @@ namespace Buzz.Sim
         static float Look(in Drone d) => d.S + 0.4f + d.Speed * Rules.Ahead;
 
         /// <summary>Where the nose should point, for a stick held like this.</summary>
-        static Vector3 Wanted(in Drone d, Vector2 stick, bool brake, bool boost)
+        Vector3 Wanted(in Drone d, Vector2 stick, bool brake, bool boost)
         {
             var way = Course.Way(Look(d));
             Course.Across(way, out var right, out var up);
@@ -240,24 +243,13 @@ namespace Buzz.Sim
         }
 
         /// <summary>The stick that makes it fly that way, for the bot.</summary>
-        public static Vector2 Steer(in Drone d, Vector3 to, bool brake, bool boost)
+        public Vector2 Steer(in Drone d, Vector3 to, bool brake, bool boost)
         {
             var way = Course.Way(Look(d));
             Course.Across(way, out var right, out var up);
             var reach = Reach(d.S, brake, boost);
             float along = Mathf.Max(0.2f, Vector3.Dot(to, way));
             return new Vector2(Mathf.Clamp(Vector3.Dot(to, right) / along / reach.x, -1f, 1f), Mathf.Clamp(Vector3.Dot(to, up) / along / reach.y, -1f, 1f));
-        }
-
-        /// <summary>In among the branches, where nobody was meant to fly.</summary>
-        public static bool Thick(Vector3 p, float s)
-        {
-            const float x = 36f, z = 31f, top = 22.4f;
-            if (p.y < 2.6f || p.y > top) return false;
-            float r = 0.46f * (top - p.y);
-            r = Mathf.Min(r, 7.4f);
-            if ((p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) > r * r) return false;
-            return (p - Course.At(s)).sqrMagnitude > 1.25f * 1.25f; // a tunnel is cut through it for them
         }
 
         /// <summary>Right behind the rival there's less air in the way, and their charge comes over.</summary>
@@ -308,7 +300,7 @@ namespace Buzz.Sim
                 if (Knock(i, away, Vector3.zero, -1f)) return;
             }
             near.Clear();
-            Things.Near(d.Pos, Time, Cat, near);
+            Map.Near(d.Pos, Time, Cat, near);
             foreach (var t in near)
             {
                 float far = t.Far(d.Pos, out var away) - Rules.Body;
@@ -464,10 +456,10 @@ namespace Buzz.Sim
             for (int i = 0; i < 2; i++)
             {
                 ref var d = ref D[i];
-                float to = Mathf.Repeat(Things.PawS - d.S, Course.Length);
-                if (!d.Flying || d.Done || d.Safe > 0f || to > Things.CatSees || to < Things.CatSees - 1f) continue;
+                float to = Mathf.Repeat(Map.Reach.S - d.S, Course.Length);
+                if (!d.Flying || d.Done || d.Safe > 0f || to > Map.Reach.Sees || to < Map.Reach.Sees - 1f) continue;
                 Cat.T = Dt; Cat.Side = Cat.Swats++ % 2 == 0 ? 1 : -1;
-                Say(Happening.Reach, i, Things.Shoulder);
+                Say(Happening.Reach, i, Map.Reach.Shoulder);
                 return;
             }
         }

@@ -11,12 +11,16 @@ using UnityEngine;
 namespace Buzz.Tests
 {
     /// <summary>The host's race and the joiner's, with a line in between. How to run these: README, "Tests".</summary>
+    [TestFixture(0), TestFixture(1), TestFixture(2), TestFixture(3)]
     public class OnlineBuzzTests : OnlineTests<Race, Moment>
     {
+        readonly int map;
+        public OnlineBuzzTests(int map) { this.map = map; }
+
         protected override float Dt => Rules.Dt;
         protected override long Taps => Stick.Taps;
-        protected override Race New(int seed) => new Race(BuzzTests.House);
-        protected override Follower<Race, Moment> Follower(bool watching) => new BuzzFollower(BuzzTests.House, watching);
+        protected override Race New(int seed) => new Race(Map.All[map], BuzzTests.Walls(map));
+        protected override Follower<Race, Moment> Follower(bool watching) => new BuzzFollower(Map.All[map], BuzzTests.Walls(map), watching);
         protected override Func<Race, long> Bot(int who, int seed) { var b = new Brain(0.7f, seed); return r => b.Think(r, who).Pack(); }
         protected override void Step(Race r, long a, long b) { r.Step(Stick.Unpack(a), Stick.Unpack(b)); r.Events.Clear(); }
         protected override long Again(long pressed) => Stick.Unpack(pressed).Pack();
@@ -31,8 +35,9 @@ namespace Buzz.Tests
         /// <summary>
         /// Bots stay close together all the way round and push each other aside, which can only be guessed. A drone is 0.38 across.
         /// Without that there must be nothing at all: see NothingButTheRivalPutsThemElsewhere.
+        /// In the arcade the two of them are at it all the time: ten times in two races, in the house seven, in the garden two.
         /// </summary>
-        protected override float OwnOff => 0.15f;
+        protected override float OwnOff => Map.All[map] is Arcade ? 0.3f : 0.15f;
         /// <summary>
         /// The step that was the latest a frame ago is hardly ever still there to look at, with two steps a frame: that leaves the odd
         /// frame, and one from the very start. The same test takes a step a frame and looks at all of them.
@@ -46,6 +51,14 @@ namespace Buzz.Tests
             int heard = two.Joiner.EventCount;
             two.Line.Seen += () => { for (; heard < two.Joiner.EventCount; heard++) all.Add(two.Joiner.Events[heard % two.Joiner.Events.Length]); };
             return (kind, who) => all.Count(m => m.Kind == kind && m.Who == who);
+        }
+
+        [Test]
+        public void TheJoinerIsToldWhichMapItIs()
+        {
+            float[] sent = new Hands(7, Stick.Taps, map).Write(New(7), 0, 0, 2);
+            Assert.AreSame(Map.All[map], Map.Of(Word.Of(sent).About));
+            Assert.Greater(sent.Length, 40, "BuzzOff.Mirrored takes anything shorter for nothing");
         }
 
         [Test]

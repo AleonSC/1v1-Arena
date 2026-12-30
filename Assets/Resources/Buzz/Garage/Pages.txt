@@ -1,0 +1,15 @@
+Sky 0
+Outside 0
+Room 0
+Roof 0
+Bench 1
+Tools 1
+Shelves 2
+Tyres 2
+Car 1
+Engine 1
+Cabin 2
+Belly 2
+Corner 2
+Loft 2
+Lawn 0
