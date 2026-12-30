@@ -24,6 +24,9 @@ public partial class GameManager
     /// <summary>What whoever plays at this machine keeps as their favorite robot for Spare Parts.</summary>
     public static string FavoriteRobot { get => profile.Robot; set { profile.Robot = value; profile.SaveRobot(); } }
 
+    /// <summary>What whoever plays at this machine last took with them in Last Two Standing. 0: nothing yet.</summary>
+    public static int FavoriteKit { get => profile.Kit; set { if (profile.Kit == value) return; profile.Kit = value; profile.SaveKit(); } }
+
     /// <summary>Where the keys of a game are now, for whoever plays at this machine.</summary>
     static Keymap KeysFor(Type game) => NetSession.Watching ? new Keymap() : profile.Keys.Of(game.Name);
 

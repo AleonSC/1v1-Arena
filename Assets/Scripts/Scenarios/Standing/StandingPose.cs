@@ -20,6 +20,7 @@ namespace Standing
 
         /// <summary>By their number: rifle, submachine gun, sniper rifle, pistol, shotgun, crossbow.</summary>
         static readonly string[] models = { "ar", "smg", "sniper", "pistol", "shotgun", "crossbow" };
+        static readonly int Bones = Shader.PropertyToID("_Bones");
         public static readonly string[] Gadgets = { "flash", "smoke", "frag", "hookgun", null, "shield", "medkit" };
         static readonly Hold[] holds =
         {
@@ -61,8 +62,13 @@ namespace Standing
         /// <summary>Where the barrel ends, and their left hand.</summary>
         public Vector3 Muzzle, Hand;
 
+        public readonly int Who;
+        /// <summary>It can be seen now.</summary>
+        public bool Seen => visible;
+
         public StandingPose(Transform parent, int who)
         {
+            Who = who;
             Measure();
             root = new GameObject(who == 0 ? "Olive" : "Grey").transform;
             root.SetParent(parent, false);
@@ -416,7 +422,7 @@ namespace Standing
 
             Pour();
             clothBlood = Mathf.MoveTowards(clothBlood, worn, dt * 1.5f);
-            clothes.SetVector("_Hurt", new Vector4(clothBlood, Hurt * 0.5f, 0f, 0f));
+            clothes.SetVector("_Hurt", new Vector4(clothBlood, Hurt * 0.05f, 0f, 0f));
         }
 
         static float Done(Soldier p) => p.ActLong > 0f ? Mathf.Min(1f, p.ActFor / p.ActLong) : 1f;
@@ -447,7 +453,7 @@ namespace Standing
                 var b = world * bones[i];
                 rows[i * 3] = new Vector4(b.m00, b.m01, -b.m02, b.m03); rows[i * 3 + 1] = new Vector4(b.m10, b.m11, -b.m12, b.m13); rows[i * 3 + 2] = new Vector4(-b.m20, -b.m21, b.m22, -b.m23);
             }
-            clothes.SetVectorArray("_Bones", rows);
+            clothes.SetVectorArray(Bones, rows);
         }
     }
 }

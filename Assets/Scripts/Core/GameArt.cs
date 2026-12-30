@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Say Cheese's (Art/Cosplay/see.html), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Say Cheese's (Art/Cosplay/see.html), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py), Last Two Standing's (Art/Standing/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -121,6 +121,7 @@ public static class GameArt
         { typeof(LooseBall), new Entry { Tagline = "It's not a foul if you're the ball", Draw = Footballers, Start = 0.5f } }, // a scene in its own stadium
         { typeof(ShortCircuit), new Entry { Tagline = "Small cars. Large egos. Mind the cat", Draw = RemoteRacers, Start = 0.4f } }, // a moment of a real race
         { typeof(HangTime), new Entry { Tagline = "Keep swinging. It's a long way down", Draw = Swingers, Start = 0.4f } }, // drawn by its own shaders
+        { typeof(LastTwoStanding), new Entry { Tagline = "Two walked in. The street keeps one", Draw = Survivors, Start = 0.4f } }, // a scene in its own street
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1504,6 +1505,27 @@ public static class GameArt
         {
             float age = Mathf.Repeat(t / 1.8f + Odd(i, 1f), 1f), way = Odd(i, 2f) * Mathf.PI * 2f, far = 24f + 210f * age * age;
             c.Glow(far * Mathf.Cos(way), far * Mathf.Sin(way), 0.8f + 2.2f * age, new Color(1f, 0.95f, 0.82f, 0.8f * Sin(age * Mathf.PI)));
+        }
+    }
+
+    static readonly Texture2D[] survivors = new Texture2D[3];
+
+    /// <summary>Last Two Standing: one fires, and a moment later the other fires back. Art/Standing/menu.py drew all three.</summary>
+    static void Survivors(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.20f, 0.17f, 0.15f));
+        for (int i = 0; i < survivors.Length; i++) if (survivors[i] == null) survivors[i] = Resources.Load<Texture2D>("Standing/Menu" + i);
+        if (survivors[0] == null || survivors[1] == null || survivors[2] == null) return;
+        const float again = 1.5f; // from one shot to the next
+        float since = Mathf.Repeat(t - 0.3f, again), hit = Mathf.Exp(-since * 9f);
+        int who = Mathf.FloorToInt((t - 0.3f) / again) & 1;
+        var at = new Shift(1.8f * hit * Sin(t * 60f), 0.9f * hit * Sin(t * 47f), 1.03f + 0.015f * Sin(t * 0.7f));
+        c.Image(survivors[0], at);
+        if (t >= 0.3f) c.Image(survivors[1 + who], at, Ramp(0.4f, 0.06f, since));
+        for (int i = 0; i < 18; i++) // ash
+        {
+            float fall = Mathf.Repeat(t * (0.10f + 0.06f * Odd(i, 1f)) + Odd(i, 2f), 1f);
+            c.Dot(-190f + 380f * Odd(i, 3f) + 9f * Sin(t * 0.8f + i), -150f + 300f * fall, 0.8f + 0.9f * Odd(i, 4f), new Color(0.85f, 0.80f, 0.74f, 0.45f * Sin(fall * Mathf.PI)));
         }
     }
 

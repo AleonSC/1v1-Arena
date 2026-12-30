@@ -170,6 +170,7 @@ class Press {
       g.bindFramebuffer(g.FRAMEBUFFER, to ? to.fb : null); g.viewport(0, 0, b.width, b.height);
       this.use(post.passes[b.pass], [b.values, { _MainTex_TexelSize: [1 / b.fromWidth, 1 / b.fromHeight, b.fromWidth, b.fromHeight] }, globals, unity, post.defaults], own); this.draw(this.quad, post.passes[b.pass]);
     }
+    if (!shot.post.length) { g.bindFramebuffer(g.READ_FRAMEBUFFER, this.picture.fb); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, null); g.blitFramebuffer(0, 0, w, h, 0, 0, w, h, g.COLOR_BUFFER_BIT, g.NEAREST); } // the picture is ready as it is
     const e = g.getError(); if (e) console.log('GL error ' + e);
   }
 }
@@ -193,6 +194,8 @@ function hud(c, shot, scale) {
     const color = o => `rgba(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0},${o})`; c.save(); c.scale(scale, scale); c.fillStyle = color(a);
     if (what === 'fill') c.fillRect(x, y, w, h);
     else if (what === 'circle') { c.beginPath(); c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 7); c.fill(); }
+    else if (what === 'vignette') { c.translate(x + w / 2, y + h / 2); c.scale(w / 2, h / 2); const q = c.createRadialGradient(0, 0, 0.55, 0, 0, 1.35); for (let i = 0; i <= 8; i++) { const t = i / 8; q.addColorStop(t, color(a * t * t * (3 - 2 * t))); } c.fillStyle = q; c.fillRect(-1, -1, 2, 2); }
+    else if (what === 'scope') { const cx = x + w / 2, cy = y + h / 2, l = h * 0.435; c.beginPath(); c.rect(x, y, w, h); c.moveTo(cx + l, cy); c.arc(cx, cy, l, 0, Math.PI * 2, true); c.fill('evenodd'); c.fillRect(cx - l, cy - 1, l - 9, 2); c.fillRect(cx + 9, cy - 1, l - 9, 2); c.fillRect(cx - 1, cy - l, 2, l - 9); c.fillRect(cx - 1, cy + 9, 2, l - 9); }
     else if (what === 'glow') { const q = c.createRadialGradient(x + w / 2, y + h / 2, 0, x + w / 2, y + h / 2, w / 2); q.addColorStop(0, color(a)); q.addColorStop(1, color(0)); c.fillStyle = q; c.translate(0, y + h / 2); c.scale(1, h / w); c.translate(0, -(y + h / 2)); c.fillRect(x, y + h / 2 - w / 2, w, w); }
     else { c.font = `bold ${size * 0.8}px sans-serif`; c.textAlign = ['left', 'center', 'right'][align % 3]; c.textBaseline = ['top', 'middle', 'bottom'][align / 3 | 0]; const px = x + w * (align % 3) / 2, py = y + h * (align / 3 | 0) / 2, plain = text.replace(/<.*?>/g, ''); c.lineWidth = line * 2; c.strokeStyle = `rgba(0,0,0,${a})`; if (line) c.strokeText(plain, px, py); c.fillText(plain, px, py); }
     c.restore();

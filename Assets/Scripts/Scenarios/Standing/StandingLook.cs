@@ -135,7 +135,7 @@ namespace Standing
             var m = new Mesh { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset };
             int n = r.At.Length;
             var at = new Vector3[n]; var normals = new Vector3[n]; var uv = new Vector4[n];
-            for (int i = 0; i < n; i++) { at[i] = Flip(r.At[i]); normals[i] = Flip(r.Normals[i]); uv[i] = r.Uv[i]; }
+            for (int i = 0; i < n; i++) { at[i] = Flip(r.At[i]); normals[i] = Flip(r.Normals[i]); uv[i] = new Vector4(r.Uv[i].x, r.Uv[i].y, 0f, 0f); }
             var t = new int[many];
             for (int i = 0; i < many; i += 3) { t[i] = r.Triangles[from + i]; t[i + 1] = r.Triangles[from + i + 2]; t[i + 2] = r.Triangles[from + i + 1]; }
             m.SetVertices(at); m.SetNormals(normals); m.SetColors(r.Colors); m.SetUVs(0, uv); m.SetTriangles(t, 0);

@@ -128,7 +128,7 @@ namespace Standing
 
             for (int i = Mathf.Max(0, burn - Burns); i < burn; i++) { var m = burns[i % Burns]; Card(m.At, m.A, m.B, Vector3.zero, 1f, 3f); }
             for (int i = Mathf.Max(0, hole - Holes); i < hole; i++) { var m = holes[i % Holes]; Card(m.At, m.A, m.B, Vector3.zero, 1f, 2f); }
-            foreach (var (a, b) in ropes) Line(a, b, 0.014f, new Vector3(0.03f, 0.024f, 0.018f), 1f);
+            foreach (var (a, b) in ropes) Line(Vector3.MoveTowards(a, b, Mathf.Max(0f, 1.6f - (a - eye).magnitude)), b, 0.014f, /* not right in front of the lens */ new Vector3(0.03f, 0.024f, 0.018f), 1f);
             Cards(smoke, 0f);
             Pour(dullMesh);
 

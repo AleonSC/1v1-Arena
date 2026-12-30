@@ -51,7 +51,7 @@ static class Paper
             things.Add(new { name = r.gameObject.name, mesh = Keep(mesh), material = Of(r.sharedMaterial), block, at = r is TrailRenderer ? M(Matrix4x4.identity) : M(r.transform.localToWorldMatrix), casts = r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On, takes = r.receiveShadows, middle = V(r is TrailRenderer ? b.center : r.transform.TransformPoint(b.center)), size = b.size.magnitude * 0.5f * (r is TrailRenderer ? 1f : Grown(r.transform.localToWorldMatrix)) });
         }
         Graphics.Steps.Clear();
-        GameObject.Say(painter ?? eye.GetComponent<PostFx>(), "OnRenderImage", new RenderTexture { name = "picture", width = eye.pixelWidth, height = eye.pixelHeight, format = RenderTextureFormat.DefaultHDR }, null);
+        if (painter != null || eye.GetComponent<PostFx>().enabled) GameObject.Say(painter ?? eye.GetComponent<PostFx>(), "OnRenderImage", new RenderTexture { name = "picture", width = eye.pixelWidth, height = eye.pixelHeight, format = RenderTextureFormat.DefaultHDR }, null);
         int sky = RenderSettings.skybox == null ? -1 : Of(RenderSettings.skybox);
         foreach (var p in Shader.GlobalTextures) Image(p.Value);
         var sun = GameObject.All.First(g => g.name == "Sun" && g.activeInHierarchy).transform.forward;

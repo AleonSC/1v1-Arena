@@ -46,7 +46,7 @@ Shader "Arena/Standing Ground"
                 float far = length(v), shade = SHADOW_ATTENUATION(i);
                 v /= far;
                 float3 n = float3(0.0, 1.0, 0.0), c = float3(0.026, 0.02, 0.014);
-                if (abs(w.x) > 24.0 || abs(w.z) > 30.0) return Film(Foggy(Lit(c, n, v, w, shade, 1.0, 0.0), far), 1.0);
+                if (abs(w.x) > 24.0 || abs(w.z) > 30.0) return Hazy(Lit(c, n, v, w, shade, 1.0, 0.0), far, 1.0);
                 float2 at = w.xz * 0.5;
                 float3 what = tex2D(_Floor, float2(w.x / 48.0 + 0.5, w.z / 60.0 + 0.5)).rgb;
                 float a = tex2D(_Grime, w.xz * 0.23).g, b = tex2D(_Grime, w.xz * 0.05).r;
@@ -57,7 +57,7 @@ Shader "Arena/Standing Ground"
                 float3 bumps = lerp(lerp(tex2D(_Bumps, at).rgb, tex2D(_MudBumps, w.xz / 3.1).rgb, mud), float3(0.5, 0.5, 1.0), wet) * 2.0 - 1.0;
                 n = normalize(float3(bumps.x, bumps.z, bumps.y));
                 float3 light = Lit(c, n, v, w, shade, lerp(lerp(0.93, 0.8, mud), 0.12, wet), 0.0);
-                return Film(Foggy(light, far), 1.0);
+                return Hazy(light, far, 1.0);
             }
             ENDCG
         }

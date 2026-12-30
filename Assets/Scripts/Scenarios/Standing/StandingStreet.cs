@@ -5,6 +5,8 @@ using UnityEngine;
 
 namespace Standing
 {
+    using Street = Standing.Sim.Street; // another game has one too
+
     /// <summary>
     /// The ruined street, one mesh for each material: what stands in Sim/Street.cs, with broken edges, rubble and the burnt-out houses all
     /// round it. Built as in the mockup, over there: see StandingLook.
@@ -64,7 +66,7 @@ namespace Standing
             }
             ground = StandingLook.Ground();
             Flat(parent, ground);
-            shade = new Material(smoke) { renderQueue = 3001, hideFlags = HideFlags.DontSave };
+            shade = new Material(smoke.shader) { renderQueue = 3001, hideFlags = HideFlags.DontSave };
             Shade(parent);
         }
 

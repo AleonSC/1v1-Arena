@@ -71,7 +71,7 @@ Shader "Arena/Standing World"
                     paint = lerp(paint, float3(0.052, 0.04, 0.029), mud * _Dirt.x);
                 }
                 n = Bumped(n, w, i.uv, bumps);
-                return Film(Foggy(Lit(paint, n, v, w, shade, rough, metal), far), 1.0);
+                return Hazy(Lit(paint, n, v, w, shade, rough, metal), far, 1.0);
             }
             ENDCG
         }
