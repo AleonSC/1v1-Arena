@@ -44,6 +44,13 @@ public partial class GameManager
         clickFor = 9f;
     }
 
+    /// <summary>Through the one in its near wall, and down the stairs.</summary>
+    void ToCellar(Guest g)
+    {
+        ToGarage(g);
+        clickTo = Floor.Clear(new Vector2(-8.20f, -1.45f - Floor.Under));
+    }
+
     /// <summary>In another room, with another table.</summary>
     void NewPool() { party.Pool.Reset(); NewFlips(); drawing = drawn = false; poolSaid = 9f; poolCount = 0; }
 

@@ -37,12 +37,13 @@ namespace Den
             return at.y > 0f && at.y < Floor.YardTall && along > 0f && along < Floor.YardWide / 2f;
         }
 
-        /// <summary>Before this camera looks: none of the yard has to be drawn if it can't even see the door from inside. And the near fence is only there for whoever is on this side of it.</summary>
-        public void For(Camera c)
+        /// <summary>Before this camera looks: none of the yard has to be drawn if it can't even see the door from inside. And the near fence is only there for whoever is on this side of it.
+        /// never: none of the house is in the picture, so neither is its sliding door.</summary>
+        public void For(Camera c, bool never = false)
         {
             Vector3 eye = c.transform.position;
             bool outside = Floor.InYard(new Vector2(eye.x, eye.z)), seen = outside;
-            if (!outside)
+            if (!outside && !never)
             {
                 GeometryUtility.CalculateFrustumPlanes(c, sides);
                 seen = GeometryUtility.TestPlanesAABB(sides, new Bounds(new Vector3(Floor.YardWall, Floor.YardTall / 2f, Floor.YardZ), new Vector3(0.2f, Floor.YardTall, Floor.YardWide)));

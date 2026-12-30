@@ -13,6 +13,7 @@ from stored import plant, stored
 LEFT, RIGHT, NEAR, FAR = PLAN['kitchen']  # Floor.cs: from where to where. It's as high as the living room
 HATCH0, HATCH1, OPEN, WAY0, WAY1 = PLAN['hatch']  # what you look through and what you walk through, along the wall, and how high both are
 _, GARWALL, _, _, _, GAR0, GAR1, GARTOP, _, _ = PLAN['garage']; GARWALL = (GARWALL + LEFT) / 2  # the door to the garage (garage.py), from where to where along the left wall and how high, and the middle of that wall
+DOWN0, DOWN1, DOWNTOP, DOWNLINE = *PLAN['cellar'][2:5], (PLAN['cellar'][8] + PLAN['garage'][2]) / 2  # the door to the basement (basement.py), from where to where along the near wall and how high, and the middle of that wall
 BAR0, BAR1, BAR, SEAT = PLAN['bar']  # from where to where across the wall, its top, and how high its stools are
 _x, _z, _, END = PLAN['counter']; PLACE = move(-_x, -_z, 0) @ turn(z=-90)
 
@@ -50,7 +51,7 @@ def Room(m, wall, block):
     x, z, a = PLAN['things']['KitchenTable']; m.merge(Table(), standing(x, z, 0, a))
     Bar(m, block)
     m.part = 'Near'  # only seen from in here
-    wall(m, move(-RIGHT, DEEP, 0), RIGHT - LEFT, [], **paper); k = Model('Chart'); Chart(k); m.merge(k, move(-RIGHT + 0.42, DEEP - 0.002, 0), part='Near')
+    wall(m, move(-RIGHT, DEEP, 0), RIGHT - LEFT, [(RIGHT - DOWN1, RIGHT - DOWN0, 0, DOWNTOP)], **paper); Down(m, block); k = Model('Chart'); Chart(k); m.merge(k, move(-RIGHT + 0.42, DEEP - 0.002, 0), part='Near')
     m.part = 'Body'
 
 
@@ -67,6 +68,13 @@ def Openings(m, block):
     block(m, GARWALL, LEFT + 0.02, GARTOP, GARTOP + 0.04, GAR0 - 0.02, GAR1 + 0.02, 'Panel', TIMBER, bevel=0.005); block(m, LEFT - 0.028, LEFT + 0.028, GARTOP, GARTOP + 0.085, GAR0 - 0.078, GAR1 + 0.078, 'Panel', TIMBER, bevel=0.008); block(m, GARWALL, LEFT + 0.01, 0, 0.014, GAR0, GAR1, 'Steel', '#8d9296', bevel=0.004)
     block(m, RIGHT, -WIDE, 0, TALL, -DEEP - 0.012, -DEEP + 0.012, 'Panel', TIMBER, bevel=0.004)  # where the wall is cut for whoever looks in from outside
     block(m, RIGHT - 0.01, -WIDE + 0.01, 0, 0.012, WAY0, WAY1, 'Panel', '#7c4f2e', bevel=0.004)
+
+
+def Down(m, block):
+    """This side of the way down to the basement, and half of what's in between: the other half is basement.py's, and so is the door."""
+    z = -DEEP; mid = DOWNLINE
+    for x in (DOWN0, DOWN1): block(m, x - 0.014, x + 0.014, 0, DOWNTOP, mid, z + 0.01, 'Panel', TIMBER, bevel=0.004); a = x - 0.036 if x == DOWN0 else x + 0.036; block(m, a - 0.040, a + 0.040, 0, DOWNTOP + 0.075, z - 0.004, z + 0.024, 'Panel', TIMBER, bevel=0.007)
+    block(m, DOWN0, DOWN1, DOWNTOP - 0.014, DOWNTOP + 0.014, mid, z + 0.01, 'Panel', TIMBER, bevel=0.004); block(m, DOWN0 - 0.080, DOWN1 + 0.080, DOWNTOP, DOWNTOP + 0.080, z - 0.004, z + 0.028, 'Panel', TIMBER, bevel=0.007); block(m, DOWN0, DOWN1, -0.02, 0.012, mid, z + 0.01, 'Panel', '#7c4f2e', bevel=0.004)
 
 
 def BarStool(col):

@@ -127,11 +127,11 @@ namespace Den.Sim
             return list.ToArray();
         }
 
-        /// <summary>For Art/Den/basement.py, which makes the boxes: how wide, how high and how deep each of them is, and how far it leans if it's a roll.</summary>
+        /// <summary>For Art/Den/basement.py, which makes the boxes: how wide, how high and how deep each of them is, how far it leans if it's a roll, and where it is with everything there.</summary>
         public static string Json()
         {
             string N(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
-            return "{" + string.Join(",", Lay(~0ul).ConvertAll(k => $"\n  \"{k.Name}\": [{N(k.Half.x * 2f)}, {N(k.High)}, {N(k.Half.y * 2f)}, {N(k.Lean)}]")) + "\n }";
+            return "{" + string.Join(",", Lay(~0ul).ConvertAll(k => $"\n  \"{k.Name}\": [{N(k.Half.x * 2f)}, {N(k.High)}, {N(k.Half.y * 2f)}, {N(k.Lean)}, {N(k.At.x)}, {N(k.At.y + Floor.Under)}, {N(k.Up)}, {N(k.Turn)}]")) + "\n }";
         }
     }
 }

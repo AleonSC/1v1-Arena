@@ -542,7 +542,7 @@ namespace Den.Sim
             if (!g.Down) Gesture(ref a, g, ref glance);
 
             // Head and shoulders turn to what they look at, as far as a neck lets them.
-            Vector3 to = eyes - new Vector3(g.At.x, a.Hips.y + 0.55f, g.At.y);
+            Vector3 to = eyes - Floor.World(g.At, (Floor.Below(g.At) ? Floor.Step(g.At.x, g.At.y) : 0f) + a.Hips.y + 0.55f);
             float yaw = Mathf.Repeat(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg - g.Turn + 180f, 360f) - 180f, pitch = -Mathf.Atan2(to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg;
             glance *= 1f - Q.Ease(95f, 150f, Mathf.Abs(yaw)); // not behind them
             yaw = Mathf.Clamp(yaw, -72f, 72f) * glance; pitch = Mathf.Clamp(pitch, -25f, 25f) * glance;

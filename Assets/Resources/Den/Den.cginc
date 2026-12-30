@@ -12,8 +12,8 @@ sampler2D _DenExtra;  // red: the big TV; green: the porch, through the open doo
 sampler2D _DenAround; // all round, from over the coffee table: 1024 x 512
 
 // Every lamp is switched by itself (DenLook.Light, which has room for as many: DenLook.Room), and how well the eye sees in the dark depends on how light it is in the room that something is in.
-half4 _DenLampOf[16];    // the floor lamp, the one on the long table, the nook's, the kitchen's, the hallway's, the bedroom's, the garage's: how strong and what colour (turned down, a bulb gets redder), and how strong the bulb looks
-half4 _DenRoomOf[16];    // the living room, the nook, the kitchen, the hallway, the bedroom, the garage: how strong what's always on is there, and the TVs, how much faster light falls off, and how much brighter it is where it's bright
+half4 _DenLampOf[16];    // the floor lamp, the one on the long table, the nook's, the kitchen's, the hallway's, the bedroom's, the garage's, the basement's: how strong and what colour (turned down, a bulb gets redder), and how strong the bulb looks
+half4 _DenRoomOf[16];    // the living room, the nook, the kitchen, the hallway, the bedroom, the garage, the basement: how strong what's always on is there, and the TVs, how much faster light falls off, and how much brighter it is where it's bright
 half4 _DenRoomLampOf[16]; // the lamps in there, taken together, and how much mirrors show
 half _DenPorch;       // how much of the porch's light there is
 half4 _DenTv, _DenTv2; // what light the big and the small TV give, by what's on
@@ -26,6 +26,9 @@ float4 _DenBalls[28]; // heads, bodies and feet: middle and size. They keep the 
 half _DenHearth;        // how high the fire burns, about 1
 sampler2D _DenYardLight; // the light on everything that never moves out in the yard, by its second texture coordinates (Art/Den/yard.py)
 sampler2D _DenGarageLamp, _DenGarageNight; // and in the garage (Art/Den/garage.py): the lamps over the pool table's, and what's always on there
+sampler2D _DenBasementLamp, _DenBasementNight; // and in the basement (Art/Den/basement.py)
+float _DenStowed;    // how many of the things that are kept down there stand on its floor, and as with _DenStandAt where, and how large they are
+float4 _DenStowAt[16], _DenStowHalf[16];
 float4 _DenPool[24];  // what lies on that table: x and z are where it touches it, y how far its shade reaches, and w how much it's there
 // The bedroom, whose walls can be moved, and what stands in it (DenLook.Bedroom): its left wall, its near one, and where its lamp hangs.
 float4 _DenBed;
@@ -42,13 +45,15 @@ sampler2D _DenBare; // the light behind them and in their shadows without them, 
 #define BED_TOP 2.4
 #define BARE_LAMPS half3(1.56, 0.96, 0.48) // what colour the lamps are in there, and the rest
 #define BARE_NIGHT half3(1.20, 0.78, 1.02)
-#define BED_END -2.62 // its far wall, and its right one
+#define BED_END -3.69 // its far wall, and its right one
 #define BED_SIDE -2.02
 #include "DenStage.cginc"
 #include "../Lava/LavaLight.cginc"
 
 static const float TOP = 6; // the brightest light the pictures hold
 #define GARAGE_LOUD half2(2.5, 2.2) // how much brighter the garage's lamps, and what's always on in there, are than they were baked: see Homely
+
+#define CELLAR_LOUD half2(2.5, 2.2) // and the basement's
 
 half3 Lin(half3 c)
 {
@@ -168,7 +173,7 @@ half Nook(float3 lamp, float3 p)
 
 // ---- The bedroom. Nothing in there is baked: anything can stand anywhere, so what it does to the light is worked out as it goes.
 
-bool InBed(float3 p) { return p.x < BESIDE.x && p.z < NOOK.w; }
+bool InBed(float3 p) { return p.x < BESIDE.x && p.z < BED_END + 0.06; }
 
 // p, as a piece sees it: from its middle, along its own sides.
 float3 Beside(float3 p, int i)
@@ -260,11 +265,28 @@ half Way(float3 lamp, float3 p)
     return Gap((p + (lamp - p) * ((GARAGE_DOOR.x - p.x) / (lamp.x - p.x))).zy, float4(GARAGE_DOOR.yz, -1, GARAGE_DOOR.w));
 }
 
+// Past the wall between the basement and the stairs: it only goes as far as the landing.
+half Beam(float3 lamp, float3 p)
+{
+    if ((p.z < CELLAR_STAIRS.w) == (lamp.z < CELLAR_STAIRS.w)) return 1;
+    float x = p.x + (lamp.x - p.x) * ((CELLAR_STAIRS.w - p.z) / (lamp.z - p.z));
+    return smoothstep(CELLAR_STAIRS.x - 0.05, CELLAR_STAIRS.x + 0.1, x) * smoothstep(CELLAR_OPEN + 0.05, CELLAR_OPEN - 0.1, x);
+}
+
+// And past the one between the kitchen and the stairs.
+half Down(float3 lamp, float3 p)
+{
+    bool low = Cellared(p);
+    if (low == Cellared(lamp)) return low ? Beam(lamp, p) : 1;
+    if ((p.z < CELLAR_STAIRS.w) == (lamp.z < CELLAR_STAIRS.w)) return 0;
+    return Gap((p + (lamp - p) * ((CELLAR_STAIRS.w - p.z) / (lamp.z - p.z))).xy, CELLAR_DOOR);
+}
+
 // The flash, for as long as it's there. Nobody's eyes have the time to get used to it, so it comes on top of everything.
 half3 Flash(float3 p, half3 n)
 {
     if (_DenFlash.w <= 0) return 0;
-    return half3(1, 0.98, 0.93) * (_DenFlash.w * From(_DenFlash.xyz, p, n, 1.5) * Nook(_DenFlash.xyz, p) * Door(_DenFlash.xyz, p) * Way(_DenFlash.xyz, p));
+    return half3(1, 0.98, 0.93) * (_DenFlash.w * From(_DenFlash.xyz, p, n, 1.5) * Nook(_DenFlash.xyz, p) * Door(_DenFlash.xyz, p) * Way(_DenFlash.xyz, p) * Down(_DenFlash.xyz, p));
 }
 
 // What a shade leaves of a lamp's light: all of it goes down.
@@ -457,6 +479,58 @@ half3 Parked(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec,
         c += spec * burn[i] * (pow(saturate(dot(n, normalize(to + view))), 8 + 700 * smooth * smooth * smooth) * (0.15 + 4 * smooth * smooth) * saturate(dot(plain, to) * 4) * 2 / (0.5 + far));
     }
     return c + walks * diff * light * pow(1 - facing, 3) * 0.55;
+}
+
+// ---- The basement and the stairs down to it, in the same way. What's kept down there comes and goes, so none of it is baked.
+
+half3 CellarAir(float3 p, half3 n)
+{
+    half up = n.y * 0.5 + 0.5, well = smoothstep(CELLAR_STAIRS.w + 0.3, CELLAR_STAIRS.w - 0.3, p.z);
+    half3 lamp = lerp(lerp(CELLAR_LAMP_LOW, CELLAR_LAMP_HIGH, up), lerp(CELLAR_STAIRS_LOW, CELLAR_STAIRS_HIGH, up), well);
+    for (int i = 0; i < 4; i++) lamp += (i < 2 ? CELLAR_BULB : CELLAR_STAIRS_BULB) * (CELLAR_BULB_AT[i].w * From(CELLAR_BULB_AT[i].xyz, p, n, 0.12) * Beam(CELLAR_BULB_AT[i].xyz, p));
+    return lamp * _DenLampOf[7].rgb * CELLAR_LOUD.x + (lerp(CELLAR_NIGHT_LOW, CELLAR_NIGHT_HIGH, up) + CELLAR_MOON * From(CELLAR_MOON_AT, p, n, 0.2) + CELLAR_FIRE * From(CELLAR_FIRE_AT, p, n, 0.1)) * (_DenRoomOf[6].x * CELLAR_LOUD.y);
+}
+
+// The light on a box: less of it the further back it is on a shelf that has another one above it, and at the foot of a pile.
+half Stowed(float3 p)
+{
+    half deep = max((p.z - CELLAR_RACKS.y + 0.50) * (abs(p.x - CELLAR_RACKS.x) < 1.12 ? 2 : 0), (p.x - CELLAR_RACKS.z + 0.50) * (abs(p.z - CELLAR_RACKS.w) < 1.12 ? 2 : 0));
+    return (1 - 0.6 * saturate(deep) * smoothstep(1.95, 1.75, p.y - CELLAR_FLOOR)) * lerp(0.55, 1, saturate((p.y - CELLAR_FLOOR) / 0.3));
+}
+
+half3 Stored(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec, half smooth, float2 uv, half baked, half walks)
+{
+    half4 air = _DenRoomOf[6];
+    half3 lamp = tex2D(_DenBasementLamp, uv).rgb, night = tex2D(_DenBasementNight, uv).rgb;
+    half3 light = baked > 0.5 ? (lamp * lamp * _DenLampOf[7].rgb * CELLAR_LOUD.x + night * night * (air.x * CELLAR_LOUD.y)) * TOP : CellarAir(p, n) + half3(0.085, 0.07, 0.06) * air.z;
+    light = Eye(light, air.z, air.w);
+    if (baked > 0.5)
+    {
+        light *= clamp(1 + dot(n - plain, normalize(half3(0.2, 0.9, -0.2))) * 1.4, 0.2, 2);
+        if (p.z > CELLAR_STAIRS.w) for (int k = 0; k < (int)_DenStowed; k++) light *= 1 - 0.6 * Close(p, _DenStowAt[k], _DenStowHalf[k]);
+    }
+    else if (walks < 0.5 && p.z > CELLAR_STAIRS.w) light *= Stowed(p);
+    light = light * Shade(p, plain) + Flash(p, n);
+    half facing = saturate(dot(n, view)), rough = 1 - smooth;
+    half3 r = reflect(-view, n), c = diff * light, bulb = half3(1, 0.7, 0.4) * _DenLampOf[7].w;
+    c += lerp(spec, saturate(smooth), pow(1 - facing, 5)) * (lerp(half3(0.05, 0.04, 0.035), half3(0.20, 0.15, 0.10), saturate(r.y * 1.5 + 0.3)) * bulb + half3(0.04, 0.03, 0.04) * air.x) / (1 + rough * rough * 3);
+    float3 at[6] = { CELLAR_BULB_AT[0].xyz, CELLAR_BULB_AT[1].xyz, CELLAR_BULB_AT[2].xyz, CELLAR_BULB_AT[3].xyz, CELLAR_FIRE_AT, CELLAR_MOON_AT };
+    half3 burn[6] = { bulb, bulb, bulb * CELLAR_BULB_AT[2].w, bulb * CELLAR_BULB_AT[3].w, half3(1, 0.35, 0.1) * air.x, half3(0.3, 0.4, 0.9) * air.x };
+    for (int i = 0; i < 6; i++)
+    {
+        float3 to = at[i] - p;
+        float far = length(to);
+        to /= far;
+        c += spec * burn[i] * (pow(saturate(dot(n, normalize(to + view))), 8 + 700 * smooth * smooth * smooth) * (0.15 + 4 * smooth * smooth) * saturate(dot(plain, to) * 4) * 2 / (0.5 + far) * Beam(at[i], p));
+    }
+    return c + walks * diff * light * pow(1 - facing, 3) * 0.55;
+}
+
+// How much something at p is down there: past the door one light goes over into the other.
+half Sunk(float3 p, half3 plain)
+{
+    if (!Cellared(float3(p.x, p.y, min(p.z, p.y < CELLAR_ROOF ? p.z : CELLAR_STAIRS.w - 0.01)))) return 0;
+    return p.y < CELLAR_ROOF ? 1 : smoothstep(CELLAR_STAIRS.w + 0.2, CELLAR_STAIRS.w - 0.2, p.z + plain.z * 0.1);
 }
 
 // tint.a: 1 behind glass, 0 in the open air. tint.rgb: what the door's panes look like once it's open and there's a wall behind them.

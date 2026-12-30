@@ -366,12 +366,12 @@ namespace Den
         // ------------------------------------------------------------------ who sees it
 
         /// <summary>Before this camera looks: none of the garage has to be drawn if it can't even see the door from the kitchen, and nothing but the garage counts as near if the picture is of it.
-        /// looks: it's of the garage, from outside where its near wall is missing. Returns whether the picture is one of the garage.</summary>
-        public bool For(Camera c, bool looks)
+        /// never: the camera is too far down in the basement for it, or looks at that. looks: it's of the garage, from outside where its near wall is missing. Returns whether the picture is one of the garage.</summary>
+        public bool For(Camera c, bool looks, bool never = false)
         {
             Vector3 eye = c.transform.position;
-            bool inside = looks || Floor.InGarage(new Vector2(eye.x, eye.z)), seen = inside;
-            if (!inside)
+            bool inside = !never && (looks || Floor.InGarage(new Vector2(eye.x, eye.z))), seen = inside;
+            if (!inside && !never)
             {
                 GeometryUtility.CalculateFrustumPlanes(c, sides);
                 seen = GeometryUtility.TestPlanesAABB(sides, new Bounds(new Vector3(Floor.GarageWall, Floor.GarageWayTall / 2f, Floor.GarageWay), new Vector3(0.4f, Floor.GarageWayTall, Floor.GarageWayFar - Floor.GarageWayNear + 0.1f)));

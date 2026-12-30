@@ -66,7 +66,7 @@ namespace Den
                 c.On = Mathf.MoveTowards(c.On, now == c.Food && now != Food.None ? 1f : 0f, dt * 2.2f);
                 c.Age += dt;
                 c.Down = Mathf.MoveTowards(c.Down, g.Down || g.Now == Doing.Sitting ? 1f : 0f, dt * 2.5f);
-                bool shown = g.Here && c.Food != Food.None && c.On > 0f;
+                bool shown = g.Here && c.Food != Food.None && c.On > 0f && !kids[p].Away;
                 if (c.Root.gameObject.activeSelf != shown) c.Root.gameObject.SetActive(shown);
                 Shine(kids[p], c, shown, t);
                 if (!shown) continue;
@@ -147,7 +147,7 @@ namespace Den
             Transform head = kid.On(Limb.Head);
             Vector3 lips = kid.Stance.Lips - Mask.Middle; // from the face
             float ears = kid.Masked ? kid.Stance.Mask.Side : Mask.Wide;
-            Vector3 feet = new Vector3(g.At.x, 0f, g.At.y), face = room.InverseTransformPoint(kid.Face), at;
+            Vector3 feet = Floor.World(g.At), face = room.InverseTransformPoint(kid.Face), at;
             Quaternion looks = Quaternion.Inverse(room.rotation) * head.rotation, turn = Quaternion.identity;
             float pop = 1f + 0.5f * Mathf.Sin(Mathf.Clamp01(c.Age / 0.5f) * Mathf.PI), size = Q.Ease(c.On); // it bursts out of whoever has just swallowed
             int i = b.I;

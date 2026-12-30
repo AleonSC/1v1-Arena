@@ -166,7 +166,7 @@ namespace Den.Tests
             one.Set(Doing.Free);
             Run(0.1f);
             Assert.AreEqual(Use.Arcade, one.Near(p, out _));
-            // It goes back into the attic while somebody plays: they're only left standing there.
+            // It goes down to the basement while somebody plays: they're only left standing there.
             one.Go(Use.Arcade);
             Run(3f);
             Assert.AreEqual(Doing.Arcade, one.Now);

@@ -251,7 +251,7 @@ public partial class GameManager
             return;
         }
         int weeks = s.Coming(name);
-        ShopSay(profile.Record.Has(item) ? $"You have it already. It's in the {(Furniture.Find(name) >= 0 ? "bedroom" : "wardrobe")}." : weeks == 0 ? "It's outside the front door!" : weeks > 0 ? "It's in the mail." : $"You're {Catalogue.Money(item.Price - s.Left)} short.");
+        ShopSay(profile.Record.Has(item) ? $"You have it already. It's in the {(Furniture.Find(name) is var piece && piece < 0 ? "wardrobe" : (Storeroom.Of(profile.Nest, Owns) >> piece & 1) != 0 ? "basement" : "bedroom")}." : weeks == 0 ? "It's outside the front door!" : weeks > 0 ? "It's in the mail." : $"You're {Catalogue.Money(item.Price - s.Left)} short.");
         Sfx.PlayLocal(Sound.Bump, 0.5f);
     }
 

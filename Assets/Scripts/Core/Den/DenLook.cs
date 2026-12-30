@@ -13,7 +13,7 @@ namespace Den
         static readonly Dictionary<string, (string texture, float smooth, float metal, float sort)> Table = new Dictionary<string, (string, float, float, float)>
         {
             ["Carpet"] = ("Den/Carpet", 0.04f, 0f, 0f), ["Wallpaper"] = ("Den/Wallpaper", 0.16f, 0f, 0f), ["Plaid"] = ("Den/Plaid", 0.06f, 0f, 0f),
-            ["Rug"] = ("Den/Rug", 0.05f, 0f, 1f), ["Quilt"] = ("Den/Quilt", 0.06f, 0f, 1f), ["Decal"] = ("Den/Decals", 0.45f, 0f, 1f), ["Paper"] = ("Den/Posters", 0.3f, 0f, 1f), ["Print"] = ("Den/Prints", 0.1f, 0f, 1f), ["Card"] = ("Den/Cards", 0.35f, 0f, 1f), ["Page"] = ("Den/Shop", 0.5f, 0f, 1f),
+            ["Rug"] = ("Den/Rug", 0.05f, 0f, 1f), ["Quilt"] = ("Den/Quilt", 0.06f, 0f, 1f), ["Decal"] = ("Den/Decals", 0.45f, 0f, 1f), ["Paper"] = ("Den/Posters", 0.3f, 0f, 1f), ["Print"] = ("Den/Prints", 0.1f, 0f, 1f), ["Card"] = ("Den/Cards", 0.35f, 0f, 1f), ["Page"] = ("Den/Shop", 0.5f, 0f, 1f), ["Stock"] = ("Den/Furniture", 0.35f, 0f, 1f), ["Ad"] = ("Den/ArcadeAd", 0.35f, 0f, 1f),
             ["Panel"] = ("Heist/Wood", 0.42f, 0f, 0f), ["Wood"] = ("Heist/Wood", 0.55f, 0f, 0f), ["Steel"] = ("Heist/Metal", 0.6f, 0.85f, 0f), ["Leather"] = ("Heist/Leather", 0.45f, 0f, 0f),
             ["Plastic"] = ("Heist/Smooth", 0.55f, 0f, 0f), ["Gloss"] = ("Heist/Smooth", 0.9f, 0f, 0f), ["Rubber"] = ("Heist/Smooth", 0.3f, 0f, 0f), ["Paint"] = ("Heist/Smooth", 0.6f, 0f, 0f),
             ["Cloth"] = ("Heist/Fabric", 0.06f, 0f, 0f), ["Hair"] = ("Den/Hair", 0.42f, 0f, 0f), ["Skin"] = ("Heist/Plaster", 0.4f, 0f, 0f), ["Plaster"] = ("Heist/Plaster", 0.18f, 0f, 0f), ["Floor"] = ("Heist/Concrete", 0.42f, 0f, 0f), ["Felt"] = ("Heist/Fabric", 0.04f, 0f, 0f),
@@ -54,7 +54,7 @@ namespace Den
             Bedroom(Den.Sim.Plan.Start, none, none, 0);
             Glows(none, none);
             Moved(room0, room0, 0, room0, room0, 0);
-            Garage(false); Pool(pool);
+            Garage(false); Pool(pool); Stow(heap, heap, 0);
         }
 
         static readonly int garage = Shader.PropertyToID("_DenGarage"), poolAt = Shader.PropertyToID("_DenPool");
@@ -66,8 +66,15 @@ namespace Den
         /// <summary>What lies on the table in the garage, so many at most: x and z are where it touches that, y is how far its shade reaches, and w is 1 if it's there.</summary>
         public static void Pool(Vector4[] at) => Shader.SetGlobalVectorArray(poolAt, at);
 
-        /// <summary>The light that was baked: the house's, the yard's and the garage's.</summary>
-        static readonly string[] Baked = { "Lamps", "Lamps1", "Lamps2", "Night", "Extra", "Around", "Bare", "YardLight", "GarageLamp", "GarageNight" };
+        static readonly int stowed = Shader.PropertyToID("_DenStowed"), stowAt = Shader.PropertyToID("_DenStowAt"), stowHalf = Shader.PropertyToID("_DenStowHalf");
+        /// <summary>The most things on the basement's floor that leave a shade there. Den.cginc has the same.</summary>
+        public const int Piles = 16;
+        static readonly Vector4[] heap = new Vector4[Piles];
+        /// <summary>What stands on the basement's floor, in the same numbers as for Bedroom.</summary>
+        public static void Stow(Vector4[] at, Vector4[] half, int n) { Shader.SetGlobalVectorArray(stowAt, at); Shader.SetGlobalVectorArray(stowHalf, half); Shader.SetGlobalFloat(stowed, n); }
+
+        /// <summary>The light that was baked: the house's, the yard's, the garage's and the basement's.</summary>
+        static readonly string[] Baked = { "Lamps", "Lamps1", "Lamps2", "Night", "Extra", "Around", "Bare", "YardLight", "GarageLamp", "GarageNight", "BasementLamp", "BasementNight" };
 
         static readonly int fire = Shader.PropertyToID("_DenHearth");
         /// <summary>How high the fire burns right now, about 1.</summary>
@@ -151,7 +158,7 @@ namespace Den
         }
 
         /// <summary>How many lamps there are to switch: Den.Sim.Lamp says which. The first two share the living room, and each of the others has a room to itself.</summary>
-        public const int Lamps = 7;
+        public const int Lamps = 8;
         const float Tall = 0.6f; // how much of the living room's light is the floor lamp's
         /// <summary>
         /// How many the shaders have room for (Den.cginc). Unity keeps a global array as long as it was the first time it was set, until the editor is started again: when a lamp was
@@ -239,6 +246,8 @@ namespace Den
         public const float Outdoors = 2f;
         /// <summary>The garage, which has one too.</summary>
         public const float Parked = 3f;
+        /// <summary>The basement, and so has that.</summary>
+        public const float Buried = 4f;
 
         static Material pane;
         /// <summary>Glass that you see through: the sliding door's.</summary>

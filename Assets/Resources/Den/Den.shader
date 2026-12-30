@@ -8,7 +8,7 @@ Shader "Arena/Den"
         _Main ("Texture, smoothness in alpha", 2D) = "gray" {}
         _Bumps ("Bumps", 2D) = "bump" {}
         _Look ("Smoothness, metal, texture (0 painted round grey, 0.75 a picture with smoothness in alpha, 1 a picture, 2 where the trim goes), kind (0 solid, 1 shines, 2 lamp shade, 3 cut out, 4 what's outside)", Vector) = (0.5, 0, 0, 0)
-        _Still ("Part of the room: 3 the garage, 2 the yard, 1 baked, 0.6 what was hidden behind something, 0.3 the bedroom, 0.2 what stands in there, 0.15 what has been moved out of the baked room, 0 everything else", Float) = 0
+        _Still ("Part of the room: 4 the basement, 3 the garage, 2 the yard, 1 baked, 0.6 what was hidden behind something, 0.3 the bedroom, 0.2 what stands in there, 0.15 what has been moved out of the baked room, 0 everything else", Float) = 0
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _Trim ("Second tint", Color) = (1, 1, 1, 1)
         _Dye ("What can be painted another colour: 1 wallpaper, 2 trim and boards", Float) = 0
@@ -81,6 +81,7 @@ Shader "Arena/Den"
             int Own(float3 p, half a)
             {
                 if (Garaged(p)) return 6;
+                if (Cellared(p)) return 7;
                 if (a > 0.15 && a < 0.225) return 0;
                 if (a > 0.3 && a < 0.4) return 1;
                 if (p.z < NOOK.w) return p.x < BESIDE.x ? 5 : p.x < BESIDE.y ? 4 : 2;
@@ -89,7 +90,7 @@ Shader "Arena/Den"
 
             half4 frag (v2f i) : SV_Target
             {
-                bool garage = _Still > 2.5, yard = _Still > 1.5 && !garage;
+                bool cellar = _Still > 3.5, garage = _Still > 2.5 && !cellar, yard = _Still > 1.5 && _Still < 2.5;
                 if (Walled(i.world, _Still)) discard; // it's out there and you're in here, or the other way round
                 half4 tex = tex2D(_Main, i.uv.xy);
                 half a = i.color.a;
@@ -98,7 +99,7 @@ Shader "Arena/Den"
                 {
                     if (_Look.w < 1.5) // it shines by itself
                     {
-                        half feed = _Still < 0.5 && abs(_Still - 0.15) > 0.02 || garage && (a < 0.2 || a > 0.3) ? 1 : a > 0.4 ? _DenPorch : a > 0.15 ? _DenLampOf[Own(i.world, a)].w * 1.6 : 1;
+                        half feed = _Still < 0.5 && abs(_Still - 0.15) > 0.02 || (garage || cellar) && (a < 0.2 || a > 0.3) ? 1 : a > 0.4 ? _DenPorch : a > 0.15 ? _DenLampOf[Own(i.world, a)].w * 1.6 : 1;
                         return Out(i.color.rgb * (_Still < 0.5 ? tint : 1) * (feed * _Glow.a) + i.color.rgb * 0.05 + Lin(_Glow.rgb), 1);
                     }
                     if (_Look.w < 2.5) // the bulb shows through
@@ -130,6 +131,10 @@ Shader "Arena/Den"
                 if (_DenStage.x > 2.5) return Out(Calm(InShop(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // out shopping
                 if (_DenStage.x > 1.5) return Out(Calm(InHouse(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // out playing, where the floor is lava
                 if (_DenStage.x > 0.5) return Out(Calm(OnStage(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // before a match, not in the room at all
+                // Down in the basement. In the doorway one light goes over into the other.
+                half sunk = cellar ? 1 : _Still > 0.5 ? 0 : Sunk(i.world, plain);
+                half3 deeper = sunk > 0 ? Stored(i.world, plain, n, view, diff, spec, smooth, i.uv.zw, cellar, _Still < 0.1) : 0;
+                if (sunk >= 1) return Out(Calm(deeper) + Lin(_Glow.rgb), 1);
                 // Out in the garage. In the doorway one light goes over into the other.
                 half parked = garage ? 1 : _Still > 0.5 || !Garaged(float3(GARAGE_DOOR.x - 1, i.world.yz)) ? 0 : smoothstep(GARAGE_DOOR.x + 0.2, GARAGE_DOOR.x - 0.2, i.world.x + plain.x * 0.1);
                 half3 there = parked > 0 ? Parked(i.world, plain, n, view, diff, spec, smooth, i.uv.zw, garage, _Still < 0.1, _Turned) : 0;
@@ -179,7 +184,7 @@ Shader "Arena/Den"
                 }
                 // Guests stand out a little from what's behind them.
                 if (_Still < 0.1) c += diff * light * pow(1 - facing, 3) * 0.55;
-                return Out(Calm(lerp(lerp(c, airy, outdoors), there, parked)) + Lin(_Glow.rgb), 1);
+                return Out(Calm(lerp(lerp(lerp(c, airy, outdoors), there, parked), deeper, sunk)) + Lin(_Glow.rgb), 1);
             }
             ENDCG
         }
