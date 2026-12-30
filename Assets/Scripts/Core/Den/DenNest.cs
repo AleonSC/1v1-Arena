@@ -34,7 +34,8 @@ namespace Den
         readonly Dictionary<string, MeshFilter> walls = new Dictionary<string, MeshFilter>();
         readonly Thing[] things = new Thing[Furniture.All.Length];
         readonly List<Put> puts = new List<Put>();
-        ulong off, hidden;
+        BedLamps lit = new BedLamps();
+        ulong hidden;
         int held = -1;
         bool fits;
         /// <summary>The one that's pointed at while the room is being arranged, or -1.</summary>
@@ -105,11 +106,11 @@ namespace Den
         static readonly Vector4[] standAt = new Vector4[DenLook.Stands], standHalf = new Vector4[DenLook.Stands], glowAt = new Vector4[DenLook.Lights], glows = new Vector4[DenLook.Lights];
 
         /// <summary>
-        /// Everything where it belongs. carried: what somebody has just picked up, and whether it could go where it is now. off: which lamps are switched off, a bit for each piece.
+        /// Everything where it belongs. carried: what somebody has just picked up, and whether it could go where it is now. lamps: how what shines in there is set, now and from here on.
         /// </summary>
-        public void Build(Nest nest, List<Put> carried, bool may, ulong off)
+        public void Build(Nest nest, List<Put> carried, bool may, BedLamps lamps)
         {
-            this.off = off;
+            lit = lamps;
             fits = may;
             held = carried != null && carried.Count > 0 ? carried[0].Piece : -1;
             puts.Clear();
@@ -211,8 +212,7 @@ namespace Den
                 Color shine = i == held ? fits ? new Color(0.02f, 0.10f, 0.03f) * (0.5f + pulse) : new Color(0.34f, 0.02f, 0.02f) * (0.6f + 0.4f * pulse) : i == Chosen ? new Color(0.10f, 0.08f, 0.02f) * (0.4f + pulse) : Color.black;
                 if (shine != it.Shine) { it.Shine = shine; it.Model.Shine(piece.Model, shine); }
                 if (!Lamp(piece.Model, out var at, out var light)) continue;
-                bool on = (off >> i & 1ul) == 0;
-                float strength = !on ? 0f : piece.Model == "NeonSign" ? Mathf.PerlinNoise(t * 9f, 3f) > 0.16f ? 1f : 0.55f : piece.Model == "MegaLava" ? 0.92f + 0.08f * Mathf.Sin(t * 0.9f) : piece.Model == "HomeComputer" ? 0.96f + 0.04f * Mathf.Sin(t * 21f) : 1f;
+                float strength = lit.Light(i) * (piece.Model == "NeonSign" ? Mathf.PerlinNoise(t * 9f, 3f) > 0.16f ? 1f : 0.55f : piece.Model == "MegaLava" ? 0.92f + 0.08f * Mathf.Sin(t * 0.9f) : piece.Model == "HomeComputer" ? 0.96f + 0.04f * Mathf.Sin(t * 21f) : 1f);
                 it.Model.Glow(piece.Model, Mathf.Lerp(0.05f, 2.6f, strength));
                 if (n >= glows.Length || strength <= 0f || !it.At.gameObject.activeSelf) continue;
                 glowAt[n] = root.InverseTransformPoint(it.At.TransformPoint(at));

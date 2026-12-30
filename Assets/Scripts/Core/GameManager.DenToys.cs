@@ -46,7 +46,7 @@ public partial class GameManager
         var of = Furniture.All[piece];
         switch (of.Trick)
         {
-            case Trick.Light: return (LampsOff >> piece & 1ul) != 0 ? "Turn it on" : "Turn it off";
+            case Trick.Light: return (LampsIn.On(piece) ? "Turn it off" : "Turn it on") + HowToDim;
             case Trick.Track: return Racer(piece, 0) >= 0 && !Mine(Racer(piece, 0)) ? "Race against P" + (Racer(piece, 0) + 1) : "Race the cars";
             case Trick.Pet: return "Look after " + (PetOf(piece).Age == Age.Egg ? "the egg" : PetOf(piece).Name);
         }
@@ -68,11 +68,9 @@ public partial class GameManager
         switch (Furniture.All[piece].Trick)
         {
             case Trick.Light:
-                var of = profile;
-                of.LampsOff ^= 1ul << piece;
-                of.SaveNest();
-                ShowNest();
-                Sfx.PlayLocal(Sound.Click, 0.8f, (of.LampsOff >> piece & 1ul) != 0 ? 0.6f : 0.75f);
+                profile.Lamps.Flip(piece);
+                profile.SaveNest();
+                Sfx.PlayLocal(Sound.Click, 0.8f, profile.Lamps.On(piece) ? 0.75f : 0.6f);
                 break;
             case Trick.Track: OpenTrack(p, piece); break;
             case Trick.Pet: OpenPet(p, piece); break;

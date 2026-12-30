@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dress Code</title>
+<meta name="claude:search" content="A playable one-against-one martial arts fight between digital mannequins in glowing robes, on a glass stage in a digital void. You strike, parry, duck, weave, hop and dash against a computer rival, break its structure and finish it with a takedown. Controls follow Sifu. Has a dodge drill, four robes, keyboard, controller and touch. Kung fu fighting game mockup.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{color-scheme:dark;margin:0;background:#04050c;color:#eef4ff;font:500 16px/1.4 "Chakra Petch",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;--me:#2dff7e;--it:#3fd0ff}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.ui{position:fixed;inset:0;pointer-events:none}.ui button{pointer-events:auto}
+#load{position:fixed;inset:0;display:grid;place-content:center;font-size:18px;background:#04050c}
+.bar{height:12px;background:#0a1024b8;transform:skewX(-24deg);overflow:hidden;position:relative;box-shadow:0 0 0 1px #ffffff30}.bar i,.bar b{position:absolute;inset:0;transform-origin:0 50%}.bar b{background:#fff;opacity:.75}.bar i{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 55%,#000),var(--c))}
+.str{height:7px;position:relative;margin-top:6px}.str::before{content:"";position:absolute;inset:3px 0;background:#ffffff2e}.str i{position:absolute;inset:0;background:#fff;transform:scaleX(0);box-shadow:0 0 12px #fff}.str.hot i{background:#ffd45c;box-shadow:0 0 16px #ffb52e}
+#rv{position:absolute;top:18px;left:50%;width:min(460px,calc(100% - 32px));margin-left:calc(min(460px,100% - 32px)/-2);--c:var(--it)}
+.nm{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:19px;line-height:1.2;margin-bottom:6px;text-shadow:0 0 8px #000,0 1px 2px #000}.nm span{font-weight:500;font-size:14px}
+#me{position:absolute;left:26px;bottom:26px;width:min(320px,42vw);--c:var(--me)}#me .bar{height:14px}
+#fo{display:flex;gap:6px;margin-top:9px}#fo div{flex:1;height:7px;background:#0a1024b8;box-shadow:0 0 0 1px #ffffff30;transform:skewX(-24deg);overflow:hidden}#fo i{display:block;height:100%;background:#d9b4ff;transform-origin:0 50%}#fo .full i{background:#fff;box-shadow:0 0 12px #d9b4ff}
+#ms{position:absolute;left:50%;bottom:30px;width:300px;margin-left:-150px}#ms .str{height:9px}
+#mv{position:absolute;right:20px;bottom:20px;display:grid;grid-template-columns:repeat(4,98px);gap:6px}
+.mv{height:62px;padding:0 4px;border:0;background:#080d1ec4;color:#eef4ff;box-shadow:inset 0 0 0 1px #ffffff2b;font:500 14px/1.1 "Chakra Petch",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);touch-action:none}
+.mv.on{background:color-mix(in srgb,var(--me) 45%,#080d1e)}.mv.go{background:#fff;color:#04050c}.mv.dim{opacity:.45}
+kbd{font:600 13px/1 "Chakra Petch",system-ui,sans-serif;padding:4px 6px;min-width:22px;text-align:center;background:#ffffff1f;border-radius:3px;white-space:nowrap}.mv.go kbd{background:#04050c22}
+#say{position:absolute;inset:clamp(84px,15%,120px) 16px auto;text-align:center;font-weight:700;font-size:clamp(32px,4.6vw,56px);line-height:1;text-shadow:0 0 30px var(--me),0 0 4px #000;opacity:0;transition:opacity .18s}#say.on{opacity:1}#say small{display:block;font-size:18px;font-weight:500;margin-top:12px;text-shadow:0 0 6px #000}
+#flow{position:absolute;left:26px;bottom:118px;font-weight:700;font-size:42px;line-height:1;color:#fff;text-shadow:0 0 22px var(--me),0 0 4px #000;opacity:0;transition:opacity .25s}#flow.on{opacity:1}#flow small{display:block;font-size:16px;font-weight:500;margin-bottom:4px}
+.pin{position:absolute;left:0;top:0;display:none;align-items:center;gap:8px;font-weight:700;font-size:17px;white-space:nowrap;text-shadow:0 0 6px #000,0 0 6px #000}.pin kbd{text-shadow:none;font-size:18px;padding:7px 9px;background:#fff;color:#04050c}
+#menu{display:none;flex-direction:column;justify-content:space-between;padding:clamp(18px,4vw,46px);gap:20px;background:linear-gradient(90deg,#04050cc0,transparent 42%),linear-gradient(0deg,#04050ce0,transparent 36%)}
+.menu #menu{display:flex}.menu .hud{display:none}
+h1{margin:0;font-weight:700;font-size:clamp(38px,6.4vw,66px);line-height:1}#menu p{margin:10px 0 0;max-width:27em;text-wrap:pretty}
+.row{display:flex;flex-wrap:wrap;gap:12px 34px;align-items:flex-end}.set{border:0;margin:0;padding:0}.set legend{padding:0;margin-bottom:7px;font-size:15px}.ch{display:flex;flex-wrap:wrap;gap:6px}
+.b{min-height:44px;padding:0 15px;border:0;background:#ffffff1f;color:#fff;font:600 16px/1 "Chakra Petch",system-ui,sans-serif;cursor:pointer;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}.b:hover{background:#ffffff38}.b[aria-pressed=true]{background:var(--k,#fff);color:#04050c}.b.big{min-height:56px;padding:0 30px;font-size:20px;background:#fff;color:#04050c}.b.big:hover{background:var(--me)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}.b:focus-visible{outline-offset:-5px;outline-color:#04050c;box-shadow:inset 0 0 0 2px #fff}
+#list{position:absolute;inset:0;display:none;background:#04050cf0;overflow:auto;padding:clamp(16px,4vw,46px);pointer-events:auto;user-select:text}#list.on{display:block}#list h2{margin:0 0 4px;font-size:30px;line-height:1.1}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:26px 44px;margin:22px 0;max-width:1180px}.cols h3{margin:0 0 8px;font-size:19px}.cols div>div{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid #ffffff24;align-items:center}.cols span{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-items:center}
+#stick{position:absolute;left:26px;bottom:128px;width:128px;height:128px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff40;background:#080d1e66;display:none;pointer-events:auto;touch-action:none}#stick i{position:absolute;left:38px;top:38px;width:52px;height:52px;border-radius:50%;background:#ffffffb0}.touch #stick{display:block}.touch #flow{bottom:270px}
+#pz{position:absolute;right:20px;top:18px}
+@media(max-width:1020px){#ms{left:26px;margin:0;bottom:92px;width:min(320px,42vw)}#flow{bottom:120px}#stick{bottom:122px}}
+@media(max-width:760px){#mv{grid-template-columns:repeat(4,minmax(0,1fr));left:12px;right:12px;bottom:12px}.mv{height:56px}#me{left:16px;right:16px;width:auto;bottom:152px}#ms{left:16px;right:16px;width:auto;bottom:216px}#stick{bottom:240px;left:16px}#flow{bottom:240px;right:16px;left:auto;text-align:right}.touch #flow{bottom:240px}#rv{top:70px}#pz{right:12px;top:12px}#menu{background:linear-gradient(0deg,#04050cf0,#04050c40 60%,#04050cb0)}.row{gap:12px 20px}.b{padding:0 12px}}
+@media(max-height:560px){#me{bottom:14px}#ms{bottom:78px}#mv{bottom:12px;right:12px}.mv{height:50px;gap:4px}h1{font-size:34px}#menu{gap:8px;overflow:auto;pointer-events:auto}#stick{bottom:104px}#rv{top:10px}}
+</style></head><body class="menu">
+<canvas id="c" aria-label="Two digital mannequins fighting on a glass stage"></canvas>
+<div class="ui hud"><div id="rv"><div class="nm"><b id="rn"></b><span id="rb"></span></div><div class="bar"><b></b><i></i></div><div class="str"><i></i></div></div>
+<div id="me"><div class="nm"><b id="mn"></b><span id="mb"></span></div><div class="bar"><b></b><i></i></div><div id="fo"><div><i></i></div><div><i></i></div></div></div>
+<div id="ms"><div class="str"><i></i></div></div><div id="flow"><small id="ft"></small><span id="fn"></span></div>
+<div id="stick"><i></i></div><div id="mv"></div><div id="say" role="status"></div>
+<div class="pin" id="p0"></div><div class="pin" id="p1"></div><button class="b" id="pz">Menu</button></div>
+<div class="ui" id="menu"><div><h1>Dress Code</h1><p>Digital mannequins, woven light, one stage. Break your rival's structure, then take them down. Put them down twice to win.</p></div>
+<div><div class="row" style="margin-bottom:18px"><fieldset class="set"><legend>Your robe</legend><div class="ch" id="ra"></div></fieldset><fieldset class="set"><legend>Rival</legend><div class="ch" id="rc"></div></fieldset><fieldset class="set"><legend>Skill</legend><div class="ch" id="sk"></div></fieldset></div>
+<div class="row" style="align-items:center;gap:10px"><button class="b big" id="fight">Fight</button><button class="b" id="drill" style="min-height:56px">Dodge drill</button><button class="b" id="moves" style="min-height:56px">Moves</button><button class="b" id="snd" style="min-height:56px" aria-pressed="true">Sound</button></div></div></div>
+<div class="ui" id="list" aria-label="Moves"></div><div id="load">Weaving the robes</div>
+<script src="three.min.js"></script><script src="rules.js"></script><script src="poses.js"></script><script src="rig.js"></script><script src="looks.js"></script><script src="world.js"></script><script src="view.js"></script><script src="sound.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),B_=document.body,keys=Object.keys(ROBES),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sel={a:'tiger',b:'crane',s:1,snd:1};try{Object.assign(sel,JSON.parse(localStorage.getItem('dresscode')||'{}'))}catch(e){}if(!ROBES[sel.a])sel.a='tiger';if(!ROBES[sel.b])sel.b='crane';const save=()=>{try{localStorage.setItem('dresscode',JSON.stringify(sel))}catch(e){}};
+const SKILL=[['Easy',.12],['Normal',.5],['Hard',.95]];
+// what each button is called, by what you last touched
+const PAD={x:['X','Y','LB','LB + stick','RT','LT','Y + B','Menu'],p:['□','△','L1','L1 + stick','R2','L2','△ + ○','Options']},KEYS=['Left click','Right click','Space','Space + WASD','Shift','F','X','Tab'],TOUCH=['','','','hold + stick','','','',''];
+let sayT=0,best=0,flowT=0,dev='k',mode='menu',view,g=new Game(Date.now()%1e6),snd=new Sound();snd.on=!!sel.snd;
+const lab=()=>dev==='k'?KEYS:dev==='t'?TOUCH:PAD[dev];
+const CELLS=[['L','Light'],['H','Heavy'],['G','Parry'],['A','Avoid'],['D','Dodge'],['F','Focus'],['T','Take down'],['C','Moves']];
+$('mv').innerHTML=CELLS.map(([k,n],i)=>`<button class="mv" data-k="${k}" id="k${k}" tabindex="-1"><span>${n}</span><kbd></kbd></button>`).join('');
+const K=t=>t.split(' ').map(x=>/^[a-z]+$/.test(x)?x:`<kbd>${x}</kbd>`).join(' ');
+function labels(){lab().forEach((t,i)=>{const e=$('mv').children[i].lastChild;e.textContent=t;e.hidden=!t});const kb=dev==='k',P=dev==='k'?['LMB','RMB','Space','Shift','F','X']:dev==='t'?['Light','Heavy','Parry','Dodge','Focus','Take_down']:[PAD[dev][0],PAD[dev][1],PAD[dev][2],PAD[dev][4],PAD[dev][5],PAD[dev][6].replace(/ /g,'')],[l,h,s,d,f,x]=P,D=kb?{u:'W',d:'S',l:'A',r:'D'}:{u:'↑',d:'↓',l:'←',r:'→'};
+ const sec=(t,r)=>`<div><h3>${t}</h3>${r.map(([a,b])=>`<div>${b}<span>${K(a).replace(/_/g,' ')}</span></div>`).join('')}</div>`;
+ $('list').innerHTML=`<h2>Moves</h2><button class="b" id="shut" style="position:absolute;right:16px;top:16px">Close</button><div class="cols">`+sec('Avoid',[[`hold ${s} then ${D.d}`,'Duck: high and middle attacks'],[`hold ${s} then ${D.l} or ${D.r}`,'Weave: high and middle attacks'],[`hold ${s} then ${D.u}`,'Hop: sweeps and low kicks'],[`${d} and a direction`,'Dash out of reach'],[`hold ${d}`,'Run']])+sec('Guard',[[`${s} as it lands`,'Parry: hurts their structure, opens them up'],[`hold ${s}`,'Block: costs you structure'],[`${x}`,'Take down a rival whose structure broke']])+sec('Strings',[[`${l} ${l} ${l} ${l}`,'Straight, cross, elbow, front kick'],[`${l} ${l} ${h}`,'Double palm'],[`${l} ${l} ${l} ${h}`,'Spinning heel'],[`${l} ${h}`,'Low kick'],[`${h} ${h}`,'Roundhouse, spinning heel']])+sec('Special',[[`${D.d} ${D.u} ${l}`,'Palm strike: throws them back'],[`${D.d} ${D.u} ${h}`,'Sweep'],[`hold ${h}`,'Charged backfist: breaks a block'],[`run then ${l}`,'Flying kick'],[`hold ${f} then ${l}`,'Focus: eye strike, stuns'],[`hold ${f} then ${h}`,'Focus: rising palm, knocks down']])+'</div>';
+ $('shut').onclick=()=>moves(false)}
+const setDev=d=>{if(d===dev)return;dev=d;B_.classList.toggle('touch',d==='t');labels()};
+const moves=on=>{$('list').classList.toggle('on',on);if(on)$('shut').focus();if(mode!=='menu')paused=on};let paused=false;
+const chips=(el,arr,cur,fn)=>{el.innerHTML=arr.map(([k,n,c])=>`<button class="b" data-v="${k}" style="${c?'--k:'+c:''}" aria-pressed="${k==cur()}">${n}</button>`).join('');el.onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;fn(v);for(const b of el.children)b.setAttribute('aria-pressed',b.dataset.v==cur());save()}};
+const robes=keys.map(k=>[k,ROBES[k].name,ROBES[k].glow]);
+const col=()=>{const m=view.men;B_.style.setProperty('--me','#'+m[0].U.uCol.value.getHexString());B_.style.setProperty('--it','#'+m[1].U.uCol.value.getHexString())};
+const recast=()=>{view.cast(sel.a,sel.b);col();$('mn').textContent=ROBES[sel.a].name;$('rn').textContent=ROBES[sel.b].name};
+function demo(){mode='menu';B_.classList.add('menu');g=new Game(Date.now()%1e6);g.p[0].bot={skill:.85};g.p[1].bot={skill:.85};recast();paused=false;snd.next=0}
+function start(m){snd.wake();mode=m;B_.classList.remove('menu');g=new Game(Date.now()%1e6);g.drill=m==='drill';g.p[1].bot={skill:g.drill?.55:SKILL[sel.s][1]};recast();best=0;flowT=0;$('flow').classList.remove('on');$('fn').textContent=$('ft').textContent='';say(m==='drill'?'Dodge drill':'Fight',m==='drill'?'It only attacks. Nothing hurts. How long can you go untouched?':'',1.5);paused=false;document.activeElement?.blur()}
+const say=(a,b='',t=1.2)=>{$('say').textContent=a;if(b){const s=document.createElement('small');s.textContent=b;$('say').append(s)}$('say').classList.add('on');sayT=t};
+chips($('ra'),robes,()=>sel.a,v=>{sel.a=v;recast()});chips($('rc'),robes,()=>sel.b,v=>{sel.b=v;recast()});chips($('sk'),SKILL.map(([n],i)=>[i,n]),()=>sel.s,v=>sel.s=+v);
+$('fight').onclick=()=>start('fight');$('drill').onclick=()=>start('drill');$('moves').onclick=()=>moves(true);$('pz').onclick=demo;$('snd').setAttribute('aria-pressed',!!sel.snd);$('snd').onclick=()=>{sel.snd=sel.snd?0:1;snd.wake();snd.mute(!sel.snd);$('snd').setAttribute('aria-pressed',!!sel.snd);save()};
+// ---- input. up is always toward the rival
+const held={},tap={},T={x:0,y:0},press=k=>{tap[k]=1},live=()=>mode!=='menu'&&!paused;
+const KB={KeyJ:'L',KeyK:'H',Space:'G',ShiftLeft:'D',ShiftRight:'D',KeyF:'F',KeyX:'T'};
+addEventListener('keydown',e=>{setDev('k');if(e.code==='Escape'){if($('list').classList.contains('on'))moves(false);else if(mode!=='menu')demo();return}if(!live()){if(e.code==='Tab'&&paused){moves(false);e.preventDefault()}return}if(e.code==='Tab'){e.preventDefault();moves(true);return}if(e.code==='KeyM'&&!e.repeat)$('snd').click();const k=KB[e.code];if(k||/^Arrow|^Key[WASD]$/.test(e.code)){e.preventDefault();if(!e.repeat){held[e.code]=1;if(k){held[k]=1;press(k)}}}if(e.code==='Enter'&&g.over)again()});
+addEventListener('keyup',e=>{delete held[e.code];const k=KB[e.code];if(k)delete held[k]});addEventListener('blur',()=>{for(const k in held)delete held[k];T.x=T.y=0});
+const cv=$('c');cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){setDev('t');return}if(!live())return;setDev('k');if(g.over&&g.overT>1.5){again();return}const k=e.button===0?'L':e.button===2?'H':0;if(k){held[k]=1;press(k)}});addEventListener('pointerup',e=>{if(e.pointerType==='touch')return;delete held[e.button===2?'H':'L']});
+// both mouse buttons at once arrive as moves, not as presses
+let mb=0;addEventListener('mousedown',e=>{mb=e.buttons});cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||!live())return;const n=e.buttons;for(const[b,k]of[[1,'L'],[2,'H']]){if(n&b&&!(mb&b)&&!held[k]){held[k]=1;press(k)}if(!(n&b)&&mb&b)delete held[k]}mb=n});
+addEventListener('contextmenu',e=>{if(mode!=='menu')e.preventDefault()});
+for(const b of $('mv').children){const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();if(e.pointerType==='touch')setDev('t');if(k==='C'){moves(true);return}const q=k==='A'?'G':k;held[q]=1;press(q);try{b.setPointerCapture(e.pointerId)}catch(_){}});for(const v of['pointerup','pointercancel'])b.addEventListener(v,()=>{delete held[k==='A'?'G':k]})}
+const st=$('stick'),mvS=e=>{const r=st.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=1-(e.clientY-r.top)/r.height*2,l=Math.max(1,Math.hypot(x,y));T.x=x/l;T.y=y/l;st.firstChild.style.transform=`translate(${T.x*38}px,${-T.y*38}px)`};st.addEventListener('pointerdown',e=>{st.setPointerCapture(e.pointerId);mvS(e)});st.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch'&&st.hasPointerCapture(e.pointerId))mvS(e)});for(const v of['pointerup','pointercancel'])st.addEventListener(v,()=>{T.x=T.y=0;st.firstChild.style.transform=''});
+let was=[];const pad=()=>{const P=[...(navigator.getGamepads?.()||[])].find(p=>p&&p.connected&&p.mapping==='standard');if(!P)return null;const b=P.buttons.map(x=>x.pressed||x.value>.4),dn=i=>b[i]&&!was[i],x=(b[15]?1:0)-(b[14]?1:0)||P.axes[0],y=(b[12]?1:0)-(b[13]?1:0)||-P.axes[1];if(b.some((v,i)=>v&&!was[i])||Math.hypot(P.axes[0],P.axes[1])>.5)setDev(/sony|054c|dual/i.test(P.id)?'p':'x');
+ if(mode==='menu'){if(dn(0)||dn(9))start('fight')}else if(paused){if(dn(1)||dn(9))moves(false)}else if(g.over&&g.overT>1.5&&dn(0))again();else{if(dn(2))press('L');if(dn(3))press('H');if(dn(4))press('G');if(dn(7)||dn(0))press('D');if(dn(6))press('F');if(b[1]&&b[3]&&(dn(1)||dn(3)))press('T');if(dn(9))moves(true)}was=b;return{x:Math.abs(x)>.25?x:0,y:Math.abs(y)>.25?y:0,H:b[3],G:b[4],D:b[7]||b[0],F:b[6]}};
+const again=()=>start(mode);
+function input(){const P=pad(),n=g.p[0].in,a=g.to(g.p[0]);if(!live()){for(const k in tap)delete tap[k];return}const kx=(held.KeyD||held.ArrowRight?1:0)-(held.KeyA||held.ArrowLeft?1:0),ky=(held.KeyW||held.ArrowUp?1:0)-(held.KeyS||held.ArrowDown?1:0),x=kx||T.x||P?.x||0,y=ky||T.y||P?.y||0,l=Math.max(1,Math.hypot(x,y));n.x=(Math.sin(a)*y-Math.cos(a)*x)/l;n.z=(Math.cos(a)*y+Math.sin(a)*x)/l;for(const k of['L','H','G','D','F','T'])if(tap[k]){n[k]=1;delete tap[k]}n.hG=held.G||P?.G;n.hH=held.H||P?.H;n.hD=held.D||P?.D;n.hF=held.F||P?.F}
+// ---- what is on screen
+const lag=[1,1];const bar=(el,p,i,dt)=>{const f=Math.max(0,p.hp/100);lag[i]=f>lag[i]?f:lag[i]-Math.min(lag[i]-f,dt*.35);el.children[0].style.transform=`scaleX(${lag[i]})`;el.children[1].style.transform=`scaleX(${f})`},str=(el,p)=>{el.firstChild.style.transform=`scaleX(${p.str/100})`;el.classList.toggle('hot',p.str>68)};
+const LV=p=>g.drill?'':`Build ${Math.min(WINS,p.downs+1)} of ${WINS}`;
+function hud(dt){const[a,b]=g.p;bar(document.querySelector('#me .bar'),a,0,dt);bar(document.querySelector('#rv .bar'),b,1,dt);str(document.querySelector('#ms .str'),a);str(document.querySelector('#rv .str'),b);[...$('fo').children].forEach((d,i)=>{const v=cl01(a.focus-i);d.firstChild.style.transform=`scaleX(${v})`;d.classList.toggle('full',v>=1)});$('mb').textContent=LV(a);$('rb').textContent=LV(b);
+ const on=(k,v,c='on')=>$('k'+k).classList.toggle(c,!!v);on('L',a.st==='attack'&&!a.mv.heavy);on('H',a.st==='attack'&&a.mv.heavy||a.st==='charge');on('G',a.st==='guard'||a.st==='parry');on('A',a.st==='avoid');on('D',a.st==='dodge'||a.run>.1);on('F',g.focusBy===0);on('F',a.focus<1,'dim');const td=b.st==='broken'&&!g.over;on('T',!td,'dim');on('T',td,'go');
+ sayT-=dt;if(sayT<0&&!g.over)$('say').classList.remove('on');flowT-=dt;if(g.drill)flowT=1;$('flow').classList.toggle('on',flowT>0);
+ const pin=(e,at,html)=>{if(!html){e.style.display='none';return}const[x,y]=view.project(at);if(e.h!==html){e.innerHTML=html;e.h=html}e.style.display='flex';e.style.transform=`translate(${Math.min(innerWidth-190,Math.max(8,x))}px,${Math.max(110,y)}px) translateY(-50%)`},J=view.men[1].sk.j,k=(i,t)=>{const s=lab()[i];return(s?`<kbd>${s}</kbd>`:'')+t},hd=J.head.clone(),U=dev==='k'?{l:'W',h:'S A D'}:{l:'↑',h:'↓ ← →'};let p0='',p1='',A=hd;
+ if(!g.over){if(g.focusBy===0){p0=k(0,'Eye strike');p1=k(1,'Rising palm')}else if(td&&g.dist()<2.6)p0=k(6,'Take down');else if(g.drill&&b.st==='attack'&&!b.hit)p0=(b.mv.h==='low'?`<kbd>${U.l}</kbd>Low`:U.h.split(' ').map(q=>`<kbd>${q}</kbd>`).join('')+(b.mv.h==='mid'?'Middle':'High'))}
+ pin($('p0'),A.clone().add(V(0,.12,0)).addScaledVector(V(1,0,0).applyQuaternion(view.cam.quaternion),.24),p0);pin($('p1'),J.che.clone().addScaledVector(V(1,0,0).applyQuaternion(view.cam.quaternion),.34),p1)}
+const AV={duck:'Ducked',weaveL:'Weaved',weaveR:'Weaved',hop:'Hopped'};
+function heard(e){snd.play(e);if(mode==='menu')return;if((e.k==='avoid'||e.k==='slip')&&e.i===0){const n=e.flow||g.p[0].flow;best=Math.max(best,n);$('ft').textContent=g.drill?`Best ${best}`:e.late?'Last moment':AV[e.av]||'Slipped';$('fn').textContent=n>1||g.drill?n+(g.drill?'':' in a row'):'';flowT=1.3}
+ if(e.k==='hit'&&e.i===0&&g.drill){$('ft').textContent=`Best ${best}`;$('fn').textContent='0'}if(e.k==='break')say(e.i?'Structure broken':'Your structure broke','',.9);if(e.k==='rise')say(`Build ${g.p[e.i].downs+1}`,'Hits harder, breaks sooner',1.3);if(e.k==='over')setTimeout(()=>{if(g.over)say(e.i===0?'You win':'You lose',dev==='k'?'Click or press Enter to fight again':dev==='t'?'Tap Light to fight again':'Press '+(dev==='p'?'✕':'A')+' to fight again',99)},1700)}
+$('kL').addEventListener('pointerdown',()=>{if(g.over&&g.overT>1.5)again()});
+// ---- go
+try{view=new View(cv)}catch(e){$('load').textContent='This needs WebGL, which is off in this browser.'}
+if(view){view.still=calm;labels();let res=Math.min(devicePixelRatio||1,1.5);const size=()=>view.size(innerWidth,innerHeight,res);size();addEventListener('resize',size);demo();$('load').remove();
+ const step=dt=>{if(!paused){input();const n=Math.max(1,Math.round(dt*120));for(let i=0;i<n;i++)g.step(dt/n);for(const e of g.events)heard(e);snd.music(true,mode!=='menu')}};
+ const draw=dt=>{view.dim=0;view.draw(g,mode==='menu'?'watch':'play',paused?0:dt);if(mode!=='menu')hud(dt);if(mode==='menu'&&g.over&&g.overT>4)demo()};
+ // keep it smooth: fewer pixels first, then no reflection
+ let last=0,avg=16,wait=2;const loop=t=>{requestAnimationFrame(loop);const gap=t-last;last=t;if(gap>1500||gap<=0)return;const ms=Math.min(120,gap);avg+=(ms-avg)*(ms>60?.2:.05);wait-=ms/1000;if(wait<0&&avg>21&&!document.hidden){if(res>.62)res*=.84;else if(!view.lite)view.lite=true;size();wait=1.6}step(Math.min(.05,ms/1000));draw(Math.min(.05,ms/1000))};
+ window.mock={view,get game(){return g},start,demo,step,draw,say,setDev,held,tap,tick0(dt,lastOne){if(lastOne)return view.draw(g,view.fixed?'watch':'play',dt);const gl=view.gl,r=gl.render,p=view.pass;gl.render=()=>{};view.pass=()=>{};view.draw(g,'play',dt);gl.render=r;view.pass=p}};
+ if(!window.hold)requestAnimationFrame(t=>{last=t;loop(t)})}
+}
+</script></body></html>

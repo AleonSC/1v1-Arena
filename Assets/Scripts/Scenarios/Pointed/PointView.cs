@@ -7,8 +7,8 @@ namespace Pointed
 {
     /// <summary>
     /// What is on the screen: everybody where they are between two steps, the pointer over the hall, and from where all of it is seen.
-    /// How that becomes a picture is in PointEye.cs. Whoever is shoved aside, and jumps when the pointer comes down next to them, is only
-    /// here: the game itself doesn't know about it.
+    /// How that becomes a picture is in PointEye.cs. Whoever is nudged aside, walks off from the pointer, or jumps when it comes down
+    /// next to them, does so only here: the game itself just knows about where they end up.
     /// </summary>
     public sealed class PointView : IPicture<Match>
     {
@@ -43,6 +43,9 @@ namespace Pointed
 
         Vector2[] off = new Vector2[0];
         float[] hop = new float[0], swing = new float[0], step = new float[0];
+        /// <summary>How long the pointer has been too near for somebody, which way they walk because of it, and how much they have turned that way.</summary>
+        float[] fright = new float[0], away = new float[0], turned = new float[0];
+        Vector2 lean; // from where the pointer is to whoever it comes down on
         readonly List<int>[] squares = new List<int>[Cell * Cell];
         Vector2 wasAt, wasPointer, at;
         float wasTime, body, gait, sway, yaw, pitch;
@@ -64,6 +67,7 @@ namespace Pointed
             if (!another) return;
             int n = g.Crowd.All.Count;
             All = new Figure[n]; off = new Vector2[n]; hop = new float[n]; swing = new float[n]; step = new float[n];
+            fright = new float[n]; away = new float[n]; turned = new float[n]; lean = Vector2.zero;
             hiderSlip = pointerSlip = default;
             Middle = Vector2.zero; Zoom = Far; Fear = 0f; lift = Hang;
             body = g.Yaw * Mathf.Deg2Rad; gait = sway = 0f;
@@ -85,7 +89,8 @@ namespace Pointed
         public void Happen(in Sim.Event e)
         {
             if (e.Kind != Ev.Miss) return;
-            for (int i = 0; i < All.Length; i++) if ((All[i].At - e.At).sqrMagnitude < 1.7f) hop[i] = 0.5f;
+            var from = e.N < All.Length ? All[e.N].At : e.At;
+            for (int i = 0; i < All.Length; i++) if ((All[i].At - from).sqrMagnitude < 1.7f) hop[i] = 0.5f;
         }
 
         // ---------------------------------------------------------------- one picture
@@ -155,15 +160,16 @@ namespace Pointed
                 var v = crowd[i];
                 ref var f = ref All[i];
                 var home = v.At(time, out float face, out float walked);
+                var before = f.At;
                 f.At = home + off[i]; f.Face = face; f.Size = v.Size; f.Arm = 0f; f.Lift = 0f;
+                float gone = Aside(g, v, i, home, before, dt);
+                f.At = home + off[i];
+                f.Face = face + Mathf.DeltaAngle(face * Mathf.Rad2Deg, away[i] * Mathf.Rad2Deg) * Mathf.Deg2Rad * turned[i];
                 if (v.Way != null) { f.Step = walked * 4.6f + v.Mood; f.Swing = 0.55f; }
                 else
                 {
-                    // Whoever was shoved goes back to where they stood
-                    float gone = off[i].magnitude, back = gone > 0.12f ? Mathf.Min(gone, dt * 0.9f) : 0f;
-                    if (back > 0f) off[i] *= 1f - back / gone;
-                    swing[i] = Mathf.Lerp(swing[i], back > 0f ? 0.4f : 0f, 1f - Mathf.Exp(-6f * dt));
-                    step[i] += back * 5f + dt * 0.4f;
+                    swing[i] = Mathf.Lerp(swing[i], gone > dt ? 0.55f : gone > 0f ? 0.4f : 0f, 1f - Mathf.Exp(-6f * dt));
+                    step[i] += gone * 4.6f + dt * 0.4f;
                     f.Step = v.Mood + step[i]; f.Swing = swing[i];
                     if (v.Waves) f.Arm = -2.5f + Mathf.Sin(time * 5f + v.Mood) * 0.3f;
                 }
@@ -171,7 +177,55 @@ namespace Pointed
                 squares[Of(f.At.x) + Cell * Of(f.At.y)].Add(i);
             }
             for (int i = 0; i < All.Length; i++) if (crowd[i].Way != null) Shove(crowd, All[i].At, 0.6f, i);
-            if (Game.Speed > 0.2f || !g.Over) Shove(crowd, at, g.Speed > 2.6f ? 0.74f : 0.58f, -1);
+            if (Game.Speed > 0.2f || !g.Over) Shove(crowd, at, g.Speed > 2.6f ? Rules.NudgeRun : Rules.Nudge, -1);
+        }
+
+        /// <summary>
+        /// One visitor walks off because of the pointer, as if they had been about to anyway: at a stroll, and never with their face to it. Or
+        /// they go back to where they were before that, or before they were nudged. How far they went.
+        /// </summary>
+        float Aside(Match g, Visitor v, int i, Vector2 home, Vector2 before, float dt)
+        {
+            bool there = g.Glass <= 0f && !g.Over, minds = there && v.Shy > 0f && !(g.Stab > 0f && g.Target == i); // whoever it comes down on freezes
+            var from = home + off[i] - Pointer;
+            float far = from.magnitude, walks = 0f;
+            bool near = there && far < (v.Shy > 0f ? v.Shy : Rules.Shy) + 0.6f;
+            fright[i] = near ? fright[i] + dt : Mathf.Max(0f, Mathf.Min(fright[i], 1f) - dt);
+            if (minds && far < v.Shy)
+            {
+                if (fright[i] > v.Startle)
+                {
+                    var way = far > 0.01f ? from / far : new Vector2(Mathf.Sin(v.Face), Mathf.Cos(v.Face));
+                    float sin = Mathf.Sin(v.Slant), cos = Mathf.Cos(v.Slant);
+                    way = new Vector2(way.x * cos + way.y * sin, way.y * cos - way.x * sin);
+                    walks = Mathf.Min(v.Shy - far + 0.05f, dt * v.Leave);
+                    off[i] = Hall.Out(home + off[i] + way * walks, Rules.Wide) - home;
+                }
+            }
+            else
+            {
+                float gone = off[i].magnitude;
+                if (gone > 0.12f)
+                {
+                    walks = Mathf.Min(gone, dt * 0.9f);
+                    var to = off[i] * (1f - walks / gone);
+                    // Not while it still hangs there
+                    if (minds && (home + to - Pointer).sqrMagnitude < (v.Shy + 0.1f) * (v.Shy + 0.1f)) walks = 0f; else off[i] = to;
+                }
+            }
+            // They look where they go. Standing near it, the other way, whether they dared to walk or not
+            var went = home + off[i] - before;
+            bool goes = walks > 0f && (near || off[i].sqrMagnitude > 0.16f), shuns = near && !goes && v.Way == null && fright[i] > 0.3f;
+            if (goes && went.sqrMagnitude > 0.04f * dt * dt) Turn(i, Mathf.Atan2(went.x, went.y), dt);
+            else if (shuns && far > 0.01f) Turn(i, Mathf.Atan2(from.x, from.y) + v.Slant, dt);
+            turned[i] = Mathf.MoveTowards(turned[i], goes || shuns ? 1f : 0f, dt * 2.5f);
+            return walks;
+        }
+
+        void Turn(int i, float to, float dt)
+        {
+            if (turned[i] <= 0f) away[i] = to;
+            else away[i] += Mathf.DeltaAngle(away[i] * Mathf.Rad2Deg, to * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1f - Mathf.Exp(-7f * dt));
         }
 
         /// <summary>Those who stand make room.</summary>
@@ -201,7 +255,10 @@ namespace Pointed
             var to = at - Pointer;
             float near = to.magnitude;
             IsGlass = g.Glass > 0f;
-            var spot = Pointer;
+            // Whoever is clicked on may have stepped aside since: it comes down where they are
+            if (g.Stab > 0f && g.Target < All.Length) lean = Vector2.Lerp(lean, All[g.Target].At - Pointer, Mathf.Clamp01(1.2f - g.Stab / Rules.Stab));
+            else if (!IsGlass) lean *= Mathf.Exp(-6f * dt);
+            var spot = Pointer + lean;
             if (g.Stab > 0f || g.End == End.Found)
             {
                 float t = 1f - g.Stab / Rules.Stab;

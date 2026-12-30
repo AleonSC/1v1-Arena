@@ -45,7 +45,7 @@ namespace Den
         public readonly DenNest Nest;
         /// <summary>The backyard, and the sliding door to it.</summary>
         public readonly DenYard Yard;
-        /// <summary>The garage, and the pool table in it.</summary>
+        /// <summary>The garage, and the table in it: pool, or air hockey.</summary>
         public readonly DenGarage Garage;
         /// <summary>For the pool table's shot: whether that's from above, and how far up it is behind the cue otherwise.</summary>
         public bool PoolAbove;
@@ -252,7 +252,7 @@ namespace Den
             if (!Shown) return;
             outline.Step(dt);
             Watch(party);
-            Yard.Step(party, dt);
+            Yard.Step(party);
             Open(party, shot == Shot.Room ? seer : -1);
             if (Flown.HasValue) Fly(Flown.Value.at, Quaternion.LookRotation(Gaze.To(Flown.Value.yaw, Flown.Value.pitch)));
             else if (!Own) Aim(party, shot, tv, whom, dt);
@@ -373,12 +373,13 @@ namespace Den
                     break;
                 case Use.Shelf: foreach (var box in Games.OnShelf) Under(box); break;
                 case Use.Arcade: Under(Nest.Place(Furniture.Cabinet)); break;
-                case Use.Pool: Cut(Garage.Room, "Body", "Felt Panel Rubber Paint Steel", new Vector3(Floor.PoolX - 1.17f, 0.03f, Floor.PoolZ - 0.675f), new Vector3(Floor.PoolX + 1.17f, 0.82f, Floor.PoolZ + 0.675f)); break;
+                case Use.Pool: Cut(Garage.Room, "Body", "Felt Panel Rubber Paint Steel", new Vector3(Floor.PoolX - 1.25f, 0.03f, Floor.PoolZ - 0.675f), new Vector3(Floor.PoolX + 1.25f, 0.82f, Floor.PoolZ + 0.675f)); foreach (string part in Garage.Parts) foreach (var (name, _, r) in Garage.Room.All) if (name == part) Whole(r); break;
                 case Use.Fridge: Under(Kitchen.Fridge); break;
                 case Use.Catalogue: foreach (var r in Shop.Book) Whole(r); break;
                 case Use.Camera: Under(Polaroid.Held); break;
                 case Use.Album: Under(Polaroid.Book); break;
                 case Use.Door: case Use.Mail: case Use.Parcel: Under(door); break;
+                case Use.Yard: Under(Yard.Leaf); break;
             }
         }
 
@@ -424,7 +425,7 @@ namespace Den
             Vector3 screen = Floor.Tvs[Mathf.Max(0, g.Tv)].Screen, face = friend ? Kids[party.Number(other)].Face : screen;
             if (g.Side >= 0) return AtTable(party, p, g.Side);
             if (g.Benched) return AtBench(party, p);
-            if (g.Lounges) return party.Pool.Shooter(party) >= 0 ? AtPool(party, p) : Pool.On(0f, 0f, 0.3f);
+            if (g.Lounges) return PoolTable.At(party, 0) >= 0 || PoolTable.At(party, 1) >= 0 ? AtPool(party, p) : Pool.On(0f, 0f, 0.3f);
             switch (g.Now)
             {
                 case Doing.Seated: case Doing.Unpacking: case Doing.Linked: case Doing.Sitting:
@@ -552,6 +553,8 @@ namespace Den
         /// <summary>In the garage: down the cue, what rolls, or whoever's turn it is.</summary>
         Vector3 AtPool(Party party, int p)
         {
+            if (!party.Axle.Rests) return new Vector3(Floor.PoolX, 0.85f, Floor.PoolZ);
+            if (party.Axle.Top == Tabletop.Hockey) { var at = party.Hockey.Game.Gone ? Vector2.zero : party.Hockey.Puck; return Pool.On(at.x, at.y); }
             var table = party.Pool;
             int shooter = table.Shooter(party);
             if (table.Game.Moving) return table.Game.At[0].Gone ? Pool.On(0f, 0f) : table.Ball(0);
@@ -909,9 +912,21 @@ namespace Den
         Vector3 cueAt, cueLook; // where the camera was behind the cue when they shot
         float cueing = 0.42f;   // how fast it follows now
 
-        /// <summary>At the pool table. The one who shoots: behind the cue, or from above, and up a little to see how it goes. The other one: from where they stand.</summary>
+        /// <summary>At the table in the garage, and at air hockey from their own end of it. At pool, the one who shoots: behind the cue, or from above, and up a little to see how it goes. The other one: from where they stand.</summary>
         void Cueing(Party party, float aspect, out Vector3 toAt, out Vector3 toLook, out float toFov)
         {
+            if (!party.Axle.Rests)
+            {
+                cueing = 0.30f;
+                Lookout.Flip(party.Guests[Me].At, aspect, out toAt, out toLook, out toFov);
+                return;
+            }
+            if (party.Axle.Top == Tabletop.Hockey)
+            {
+                cueing = 0.30f;
+                if (PoolAbove) Lookout.Above(party.Pool, aspect, out toAt, out toLook, out toFov); else Lookout.Hockey(party.Guests[Me].Cue, aspect, out toAt, out toLook, out toFov);
+                return;
+            }
             var table = party.Pool;
             bool mine = table.Shooter(party) == Me && !table.Idle;
             Lookout.Cue(table, PoolTilt, aspect, out toAt, out toLook, out toFov);

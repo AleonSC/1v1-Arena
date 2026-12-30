@@ -88,6 +88,9 @@ public abstract class Scenario : MonoBehaviour
     /// </summary>
     public virtual bool BuiltByJoiner => false;
 
+    /// <summary>False while it wants the whole screen for itself, as for an intro: then the arena's score isn't drawn over it. Asked on both machines.</summary>
+    public virtual bool ShowsScore => true;
+
     /// <summary>How far away things still get shadows. The shorter, the sharper.</summary>
     public virtual float ShadowDistance => 60f;
 

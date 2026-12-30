@@ -1,0 +1,6 @@
+{
+    "name": "Standing.Sim",
+    "rootNamespace": "Standing.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}

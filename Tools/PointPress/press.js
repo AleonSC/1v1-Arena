@@ -1,7 +1,7 @@
 // Draws pictures of Pointed Out as it looks in the game, without Unity: its own rules, view, HUD and shader, played by two bots.
 //   node Tools/PointPress/press.js <folder> <width> <height> <whose screen: seeker or hider> <seed> <skill> <moments...> [--bare]
 // A moment is a time in seconds, or the name of something that happens ("Miss", "Stab+0.4", "Ticket:3" the third time, "Over+2").
-// --bare leaves the HUD out. With PAD=1 in front the hints are the gamepad's, with ZOOM=1 the seeker looks closely.
+// --bare leaves the HUD out. With PAD=1 in front the hints are the gamepad's, with ZOOM=1 the seeker looks closely. With MIDDLE=1 the pointer stays in the middle.
 //   node Tools/PointPress/press.js <folder> sounds       writes the sounds down instead, as .wav files.
 // PLACE, CLICK and WEAR put up a scene instead of what the bots do: see Press.cs.
 // Needs dotnet 8, Playwright with Chromium, glslangValidator and spirv-cross (apt install glslang-tools spirv-cross).
