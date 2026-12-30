@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Garage mockups</title>
+<meta name="claude:search" content="Three versions of a garage that can be reached from the kitchen of a 1990s living room game lobby: a workshop, a band garage and a pool hall. Look at each from four sides, then play eight ball on its pool table in 3D, against a bot or a friend. Dark green page filled by one large picture. Also known as billiards mockup or house extension viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#10382a;color:#f5efdc;color-scheme:dark;font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:16px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.05;margin:4px 0 14px}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#views{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.3fr)}
+button{font:500 16px/1.2 Rubik,system-ui,sans-serif;min-height:46px;padding:8px 10px;border:0;border-radius:8px;background:#1d5540;color:inherit;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{background:#9ccbf5;color:#0d2233}
+button:focus-visible,canvas:focus-visible,#cue:focus-visible,#spin:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.go{background:#b3282d}
+figure{margin:8px 0;position:relative;background:#0b1512;border-radius:10px;overflow:hidden;aspect-ratio:16/9;user-select:none;-webkit-user-select:none}
+#pic{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#game{position:absolute;inset:0}
+[hidden]{display:none!important}
+.who{position:absolute;top:10px;background:#0a1712d9;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:500;line-height:1.3;border:2px solid transparent;pointer-events:none}
+#a{left:10px}#b{right:10px;text-align:right}.who.now{border-color:#9ccbf5}
+.dots{display:flex;gap:3px;margin-top:4px}.dots:empty{display:none}#b .dots{justify-content:flex-end}
+.dots i{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:inset -2px -2px 3px #0006}.dots i.s{background:linear-gradient(#f3efe4 24%,var(--c) 24% 76%,#f3efe4 76%)}.dots i.x{opacity:.2}
+#say{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:46%;background:#0a1712e6;padding:8px 14px;border-radius:8px;font-weight:500;text-align:center;line-height:1.25;pointer-events:none}
+#cue{position:absolute;right:10px;bottom:10px;width:54px;height:min(56%,260px);border-radius:10px;background:#0a1712d9;touch-action:none;cursor:ns-resize;overflow:hidden}
+#cue::before{content:"";position:absolute;inset:auto 0 0;top:0;background:linear-gradient(#f0d58a,#d8472f);clip-path:inset(0 0 calc(100% - var(--p,0)*100%) 0)}
+#cue b{position:absolute;left:50%;width:9px;margin-left:-4.5px;height:120%;top:calc(14px + var(--p,0)*70%);border-radius:5px 5px 0 0;background:linear-gradient(#2f6fc0 0 5px,#f2eee4 5px 14px,#d9b27a 14px 62%,#4e2f1d 62%);box-shadow:0 0 4px #000a}
+#cue span{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:13px;font-weight:700;text-shadow:0 1px 3px #000}
+#spin{position:absolute;left:10px;bottom:10px;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff,#ddd6c4 60%,#a39c8a);touch-action:none;cursor:crosshair}
+#spin i{position:absolute;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:#c8322c;left:50%;top:50%}
+.off{opacity:.35;pointer-events:none}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row h2{margin-right:auto}
+h2{font-size:22px;margin:18px 0 6px}ul{margin:0;padding-left:20px;max-width:68ch}li{margin:3px 0}
+#hold{user-select:none;-webkit-user-select:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#0b1512}
+@media(max-width:620px){#cue{width:44px;right:4px}#spin{width:52px;height:52px;left:4px}#views{grid-template-columns:repeat(2,minmax(0,1fr))}#views .go{grid-column:span 2}button{font-size:15px;padding:6px 4px}figure.play{aspect-ratio:3/4}#say{top:76px;max-width:80%;width:max-content}.dots{gap:2px}.dots i{width:12px;height:12px}.row button{padding:6px 12px}}
+</style></head><body><main>
+<h1>Garage mockups</h1>
+<nav id="looks" aria-label="Garage"></nav>
+<figure id="fig"><img id="pic" alt=""><div id="game" hidden><div class="who" id="a"></div><div class="who" id="b"></div><div id="say" role="status"></div>
+<div id="spin" tabindex="0" role="application" aria-label="Where the cue meets the ball. Arrow keys move it."><i></i></div><div id="cue" role="slider" tabindex="0" aria-label="Power: pull down and let go" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b></b><span>Pull</span></div><div id="load">Setting up the table</div></div></figure>
+<nav id="views" aria-label="View"></nav>
+<div class="row"><h2 id="name"></h2><button id="hold">Hold to see it now</button><button id="above">Table from above</button><button id="friend">Play a friend here</button><button id="again">Rack again</button></div>
+<ul id="what"></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
+<script src="top.js"></script><script src="sides.js"></script><script src="lamp.js"></script><script src="pool.js"></script><script src="game.js"></script>
+<script>{
+const same='The door is where the small kitchen table was; the table moves under the blackboard';
+const L={work:['1 Workshop','1. Workshop',['Still a garage: workbench, tools, shelves, bikes and tyres','Bright tube lights, bare concrete, green cloth',same]],
+band:['2 Band garage','2. Band garage',['The big door is half up on the evening street, with the driveway outside','Drums, amp, guitars, a couch to watch from, blue cloth',same]],
+hall:['3 Pool hall','3. Pool hall',['Brick, dark green, checked floor and a neon sign, red cloth','Stools at a counter, a couch, a cue rack and a score board',same]]};
+const V={kitchen:'From the kitchen',inside:'Inside',back:'Other side',plan:'From above',play:'Play pool'},HOW=['Drag to aim, pull the cue on the right down and let go to shoot','Tap the white ball at the bottom left for spin','Keys: arrows aim (Shift: finer), hold Space to shoot, V changes the view','Eight ball: clear your solids or stripes, then the eight. After a foul, drag the cue ball where you like'];
+const $=i=>document.getElementById(i),TINT=['','#f2b01e','#1d4fae','#cf2f2a','#5b2f8f','#ea7220','#1c7f4a','#7c1f2e','#151517'];let l='work',v='inside',game=null,quiet=0;
+const src=(l,v)=>`pictures/${l}-${v}.jpg`;
+function show(now){const k=now===true?'now':l;$('pic').src=src(k,v=='play'?'inside':v);$('pic').alt=(k=='now'?'The kitchen as it is':L[k][1])+', '+V[v].toLowerCase()}
+function draw(){
+ const play=v=='play';$('looks').innerHTML=Object.keys(L).map(k=>`<button data-k="${k}" aria-pressed="${k==l}">${L[k][0]}</button>`).join('');
+ $('views').innerHTML=Object.keys(V).map(k=>`<button data-k="${k}" class="${k=='play'?'go':''}" aria-pressed="${k==v}">${V[k]}</button>`).join('');
+ $('name').textContent=play?'How to play':L[l][1];$('what').innerHTML=(play?HOW:L[l][2]).map(t=>`<li>${t}</li>`).join('');
+ $('hold').hidden=v!='kitchen';for(const i of['above','friend','again'])$(i).hidden=!play;$('game').hidden=!play;$('pic').hidden=play;$('fig').className=play?'play':'';show();
+ if(play)start();else game?.play(false)}
+function start(){
+ $('load').hidden=false;$('load').textContent='Setting up the table';
+ try{if(!game){game=self.game=new PoolGame($('game'),hear);game.again()}}catch(e){$('load').textContent='This browser can’t draw the table in 3D.';return}
+ const k=l;game.fit();game.dress(k).then(()=>{if(k==l){$('load').hidden=true;if(v=='play')game.play(true)}},()=>{$('load').textContent='The table didn’t load. Reload the page to try again.'})}
+function hear(kind,d){
+ if(kind=='power'){$('cue').style.setProperty('--p',d);$('cue').setAttribute('aria-valuenow',Math.round(d*100));return}
+ if(kind=='words'){$('say').textContent=d;$('say').hidden=false;clearTimeout(quiet);quiet=setTimeout(()=>$('say').hidden=true,3200);return}
+ for(const i of[0,1]){const g=d.group[i],n=g===null?[]:[1,2,3,4,5,6,7].map(k=>k+8*g),e=$(i?'b':'a'),name=d.friend?'Player '+(i+1):i?'Rival':'You';
+  e.className='who'+(d.turn==i&&d.winner===null?' now':'');e.innerHTML=name+(d.winner===i?' won':g===null?'':g?': stripes':': solids')+`<div class="dots">${n.concat(g===null?[]:8).map(k=>`<i class="${k>8?'s':''} ${d.balls[k]?'x':''}" style="--c:${TINT[k>8?k-8:k]}"></i>`).join('')}</div>`}
+ $('above').textContent=d.above?'Behind the cue':'Table from above';$('friend').textContent=d.friend?'Play the bot':'Play a friend here';for(const i of['cue','spin'])$(i).classList.toggle('off',!d.mine);if(!d.moving)dot()}
+function dot(){const[x,y]=game?game.spin:[0,0];$('spin').firstElementChild.style.cssText=`left:${50+x*36}%;top:${50-y*36}%`}
+const pick=(id,f)=>$(id).addEventListener('click',e=>{const k=e.target.dataset.k;if(k){f(k);draw();$(id).querySelector(`[data-k=${k}]`).focus()}});
+pick('looks',k=>l=k);pick('views',k=>v=k);
+const h=$('hold');h.addEventListener('pointerdown',()=>show(true));for(const e of['pointerup','pointerleave','pointercancel','blur','keyup'])h.addEventListener(e,()=>show());
+h.addEventListener('keydown',e=>{if(e.key==' '||e.key=='Enter'){e.preventDefault();show(true)}});h.addEventListener('contextmenu',e=>e.preventDefault());
+$('above').onclick=()=>game.view(!game.above);$('again').onclick=()=>game.again();$('friend').onclick=()=>game.again(!game.friend);
+{const c=$('cue');let y=null;c.addEventListener('pointerdown',e=>{if(!game.mine)return;c.setPointerCapture(e.pointerId);game.wake();y=e.clientY});c.addEventListener('pointermove',e=>{if(y!==null)game.power=Math.min(1,Math.max(0,(e.clientY-y)/(c.clientHeight*.7)))});
+ c.addEventListener('pointerup',()=>{if(y!==null){y=null;game.shoot(game.power);game.power=0}});c.addEventListener('pointercancel',()=>{y=null;game.power=0});
+ c.addEventListener('keydown',e=>{const k={ArrowDown:.05,ArrowUp:-.05}[e.key];if(k&&game.mine){e.preventDefault();game.power=Math.min(1,Math.max(0,game.power+k))}if((e.key=='Enter'||e.key==' ')&&game.mine){e.preventDefault();game.shoot(game.power)}});
+ const s=$('spin');let on=false;const set=(x,y)=>{const n=Math.max(1,Math.hypot(x,y));game.spin=[x/n,y/n];dot()},move=e=>{const b=s.getBoundingClientRect();set((e.clientX-b.left-b.width/2)/(b.width*.36),(b.top+b.height/2-e.clientY)/(b.height*.36))};
+ s.addEventListener('pointerdown',e=>{if(game.mine){on=true;s.setPointerCapture(e.pointerId);move(e)}});s.addEventListener('pointermove',e=>{if(on)move(e)});for(const t of['pointerup','pointercancel'])s.addEventListener(t,()=>on=false);
+ s.addEventListener('keydown',e=>{const k={ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,.2],ArrowDown:[0,-.2]}[e.key];if(k&&game.mine){e.preventDefault();set(game.spin[0]+k[0],game.spin[1]+k[1])}})}
+draw();
+}</script></body></html>
