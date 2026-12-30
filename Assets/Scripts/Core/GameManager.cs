@@ -86,7 +86,7 @@ public partial class GameManager : MonoBehaviour
         typeof(DrawTheLine), typeof(SpareParts), typeof(RabbitHole),
         typeof(RobbersAndRobbers), typeof(LaserTag), typeof(RunItBack), typeof(WishYouWereHere), typeof(SayCheese),
         typeof(MoonRace), typeof(SplashPage),
-        typeof(PointedOut),
+        typeof(PointedOut), typeof(TinBull),
         typeof(Shotgun), typeof(LooseBall),
         typeof(ShortCircuit),
         typeof(HangTime),
