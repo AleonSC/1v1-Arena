@@ -104,6 +104,24 @@ namespace Den.Sim
             look = new Vector3(mid, 0.80f, Floor.PoolZ + 0.35f);
             fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(43f * Mathf.Deg2Rad) / aspect) * Mathf.Rad2Deg, 44f, 78f);
         }
+        /// <summary>The attic, as far as its roof lets it: how high up is from its own floor.</summary>
+        public static Space InAttic => new Space(Floor.AtticMid - 1.45f, Floor.AtticMid + 1.45f, Floor.GarageNear + 0.30f, Floor.GarageFar - 0.30f, 1.50f);
+        /// <summary>From outside, where its near gable is missing, leaning after you a little. who: where you really are.</summary>
+        public static void Attic(float aspect, Vector2 who, out Vector3 at, out Vector3 look, out float fov)
+        {
+            float x = who.x - Floor.AtticMid;
+            at = new Vector3(Floor.AtticMid + Mathf.Clamp(x * 0.25f, -0.6f, 0.6f), Floor.AtticUp + 1.50f, Floor.GarageNear - 2.45f);
+            look = new Vector3(Floor.AtticMid + x * 0.18f, Floor.AtticUp + 1.02f, -0.10f);
+            fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(43f * Mathf.Deg2Rad) / aspect) * Mathf.Rad2Deg, 46f, 84f);
+        }
+        /// <summary>The same turned, from inside.</summary>
+        public static void Attic(ref Vector3 at, ref Vector3 look, ref float fov, float aspect, Vector2[] who, int few, float yaw, float rise)
+        {
+            Vector3 up = Vector3.up * Floor.AtticUp;
+            at -= up; look -= up;
+            Turn(ref at, ref look, ref fov, aspect, 0f, who, few, yaw, rise, InAttic);
+            at += up; look += up;
+        }
         /// <summary>Behind the cue, for whoever shoots. tilt: how far up it is, in radians.</summary>
         public static void Cue(PoolTable table, float tilt, float aspect, out Vector3 at, out Vector3 look, out float fov)
         {

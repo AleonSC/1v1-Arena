@@ -530,6 +530,7 @@ namespace Den.Sim
                 case Doing.Mailing: a = Mail(Walk(t, g.Steps, g.Pace), t, g.Clock); glance = 1f - Q.Ease(0f, 0.3f, g.Clock); break;
                 case Doing.Fetching: a = Fetch(t, g); glance = g.Clock > 0f ? 0.3f : 1f; break;
                 case Doing.Unboxing: a = Unbox(t, g.Clock); glance = Q.Ease(Guest.OpenedAt, Guest.OpenedAt + 0.4f, g.Clock); if (g.Clock > Guest.OpenedAt - 0.5f) Mouth = g.Clock > Guest.OpenedAt ? Mouth.Grin : Mouth.Oh; break;
+                case Doing.Climbing: case Doing.Descending: a = Climb(g, t); glance = g.Clock > 0f ? 0.3f : 1f; break;
                 default: a = Walk(t, g.Steps, g.Pace); break;
             }
             if (!g.Down) Duck(ref a, g.Low);
@@ -542,7 +543,7 @@ namespace Den.Sim
             if (!g.Down) Gesture(ref a, g, ref glance);
 
             // Head and shoulders turn to what they look at, as far as a neck lets them.
-            Vector3 to = eyes - new Vector3(g.At.x, a.Hips.y + 0.55f, g.At.y);
+            Vector3 to = eyes - (g.Climbs || Floor.InAttic(g.At) ? g.Feet : new Vector3(g.At.x, 0f, g.At.y)) - new Vector3(0f, a.Hips.y + 0.55f, 0f);
             float yaw = Mathf.Repeat(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg - g.Turn + 180f, 360f) - 180f, pitch = -Mathf.Atan2(to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg;
             glance *= 1f - Q.Ease(95f, 150f, Mathf.Abs(yaw)); // not behind them
             yaw = Mathf.Clamp(yaw, -72f, 72f) * glance; pitch = Mathf.Clamp(pitch, -25f, 25f) * glance;

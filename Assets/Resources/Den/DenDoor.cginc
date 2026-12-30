@@ -1,13 +1,19 @@
-// The walls between the house and what was built on to it: the yard and the garage. All of it is always there, but from one of them you only see as much of the others as there is behind
+// The walls between the house and what was built on to it: the yard and the garage, and the floor between that and the attic over it. All of it is always there, but from one of them you only see as much of the others as there is behind
 // a door: the camera looks into the living room from where walls are missing, and over them.
 #ifndef DEN_DOOR_INCLUDED
 #define DEN_DOOR_INCLUDED
 #include "DenYard.cginc"
 #include "DenGarage.cginc"
+#include "DenAttic.cginc"
 
 float _DenGarage; // 1 for a camera that looks at the garage, from in there or through its near wall, which is missing then (DenGarage.cs)
+float _DenAttic;  // 1 for one that looks at the attic, from in there or through its near gable (DenAttic.cs). Then the other one is 1 too
 
 bool Garaged(float3 p) { return p.x < GARAGE_DOOR.x && p.z > GARAGE_NEAR && p.z < GARAGE_STREET.z + 0.06; }
+
+#define LOFT (ATTIC_CEILING + 0.06) // between the garage's ceiling and the attic's floor
+bool Lofted(float3 p) { return p.y > LOFT && Garaged(p); }
+bool InHole(float2 p) { return p.x > ATTIC_HOLE.x - 0.03 && p.x < ATTIC_HOLE.y + 0.03 && p.y > ATTIC_HOLE.z - 0.03 && p.y < ATTIC_HOLE.w + 0.03; }
 
 // Whether the way from the camera to p misses the hole in the wall at door.x, with p on the other side of it than the camera.
 bool Missed(float3 p, float4 door)
@@ -22,7 +28,14 @@ bool Missed(float3 p, float4 door)
 bool Walled(float3 p, float still)
 {
     float3 eye = _WorldSpaceCameraPos;
-    bool parked = still > 2.5 || Garaged(p), from = _DenGarage > 0.5;
+    bool parked = still > 2.5 || Garaged(p), from = _DenGarage > 0.5, up = still > 3.5 || Lofted(p), aloft = _DenAttic > 0.5;
+    if (up != aloft)
+    {
+        if (!from || !parked) return true; // from up there you don't see the house, nor the other way round
+        if (!InHole((eye + (p - eye) * saturate((LOFT - eye.y) / (p.y - eye.y))).xz)) return true;
+    }
+    // The garage's ceiling has no hole in it. This is where that is.
+    if (still > 2.5 && still < 3.5 && p.y > ATTIC_CEILING - 0.005 && p.x > ATTIC_HOLE.x && p.x < ATTIC_HOLE.y && p.z > ATTIC_HOLE.z && p.z < ATTIC_HOLE.w) return true;
     if (parked != from && ((eye.x < GARAGE_DOOR.x) != from || Missed(p, GARAGE_DOOR))) return true;
     bool yard = still > 1.5 && still < 2.5 || p.x > YARD_DOOR.x;
     return yard != (eye.x > YARD_DOOR.x) && Missed(p, YARD_DOOR);

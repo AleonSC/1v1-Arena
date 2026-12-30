@@ -147,7 +147,7 @@ namespace Den
             Transform head = kid.On(Limb.Head);
             Vector3 lips = kid.Stance.Lips - Mask.Middle; // from the face
             float ears = kid.Masked ? kid.Stance.Mask.Side : Mask.Wide;
-            Vector3 feet = new Vector3(g.At.x, 0f, g.At.y), face = room.InverseTransformPoint(kid.Face), at;
+            Vector3 feet = g.Feet, face = room.InverseTransformPoint(kid.Face), at;
             Quaternion looks = Quaternion.Inverse(room.rotation) * head.rotation, turn = Quaternion.identity;
             float pop = 1f + 0.5f * Mathf.Sin(Mathf.Clamp01(c.Age / 0.5f) * Mathf.PI), size = Q.Ease(c.On); // it bursts out of whoever has just swallowed
             int i = b.I;

@@ -7,8 +7,8 @@ Shader "Arena/Den"
     {
         _Main ("Texture, smoothness in alpha", 2D) = "gray" {}
         _Bumps ("Bumps", 2D) = "bump" {}
-        _Look ("Smoothness, metal, texture (0 painted round grey, 0.75 a picture with smoothness in alpha, 1 a picture, 2 where the trim goes), kind (0 solid, 1 shines, 2 lamp shade, 3 cut out, 4 what's outside)", Vector) = (0.5, 0, 0, 0)
-        _Still ("Part of the room: 3 the garage, 2 the yard, 1 baked, 0.6 what was hidden behind something, 0.3 the bedroom, 0.2 what stands in there, 0.15 what has been moved out of the baked room, 0 everything else", Float) = 0
+        _Look ("Smoothness, metal, texture (0 painted round grey, 0.75 a picture with smoothness in alpha, 1 a picture, 2 where the trim goes), kind (0 solid, 1 shines, 2 lamp shade, 3 cut out, 4 what's outside, -1 all of it gilded)", Vector) = (0.5, 0, 0, 0)
+        _Still ("Part of the room: 4 the attic, 3 the garage, 2 the yard, 1 baked, 0.6 what was hidden behind something, 0.3 the bedroom, 0.2 what stands in there, 0.15 what has been moved out of the baked room, 0 everything else", Float) = 0
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _Trim ("Second tint", Color) = (1, 1, 1, 1)
         _Dye ("What can be painted another colour: 1 wallpaper, 2 trim and boards", Float) = 0
@@ -89,7 +89,7 @@ Shader "Arena/Den"
 
             half4 frag (v2f i) : SV_Target
             {
-                bool garage = _Still > 2.5, yard = _Still > 1.5 && !garage;
+                bool attic = _Still > 3.5, garage = _Still > 2.5 && !attic, yard = _Still > 1.5 && _Still < 2.5;
                 if (Walled(i.world, _Still)) discard; // it's out there and you're in here, or the other way round
                 half4 tex = tex2D(_Main, i.uv.xy);
                 half a = i.color.a;
@@ -98,7 +98,7 @@ Shader "Arena/Den"
                 {
                     if (_Look.w < 1.5) // it shines by itself
                     {
-                        half feed = _Still < 0.5 && abs(_Still - 0.15) > 0.02 || garage && (a < 0.2 || a > 0.3) ? 1 : a > 0.4 ? _DenPorch : a > 0.15 ? _DenLampOf[Own(i.world, a)].w * 1.6 : 1;
+                        half feed = _Still < 0.5 && abs(_Still - 0.15) > 0.02 || attic || garage && (a < 0.2 || a > 0.3) ? 1 : a > 0.4 ? _DenPorch : a > 0.15 ? _DenLampOf[Own(i.world, a)].w * 1.6 : 1;
                         return Out(i.color.rgb * (_Still < 0.5 ? tint : 1) * (feed * _Glow.a) + i.color.rgb * 0.05 + Lin(_Glow.rgb), 1);
                     }
                     if (_Look.w < 2.5) // the bulb shows through
@@ -121,6 +121,7 @@ Shader "Arena/Den"
                     paint = Lin(tex.rgb) * (_Look.z > 0.5 ? 1 : 4.6) * i.color.rgb;
                     if (_Still < 0.5) paint *= tint;
                 }
+                if (_Look.w < -0.5) paint = Lin(_Tint.rgb) * (0.62 + 0.38 * saturate(dot(i.color.rgb, 0.4))); // whatever it was made of
                 paint = min(paint, 0.92);
                 half metal = _Look.y, smooth = saturate(_Look.x * (_Look.z > 0.9 ? 1 : _Look.z > 0.5 ? tex.a : 0.55 + 0.9 * tex.a));
                 half3 spec = lerp(half3(0.04, 0.04, 0.04), paint, metal), diff = paint * (0.96 - 0.96 * metal);
@@ -130,10 +131,14 @@ Shader "Arena/Den"
                 if (_DenStage.x > 2.5) return Out(Calm(InShop(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // out shopping
                 if (_DenStage.x > 1.5) return Out(Calm(InHouse(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // out playing, where the floor is lava
                 if (_DenStage.x > 0.5) return Out(Calm(OnStage(i.world, n, view, diff, spec, smooth)) + Lin(_Glow.rgb), 1); // before a match, not in the room at all
+                // Up in the attic. On the stairs one light goes over into the other.
+                half above = attic ? 1 : _Still > 0.5 || !Garaged(i.world) ? 0 : smoothstep(ATTIC_CEILING - 0.2, ATTIC_FLOOR + 0.2, i.world.y);
+                half3 high = above > 0 ? InAttic(i.world, plain, n, view, diff, spec, smooth, metal, i.uv.zw, attic, _Still < 0.1) : 0;
+                if (above >= 1) return Out(Calm(high) + Lin(_Glow.rgb), 1);
                 // Out in the garage. In the doorway one light goes over into the other.
                 half parked = garage ? 1 : _Still > 0.5 || !Garaged(float3(GARAGE_DOOR.x - 1, i.world.yz)) ? 0 : smoothstep(GARAGE_DOOR.x + 0.2, GARAGE_DOOR.x - 0.2, i.world.x + plain.x * 0.1);
                 half3 there = parked > 0 ? Parked(i.world, plain, n, view, diff, spec, smooth, i.uv.zw, garage, _Still < 0.1, _Turned) : 0;
-                if (parked >= 1) return Out(Calm(there) + Lin(_Glow.rgb), 1);
+                if (parked >= 1) return Out(Calm(lerp(there, high, above)) + Lin(_Glow.rgb), 1);
                 // Out in the yard. In the doorway one light goes over into the other.
                 half outdoors = yard ? 1 : _Still > 0.5 ? 0 : smoothstep(YARD_DOOR.x - 0.2, YARD_DOOR.x + 0.2, i.world.x + plain.x * 0.1);
                 half3 airy = outdoors > 0 ? OutBack(i.world, plain, n, view, diff, spec, smooth, i.uv.zw, yard, _Still < 0.1) : 0;

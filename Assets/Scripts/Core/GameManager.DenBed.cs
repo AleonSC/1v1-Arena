@@ -371,13 +371,15 @@ public partial class GameManager
 
     // ------------------------------------------------------------------ on the line
 
-    /// <summary>What the bedroom looks like, for whoever visits: as long whatever is in it.</summary>
-    static int NestSize => Nest.Size + BedLamps.Size;
+    /// <summary>What the bedroom and the attic look like, for whoever visits: as long whatever is in them.</summary>
+    static int NestSize => Nest.Size + BedLamps.Size + Trophies.Size;
 
     void TellNest(System.IO.BinaryWriter w)
     {
         profile.Nest.Write(w);
         profile.Lamps.Write(w);
+        profile.Trophies.Won = profile.Record.Online;
+        profile.Trophies.Write(w);
     }
 
     void HearNest(System.IO.BinaryReader r)
@@ -388,6 +390,7 @@ public partial class GameManager
         var body = new System.IO.BinaryReader(new System.IO.MemoryStream(now));
         theirs = Nest.Read(body);
         theirLamps = BedLamps.Read(body);
+        theirTrophies = Trophies.Read(body);
         if (visiting) Furnish();
     }
 }

@@ -13,6 +13,7 @@ Blender's pictures (people.py, Mockups/) flatter: they have real shadows and mir
     python3 ingame.py hockey             the other side of that table: how they play it, and what they see of it: work/game-hockey.png
     python3 ingame.py foosball           the third side: what they see of it from either side, and how they hold the rods: work/game-foosball.png
     python3 ingame.py flip               on the way from one to the other: work/game-flip.png
+    python3 ingame.py attic              the attic over it from where the game looks at it and from in there, its hatch from below, and all nine trophies: work/game-attic.png
     python3 ingame.py yard               two of them out in the yard: work/game-yard.png
     python3 ingame.py street             what you see of the street through the doors and windows (see streetlook.py): work/game-street.png
 
@@ -97,8 +98,8 @@ class Stage(game.Stage):
     def __init__(self):
         self.gl = gl = moderngl.create_standalone_context(backend='egl'); self.pictures = {}; self.shaders = {'Den': game.Shader(gl, 'Den/Den.shader'), 'Glass': game.Shader(gl, 'Den/DenGlass.shader')}; self.post = [game.Shader(gl, 'ArenaPost.shader', i) for i in range(8)]
         for n, c in (('black', b'\0\0\0\xff'), ('gray', b'\x80\x80\x80\xff'), ('white', b'\xff' * 4), ('flat', b'\x80\x80\xff\xff')): self.pictures[n] = gl.texture((1, 1), 4, c)
-        for n in ('Lamps', 'Lamps1', 'Lamps2', 'Night', 'Extra', 'Around', 'Bare', 'YardLight', 'GarageLamp', 'GarageNight'): self.pictures['_Den' + n] = self.load('Den/' + n, False, n == 'Around')
-        self.room = self.yard = self.garage = self.street = None; self.dye = [[0] * 4] * 3  # DenLook.Paint
+        for n in ('Lamps', 'Lamps1', 'Lamps2', 'Night', 'Extra', 'Around', 'Bare', 'YardLight', 'GarageLamp', 'GarageNight', 'AtticLight', 'AtticAround'): self.pictures['_Den' + n] = self.load('Den/' + n, False, n.endswith('Around'))
+        self.room = self.yard = self.garage = self.upstairs = self.street = None; self.dye = [[0] * 4] * 3  # DenLook.Paint
 
     def furnish(self):
         """The living room, as it was baked."""
@@ -115,6 +116,20 @@ class Stage(game.Stage):
         if self.garage is None: self.garage = [(n.rsplit('_', 1), self.mesh(lit(me, own)), 3.0) for n, me, own in game.fetch('Den/Garage.fbx') if len(me.polygons)]
         return self.garage
 
+    def aloft(self, attic):
+        """The attic, its hatch and what stands in there, as DenAttic.cs puts it: [(part, material, corners, where, still, gilded)]. attic: how far the hatch is down, 0 to 1, and for each trophy its place and whether it's under its sheet."""
+        if self.upstairs is None: self.upstairs = {path: [(n.rsplit('_', 1), self.mesh(lit(me, own))) for n, me, own in game.fetch(f'Den/{path}.fbx') if len(me.polygons)] for path in ('Attic', 'Hatch', 'Trophies')}
+        up, _, _, x0, _, z0, z1, lean, long_, fold = PLAN['attic']; ease = lambda a, b, t: (lambda q: q * q * (3 - 2 * q))(min(1, max(0, (t - a) / (b - a)))); t = attic['down'] * 1.95; a = math.radians(lean); s, c = math.sin(a), math.cos(a)
+        along = lambda u, v: np.array([x0 + u * c + v * s, PLAN['garage'][4] - u * s + v * c, (z0 + z1) / 2]); swing, knee, foot = lean * ease(0, 0.85, t), 180 * (1 - ease(0.80, 1.45, t)), 180 * (1 - ease(1.35, 1.95, t))
+        def round_(p, by): q = math.radians(by); m = np.eye(4); m[:2, :2] = [[math.cos(q), -math.sin(q)], [math.sin(q), math.cos(q)]]; m[:3, 3] = p - m[:3, :3] @ p; return m
+        lid = round_(along(0, 0), lean - swing); b = lid @ round_(along(long_, 0.115), knee); last = b @ round_(along(long_ + fold, 0.015), -foot); end = np.array([*(along(PLAN['attic'][4] - x0 - 0.042, -0.012) - [0, 0, 0.3]), 1]); cord = np.eye(4); cord[:3, 3] = (lid @ end - end)[:3]
+        out = [(p, m, mesh, np.eye(4), 4.0) for (p, m), mesh in self.upstairs['Attic']] + [(p, m, mesh, {'HatchA': lid, 'Seam': lid, 'HatchB': b, 'HatchC': last, 'Cord': cord}.get(p, np.eye(4)), 0.0) for (p, m), mesh in self.upstairs['Hatch'] if p != 'Seam' or attic.get('seam')]
+        for i, (place, sheet) in enumerate(attic.get('trophies', ())):
+            x, z, y, turn_ = PLAN['stands'][place]; size = (1 if place == 8 else 0.30) if i == 8 else 2.1 if place == 8 else 1.12; q = math.radians(turn_); w = np.array([[math.cos(q) * size, 0, math.sin(q) * size, x], [0, size, 0, y], [-math.sin(q) * size, 0, math.cos(q) * size, z], [0, 0, 0, 1]])
+            out += [(p, m, mesh, w, 0.0) for (p, m), mesh in self.upstairs['Trophies'] if p == ('Sheet%d' if sheet else 'T%d') % i]
+            if i == 8 and not sheet: w = w.copy(); w[1, 3] += 0.10 * size; out += [('Gold', 'Steel', self.mesh(corners), w, 0.0) for *_, corners in guest(attic['who'], attic['pose'], (0, 0, 0))[0]]
+        return out
+
     def outside(self, size, at_, view, proj, own):
         """What Den.cginc is told about the street: DenStreet.Draw, but for how that leaves out what no door shows."""
         if self.street is None: self.street = streetlook.Street(self.gl); path = os.path.join(WORK, 'street.json'); self.moving = json.load(open(path)) if os.path.exists(path) else None
@@ -124,23 +139,23 @@ class Stage(game.Stage):
         lens = np.array([[proj[0, 0] / wide, 0, 0, 0], [0, proj[1, 1] / wide, 0, 0], [0, 0, -(f + n) / (f - n), -2 * f * n / (f - n)], [0, 0, -1, 0]]); self.pictures['_StreetView'] = self.street.seen(big, low, view, lens, self.moving)
         return {'_StreetSees': np.array([[0.5, 0, 0, 0.5], [0, 0.5, 0, 0.5], [0, 0, 1, 0], [0, 0, 0, 1]]) @ lens @ view, '_StreetEye': [*low, 0], '_StreetEdge': [0.5 / big[0], 0.5 / big[1], 1 - 0.5 / big[0], 1 - 0.5 / big[1]]}
 
-    def thing(self, base, mat, mesh, cloth=None, tint='#ffffff', trim='#ffffff', cell=0, still=0.0):
+    def thing(self, base, mat, mesh, cloth=None, tint='#ffffff', trim='#ffffff', cell=0, still=0.0, gold=False):
         tex, smooth, metal, sort = TABLE.get(mat, ('Heist/Smooth', 0.5, 0, 0)); place = [1, 1, 0, 0]
         if cloth in people.CLOTHS: t, times, smooth, metal, sort = people.CLOTHS[cloth]; tex = ('Heist/' if t == 'Metal' else 'Den/') + t; place = [times, times, 0, 0]
         if mat == 'Print': place = [0.25, 0.5, cell % 8 % 4 * 0.25, 0.5 - 0.5 * (cell % 8 // 4)]
         bumps = mat != 'Mirror' and os.path.exists(os.path.join(game.RES, tex + 'Bumps.png'))
-        self.draw('Den', mesh, dict(base, _Look=[smooth, metal, sort, KIND.get(mat, 0)], _Tint=game.lin(tint), _Trim=game.lin(trim), _Cell=place, _Still=still, _Dye={'Wallpaper': 1.0, 'Panel': 2.0}.get(mat, 0.0), _Glow=[0, 0, 0, {'Glow': 2.6, 'Sky': 0.75}.get(mat, 1.0)]),
+        self.draw('Den', mesh, dict(base, _Look=[0.62, 0.85, 0, -1] if gold else [smooth, metal, sort, KIND.get(mat, 0)], _Tint=game.lin(tint), _Trim=game.lin(trim), _Cell=place, _Still=still, _Dye={'Wallpaper': 1.0, 'Panel': 2.0}.get(mat, 0.0), _Glow=[0, 0, 0, {'Glow': 2.6, 'Sky': 0.75}.get(mat, 1.0)]),
                   {'_Main': self.load(tex, True, True), '_Bumps': self.load(tex + 'Bumps', False, True) if bumps else self.pictures['flat']})
 
-    def shot(self, them, size, at_, to, fov, room=True, mood='cosy', near=False, stage=None, more=(), bed=(-5.5, -6.1), fx=(0.55, 0.8, 0.42, 1.08, 0.18, 0.35), back=(0.02, 0.02, 0.04), cull=True, balls=True, yard=True, slid=0.0, lamp=True, pool=(), ice=None, foos=None, axle=(0.0, 0.0, 0.0), own=1.0, door=None):
-        """A picture of `them` (see guest). at_, to: the camera, in the room's own axes. near: with the wall that's behind the camera. mood: see lamps. slid: how far the sliding door is open, 0 to 1. lamp: with what hangs over the pool table. pool: the balls on it, (which, x, z). ice: air hockey's side of it is up, with (what, x, z) on it. foos: foosball's is, see rods. axle: how far round it is and tipped, in degrees, and how much higher than it stands. stage: the numbers of a face-off instead of the room's light."""
+    def shot(self, them, size, at_, to, fov, room=True, mood='cosy', near=False, stage=None, more=(), bed=(-5.5, -6.1), fx=(0.55, 0.8, 0.42, 1.08, 0.18, 0.35), back=(0.02, 0.02, 0.04), cull=True, balls=True, yard=True, slid=0.0, lamp=True, pool=(), ice=None, foos=None, axle=(0.0, 0.0, 0.0), attic=None, own=1.0, door=None):
+        """A picture of `them` (see guest). at_, to: the camera, in the room's own axes. near: with the wall that's behind the camera. mood: see lamps. slid: how far the sliding door is open, 0 to 1. lamp: with what hangs over the pool table. pool: the balls on it, (which, x, z). ice: air hockey's side of it is up, with (what, x, z) on it. foos: foosball's is, see rods. axle: how far round it is and tipped, in degrees, and how much higher than it stands. attic: see aloft. stage: the numbers of a face-off instead of the room's light."""
         gl = self.gl; w, h = size; at_, to = np.array(at_, float), np.array(to, float); f = to - at_; f /= np.linalg.norm(f); r = np.cross((0, 1, 0), f); r /= np.linalg.norm(r); u = np.cross(f, r)
         view = np.eye(4); view[0, :3], view[1, :3], view[2, :3] = r, u, -f; view[:3, 3] = -view[:3, :3] @ at_
         n, fa, t = 0.08, 60.0, 1 / math.tan(math.radians(fov) / 2); proj = np.array([[t * h / w, 0, 0, 0], [0, t, 0, 0], [0, 0, -(fa + n) / (fa - n), -2 * fa * n / (fa - n)], [0, 0, -1, 0]])
-        round_ = sum((b for _, b in them), []) if balls else []; G = PLAN['garage']; garage = at_[0] < G[1] and at_[2] > G[2] - 2.6 and to[2] > G[2]  # a camera of the garage's own, or one in there
+        round_ = sum((b for _, b in them), []) if balls else []; G = PLAN['garage']; garage = at_[0] < G[1] and at_[2] > G[2] - 2.6 and to[2] > G[2]; aloft = attic and at_[1] > G[4] + 0.06  # a camera of the garage's own, or one in there
         base = {'unity_MatrixVP': proj @ view, 'unity_ObjectToWorld': np.eye(4), 'unity_WorldToObject': np.eye(4), '_WorldSpaceCameraPos': list(at_), '_Time': [1, 20, 40, 60],
                 **lamps(mood), '_DenTv': [0.62, 0.36, 0.45, 0], '_DenTv2': [0.62, 0.36, 0.45, 0], '_DenFlash': [0, 0, 0, 0], '_DenBox': [0, 0, 0, 0],
-                '_DenCount': float(len(round_)), '_DenBalls': round_ or [[0] * 4], '_DenBed': [*bed, (bed[0] - 2.02) / 2, (bed[1] - 2.62) / 2], '_DenStands': 0.0, '_DenMoved': [0] * 4, '_DenDye': self.dye, '_DenStage': [0] * 4, '_DenHearth': 1.0, '_DenGarage': float(garage), '_DenPool': [[x, {'P': 0.052, 'M': 0.068}.get(str(n)[0], 0.044), z, 0.8 if n == 'Puck' else 1] for n, x, z in (() if foos else pool if ice is None else ice) if axle == (0, 0, 0)] + (rods(foos)[1] if foos and axle == (0, 0, 0) else []) + [[0] * 4] * 24, '_Turned': 0.0, **(stage or {})}
+                '_DenCount': float(len(round_)), '_DenBalls': round_ or [[0] * 4], '_DenBed': [*bed, (bed[0] - 2.02) / 2, (bed[1] - 2.62) / 2], '_DenStands': 0.0, '_DenMoved': [0] * 4, '_DenDye': self.dye, '_DenStage': [0] * 4, '_DenHearth': 1.0, '_DenGarage': float(garage), '_DenAttic': float(bool(aloft)), '_DenPool': [[x, {'P': 0.052, 'M': 0.068}.get(str(n)[0], 0.044), z, 0.8 if n == 'Puck' else 1] for n, x, z in (() if foos else pool if ice is None else ice) if axle == (0, 0, 0)] + (rods(foos)[1] if foos and axle == (0, 0, 0) else []) + [[0] * 4] * 24, '_Turned': 0.0, **(stage or {})}
         base.update(self.outside(size, at_, view, proj, own))
         ms = gl.framebuffer([gl.renderbuffer(size, 4, samples=4, dtype='f2')], gl.depth_renderbuffer(size, samples=4)); ms.use(); ms.clear(*np.power(back, 2.2), 1)
         gl.enable(moderngl.DEPTH_TEST); gl.disable(moderngl.BLEND); gl.front_face = 'ccw'; gl.cull_face = 'back'; (gl.enable if cull else gl.disable)(moderngl.CULL_FACE)
@@ -164,6 +179,9 @@ class Stage(game.Stage):
             if part == 'Yoke': m = np.eye(4); m[1, 3] = axle[2]; self.thing(dict(base, unity_ObjectToWorld=m, unity_WorldToObject=np.linalg.inv(m)), mat, mesh, still=still); continue
             if part == 'Near' and garage and at_[2] < G[2] or part == 'Lamp' and not lamp: continue
             self.thing(base, 'Sky' if mat == 'Pane' else mat, mesh, still=still)
+        for part, mat, mesh, where, still in self.aloft(attic) if attic else ():
+            if part == 'Front' and at_[2] < G[2]: continue
+            self.thing(dict(base, unity_ObjectToWorld=where, unity_WorldToObject=np.linalg.inv(where)), 'Sky' if mat == 'Pane' else mat, mesh, still=still, gold=part == 'Gold', tint='#edad38' if part == 'Gold' else '#ffffff')
         for thing, x, z in ice or ():
             for name, me, own in game.fetch('Den/Pool.fbx'):
                 if name.startswith(thing + '_'): mesh = self.mesh(game.flat(me, Matrix.Translation(spot(x, z, 0.74)) @ own)); self.thing(turned(axle[0]), name.split('_')[1], mesh); mesh[0].release()
@@ -236,6 +254,13 @@ if __name__ == '__main__':
         mid = (G[0] + G[1]) / 2; views = [((mid, 1.95, G[2] - 2.35), (mid, 0.80, pz + 0.35), 55, 'cosy', True), ((-5.9, 1.6, -1.9), (-8.6, 0.9, 1.2), 72, 'cosy', True), ((-3.4, 1.55, -1.7), (-6.5, 1.1, -1.8), 60, 'cosy', True), ((px + 1.42, 1.18, pz + 0.03), (px + 0.1, 0.74, pz + 0.05), 46, 'cosy', True), ((px, 2.3, pz - 0.01), (px, 0.74, pz), 52, 'cosy', False), ((mid, 1.95, G[2] - 2.35), (mid, 0.80, pz + 0.35), 55, [0.5] * 6 + [0], True), ((mid, 1.95, G[2] - 2.35), (mid, 0.80, pz + 0.35), 55, 'full', True), ((-3.2, 1.5, 1.6), (-4.6, 0.9, -1.9), 70, 'cosy', True)]
         walkers = [guest(each['Shark'], 'stand', (-6.3, 0.4, 250)), guest(each['Frog'], 'stand', (-9.0, -1.2, 40))]
         sheet([stage.shot(walkers if i < 6 and i != 4 else [], (960, 540), a, b, f, near=True, mood=m, lamp=l, pool=rack) for i, (a, b, f, m, l) in enumerate(views)], 2).save(os.path.join(WORK, 'game-garage.png'))
+    if what == 'attic':
+        G, U = PLAN['garage'], PLAN['attic'][0]; mid = (G[0] + G[1]) / 2; hx, hz = (PLAN['attic'][3] + PLAN['attic'][4]) / 2, (PLAN['attic'][5] + PLAN['attic'][6]) / 2; who = dict(who=each['Shark'] if 'mask' in sys.argv else CLOTHES[0], pose='emote-flex.2' if 'emote-flex.2' in people.POSES else 'stand')
+        full, some = [(i, False) for i in range(9)], [(i, i > 3) for i in range(9)]; all_, new, shut = dict(who, down=1, trophies=full), dict(who, down=1, trophies=some), dict(who, down=0, trophies=some, seam=True)
+        shots = [((mid, U + 1.5, G[2] - 2.45), (mid, U + 1.02, -0.1), 55, all_), ((mid, U + 1.5, G[2] - 2.45), (mid, U + 1.02, -0.1), 55, new), ((-9.4, U + 1.15, -1.6), (-7.2, U + 0.75, 1.4), 72, all_), ((-6.7, U + 1.15, 1.2), (-8.6, U + 0.5, -1.6), 72, all_), ((-7.85, U + 1.15, 0.1), (-7.85, U + 0.95, 1.7), 60, all_), ((-9.0, U + 1.05, 0.5), (-10.0, U + 0.6, 0.44), 60, all_),
+                 ((mid, 1.95, G[2] - 2.35), (mid, 0.80, G[9] + 0.35), 55, new), ((-6.2, 1.25, -0.6), (-8.6, 1.7, -1.7), 72, new), ((-6.4, 1.25, -0.9), (hx, 2.5, hz), 60, shut), ((-7.3, 1.2, hz), (hx - 0.6, 2.9, hz + 0.3), 72, new), ((-9.5, U + 1.15, -0.7), (hx, U - 0.6, hz), 72, all_), ((-3.4, 1.55, -1.7), (-6.5, 1.1, -1.8), 60, new)]
+        few = [int(a) for a in sys.argv[2:] if a.isdigit()] or range(len(shots)); walk = lambda up: [guest(each['Frog'], 'stand', (-7.4, 0.2, 200))] if not up else []
+        sheet([stage.shot(walk(shots[i][0][1] > U), (960, 540), *shots[i][:3], near=True, attic=shots[i][3]) for i in few], min(len(few), 2)).save(os.path.join(WORK, 'game-attic.png'))
     if what == 'pool':  # how they hold the cue, wherever the ball lies
         px, pz = PLAN['garage'][8:10]; shots = []
         for n, (name, k) in enumerate((('cue', 0), ('break.1', 0), *((q + '.2', 0) for q in ('break', 'middle', 'rail', 'corner', 'long', 'side')), ('break.3', 0), ('end.2', 0), ('end2.2', 0), ('end3.2', 1), ('end4.2', 1), ('corner.3', 0), ('rail.2', 1), ('middle.2', 1))):
