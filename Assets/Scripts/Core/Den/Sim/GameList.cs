@@ -30,14 +30,15 @@ namespace Den.Sim
         /// <summary>
         /// The games that fit, by number. The ones whose name begins like that come first, or a word in it does. Then those that have it somewhere
         /// else in their name, and then in their line. Within each of the three it goes by `sort`. score: for Picked and Wins, the highest first.
+        /// shown: false for a game that is left out whatever they look for. Null: none is.
         /// </summary>
-        public int[] Show(string search, GameSort sort, Func<int, int> score)
+        public int[] Show(string search, GameSort sort, Func<int, int> score, Func<int, bool> shown = null)
         {
             var words = Words(search);
             var found = new List<(int fit, int key, int game)>();
             for (int i = 0; i < names.Length; i++)
             {
-                int fit = Fit(i, words);
+                int fit = shown == null || shown(i) ? Fit(i, words) : -1;
                 if (fit >= 0) found.Add((fit, sort == GameSort.Newest ? -i : sort == GameSort.Picked || sort == GameSort.Wins ? -score(i) : 0, i));
             }
             found.Sort((a, b) =>

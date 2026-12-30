@@ -188,6 +188,47 @@ namespace Den.Sim
             fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(31f * Mathf.Deg2Rad) * Mathf.Max(1f, 1.5f / aspect)) * Mathf.Rad2Deg, 62f, 88f);
         }
 
+        // The basement's numbers are from its own floor up, and so is a camera until Down has put it down there.
+        public static Space InCellar => new Space(Floor.GarageLeft + Off, Floor.GarageRight - Off, Floor.GarageNear + Off, Floor.GarageFar - Off, 1.98f);
+        public static Gap CellarGap => new Gap(Floor.GarageLeft, Floor.GarageRight, Floor.CellarRoof - Floor.CellarFloor, Floor.GarageNear);
+        /// <summary>The stairs, all the way up to the ceiling over the landing: they're seen from where the bedroom is, without the wall between.</summary>
+        public static Gap StairsGap => new Gap(Floor.StairsLeft, Floor.StairsRight, Floor.StairsTall - Floor.CellarFloor, Floor.StairsNear);
+        public static Vector3 Down(Vector3 at) => at + Vector3.up * Floor.CellarFloor;
+        public static Vector3 Up(Vector3 at) => at - Vector3.up * Floor.CellarFloor;
+
+        /// <summary>The basement from outside, where its near wall is missing: the shelves at the far end, leaning after whoever walks about. The same picture as Art/Den/basement.py look.</summary>
+        public static void Cellar(float aspect, Vector2 who, out Vector3 at, out Vector3 look, out float fov)
+        {
+            const float mid = (Floor.GarageLeft + Floor.GarageRight) / 2f;
+            float x = who.x - mid;
+            at = new Vector3(mid + x * 0.22f, 1.88f, Floor.GarageNear - 2.35f);
+            look = new Vector3(mid + x * 0.30f, 0.72f, 0.40f);
+            fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(43f * Mathf.Deg2Rad) / aspect) * Mathf.Rad2Deg, 44f, 78f);
+        }
+
+        /// <summary>Down the stairs or up them, along with whoever is on them.</summary>
+        public static void Stairs(float aspect, Vector2 who, out Vector3 at, out Vector3 look, out float fov)
+        {
+            float up = Floor.Step(who.x, who.y) - Floor.CellarFloor, x = Mathf.Clamp(who.x, -7.6f, -5.1f);
+            at = new Vector3(x + 0.10f, up + 1.30f, Floor.StairsNear - 3.1f);
+            look = new Vector3(x, up + 0.95f, Floor.StairsFar);
+            fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(33f * Mathf.Deg2Rad) / aspect) * Mathf.Rad2Deg, 36f, 66f);
+        }
+
+        /// <summary>The same once it's been turned: between the walls, over the steps and under the ceiling that goes down with them.</summary>
+        public static void OnStairs(ref Vector3 at, ref Vector3 look, ref float fov, float aspect, Vector2 who, Vector2[] mates, int few, float yaw, float rise)
+        {
+            float up = Floor.Step(who.x, who.y) - Floor.CellarFloor;
+            var room = new Space(Floor.StairsLeft + Off, Floor.StairsRight - Off, Floor.StairsNear + Off, Floor.StairsFar - Off, 2.05f);
+            at.y -= up; look.y -= up;
+            Turn(ref at, ref look, ref fov, aspect, 0f, mates, few, yaw, rise, room);
+            at.y += up; look.y += up;
+            if (at.z < Floor.StairsNear) return;
+            float y = Mathf.Clamp(at.y, Floor.Step(at.x, Floor.StairsFar - 0.4f) - Floor.CellarFloor + 0.75f, Floor.StairsRoof(at.x) - Floor.CellarFloor - 0.12f);
+            at.y = y;
+            if (few > 0) look = Vector3.Lerp(look, new Vector3(who.x, up + 0.9f, who.y), Mathf.Clamp01((new Vector2(at.x, at.z) - who).magnitude - 0.4f));
+        }
+
         public static Gap GarageGap => new Gap(Floor.GarageLeft, Floor.GarageRight, Floor.GarageTall, Floor.GarageNear);
 
         /// <summary>The yard, over its near fence. who: whoever it leans after.</summary>

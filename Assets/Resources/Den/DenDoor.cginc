@@ -1,15 +1,22 @@
-// The walls between the house and what was built on to it: the yard and the garage, and the floor between that and the attic over it. All of it is always there, but from one of them you only see as much of the others as there is behind
+// The walls between the house and what was built on to it: the yard, the garage, the basement under that, and the floor between it and the attic over it. All of it is always there, but from one of them you only see as much of the others as there is behind
 // a door: the camera looks into the living room from where walls are missing, and over them.
 #ifndef DEN_DOOR_INCLUDED
 #define DEN_DOOR_INCLUDED
 #include "DenYard.cginc"
 #include "DenGarage.cginc"
+#include "DenBasement.cginc"
 #include "DenAttic.cginc"
 
 float _DenGarage; // 1 for a camera that looks at the garage, from in there or through its near wall, which is missing then (DenGarage.cs)
 float _DenAttic;  // 1 for one that looks at the attic, from in there or through its near gable (DenAttic.cs). Then the other one is 1 too
 
-bool Garaged(float3 p) { return p.x < GARAGE_DOOR.x && p.z > GARAGE_NEAR && p.z < GARAGE_STREET.z + 0.06; }
+// In the basement, which is under it, or on the stairs down there.
+bool Cellared(float3 p)
+{
+    return p.z < CELLAR_STAIRS.w ? p.z > CELLAR_STAIRS.z - 0.06 && p.x > CELLAR_STAIRS.x - 0.1 && p.x < CELLAR_STAIRS.y + 0.05 : p.y < CELLAR_ROOF + 0.02 && p.x < CELLAR.y + 0.1;
+}
+
+bool Garaged(float3 p) { return p.x < GARAGE_DOOR.x && p.z > GARAGE_NEAR && p.z < GARAGE_STREET.z + 0.06 && p.y > CELLAR_ROOF + 0.02; }
 
 #define LOFT (ATTIC_CEILING + 0.06) // between the garage's ceiling and the attic's floor
 bool Lofted(float3 p) { return p.y > LOFT && Garaged(p); }
@@ -28,7 +35,7 @@ bool Missed(float3 p, float4 door)
 bool Walled(float3 p, float still)
 {
     float3 eye = _WorldSpaceCameraPos;
-    bool parked = still > 2.5 || Garaged(p), from = _DenGarage > 0.5, up = still > 3.5 || Lofted(p), aloft = _DenAttic > 0.5;
+    bool buried = still > 4.5, parked = still > 2.5 && !buried || Garaged(p), from = _DenGarage > 0.5, up = still > 3.5 && !buried || Lofted(p), aloft = _DenAttic > 0.5;
     if (up != aloft)
     {
         if (!parked) return true; // from up there you don't see the house. Up into it you do, but only through the hatch, and from the kitchen through the door as well: see below

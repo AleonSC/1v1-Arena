@@ -49,8 +49,10 @@ namespace Den.Tests
             var g = At(p, new Vector2(-1.4f, -2f));
             Run(p, 0.75f, Vector2.down);
             Assert.IsTrue(Floor.InHall(g.At), $"{g.At}");
+            for (int i = 0; i < 300 && g.At.y > Floor.Doormat.y; i++) Run(p, Frame60, Vector2.down);
             Run(p, 1.6f, Vector2.left);
             Assert.IsTrue(Floor.InBedroom(g.At), $"{g.At}"); Assert.IsFalse(Floor.InHall(g.At)); Assert.IsFalse(Floor.InKitchen(g.At)); Assert.IsFalse(Floor.InNook(g.At));
+            Run(p, 0.45f, Vector2.up);
             Assert.AreEqual(Use.Wardrobe, g.Near(p, out _), $"{g.At}");
         }
 
@@ -118,13 +120,13 @@ namespace Den.Tests
         [Test]
         public void TheBedroomIsOnlySeenThroughItsDoorway()
         {
-            Vector3 closet = Floor.ClosetKnob, hall = new Vector3(-1.4f, 1.1f, -3.5f), sofa = new Vector3(-1.4f, 1.1f, -1f), stove = new Vector3(-4.2f, 1.1f, -1f), nook = new Vector3(Floor.NookX, 1.1f, Floor.NookZ);
+            Vector3 closet = Floor.ClosetKnob, hall = new Vector3(-1.4f, 1.1f, -6f), sofa = new Vector3(-1.4f, 1.1f, -1f), stove = new Vector3(-4.2f, 1.1f, -1f), nook = new Vector3(Floor.NookX, 1.1f, Floor.NookZ);
             Assert.IsTrue(Floor.Sees(hall, closet)); Assert.IsTrue(Floor.Sees(closet, hall));
             Assert.IsTrue(Floor.Sees(sofa, hall)); Assert.IsTrue(Floor.Sees(hall, sofa), "down the hallway");
-            Assert.IsTrue(Floor.Sees(new Vector3(-4f, 1.1f, -3f), closet), "from one end of it to the other, though it's behind the kitchen");
-            foreach (var from in new[] { sofa, stove, nook, new Vector3(-2.6f, 1.1f, -1.8f), new Vector3(-1.4f, 1.1f, -6f) }) { Assert.IsFalse(Floor.Sees(from, closet), $"from {from}"); Assert.IsFalse(Floor.Sees(closet, from), $"to {from}"); }
+            Assert.IsTrue(Floor.Sees(new Vector3(-4f, 1.1f, -4.1f), closet), "from one end of it to the other, though it's behind the kitchen");
+            foreach (var from in new[] { sofa, stove, nook, new Vector3(-2.6f, 1.1f, -1.8f), new Vector3(-1.4f, 1.1f, -3.5f) }) { Assert.IsFalse(Floor.Sees(from, closet), $"from {from}"); Assert.IsFalse(Floor.Sees(closet, from), $"to {from}"); }
             Assert.IsFalse(Floor.Sees(nook, hall)); Assert.IsFalse(Floor.Sees(stove, hall));
-            Assert.IsTrue(Floor.Sees(new Vector3(-1.4f, 1.1f, -6f), sofa));
+            Assert.IsTrue(Floor.Sees(new Vector3(-1.4f, 1.1f, -3.5f), sofa));
         }
 
         [Test]

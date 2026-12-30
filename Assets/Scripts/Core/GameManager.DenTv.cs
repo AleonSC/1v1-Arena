@@ -8,7 +8,7 @@ using UnityEngine;
 /// The menu on the TV: who plays, to how many, and which games. The games are a list that scrolls (GameManager.DenFind.cs searches and
 /// sorts it), and next to it opens a window with shots of the one that's pointed at. Both players choose at the same time, each with a frame in
 /// their own colour, and every game shows who has picked it: a red 1 and a blue 2, or whichever two of the four sit at this TV.
-/// Gold means both have. Once they've picked exactly the same games they can say that they're
+/// Gold means both have. The bars on its picture say how complex it is (Den/Sim/GameFacts.cs), and the heart is for favorites. Once they've picked exactly the same games they can say that they're
 /// ready, and when both have, it starts (GameManager.DenReady.cs). Against the bot there's nobody to agree with.
 /// The ! on a game explains it, in the window that comes before its rounds.
 ///
@@ -168,6 +168,7 @@ public partial class GameManager
             }
             int game = Controls.InfoPressed() ? GameAt(tvRow[p]) : -1;
             if (game >= 0) { Explain(game); return; }
+            if (p == Me && GameAt(tvRow[p]) >= 0 && Controls.FavoritePressed()) FlipFavorite(GameAt(tvRow[p]));
             for (int way = Controls.Up; way <= Controls.Right; way++)
             {
                 if (Controls.LocalPressed(way)) { tvHold[p] = 0.36f; TvMove(p, way); }
@@ -188,7 +189,7 @@ public partial class GameManager
             if (way == Controls.Right) { Point(p, tvGo, -1); return; }
             if (next == row) return;
             if (next >= 0 && next < Rows) { Point(p, default, next); return; }
-            if (next < 0) { Point(p, FindArea, -1); return; } // the rows are wide, and SORT may be nearer to their middle
+            if (next < 0) { Point(p, HeartsArea, -1); return; } // the rows are wide, and the genre may be nearer to their middle
         }
         Vector2 to = way == Controls.Up ? Vector2.down : way == Controls.Down ? Vector2.up : way == Controls.Left ? Vector2.left : Vector2.right; // y runs down here
         Rect from = tvOn[p], best = from;
@@ -444,11 +445,11 @@ public partial class GameManager
     // ------------------------------------------------------------------ the games
 
     static readonly Rect ShotsArea = new Rect(29f, 218f, TvWide - 58f, 640f); // the shots are on the right of it, as high as the list and what's above that
-    static readonly Rect ListArea = new Rect(29f, 284f, TvWide - 58f, 574f);  // the list and its scroll bar, and room for the shots
-    const float RowHigh = 80f, RowStep = 92f, BarWide = 18f, BarGap = 14f;
+    static readonly Rect ListArea = new Rect(29f, 354f, TvWide - 58f, 504f);  // the list and its scroll bar, and room for the shots
+    const float RowHigh = 80f, RowStep = 92f, BarWide = 18f, BarGap = 14f, NarrowList = 640f;
     int Rows => tvList.Length + 1;
     float ScrollMost => Mathf.Max(0f, Rows * RowStep - (RowStep - RowHigh) + 6f - ListArea.height); // 6: the dark edge below the last
-    float ListWide => Mathf.Lerp(ListArea.width - BarGap - BarWide, 640f, Mathf.SmoothStep(0f, 1f, tvOpen));
+    float ListWide => Mathf.Lerp(ListArea.width - BarGap - BarWide, NarrowList, Mathf.SmoothStep(0f, 1f, tvOpen));
 
     Rect RowAt(int row) => new Rect(ListArea.x, ListArea.y + row * RowStep - tvScroll, ListWide, RowHigh);
 
@@ -492,7 +493,7 @@ public partial class GameManager
         tvLoaded = -1;
     }
 
-    /// <summary>A row per game, after one that picks them all, or all that a search has found.</summary>
+    /// <summary>A row per game, after one that picks them all, or all that they've narrowed it down to.</summary>
     void TvGames()
     {
         const float rim = 4f, vote = 40f;
@@ -514,16 +515,18 @@ public partial class GameManager
             int i = GameAt(row);
             var type = i < 0 ? null : ScenarioTypes[i];
             var bang = new Rect(bar.xMax - 58f, bar.center.y - 20f, 40f, 40f);
-            bool there = InList(bar, out Rect seen), ask = false;
+            var heart = new Rect(bang.x - 50f, bang.y, 40f, 40f);
+            bool there = InList(bar, out Rect seen), ask = false, like = false;
             int on = 0;
             if (there)
             {
-                if (i >= 0 && InList(bang, out _) && TvAsk(Pixel.Grow(bang, 6f), out ask)) Explain(i); // before the row, which is under it
+                if (i >= 0 && InList(bang, out _) && TvAsk(Pixel.Grow(bang, 5f), out ask)) Explain(i); // before the row, which is under it
+                if (i >= 0 && InList(heart, out _) && TvAsk(Pixel.Grow(heart, 5f), out like)) FlipFavorite(i);
                 int hit = TvHit(seen, mine, out on, row);
                 for (int p = 0; p < Party.Most; p++)
                 {
                     if ((hit >> p & 1) == 0) continue;
-                    if (tvListed.Empty) { ForgetSearch(p); break; }
+                    if (tvListed.Empty) { ShowAll(p); break; }
                     var had = ballot.Picks[p];
                     if (i >= 0) ballot.Flip(p, i); else ballot.Set(p, tvListed.Without(had).Empty ? had.Without(tvListed) : had | tvListed);
                     SavePicks(p);
@@ -535,6 +538,7 @@ public partial class GameManager
             GUI.BeginClip(new Rect(ListArea.x, ListArea.y, bar.width, ListArea.height)); // from here on it's all inside of this
             bar.position -= ListArea.position;
             bang.position -= ListArea.position;
+            heart.position -= ListArea.position;
             bool one = i >= 0 && ballot.Has(ballot.Red, i), two = i >= 0 && ballot.Has(ballot.Blue, i), both = one && (two || !ballot.Two), any = one || two;
             // Gold: it's on. Blue, with a number that blinks: the other player hasn't said yes.
             UI.Fill(new Rect(bar.x, bar.y + 6f, bar.width, bar.height), Pixel.Ink);
@@ -544,13 +548,21 @@ public partial class GameManager
             else if (on != 0 || both) pictureTime[i] += Time.unscaledDeltaTime * (on != 0 ? 1f : 0.35f);
             Cover(picture, type, i < 0 ? diceTime : pictureTime[i]);
             if (i >= 0 && !any && on == 0) UI.Fill(picture, new Color(0.06f, 0.04f, 0.20f, 0.25f));
+            int tier = i < 0 ? -1 : GameFacts.TierOf(type.Name);
+            if (tier >= 0) Pixel.Bars(new Rect(picture.x + 3f, picture.yMax - 31f, 28f, 28f), tier);
             var name = new Rect(picture.xMax + 22f, bar.y, bar.width, bar.height);
-            UI.Pixels(name, i >= 0 ? GameName(type) : tvSearch == "" ? "All games" : tvList.Length == 0 ? "Nothing found: show them all" : tvList.Length == 1 ? "1 found" : $"All {tvList.Length} found", 44, both ? Pixel.Ink : Color.white, TextAnchor.MiddleLeft);
+            string called = i >= 0 ? GameName(type) : ListName();
+            float room = NarrowList - (name.x - bar.x) - 226f; // up to the votes, also while the list is wide: the lettering doesn't change
+            int size = i < 0 ? 44 : Mathf.Min(44, Mathf.FloorToInt(44f * room / UI.MeasurePixels(called, 44)));
+            UI.Pixels(name, called, size, both ? Pixel.Ink : Color.white, TextAnchor.MiddleLeft);
             if (i >= 0)
             {
                 Pixel.Ring(bang, 0f, 3f, ask ? Color.white : Pixel.Ink);
                 UI.Fill(bang, ask ? Pixel.Gold : Pixel.Navy);
                 Pixel.Bang(bang.center, 26f, ask ? Pixel.Ink : Pixel.Gold);
+                bool liked = IsFavorite(i);
+                Pixel.Suit(heart.center, 36f, 0, like ? Color.white : both ? Pixel.Ink : Pixel.Mist); // its edge
+                Pixel.Suit(heart.center, 26f, 0, liked ? Pixel.Red : both ? Pixel.Gold : any ? Pixel.Blue : Pixel.Night); // empty until it's a favorite
                 void Vote(float x, int p)
                 {
                     var at = new Rect(x, bar.center.y - vote / 2f, vote, vote);
@@ -559,8 +571,8 @@ public partial class GameManager
                 }
                 if (both || Pixel.Tick(0.8f))
                 {
-                    if (one) Vote(bang.x - 124f, ballot.Red);
-                    if (two) Vote(bang.x - 66f, ballot.Blue);
+                    if (one) Vote(heart.x - 104f, ballot.Red);
+                    if (two) Vote(heart.x - 52f, ballot.Blue);
                 }
             }
             GUI.EndClip();
@@ -646,6 +658,18 @@ public partial class GameManager
         int now = (int)(t / stay) % count;
         var large = new Rect(x, r.y + 62f, wide, Mathf.Round(wide * shape));
         Shot(large, now, t % stay);
+        int tier = GameFacts.TierOf(type.Name);
+        if (tier >= 0) // what kind of game it is, and how complex, along the bottom of the shot
+        {
+            const float foot = 44f;
+            var facts = new Rect(large.x, large.yMax - foot, wide, foot);
+            string much = GameFacts.Tiers[tier];
+            float across = UI.MeasurePixels(much, 34);
+            UI.Fill(facts, UI.Alpha(Pixel.Ink, 0.75f));
+            UI.Pixels(new Rect(facts.x + 14f, facts.y, wide, foot), GameFacts.Genres[(int)GameFacts.GenreOf(type.Name)], 34, Color.white, TextAnchor.MiddleLeft);
+            UI.Pixels(new Rect(facts.xMax - 14f - across, facts.y, across, foot), much, 34, Pixel.Gold, TextAnchor.MiddleRight);
+            Pixel.Bars(new Rect(facts.xMax - 22f - across - 36f, facts.y + 4f, 36f, 36f), tier);
+        }
         Pixel.Ring(large, 0f, 4f, Pixel.Ink);
         float each = (wide - pad * (count - 1)) / count, below = large.yMax + pad + 2f;
         for (int k = 0; k < count; k++)
@@ -680,7 +704,7 @@ public partial class GameManager
         if (FindHint() is string find) { Pixel.Say(r, find, 28, Color.white); return; }
         string keys = UI.Colored(Controls.OnPad ? "Y" : "Q", Pixel.Gold);
         bool click = !Controls.OnPad;
-        Pixel.Say(r, $"{(click ? $"Click {UI.Colored("!", Pixel.Gold)} or press" : "Press")} {keys} to see how a game works", 28, Color.white);
+        Pixel.Say(r, $"{(click ? $"Click {UI.Colored("!", Pixel.Gold)} or press" : "Press")} {keys} to see how a game works. {UI.Colored(Controls.OnPad ? "X" : "F", Pixel.Gold)} makes it a favorite", 28, Color.white);
     }
 
     void Explain(int game)

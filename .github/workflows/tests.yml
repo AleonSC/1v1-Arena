@@ -32,7 +32,7 @@ jobs:
             /Assets/Resources/Belt/*.bytes
             /Assets/Resources/Quiz/Questions.txt
             /Assets/Resources/Den/*.txt
-            /Assets/Resources/Den/Den.cginc
+            /Assets/Resources/**/*.cginc
             /Art/**/*.json
             /Art/Den/base.py
             /Art/Den/room.py

@@ -6,7 +6,7 @@ using Object = UnityEngine.Object;
 namespace Standing
 {
     /// <summary>
-    /// The models of Last Two Standing, from Resources/Standing/Standing.bytes, and what they are drawn with. Art/Standing/pack.py makes that
+    /// The models of Last Two Standing, from Resources/Standing/Models.bytes, and what they are drawn with. Art/Standing/pack.py makes that
     /// file and says what is in it.
     ///
     /// The mockup's world was right-handed: z ran the other way. The models, the street and the soldiers' poses are still worked out there
@@ -145,7 +145,7 @@ namespace Standing
         static void Load()
         {
             if (raws.Count > 0) return;
-            var b = Resources.Load<TextAsset>("Standing/Standing").bytes;
+            var b = Resources.Load<TextAsset>("Standing/Models").bytes;
             int at = 0;
             int Int() { at += 4; return BitConverter.ToInt32(b, at - 4); }
             float Float() { at += 4; return BitConverter.ToSingle(b, at - 4); }

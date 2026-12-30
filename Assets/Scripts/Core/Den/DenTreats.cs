@@ -66,7 +66,7 @@ namespace Den
                 c.On = Mathf.MoveTowards(c.On, now == c.Food && now != Food.None ? 1f : 0f, dt * 2.2f);
                 c.Age += dt;
                 c.Down = Mathf.MoveTowards(c.Down, g.Down || g.Now == Doing.Sitting ? 1f : 0f, dt * 2.5f);
-                bool shown = g.Here && c.Food != Food.None && c.On > 0f;
+                bool shown = g.Here && c.Food != Food.None && c.On > 0f && !kids[p].Away;
                 if (c.Root.gameObject.activeSelf != shown) c.Root.gameObject.SetActive(shown);
                 Shine(kids[p], c, shown, t);
                 if (!shown) continue;

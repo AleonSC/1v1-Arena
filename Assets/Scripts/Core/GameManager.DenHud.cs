@@ -104,7 +104,7 @@ public partial class GameManager
         UI.Pixels(r, text, 28, Color.white);
     }
 
-    static readonly string[] LampNames = { "Floor lamp", "Table lamp", "Nook light", "Kitchen light", "Hall light", "Bedroom light", "Garage light", "Ceiling fan" };
+    static readonly string[] LampNames = { "Floor lamp", "Table lamp", "Nook light", "Kitchen light", "Hall light", "Bedroom light", "Garage light", "Ceiling fan", "Basement light" };
 
     string Doable(Use what, int seat, int p)
     {
@@ -129,6 +129,7 @@ public partial class GameManager
             case Use.Mail: return "Mail your order";
             case Use.Parcel: return "Get your package";
             case Use.Yard: return party.Yard.Open ? "Close the door" : "Open the door";
+            case Use.Cellar: return party.Cellar.Open ? "Close the door" : Floor.Below(party.Guests[p].At) ? "Open the door" : "Open the door to the basement";
             case Use.Attic: return party.Ladder.Open ? "Fold the stairs up" : !visiting && profile.Trophies.Waiting >= 0 ? "Pull the cord: something new is up there" : "Pull the cord";
             case Use.Climb: return Floor.InAttic(party.Guests[p].At) ? "Climb down" : "Climb up to the attic";
             case Use.Trophy: return TrophySays(seat);
@@ -194,11 +195,11 @@ public partial class GameManager
                 Pixel.Edge(arrangeButton);
             }
         }
-        else nookButton = kitchenButton = closetButton = garageButton = default;
+        else nookButton = kitchenButton = closetButton = garageButton = cellarButton = default;
 
         // What to do next, in one line.
         bool padded = Controls.OnPad;
-        string turn = own ? padded ? "Press the right stick to see the room" : "V: see the room  ·  Esc: menu" : den.AtNook ? $"The way out is {OnScreen(0f)}" : den.AtBedroom ? $"The way out is {OnScreen(90f)}" : den.AtAttic ? $"The stairs are {OnScreen(270f)}" : den.AtGarage ? $"The kitchen is {OnScreen(90f)}" : den.AtYard ? $"The house is {OnScreen(270f)}" : padded ? "Right stick turns the room" : "Q and E or right-drag turn the room";
+        string turn = own ? padded ? "Press the right stick to see the room" : "V: see the room  ·  Esc: menu" : den.AtNook ? $"The way out is {OnScreen(0f)}" : den.AtBedroom ? $"The way out is {OnScreen(90f)}" : den.AtAttic ? $"The stairs are {OnScreen(270f)}" : den.AtGarage ? $"The kitchen is {OnScreen(90f)}" : den.AtCellar ? $"The stairs are {OnScreen(180f)}" : den.AtStairs ? $"The kitchen is up {OnScreen(90f)}" : den.AtYard ? $"The house is {OnScreen(270f)}" : padded ? "Right stick turns the room" : "Q and E or right-drag turn the room";
         string walk = padded ? "Stick to walk, A to use" : "WASD + Space, or click";
         var self = party.Guests[Me];
         string next = self.Side >= 0 ? InGame(self) ? HowTo(padded) : "Waiting for somebody to sit down across from you" : self.Lounges ? "From here you watch: to play, step up to the table" : self.Benched ? "From here you watch: to play, take one of the two stools at the table" : LocalLinked ? WhyNot() ?? "Ready" : LooksOn(self) ? party.Playing(self.Tv) >= 0 ? "Tuning in" + Dots() : self.Seat >= 0 && Floor.Seats[self.Seat].Looks ? "From here you watch: to play on the small TV, take one of the two red stools" : "Both controllers are taken: stay to watch, or try the other TV" : Floor.InAttic(self.At) ? TrophyNews() : Floor.InGarage(self.At) ? !visiting && profile.Trophies.Waiting >= 0 ? "Something rattles up in the attic: pull the cord" : "Pool: walk up to the table to play" : Floor.InKitchen(self.At) ? self.Now == Doing.Snacking ? "Enjoy your meal" : self.Fed != Food.None ? $"{Kitchen.Of(self.Fed).Name}: {Kitchen.Of(self.Fed).Short.ToLower()} in your next match" : "Get something out of the fridge: it helps in your next match" : Floor.InBedroom(self.At) ? "This room is yours: your clothes are in the closet" : Floor.InHall(self.At) ? $"Your room is {(own ? "on the right" : OnScreen(-90f))}" : den.AtNook ? $"Pick a game off the shelf{(own ? "" : $" {OnScreen(180f)}")}, then sit down at the table" : "Sit down to play";

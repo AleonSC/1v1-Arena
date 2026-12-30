@@ -23,6 +23,20 @@ public partial class GameManager
     /// <summary>Whether the first player has it.</summary>
     static bool Owns(int piece) => piece == Furniture.Closet || profile.Record.Has(Catalogue.Of(Furniture.All[piece].Name));
 
+    /// <summary>What's kept in the basement, a bit for each piece: what's bought and not in use. Theirs, in somebody else's house.</summary>
+    ulong Kept => visiting && theirs != null ? theirStock : Storeroom.Of(profile.Nest, Owns);
+    ulong theirStock, stockWas;
+
+    /// <summary>One frame, on the screen or not: nobody walks through the piles down there.</summary>
+    void StepStock()
+    {
+        ulong now = Kept;
+        if (now == stockWas) return;
+        stockWas = now;
+        Floor.Stow(now);
+        foreach (var g in party.Guests) if (g.Here && g.Now == Doing.Free && Floor.InCellar(g.At)) g.At = Floor.Clear(g.At);
+    }
+
     /// <summary>Everything where it belongs, for whoever sees it and whoever walks there.</summary>
     void Furnish()
     {
@@ -53,7 +67,7 @@ public partial class GameManager
         }
         else if (of.Nest.Where(piece) >= 0) where = "It's in the bedroom";
         else if (of.Nest.Fit(piece, out var put) && of.Nest.Place(put)) where = "It's in the bedroom. Move it wherever you like";
-        else where = "There's no room for it. Make some, then unpack it in the bedroom";
+        else where = "There's no room for it, so it's in the basement. Make some, then get it back";
         if (Furniture.All[piece].Trick == Trick.Pet) MyPet(Breed(piece)); // it begins to live
         of.SaveNest();
         if (visiting) return "It's in your own bedroom, at home";
@@ -209,11 +223,11 @@ public partial class GameManager
         LetGo();
     }
 
-    /// <summary>Out of the way, and into the attic. It stays theirs.</summary>
+    /// <summary>Out of the way, and into a box in the basement. It stays theirs.</summary>
     void Store()
     {
         if (held[0].Piece == Furniture.Closet) { ArrangeSay("Where would you keep your pants?"); Sfx.PlayLocal(Sound.Bump, 0.5f); if (fromStore) LetGo(); return; }
-        ArrangeSay(held.Count > 1 ? "Up into the attic, and all that was on it too." : "Up into the attic. You can always get it back.");
+        ArrangeSay(held.Count > 1 ? "Down to the basement, and all that was on it too." : "Down to the basement. You can always get it back.");
         Sfx.PlayLocal(Sound.Empty, 0.6f, 0.8f);
         LetGo();
     }
@@ -317,7 +331,7 @@ public partial class GameManager
             bool on = i == chosen, there = nest.Where(piece) >= 0 || held != null && held[0].Piece == piece;
             UI.Fill(Pixel.Grow(r, on ? 6f : 3f), on ? held != null ? Pixel.Green : Pixel.Gold : Pixel.Ink);
             if (piece == Furniture.Closet) FurniturePhoto(r, Furniture.Find(Furniture.Wheels), 1f); else FurniturePhoto(r, piece, 1f);
-            if (!there) { UI.Fill(r, new Color(0.04f, 0.04f, 0.14f, 0.55f)); UI.Pixels(new Rect(r.x, r.yMax - 32f, r.width, 28f), "ATTIC", 28, Pixel.Mist); }
+            if (!there) { UI.Fill(r, new Color(0.04f, 0.04f, 0.14f, 0.55f)); UI.Pixels(new Rect(r.x, r.yMax - 32f, r.width, 28f), "BASEMENT", 25, Pixel.Mist); }
             if (held == null && UI.Hit(r, out _)) { Point(i); PickUp(piece); }
         }
         if (first > 0) Pixel.Arrow(new Vector2(strip.x + 4f, strip.center.y), 22f, 3, Pixel.Gold);
@@ -334,8 +348,8 @@ public partial class GameManager
             UI.Pixels(note, line, 37, Color.white);
         }
         string keys = owned.Count == 0 ? $"{away}: back" : held != null
-            ? $"{(padded ? "Stick" : "WASD or mouse")}: move it  ·  {(Turns ? turn + ": turn it  ·  " : "")}{ActKey}: put it down  ·  {store}: up into the attic  ·  {away}: leave it where it was"
-            : $"{(padded ? "Stick" : "A and D")}: which one  ·  {ActKey}{(padded ? "" : " or click")}: pick it up  ·  {store}: up into the attic  ·  {away}: done";
+            ? $"{(padded ? "Stick" : "WASD or mouse")}: move it  ·  {(Turns ? turn + ": turn it  ·  " : "")}{ActKey}: put it down  ·  {store}: down to the basement  ·  {away}: leave it where it was"
+            : $"{(padded ? "Stick" : "A and D")}: which one  ·  {ActKey}{(padded ? "" : " or click")}: pick it up  ·  {store}: down to the basement  ·  {away}: done";
         Pixel.Say(new Rect(34, h - 60, w - 68, 40), keys, 34, Color.white);
     }
 
@@ -371,13 +385,14 @@ public partial class GameManager
 
     // ------------------------------------------------------------------ on the line
 
-    /// <summary>What the bedroom and the attic look like, for whoever visits: as long whatever is in them.</summary>
-    static int NestSize => Nest.Size + BedLamps.Size + Trophies.Size;
+    /// <summary>What the bedroom, the attic and the basement look like, for whoever visits: as long whatever is in them.</summary>
+    static int NestSize => Nest.Size + BedLamps.Size + sizeof(ulong) + Trophies.Size;
 
     void TellNest(System.IO.BinaryWriter w)
     {
         profile.Nest.Write(w);
         profile.Lamps.Write(w);
+        w.Write(Storeroom.Of(profile.Nest, Owns));
         profile.Trophies.Won = profile.Record.Online;
         profile.Trophies.Write(w);
     }
@@ -390,6 +405,7 @@ public partial class GameManager
         var body = new System.IO.BinaryReader(new System.IO.MemoryStream(now));
         theirs = Nest.Read(body);
         theirLamps = BedLamps.Read(body);
+        theirStock = body.ReadUInt64();
         theirTrophies = Trophies.Read(body);
         if (visiting) Furnish();
     }

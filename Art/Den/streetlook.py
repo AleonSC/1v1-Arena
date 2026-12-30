@@ -26,7 +26,7 @@ class Street(game.Stage):
         self.gl = gl or moderngl.create_standalone_context(backend='egl'); self.pictures = {'black': self.gl.texture((1, 1), 4, b'\0\0\0\xff')}
         self.shaders = {'Street': game.Shader(self.gl, 'Den/Street.shader'), 'Sky': game.Shader(self.gl, 'Den/StreetSky.shader')}
         self.models = {n.split('_')[0]: self.mesh(corners(me, own)) for n, me, own in game.fetch('Den/Street.fbx')}; self.things, self.lamps = [], []
-        for l in open(os.path.join(game.RES, 'Den', 'Street.txt')):
+        for l in open(os.path.join(game.RES, 'Den', 'StreetPlan.txt')):
             w = l.split()
             if w[0] == 'lamp': self.lamps.append([*map(float, w[1:4]), 1.0])
             elif w[0] != '#': self.things.append((w[0], [float(v) for v in w[1:6]], '#' + w[6], '#' + w[7], float(w[8]), w[9]))

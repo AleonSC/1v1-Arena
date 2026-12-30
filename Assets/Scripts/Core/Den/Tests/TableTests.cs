@@ -523,7 +523,8 @@ namespace Den.Tests
                 bool kitchen = Within(Floor.KitchenLeft, Floor.KitchenRight, Floor.KitchenNear, Floor.KitchenFar);
                 bool garage = Within(Floor.GarageLeft, Floor.GarageRight, Floor.GarageNear, Floor.GarageFar) || Within(Floor.GarageRight - 1f, Floor.KitchenLeft + 1f, Floor.GarageWayNear, Floor.GarageWayFar);
                 bool hall = Within(Floor.HallLeft, Floor.HallRight, Floor.HallEnd, -Floor.Deep + 1f), bedroom = Within(Floor.BedLeft, Floor.BedRight, Floor.BedNear, Floor.BedFar) || Within(Floor.BedRight - 1f, Floor.HallLeft + 1f, Floor.BedWayNear, Floor.BedWayFar);
-                Assert.IsTrue(room || nook || kitchen || garage || hall || bedroom, $"{p} ends up at {q}");
+                bool stairs = Within(Floor.StairsLeft, Floor.StairsRight, Floor.StairsNear, Floor.StairsFar) || Within(Floor.StairsLeft, Floor.StairsFoot, Floor.StairsNear, -Floor.Deep + 1f) || Within(Floor.CellarDoorLeft, Floor.CellarDoorRight, Floor.StairsNear, -Floor.Deep + 1f);
+                Assert.IsTrue(room || nook || kitchen || garage || hall || bedroom || stairs, $"{p} ends up at {q}");
             }
             // Straight at the wall on either side of it, nobody gets in; through the middle they do.
             foreach (var (x, inside) in new[] { (-0.62f, false), (2.0f, false), (3.0f, false), (3.7f, false), (4.2f, false), (0.67f, true), (-0.2f, true), (1.7f, true), (-1.6f, true), (-1.4f, true), (-1.1f, true), (-0.75f, false), (-2.1f, false), (-2.6f, false) })

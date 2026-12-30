@@ -94,8 +94,8 @@ namespace Den.Sim
         public bool Climbs => Now == Doing.Climbing || Now == Doing.Descending;
         /// <summary>In the attic, or on their way up there: that's what they get to see.</summary>
         public bool Aloft => Now == Doing.Climbing ? Clock > Ladder.ClimbTime * 0.62f : Now == Doing.Descending ? Clock < Ladder.ClimbTime * 0.38f : Floor.InAttic(At);
-        /// <summary>Where they really are: the middle of their feet, on the floor, up in the attic or on the stairs.</summary>
-        public Vector3 Feet => Climbs && Clock > 0f ? Ladder.OnStairs(Now == Doing.Climbing ? Clock : Ladder.ClimbTime - Clock) : Floor.InAttic(At) ? Floor.Real(At) : new Vector3(At.x, Floor.Ground(At.x, At.y, 0.12f), At.y);
+        /// <summary>Where they really are: the middle of their feet, on the floor, up in the attic, down in the basement or on the stairs.</summary>
+        public Vector3 Feet => Climbs && Clock > 0f ? Ladder.OnStairs(Now == Doing.Climbing ? Clock : Ladder.ClimbTime - Clock) : Floor.InAttic(At) ? Floor.Real(At) : Floor.World(At, Floor.Ground(At.x, At.y, 0.12f));
         public bool Down => Now >= Doing.Sitting && Now <= Doing.Packing;
         public bool Linked => Now == Doing.Linked;
         /// <summary>The TV they sit at, or -1.</summary>
@@ -224,7 +224,7 @@ namespace Den.Sim
             }
             foreach (var s in Floor.Spots)
             {
-                if (Floor.InGarage(s.From) != Floor.InGarage(At) || Floor.InYard(s.From) != Floor.InYard(At) || Floor.InAttic(s.From) != Floor.InAttic(At)) continue; // the walls between those and the house are thin ones
+                if (Floor.Below(s.From) != Floor.Below(At) || Floor.InGarage(s.From) != Floor.InGarage(At) || Floor.InYard(s.From) != Floor.InYard(At) || Floor.InAttic(s.From) != Floor.InAttic(At)) continue; // the walls between those and the house are thin ones
                 if (s.What == Use.Attic && s.Nth != (all.Ladder.Open ? 1 : 0) || s.What == Use.Climb && !all.Ladder.Open && Floor.InGarage(At)) continue; // it's either to be opened or to be climbed
                 if (s.What == Use.Wardrobe && all.Dressing(this) || s.What == Use.Arcade && all.AtArcade(this) || s.What == Use.Pool && PoolTable.Free(all, this) < 0 || s.What == Use.Fridge && all.AtFridge(this) || s.What == Use.Catalogue && all.Reading(this) || s.What == Use.Camera && all.Snapping(this)) continue; // there's one mirror, and one player at a time
                 float d = s.Far(At) / s.Reach;
@@ -238,7 +238,7 @@ namespace Den.Sim
         {
             Goal = what;
             waited = 0f;
-            patience = Floor.InYard(At) || Floor.InAttic(At) || Floor.InGarage(At) || what == Use.Pool || what == Use.Seat && Floor.InGarage(Floor.Seats[seat].At) ? 17f : 9f;
+            patience = Floor.Below(At) ? 24f : Floor.InYard(At) || Floor.InAttic(At) || Floor.InGarage(At) || what == Use.Pool || what == Use.Seat && Floor.InGarage(Floor.Seats[seat].At) ? 17f : 9f;
             Seat = what == Use.Seat ? seat : -1;
             if (what == Use.Arcade && !Floor.HasArcade) what = Goal = Use.None;
             Set(what == Use.Mail ? Doing.Mailing : what == Use.Parcel ? Doing.Fetching : Doing.Walking);
@@ -276,25 +276,26 @@ namespace Den.Sim
                 return false;
             }
             Vector2 next = Floor.Way(At, to, all.Ladder.Blocks), was = At;
-            all.Yard.For(all.Number(this), At, to);
+            all.Yard.For(all.Number(this), At, to); all.Cellar.For(all.Number(this), At, to);
             bool there = Walk(next, dt, false, Sprints ? Speed * SprintPace : Speed, next != to) && next == to;
-            At = all.Ladder.Stops(was, all.Yard.Stops(was, At));
+            At = all.Stops(was, At);
             return there;
         }
 
         /// <summary>One step on the way to a place. on: it's only a corner, and they don't slow down for it. True once they're there.</summary>
         bool Walk(Vector2 to, float dt, bool outdoors, float speed = Speed, bool on = false)
         {
-            Vector2 way = to - At;
+            Vector2 way = Floor.From(At, to) - At;
             float far = way.magnitude;
             if (far < 0.05f) { Pace = Mathf.MoveTowards(Pace, 0f, dt * 12f); return true; }
             Pace = Mathf.MoveTowards(Pace, on ? speed : Mathf.Min(speed, 0.5f + far * 5f), dt * 9f);
             float step = Mathf.Min(far, Pace * dt);
-            Vector2 next = At + way / far * step;
+            Vector2 next = Floor.Crossed(At, At + way / far * step);
             if (on || Goal != Use.Seat || far > 0.5f) next = Floor.Clear(next, Floor.Body - 0.04f, outdoors);
-            Steps += (next - At).magnitude;
+            float gone = (Floor.From(At, next) - At).magnitude;
+            Steps += gone;
             // Stuck on a corner: slip round it.
-            if ((next - At).magnitude < step * 0.3f) next = Floor.Clear(At + new Vector2(way.y, -way.x) / far * (step * (way.x * At.y - way.y * At.x > 0f ? 1f : -1f)), Floor.Body - 0.04f, outdoors);
+            if (gone < step * 0.3f) next = Floor.Clear(At + new Vector2(way.y, -way.x) / far * (step * (way.x * At.y - way.y * At.x > 0f ? 1f : -1f)), Floor.Body - 0.04f, outdoors);
             At = next;
             Turn = Toward(Turn, Facing(way), 600f * dt);
             return false;
@@ -332,9 +333,9 @@ namespace Den.Sim
                         if (!face.HasValue) Turn = Toward(Turn, Facing(stick), 720f * dt);
                         bool back = face.HasValue && Mathf.Abs(Mathf.DeltaAngle(face.Value, Facing(stick))) > 100f;
                         Pace = Mathf.MoveTowards(Pace, Speed * push, dt * 11f);
-                        Vector2 next = Floor.Clear(At + Floor.ToDoor(At, stick / stick.magnitude) * (Pace * dt));
-                        next = all.Ladder.Stops(At, all.Yard.Stops(At, all.Aside(all.Apart(this, next), dt)));
-                        Steps += Mathf.Max((next - At).magnitude, Pace * dt * 0.25f) * (back ? -1f : 1f);
+                        Vector2 next = Floor.Clear(Floor.Crossed(At, At + Floor.ToDoor(At, stick / stick.magnitude) * (Pace * dt)));
+                        next = all.Stops(At, all.Aside(all.Apart(this, next), dt));
+                        Steps += Mathf.Max((Floor.From(At, next) - At).magnitude, Pace * dt * 0.25f) * (back ? -1f : 1f);
                         At = next;
                     }
                     else

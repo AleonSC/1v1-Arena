@@ -1,5 +1,5 @@
 // Takes the mannequins, their robes and the stage of the mockup (Mockups/DressCode) and writes them down for the game, into
-// Assets/Resources/Dress: Dress.bytes (shapes), Poses.bytes (text: every pose), and pictures of what is woven into the robes.
+// Assets/Resources/Dress: Models.bytes (shapes), Poses.bytes (text: every pose), and pictures of what is woven into the robes.
 //   node Art/Dress/bake.js          Needs Playwright with Chromium.
 // How the files are laid out: DressLook.cs, DressPoses.cs. Once Poses.bytes is there it is only written with --poses, as it can be changed by hand.
 'use strict';
@@ -95,7 +95,7 @@ const root = path.join(__dirname, '../..'), from = path.join(root, 'Mockups/Dres
           for (const w of [a.x + x, a.y - 9, a.z + z]) short(w * 200); byte(keys.indexOf(k)); byte(r() * 255);
         }
       } }
-    { let s = ''; const b = new Uint8Array(out.buffer, 0, at); for (let i = 0; i < at; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); files['Dress.bytes'] = ',' + btoa(s); }
+    { let s = ''; const b = new Uint8Array(out.buffer, 0, at); for (let i = 0; i < at; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); files['Models.bytes'] = ',' + btoa(s); }
 
     // ---------- the lines in the floor
     { const w = 1536, h = 960, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, w, h); const px = w / 14.4, q = rng(5); c.lineJoin = 'round';

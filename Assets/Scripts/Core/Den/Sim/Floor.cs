@@ -69,7 +69,7 @@ namespace Den.Sim
     /// Mail and Parcel are at the front door too: what it's for depends on what they have in their hand, or outside. Attic is the hatch in the garage's ceiling, Climb the stairs on it from
     /// either end, and Trophy one of the places for one up there.
     /// </summary>
-    public enum Use { None, Seat, Wardrobe, Phone, Boombox, Lights, Door, Shelf, Arcade, Fridge, Catalogue, Camera, Album, Pool, Mail, Parcel, Yard, Attic, Climb, Trophy }
+    public enum Use { None, Seat, Wardrobe, Phone, Boombox, Lights, Door, Shelf, Arcade, Fridge, Catalogue, Camera, Album, Pool, Mail, Parcel, Yard, Attic, Climb, Trophy, Cellar }
 
     /// <summary>Something to press a button at. At: where it is, From: where you stand for it.</summary>
     public struct Spot
@@ -90,14 +90,14 @@ namespace Den.Sim
 
     /// <summary>
     /// How the bedroom has been built. Whoever saves up for it can push two of its walls out: the left one, and the near one, that's behind the camera.
-    /// Past the others there's the hallway, the kitchen and the garage. Whatever is in the left wall moves along with it, and can be moved along it.
+    /// Past the others there's the hallway, and the stairs to the basement. Whatever is in the left wall moves along with it, and can be moved along it.
     /// </summary>
     public sealed class Plan
     {
         /// <summary>How far each of the two goes.</summary>
         public const float More = 1.16f;
         public static readonly Plan Start = new Plan(false, false, Middle);
-        public const float Middle = -3.60f;
+        public const float Middle = -4.67f;
 
         public readonly bool Side, Back;
         /// <summary>The middle of the closet's door, along the left wall.</summary>
@@ -107,7 +107,7 @@ namespace Den.Sim
         public Plan With(float closet) => new Plan(Side, Back, closet);
 
         public float Left => Side ? -5.50f - More : -5.50f;
-        public float Near => Back ? -6.10f - More : -6.10f;
+        public float Near => Back ? -7.17f - More : -7.17f;
         /// <summary>Where you stand to open the closet: not in its door's way.</summary>
         public Vector2 Stand => new Vector2(Left + 0.91f, Closet + 0.04f);
         /// <summary>The lamp hangs in the middle of the room, wherever that is.</summary>
@@ -137,8 +137,8 @@ namespace Den.Sim
         public const float BarLeft = -3.31f, BarRight = -2.80f, BarTop = 0.995f;
         /// <summary>The hallway behind the near wall, next to the nook: from where to where, how far back the door at its end is, and how high the way in is. That door is the parents', and it stays shut.</summary>
         public const float HallLeft = -1.90f, HallRight = -0.90f, HallEnd = -7.40f, HallTall = 2.05f;
-        /// <summary>The bedroom off it, which is yours, and empty until you furnish it (see Furniture.cs): from where to where. The doorway: from where to where along the hall, and how high. Two of its walls can be moved: see Plan.</summary>
-        public const float BedRight = -2.02f, BedFar = -2.62f, BedTall = 2.40f, BedWayNear = -3.95f, BedWayFar = -3.13f, BedWayTall = 2.02f;
+        /// <summary>The bedroom off it, which is yours, and empty until you furnish it (see Furniture.cs): from where to where. The doorway, right across from the bathroom's: from where to where along the hall, and how high. Two of its walls can be moved: see Plan.</summary>
+        public const float BedRight = -2.02f, BedFar = -3.69f, BedTall = 2.40f, BedWayNear = -6.11f, BedWayFar = -5.29f, BedWayTall = 2.02f;
         /// <summary>How the bedroom has been built, for everybody who walks about: see Furnish.</summary>
         public static Plan Room { get; private set; } = Plan.Start;
         public static float BedLeft => Room.Left;
@@ -160,6 +160,23 @@ namespace Den.Sim
         public const float PoolX = -7.85f, PoolZ = 0.05f, PoolHalf = 1.14f, PoolDeep = 0.645f, PoolFeet = 1.23f, PoolFoot = 0.46f;
 
         /// <summary>
+        /// The basement, right under the garage and as large as that, where whatever they've bought and don't use is kept (Storeroom.cs). Its floor and its ceiling, and its door in the kitchen's
+        /// near wall, next to the height chart: from where to where, and how high.
+        /// </summary>
+        public const float CellarFloor = -2.62f, CellarRoof = -0.24f, CellarDoorLeft = -4.86f, CellarDoorRight = -4.06f, CellarDoorTall = 2.02f, CellarDoor = (CellarDoorLeft + CellarDoorRight) / 2f;
+        /// <summary>The stairs down to it run along behind that wall, to the left, between the kitchen and the bedroom: from where to where. The landing's edge, how many steps, and how deep each of them is.
+        /// StairsOpen: left of this there's a banister instead of a wall. StairsFoot: and here they end.</summary>
+        public const float StairsLeft = -8.68f, StairsRight = -4.00f, StairsNear = -3.57f, StairsFar = -2.62f, StairsLip = -4.90f, Tread = 0.235f, StairsOpen = -5.90f, StairsFoot = StairsLip - (Steps - 1) * Tread;
+        public const int Steps = 13;
+        /// <summary>
+        /// A floor plan has only one floor, and the basement is under another room. So on the plan it lies this far in front of where it really is, and whoever walks in or out goes from one place to the
+        /// other (Crossed). The stairs are where they are. World and OnPlan turn the one into the other.
+        /// </summary>
+        public const float Under = 20f;
+        /// <summary>The way from the stairs into the basement, and from the kitchen to the stairs, is over this line.</summary>
+        public const float CellarLine = -Deep - 0.06f;
+
+        /// <summary>
         /// The attic is right over the garage, and a floor plan has no room for one above the other: so on the plan it's this far to the left of there, and everybody who walks about up there does
         /// so in those numbers. Real says where that is. Its floor over the garage's, how high the low walls on both sides are and the ridge over the middle, and how far from there you can stand up.
         /// </summary>
@@ -175,6 +192,8 @@ namespace Den.Sim
         static float arcadeTurn;
         /// <summary>In front of the half of the sliding door that opens, on either side of it.</summary>
         public static readonly Vector2 YardIn = new Vector2(4.28f, YardWay), YardOut = new Vector2(5.22f, YardWay);
+        /// <summary>In front of the door to the basement, and behind it on the stairs, out of its way.</summary>
+        public static readonly Vector2 CellarIn = new Vector2(CellarDoor, -2.12f), CellarOut = new Vector2(-5.10f, -3.02f);
 
         public static readonly Vector2 Porch = new Vector2(DoorX, 3.5f), Mat = new Vector2(DoorX, 1.38f);
         /// <summary>What the front door turns on, how long it is, how far it opens in degrees, and how far from it people have to be.</summary>
@@ -307,13 +326,16 @@ namespace Den.Sim
         public static readonly Vector3[] Switches =
         {
             new Vector3(4.32f, 1.52f, -1.12f), new Vector3(-0.12f, 1.13f, 0.62f),
-            new Vector3(NookLeft, NookUp + 1.18f, -2.66f), new Vector3(KitchenRight, 1.18f, 1.60f), new Vector3(HallLeft, 1.18f, -2.80f), new Vector3(BedRight, 1.14f, -2.93f),
-            new Vector3(GarageRight, 1.18f, -1.22f), new Vector3(-1.62f, 1.18f, Deep),
+            new Vector3(NookLeft, NookUp + 1.18f, -2.66f), new Vector3(KitchenRight, 1.18f, 1.60f), new Vector3(HallLeft, 1.18f, -2.80f), new Vector3(BedRight, 1.14f, BedWayFar + 0.20f),
+            new Vector3(GarageRight, 1.18f, -1.22f), new Vector3(-1.62f, 1.18f, Deep), new Vector3(CellarDoorLeft - 0.16f, 1.18f, StairsFar),
         };
         static Spot Light(Lamp lamp, float fromX, float fromZ, float reach) => new Spot { What = Use.Lights, Lamp = lamp, At = On(Switches[(int)lamp]), From = new Vector2(fromX, fromZ), Reach = reach };
 
         /// <summary>The sliding door, from the side somebody comes from.</summary>
         static Spot Slides(Vector2 from) => new Spot { What = Use.Yard, At = new Vector2(YardWall, YardWay), From = from, Reach = 0.62f };
+
+        /// <summary>The door to the basement, in the same way.</summary>
+        static Spot Down(Vector2 from) => new Spot { What = Use.Cellar, At = new Vector2(CellarDoor, CellarLine), From = from, Reach = 0.50f };
 
         static Spot Closet => new Spot { What = Use.Wardrobe, At = new Vector2(BedLeft, ClosetStand.y), From = ClosetStand, Reach = 0.75f };
         public static readonly Spot[] Spots =
@@ -323,7 +345,7 @@ namespace Den.Sim
             new Spot { What = Use.Boombox, At = new Vector2(4.30f, -1.85f), From = new Vector2(3.92f, -1.85f), Reach = 0.6f },
             // The two lamps in the living room, and the switches of the other rooms.
             Light(Lamp.Floor, 3.93f, -1.10f, 0.45f), Light(Lamp.Table, -0.62f, 0.62f, 0.45f),
-            Light(Lamp.Nook, -0.24f, -2.70f, 0.32f), Light(Lamp.Kitchen, -3.50f, 1.38f, 0.32f), Light(Lamp.Hall, -1.64f, -2.80f, 0.31f), Light(Lamp.Bed, -2.42f, -3.10f, 0.31f), Light(Lamp.Garage, -5.66f, -1.14f, 0.36f), Light(Lamp.Fan, -1.62f, 2.00f, 0.36f),
+            Light(Lamp.Nook, -0.24f, -2.70f, 0.32f), Light(Lamp.Kitchen, -3.50f, 1.38f, 0.32f), Light(Lamp.Hall, -1.64f, -2.80f, 0.31f), Light(Lamp.Bed, -2.42f, BedWayFar + 0.03f, 0.31f), Light(Lamp.Garage, -5.66f, -1.14f, 0.36f), Light(Lamp.Fan, -1.62f, 2.00f, 0.36f), Light(Lamp.Cellar, -5.36f, -2.96f, 0.36f),
             new Spot { What = Use.Door, At = new Vector2(DoorX, 2.4f), From = Mat, Reach = 0.8f },
             new Spot { What = Use.Shelf, At = new Vector2(ShelfX, -Deep - NookDeep + 0.13f), From = new Vector2(ShelfX, ShelfWalk), Reach = 0.34f, Along = 0.95f },
             new Spot { What = Use.Fridge, At = On(ByCounter(new Vector3(FridgeX, 0f, FridgeFront))), From = FridgeStand, Reach = 0.6f },
@@ -332,7 +354,7 @@ namespace Den.Sim
             new Spot { What = Use.Album, At = new Vector2(LedgeBook.x, 1.85f), From = new Vector2(0.10f, 1.66f), Reach = 0.45f },
             // The pool table: from any side of it. They walk to whichever is nearest: see PoolSide.
             new Spot { What = Use.Pool, At = new Vector2(PoolX, PoolZ), From = new Vector2(PoolX, PoolZ - 1.02f), Reach = 1.12f, Along = 0.95f },
-            Slides(YardIn), Slides(YardOut),
+            Slides(YardIn), Slides(YardOut), Down(CellarIn), Down(CellarOut),
             // The hatch in the garage's ceiling, by its cord and then by the side of the stairs, and the stairs from below and from above.
             new Spot { What = Use.Attic, At = new Vector2(LoftRight, LoftNear + 0.10f), From = new Vector2(-7.40f, LoftZ), Reach = 0.62f },
             new Spot { What = Use.Attic, At = new Vector2(-8.00f, LoftFar), From = new Vector2(-7.95f, -0.95f), Reach = 0.40f, Nth = 1 },
@@ -421,9 +443,11 @@ namespace Den.Sim
         /// their shoulder. way: where they'd go by themselves.
         /// </summary>
         public static Vector2 ToDoor(Vector2 at, Vector2 way) =>
+            at.y < -Deep + 1.1f && at.y > StairsNear && Mathf.Abs(at.x - CellarDoor) < 0.5f ? Over(Into(Over(at), Over(way), CellarLine, -Deep - CellarLine, CellarDoor, 0.5f, CellarDoor)) :
             at.x > 0f ? Into(at, way, YardWall, YardLeft - YardWall, YardZ, YardWide / 2f + 0.15f, YardWay) : Into(at, way, GarageWall, GarageWall - GarageRight, GarageWay, (GarageWayFar - GarageWayNear) / 2f + 0.05f, GarageWay);
 
         /// <summary>The same for a door in a wall that thick, half, around mid, for whoever is no further to its sides than reach. gap: where they get through.</summary>
+        static Vector2 Over(Vector2 v) => new Vector2(v.y, v.x);
         static Vector2 Into(Vector2 at, Vector2 way, float wall, float thick, float mid, float reach, float gap)
         {
             float side = at.x > wall ? 1f : -1f, far = Mathf.Abs(at.x - wall), off = at.y - gap;
@@ -503,6 +527,68 @@ namespace Den.Sim
             return best;
         }
 
+        // ------------------------------------------------------------------ the basement
+
+        /// <summary>On the stairs to the basement, landing and all.</summary>
+        public static bool OnStairs(Vector2 p) => p.y < CellarLine && p.y > (StairsNear + BedFar) / 2f && p.x < StairsRight + 0.05f;
+        /// <summary>In the basement itself, which lies elsewhere on the plan: see Under.</summary>
+        public static bool InCellar(Vector2 p) => p.y < -Under / 2f;
+        /// <summary>Either of them: past the door in the kitchen's near wall.</summary>
+        public static bool Below(Vector2 p) => OnStairs(p) || InCellar(p);
+
+        /// <summary>From the plan to the room, and back: only the basement isn't where the plan has it.</summary>
+        public static Vector3 World(Vector2 p, float up = 0f) => new Vector3(InAttic(p) ? p.x - AtticOff : p.x, up, InCellar(p) ? p.y + Under : p.y);
+        public static Vector2 OnPlan(Vector3 p) => new Vector2(p.x, p.y < CellarRoof + 0.1f && p.z > CellarLine && p.x < GarageWall ? p.z - Under : p.z);
+
+        /// <summary>Where a step from one place to another ends on the plan: over the line at the foot of the stairs it goes on in the basement, or the other way round.</summary>
+        public static Vector2 Crossed(Vector2 from, Vector2 to)
+        {
+            if (InCellar(from)) { if (to.y < CellarLine - Under) to.y += Under; }
+            else if (to.y > CellarLine && to.x < StairsFoot && OnStairs(from)) to.y -= Under;
+            return to;
+        }
+
+        /// <summary>A place, as whoever stands at the other one would get there in a straight line: across that line it's right next to them, whatever the plan says.</summary>
+        public static Vector2 From(Vector2 at, Vector2 to)
+        {
+            if (InCellar(at) && OnStairs(to)) to.y -= Under;
+            else if (OnStairs(at) && InCellar(to)) to.y += Under;
+            return to;
+        }
+
+        /// <summary>How low the floor is there: down the stairs it goes from one step to the next the way feet do.</summary>
+        static float Down(float x, float z)
+        {
+            if (z < -Under / 2f) return CellarFloor;
+            float k = (StairsLip - x) / Tread + 0.5f, n = Mathf.Floor(k), t = Mathf.Clamp01((k - n - 0.15f) / 0.7f);
+            return CellarFloor / Steps * Mathf.Clamp(n + t * t * (3f - 2f * t), 0f, Steps);
+        }
+
+        /// <summary>How high it is over the stairs: the ceiling comes down with them.</summary>
+        public static float StairsRoof(float x) => x > StairsTip ? StairsTall : Mathf.Max(CellarRoof, StairsTall - (StairsTip - x) * (StairsTall - CellarRoof) / (StairsTip - StairsFoot));
+        public const float StairsTall = 2.15f, StairsTip = -4.95f;
+
+        /// <summary>What you walk round in the basement: the shelves, the post in the middle, the furnace and the hot water. What's piled up on its floor is in Stowed.</summary>
+        public static readonly Placed[] CellarThings =
+        {
+            Put("ShelvesFar", -7.72f, 2.38f - Under, 180f, 1.11f, 0.29f), Put("ShelvesRight", -5.62f, 1.24f - Under, 270f, 1.11f, 0.29f), Put("Post", -7.30f, 0.05f - Under, 0f, 0.10f, 0.10f, true),
+            Put("Furnace", -9.98f, 2.26f - Under, 180f, 0.32f, 0.37f), Put("Heater", -9.26f, 2.39f - Under, 180f, 0.24f, 0.24f, true),
+        };
+        public static Placed[] Stowed { get; private set; } = new Placed[0];
+        /// <summary>What's kept down there has changed: see Storeroom.</summary>
+        public static void Stow(ulong kept)
+        {
+            Stowed = Storeroom.Piles(kept);
+            lock (ends) ends.Clear();
+        }
+
+        /// <summary>The way from one spot to another, on either side of the kitchen's near wall, goes through the door to the basement. gap: where.</summary>
+        public static bool ThroughCellarDoor(Vector3 from, Vector3 to, out Vector3 gap)
+        {
+            gap = Vector3.Lerp(from, to, (from.z - CellarLine) / (from.z - to.z));
+            return gap.y > 0f && gap.y < CellarDoorTall && gap.x > CellarDoorLeft && gap.x < CellarDoorRight;
+        }
+
         // ------------------------------------------------------------------ the nook
 
         /// <summary>Along here you get by between the table and the shelf.</summary>
@@ -511,7 +597,7 @@ namespace Den.Sim
         const float BenchX = 3.04f, BenchDeep = 0.52f, BenchZ = -Deep - NookDeep + BenchDeep / 2f;
 
         /// <summary>How high the floor of a room is, without what lies on it: only the nook's is a step up.</summary>
-        public static float Step(float x, float z) => InNook(new Vector2(x, z)) ? NookUp : 0f;
+        public static float Step(float x, float z) => InNook(new Vector2(x, z)) ? NookUp : Below(new Vector2(x, z)) ? Down(x, z) : 0f;
 
         public static bool InNook(Vector2 p, float more = 0f) => p.y < -Deep - more && p.x > NookLeft && p.x < NookRight;
         public static bool InKitchen(Vector2 p, float more = 0f) => p.x < -Wide - more && p.x > GarageWall && p.y > -Deep - 0.06f;
@@ -522,7 +608,7 @@ namespace Den.Sim
         public const float BedWall = (HallLeft + BedRight) / 2f, BathWall = -0.70f;
 
         public static bool InHall(Vector2 p, float more = 0f) => p.y < -Deep - more && p.x > BedWall && p.x < BathWall;
-        public static bool InBedroom(Vector2 p, float more = 0f) => p.y < -Deep - 0.06f && p.x < BedWall - more;
+        public static bool InBedroom(Vector2 p, float more = 0f) => p.y < -Deep - 0.06f && p.x < BedWall - more && !Below(p);
 
         /// <summary>The way from one spot to another, on either side of the wall to the yard, goes through the sliding door, glass or not. gap: where.</summary>
         public static bool ThroughYardDoor(Vector3 from, Vector3 to, out Vector3 gap)
@@ -535,6 +621,19 @@ namespace Den.Sim
         public static bool Sees(Vector3 from, Vector3 to)
         {
             Vector3 gap;
+            bool low = Below(OnPlan(from)), under = Below(OnPlan(to));
+            if (low && under)
+            {
+                if (from.z > CellarLine == to.z > CellarLine) return true;
+                gap = Vector3.Lerp(from, to, (from.z - CellarLine) / (from.z - to.z)); // under the beam at the foot of the stairs
+                return gap.y < CellarRoof && gap.x > StairsLeft && gap.x < StairsOpen;
+            }
+            if (low != under) // up the stairs and through the door
+            {
+                if (from.z > CellarLine == to.z > CellarLine || !ThroughCellarDoor(from, to, out gap)) return false;
+                gap.z = -Deep;
+                if (low) from = gap; else to = gap;
+            }
             bool out_ = Upstairs(from);
             if (out_ && Upstairs(to)) return true;
             if (out_ != Upstairs(to)) // up or down the hatch, whether it's shut or not
@@ -693,6 +792,7 @@ namespace Den.Sim
         /// <summary>How high the floor is at a place: the rug lies on the carpet, and the nook is a step up. edge: how far from there that begins to rise, for something large.</summary>
         public static float Ground(float x, float z, float edge = 0.02f)
         {
+            if (x < StairsRight + 0.05f && z < CellarLine && Below(new Vector2(x, z))) return Down(x, z);
             if (z < -Deep + edge * 2f && x > NookLeft && x < NookRight) return z < -Deep ? NookUp : x < NookWay ? NookUp * Mathf.Clamp01((-Deep - z) / (edge * 2f) + 1f) : 0f;
             x -= rug.x; z -= rug.y;
             float a = (x * rugCos - z * rugSin) / RugWide, b = (x * rugSin + z * rugCos) / RugDeep;
@@ -817,6 +917,15 @@ namespace Den.Sim
         {
             Vector2 at = p;
             bool yard = InYard(p);
+            if (Below(p))
+            {
+                for (int round = 0; round < 4; round++)
+                {
+                    if (InCellar(p)) { foreach (var t in CellarThings) p = Out(p, t, body); foreach (var t in Stowed) p = Out(p, t, body); }
+                    p = Inside(p, body, false, false);
+                }
+                return p;
+            }
             for (int round = 0; round < 4; round++) // out of one thing can be into the next
             {
                 foreach (var t in stands) p = Out(p, t, body);
@@ -860,6 +969,19 @@ namespace Den.Sim
             if (InAttic(p)) return Within(AtticOff + AtticMid - AtticHead, AtticOff + AtticMid + AtticHead, GarageNear, GarageFar);
             Vector2 best = yard ? Within(YardLeft, YardRight, YardNear, YardFar) : Within(-Wide, RightWall, -Deep, Deep);
             void Or(Vector2 q) { if ((q - p).sqrMagnitude < (best - p).sqrMagnitude) best = q; }
+            if (InCellar(p))
+            {
+                best = Within(GarageLeft, GarageRight, GarageNear - Under, GarageFar - Under);
+                Or(Within(StairsLeft, StairsFoot - 0.08f, StairsFar - 1f - Under, GarageNear + 0.8f - Under));
+                return best;
+            }
+            if (OnStairs(p))
+            {
+                best = Within(StairsLeft, StairsRight - 0.10f, StairsNear, StairsFar);
+                Or(Within(StairsLeft, StairsFoot - 0.08f, StairsNear, -Deep + 1f));
+                Or(Within(CellarDoorLeft, CellarDoorRight, StairsNear, -Deep + 1f));
+                return best;
+            }
             Or(Within(RightWall - 0.6f, YardLeft + 0.6f, YardZ - YardWide / 2f, YardZ));
             if (yard) return best;
             Or(Within(NookLeft, NookRight, -Deep - NookDeep, -Deep + 1f));
@@ -867,6 +989,7 @@ namespace Den.Sim
             Or(Within(KitchenRight - 0.6f, -Wide + 0.6f, WayNear, WayFar));
             Or(Within(GarageLeft, GarageRight, GarageNear, GarageFar));
             Or(Within(GarageRight - 0.6f, KitchenLeft + 0.6f, GarageWayNear, GarageWayFar));
+            Or(Within(CellarDoorLeft, CellarDoorRight, StairsNear, -Deep + 1f));
             Or(Within(HallLeft, HallRight, HallEnd, -Deep + 1f));
             Or(Within(BedLeft, BedRight, BedNear, BedFar));
             Or(Within(BedRight - 0.6f, HallLeft + 0.6f, BedWayNear, BedWayFar));
@@ -878,6 +1001,11 @@ namespace Den.Sim
         public static bool Blocked(Vector2 p, float body = Body)
         {
             if ((Inside(p, body, false, InYard(p)) - p).sqrMagnitude > 1e-5f) return true;
+            if (Below(p))
+            {
+                if (InCellar(p)) { foreach (var t in CellarThings) if (Hits(p, t, body - 0.003f)) return true; foreach (var t in Stowed) if (Hits(p, t, body - 0.003f)) return true; }
+                return false;
+            }
             foreach (var t in stands) if (Hits(p, t, body - 0.003f)) return true;
             if (InBedroom(p)) foreach (var t in Furnished) if (Hits(p, t, body - 0.003f)) return true;
             if (InYard(p)) foreach (var t in YardThings) if (Hits(p, t, body - 0.003f)) return true;
@@ -916,19 +1044,29 @@ namespace Den.Sim
             // Round the table in the nook.
             new Vector2(0.67f, -2.20f), new Vector2(0.67f, -2.62f), new Vector2(NookLeft + 0.26f, NookZ + 0.47f), new Vector2(NookLeft + 0.26f, ShelfWalk), new Vector2(ShelfX, ShelfWalk), new Vector2(1.72f, ShelfWalk), new Vector2(2.18f, ShelfWalk + 0.2f), new Vector2(2.18f, NookZ + 0.47f), new Vector2(1.60f, -2.62f), new Vector2(BenchX, BenchZ + 0.60f), new Vector2(NookRight - 0.35f, NookZ + 0.30f),
             // Down the hallway, and into the bedroom.
-            new Vector2(-1.40f, -2.12f), new Vector2(-1.40f, -3.54f), Doormat,
+            new Vector2(-1.40f, -2.12f), new Vector2(-1.40f, Doormat.y), Doormat,
+            // Through the kitchen's near wall, down the stairs, and round in the basement: along the shelves, which are always there, and out of the way of what's piled up next to them.
+            CellarIn, new Vector2(CellarDoor, -3.05f), CellarOut, new Vector2(-8.22f, -3.05f), new Vector2(-8.22f, -2.30f - Under), new Vector2(-8.22f, -1.50f - Under), new Vector2(-6.60f, -1.40f - Under), new Vector2(-6.40f, -0.60f - Under), new Vector2(-6.40f, 1.20f - Under), new Vector2(-7.70f, 1.55f - Under), new Vector2(-8.85f, 1.20f - Under), new Vector2(-8.85f, -0.60f - Under),
         };
         /// <summary>Just inside the bedroom: nothing may ever stand there.</summary>
-        public static Vector2 Doormat => new Vector2(-2.40f, -3.54f);
+        public static Vector2 Doormat => new Vector2(-2.40f, (BedWayNear + BedWayFar) / 2f);
         static float[][,] apart; // how far it is from one corner to another, on foot: with the attic's stairs folded up, and with them in the way
         static readonly Dictionary<(Vector2, bool), float[]> ends = new Dictionary<(Vector2, bool), float[]>(); // and from each of them to where somebody goes: that's nearly always one of the same few places
 
         /// <summary>You can walk straight from a to b. What's right at either end doesn't count: they may stand up close to something, and want to.</summary>
         public static bool Open(Vector2 a, Vector2 b, float body)
         {
-            Vector2 way = b - a;
+            Vector2 way = From(a, b) - a;
             float far = way.magnitude;
-            for (float d = 0.12f; d < far - 0.1f; d += 0.06f) if (Blocked(a + way / far * d, body)) return false;
+            bool low = Below(a) || Below(b);
+            if (far > 12f && low) return false; // it isn't even on the same part of the plan
+            Vector2 at = a;
+            for (float d = 0.12f; d < far - 0.1f; d += 0.06f)
+            {
+                Vector2 p = a + way / far * d;
+                if (low) p = at = InCellar(at) == InCellar(a) ? Crossed(at, p) : InCellar(a) ? p + new Vector2(0f, Under) : p - new Vector2(0f, Under);
+                if (Blocked(p, body) || low && InCellar(p) && !Below(b)) return false; // under the garage isn't in it
+            }
             return true;
         }
 
@@ -939,7 +1077,7 @@ namespace Den.Sim
             for (int i = 0; i < n; i++)
                 for (int k = 0; k < i; k++)
                 {
-                    all[i, k] = all[k, i] = Open(corners[i], corners[k], Body - 0.04f) && Open(corners[k], corners[i], Body - 0.04f) ? (corners[i] - corners[k]).magnitude : 1e6f;
+                    all[i, k] = all[k, i] = Open(corners[i], corners[k], Body - 0.04f) && Open(corners[k], corners[i], Body - 0.04f) ? (From(corners[k], corners[i]) - corners[k]).magnitude : 1e6f;
                     round[i, k] = round[k, i] = Ladder.Crosses(corners[i], corners[k]) ? 1e6f : all[i, k];
                 }
             foreach (var to in new[] { all, round }) for (int by = 0; by < n; by++) for (int i = 0; i < n; i++) for (int k = 0; k < n; k++) to[i, k] = Mathf.Min(to[i, k], to[i, by] + to[by, k]);
@@ -954,7 +1092,10 @@ namespace Den.Sim
             if (Free(from, to)) return to;
             if (Furnished.Length > 0 && InBedroom(from) && (InBedroom(to) || !Open(from, Doormat, body))) return Trail.Next(from, InBedroom(to) ? to : Doormat); // round whatever they've put there
             if (Furnished.Length > 0 && InBedroom(to)) to = Doormat; // and the rest from there
-            if (arranged && !InAttic(from) && !(stairs && InGarage(from) && InGarage(to))) return Trail.House.Toward(from, to); // the corners below are for how it was built
+            // Once things have been moved about up here, the corners below only do for the basement, where nothing ever is: to its door, and on from there.
+            bool low = Below(from), under = Below(to);
+            if (arranged && low && !under) to = CellarIn;
+            if (arranged && !low && !InAttic(from) && !(stairs && InGarage(from) && InGarage(to)) && !(under && from.y < CellarIn.y + 0.25f && Mathf.Abs(from.x - CellarDoor) < 0.3f)) return Trail.House.Toward(from, under ? CellarIn : to);
             float[] rest;
             lock (ends) // the tests ask from several threads
             {
@@ -965,7 +1106,7 @@ namespace Den.Sim
                     rest = new float[corners.Length];
                     for (int i = 0; i < rest.Length; i++) rest[i] = 1e6f;
                     for (int k = 0; k < rest.Length; k++)
-                        if (Free(corners[k], to)) for (int i = 0; i < rest.Length; i++) rest[i] = Mathf.Min(rest[i], apart[stairs ? 1 : 0][i, k] + (to - corners[k]).magnitude);
+                        if (Free(corners[k], to)) for (int i = 0; i < rest.Length; i++) rest[i] = Mathf.Min(rest[i], apart[stairs ? 1 : 0][i, k] + (From(corners[k], to) - corners[k]).magnitude);
                     ends[(to, stairs)] = rest;
                 }
             }
@@ -973,7 +1114,7 @@ namespace Den.Sim
             float least = 1e5f;
             for (int i = 0; i < corners.Length; i++)
             {
-                float far = (corners[i] - from).magnitude;
+                float far = (From(from, corners[i]) - from).magnitude;
                 if (far < 0.06f || far + rest[i] >= least || !Free(from, corners[i])) continue;
                 least = far + rest[i]; best = corners[i];
             }
@@ -1008,6 +1149,9 @@ namespace Den.Sim
             for (int i = 0; i < Stands; i++) { var at = StandAt(i); s.Append(i > 0 ? ", [" : "[").Append(string.Join(", ", N(at.x), N(at.z), N(at.y), N(StandTurn(i)))).Append(']'); }
             s.Append(']');
             s.Append(",\n \"garagethings\": {").Append(string.Join(",", Array.ConvertAll(GarageThings, t => $"\n  \"{t.Name}\": [{N(t.At.x)}, {N(t.At.y)}, {N(t.Turn)}]"))).Append("\n }");
+            s.Append(",\n \"cellar\": [").Append(string.Join(", ", N(CellarFloor), N(CellarRoof), N(CellarDoorLeft), N(CellarDoorRight), N(CellarDoorTall), N(StairsLeft), N(StairsRight), N(StairsNear), N(StairsFar), N(StairsLip), N(Steps), N(Tread), N(StairsOpen), N(StairsTall), N(StairsTip))).Append(']');
+            s.Append(",\n \"cellarthings\": {").Append(string.Join(",", Array.ConvertAll(CellarThings, t => $"\n  \"{t.Name}\": [{N(t.At.x)}, {N(t.At.y + Under)}, {N(t.Turn)}]"))).Append("\n }");
+            s.Append(",\n \"storage\": ").Append(Storeroom.Json());
             s.Append(",\n \"fire\": [").Append(string.Join(", ", N(Fire.x), N(Fire.y), N(Fire.z))).Append(']');
             s.Append(",\n \"fan\": [").Append(string.Join(", ", N(Fan.x), N(Fan.z), N(Fan.y))).Append(']');
             s.Append(",\n \"outdoors\": {").Append(string.Join(",", Array.ConvertAll(YardThings, t => $"\n  \"{t.Name}\": [{N(t.At.x)}, {N(t.At.y)}, {N(t.Turn)}]"))).Append("\n }");
@@ -1037,7 +1181,7 @@ namespace Den.Sim
             s.Append("],\n \"arcade\": [").Append(string.Join(", ", Fine(ArcadeSize), Fine(ArcadeMid)));
             s.Append("],\n \"boxes\": [").Append(string.Join(", ", Fine(BoxStep), Fine(BoxHigh), Fine(BoxOut))).Append("],\n \"couch\": ").Append(Fine(CouchHeight)).Append(",\n \"tower\": [").Append(string.Join(", ", Fine(Tower.Long), Fine(Tower.Wide), Fine(Tower.High), Fine(TowerOut), Fine(TowerWide), Fine(TowerDeep), Fine(TowerTall)));
             s.Append("],\n \"switches\": {");
-            for (var lamp = Lamp.Nook; lamp <= Lamp.Fan; lamp++) { var at = Switches[(int)lamp]; s.Append(lamp > Lamp.Nook ? ", \"" : "\"").Append(lamp).Append("\": [").Append(string.Join(", ", N(at.x), N(at.z), N(at.y))).Append(']'); }
+            for (var lamp = Lamp.Nook; lamp <= Lamp.Cellar; lamp++) { var at = Switches[(int)lamp]; s.Append(lamp > Lamp.Nook ? ", \"" : "\"").Append(lamp).Append("\": [").Append(string.Join(", ", N(at.x), N(at.z), N(at.y))).Append(']'); }
             s.Append("},\n \"body\": {");
             var sizes = new List<string>();
             foreach (var (name, size) in Frame.Sizes()) sizes.Add("\"" + name + "\": " + N(size));

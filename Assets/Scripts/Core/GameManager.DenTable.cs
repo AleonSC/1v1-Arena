@@ -149,7 +149,7 @@ public partial class GameManager
     int dealing = -1;       // which game they point at in the list, once they've opened a box with more than one,
     readonly int[] dealtLast = new int[ToyBox.Boxes]; // and before
     float shelfHold, refused = -9f;
-    Rect garageButton;      // the same, from the kitchen
+    Rect garageButton, cellarButton; // the same, from the kitchen
     Rect nookButton;        // on the screen, or empty
 
     /// <summary>Off to the shelf, wherever they are.</summary>
@@ -299,9 +299,10 @@ public partial class GameManager
     void DrawWayToNook(float w, float h)
     {
         var g = party.Guests[Me];
-        nookButton = kitchenButton = closetButton = garageButton = default;
+        nookButton = kitchenButton = closetButton = garageButton = cellarButton = default;
         if (den.AtKitchen && Mathf.Abs(den.Yaw) <= 50f && g.Now == Doing.Free && Way(ref garageButton, new Vector3(Floor.GarageWall, Floor.GarageWayTall, Floor.GarageWay), "GARAGE", 84f)) ToGarage(g);
-        if (den.AtNook || den.AtYard || den.AtAttic || Mathf.Abs(den.Yaw) > 50f || g.At.y < -Floor.Deep || Floor.InKitchen(g.At) || g.Now != Doing.Free && g.Now != Doing.Greeting && g.Now != Doing.Walking || g.Now == Doing.Walking && (g.Goal == Use.Shelf || g.Goal == Use.Fridge || g.Goal == Use.Wardrobe)) return;
+        if (den.AtKitchen && Mathf.Abs(den.Yaw) <= 50f && g.Now == Doing.Free && Way(ref cellarButton, new Vector3(Floor.CellarDoor, 0.4f, -Floor.Deep + 0.6f), "BASEMENT", 0f)) ToCellar(g);
+        if (den.AtNook || den.AtYard || den.AtAttic || Mathf.Abs(den.Yaw) > 50f || g.At.y < -Floor.Deep || Floor.InKitchen(g.At) || Floor.Below(g.At) || g.Now != Doing.Free && g.Now != Doing.Greeting && g.Now != Doing.Walking || g.Now == Doing.Walking && (g.Goal == Use.Shelf || g.Goal == Use.Fridge || g.Goal == Use.Wardrobe)) return;
         bool Way(ref Rect button, Vector3 to, string what, float up)
         {
             if (!den.Find(to, out var at)) return false;
