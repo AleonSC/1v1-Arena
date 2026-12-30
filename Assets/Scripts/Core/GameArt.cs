@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Say Cheese's (Art/Cosplay/see.html) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Say Cheese's (Art/Cosplay/see.html), Loose Ball's (Art/Giants/README.md) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -118,6 +118,7 @@ public static class GameArt
         { typeof(PointedOut), new Entry { Tagline = "Find them in the crowd. Or be found", Draw = Pointers, Start = 0.6f } }, // moments of a real game
         { typeof(SayCheese), new Entry { Tagline = "Same list, five thousand people, two phones", Draw = Photographers, Start = 1.2f } }, // its own hall
         { typeof(Shotgun), new Entry { Tagline = "Grab the good stuff. Run for the front seat", Draw = Runaways, Start = 0.5f } }, // a moment of the game, by its own shaders
+        { typeof(LooseBall), new Entry { Tagline = "It's not a foul if you're the ball", Draw = Footballers, Start = 0.5f } }, // a scene in its own stadium
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -993,6 +994,25 @@ public static class GameArt
             float life = Mathf.Repeat(t * (0.22f + 0.12f * Odd(k, 1f)) + Odd(k, 2f), 1f);
             var spot = at.Of(Scene.Size * (0.46f * Odd(k, 3f) + 0.02f * Sin(t * 3f + k)), Scene.Size * (-0.45f + 0.85f * life));
             c.Dot(spot.x, spot.y, 2.2f + 1.4f * Mathf.Abs(Sin(t * 5f + k)), k % 3 == 0 ? new Color(0.95f, 0.66f, 0.20f, 0.9f) : k % 3 == 1 ? new Color(0.80f, 0.62f, 0.40f, 0.9f) : new Color(0.84f, 0.86f, 0.92f, 0.9f));
+        }
+    }
+
+    static Texture2D footballers;
+
+    /// <summary>Blue's turn: it rolls for its life while a boot comes for it. Every step shakes the ground, and it rains.</summary>
+    static void Footballers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.05f, 0.08f, 0.07f));
+        if (footballers == null) footballers = Resources.Load<Texture2D>("Giants/Menu");
+        const float again = 1.2f;
+        float hit = Mathf.Exp(-Mathf.Repeat(t, again) * 6f);
+        var at = new Shift(0.8f * hit * Sin(t * 60f), 27f + 3f * hit * Sin(t * 47f), 1.02f + 0.025f * hit, 0f, 0f);
+        if (footballers != null) c.Image(footballers, at);
+        for (int k = 0; k < 26; k++)
+        {
+            float life = Mathf.Repeat(t * (1.6f + 0.5f * Odd(k, 1f)) + Odd(k, 2f), 1f);
+            var spot = at.Of(Scene.Size * (0.52f * Odd(k, 3f) - 0.05f * life), Scene.Size * (-0.55f + 1.1f * life));
+            c.Box(spot.x, spot.y, 1.1f, 15f, new Color(0.85f, 0.93f, 1f, 0.28f));
         }
     }
 
