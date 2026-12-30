@@ -13,7 +13,7 @@ using UnityEngine;
 /// <summary>
 /// Plays Hush with two bots, or one pressing what a line of the table below says, and writes down where everybody is for see.js.
 /// dotnet run -- [what] [seconds of the ride] [how many frames] [frames a second] [whose eyes, 0 or 1]
-/// what: fight (bots), cut, block, broken, parry, slip, down, station. Or "stats": how the bots' fights go, over many of them.
+/// what: fight (bots), cut, block, broken, parry, slip, down, station, quiet (a knife from behind), tell (three shots, and a guard). Or "stats": how the bots' fights go, over many of them.
 /// </summary>
 static class Frames
 {
@@ -76,6 +76,13 @@ static class Frames
             case "broken": if (t < Dt) sim.Seats[1].Breath = 0.2f; return new[] { t % 1.3f < 1f ? cut : default, guard };
             case "parry": return new[] { t % 2f < 0.1f ? new Pad { Fire = true } : default, t % 2f > 0.17f && t % 2f < 0.5f ? guard : default };
             case "slip": return new[] { t % 1.2f < 0.1f ? new Pad { Fire = true } : default, t % 1.2f > 0.12f && t % 1.2f < 0.2f ? new Pad { Hurry = true, Move = new Vector2(1f, -0.4f) } : default };
+            case "quiet":
+                sim.Seats[1].Yaw = 0f; sim.Seats[0].Yaw = 0f;
+                if (t < 0.05f) { foreach (var p in sim.Crowd.All) if (p.At.x > 1f && p.At.y > -13f && p.At.y < 1f) p.At = new Vector2(-4f, p.At.y); sim.Seats[1].At = new Vector2(5f, -7f); sim.Seats[0].At = new Vector2(5f, -9f); }
+                return new[] { new Pad { Move = Vector2.up, Fire = sim.Seats[0].Sneak == 2 }, default };
+            case "tell":
+                if (t < 0.05f) { sim.Seats[0].At = new Vector2(4.6f, 4f); sim.Seats[0].Yaw = -90f; }
+                return new[] { new Pad { Ready = t < 4f, Fire = t > 1f && t < 3.5f && t % 0.9f < 0.1f }, default };
             default: return new[] { a.Think(Dt), b.Think(Dt) };
         }
     }
@@ -105,7 +112,7 @@ static class Frames
         string work = Path.Combine(Folder(), "..", "..", "Art", "Hush", "work", "frames");
         var rest = JsonSerializer.Deserialize<Dictionary<string, float[][]>>(File.ReadAllText(Path.Combine(work, "rest.json"))).ToDictionary(k => k.Key, k => k.Value.Select(v => new Vector3(v[0], v[1], v[2])).ToArray());
 
-        bool station = what == "station";
+        bool station = what == "station" || what == "quiet" || what == "tell";
         var sim = new HushSim(4); if (!station) { sim.Phase = Phase.Boarding; sim.Clock = Rules.TrainSeconds; }
         Brain one = new Brain(sim, 0, 0.8f, 11), two = new Brain(sim, 1, 0.8f, 12);
         if (what == "down") sim.Seats[1].Health = 60f;
@@ -119,6 +126,7 @@ static class Frames
         for (int n = 0; made.Count < count && n < 60 * 110; n++)
         {
             float t = station ? sim.Time : sim.RideT - HushSim.DrawTime;
+            if (station && t < 0.1f) face = new[] { sim.Seats[0].Yaw, sim.Seats[1].Yaw };
             var pads = sim.Outcome != 0 || t < 0f && !station ? new Pad[2] : Script(what, t, sim, one, two);
             sim.Step(pads[0], pads[1], Dt); state.Take(sim, 1f);
             if (sim.Outcome != 0) after += Dt;
@@ -126,12 +134,12 @@ static class Frames
             for (int i = 0; i < 2; i++)
             {
                 var seat = state.Seats[i]; float yaw = seat.Yaw;
-                if (station && seat.Ready < 0.05f && seat.SinceShot > 0.9f) yaw = face[i] = Geo.Wrap(face[i] + Geo.Wrap((seat.Vel.sqrMagnitude > 0.16f ? Geo.YawOf(seat.Vel) : face[i]) - face[i]) * (1f - Mathf.Exp(-9f * Dt))); else face[i] = yaw;
+                if (station && seat.Ready < 0.05f && seat.SinceShot > 0.9f && seat.Act != Act.Cut) yaw = face[i] = Geo.Wrap(face[i] + Geo.Wrap((seat.Vel.sqrMagnitude > 0.16f ? Geo.YawOf(seat.Vel) : face[i]) - face[i]) * (1f - Mathf.Exp(-9f * Dt))); else face[i] = yaw;
                 var p = players[i]; p.Place(Geo.Up(seat.At, 0f), yaw, Dt); var rock = Carriage.Rock(state.Time);
                 bool lost = !state.Going && state.Outcome == 2 - i;
                 if (state.Riding) p.Pose.Knifer(seat, p.Way, p.Speed, p.Far, state.Time, new Vector2(Vector2.Dot(rock, Geo.RightOf(yaw)), Vector2.Dot(rock, Geo.Heading(yaw))), state.RideT, !state.Going && !lost ? after : 0f, Dt);
                 else p.Pose.Gunman(seat, Geo.Wrap(seat.Yaw - yaw), p.Way, p.Speed, p.Far, state.Time, lost ? after : 0f, state.How == How.Caught, Dt);
-                bodies.Add(p.Write(state.Riding ? !state.Going && (lost || after > 0.75f) ? null : "Knife" : seat.Ready > 0.06f || seat.SinceShot < 0.75f ? "Gun" : null));
+                bodies.Add(p.Write(state.Riding ? !state.Going && (lost || after > 0.75f) ? null : "Knife" : seat.Act == Act.Cut ? "Knife" : seat.Ready > 0.06f || seat.SinceShot < 0.75f ? "Gun" : null));
             }
             if (!state.Going && after > 0.35f && state.How != How.NextStop) eye.Leave(state, players[state.Outcome == 1 ? 1 : 0].At, players[state.Outcome == 1 ? 0 : 1].At, after, Dt); else eye.Update(state, who, Dt);
             var (look, me) = (Geo.Flat(eye.At), state.Seats[who].At);
@@ -148,7 +156,7 @@ static class Frames
             else for (int i = 0; i < Rules.People; i++)
             {
                 var f = state.People[i]; if (f.Gone || f.Up > 0f) continue; var b = crowd[i]; b.Place(Geo.Up(f.At, 0f), f.Yaw, Dt);
-                b.Pose.Person(new HushPose.Doing { Way = b.Way, Speed = b.Speed, Far = b.Far, Look = Geo.Wrap(f.Gaze - f.Yaw), Time = state.Time, Own = i * 0.618f % 1f, Mood = f.Mood, Sits = f.Sits }, Dt);
+                b.Pose.Person(new HushPose.Doing { Way = b.Way, Speed = b.Speed, Far = b.Far, Look = Geo.Wrap(f.Gaze - f.Yaw), Time = state.Time, Own = i * 0.618f % 1f, Mood = f.Mood, Sits = f.Sits, Points = f.Mood == Mood.Telling && b.Speed < 0.4f && (i < Rules.Sitters || i >= Rules.Sitters + Rules.Police) }, Dt);
                 if (!(Geo.Off(f.At, look, me, out float along) < 0.36f && along < 0.8f)) bodies.Add(b.Write(f.Mood == Mood.Phone ? "Phone" : null));
             }
             if (t + 1e-4f < next) continue;

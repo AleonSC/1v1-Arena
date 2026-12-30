@@ -151,17 +151,162 @@ namespace Hushed.Tests
         }
 
         [Test]
-        public void AShotInFrontOfAWitnessIsNoticed()
+        public void StandingStillAndSteadyItGoesWhereOneAims([Values(-0.2f, 0f, 0.2f)] float aside)
         {
-            HushSim alone = Alone(), seen = Alone();
-            Aim(alone, 0, new Vector3(-9f, 1f, 4f)); Aim(seen, 0, new Vector3(-9f, 1f, 4f));
-            Stand(seen, 1, new Vector2(-1.8f, -3f), -90f);
-            Run(alone, 0.1f); Run(seen, 0.1f);
-            Assert.That(seen.Seats[0].Watchers, Is.EqualTo(1));
-            alone.Step(Fire, default, Dt); seen.Step(Fire, default, Dt);
-            Assert.That(alone.Seats[0].Heat, Is.EqualTo(Rules.ShotAlone).Within(0.002f));
-            Assert.That(seen.Seats[0].Heat, Is.GreaterThan(alone.Seats[0].Heat + 0.04f));
+            var sim = Alone(12f);
+            Aim(sim, 0, Geo.Up(sim.Seats[1].At + new Vector2(aside, 0f), 1.2f));
+            Run(sim, 1.2f, Ready);
+            Assert.That(sim.Seats[0].Stray, Is.Zero);
+            Assert.That(sim.Seats[0].On, Is.EqualTo(1));
+            sim.Step(Shot, default, Dt);
+            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f - Rules.Bullet));
         }
+
+        // ---------------------------------------------------------------- what people make of shots
+
+        static void Shoot(HushSim sim, int times, float every = 0.8f) { for (int n = 0; n < times; n++) { sim.Step(Fire, default, Dt); Run(sim, every); } }
+
+        [Test]
+        public void OnlyThoseRightBesideAShotNoticeIt()
+        {
+            var sim = Alone();
+            Aim(sim, 0, new Vector3(-9f, 1f, -3f));
+            Person near = Stand(sim, 0, new Vector2(-4f, -4.5f), 0f), far = Stand(sim, 1, new Vector2(-0.5f, -3f), -90f);
+            Run(sim, 0.1f);
+            Assert.That(far.Sighted(0));
+            Shoot(sim, 1, 0.1f);
+            Assert.That(near.Noticed[0], Is.EqualTo(1));
+            Assert.That(near.Mood, Is.EqualTo(Mood.Curious));
+            Assert.That(far.Noticed[0], Is.Zero);
+            Assert.That(near.Noticed[1], Is.Zero);
+            Assert.That(sim.Seats[0].Heat, Is.Zero, "a shot alone fills nothing");
+        }
+
+        [Test]
+        public void EveryShotMakesThemLookFurther()
+        {
+            var sim = Alone();
+            Aim(sim, 0, new Vector3(-9f, 1f, -3f));
+            var p = Stand(sim, 0, new Vector2(-4f, -4.5f), 0f);
+            bool Sees() { p.Mood = Mood.Calm; p.At = new Vector2(-5f, -3f - Rules.SeeFar - 1f); p.Yaw = p.Gaze = 0f; Run(sim, 0.06f); return p.Sighted(0); }
+            Assert.That(Sees(), Is.False);
+            p.At = new Vector2(-4f, -4.5f);
+            Shoot(sim, 1, 0.05f);
+            Assert.That(Sees(), Is.True);
+        }
+
+        [Test]
+        public void TheyForgetAfterAWhile()
+        {
+            var sim = Alone();
+            Aim(sim, 0, new Vector3(-9f, 1f, -3f));
+            var p = Stand(sim, 0, new Vector2(-4f, -4.5f), 0f);
+            Shoot(sim, 2);
+            Assert.That(p.Noticed[0], Is.EqualTo(2));
+            Run(sim, Rules.CalmTime * 2f + 0.5f);
+            Assert.That(p.Noticed[0], Is.Zero);
+        }
+
+        /// <summary>Somebody beside the first player, and a guard further up the platform.</summary>
+        static HushSim Told(out Person witness, out Person guard)
+        {
+            var sim = Alone();
+            sim.Seats[1].At = new Vector2(5f, 20f);
+            Aim(sim, 0, new Vector3(-9f, 1f, -3f));
+            witness = Stand(sim, 0, new Vector2(-4f, -4.5f), 0f);
+            guard = Stand(sim, Rules.Sitters, new Vector2(-4.5f, 9f), 0f);
+            guard.Police = true;
+            Shoot(sim, 2);
+            Assert.That(sim.Seats[0].Tell, Is.EqualTo(Tell.None));
+            guard.Sits = false;
+            Shoot(sim, 1, 0.1f);
+            Assert.That(witness.Mood, Is.EqualTo(Mood.Telling));
+            Assert.That(sim.Seats[0].Tell, Is.EqualTo(Tell.Fetching));
+            return sim;
+        }
+
+        [Test]
+        public void TheThirdShotFetchesAGuardWhoFindsWhoeverStays()
+        {
+            var sim = Told(out _, out var guard);
+            var spot = sim.Seats[0].At;
+            for (int n = 0; n < 60 * 25 && sim.Outcome == 0; n++) sim.Step(default, default, Dt);
+            Assert.That(sim.How, Is.EqualTo(How.Caught));
+            Assert.That(sim.Outcome, Is.EqualTo(2));
+            Assert.That((guard.At - spot).magnitude, Is.LessThan(Rules.Area));
+        }
+
+        [Test]
+        public void WhoeverLeavesTheAreaIsNotFound()
+        {
+            var sim = Told(out var witness, out var guard);
+            sim.Seats[0].Yaw = 180f; sim.Seats[0].Pitch = 0f;
+            bool searched = false;
+            for (int n = 0; n < 60 * 28 && !Told(sim, Happening.GivenUp); n++)
+            {
+                sim.Step(new Pad { Move = (sim.Seats[0].At - sim.Seats[0].Spot).magnitude < Rules.Area + 1f ? Vector2.up : Vector2.zero }, default, Dt);
+                searched |= sim.Seats[0].Tell == Tell.Searching;
+            }
+            Assert.That(searched);
+            Assert.That(Told(sim, Happening.GivenUp));
+            Assert.That(sim.Outcome, Is.Zero);
+            Assert.That(sim.Seats[0].Heat, Is.LessThan(0.1f));
+            Assert.That(sim.Seats[0].Tell, Is.EqualTo(Tell.None));
+            Assert.That(new[] { witness.Mood, guard.Mood }, Has.None.EqualTo(Mood.Telling));
+        }
+
+        // ---------------------------------------------------------------- the quiet way
+
+        static HushSim Behind()
+        {
+            var sim = Alone();
+            sim.Seats[0].At = sim.Seats[1].At - new Vector2(0f, 0.9f); sim.Seats[1].Yaw = 0f;
+            Run(sim, 0.05f);
+            return sim;
+        }
+
+        [Test]
+        public void AKnifeFromBehindEndsIt()
+        {
+            var sim = Behind();
+            Assert.That(sim.Seats[0].Sneak, Is.EqualTo(2));
+            Assert.That(sim.Seats[1].Sneak, Is.Zero);
+            sim.Step(Fire, default, Dt);
+            Assert.That(sim.Outcome, Is.Zero, "they still have a moment");
+            Run(sim, Rules.SneakTime + 0.05f);
+            Assert.That(sim.Outcome, Is.EqualTo(1));
+            Assert.That(sim.How, Is.EqualTo(How.Quiet));
+            Assert.That(sim.Seats[0].Ammo, Is.EqualTo(Rules.Magazine));
+        }
+
+        [Test]
+        public void WhoeverTurnsRoundOrRunsLives([Values] bool runs)
+        {
+            var sim = Behind();
+            sim.Step(Fire, default, Dt); Run(sim, 0.1f);
+            if (runs) Run(sim, 0.4f, default, new Pad { Move = Vector2.up, Hurry = true });
+            else { sim.Step(default, new Pad { Look = new Vector2(180f, 0f) }, Dt); Run(sim, 0.4f); }
+            Assert.That(sim.Outcome, Is.Zero);
+            Assert.That(Told(sim, Happening.SneakMiss));
+            Assert.That(sim.Seats[1].Health, Is.EqualTo(100f));
+        }
+
+        [Test]
+        public void NotInFrontOfAnybodyAndNotFromTheFront()
+        {
+            var sim = Behind();
+            Stand(sim, 1, sim.Seats[0].At + new Vector2(3f, 0f), -90f);
+            Run(sim, 0.1f);
+            Assert.That(sim.Seats[0].Sneak, Is.EqualTo(1));
+            sim.Step(Fire, default, Dt);
+            Assert.That(sim.Seats[0].Act, Is.EqualTo(Act.None));
+            sim = Behind();
+            sim.Seats[1].Yaw = 180f;
+            Run(sim, 0.1f);
+            Assert.That(sim.Seats[0].Sneak, Is.Zero);
+        }
+
+        // ---------------------------------------------------------------- the rest of the platform
 
         [Test]
         public void NobodySeesThroughPillarsOrOtherPeople()
@@ -191,6 +336,7 @@ namespace Hushed.Tests
             sim.Step(Fire, default, Dt);
             Assert.That(sim.Seats[0].Ammo, Is.EqualTo(Rules.Magazine - 1));
             Assert.That(sim.Seats[0].Heat, Is.Zero);
+            Assert.That(sim.Crowd.All[0].Noticed[0], Is.Zero);
         }
 
         [Test]
@@ -228,8 +374,9 @@ namespace Hushed.Tests
         public void AFullBarMeansCaught()
         {
             var sim = Alone();
-            sim.Seats[0].Heat = 0.99f;
-            sim.Step(Fire, default, Dt);
+            sim.Seats[0].Heat = 0.999f;
+            Stand(sim, 1, new Vector2(-5f, 0f), 180f);
+            Run(sim, 0.4f, new Pad { Move = Vector2.right, Hurry = true });
             Assert.That(sim.Outcome, Is.EqualTo(2));
             Assert.That(sim.How, Is.EqualTo(How.Caught));
             Assert.That(Told(sim, Happening.Caught));
