@@ -187,6 +187,21 @@ public class Sculpt
         return this;
     }
 
+    /// <summary>A surface that was worked out elsewhere. `faces`: four corners for each, going round.</summary>
+    public Sculpt Patch(Vector3[] at, Vector3[] outward, Color[] tint, int[] faces)
+    {
+        int start = verts.Count;
+        for (int i = 0; i < at.Length; i++) Vertex(at[i], outward[i], tint[i]);
+        for (int i = 0; i < faces.Length; i += 4)
+        {
+            int a = start + faces[i], b = start + faces[i + 1], c = start + faces[i + 2], d = start + faces[i + 3];
+            var n = normals[a] + normals[b] + normals[c] + normals[d];
+            Triangle(a, b, c, n);
+            Triangle(a, c, d, n);
+        }
+        return this;
+    }
+
     /// <summary>A leaf or blade: a pointed sliver from `root` to `tip`. For two-sided looks. `sway`: how much the wind moves its tip.</summary>
     public Sculpt Leaf(Vector3 root, Vector3 tip, Vector3 width, Vector3 normal, Color c, float sway = 0f, float widest = 0.45f, float dark = 0.55f)
     {
