@@ -78,4 +78,5 @@ SmallWheels
 LastTwoStanding
 DoubleTime
 FloorModel
+HalfLight
 Handoff

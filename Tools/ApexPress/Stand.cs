@@ -254,6 +254,7 @@ namespace UnityEngine
         public void SetFloat(string name, float v) => block.SetFloat(name, v);
         public void SetFloat(int id, float v) => block.SetFloat(id, v);
         public void SetVectorArray(int id, Vector4[] v) => block.SetVectorArray(id, v);
+        public void SetVectorArray(string name, Vector4[] v) => block.SetVectorArray(Shader.PropertyToID(name), v);
         public void SetTexture(string name, Texture t) => Textures[name] = t;
         public void SetTexture(int id, Texture t) => Textures[Shader.Name(id)] = t;
     }
