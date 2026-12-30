@@ -132,7 +132,7 @@ namespace Push
         }
 
         /// <summary>Bass, chords and what keeps time.</summary>
-        static float[] Ground()
+        internal static float[] Ground()
         {
             var o = new float[Length];
             for (int b = 0; b < Bars; b++)
@@ -148,7 +148,7 @@ namespace Push
         }
 
         /// <summary>The tune: on the marimba first, blown the second time round.</summary>
-        static float[] Song()
+        internal static float[] Song()
         {
             var o = new float[Length];
             for (int b = 0; b < Bars; b++)
@@ -168,7 +168,7 @@ namespace Push
         static int Under(int note, int[] chord) { for (int n = note - 3; n > note - 12; n--) foreach (int c in chord) if ((n - c) % 12 == 0) return n; return note - 12; }
 
         /// <summary>Claps, and bells up and down the chord.</summary>
-        static float[] Bells()
+        internal static float[] Bells()
         {
             var o = new float[Length];
             for (int b = 0; b < Bars; b++)
