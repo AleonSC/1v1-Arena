@@ -434,6 +434,8 @@ public static class UI
     /// <summary>One line of the plainer lettering that goes under it.</summary>
     public static void Note(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleLeft) => Line(r, text, Style(size, align, Lettering.Note), color);
 
+    public static float MeasureNote(string text, int size) => Style(size, TextAnchor.UpperLeft, Lettering.Note).CalcSize(new GUIContent(text)).x;
+
     /// <summary>The same for more than a line: it's wrapped to the width of `r`.</summary>
     public static void NoteText(Rect r, string text, int size, Color color, TextAnchor align = TextAnchor.UpperLeft) => Line(r, text, Style(size, align, Lettering.NoteText), color);
 

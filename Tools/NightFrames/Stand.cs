@@ -399,7 +399,7 @@ namespace UnityEngine
         public static void FocusControl(string name) { }
     }
     public enum FocusType { Passive, Keyboard }
-    public static class GUIUtility { public static int hotControl, keyboardControl; public static string systemCopyBuffer; public static int GetControlID(FocusType f) => 1; public static int GetControlID(FocusType f, Rect r) => 1; public static T GetStateObject<T>() where T : class => null; public static void RotateAroundPivot(float a, Vector2 p) { } }
+    public static class GUIUtility { public static int hotControl, keyboardControl; public static string systemCopyBuffer; public static int GetControlID(FocusType f) => 1; public static int GetControlID(FocusType f, Rect r) => 1; public static T GetStateObject<T>() where T : class => null; public static void RotateAroundPivot(float a, Vector2 p) => GUI.matrix = Matrix4x4.Translate(p) * Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0f, 0f, a), Vector3.one) * Matrix4x4.Translate(-p) * GUI.matrix; }
 }
 
 namespace UnityEngine.Rendering

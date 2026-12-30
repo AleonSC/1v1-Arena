@@ -1,14 +1,14 @@
 # Updraft: three looks for its UI
 
-Pictures only, nothing of it is in the game yet. Each look is shown at the same three moments: folding, flying, the scores.
+**`3-golden-hour` is the one that was built** (`FoldHud.cs`); `Tools/FoldFrames` draws it as it is in the game. Each look is shown at the same three moments: folding, flying, the scores.
 
 - **`1-notebook`**: written in pencil on the same notebook paper as the planes, with the player's colour on one end.
 - **`2-boarding-pass`**: the plane's settings on a boarding pass, everything that counts up on an airport's flap board.
 - **`3-golden-hour`**: no panels. The settings point at the part of the plane they change, and a line along the bottom shows how far both planes are and where the marked roofs come.
 
-The pictures are in `pictures/`.
+The pictures are in `pictures/`, and what is behind them too, for `Tools/FoldFrames`.
 
-In all three, different from the game as it is:
+In all three, different from the game as it was:
 
 - A drawing of the plane shows the part that is being changed.
 - The other player's half is a small card, so their settings can't be seen while folding.
