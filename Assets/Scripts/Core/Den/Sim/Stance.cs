@@ -523,6 +523,7 @@ namespace Den.Sim
                 case Doing.Packing: a = Pack(seat.Kind, seat.Style, t, g.Clock); PadShown = g.Holding; break;
                 case Doing.Dressing: a = OnHips(t, g.Clock); glance = 0.35f; break;
                 case Doing.Arcade: a = Arcade(t, g.Clock, Stick, Fires); break;
+                case Doing.Pool: a = AtCue(Walk(t, g.Steps, g.Pace), t); glance = 1f - 0.35f * Q.Ease(Aims); break;
                 case Doing.Snacking: a = Eat(g, t, out glance); break;
                 case Doing.Reading: a = Lean(Walk(t, g.Steps, g.Pace), t, g.Clock, g.Tip); break;
                 case Doing.Closing: a = Lean(Stand(t), t, (1f - g.Clock / Guest.CloseTime) * Guest.LeanTime, g.Tip); break;

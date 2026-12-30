@@ -20,7 +20,10 @@ namespace Den.Sim
         public readonly GameTable Table;
 
         /// <summary>seed: how the games on the table are shuffled, for a test. Without one it's different each time.</summary>
-        public Party(int? seed = null) => Table = new GameTable(seed);
+        public Party(int? seed = null) { Table = new GameTable(seed); Pool = new PoolTable(seed); }
+
+        /// <summary>The pool table in the garage.</summary>
+        public readonly PoolTable Pool;
 
         /// <summary>What's on in the arcade cabinet.</summary>
         public readonly VectorSector Arcade = new VectorSector();
@@ -152,12 +155,15 @@ namespace Den.Sim
             return Floor.Mat;
         }
 
-        /// <summary>What a computer-controlled guest does by themselves: in, hello, find a seat, plug in. They go where Player 1 sits, to the table too.</summary>
+        /// <summary>What a computer-controlled guest does by themselves: in, hello, find a seat, plug in. They go where Player 1 sits, to the table too, and to the pool table. If Player 1 sits down in the garage, they get to see them play.</summary>
         public void Lead(Guest g)
         {
             var host = Guests[0];
             int tv = host.Seat >= 0 ? Floor.Seats[host.Seat].Tv : -1;
-            bool table = host.Seat >= 0 && tv < 0;
+            bool pool = host.Now == Doing.Pool || host.Lounges, table = host.Seat >= 0 && tv < 0 && !pool;
+            if (pool && g.Now == Doing.Free && g.Clock > 0.2f) { if (PoolTable.Free(this, g) >= 0) g.Go(Use.Pool); return; }
+            if (pool && g.Down) { g.StandUp(); return; }
+            if (g.Now == Doing.Pool && !pool && host.Clock > 1.5f && !Pool.Game.Moving) { g.Set(Doing.Free); return; }
             if (g.Now == Doing.Free && g.Clock > 0.2f)
             {
                 int seat = table ? Across(host.Seat) : Pick(g, tv);

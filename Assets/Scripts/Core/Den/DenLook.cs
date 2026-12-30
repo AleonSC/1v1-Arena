@@ -16,7 +16,7 @@ namespace Den
             ["Rug"] = ("Den/Rug", 0.05f, 0f, 1f), ["Quilt"] = ("Den/Quilt", 0.06f, 0f, 1f), ["Decal"] = ("Den/Decals", 0.45f, 0f, 1f), ["Paper"] = ("Den/Posters", 0.3f, 0f, 1f), ["Print"] = ("Den/Prints", 0.1f, 0f, 1f), ["Card"] = ("Den/Cards", 0.35f, 0f, 1f), ["Page"] = ("Den/Shop", 0.5f, 0f, 1f),
             ["Panel"] = ("Heist/Wood", 0.42f, 0f, 0f), ["Wood"] = ("Heist/Wood", 0.55f, 0f, 0f), ["Steel"] = ("Heist/Metal", 0.6f, 0.85f, 0f), ["Leather"] = ("Heist/Leather", 0.45f, 0f, 0f),
             ["Plastic"] = ("Heist/Smooth", 0.55f, 0f, 0f), ["Gloss"] = ("Heist/Smooth", 0.9f, 0f, 0f), ["Rubber"] = ("Heist/Smooth", 0.3f, 0f, 0f), ["Paint"] = ("Heist/Smooth", 0.6f, 0f, 0f),
-            ["Cloth"] = ("Heist/Fabric", 0.06f, 0f, 0f), ["Hair"] = ("Den/Hair", 0.42f, 0f, 0f), ["Skin"] = ("Heist/Plaster", 0.4f, 0f, 0f), ["Plaster"] = ("Heist/Plaster", 0.18f, 0f, 0f),
+            ["Cloth"] = ("Heist/Fabric", 0.06f, 0f, 0f), ["Hair"] = ("Den/Hair", 0.42f, 0f, 0f), ["Skin"] = ("Heist/Plaster", 0.4f, 0f, 0f), ["Plaster"] = ("Heist/Plaster", 0.18f, 0f, 0f), ["Floor"] = ("Heist/Concrete", 0.42f, 0f, 0f), ["Felt"] = ("Heist/Fabric", 0.04f, 0f, 0f),
             ["Stone"] = ("Heist/Stone", 0.12f, 0f, 0f), ["Mirror"] = ("Heist/Smooth", 1f, 1f, 0f), ["Glow"] = ("Heist/Smooth", 0.5f, 0f, 0f), ["Shade"] = ("Heist/Fabric", 0.05f, 0f, 0f), ["Sky"] = ("Den/Outside", 0f, 0f, 1f), ["Ware"] = ("Den/Ware", 0.5f, 0f, 1f), ["Masks"] = ("Den/Masks", 1f, 0f, 0.75f),
         };
 
@@ -54,10 +54,18 @@ namespace Den
             Bedroom(Den.Sim.Plan.Start, none, none, 0);
             Glows(none, none);
             Moved(room0, room0, 0, room0, room0, 0);
+            Garage(false); Pool(pool);
         }
 
-        /// <summary>The light that was baked: the house's, and the yard's.</summary>
-        static readonly string[] Baked = { "Lamps", "Lamps1", "Lamps2", "Night", "Extra", "Around", "Bare", "YardLight" };
+        static readonly int garage = Shader.PropertyToID("_DenGarage"), poolAt = Shader.PropertyToID("_DenPool");
+        static readonly Vector4[] pool = new Vector4[16];
+        /// <summary>Whether the next picture is one of the garage (see DenDoor.cginc).</summary>
+        public static void Garage(bool looks) => Shader.SetGlobalFloat(garage, looks ? 1f : 0f);
+        /// <summary>The balls on the pool table, all sixteen: where they touch it, and w: 1 if they're there. They darken the cloth under them.</summary>
+        public static void Pool(Vector4[] at) => Shader.SetGlobalVectorArray(poolAt, at);
+
+        /// <summary>The light that was baked: the house's, the yard's and the garage's.</summary>
+        static readonly string[] Baked = { "Lamps", "Lamps1", "Lamps2", "Night", "Extra", "Around", "Bare", "YardLight", "GarageLamp", "GarageNight" };
 
         static readonly int fire = Shader.PropertyToID("_DenHearth");
         /// <summary>How high the fire burns right now, about 1.</summary>
@@ -128,7 +136,7 @@ namespace Den
         }
 
         /// <summary>How many lamps there are to switch: Den.Sim.Lamp says which. The first two share the living room, and each of the others has a room to itself.</summary>
-        public const int Lamps = 6;
+        public const int Lamps = 7;
         const float Tall = 0.6f; // how much of the living room's light is the floor lamp's
         static readonly Vector4[] bulbs = new Vector4[Lamps], rooms = new Vector4[Lamps - 1], roomLight = new Vector4[Lamps - 1];
         static readonly float[] same = new float[Lamps];
@@ -208,6 +216,8 @@ namespace Den
 
         /// <summary>The yard, which has a baked light of its own.</summary>
         public const float Outdoors = 2f;
+        /// <summary>The garage, which has one too.</summary>
+        public const float Parked = 3f;
 
         static Material pane;
         /// <summary>Glass that you see through: the sliding door's.</summary>

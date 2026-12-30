@@ -480,7 +480,7 @@ namespace Den.Sim
 
         Trail()
         {
-            left = Mathf.Min(Floor.KitchenLeft, Floor.BedLeft) + Floor.Body; near = Mathf.Min(Floor.HallEnd, Floor.BedNear) + Floor.Body;
+            left = Mathf.Min(Floor.GarageLeft, Floor.BedLeft) + Floor.Body; near = Mathf.Min(Floor.HallEnd, Floor.BedNear) + Floor.Body;
             wide = (int)((Floor.YardRight - Floor.Body - left) / Step + 0.01f) + 1; deep = (int)((Floor.YardFar - Floor.Body - near) / Step + 0.01f) + 1;
             free = new bool[wide * deep]; tight = new bool[wide * deep];
             for (int i = 0; i < free.Length; i++)
