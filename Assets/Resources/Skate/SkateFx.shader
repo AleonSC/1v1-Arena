@@ -46,7 +46,7 @@ Shader "Arena/SkateFx"
                     // One box of flakes, which goes wherever the viewer goes. Every flake keeps its place in the world until it falls out.
                     float3 box = float3(26, 13, 26);
                     p = v.vertex.xyz * box;
-                    p.y -= _Time.y * (0.55 + 0.5 * v.uv1.y);
+                    p.y -= _Time.y * (0.55 + 0.5 * v.uv1.y) * _SkateSide.w;
                     p.xz += float2(sin(_Time.y * 0.7 + v.vertex.x * 40), cos(_Time.y * 0.6 + v.vertex.z * 40)) * 0.35 + _Time.y * float2(0.35, -0.5);
                     p = eye + frac((p - eye) / box + 0.5) * box - box * 0.5;
                     float d = distance(p, eye);
@@ -57,7 +57,7 @@ Shader "Arena/SkateFx"
                 {
                     float3 to = p - eye;
                     float far = length(to);
-                    c *= exp(-pow(far * 0.0031, 1.5) * 0.8);
+                    c *= exp(-pow(far * THICK, 1.5) * 0.8);
                     size = max(size, far * 0.0011); // never thinner than a pixel or so: that would only flicker
                     float3 side = normalize(cross(float3(0, 1, 0), to)), up = normalize(cross(to, side));
                     p += (side * v.uv.x + up * v.uv.y) * size;

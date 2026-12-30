@@ -1,5 +1,6 @@
-"""Lights the canal once, in Blender, so that Unity only has to look it up. In this order:
+"""Lights a map once, in Blender, so that Unity only has to look it up: the one that SKATE_MAP names, see maps.py. In this order:
 
+    python3 skies.py           the sky it stands under, if that isn't there yet
     python3 light.py build     everything that stands still, with its light-map coordinates  -> work/canal.blend, Canal.fbx, Places.txt
     python3 light.py air       the light a metre above the ice and the streets, all along     \\
     python3 light.py fields    the light on the first half                                      } side by side if you like
@@ -13,13 +14,14 @@ from base import *
 import bake  # Heist's
 import canal
 
+land = maps.land()
+
 SIZE = 2048
 S0, LONG, WIDE, FINE = -64.0, 1088.0, 28.8, 2.5
 AIR = (int(LONG * FINE), int(WIDE * FINE))
 BLEND = os.path.join(WORK, 'canal.blend')
 DARK = ('Glow', 'Twig', 'Ice')        # not on the light maps
 HALFWAY = 'S06'
-DIM = 0.62                            # the sky lights the ground less than it looks: the lamps have to matter
 
 _S = np.arange(S0 - 40, S0 + LONG + 60, 0.5)
 _C = np.array([(-course(s)[0], -course(s)[1]) for s in _S])
@@ -188,8 +190,8 @@ def Ice():
 
 def build():
     t = time.time(); kit.clear()
-    m = canal.Canal()
-    open(os.path.join(OUT, 'Places.txt'), 'w').write(canal.places())
+    m = land.Make()
+    open(os.path.join(OWN, 'Places.txt'), 'w').write(land.places())
     made = [kit.build(f'{part}_{mat}', b, mat) for (part, mat), b in sorted(m.bins.items())]
     for o in made:
         tri = o.modifiers.new('tri', 'TRIANGULATE'); tri.keep_custom_normals = True
@@ -214,8 +216,8 @@ def build():
     made += Ice()
     root = bpy.data.objects.new('Canal', None); bpy.context.scene.collection.objects.link(root)
     for o in made: o.parent = root
-    kit.export('Canal', [root] + made)
-    print('Canal.fbx', os.path.getsize(os.path.join(OUT, 'Canal.fbx')) >> 10, f'KB, {time.time() - t:.0f}s', flush=True)
+    kit.OUT = OWN; kit.export('Canal', [root] + made)
+    print('Canal.fbx', os.path.getsize(os.path.join(OWN, 'Canal.fbx')) >> 10, f'KB, {time.time() - t:.0f}s', flush=True)
     for name, me in whole:  # stand-ins for the light only
         if name.split('_')[-1] in DARK: continue
         o = bpy.data.objects.new('Whole_' + name, me); bpy.context.scene.collection.objects.link(o)
@@ -230,17 +232,17 @@ def begin(samples):
     bpy.ops.wm.open_mainfile(filepath=BLEND)
     for im in bpy.data.images: im.alpha_mode = 'CHANNEL_PACKED'
     sc = bake.cycles(samples); sc.cycles.use_light_tree = True; sc.cycles.sample_clamp_indirect = 2.0; sc.cycles.diffuse_bounces = sc.cycles.max_bounces = 3
-    look_sky.evening(sc, DIM)
+    look_sky.evening(sc, maps.LIGHT['dim'])
     def shine(p, watt, size, color):
         l = bpy.data.lights.new('L', 'POINT'); l.energy, l.shadow_soft_size, l.color = watt, size, color
         o = bpy.data.objects.new('L', l); o.location = p; sc.collection.objects.link(o)
-    for x, y, z, k in json.loads(sc['lamps']): shine((x, y, z), 300 * k, 0.16, (1, 0.58, 0.26))
+    for x, y, z, k in json.loads(sc['lamps']): shine((x, y, z), maps.LIGHT['lamp'] * k, 0.16, (1, 0.58, 0.26))
     # Eight bulbs to a light: thousands of little ones would only make grain.
     bulbs = json.loads(sc['bulbs']); i = 0
     while i < len(bulbs):
         j = i + 1
         while j < len(bulbs) and j - i < 8 and math.dist(bulbs[j][:3], bulbs[i][:3]) < 3: j += 1
-        g = np.array(bulbs[i:j]); shine(g[:, :3].mean(0), 5.0 * (j - i), 0.35, tuple(g[:, 3:].mean(0) ** 1.6)); i = j
+        g = np.array(bulbs[i:j]); shine(g[:, :3].mean(0), maps.LIGHT['bulb'] * (j - i), 0.35, tuple(g[:, 3:].mean(0) ** 1.6)); i = j
     for o in bpy.data.objects:
         n = o.name.split('.')[0]
         if n.endswith('_Glow') or n.endswith('_Ice') or n.endswith('_Twig'): o.hide_render = True
@@ -280,7 +282,7 @@ def air(samples=256):
     ss = np.linspace(S0, S0 + LONG, int(LONG) + 1); xs = np.linspace(-WIDE / 2, WIDE / 2, 25)
     for s in ss:
         for x in xs:
-            up = 0.95 if s < canal.TOWN else 1.12
+            up = land.up(s)
             v.append(tuple(spot(s, x, 0.9 + (up if abs(x) > 5.4 else 0)))); uv.append(((s - S0) / LONG, x / WIDE + 0.5))
     k = len(xs)
     f = [(i * k + j, i * k + j + 1, (i + 1) * k + j + 1, (i + 1) * k + j) for i in range(len(ss) - 1) for j in range(k - 1)]
@@ -316,8 +318,8 @@ def pack():
 
     def save(name, a):
         a = np.clip(a[::-1], 0, 1) * 255 + np.random.default_rng(1).random(a.shape[:2] + (1,))
-        Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGB').save(os.path.join(OUT, name + '.png'), optimize=True)
-        print(name, os.path.getsize(os.path.join(OUT, name + '.png')) >> 10, 'KB', flush=True)
+        Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGB').save(os.path.join(OWN, name + '.png'), optimize=True)
+        print(name, os.path.getsize(os.path.join(OWN, name + '.png')) >> 10, 'KB', flush=True)
     read = lambda n: np.load(os.path.join(WORK, n + '.npz'))['a'].astype(np.float32)
     for n in ('fields', 'town'):
         if not os.path.exists(os.path.join(WORK, n + '.npz')): continue

@@ -1,9 +1,8 @@
-"""Paints the textures: python3 textures.py [snow brick ...]. All tile, except Panes and Sky.
+"""Paints the textures: python3 textures.py [snow brick ...]. All tile, except Panes. The skies are in skies.py.
 
   Snow, Brick, Paving, Pantiles, Thatch   colour round mid grey (the vertex colour decides), smoothness in alpha, and Bumps for each
   Panes.png   sixteen windows, with how brightly they shine in alpha
   Ice.png     red: scratches of skates, green: cracks, blue: blown snow and frost, alpha: bubbles and veins deep down
-  Sky.png     the evening sky all round, upper half and a little below, as sqrt(light / 4)
 """
 import sys
 from PIL import Image, ImageDraw, ImageFilter
@@ -209,41 +208,7 @@ def ice():
     Image.fromarray((out * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(OUT, 'Ice.png'), optimize=True)
 
 
-def sky():
-    """Rows from the top: straight up to 10 degrees below the horizon. The middle column looks along Unity's +z; u runs to the right."""
-    h, w, low = 512, 2048, math.radians(-10)
-    up = np.linspace(math.pi / 2, low, h)[:, None]; a = ((np.arange(w) + 0.5) / w * 2 - 1)[None] * math.pi
-    ux, uz = np.sin(a) * np.ones_like(up), np.cos(a) * np.ones_like(up)
-    bx, by = -ux, -uz  # Blender's
-    air = haze(bx, by)
-    sun = np.clip(bx * SUN.x + by * SUN.y, -1, 1)
-    e = np.maximum(up, 0) / (math.pi / 2)
-    top, mid = np.array((0.020, 0.040, 0.125)), np.array((0.075, 0.135, 0.31))
-    near = np.array((0.62, 0.40, 0.33)) * step(-0.2, 1, sun)[..., None] + np.array((0.20, 0.21, 0.38)) * (1 - step(-0.2, 1, sun))[..., None]
-    k1, k2, k3 = step(0, 0.13, e)[..., None], step(0.05, 0.36, e)[..., None], step(0.25, 0.95, e)[..., None]
-    c = air * (1 - k1) + near * k1; c = c * (1 - k2) + mid * k2; c = c * (1 - k3) + top * k3
-    band = np.exp(-((e - 0.035) / 0.05) ** 2) * step(0.55, 1, sun)
-    c += band[..., None] * np.array((0.75, 0.34, 0.08))
-    # Long thin clouds, lit from below where the sun went.
-    q = noise(7, 6, 0.55, stretch=(3.2, 1), seed=51, n=h, m=w); q2 = noise(18, 5, 0.6, stretch=(2.4, 1), seed=52, n=h, m=w)
-    veil = step(0.50, 0.74, q * 0.75 + q2 * 0.25) * step(0.02, 0.09, e) * (1 - step(0.32, 0.62, e))
-    lit = np.array((1.25, 0.46, 0.24)) * (step(0.1, 1, sun) ** 1.5)[..., None] + np.array((0.17, 0.16, 0.28)) * (1 - 0.6 * step(0.1, 1, sun))[..., None]
-    c = c * (1 - 0.72 * veil[..., None]) + lit * (0.72 * veil * (0.65 + 0.7 * q2))[..., None]
-    # Stars and a young moon.
-    r = np.random.default_rng(53)
-    for i in range(420):
-        y, x = int((r.random() ** 0.8) * h * 0.62), int(r.random() * w)
-        c[y, x] += np.array((0.8, 0.88, 1.0)) * r.uniform(0.15, 0.9) ** 2 * (1 - veil[y, x]) * step(0.18, 0.5, e[y, 0])
-    ma, me, mr = math.radians(-41), math.radians(12), math.radians(1.1)
-    da, de = (a - ma) * math.cos(me), up - me
-    disk = step(mr * 1.05, mr * 0.9, np.hypot(da, de)); bite = step(mr * 0.98, mr * 1.1, np.hypot(da + mr * 0.55, de - mr * 0.35))
-    c += (disk * bite)[..., None] * np.array((3.4, 3.1, 2.6)) + (np.exp(-(np.hypot(da, de) / 0.10) ** 2) * 0.05)[..., None] * np.array((1, 0.95, 0.9)) + disk[..., None] * 0.03
-    np.save(os.path.join(WORK, 'sky.npy'), c.astype(np.float32))
-    code = np.sqrt(np.clip(c / TOP, 0, 1)) * 255 + np.random.default_rng(1).random((h, w, 1)) - 0.0
-    Image.fromarray(np.clip(code, 0, 255).astype(np.uint8), 'RGB').save(os.path.join(OUT, 'Sky.png'), optimize=True)
-
-
-ALL = [snow, brick, paving, pantiles, thatch, panes, ice, sky]
+ALL = [snow, brick, paving, pantiles, thatch, panes, ice]
 if __name__ == '__main__':
     for f in ALL:
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f(); print(f.__name__, flush=True)

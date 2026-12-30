@@ -195,9 +195,9 @@ namespace Skate
             if (wobble && !wobbling) { Turnover(0.07f); wobbles++; }
             if (!wobble && wobbling) Turnover(0.16f);
             wobbling = wobble;
-            float to = Mathf.Clamp01((s.V - 2f) / 8f), bend = s.Done ? 0f : Mathf.Clamp(Course.Bend(s.S) * 44f, -1f, 1f) * Mathf.Clamp01((s.V - 5f) / 4f);
+            float to = Mathf.Clamp01((s.V - 2f) / 8f), bend = s.Done ? 0f : Mathf.Clamp(SkateLook.Course.Bend(s.S) * 44f, -1f, 1f) * Mathf.Clamp01((s.V - 5f) / 4f);
             low = Mathf.Lerp(low, s.Done ? 0f : to, 1f - Mathf.Exp(-3f * dt));
-            lean = Mathf.Lerp(lean, Mathf.Clamp(Course.Bend(s.S) * s.V * s.V / 9.8f * 0.62f + s.Side * 0.045f, -0.55f, 0.55f), 1f - Mathf.Exp(-6f * dt));
+            lean = Mathf.Lerp(lean, Mathf.Clamp(SkateLook.Course.Bend(s.S) * s.V * s.V / 9.8f * 0.62f + s.Side * 0.045f, -0.55f, 0.55f), 1f - Mathf.Exp(-6f * dt));
             stride = Mathf.Lerp(stride, bend, 1f - Mathf.Exp(-5f * dt));
 
             Stance next;

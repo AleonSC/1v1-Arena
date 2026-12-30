@@ -30,6 +30,16 @@ v2f_img vert_img(float4 vertex : POSITION, float2 uv0 : TEXCOORD0) { v2f_img o; 
 #define V2F_SHADOW_CASTER float4 pos : SV_POSITION
 #define TRANSFER_SHADOW_CASTER_NORMALOFFSET(o) o.pos = UnityObjectToClipPos(v.vertex);
 #define SHADOW_CASTER_FRAGMENT(i) return 0.0;
+#define UNITY_INITIALIZE_OUTPUT(t, o) o = (t)0;
+#define UNITY_VERTEX_INPUT_INSTANCE_ID
+#define UNITY_SETUP_INSTANCE_ID(v)
+#define UNITY_INSTANCING_BUFFER_START(b)
+#define UNITY_INSTANCING_BUFFER_END(b)
+#define UNITY_DEFINE_INSTANCED_PROP(t, n) t n;
+#define UNITY_ACCESS_INSTANCED_PROP(b, n) n
+float3 UnpackNormal(float4 c) { return c.xyz * 2.0 - 1.0; }
+float3 GammaToLinearSpace(float3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
+float3 LinearToGammaSpace(float3 c) { return max(1.055 * pow(max(c, 0.0), 0.416666667) - 0.055, 0.0); }
 `;
 const LIGHT = `
 #ifndef PRESS_LIGHT
@@ -65,7 +75,7 @@ const inlined = (text, seen) => text.replace(/^[ \t]*#include "([^"]+)".*$/mg, (
   return inlined(fs.readFileSync(path.join(near, f), 'utf8'), seen);
 });
 // Samplers the old way, all at the top so that nothing uses one before it is there.
-const modern = text => text.replace(/\bsampler2D\s+(\w+)\s*;/g, 'Texture2D $1; SamplerState smp$1;');
+const modern = text => text.replace(/\bsampler2D\s+([\w\s,]+);/g, (_, all) => all.split(',').map(n => n.trim()).map(n => `Texture2D ${n}; SamplerState smp${n};`).join(' '));
 
 function run(text, stage, entry, name, defines) {
   const key = crypto.createHash('sha1').update([text, stage, entry, defines].join('|')).digest('hex').slice(0, 16), file = path.join(keep, key);
@@ -85,7 +95,7 @@ function run(text, stage, entry, name, defines) {
   }
 }
 
-/** All passes of one shader: { mode, cull, blend, write, queue, vert, frag, attributes }. */
+/** All passes of one shader: { mode, cull, blend, write, unseen, stencil, queue, vert, frag, attributes }. */
 function shader(file, defines) {
   near = path.dirname(path.join(root, file));
   const text = fs.readFileSync(path.join(root, file + '.shader'), 'utf8'), shared = (text.match(/CGINCLUDE([\s\S]*?)ENDCG/) || ['', ''])[1];
@@ -105,7 +115,7 @@ function shader(file, defines) {
     const name = entry('vertex'), sign = source.match(new RegExp('\\b' + name + '\\s*\\(([^)]*)\\)'))[1], struct = sign.match(/^\s*(\w+)\s+\w+\s*$/);
     const fields = struct ? [...source.matchAll(new RegExp('struct\\s+' + struct[1] + '\\s*\\{([\\s\\S]*?)\\}\\s*;', 'g'))].pop()[1] : sign;
     const attributes = [...fields.matchAll(/:\s*(POSITION|NORMAL|COLOR|TEXCOORD\d)/g)].map(a => a[1]);
-    passes.push({ mode, cull: (last(/Cull\s+(\w+)/g) || ['Back'])[0], write: (last(/ZWrite\s+(\w+)/g) || ['On'])[0] === 'On', test: (last(/ZTest\s+(\w+)/g) || ['LEqual'])[0] !== 'Always', testBy: (last(/ZTest\s+\[(\w+)\]/g) || [null])[0], blend: last(/Blend\s+(\w+)\s+(\w+)/g) || null, queue, vert, frag, attributes, name: file });
+    passes.push({ mode, cull: (last(/Cull\s+(\w+)/g) || ['Back'])[0], write: (last(/ZWrite\s+(\w+)/g) || ['On'])[0] === 'On', test: (last(/ZTest\s+(\w+)/g) || ['LEqual'])[0] !== 'Always', testBy: (last(/ZTest\s+\[(\w+)\]/g) || [null])[0], blend: last(/Blend\s+(\w+)\s+(\w+)/g) || null, unseen: !!last(/ColorMask\s+(0)/g), stencil: (s => s && Object.fromEntries(s[0].trim().split(/\s+/).reduce((a, w, i) => (i % 2 ? a[a.length - 1].push(w) : a.push([w]), a), [])))(last(/Stencil\s*\{([^}]*)\}/g)), queue, vert, frag, attributes, name: file });
     void whole;
   }
   return passes;
