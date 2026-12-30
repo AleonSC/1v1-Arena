@@ -1,0 +1,6 @@
+{
+    "name": "Laser.Sim",
+    "rootNamespace": "Laser.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}

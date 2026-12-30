@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -110,6 +110,7 @@ public static class GameArt
         { typeof(SpareParts), new Entry { Tagline = "Build a robot. Wreck theirs", Draw = Scrapped, Start = 0.4f } }, // a moment of a real fight
         { typeof(RabbitHole), new Entry { Tagline = "Down, down, down. Mind the furniture", Draw = Tumblers, Start = 0.5f } }, // drawn by its own shaders
         { typeof(RobbersAndRobbers), new Entry { Tagline = "Same mansion, same night, two sacks", Draw = Burglars, Start = 0.5f } }, // painted by its own shaders
+        { typeof(LaserTag), new Entry { Tagline = "Tag them. Break their tower. Mind your battery", Draw = Taggers, Start = 0.35f } }, // drawn by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -947,6 +948,22 @@ public static class GameArt
             var spot = at.Of(Scene.Size * (0.34f * Odd(k, 3f) + 0.06f), Scene.Size * (0.30f * Odd(k, 4f) - 0.12f));
             c.Spark(spot, 7f * Sin(life * Mathf.PI), new Color(1f, 0.95f, 0.72f, 0.85f));
         }
+    }
+
+    static readonly Texture2D[] taggers = new Texture2D[3];
+
+    /// <summary>Laser Tag: red shoots, and a moment later blue shoots back. Art/Laser/menu.py drew all three.</summary>
+    static void Taggers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.004f, 0.005f, 0.012f));
+        for (int i = 0; i < taggers.Length; i++) if (taggers[i] == null) taggers[i] = Resources.Load<Texture2D>("Laser/Menu" + i);
+        if (taggers[0] == null || taggers[1] == null || taggers[2] == null) return;
+        const float again = 1.5f; // from one shot to the next
+        float since = Mathf.Repeat(t - 0.3f, again), hit = Mathf.Exp(-since * 9f);
+        int who = Mathf.FloorToInt((t - 0.3f) / again) & 1;
+        var at = new Shift(1.6f * hit * Sin(t * 60f), 0.8f * hit * Sin(t * 47f), 1.03f + 0.015f * Sin(t * 0.7f));
+        c.Image(taggers[0], at);
+        if (t >= 0.3f) c.Image(taggers[1 + who], at, Ramp(0.55f, 0.12f, since));
     }
 
     static readonly Texture2D[] walkers = new Texture2D[3];
