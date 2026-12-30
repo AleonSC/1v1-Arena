@@ -22,4 +22,4 @@ JOBS=4 ./run.sh .35 8 card-dig       # small and quick; ./run.sh for everything 
 - `set_apollo.py`, `set_film.py`, `set_card.py` and `set_bit.py` put the scenes together (the last one borrows Apollo's).
 - `hud.js` draws what is on the screen, `finish.py` does the photograph, the old film and the dots.
 
-The fonts (Jost, Elsie Swash Caps, IM Fell English SC, Permanent Marker, Gochi Hand, Silkscreen, VT323) are from Google Fonts: Permanent Marker under the Apache License, the others under the SIL Open Font License.
+The fonts (Jost, Elsie Swash Caps, IM Fell English SC, Permanent Marker, Gochi Hand, Silkscreen) are from Google Fonts: Permanent Marker under the Apache License, the others under the SIL Open Font License.

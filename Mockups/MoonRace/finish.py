@@ -57,7 +57,7 @@ def bit(name, h, rnd):
     for i, col in acc.items():
         m = ma == i; fill = m & ((l > b * .5) | (i == 3)); out[m] = ink; out[fill] = col
     if h.shape[0] != 360: h = np.asarray(Image.fromarray(h.astype('uint8')).resize((640, 360), Image.NEAREST)).astype(float)
-    k = h[..., 3] > 127; pal = np.array(((17, 17, 22), (236, 232, 218), *acc.values())); q = h[k][:, :3]; out[k] = pal[((q[:, None] - pal[None]) ** 2).sum(-1).argmin(1)]; return np.kron(out, np.ones((3, 3, 1))) / 255
+    k = h[..., 3] > 127; pal = np.array(((17, 17, 22), (236, 232, 218), *acc.values())); q = h[k][:, :3]; d = ((q[:, None] - pal[None]) ** 2).sum(-1) ** .5; d[:, 2:] += np.where(d[:, 2:] < 70, 0, 999); out[k] = pal[d.argmin(1)]; return np.kron(out, np.ones((3, 3, 1))) / 255
 
 if __name__ == '__main__':
     look, shot = sys.argv[1:3]; name = f'{look}-{shot}'; os.makedirs(OUT, exist_ok=True); rnd = np.random.RandomState(len(shot) * 7 + 1); f = os.path.join(W, name + '-hud.png'); h = np.asarray(Image.open(f).convert('RGBA')).astype(float) if os.path.exists(f) else np.zeros((1080, 1920, 4))
