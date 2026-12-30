@@ -12,14 +12,18 @@ namespace Buzz.Tests
 {
     public class BuzzTests
     {
-        static Solid house;
-        public static Solid House => house ??= new Solid(File.ReadAllBytes(Path.GetFullPath(Path.Combine(Here(), "../../../../Resources/Buzz/Solid.bytes"))));
+        static readonly Solid[] walls = new Solid[Map.All.Length];
+        /// <summary>What drones bump into on a map.</summary>
+        public static Solid Walls(int map) => walls[map] ??= new Solid(File.ReadAllBytes(Path.GetFullPath(Path.Combine(Here(), "../../../../Resources/Buzz", Map.All[map].Folder, "Solid.bytes"))));
+        static Solid House => Walls(0);
+        static readonly Course Course = Map.All[0].Course; // where a test needs no more than some course, it is the house's
+        static readonly int[] maps = Enumerable.Range(0, Map.All.Length).ToArray();
         static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file);
 
         /// <summary>Player 1 at s on the course, already flying along it; Player 2 far behind, unless told otherwise.</summary>
-        static Race At(float s, float other = float.NaN, bool empty = true)
+        static Race At(float s, float other = float.NaN, bool empty = true, int map = 0)
         {
-            var race = new Race(empty ? new Solid() : House);
+            var race = new Race(Map.All[map], empty ? new Solid() : Walls(map));
             Put(race, 0, s);
             Put(race, 1, float.IsNaN(other) ? s - 60f : other);
             return race;
@@ -27,6 +31,7 @@ namespace Buzz.Tests
 
         static void Put(Race race, int who, float s)
         {
+            var Course = race.Map.Course;
             ref var d = ref race.D[who];
             d.S = d.Best = s; d.Pos = Course.At(s); d.Speed = Rules.Cruise; d.Vel = Course.Way(s) * d.Speed; d.Lap = Mathf.Max(0, Mathf.FloorToInt(s / Course.Length));
             Race.Point(Course.Way(s), out d.Yaw, out d.Pitch);
@@ -45,8 +50,9 @@ namespace Buzz.Tests
         // ---------------------------------------------------------------- the course
 
         [Test]
-        public void TheCourseIsARing()
+        public void TheCourseIsARing([ValueSource(nameof(maps))] int map)
         {
+            var Course = Map.All[map].Course;
             Assert.Less((Course.At(0f) - Course.At(Course.Length)).magnitude, 0.01f);
             for (float s = 0f; s < Course.Length; s += 0.5f)
             {
@@ -57,21 +63,57 @@ namespace Buzz.Tests
         }
 
         [Test]
-        public void ADroneFitsThroughAllOfIt()
+        public void ADroneFitsThroughAllOfIt([ValueSource(nameof(maps))] int map)
         {
-            for (float s = 0f; s < Course.Length; s += 0.1f) Assert.Greater(House.At(Course.At(s)), Rules.Body + 0.1f, $"at {s:0.0}, {Course.Area(s)}, {Course.At(s)}");
+            var Course = Map.All[map].Course;
+            for (float s = 0f; s < Course.Length; s += 0.1f) Assert.Greater(Walls(map).At(Course.At(s)), Rules.Body + 0.1f, $"at {s:0.0}, {Map.All[map].Place(s).Key}, {Course.At(s)}");
         }
 
         [Test]
-        public void EveryHoopHangsOnTheWay()
+        public void EveryHoopHangsOnTheWay([ValueSource(nameof(maps))] int map)
         {
+            var Course = Map.All[map].Course;
             for (int h = 0; h < Course.Hoops; h++)
             {
                 var mid = Course.Hoop(h, out var way);
                 Assert.AreEqual(1f, way.magnitude, 0.01f);
                 Assert.Less((mid - Course.At(Course.HoopS(h))).magnitude, 1.6f, "hoop " + h);
-                Assert.Greater(House.At(mid), Rules.Body, "hoop " + h);
+                Assert.Greater(Walls(map).At(mid), Rules.Body, "hoop " + h);
             }
+        }
+
+        [Test]
+        public void NeverTheSameMapTwice()
+        {
+            for (int last = -1; last < Map.All.Length; last++)
+                for (float roll = 0f; roll <= 1f; roll += 0.01f)
+                {
+                    int n = Map.Another(last, roll);
+                    Assert.IsTrue(n >= 0 && n < Map.All.Length);
+                    if (Map.All.Length > 1) Assert.AreNotEqual(last, n);
+                }
+            Assert.AreSame(Map.All[0], Map.Of(-3)); Assert.AreSame(Map.All[0], Map.Of(99));
+        }
+
+        /// <summary>Whatever moves is as fast as it says it is, or drones would be hit by nothing.</summary>
+        [Test]
+        public void WhatMovesGoesWhereItSays([ValueSource(nameof(maps))] int map)
+        {
+            var near = new List<Thing>(); var soon = new List<Thing>();
+            foreach (var m in Map.All[map].Movers)
+                for (float t = 0f; t < 30f; t += 0.37f)
+                {
+                    var p = m.At(t);
+                    near.Clear(); soon.Clear();
+                    m.Near(p, t, near); m.Near(p, t + 0.002f, soon);
+                    Assert.AreEqual(m.Solid.Length, near.Count);
+                    for (int i = 0; i < near.Count && i < soon.Count; i++)
+                    {
+                        Assert.Less((near[i].A - p).magnitude, m.Reach + 0.01f, m.Kind + ": Reach");
+                        var going = (soon[i].A - near[i].A) / 0.002f;
+                        Assert.Less((going - near[i].GoingAt(near[i].A)).magnitude, 1f + going.magnitude * 0.25f, $"{m.Kind} {i} at {t}");
+                    }
+                }
         }
 
         // ---------------------------------------------------------------- flying
@@ -91,9 +133,10 @@ namespace Buzz.Tests
         }
 
         [Test]
-        public void HandsOffItFindsItsOwnWayRound()
+        public void HandsOffItFindsItsOwnWayRound([ValueSource(nameof(maps))] int map)
         {
-            var race = At(0f, empty: false);
+            var Course = Map.All[map].Course;
+            var race = At(0f, empty: false, map: map);
             for (int n = 0; n < 120 * 70 && race.D[0].Best < Course.Length; n++) race.Step(default, default);
             Assert.GreaterOrEqual(race.D[0].Best, Course.Length);
         }
@@ -151,9 +194,10 @@ namespace Buzz.Tests
         }
 
         [Test]
-        public void HandsOffItHitsNothingThatStandsStill()
+        public void HandsOffItHitsNothingThatStandsStill([ValueSource(nameof(maps))] int map)
         {
-            var race = At(0f, empty: false);
+            var Course = Map.All[map].Course;
+            var race = At(0f, empty: false, map: map);
             for (int n = 0; n < 120 * 70 && race.D[0].Best < Course.Length; n++)
             {
                 race.D[0].Safe = 1f; // nothing that moves counts
@@ -170,7 +214,7 @@ namespace Buzz.Tests
             ref var d = ref race.D[0];
             Course.Across(205f, out var right, out var up);
             var to = (Course.Way(205f) + right * 0.3f - up * 0.2f).normalized;
-            for (int n = 0; n < 30; n++) race.Step(new Stick { Fly = Race.Steer(d, to, false, false) }, default);
+            for (int n = 0; n < 30; n++) race.Step(new Stick { Fly = race.Steer(d, to, false, false) }, default);
             Assert.Less(Vector3.Angle(d.Nose, to), 5f);
         }
 
@@ -223,34 +267,34 @@ namespace Buzz.Tests
         }
 
         [Test]
-        public void TheCatReachesForWhoeverComesBy()
+        public void SomethingReachesForWhoeverComesBy([ValueSource(nameof(maps))] int map)
         {
-            var race = At(Things.PawS - 9f);
+            var race = At(Map.All[map].Reach.S - 9f, map: map);
             Assert.IsTrue(Run(race, 120).Any(m => m.Kind == Happening.Reach));
         }
 
         // ---------------------------------------------------------------- the same race everywhere
 
-        static Race Bots(int seed, int steps, Action<Race, int> each = null, float good = 0.6f)
+        static Race Bots(int map, int seed, int steps, Action<Race, int> each = null, float good = 0.6f)
         {
-            var race = new Race(House);
+            var race = new Race(Map.All[map], Walls(map));
             Brain a = new Brain(good, seed), b = new Brain(good, seed + 1);
             for (int n = 0; n < steps && !(race.D[0].Done && race.D[1].Done); n++) { race.Events.Clear(); race.Step(a.Think(race, 0), b.Think(race, 1)); each?.Invoke(race, n); }
             return race;
         }
 
         [Test]
-        public void ItFitsOnTheTapeAndComesBackTheSame()
+        public void ItFitsOnTheTapeAndComesBackTheSame([ValueSource(nameof(maps))] int map)
         {
             var tape = new Tape();
             Race copy = null;
-            Bots(5, 2400, (race, n) =>
+            Bots(map, 5, 2400, (race, n) =>
             {
                 if (n == 1200)
                 {
                     race.Sync(tape.Start(true));
                     int length = tape.At;
-                    copy = new Race(House);
+                    copy = new Race(Map.All[map], Walls(map));
                     copy.Sync(tape.Start(false));
                     Assert.AreEqual(length, tape.At);
                 }
@@ -298,19 +342,20 @@ namespace Buzz.Tests
         }
 
         [Test]
-        public void BotsGetHome([Values(0.15f, 0.5f, 1f)] float good)
+        public void BotsGetHome([ValueSource(nameof(maps))] int map, [Values(0.15f, 0.5f, 1f)] float good)
         {
-            var race = Bots(11, (int)Rules.TimeLimit * Rules.StepsPerSecond, null, good);
+            var race = Bots(map, 11, (int)Rules.TimeLimit * Rules.StepsPerSecond, null, good);
             Assert.GreaterOrEqual(race.Winner, 0);
             Assert.Less(race.D[race.Winner].Finished, 130f);
         }
 
         [Test]
-        public void NobodyEverLeavesTheHouse()
+        public void NobodyEverLeavesTheMap([ValueSource(nameof(maps))] int map)
         {
+            var Course = Map.All[map].Course;
             var dice = new System.Random(3);
             Stick a = default, b = default;
-            var race = new Race(House);
+            var race = new Race(Map.All[map], Walls(map));
             for (int n = 0; n < 120 * 90; n++)
             {
                 if (n % 30 == 0) { a = Wild(dice); b = Wild(dice); }

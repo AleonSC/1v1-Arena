@@ -1,0 +1,15 @@
+Living 0
+Couch 0
+Cat 0
+Rug 0
+Presents 1
+Tunnel 1
+Clock 1
+Mantel 1
+Doll 1
+Kitchen 2
+Ginger 2
+Wall 3
+Cupboard 3
+Duct 3
+Tree 3

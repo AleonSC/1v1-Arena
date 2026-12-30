@@ -1,12 +1,16 @@
-"""Buzz Off's workbench: Heist's (../Heist/kit.py), with Masquerade's cloth (../Masquerade/base.py) and the way through the house.
+"""Buzz Off's workbench: Heist's (../Heist/kit.py), with Masquerade's cloth (../Masquerade/base.py) and the way through a map.
+
+BUZZ_MAP says which map: Garden, Arcade or Garage; without it, the house. "The house" below is whichever it is.
 
 Everything is in units of ten centimetres. Models are written down in the house's own axes: x east, y north, z up. Unity's (x, y, z) is
 (x, z, y) there, and Model.place turns it into Blender's own, half a turn round, which is what the kit's export expects.
-The course comes straight from Sim/Course.cs: move a knot there, and near() here knows about it.
+The course comes straight from Sim/House.cs, or the map's own file there: move a knot in it, and near() here knows about it.
 """
 import importlib.util, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-WORK = os.environ.get('BUZZ_WORK', os.path.join(HERE, 'work'))
+MAP = os.environ.get('BUZZ_MAP', '')
+WORK = os.path.join(os.environ.get('BUZZ_WORK', os.path.join(HERE, 'work')), MAP)
+os.makedirs(WORK, exist_ok=True)
 os.environ['MASKED_WORK'] = WORK
 sys.path.append(os.path.join(HERE, '..', 'Heist'))
 _ = importlib.util.spec_from_file_location('masked', os.path.join(HERE, '..', 'Masquerade', 'base.py'))
@@ -16,9 +20,11 @@ from kit import bpy, bmesh, math, np, Matrix, Vector, at, turn, move, rgb, shade
 from masked import finish, ramp
 
 HEIST = masked.HEIST
-kit.OUT = OUT = os.path.join(os.path.dirname(HEIST), 'Buzz')
-os.makedirs(OUT, exist_ok=True)
+OUT = os.path.join(os.path.dirname(HEIST), 'Buzz')  # what every map uses
+kit.OUT = OWN = os.path.join(OUT, MAP)              # what only this one does
+os.makedirs(OWN, exist_ok=True)
 SIM = os.path.join(kit.ROOT, 'Assets', 'Scripts', 'Scenarios', 'Buzz', 'Sim')
+COURSE = os.path.join(SIM, (MAP or 'House') + '.cs')
 masked.FINE = 1.0
 
 # (texture, units per tile, smoothness, metalness). BuzzLook.cs has the same materials.
@@ -43,6 +49,8 @@ kit.MATERIALS.update({
     'Glow': ('Smooth', 1.0, 0.5, 0.0),         # alpha: 0 steady, above that it twinkles in one of three beats
     'Glass': ('Smooth', 1.0, 0.97, 0.0),
     'Mist': ('Smooth', 1.0, 0.0, 0.0),         # halos and shafts of light, see BuzzMist.shader
+    'Slab': ('Concrete', 5.0, 0.15, 0.0),      # paving, pots, floors
+    'Lawn': ('Lawn', 3.2, 0.1, 0.0),
     'Damask': ('Damask', 9.0, 0.16, 0.0),      # Masquerade's wallpaper
     **{f'Wrap{i}': (f'Wrap{i}', 2.4, 0.62, 0.0) for i in range(6)},
 })
@@ -54,16 +62,16 @@ GOLD, STEEL, FOIL, IRON = finish(0.80, True), finish(0.84, True), finish(0.62, T
 BRASS, SILVER, RED, GREEN, CREAM = '#d9a441', '#c9ccd2', '#a81e22', '#1f5a34', '#efe2c6'
 AROUND = Matrix(((-1, 0, 0, 0), (0, -1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))
 
-# ---------------------------------------------------------------- the course, as in Course.cs
+# ---------------------------------------------------------------- the course, as in the map's own file
 
 def _knots():
-    s = open(os.path.join(SIM, 'Course.cs')).read()
+    s = open(COURSE).read()
     s = s[s.index('knots =') + 7:]; s = re.sub(r'//.*', '', s[s.index('{') + 1:s.index('};')])
     return np.array([float(x.strip().rstrip('f')) for x in s.split(',') if x.strip()]).reshape(-1, 5)
 
 
 KNOTS = _knots()
-AREAS = [a.strip() for a in re.search(r'enum Area \{(.*?)\}', open(os.path.join(SIM, 'Course.cs')).read()).group(1).split(',')]
+AREAS = [a.strip() for a in re.search(r'enum Area \{(.*?)\}', open(COURSE).read()).group(1).split(',')]
 
 
 def _line(every=0.25, fine=24):
@@ -189,6 +197,7 @@ class _Inside:
     def __exit__(self, *_): self.model.place = self.kept
 
 
+FLAMES = []  # where a candle burns, or the fire: (where, how high)
 BULBS = []   # (where, colour, how big, beat): every fairy light
 LAMPS = []   # (where, how strong, how big, colour, beat): beat 1 is the fire, which flickers
 FAIRY = ['#ff3a2c', '#ffb02e', '#38d06a', '#3c8cff', '#ff5ec4']
@@ -213,7 +222,7 @@ def string(m, points, every=0.9, r=0.05, cols=FAIRY, sag=0.0, wire=True, start=0
 # ---------------------------------------------------------------- materials, as Blender shows them
 
 def image(name, color=True):
-    for folder in (OUT, WORK, os.path.join(os.path.dirname(OUT), 'Masquerade')):
+    for folder in (OWN, OUT, WORK, os.path.join(os.path.dirname(OUT), 'Masquerade')):
         path = os.path.join(folder, name + '.png')
         if os.path.exists(path):
             im = bpy.data.images.get(name + '.png') or bpy.data.images.load(path)
