@@ -258,7 +258,7 @@ public struct PointerEvent
 ///   The mouse, left click take and place, right click (or the wheel, Q / E) spin the piece, W A S D turn the cube, Space thump or hold on
 ///   Gamepad:  left stick hand, A take and place, LB / RB spin, right stick (or d-pad) turn the cube, Y (or RT) thump or hold on
 ///
-/// Robbers and Robbers uses Controls.LocalThief():
+/// Robbers and Robbers uses Controls.LocalThief(), and so does Wish You Were Here (run, take, and the paddle for shove or throw):
 ///   W A S D, Left Shift run, Space take, E shove, the mouse points and left click (or F) throws, 1 telephone, 2 lights, 3 tip-off
 ///   Gamepad:  left stick, LT run, A take, X shove, right stick points, RT throw, LB telephone, RB lights, Y tip-off
 ///
