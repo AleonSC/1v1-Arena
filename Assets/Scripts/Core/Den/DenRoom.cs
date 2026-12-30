@@ -43,7 +43,7 @@ namespace Den
         public readonly DenPolaroid Polaroid;
         /// <summary>The bedroom, and what's in it.</summary>
         public readonly DenNest Nest;
-        /// <summary>The backyard, and how it takes the place of the house.</summary>
+        /// <summary>The backyard, and the sliding door to it.</summary>
         public readonly DenYard Yard;
         /// <summary>Everything in the other rooms that the dev mode can move.</summary>
         public readonly DenDecor Decor;
@@ -149,7 +149,7 @@ namespace Den
             root = new GameObject("Living room");
             house = new GameObject("House");
             house.transform.SetParent(root.transform, false);
-            Yard = new DenYard(root.transform, house);
+            Yard = new DenYard(root.transform);
             room = DenLook.Add("Room", house.transform, true);
             for (int i = 0; i < 2; i++)
             {
@@ -243,8 +243,7 @@ namespace Den
             if (!Shown) return;
             outline.Step(dt);
             Watch(party);
-            var me = party.Guests[Me];
-            Yard.Step(AtYard, me.Here && me.Now == Doing.Walking && me.Goal == Use.Yard && (me.At - (AtYard ? Floor.YardOut : Floor.YardIn)).magnitude < 0.5f, dt);
+            Yard.Step(party, dt);
             Open(party, shot == Shot.Room ? seer : -1);
             if (Flown.HasValue) Fly(Flown.Value.at, Quaternion.LookRotation(Gaze.To(Flown.Value.yaw, Flown.Value.pitch)));
             else if (!Own) Aim(party, shot, tv, whom, dt);
@@ -279,10 +278,8 @@ namespace Den
                     plugs[p] = Vector3.Lerp(plugs[p], set.Port(port), there ? 1f - Mathf.Exp(-dt * 12f) : 1f); // moved over for somebody with a lower number
                     outs[p] = set.Out;
                 }
-                bool seen = g.Here && where[p] == View.Yard == AtYard; // the others can be in the yard while we're not, or the other way round
-                if (!seen) Kids[p].Shown = false;
-                cables[p].Show(seen && Kids[p].Stance.PadShown, Kids[p], g, plugs[p], outs[p], p % 2 == 0 ? -1f : 1f, dt);
-                if (seen) Kids[p].Balls(balls, bodies++ * DenKid.BallCount);
+                cables[p].Show(g.Here && Kids[p].Stance.PadShown, Kids[p], g, plugs[p], outs[p], p % 2 == 0 ? -1f : 1f, dt);
+                if (g.Here) Kids[p].Balls(balls, bodies++ * DenKid.BallCount);
             }
             Shop.Step(party, Kids, dt);
             Polaroid.Step(party, Kids, party.Holder == Seer && Own, dt);
@@ -315,13 +312,13 @@ namespace Den
         /// </summary>
         public void Outline(int line, Use what, int seat, int toy)
         {
-            var all = outline.Show(line, toy >= 0 ? 1000 + toy : what == Use.None ? -1 : what == Use.Seat ? 100 + seat : what == Use.Lights ? 90 + seat : (int)what + (what == Use.Yard && Yard.Shown ? 50 : 0));
+            var all = outline.Show(line, toy >= 0 ? 1000 + toy : what == Use.None ? -1 : what == Use.Seat ? 100 + seat : what == Use.Lights ? 90 + seat : (int)what);
             if (all == null) return;
 
             void Whole(Renderer r) => all.Add(new DenOutline.Piece { Of = r, Half = new Vector4(1e6f, 1e6f, 1e6f), Into = Matrix4x4.identity });
             void Under(Transform t) { if (t != null) foreach (var r in t.GetComponentsInChildren<Renderer>(true)) if (r is MeshRenderer) Whole(r); }
             void Prop(string name) { foreach (var (part, _, r) in room.All) if (part == name || part == name + "Rest") Whole(r); }
-            // What's in a box of one of the room's parts, or of the yard's. made: only what's of these materials.
+            // What's in a box of one of the room's parts. made: only what's of these materials.
             void Cut(DenModel from, string name, string made, Vector3 least, Vector3 most, bool round = false)
             {
                 var home = Props.Find(name);
@@ -368,12 +365,6 @@ namespace Den
                 case Use.Catalogue: foreach (var r in Shop.Book) Whole(r); break;
                 case Use.Camera: Under(Polaroid.Held); break;
                 case Use.Album: Under(Polaroid.Book); break;
-                case Use.Yard:
-                    // The frame, and from inside the glass as well.
-                    Vector3 low = new Vector3(4.53f, 0.004f, -0.49f), high = new Vector3(4.72f, 2.10f, 1.09f);
-                    if (Yard.Shown) Cut(Yard.Model, "Body", "Paint Steel", new Vector3(4.70f, 0.004f, -0.56f), new Vector3(4.83f, 2.17f, 1.16f));
-                    else { Cut(room, "Body", "Paint Steel", low, high); Cut(room, "Sky", "Garden", low, high); }
-                    break;
                 case Use.Door: case Use.Mail: case Use.Parcel: Under(door); break;
             }
         }
@@ -479,6 +470,7 @@ namespace Den
             Polaroid.Taking(true, from);
             shutter.transform.SetPositionAndRotation(from, Quaternion.LookRotation(way));
             shutter.fieldOfView = Snap.Open(g.Lens);
+            Yard.For(shutter);
             // Twice as large as it has to be, which makes for clean edges.
             RenderTexture large = RenderTexture.GetTemporary(Film.Size * 2, Film.Size * 2, 24, RenderTextureFormat.ARGB32), small = RenderTexture.GetTemporary(Film.Size, Film.Size, 0, RenderTextureFormat.ARGB32), before = RenderTexture.active;
             shutter.targetTexture = large;
@@ -498,6 +490,7 @@ namespace Den
             Polaroid.Taking(false, from);
             Kids[p].Shown = true;
             if (outside) Walls(false);
+            Yard.For(cam);
             Outdoors(seen);
             root.SetActive(here && !covered);
             return picture;
@@ -553,7 +546,7 @@ namespace Den
         /// <summary>Which room this is. was: the one they were in, which takes a step more to get out of.</summary>
         static View Which(Vector2 at, View was)
         {
-            if (Floor.InYard(at)) return View.Yard;
+            if (Floor.InYard(at, was == View.Yard ? -0.15f : 0.15f)) return View.Yard;
             if (Floor.InKitchen(at, was == View.Kitchen ? -0.15f : 0.18f)) return View.Kitchen;
             if (Floor.InBedroom(at, was == View.Bedroom ? -0.15f : 0.12f)) return View.Bedroom;
             if (at.y > (was == View.Room || was == View.Kitchen ? -Floor.Deep - 0.12f : -Floor.Deep + 0.2f)) return View.Room;
@@ -634,7 +627,7 @@ namespace Den
             cam.transform.SetPositionAndRotation(eye, turn);
             cam.fieldOfView = open;
             Walls(Within(eye));
-            Yard.Fence(eye);
+            Yard.For(cam);
             shown.Clear();
             Nest.Clear(eye, shown);
         }
@@ -656,7 +649,7 @@ namespace Den
             placed = false; Arrived = false; // back from there it's a cut
             side = View.Room;
             Walls(Within(to));
-            Yard.Fence(to);
+            Yard.For(cam);
             shown.Clear();
             Nest.Clear(to, shown);
         }
@@ -856,7 +849,7 @@ namespace Den
             cam.transform.rotation = Quaternion.LookRotation(way - eye);
             cam.fieldOfView = fov;
             Walls(gap ? eye.z > Lookout.Shut : Within(eye));
-            Yard.Fence(eye);
+            Yard.For(cam);
             shown.Clear();
             if (there == View.Bedroom)
             {
@@ -880,7 +873,7 @@ namespace Den
             return few;
         }
 
-        static bool Within(Vector3 at) => at.z > Lookout.Shut || at.z > -Floor.Deep - Floor.NookDeep && at.y < Floor.NookTall && at.x > Floor.NookLeft && at.x < Floor.NookRight
+        static bool Within(Vector3 at) => at.z > Lookout.Shut || Floor.InYard(new Vector2(at.x, at.z)) || at.z > -Floor.Deep - Floor.NookDeep && at.y < Floor.NookTall && at.x > Floor.NookLeft && at.x < Floor.NookRight
             || at.y < Floor.BedTall - 0.1f && at.x < Floor.HallRight && (at.x > Floor.HallLeft ? at.z > Floor.HallEnd : at.x > Floor.BedLeft && at.z > Floor.BedNear);
 
         /// <summary>The near wall, and whatever is behind it, is only there for whoever is on this side of it. From outside you see the bedroom if that's what the picture is of.
@@ -932,8 +925,15 @@ namespace Den
             return s.z > 0.1f;
         }
 
-        /// <summary>There's no wall between the camera and this spot. From outside there never is, but for the pictures of the hallway, the bedroom and, once it's inside, the kitchen.</summary>
-        public bool Sees(Vector3 p) => Floor.InYard(new Vector2(p.x, p.z)) == AtYard && (!Own && !AtHall && !AtBedroom && !(view == View.Kitchen && walled) || Floor.Sees(cam.transform.position, p));
+        /// <summary>There's no wall between the camera and this spot. From outside there never is, but for the pictures of the hallway, the bedroom and, once it's inside, the kitchen.
+        /// Between the house and the yard there's always one, with the sliding door in it.</summary>
+        public bool Sees(Vector3 p)
+        {
+            Vector3 eye = cam.transform.position;
+            if (Floor.InYard(new Vector2(eye.x, eye.z))) return Floor.Sees(eye, p);
+            if (Floor.InYard(new Vector2(p.x, p.z)) && !Floor.ThroughYardDoor(eye, p, out p)) return false;
+            return !Own && !AtHall && !AtBedroom && !(view == View.Kitchen && walled) || Floor.Sees(eye, p);
+        }
 
         /// <summary>The same for a lamp's switch: it's on a wall, so from outside you only get to it in the picture of its own room.</summary>
         public bool Sees(Lamp lamp, Vector3 p) => Sees(p) && (Own || lamp <= Lamp.Table || (lamp == Lamp.Hall ? AtHall : lamp == Lamp.Bed ? AtBedroom : lamp == Lamp.Nook ? view == View.Nook || view == View.Both : view == View.Kitchen));

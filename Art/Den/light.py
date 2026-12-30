@@ -229,8 +229,7 @@ def around(samples):
     bpy.ops.wm.open_mainfile(filepath=BLEND)
     for im in bpy.data.images: im.alpha_mode = 'CHANNEL_PACKED'
     shine(('lamps', 'night', 'pano')); sc = bake.cycles(samples)
-    for name in ('Pane', 'Garden'):
-        for i in range(3): bpy.data.materials[name].node_tree.nodes['Eye'].inputs[i].default_value = EYE[i]
+    for i in range(3): bpy.data.materials['Pane'].node_tree.nodes['Eye'].inputs[i].default_value = EYE[i]
     cam = bpy.data.objects.new('eye', bpy.data.cameras.new('eye')); sc.collection.objects.link(cam)
     cam.data.type, cam.data.panorama_type = 'PANO', 'EQUIRECTANGULAR'; cam.location, cam.rotation_euler = spot(EYE[0], EYE[2], EYE[1]), (math.radians(90), 0, 0)
     sc.camera = cam; sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = *PANO, 100

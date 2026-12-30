@@ -1,9 +1,8 @@
-"""The backyard behind the sliding door, on the same evening as in outside.py. It's a place of its own: the game only loads it while you're out there (GameManager.DenYard.cs).
+"""The backyard behind the sliding door, on the same evening as in outside.py. It's a model of its own, with its own light, right next to the living room's: the door between them is Slider in room.py.
 
     python3 yard.py build     the yard with its light-map coordinates  -> work/yard.blend, Yard.fbx and YardPlants.fbx
     python3 yard.py light     the light on it                           -> YardLight.png  (coded as light.py does)
     python3 yard.py air       the same for whatever moves                 -> DenYard.cginc
-    python3 yard.py garden    what you see of it through the glass from inside -> Garden.png
     python3 yard.py look      a picture of it as the game shows it, into work/
 
 Where everything stands is in Floor.cs (YardThings). Parts: 'YardNear' is the fence that the camera looks over. What's in YardPlants.fbx gets no light of its own: the shader lights it like
@@ -13,7 +12,7 @@ import math, random, time
 from base import *
 import bake, props
 from lounge import puff, small
-from stored import plant, stored
+from stored import plant
 
 LEFT, END, NEAR, FAR, DOOR_Z, DOOR_W, DOOR_H, PAVED, PAVED0, PAVED1 = PLAN['yard']
 T = PLAN['outdoors']; WALL = LEFT - 0.09; EAVE = 2.72
@@ -22,6 +21,7 @@ BLEND = os.path.join(WORK, 'yard.blend')
 DARK = ('Glow', 'Screen', 'Shade', 'Pane')
 SIDING, TRIM, CEDAR, GRASS = '#8d9a8a', '#e9e2d0', '#9a734c', '#4d7a35'
 POST = 8.3, FAR - 0.09  # what the lights hang from, at the fence
+PORCH = 0.45  # how far the lamp by the door is from it
 PEAK = T['Shed'][0] - 0.98, T['Shed'][1], 2.36  # and the shed
 
 
@@ -68,7 +68,7 @@ def fence(m, a, b, seed):
 
 
 def House():
-    """The side of the house with the sliding door, a lit window on either side of it, and what you see of the living room."""
+    """The side of the house with the frame of the sliding door, and a lit window on either side of it."""
     m = Model('House'); z0, z1 = NEAR - 0.35, FAR + 0.35; a, b = DOOR_Z - DOOR_W / 2, DOOR_Z + DOOR_W / 2; windows = ((-3.35, 0.95, 1.05, 2.05), (4.05, 0.95, 1.05, 2.05))
     holes = [(a, b, 0, DOOR_H)] + [(z - w / 2, z + w / 2, lo, hi) for z, w, lo, hi in windows]
     for k in range(int(EAVE / 0.135) + 1):  # clapboards
@@ -84,26 +84,16 @@ def House():
     rise = 0.52
     for i in range(13): x = WALL + 0.44 - i * 0.30; y = EAVE + 0.17 + i * 0.30 * rise; m.box((-(x - 0.16), -(z0 + z1) / 2, y + 0.16 * rise), (0.36, z1 - z0 + 0.5, 0.02), 'Stone', shade('#4a403c', 0.92 + 0.08 * (i % 2)), bevel=0.004, seg=1, rot=(0, 2 - math.degrees(math.atan(rise)), 0))
     m.quad([spot(WALL, z0 - 0.02, EAVE), spot(-3, z0 - 0.02, EAVE), spot(1.0, z0 - 0.02, EAVE + 2.0)][::-1], 'Paint', shade(SIDING, 0.95))
-    # The door: its frame, the two leaves and the glass. Behind it the living room's lamp, its curtains and the wall across from it.
-    for z in (a - 0.045, b + 0.045): block(m, WALL - 0.02, WALL + 0.022, 0, DOOR_H + 0.09, z - 0.05, z + 0.05, 'Paint', TRIM, bevel=0.005)
-    block(m, WALL - 0.02, WALL + 0.026, DOOR_H, DOOR_H + 0.10, a - 0.10, b + 0.10, 'Paint', TRIM, bevel=0.005); block(m, WALL - 0.12, WALL + 0.05, -0.01, 0.02, a, b, 'Steel', '#a9adb1', bevel=0.004)
-    for x, p, q in ((WALL - 0.012, DOOR_Z - 0.03, b), (WALL - 0.055, a, DOOR_Z + 0.03)):
-        for z in (p + 0.032, q - 0.032): block(m, x - 0.018, x + 0.018, 0.02, DOOR_H, z - 0.032, z + 0.032, 'Paint', TRIM, bevel=0.005, seg=1)
-        for y, h in ((0.02, 0.09), (DOOR_H - 0.065, 0.065)): block(m, x - 0.016, x + 0.016, y, y + h, p, q, 'Paint', TRIM, bevel=0.005, seg=1)
-    m.tube([spot(WALL - 0.03, a + 0.065, 0.90), spot(WALL + 0.02, a + 0.065, 0.92), spot(WALL + 0.02, a + 0.065, 1.14), spot(WALL - 0.03, a + 0.065, 1.16)], 0.008, 'Steel', BRASS, seg=10, smooth_path=4)
-    back, side = 2.6, 1.3; q = lambda *p: [spot(*s) for s in p]
-    m.quad(q((back, DOOR_Z + side, 0), (back, DOOR_Z - side, 0), (WALL - 0.1, DOOR_Z - side, 0), (WALL - 0.1, DOOR_Z + side, 0)), 'Carpet', NEUTRAL, cuts=2); m.quad(q((back, DOOR_Z - side, 0), (back, DOOR_Z + side, 0), (back, DOOR_Z + side, 2.5), (back, DOOR_Z - side, 2.5)), 'Wallpaper', NEUTRAL, cuts=2)
-    m.quad(q((back, DOOR_Z - side, 0), (WALL - 0.1, DOOR_Z - side, 0), (WALL - 0.1, DOOR_Z - side, 2.5), (back, DOOR_Z - side, 2.5))[::-1], 'Wallpaper', NEUTRAL); m.quad(q((back, DOOR_Z + side, 0), (WALL - 0.1, DOOR_Z + side, 0), (WALL - 0.1, DOOR_Z + side, 2.5), (back, DOOR_Z + side, 2.5)), 'Wallpaper', NEUTRAL)
-    m.quad(q((back, DOOR_Z - side, 2.5), (back, DOOR_Z + side, 2.5), (WALL - 0.1, DOOR_Z + side, 2.5), (WALL - 0.1, DOOR_Z - side, 2.5)), 'Plaster', '#e6dfce')
-    m.merge(props.Beanbag(), standing(3.7, DOOR_Z - 0.66, 0, 0)); m.merge(stored('FloorLamp'), standing(3.0, DOOR_Z + 0.75, 0, 90)); m.box(spot(back + 0.02, DOOR_Z - 0.3, 1.6), (0.03, 0.62, 0.84), 'Wood', '#4e2f1d', bevel=0.006); picture(m, 'PosterMasquerade', spot(back + 0.037, DOOR_Z - 0.3, 1.6), 0.5, 0.72, rot=(0, 0, 90))
-    for s, z in ((1, a + 0.13), (-1, b - 0.13)):  # curtains
-        for i in range(6): m.cyl(spot(WALL - 0.20 + 0.02 * (i % 2), z + (i - 2.5) * 0.05, 1.08), 0.034, 2.1, 'Cloth', '#a8432f', seg=10)
+    # The door's frame, as deep as the wall: from there on it's the living room's (Shell in room.py).
+    for z in (a - 0.045, b + 0.045): block(m, WALL - 0.075, WALL + 0.022, 0, DOOR_H + 0.09, z - 0.05, z + 0.05, 'Paint', TRIM, bevel=0.005)
+    block(m, WALL - 0.075, WALL + 0.026, DOOR_H, DOOR_H + 0.10, a - 0.10, b + 0.10, 'Paint', TRIM, bevel=0.005); block(m, WALL - 0.07, WALL + 0.05, -0.01, 0.02, a, b, 'Steel', '#a9adb1', bevel=0.004)
+    q = lambda *p: [spot(*s) for s in p]
     for z, w, lo, hi in windows:
         for y, h in ((lo - 0.05, 0.07), (hi - 0.02, 0.09)): block(m, WALL - 0.03, WALL + 0.035, y, y + h, z - w / 2 - 0.09, z + w / 2 + 0.09, 'Paint', TRIM, bevel=0.005)
         for e in (z - w / 2 - 0.04, z, z + w / 2 + 0.04): block(m, WALL - 0.03, WALL + (0.03 if e != z else 0.0), lo, hi, e - (0.045 if e != z else 0.014), e + (0.045 if e != z else 0.014), 'Paint', TRIM, bevel=0.004)
         block(m, WALL - 0.03, WALL, (lo + hi) / 2 - 0.018, (lo + hi) / 2 + 0.018, z - w / 2, z + w / 2, 'Paint', TRIM, bevel=0.004); m.quad(q((WALL - 0.045, z + w / 2, lo), (WALL - 0.045, z - w / 2, lo), (WALL - 0.045, z - w / 2, hi), (WALL - 0.045, z + w / 2, hi))[::-1], 'Glow', '#8a5424', alpha=0.0)
     # The lamp by the door, a mat, and a hose on its reel.
-    p = spot(WALL + 0.02, b + 0.30, 1.86); m.box(p, (0.03, 0.11, 0.19), 'Steel', '#2b2b30', bevel=0.006); m.lathe([(0.035, 0), (0.055, 0.02), (0.05, 0.15), (0.02, 0.165), (0, 0.165)], 'Glow', '#ffd090', c=p + Vector((-0.075, 0, -0.08)), seg=16, alpha=0.0); m.cyl(p + Vector((-0.075, 0, 0.10)), 0.065, 0.025, 'Steel', '#2b2b30', seg=16, r2=0.02)
+    p = spot(WALL + 0.02, b + PORCH, 1.86); m.box(p, (0.03, 0.11, 0.19), 'Steel', '#2b2b30', bevel=0.006); m.lathe([(0.035, 0), (0.055, 0.02), (0.05, 0.15), (0.02, 0.165), (0, 0.165)], 'Glow', '#ffd090', c=p + Vector((-0.075, 0, -0.08)), seg=16, alpha=0.0); m.cyl(p + Vector((-0.075, 0, 0.10)), 0.065, 0.025, 'Steel', '#2b2b30', seg=16, r2=0.02)
     m.box(spot(WALL + 0.36, DOOR_Z, 0.007), (0.46, 0.82, 0.014), 'Cloth', '#6b4a2c', bevel=0.004)
     p = spot(WALL + 0.10, -2.62, 0.72); m.cyl(p + Vector((0.05, 0, 0)), 0.05, 0.14, 'Steel', '#6d6e73', rot=(0, 90, 0), seg=14); [m.ring(p + Vector((0.01 - 0.024 * i, 0, 0.004 * (i % 2))), 0.17 + 0.012 * (i % 2), 0.013, 'Plastic', '#3f8a4a', rot=(0, 90, 0), seg=30, sides=7) for i in range(4)]
     m.tube([p + Vector((-0.05, 0, -0.17)), p + Vector((-0.12, 0.05, -0.55)), p + Vector((-0.2, 0.18, -0.70)), p + Vector((-0.5, 0.35, -0.71)), p + Vector((-0.65, 0.05, -0.71))], 0.012, 'Plastic', '#3f8a4a', seg=7, smooth_path=6)
@@ -269,7 +259,7 @@ def build():
     for o in made: tri = o.modifiers.new('tri', 'TRIANGULATE'); tri.keep_custom_normals = True
     dg = bpy.context.evaluated_depsgraph_get()
     for o in made: me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg); me.name = o.name; o.modifiers.clear(); o.data = me
-    eyes = [spot(x, z, y) for x in (5.2, 6.4, 7.6, 8.8, 10.0, 11.4) for z in (-3.9, -2.4, -0.8, 0.6, 2.2, 3.8, 4.8) for y in (0.6, 1.3, 2.2)] + [spot(x, z, 4.2) for x in (6.5, 8.4, 10.5) for z in (-8.5, -5)]
+    eyes = [spot(x, z, y) for x in (5.2, 6.4, 7.6, 8.8, 10.0, 11.4) for z in (-3.9, -2.4, -0.8, 0.6, 2.2, 3.8, 4.8) for y in (0.6, 1.3, 2.2)] + [spot(x, z, 4.2) for x in (6.5, 8.4, 10.5) for z in (-8.5, -5)] + [spot(x, z, y) for x in (1.2, 3.2, 4.5) for z in (-0.8, -0.1, 0.8) for y in (0.6, 1.5)]
     gone = bake.seen([o for o in made if not o.name.startswith(('Sky', 'Ground', 'YardNear'))], eyes); print(f'{gone} hidden triangles taken out, {sum(len(o.data.polygons) for o in made)} left, {time.time() - t:.0f}s', flush=True)
     lit = [o for o in made if o.name.split('_')[-1] not in DARK]; atlas = xatlas.Atlas()
     for o in lit:
@@ -299,8 +289,10 @@ def shine(strong=1.0):
     from light import lamp
     lamp('SUN', (0, 0, 9), 0.10 * strong, 0.02, (0.42, 0.55, 1.0), Vector((9.0, 1.2, 0.0)))  # the moon, over the fence on the right
     for p in lights()[1]: lamp('POINT', p + Vector((0, 0, -0.10)), 1.9 * strong, 0.035, (1.0, 0.68, 0.34))
-    lamp('POINT', spot(WALL + 0.17, DOOR_Z + DOOR_W / 2 + 0.30, 1.84), 9 * strong, 0.05, (1.0, 0.72, 0.42)); lamp('POINT', spot(3.0, DOOR_Z + 0.75, 1.52), 38 * strong, 0.08, (1.0, 0.66, 0.36)); lamp('AREA', spot(3.6, DOOR_Z, 2.3), 26 * strong, 0.9, (1.0, 0.72, 0.44), spot(5.4, DOOR_Z, 0))
+    lamp('POINT', spot(WALL + 0.17, DOOR_Z + DOOR_W / 2 + PORCH, 1.84), 7 * strong, 0.05, (1.0, 0.72, 0.42)); lamp('POINT', spot(3.0, DOOR_Z + 0.75, 1.52), 38 * strong, 0.08, (1.0, 0.66, 0.36)); lamp('AREA', spot(3.6, DOOR_Z, 2.3), 16 * strong, 0.9, (1.0, 0.72, 0.44), spot(5.4, DOOR_Z, 0))
     for z in (-3.35, 4.05): lamp('AREA', spot(WALL + 0.05, z, 1.55), 5 * strong, 0.8, (1.0, 0.66, 0.36), spot(WALL + 2, z, 0.6))
+    # The living room, as far as the light goes: without it that would get out on the other side of the house.
+    x, z, y = 2.6, 1.3, 2.5; box = bpy.data.meshes.new('Indoors'); box.from_pydata([spot(X, DOOR_Z + s * z, Y) for X in (x, WALL - 0.1) for s in (-1, 1) for Y in (0, y)], [], [(0, 1, 3, 2), (0, 1, 5, 4), (2, 3, 7, 6), (1, 3, 7, 5), (0, 2, 6, 4)]); box.materials.append(bpy.data.materials.new('Indoors')); box.materials[0].diffuse_color = (0.5, 0.42, 0.33, 1); bpy.context.scene.collection.objects.link(bpy.data.objects.new('Indoors', box))
     x, z, _ = T['Grill']; lamp('POINT', spot(x, z + 0.08, 0.80), 1.6 * strong, 0.08, (1.0, 0.36, 0.10))
     for o in bpy.data.objects:
         if o.name.endswith('_Glow'): o.visible_shadow = False
@@ -331,10 +323,11 @@ def air():
     bulbs = np.array([up_from(p) for p in lights()[1]]); r = np.random.default_rng(1); mid = bulbs[r.choice(len(bulbs), 5, False)]
     for _ in range(40): near = ((bulbs[:, None] - mid[None]) ** 2).sum(-1).argmin(1); mid = np.array([bulbs[near == i].mean(0) if (near == i).any() else mid[i] for i in range(5)])
     k = LOUD / (4 * math.pi ** 2); rows = [(mid[i], 1.9 * (near == i).sum() * k, (1.0, 0.68, 0.34)) for i in range(5)]
-    rows += [((WALL + 0.17, 1.84, DOOR_Z + DOOR_W / 2 + 0.30), 9 * k, (1.0, 0.72, 0.42)), ((WALL + 0.10, 1.4, DOOR_Z), 9 * k, (1.0, 0.70, 0.42)), ((T['Grill'][0], 0.80, T['Grill'][1]), 1.6 * k, (1.0, 0.36, 0.10))]
+    rows += [((WALL + 0.17, 1.84, DOOR_Z + DOOR_W / 2 + PORCH), 7 * k, (1.0, 0.72, 0.42)), ((WALL - 0.60, 1.4, DOOR_Z), 14 * k, (1.0, 0.70, 0.42)), ((T['Grill'][0], 0.80, T['Grill'][1]), 1.6 * k, (1.0, 0.36, 0.10))]
     v = lambda c: ', '.join(f'{q:.3f}' for q in c)
     open(os.path.join(OUT, 'DenYard.cginc'), 'w').write(f"""// Written by Art/Den/yard.py: the light in the backyard, for whatever moves about in it.
 #define YARD_LAMPS {len(rows)}
+#define YARD_DOOR float4({v(((RIGHT + LEFT) / 2, DOOR_Z - DOOR_W / 2, DOOR_Z + DOOR_W / 2, DOOR_H))}) // the wall between the house and the yard, and the hole in it: from where to where along it, and how high
 #define YARD_GAIN {LOUD / GAIN}
 #define YARD_DARK half3({v(q * LOUD for q in (0.020, 0.018, 0.022))})
 #define YARD_SKY half3({v(q * LOUD for q in (0.034, 0.032, 0.060))})
@@ -381,5 +374,4 @@ if __name__ == '__main__':
     if what == 'build': build()
     elif what == 'light': light(max(n, 96))
     elif what == 'air': air()
-    elif what == 'garden': save(shot(n, (2048, 1195), GARDEN, (LEFT + 0.12, 1.2, DOOR_Z), near=True), os.path.join(OUT, 'Garden.png'))
     else: a, b, f = VIEWS[what]; save(shot(n, (1280, 720), None, a, b, f, near=what != 'look'), os.path.join(WORK, f'yard-{what}.png'))

@@ -5,83 +5,53 @@ using UnityEngine;
 namespace Den
 {
     /// <summary>
-    /// The backyard behind the sliding door (Art/Den/yard.py). Only one of the two is ever loaded with all that belongs to it: out here the living room is switched off, and the pictures that its
-    /// light and its view are in are let go of, and inside there's nothing of the yard but a picture behind the glass. The screen is black for as long as the change takes.
+    /// The backyard behind the sliding door (Art/Den/yard.py), and that door. It's always there, right next to the living room: you walk out into it, and see it through the glass.
+    /// Den.cginc sees to it that from either side nothing of the other shows but through the door (DenDoor.cginc).
     /// </summary>
     public sealed class DenYard
     {
-        static readonly string[] files = { "Yard", "YardPlants", "YardLight" };
+        const float Near = 1.10f, Far = 1.30f; // how close to the door somebody has to be for it to open, and to stay open
+        const float Slides = Floor.YardWide / 2f - 0.03f; // how far: until it's right over the other leaf
 
-        readonly Transform root;
-        readonly GameObject house;
-        readonly List<Renderer> fence = new List<Renderer>(); // the near one, which the camera looks over
-        readonly List<ResourceRequest> asked = new List<ResourceRequest>();
-        DenModel yard, plants;
-        Texture2D light;
-        bool changing;
+        readonly List<Renderer> all = new List<Renderer>(), fence = new List<Renderer>(); // fence: the near one, which the camera looks over
+        readonly Transform leaf;
+        readonly Plane[] sides = new Plane[6];
+        float open;
 
-        /// <summary>The yard itself, while it's loaded, or null.</summary>
-        public DenModel Model => yard;
-        /// <summary>The yard is what there is to see, not the house.</summary>
-        public bool Shown { get; private set; }
-        /// <summary>How dark the screen has to be, 0 to 1.</summary>
-        public float Dark { get; private set; }
-        /// <summary>It's still being loaded: nobody can see where they're going.</summary>
-        public bool Busy => changing;
+        /// <summary>The door is open, or on its way.</summary>
+        public bool Opens { get; private set; }
 
-        public DenYard(Transform root, GameObject house) { this.root = root; this.house = house; }
-
-        /// <summary>One frame. outside: whoever plays here is out there. leaving: they're about to go through the door.</summary>
-        public void Step(bool outside, bool leaving, float dt)
+        public DenYard(Transform root)
         {
-            if (outside != Shown && !changing)
-            {
-                changing = true;
-                Dark = 1f;
-                asked.Clear();
-                foreach (string file in outside ? files : DenLook.Baked) asked.Add(Resources.LoadAsync("Den/" + file));
-            }
-            if (changing)
-            {
-                foreach (var a in asked) if (!a.isDone) return;
-                changing = false;
-                if (outside != Shown) { if (outside) Open(); else Close(); }
-                asked.Clear();
-                return; // the first picture is always a long one
-            }
-            Dark = Mathf.MoveTowards(Dark, leaving ? 1f : 0f, Mathf.Min(dt, 0.05f) / (leaving ? 0.22f : 0.45f));
+            foreach (var (part, _, r) in DenLook.Add("Yard", root, false, DenLook.Outdoors).All) (part == "YardNear" ? fence : all).Add(r);
+            foreach (var (_, _, r) in DenLook.Add("YardPlants", root, false, DenLook.Standing).All) all.Add(r);
+            leaf = DenLook.Add("Slider", root, false, DenLook.Standing).Joint("Slide", Vector3.zero);
         }
 
-        void Open()
+        /// <summary>One frame: the door opens for whoever comes close.</summary>
+        public void Step(Party party, float dt)
         {
-            Shown = true;
-            house.SetActive(false);
-            DenLook.Rest();
-            yard = DenLook.Add("Yard", root, true);
-            plants = DenLook.Add("YardPlants", root, false, DenLook.Standing);
-            foreach (var (part, _, r) in yard.All) if (part == "YardNear") fence.Add(r);
-            light = Resources.Load<Texture2D>("Den/YardLight");
-            DenLook.Outdoors(light);
+            bool any = false;
+            foreach (var g in party.Guests) any |= g.Here && Floor.FromYardDoor(g.At) < (Opens ? Far : Near);
+            Opens = any;
+            open = Mathf.MoveTowards(open, any ? 1f : 0f, dt / (any ? 0.32f : 0.60f));
+            leaf.localPosition = new Vector3(0f, 0f, Slides * Q.Ease(open));
         }
 
-        void Close()
+        /// <summary>Before this camera looks: none of the yard has to be drawn if it can't even see the door from inside. And the near fence is only there for whoever is on this side of it.</summary>
+        public void For(Camera c)
         {
-            Shown = false;
-            DenLook.Outdoors(null);
-            foreach (var model in new[] { yard, plants })
+            Vector3 eye = c.transform.position;
+            bool outside = Floor.InYard(new Vector2(eye.x, eye.z)), seen = outside;
+            if (!outside)
             {
-                foreach (var (_, _, r) in model.All) if (r.TryGetComponent<MeshFilter>(out var filter) && filter.sharedMesh != null) Resources.UnloadAsset(filter.sharedMesh);
-                Object.Destroy(model.Root.gameObject);
+                GeometryUtility.CalculateFrustumPlanes(c, sides);
+                seen = GeometryUtility.TestPlanesAABB(sides, new Bounds(new Vector3(Floor.YardWall, Floor.YardTall / 2f, Floor.YardZ), new Vector3(0.2f, Floor.YardTall, Floor.YardWide)));
             }
-            yard = plants = null;
-            fence.Clear();
-            if (light != null) Resources.UnloadAsset(light);
-            light = null;
-            DenLook.Wake();
-            house.SetActive(true);
+            Show(all, seen);
+            Show(fence, seen && (!outside || eye.z > Floor.YardNear));
         }
 
-        /// <summary>The near fence is only there for whoever is on this side of it.</summary>
-        public void Fence(Vector3 eye) { bool within = eye.z > Floor.YardNear; foreach (var r in fence) if (r.enabled != within) r.enabled = within; }
+        static void Show(List<Renderer> those, bool on) { foreach (var r in those) if (r.enabled != on) r.enabled = on; }
     }
 }
