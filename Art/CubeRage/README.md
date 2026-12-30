@@ -17,4 +17,4 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 - Every mesh is named `Part_Surface`. `base.py` and `CubeLook.cs` hold the same surfaces and sticker colours, `base.py` and `Sim/Rules.cs` the same measures.
 - The room's daylight is baked into `Light.png`. The sun in the game only throws the players' shadows, and comes from the same windows: `WINDOW` in `Cube.cginc`.
 - A cube piece's vertex alpha says which of its stickers a spot belongs to: 0.25, 0.5 or 0.75 for the first, second or third. `CubeSolid.shader` colours them.
-- To see the players in the room, write their poses down with `dotnet run --project ../../Tools/CubePoses`, then `python3 look.py fist,build 02` draws those moments: 0 and 1 are what each player sees, 2 is from the side.
+- To see the players in the room, write their poses down with `dotnet run --project ../../Tools/CubePoses`, then `python3 look.py fist,build 02` draws those moments: 0 and 1 are what each player sees, 2 is from the side. `-wide` makes them as large as a screen, for `Tools/CubeFrames`.
