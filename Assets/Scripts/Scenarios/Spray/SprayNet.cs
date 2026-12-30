@@ -50,7 +50,7 @@ public sealed class SprayNet
 
     // ---------------------------------------------------------------- looks
 
-    public SprayNet(Transform parent, VoxelGrid grid)
+    public SprayNet(Transform parent, VoxelGrid grid, SpraySite site)
     {
         int w = Mathf.RoundToInt((grid.W + Reach * 2f) / Fine), d = Mathf.RoundToInt((grid.D + Reach * 2f) / Fine);
         var at = new Vector3[(w + 1) * (d + 1)];
@@ -72,7 +72,7 @@ public sealed class SprayNet
         mesh.triangles = corners;
         mesh.RecalculateBounds();
 
-        Material = SprayNight.Look("Net", grid);
+        Material = SprayNight.Look("Net", site);
         Material.SetFloat(reachId, Reach);
         sheet = new GameObject("Net");
         sheet.transform.SetParent(parent, false);

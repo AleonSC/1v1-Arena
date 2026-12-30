@@ -106,6 +106,7 @@ namespace UnityEngine
         public int Version;
         public Vector3[] vertices = new Vector3[0], Normals = new Vector3[0];
         public Color32[] Colors = new Color32[0];
+        public Vector3[] normals { get => Normals; set => Normals = value; }
         public readonly Vector4[][] More = new Vector4[3][];
         public int[] triangles = new int[0];
         public Bounds bounds;
@@ -117,8 +118,10 @@ namespace UnityEngine
         public void SetVertices(Vector3[] v) { vertices = (Vector3[])v.Clone(); Version++; }
         public void SetNormals(List<Vector3> v) => Normals = v.ToArray();
         public void SetColors(List<Color32> v) => Colors = v.ToArray();
+        public void SetColors(List<Color> v) => Colors = v.Select(c => (Color32)c).ToArray();
         public void SetColors(Color32[] v) => Colors = (Color32[])v.Clone();
         public void SetUVs(int n, List<Vector4> v) => More[n] = v.ToArray();
+        public void SetUVs(int n, List<Vector2> v) => More[n] = v.Select(p => new Vector4(p.x, p.y, 0f, 1f)).ToArray();
         public void SetUVs(int n, Vector4[] v) => More[n] = (Vector4[])v.Clone();
         public void SetUVs(int n, List<Vector3> v) => More[n] = v.Select(p => new Vector4(p.x, p.y, p.z, 1f)).ToArray();
         public void SetTriangles(List<int> v, int part) => triangles = v.ToArray();
@@ -170,6 +173,16 @@ namespace UnityEngine
         public void SetPixels32(Color32[] px) { Pixels = px; Version++; }
         public void Apply(bool mips = false, bool forget = false) { }
         public static readonly Texture2D whiteTexture = new Texture2D(1, 1) { name = "white" }, blackTexture = new Texture2D(1, 1) { name = "black" };
+    }
+    /// <summary>Its pixels just as they're handed over, a list of bytes or of halves.</summary>
+    public sealed class Texture3D : Texture
+    {
+        public readonly int depth;
+        public byte[] Raw;
+        public int Version;
+        public Texture3D(int w, int h, int d, Experimental.Rendering.GraphicsFormat f, Experimental.Rendering.TextureCreationFlags flags) { width = w; height = h; depth = d; }
+        public void SetPixelData<T>(T[] all, int mip) where T : struct { Raw = new byte[Buffer.ByteLength(all)]; Buffer.BlockCopy(all, 0, Raw, 0, Raw.Length); Version++; }
+        public void Apply(bool mips = false) { }
     }
     public enum TextureFormat { RGBA32 }
     public enum TextureWrapMode { Clamp, Repeat }
@@ -241,6 +254,7 @@ namespace UnityEngine
         public void SetFloat(int id, float v) => block.SetFloat(id, v);
         public void SetVectorArray(int id, Vector4[] v) => block.SetVectorArray(id, v);
         public void SetTexture(string name, Texture t) => Textures[name] = t;
+        public void SetTexture(int id, Texture t) => Textures[Shader.Name(id)] = t;
     }
 
     public sealed class Light : Behaviour { public float shadowStrength, shadowBias, shadowNormalBias; }
@@ -300,6 +314,12 @@ namespace UnityEngine
     public enum TextAnchor { UpperLeft, UpperCenter, UpperRight, MiddleLeft, MiddleCenter, MiddleRight, LowerLeft, LowerCenter, LowerRight }
     public static partial class GUI { public static Matrix4x4 matrix = Matrix4x4.identity; }
     public static class GUIUtility { public static void RotateAroundPivot(float angle, Vector2 round) { } }
+}
+
+namespace UnityEngine.Experimental.Rendering
+{
+    public enum GraphicsFormat { R8_UNorm, R8G8_UNorm, R16G16B16A16_SFloat }
+    public enum TextureCreationFlags { None }
 }
 
 namespace UnityEngine.Rendering

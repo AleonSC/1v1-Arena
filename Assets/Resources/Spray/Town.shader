@@ -1,4 +1,4 @@
-// The rooftops of Spray Rush. Every face works out for itself what it is made of, whose paint is on it and whose has drifted over
+// The town of Spray Rush, and what moves about in it. Every face works out for itself what it is made of, whose paint is on it and whose has drifted over
 // from next door, from one small 3D texture that holds the town (see VoxelView). So painting a block only changes one byte.
 Shader "Arena/Spray Town"
 {
@@ -28,8 +28,11 @@ Shader "Arena/Spray Town"
 
             UNITY_DECLARE_TEX3D(_SprayCells); // a byte for each block: what it is, plus 64 times whose it is (0 nobody, 1 red, 2 blue)
 
+            float4 _SprayOwn;                 // how many blocks these are along x, z and y. w: 1 if they move, 0 if they are the town
+
             // As in Voxels.cs.
-            static const float CONCRETE = 1.0, PLASTER = 2.0, BRICK = 3.0, WINDOW = 4.0, WOOD = 5.0, METAL = 6.0, TRIM = 7.0, LEAVES = 8.0, PAD = 9.0;
+            static const float CONCRETE = 1.0, PLASTER = 2.0, BRICK = 3.0, WINDOW = 4.0, WOOD = 5.0, METAL = 6.0, TRIM = 7.0, LEAVES = 8.0, PAD = 9.0,
+                RIB = 10.0, RIB2 = 11.0, RIB3 = 12.0, CAR = 13.0, RAIL = 14.0, BULB = 15.0, CLOTH = 16.0, CLOTH2 = 17.0, BELT = 18.0, PIPE = 19.0, VENT = 20.0, CLOCK = 21.0, TUBE = 22.0;
 
             struct appdata
             {
@@ -48,7 +51,8 @@ Shader "Arena/Spray Town"
                 float2 uv : TEXCOORD2;
                 float3 cell : TEXCOORD3;
                 float4 shade : TEXCOORD4;
-                SHADOW_COORDS(5)
+                float3 own : TEXCOORD5;  // where it is among its own blocks
+                SHADOW_COORDS(6)
             };
 
             v2f vert(appdata v)
@@ -57,7 +61,8 @@ Shader "Arena/Spray Town"
                 UNITY_INITIALIZE_OUTPUT(v2f, o);
                 o.world = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1.0)).xyz;
                 o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1.0));
-                o.normal = v.normal; // the town stands straight
+                o.normal = v.normal;
+                o.own = v.vertex.xyz;
                 o.uv = v.uv; o.cell = v.cell; o.shade = v.shade;
                 TRANSFER_SHADOW(o)
                 return o;
@@ -68,7 +73,7 @@ Shader "Arena/Spray Town"
             // x: what a block is (0 is air), y: whose, -1 if nobody's.
             float2 What(float3 cell)
             {
-                float v = floor(UNITY_SAMPLE_TEX3D_LOD(_SprayCells, (cell.xzy + 0.5) / _SpraySize.xyz, 0).r * 255.0 + 0.5), who = floor(v / 64.0);
+                float v = floor(UNITY_SAMPLE_TEX3D_LOD(_SprayCells, (cell.xzy + 0.5) / _SprayOwn.xyz, 0).r * 255.0 + 0.5), who = floor(v / 64.0);
                 return float2(v - who * 64.0, who - 1.0);
             }
 
@@ -106,6 +111,84 @@ Shader "Arena/Spray Town"
                 return best;
             }
 
+            // Something laid over the rest: how much of it, its colour, and how much it shines.
+            void Lay(float much, float3 colour, float shine, inout float3 c, inout float e) { c = lerp(c, colour, much); e = lerp(e, shine, much); }
+
+            // 1 inside a box round mid.
+            float Pane(float2 uv, float2 mid, float2 half_, float pixel) { float2 in_ = saturate((half_ - abs(uv - mid)) / pixel + 0.5); return in_.x * in_.y; }
+            float Spot(float2 uv, float2 mid, float r, float pixel) { return saturate((r - length(uv - mid)) / pixel + 0.5); }
+
+            // Which way a conveyor goes, as SprayMap.Drift: the one along x has a kerb on both sides of it.
+            float3 Drift(float3 cell)
+            {
+                bool along = Is(What(cell + float3(0, 0, 1)).x, TRIM) && Is(What(cell - float3(0, 0, 1)).x, TRIM);
+                float2 half_ = _SprayOwn.xy * 0.5;
+                return along ? float3(cell.z < half_.y ? 1.0 : -1.0, 0, 0) : float3(0, 0, cell.x < half_.x ? 1.0 : -1.0);
+            }
+
+            // What only the train yard, the docks, the funfair and the factory have.
+            void Fitted(float block, bool side, float2 uv, float3 cell, float pixel, inout float3 c, inout float e, inout float2 bump)
+            {
+                if (Is(block, RIB) || Is(block, RIB2) || Is(block, RIB3))
+                {
+                    c = Is(block, RIB) ? float3(0.107, 0.150, 0.332) : Is(block, RIB2) ? float3(0.195, 0.107, 0.262) : float3(0.072, 0.181, 0.202);
+                    float wave = (side ? uv.x * 10.0 : uv.y * 6.0) * 3.14159 * (side ? 1.0 : 2.0), clear_ = saturate(1.5 - pixel * 16.0);
+                    c *= 1.0 + 0.16 * clamp(2.0 * sin(wave), -1.0, 1.0) * clear_;
+                    if (side) bump.x = -0.5 * cos(wave) * clear_; else bump.y = -0.5 * cos(wave) * clear_;
+                }
+                else if (Is(block, CAR))
+                {
+                    c = float3(0.072, 0.069, 0.150);
+                    if (!side) return;
+                    float3 h = Hash3(cell + 3.7);
+                    Lay(Pane(uv, float2(0.5, 0.49), float2(0.40, 0.35), pixel), float3(0.0075, 0.006, 0.023), 0.0, c, e);
+                    Lay(Pane(uv, float2(0.5, 0.49), float2(0.36, 0.29), pixel) * (1.0 - Line(uv.x - 0.5, 0.03, pixel)), _SprayLit.rgb, h.x > 0.3 ? 0.20 : 0.03, c, e);
+                }
+                else if (Is(block, RAIL))
+                {
+                    c = float3(0.042, 0.033, 0.080);
+                    if (side) return;
+                    Lay(1.0 - step(0.4, frac(uv.y * 3.0)), float3(0.018, 0.014, 0.037), 0.0, c, e);
+                    Lay(Line(uv.x - 0.5, 0.2, pixel), float3(0.275, 0.305, 0.527), 0.03, c, e);
+                }
+                else if (Is(block, BULB))
+                {
+                    c = float3(0.019, 0.016, 0.045);
+                    float2 at = float2(uv.x < 0.5 ? 0.28 : 0.72, uv.y < 0.5 ? 0.28 : 0.72);
+                    Lay(Spot(uv, at, 0.12, pixel), _SprayLamp.rgb, 0.7, c, e);
+                }
+                else if (Is(block, CLOTH)) c = float3(0.434, 0.361, 0.658);
+                else if (Is(block, CLOTH2)) c = float3(0.030, 0.019, 0.076);
+                else if (Is(block, BELT))
+                {
+                    c = float3(0.019, 0.017, 0.040);
+                    if (side) return;
+                    float3 way = Drift(cell);
+                    float2 on = abs(way.x) > 0.5 ? float2(uv.y, uv.x * way.x) : float2(uv.x, uv.y * way.z); // across it, and along
+                    float chevron = frac(on.y * 2.0 + abs(on.x - 0.5) * 0.8 - _Time.y * 3.5 * 2.0);
+                    Lay(lerp(1.0 - step(0.16, chevron), 0.16, saturate(pixel * 8.0 - 0.5)), _SprayEdge.rgb, 0.10, c, e);
+                }
+                else if (Is(block, PIPE))
+                {
+                    c = float3(0.102, 0.133, 0.238) * (1.25 - 1.3 * abs(uv.y - 0.5));
+                    float ring = 1.0 - step(0.07, min(uv.x, 1.0 - uv.x));
+                    c *= 1.0 - 0.45 * ring; bump.y = -1.2 * (uv.y - 0.5);
+                }
+                else if (Is(block, VENT))
+                {
+                    c = float3(0.018, 0.014, 0.037);
+                    if (!side) Lay(smoothstep(0.46, 0.40, length(uv - 0.5)), _SprayLamp.rgb, 0.9, c, e);
+                }
+                else if (Is(block, TUBE)) { c = float3(0.025, 0.021, 0.058); Lay(Spot(uv, 0.5, 0.20, pixel), _SprayEdge.rgb, 0.8, c, e); }
+                else if (Is(block, CLOCK))
+                {
+                    c = float3(0.023, 0.019, 0.051);
+                    if (!side) return;
+                    Lay(Spot(uv, 0.5, 0.45, pixel), float3(1.0, 0.871, 0.578), 0.55, c, e);
+                    Lay(max(Pane(uv, float2(0.5, 0.68), float2(0.03, 0.18), pixel), Pane(uv, float2(0.63, 0.5), float2(0.13, 0.03), pixel)), float3(0.010, 0.007, 0.027), 0.0, c, e);
+                }
+            }
+
             // What the town is made of when nobody has painted it. c: colour, e: how much it shines, bump: how it tilts across the face.
             void Bare(float block, bool side, float2 uv, float3 cell, float4 drop, float4 edge, float cloud, float pixel, out float3 c, out float e, out float2 bump)
             {
@@ -133,12 +216,12 @@ Shader "Arena/Spray Town"
                 else if (Is(block, TRIM))
                 {
                     c = float3(0.0252, 0.0222, 0.0578);
-                    if (!side) // a thin violet tube along the edge of the roof
+                    if (!side) // a thin neon tube along the edge of the roof
                     {
                         float4 kept = 1.0 - drop * step(edge, 0.088); // stops where another one crosses it
                         float4 tube = float4(Line(edge.x - 0.1, 0.034, pixel), Line(edge.y - 0.1, 0.034, pixel), Line(edge.z - 0.1, 0.034, pixel), Line(edge.w - 0.1, 0.034, pixel)) * drop;
                         float k = drop.x + drop.y + drop.z + drop.w > 3.5 ? 0.0 : max(max(tube.x, tube.y) * kept.z * kept.w, max(tube.z, tube.w) * kept.x * kept.y);
-                        c = lerp(c, float3(0.3231, 0.0742, 1.0), k); e = 0.42 * k;
+                        c = lerp(c, _SprayEdge.rgb, k); e = 0.42 * k;
                     }
                 }
                 else if (Is(block, LEAVES)) { c = float3(0.0284, 0.0685, 0.0844) * (1.0 + cloud * 0.6); bump = float2(cloud, -cloud) * 0.5; }
@@ -151,7 +234,7 @@ Shader "Arena/Spray Town"
                     float3 h = Hash3(cell + 3.7);
                     bool lit = h.x > 0.76;
                     float curtain = step(uv.x, 0.30 + 0.16 * h.y);
-                    c = lerp(c, lit ? (curtain > 0.5 ? float3(0.1022, 0.0296, 0.4342) : float3(0.3763, 0.1500, 1.0)) : float3(0.0070, 0.0103, 0.0395), glass);
+                    c = lerp(c, lit ? (curtain > 0.5 ? _SprayCurtain.rgb : _SprayLit.rgb) : float3(0.0070, 0.0103, 0.0395), glass);
                     e = lit ? glass * (0.13 - 0.09 * curtain) : 0.0;
                 }
                 else if (Is(block, PAD))
@@ -161,6 +244,7 @@ Shader "Arena/Spray Town"
                     float k = side ? 0.0 : in_ * saturate((0.22 - abs(up - 0.5)) / (pixel * 2.0) + 0.5);
                     c = lerp(c, float3(0.0052, 0.0070, 0.0024), k); e *= 1.0 - k;
                 }
+                else if (block > 9.5) Fitted(block, side, uv, cell, pixel, c, e, bump);
             }
 
             // Glowing paint over whatever is there. a: how much of it, hot: how thick.
@@ -183,7 +267,7 @@ Shader "Arena/Spray Town"
                 float4 edge = float4(uv.x, 1.0 - uv.x, uv.y, 1.0 - uv.y), drop = float4(l.z, r.z, d.z, t.z);
 
                 // Noise that runs on from block to block, but not from wall to wall.
-                float2 at = float2(dot(i.world, right), dot(i.world, up)) + frac(dot(cell, abs(out_)) * float2(0.37, 0.61)) * 7.0;
+                float2 at = float2(dot(i.own, right), dot(i.own, up)) + frac(dot(cell, abs(out_)) * float2(0.37, 0.61)) * 7.0;
                 float2 drift = (tex2D(_SprayNoise, at * 0.061).rg - 0.5) * 0.9;
                 float wide = tex2D(_SprayNoise, at * 0.75 + drift).r * 2.4 - 1.2, broad = tex2D(_SprayNoise, at * 1.02 + drift + 0.31).r * 2.4 - 1.2;
                 float ragged = tex2D(_SprayNoise, at * 1.5 + 0.67).r * 2.4 - 1.2, fine = tex2D(_SprayNoise, at * 1.8 + 0.13).g * 2.0 - 1.0;
@@ -202,7 +286,7 @@ Shader "Arena/Spray Town"
                     float passes = 0.5 + 0.5 * sin((at.y * 3.2 + wide * 0.20) * 6.28318);
                     Spray(who, a, saturate(0.10 + 0.24 * passes + 0.17 * broad) * a, c, e);
                 }
-                else if (!Is(block, PAD))
+                else if (!Is(block, PAD) && !Is(block, VENT))
                 {
                     // Mist and specks that have drifted over from the paint next door...
                     float4 whose = float4(l.y, r.y, d.y, t.y), reach = pow(saturate(1.0 - edge / 0.42), 1.7) * step(0.0, whose);
@@ -228,17 +312,20 @@ Shader "Arena/Spray Town"
                 c *= 1.0 - 0.45 * joint; e *= 1.0 - 0.5 * joint;
                 float4 round_ = drop * (1.0 - smoothstep(0.0, 0.035, edge));
                 float3 n = normalize(out_ + right * (bump.x + round_.y - round_.x) + up * (bump.y + round_.w - round_.z));
+                n = mul((float3x3)unity_ObjectToWorld, n); out_ = mul((float3x3)unity_ObjectToWorld, out_); // from here on it's about where things are
 
                 float3 eye = normalize(_WorldSpaceCameraPos - i.world);
                 float shut = lerp(lerp(i.shade.x, i.shade.y, uv.x), lerp(i.shade.z, i.shade.w, uv.x), uv.y);
-                float2 open = UNITY_SAMPLE_TEX3D_LOD(_SprayOpen, (i.world + out_ * 0.5).xzy / _SpraySize.xyz, 0).rg;
-                float sky = open.g / max(open.r, 0.05);
+                float3 in_town = (i.world + out_ * 0.5).xzy / _SpraySize.xyz;
+                float2 open = UNITY_SAMPLE_TEX3D_LOD(_SprayOpen, in_town, 0).rg;
+                float beyond = saturate(8.0 * max(max(-in_town.x, in_town.x - 1.0), max(-in_town.y, in_town.y - 1.0)));
+                float sky = lerp(open.g / max(open.r, 0.05), 1.0, beyond);
 
                 float3 light = MOONLIGHT * saturate(dot(n, _WorldSpaceLightPos0.xyz)) * SHADOW_ATTENUATION(i);
-                light += lerp(float3(0.066, 0.032, 0.170), float3(0.046, 0.034, 0.145), n.y * 0.5 + 0.5) * (0.35 + 0.65 * sky);
-                light += VIOLET * exp(-max(i.world.y, 0.0) * 0.22) * 0.10 * (1.0 - 0.6 * n.y); // the mist down there glows a little
+                light += lerp(_SprayLow.rgb, _SprayHigh.rgb, n.y * 0.5 + 0.5) * (0.35 + 0.65 * sky);
+                light += _SprayGlow.rgb * exp(-max(i.world.y, 0.0) * 0.22) * 0.10 * (1.0 - 0.6 * n.y); // what is down there glows a little
                 light *= shut;
-                light += PaintLight(i.world, n, out_, eye, 0.35) * lerp(1.0, shut, 0.5) * 1.1;
+                light += PaintLight(i.world, n, out_, eye, 0.35) * lerp(1.0, shut, 0.5) * 1.1 * (1.0 - beyond);
                 c = c * (light + e * SHINE);
                 return SprayOut(Hazy(c, i.world));
             }

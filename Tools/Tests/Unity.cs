@@ -52,6 +52,7 @@ namespace UnityEngine
         public static float Round(float v) => (float)Math.Round(v);
         public static int FloorToInt(float v) => (int)Math.Floor(v);
         public static int CeilToInt(float v) => (int)Math.Ceiling(v);
+        public static ushort FloatToHalf(float v) => BitConverter.HalfToUInt16Bits((Half)v);
         public static int RoundToInt(float v) => (int)Math.Round(v);
         public static float Sign(float v) => v >= 0f ? 1f : -1f;
 
@@ -250,10 +251,23 @@ namespace UnityEngine
         public static implicit operator Vector4(Vector3 v) => new Vector4(v.x, v.y, v.z, 0f);
     }
 
+    public struct Vector2Int
+    {
+        public int x, y;
+        public Vector2Int(int x, int y) { this.x = x; this.y = y; }
+    }
+
     public struct Vector3Int
     {
         public int x, y, z;
         public Vector3Int(int x, int y, int z) { this.x = x; this.y = y; this.z = z; }
+        public static Vector3Int right => new Vector3Int(1, 0, 0);
+        public static Vector3Int left => new Vector3Int(-1, 0, 0);
+        public static Vector3Int up => new Vector3Int(0, 1, 0);
+        public static Vector3Int down => new Vector3Int(0, -1, 0);
+        public static Vector3Int operator +(Vector3Int a, Vector3Int b) => new Vector3Int(a.x + b.x, a.y + b.y, a.z + b.z);
+        public static Vector3Int operator -(Vector3Int a) => new Vector3Int(-a.x, -a.y, -a.z);
+        public static implicit operator Vector3(Vector3Int v) => new Vector3(v.x, v.y, v.z);
     }
 
     public struct Rect

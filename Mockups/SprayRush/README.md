@@ -15,7 +15,7 @@ In the game it's `Assets/Resources/Spray/` (shaders), `SprayNight.cs` (colours) 
 
 # Four new maps
 
-Pictures to pick from; **none of them is in the game yet**. The same night, paint and net, but each with its own neon and something that moves.
+Pictures from before they went into the game. The same night, paint and net, but each with its own neon and something that moves.
 
 ![](pictures/maps/0-plans.jpg)
 
@@ -30,6 +30,6 @@ Red and blue dots: where the two begin. Yellow squares: pads.
 
 - As large as the rooftops, and the same after half a turn, so fair for both.
 - `python3 maps.py` goes over each by the rules of the game's own `SprayNav.cs`, with nothing moving: 99 to 100 of 100 places can be reached and left again (99 or more on the rooftops), and there are 3,600 to 4,800 blocks to paint (3,300 to 3,700 on the rooftops).
-- What moves is only drawn here. Nothing has been played.
+- All four are in the game now, block for block (`SpraySites.cs`), with everything that moves. Each match gets one of them or the rooftops, at random. `Tools/SprayPress` checks them and draws them as the game does.
 
 `./maps.sh` makes the pictures (`./maps.sh .4 8` for a quick look). `maps.py` has the four designs, `sites.py` their looks, `mapshot.py` the camera, `mapsheet.py` the finished pictures.
