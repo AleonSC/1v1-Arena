@@ -108,6 +108,7 @@ namespace Crash
             f.Stage = (Stage)stage;
             Pass(ref f.StageTime); Pass(ref f.StageLong); Pass(ref f.Lunge); Pass(ref f.Knife); Pass(ref f.Blade); Pass(ref f.KnifeHand); Pass(ref f.Swap);
             Pass(ref f.HasShield); Pass(ref f.Guard); Pass(ref f.Broken); Pass(ref f.Shield); Pass(ref f.Face); Pass(ref f.Flinch); Pass(ref f.Fall);
+            Pass(ref f.Charge); Pass(ref f.Stumble);
         }
 
         void Pass(ref float v) { if (writing) data[at++] = v; else v = data[at++]; }

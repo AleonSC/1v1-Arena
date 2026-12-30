@@ -21,6 +21,8 @@ namespace Sunder
         float facing, facingSpeed, slope, slopeSpeed, far, farSpeed, flank = 1f, flankSpeed, room = 1f, roomSpeed;
         float open, openSpeed, rush, swap, lift;
         int shoulder = 1;
+        /// <summary>How far it looks away from straight ahead, after the other one: to the right and up, in degrees.</summary>
+        Vector3 glance, glanceSpeed;
         /// <summary>Coming back from another shot: how far off that one was, and how much of it is left.</summary>
         Vector3 fromAt, fromLook, aside, asideSpeed;
         float left;
@@ -145,16 +147,17 @@ namespace Sunder
             float gap = to.magnitude;
             var flat = new Vector3(to.x, 0f, to.z);
             float speed = me.Vel.magnitude, close = Mathf.Clamp01(1f - gap / 6f), home = (player == 0 ? 1f : -1f) * (narrow ? 1f : 1.5f);
-            // Straight above or below, "ahead" would mean nothing: it never looks up or down by more than so much.
+            // Straight above or below, "ahead" would mean nothing: it stays as it is, and never looks up or down by more than so much.
+            float steady = Duel.Steady(new Vector3(to.x, to.y / 3f, to.z)); // it turns more slowly than a fighter, so it may go on for longer
             var aim = flat.sqrMagnitude > 0.05f ? flat.normalized : me.Face;
-            float steep = Mathf.Clamp(to.y / Mathf.Max(1f, flat.magnitude), -1.1f, 1.1f) * 0.8f;
+            float steep = Mathf.Clamp(to.y / Mathf.Max(1f, flat.magnitude), -1.5f, 1.5f) * 0.8f;
             if (cut) { facing = Turn(aim); slope = steep; far = 5f; shoulder = 1; flank = room = 1f; swap = lift = 0f; facingSpeed = slopeSpeed = farSpeed = flankSpeed = roomSpeed = 0f; }
             // Toe to toe it looks at them from the side, whichever is nearer, or its own fighter would hide the other one.
             // It only follows once they have turned too far, so that slipping past each other doesn't spin the world round.
             float beside = Mathf.Atan2(home * flank, far) * Mathf.Rad2Deg, ahead = Turn(aim), slant = Mathf.DeltaAngle(ahead, facing) - beside;
-            slant = Mathf.Clamp(Mathf.Abs(slant), 40f, 72f) * (slant * home > 12f ? Mathf.Sign(home) : -Mathf.Sign(home));
+            slant = Mathf.Clamp(Mathf.Abs(slant), 44f, 54f) * (slant * home > 12f ? Mathf.Sign(home) : -Mathf.Sign(home));
             var turn = new Spring(1.9f * Mathf.Lerp(3.2f, 8f, Mathf.InverseLerp(1.5f, 10f, gap)), 1f, dt);
-            turn.Step(ref facing, ref facingSpeed, facing + Mathf.DeltaAngle(facing, ahead + (slant + beside) * Mathf.Clamp01(close * 1.7f)));
+            turn.Step(ref facing, ref facingSpeed, facing + steady * Mathf.DeltaAngle(facing, ahead + (slant + beside) * Mathf.Clamp01(close * 1.7f)));
             turn.Step(ref slope, ref slopeSpeed, steep);
             var way = (Quaternion.AngleAxis(facing, Vector3.up) * Vector3.forward + Vector3.up * slope).normalized;
 
@@ -166,7 +169,7 @@ namespace Sunder
             var ease = new Spring(9f, 1f, dt);
             ease.Step(ref far, ref farSpeed, back);
             var right = Vector3.Cross(Vector3.up, way).normalized;
-            float over = 1.05f + 0.35f * close;
+            float over = 1.05f + 0.5f * close;
             // A column in the way? Then over the other shoulder, if that is any better, and back again a good while later.
             bool Blocked(int which) => Hides(d, focus - way * far + right * (home * which) + Vector3.up * over, focus, rival, gap);
             swap -= dt;
@@ -185,8 +188,15 @@ namespace Sunder
             at = focus + (eye - focus) * room;
             look = focus + way * Mathf.Min(gap * 0.5f, 10f) + Vector3.up * 0.15f;
             // The other one has to stay in the picture, whatever the camera is busy with.
-            var there = Vector3.Lerp(look, rival, Mathf.Clamp01((Vector3.Angle(rival - at, look - at) - (narrow ? 12f : 19f)) / 40f));
-            look = Vector3.Lerp(look, there, 0.85f);
+            Vector3 straight = Ahead(look - at), there = Ahead(rival - at);
+            float after = 0.85f * Mathf.Clamp01((Vector3.Angle(Way(there), Way(straight)) - (narrow ? 12f : 19f)) / 40f);
+            Vector3 wide = (there - straight) * after;
+            // It stands to one side of the two, but looks some of the way back to where its fighter does: ahead should be ahead on the screen too.
+            float most = narrow ? 8f : 16f;
+            if (me.St != St.Chase && me.St != St.Flung) wide.x += Mathf.Clamp(Mathf.DeltaAngle(facing + straight.x + wide.x, ahead), -most, most) * Mathf.Clamp01(close * 1.7f) * steady;
+            if (cut) { glance = wide; glanceSpeed = Vector3.zero; }
+            else new Spring(12f, 1f, dt).Step(ref glance, ref glanceSpeed, wide); // one who shoots past it doesn't whip it round
+            look = at + Way(straight + glance) * (look - at).magnitude;
             // Unless its player looks round. It comes back by itself.
             round = cut ? Vector2.zero : Vector2.Lerp(round, Controls.FightLook(player), 1f - Mathf.Exp(-dt * 7f));
             if (round.sqrMagnitude < 1e-4f) return;
@@ -245,6 +255,16 @@ namespace Sunder
             Vector3 heart = figures[d.Winner].Heart + Vector3.up * 0.25f, eye = heart + Quaternion.AngleAxis(26f - (lost.F - 79f + part) * 0.12f, Vector3.up) * won.Face * 4.2f * wide - Vector3.up * 0.75f;
             Go(Clear(d, heart, eye), heart, fresh || cut, dt, 11f);
         }
+
+        /// <summary>How far to the right of where it faces this is, and how far up, in degrees. Never quite straight up or down, nor back over its own shoulder: there the picture would flip.</summary>
+        Vector3 Ahead(Vector3 way)
+        {
+            var seen = Quaternion.AngleAxis(-facing, Vector3.up) * way.normalized;
+            float z = Mathf.Max(seen.z, 0.3f);
+            return new Vector3(Mathf.Atan2(seen.x, z), Mathf.Atan2(seen.y, Mathf.Sqrt(seen.x * seen.x + z * z)), 0f) * Mathf.Rad2Deg;
+        }
+
+        Vector3 Way(Vector3 seen) => Quaternion.AngleAxis(facing + seen.x, Vector3.up) * Quaternion.AngleAxis(-seen.y, Vector3.right) * Vector3.forward;
 
         static float Turn(Vector3 v) => Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
 

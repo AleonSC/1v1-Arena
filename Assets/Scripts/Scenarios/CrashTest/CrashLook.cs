@@ -133,6 +133,20 @@ namespace Crash
             return this;
         }
 
+        /// <summary>How strongly its lamps shine: 1 as they were painted.</summary>
+        public void Lamps(float strength)
+        {
+            if (Mathf.Abs(strength - lamps) < 0.004f) return;
+            lamps = strength;
+            foreach (var r in Renderers)
+            {
+                r.GetPropertyBlock(block);
+                block.SetColor(glowing, new Color(0f, 0f, 0f, strength));
+                r.SetPropertyBlock(block);
+            }
+        }
+        float lamps = -1f;
+
         /// <summary>Whose body this is part of: see CrashLook.Eyes.</summary>
         public CrashModel Owner(int player)
         {
