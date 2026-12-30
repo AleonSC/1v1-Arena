@@ -60,10 +60,10 @@ float3 Around(float3 w, float3 d, float rough)
 void Spot_(float3 to, float reach, float3 glow, float3 n, float3 v, float a2, float3 f0, inout float3 all, inout float3 shine)
 {
     float far = length(to), k = saturate(1.0 - pow(far * reach, 4.0));
-    float3 l = to / max(far, 0.02), h = normalize(l + v), come = glow * (k * k / max(far * far, 0.05));
+    float3 l = to / max(far, 0.02), h = normalize(l + v), come = glow * (k * k / max(far * far, reach < 0.03 ? 75.0 : 0.05)); // a street lamp doesn't burn whoever stands on the roof
     float nl = dot(n, l), d = saturate(dot(n, h)), q = d * d * (a2 - 1.0) + 1.0;
     all += come * saturate(nl * 0.8 + 0.2);
-    shine += come * saturate(nl) * f0 * min(a2 / (3.14159 * q * q * 0.35), 24.0);
+    shine += come * saturate(nl) * f0 * min(a2 / (3.14159 * q * q * 0.35), reach < 0.03 ? 3.0 : 24.0);
 }
 
 /// All the light that comes off something towards v. open: how little lies in the way of the sky.

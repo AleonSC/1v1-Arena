@@ -280,7 +280,7 @@ namespace Shoulder
 
             truck.Draw(g, speed, dist, over, now[driver], Inside(g) && driver == Me ? Armed(now[driver]) : Armed(now[driver]), dt, clock);
             street.Draw(g, dist, side, dt);
-            foreach (var b in street.Booms) { float near = Mathf.Clamp01(1.4f - b.magnitude / 60f); shake = Mathf.Min(2.4f, shake + near); if (b.magnitude < 45f) Lamp(1, b + Vector3.up * 2f, fire, 60f * near + 10f); }
+            foreach (var b in street.Booms) { float near = Mathf.Clamp01(1.4f - b.magnitude / 60f); shake = Mathf.Min(2.4f, shake + near); if (b.magnitude < 45f) Lamp(1, b + Vector3.up * 2f, fire, 20f * near + 6f); }
             Weather(g, dt);
 
             for (int i = 0; i < 2; i++) poses[i].Draw(now[i], g, Playing && i == Me && now[i].Place == Place.Seat && !g.P[i].Dead, true, now[i].Yaw, now[i].Pitch, truck.Steer, dt, clock);

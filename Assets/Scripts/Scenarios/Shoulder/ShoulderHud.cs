@@ -126,7 +126,7 @@ namespace Shoulder
         {
             float w = UI.W, h = UI.H, side = rain ? 44f : 52f, low = rain ? 44f : 74f, top = rain ? 44f : 74f;
             var c = new Vector2(w * 0.5f, h * 0.5f);
-            if (g.Phase == Phase.Over) { Over(g, w, h); Subtitle(w, h * 0.70f + 180f); return; }
+            if (g.Phase == Phase.Over) { Over(g, w, h); Subtitle(w, h * 0.70f + 70f); return; }
             if (!open) return;
             if (me < 0)
             {
@@ -335,8 +335,8 @@ namespace Shoulder
         {
             if (saidFor <= 0f) return;
             float a = Mathf.Clamp01(saidFor / 0.25f);
-            Text(0f, h - 306f, w, 56f, inOther, 46, UI.Alpha(Color.white, a), TextAnchor.MiddleCenter, 2, 2.5f);
-            Text(0f, h - 250f, w, 44f, said, 38, UI.Alpha(Color.white, a), TextAnchor.MiddleCenter, 3, 2.5f);
+            Text(0f, h - 196f, w, 56f, inOther, 46, UI.Alpha(Color.white, a), TextAnchor.MiddleCenter, 2, 2.5f);
+            Text(0f, h - 140f, w, 44f, said, 38, UI.Alpha(Color.white, a), TextAnchor.MiddleCenter, 3, 2.5f);
         }
 
         void Over(Match g, float w, float h)
