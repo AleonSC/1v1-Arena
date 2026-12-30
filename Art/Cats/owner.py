@@ -1,4 +1,4 @@
-"""The owner: Model-Storage's Base Female in gardening clothes, dressed with Hush's tools (../Hush/people.py). It keeps that model's
+"""The owner: Model-Storage's Base Female in gardening clothes, dressed with Hush's tools (../Hush/dress.py). It keeps that model's
 own bones; OwnerPose.cs moves them. What its vertices carry is the same as everywhere here, see bench.py."""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -6,8 +6,8 @@ WORK = os.environ.get('CATS_WORK', os.path.join(HERE, 'work'))
 os.environ['HUSH_WORK'] = WORK
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(HERE, '..', 'Hush'))
-import people
-from people import *
+import dress
+from dress import *
 
 kit.OUT = OUT = os.path.join(kit.ROOT, 'Assets', 'Resources', 'Cats')
 os.makedirs(OUT, exist_ok=True)
@@ -15,7 +15,7 @@ os.makedirs(OUT, exist_ok=True)
 # What each of its colours is, and what CatsSolid.shader takes it for (bench.KINDS).
 PLAIN, CLOTH_KIND, SKIN_KIND, FUR_KIND, WOOD_KIND = 0, 5, 6, 7, 3
 COLOURS = {0: ('#ffffff', PLAIN), 1: ('#7d9a7a', CLOTH_KIND), 2: ('#4a5a78', CLOTH_KIND), 3: ('#cfc9c0', FUR_KIND), 4: ('#eab798', SKIN_KIND), 5: ('#e6c47e', WOOD_KIND)}
-people.FINE['owner'] = dict(Head=2800, Hair=1700, Hands=1500, Shoes=520, Bottoms=900, eye=260, Coat=3000, Body=240)
+dress.FINE['owner'] = dict(Head=2800, Hair=1700, Hands=1500, Shoes=520, Bottoms=900, eye=260, Coat=3000, Body=240)
 
 
 def owner():

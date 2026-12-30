@@ -7,6 +7,7 @@ Shader "Arena/Hushed"
         _Bumps ("Bumps", 2D) = "bump" {}
         _Look ("Smoothness, metal, kind (1 a picture, 2 somebody), shines (1 a lamp, 2 the carriage's lamp, 3 darkness)", Vector) = (0.5, 0, 0, 0)
         _Still ("Its light: 0 the air's, 1 the station's picture, 2 the carriage's", Float) = 0
+        _Painted ("Somebody with pictures of their own: in their alpha, how much of the picked colour each spot takes", Float) = 0
     }
     SubShader
     {
@@ -22,7 +23,7 @@ Shader "Arena/Hushed"
 
             sampler2D _Main, _Bumps;
             half4 _Look;
-            float _Still;
+            float _Still, _Painted;
             float4 _Tints[6]; // somebody's own colours: none, coat, legs, hair, skin, extra. Of the first, x: which player this is, or 0; w: how brightly their screen shines
 
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; float2 uv1 : TEXCOORD1; };
@@ -37,6 +38,7 @@ Shader "Arena/Hushed"
                 float4 from : TEXCOORD3;
                 half skin : TEXCOORD4;
                 half scarf : TEXCOORD5; // 1 on a player's scarf where it should stand out
+                half3 tint : TEXCOORD6; // somebody's picked colour for this part
             };
 
             v2f vert (appdata v)
@@ -50,8 +52,10 @@ Shader "Arena/Hushed"
                 o.color = half4(Pick(v.color.rgb), v.color.a);
                 if (_Look.z > 1.5)
                 {
-                    int slot = clamp((int)v.uv.x, 0, 5);
-                    if (slot > 0) o.color.rgb *= Pick(_Tints[slot].rgb);
+                    // Which of their colours this is: with pictures, the first coordinates are its place on them.
+                    int slot = clamp((int)(_Painted > 0.5 ? v.uv1.x : v.uv.x), 0, 5);
+                    o.tint = slot > 0 ? Pick(_Tints[slot].rgb) : half3(1, 1, 1);
+                    if (_Painted < 0.5) o.color.rgb *= o.tint;
                     o.skin = slot == 4 ? 1 : 0;
                     // On the platform only your own: nothing points at the rival but what they do. In the carriage, both.
                     o.scarf = slot == 5 && _Tints[0].x > 0.5 && (_HushMood.y > 0.5 || abs(_Tints[0].x - _HushMine) < 0.5) ? 1 : 0;
@@ -89,8 +93,15 @@ Shader "Arena/Hushed"
                 {
                     metal = step(0.5, i.color.a);
                     smooth = saturate((i.color.a - 0.51 * metal) / 0.48);
-                    paint = i.color.rgb;
                     n = plain;
+                    paint = i.color.rgb;
+                    if (_Painted > 0.5) // the corners' colour is only shade then, and the picture says what is there
+                    {
+                        half4 tex = tex2D(_Main, i.uv.xy);
+                        i.color.rgb *= lerp(half3(1, 1, 1), i.tint, tex.a);
+                        paint = i.color.rgb * Lin(tex.rgb);
+                        n = Bumped(i.world, plain, i.uv.xy);
+                    }
                 }
                 else
                 {

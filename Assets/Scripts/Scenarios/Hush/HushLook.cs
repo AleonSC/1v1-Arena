@@ -86,6 +86,22 @@ namespace Hushed
             return materials[key] = m;
         }
 
+        /// <summary>Somebody's own face and clothes, from the two pictures Art/Hush/people.py paints of them; null for anything else.</summary>
+        static Material Painted(string name, int still)
+        {
+            string key = "painted" + name + still;
+            if (materials.TryGetValue(key, out var m) && m != null) return m;
+            var colour = Resources.Load<Texture2D>("Hush/People/" + name);
+            if (colour == null) return null;
+            m = Make_("Hushed");
+            m.SetTexture("_Main", colour);
+            m.SetTexture("_Bumps", Resources.Load<Texture2D>("Hush/People/" + name + "Bumps"));
+            m.SetVector("_Look", table["Suit"].look);
+            m.SetFloat("_Still", still);
+            m.SetFloat("_Painted", 1f);
+            return materials[key] = m;
+        }
+
         /// <summary>A material that needs nothing but its shader.</summary>
         public static Material Plain(string shader)
         {
@@ -106,9 +122,10 @@ namespace Hushed
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
             foreach (var r in Object.Instantiate(source, made.Root, false).GetComponentsInChildren<Renderer>(true))
             {
-                string n = r.name;
+                string n = r.name, of = n.Substring(n.LastIndexOf('_') + 1);
+                var painted = of == "Suit" ? Painted(name, still) : null;
                 // Outside faces of the train are lit by wherever it is.
-                r.sharedMaterial = Get(n.Substring(n.LastIndexOf('_') + 1), n.StartsWith("Out") ? Air : still, ofTrain);
+                r.sharedMaterial = painted != null ? painted : Get(of, n.StartsWith("Out") ? Air : still, ofTrain);
                 r.shadowCastingMode = ShadowCastingMode.Off;
                 r.receiveShadows = false;
                 r.lightProbeUsage = LightProbeUsage.Off;

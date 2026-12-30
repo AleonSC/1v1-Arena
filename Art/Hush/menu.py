@@ -24,7 +24,7 @@ def bring(a, b):
 
 def somebody(name, x, z, face, limbs, chest=0.0, head=0.0, aim=None):
     """Somebody at (x, z) on the platform. limbs: where each points, in their own axes. aim: where the pistol in their right hand points."""
-    rig, ob = getattr(people, name)().finished(); people.paint(ob, people.SHOWN[name])
+    rig, ob = getattr(people, name)().finished(); people.colour_in(ob, name)
     rest = {b: np.array(rig.matrix_world @ rig.data.bones[b].head_local) @ B for b in BONES}
     at_, R = {}, {}
     for b in BONES:
