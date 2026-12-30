@@ -1,0 +1,6 @@
+{
+    "name": "Wheels.Sim",
+    "rootNamespace": "Wheels.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}
