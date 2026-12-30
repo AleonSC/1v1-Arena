@@ -181,7 +181,7 @@ class Stage(game.Stage):
             else:
                 for piece, v in store.items():
                     if piece.replace(' ', '') == part: self.thing(moved(v[4], C[0] + v[6], v[5], v[7], -v[3]), mat, mesh, still=0.2)
-        for mat, mesh in self.fan if room else (): self.thing(base, mat, mesh, still=0.2)
+        if room and below != 'stairs': self.furnish(); [self.thing(base, mat, mesh, still=0.2) for mat, mesh in self.fan]
         beyond = at_[0] > (RIGHT + PLAN['yard'][0]) / 2; panes = []
         for (part, mat), mesh, still in self.garden() if yard and below in (None, 'house') else ():
             if part == 'YardNear' and beyond and at_[2] < PLAN['yard'][2]: continue
