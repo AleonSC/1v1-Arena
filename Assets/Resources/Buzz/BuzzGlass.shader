@@ -41,7 +41,7 @@ Shader "Arena/BuzzGlass"
                 half3 glint, lamps = Lamps(i.world, n, view, half2(0.95, 1), glint);
                 // Panes lie one behind the other, each with two sides: lit cases would be white, if every one of them were as bright as the light on it
                 half lit = dot(i.light, 0.333);
-                half3 c = min(Shine(reflect(-view, n), 0.05), 0.9) * (0.04 + 0.75 * edge) + glint + i.color.rgb * i.light * 0.06 / (1 + lit * (1.5 + 4 * lit));
+                half3 c = min(Shine(reflect(-view, n), 0.05), 0.4) * (0.04 + 0.75 * edge) + glint + i.color.rgb * i.light * 0.06 / (1 + lit * (1.5 + 4 * lit));
                 return Out(c, 0.07 + 0.45 * edge);
             }
             ENDCG
