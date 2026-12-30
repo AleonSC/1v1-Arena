@@ -6,7 +6,7 @@ namespace Robbers
     /// <summary>What both have in the car, how long it is until the owner comes home, your tricks, what things are worth, and all the noise.</summary>
     public sealed class RobbersHud
     {
-        static readonly string[] shapes = { "trick0", "trick1", "trick2", "trick3" }, icons = { "vase", "phone", "light", "tip" }, keys = { "[Click]", "[1]", "[2]", "[3]" }, pads = { "[RT]", "[LB]", "[RB]", "[Y]" }, names = { "Throw", "Phone", "Lights", "Tip-off" };
+        static readonly string[] shapes = { "trick0", "trick1", "trick2", "trick3" }, icons = { "vase", "phone", "light", "tip" }, keys = { "Hold [Click]", "[1]", "[2]", "[3]" }, pads = { "Hold [RT]", "[LB]", "[RB]", "[Y]" }, names = { "Throw", "Phone", "Lights", "Tip-off" };
         static readonly Color[] papers = { RobbersPaper.Amber, RobbersPaper.Pink, RobbersPaper.Lime, RobbersPaper.Mint };
 
         readonly float[] shown = new float[2], pop = new float[2], jump = new float[4];
@@ -71,7 +71,6 @@ namespace Robbers
         static int Left(Thief t, int i) => i == 0 ? t.Throws : i == 1 ? t.Phones : i == 2 ? t.Lights : t.Tips;
 
         static string Money(float v) => "$" + (Mathf.RoundToInt(v / 50f) * 50).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
-        static string Bare(string key) => key.Replace("[", "").Replace("]", "");
 
         public void Draw(Game g, RobbersView view, int me, bool open)
         {
@@ -117,11 +116,11 @@ namespace Robbers
                     float dim = n > 0 ? 1f : 0.45f;
                     var paper = Color.Lerp(RobbersPaper.Ink, papers[i], n > 0 ? 1f : 0.35f);
                     RobbersPaper.Cut(shapes[i], mid, 146f, 110f, paper, 6f);
-                    RobbersPaper.Cut(icons[i], mid + new Vector2(-28f, -6f), 52f, 52f, RobbersPaper.Thin(RobbersPaper.Ink, dim));
-                    RobbersPaper.Write("x" + n, mid + new Vector2(28f, -12f), 27, RobbersPaper.Thin(RobbersPaper.Ink, dim));
-                    string key = Bare(Controls.Say(keys[i], pads[i]));
-                    RobbersPaper.Write(key.Length == 1 && !Controls.OnPad ? "key " + key : key, mid + new Vector2(28f, 15f), RobbersPaper.Fits(key, 72f, 17), RobbersPaper.Thin(RobbersPaper.Rust, dim));
-                    if (!open || g.Time < 14f) RobbersPaper.Write(names[i], mid + new Vector2(0f, -66f), 19, RobbersPaper.Paper, 0, 2.5f);
+                    RobbersPaper.Cut(icons[i], mid + new Vector2(-27f, -13f), 50f, 50f, RobbersPaper.Thin(RobbersPaper.Ink, dim));
+                    RobbersPaper.Write("x" + n, mid + new Vector2(27f, -13f), 28, RobbersPaper.Thin(RobbersPaper.Ink, dim));
+                    RobbersPaper.Write(names[i], mid + new Vector2(0f, 24f), 20, RobbersPaper.Thin(RobbersPaper.Ink, dim));
+                    string key = Controls.Say(keys[i], pads[i]);
+                    RobbersPaper.Keys(key, mid + new Vector2(0f, -66f), RobbersPaper.KeysFit(key, 150f, 22), RobbersPaper.Thin(RobbersPaper.Paper, dim), 2.5f);
                 }
 
             if (newsT < newsFor && news != "")
@@ -152,26 +151,26 @@ namespace Robbers
             if (!open || self.Act != Act.Free || self.Aiming) return;
 
             // What the hand would do now
-            string take = Bare(Controls.Say("[Space]", "[A]")), shove = Bare(Controls.Say("[E]", "[X]"));
+            string take = Controls.Say("[Space]", "[A]"), shove = Controls.Say("[E]", "[X]");
             string say = null, more = "";
             var at = view.Head(me) + Vector3.up * 0.55f;
             if (self.On == Thief.Dial) say = "Cracking... " + Mathf.RoundToInt(g.Crack * 100f) + "%";
-            else if (g.Behind(me)) { say = take + ": pick their pocket"; }
-            else if (g.AtDial(me)) say = "Hold " + take + ": crack the vault";
+            else if (g.Behind(me)) { say = take + " pick their pocket"; }
+            else if (g.AtDial(me)) say = "Hold " + take + " to crack the vault";
             else if (near >= 0)
             {
                 view.Lies(near, out _, out at);
                 bool fits = g.Fits(me, near);
                 say = Name(House.Pieces[near].Kind) + "  " + Money(g.Worth[near]);
-                more = fits ? take + (House.Pieces[near].Big ? ": carry it" : ": take it") : House.Pieces[near].Big ? "arms are full" : "sack is full";
+                more = fits ? take + (House.Pieces[near].Big ? " carry it" : " take it") : House.Pieces[near].Big ? "arms are full" : "sack is full";
             }
-            else if (view.Shown(1 - me) && (view.Where(1 - me) - here).magnitude < 1.6f && g.P[1 - me].Safe <= 0f && self.Rest <= 0f) say = shove + ": shove!";
+            else if (view.Shown(1 - me) && (view.Where(1 - me) - here).magnitude < 1.6f && g.P[1 - me].Safe <= 0f && self.Rest <= 0f) say = shove + " shove!";
             if (say == null) return;
             var spot = view.Eye.Spot(at) + new Vector2(0f, -26f);
-            float wide = Mathf.Max(RobbersPaper.Wide(say, 20), more == "" ? 0f : RobbersPaper.Wide(more, 16)) + 64f;
-            RobbersPaper.Cut("tag", spot, wide, more == "" ? 44f : 66f, RobbersPaper.Paper, 4f);
-            RobbersPaper.Write(say, spot + new Vector2(0f, more == "" ? 0f : -9f), 20, RobbersPaper.Ink);
-            if (more != "") RobbersPaper.Write(more, spot + new Vector2(0f, 14f), 16, RobbersPaper.Rust);
+            float wide = Mathf.Max(RobbersPaper.KeysWide(say, 20), more == "" ? 0f : RobbersPaper.KeysWide(more, 17)) + 64f;
+            RobbersPaper.Cut("tag", spot, wide, more == "" ? 52f : 78f, RobbersPaper.Paper, 4f);
+            RobbersPaper.Keys(say, spot + new Vector2(0f, more == "" ? 0f : -14f), 20, RobbersPaper.Ink);
+            if (more != "") RobbersPaper.Keys(more, spot + new Vector2(0f, 14f), 17, RobbersPaper.Rust);
         }
 
         /// <summary>Where to take it.</summary>

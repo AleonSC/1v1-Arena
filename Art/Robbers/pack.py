@@ -100,6 +100,7 @@ def paper():
     for i in range(4): blob(f'trick{i}', 288, 216, i * 1.7)
     for i, n in enumerate(('vase', 'phone', 'light', 'tip', 'sack')): all_[n] = draw.icon(n, 128)
     blob('tag', 384, 128, 3, .05); cut('arrow', 128, 128, [(-.45, -.9), (.45, -.9), (.40, .05), (.92, .0), (0, .95), (-.92, .05), (-.42, .05)])
+    cut('key', 128, 96, [(-.99, -.72), (-.9, -.99), (.91, -.95), (.99, -.68), (.97, .74), (.9, .97), (-.92, .99), (-.98, .7)])
     out.write(struct.pack('<i', len(all_)))
     for n, im in all_.items(): a = np.asarray(im, np.uint8)[::-1]; out.write(bytes([len(n)]) + n.encode() + struct.pack('<ii', a.shape[1], a.shape[0]) + a.tobytes())
 

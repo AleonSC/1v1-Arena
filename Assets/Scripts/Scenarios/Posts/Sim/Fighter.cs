@@ -176,7 +176,7 @@ namespace Posts.Sim
             switch (kind)
             {
                 case Blow.Kick: return Air > Rules.Over || (hand == Left ? Feet.y : Feet.x) > Rules.Lifted; // their left leg goes for this one's right
-                case Blow.Uppercut: return Mathf.Abs(Lean.x) > Rules.Slip; // it comes from below: down there is the worst place to be
+                case Blow.Uppercut: return Mathf.Abs(Lean.x) > Rules.Slip && Low <= Rules.Under; // it comes from below: down there is the worst place to be, to a side or not
                 case Blow.Jab: return Low > Rules.Under || Mathf.Abs(Lean.x) > Rules.Slip;
                 case Blow.Knee: case Blow.Catch: return false; // they have them already
                 default: return Low > Rules.Under;

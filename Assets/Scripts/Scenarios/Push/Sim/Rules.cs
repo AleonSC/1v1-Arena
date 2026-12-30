@@ -20,8 +20,11 @@ namespace Push.Sim
 
         // Coins
         public const float CoinR = 0.44f, CoinH = 0.06f, CoinMass = 1f;
-        public const int OnTable = 380, InTray = 40;
-        public const int MostBodies = 560;
+        public const int OnTable = 380, InTray = 80;
+        public const int MostBodies = 700;
+        /// <summary>With more than this on the table, shooting makes some at your own edge slide off into your tray, so that there is always room for another.</summary>
+        public const int Full = 630, FullStep = 25;
+        public const float SpillSpeed = 6f;
         /// <summary>How rough they are against each other and on the table, and how much they bounce.</summary>
         public const float CoinRub = 0.24f, TableRub = 0.30f, Bounce = 0.22f;
 
@@ -62,8 +65,8 @@ namespace Push.Sim
         // Until each can be used again, in the order of Act
         public static readonly float[] Charge = { 0f, 5.5f, 9f, 10f, 13f, 12f };
 
-        /// <summary>With fewer coins than this you are given one now and then.</summary>
-        public const int Poor = 5;
-        public const float Alms = 1.1f;
+        /// <summary>With fewer coins than this you are given one this often.</summary>
+        public const int Poor = 25;
+        public const float Alms = 0.25f;
     }
 }

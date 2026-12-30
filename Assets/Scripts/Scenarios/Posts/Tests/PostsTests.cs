@@ -377,6 +377,21 @@ namespace Posts.Tests
         }
 
         [Test]
+        public void ABlockDownAndToASideIsOnlyDown([Values(-1f, 1f)] float x, [Values(0, 1)] int hand)
+        {
+            // As two keys have it, and a little to either side of that: never two at once
+            foreach (float tilt in new[] { 0.8f, 0.95f, 1f, 1.05f, 1.2f })
+            {
+                var way = new Vector2(x, -tilt).normalized;
+                bool Aimed(Blow kind) => One(kind, hand, Block(way.x, way.y), out _).Any(e => e.Kind == Ev.Block && e.M == (int)Went.Aimed);
+                bool down = tilt >= 1f, side = !down && x > 0f == (hand == 0);
+                Assert.AreEqual(down, Aimed(Blow.Kick), "a kick at " + tilt);
+                Assert.AreEqual(side, Aimed(Blow.Jab), "a jab at " + tilt);
+                Assert.AreEqual(side, Aimed(Blow.Hook), "a hook at " + tilt);
+            }
+        }
+
+        [Test]
         public void NobodyHitsWhileTheyBlock()
         {
             var g = new Game();
@@ -684,6 +699,22 @@ namespace Posts.Tests
         }
 
         [Test]
+        public void ADuckToASideIsStillADuck([Values(-0.7f, 0.7f)] float x, [Values(0, 1)] int hand)
+        {
+            // Under what goes for the head, and right into what comes from below, which can be seen to get there
+            var low = Bend(x, -0.7f);
+            foreach (var kind in new[] { Blow.Jab, Blow.Hook }) Assert.AreEqual(1, Count(One(kind, hand, low, out _), Ev.Miss, 1));
+            var g = new Game();
+            float near = 9f, off = 0f;
+            Vector3 left = g.Poses[0].At[Stance.FootL], right = g.Poses[0].At[Stance.FootR];
+            var all = Run(g, 1.5f, n => { off = Mathf.Max(off, Mathf.Max((g.Poses[0].At[Stance.FootL] - left).magnitude, (g.Poses[0].At[Stance.FootR] - right).magnitude)); if (g.F[1].SinceHurt < 0.001f) near = (g.Poses[0].At[Stance.Fist(Blow.Uppercut, hand)] - g.Poses[1].Skull).magnitude; return new Stick { Dodge = n < 26, Move = new Vector2(0f, n < 26 ? -1f : 0f), Left = hand == 0 && n > 21 && n < 25, Right = hand == 1 && n > 21 && n < 25 }; }, _ => low);
+            Assert.AreEqual(1, all.Count(e => e.Kind == Ev.Hit && e.Who == 1 && Game.Kind(e.N) == Blow.Uppercut));
+            Assert.AreEqual(Rules.Hurts[(int)Blow.Uppercut] * Rules.Crouched, Rules.Health - g.F[1].Health, 1e-3f);
+            Assert.Less(near, 0.25f);
+            Assert.Less(off, 0.08f); // and nobody leaves their posts for it
+        }
+
+        [Test]
         public void APunchOutOfAHopFlies()
         {
             var g = new Game();
@@ -907,7 +938,7 @@ namespace Posts.Tests
             }
             Assert.Greater(seen, 20);
             Assert.Less(neck, 0.23f);
-            Assert.Less(knee, 0.25f);
+            Assert.Less(knee, 0.15f);
         }
 
         [Test]
