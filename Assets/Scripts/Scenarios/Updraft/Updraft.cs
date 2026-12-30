@@ -70,6 +70,7 @@ public class Updraft : Scenario
             if (Bot.Active) brain = new Brain(game, 1, Bot.Skill, round + 1);
         }
         view = new FoldView(transform, game, viewer);
+        hud?.Destroy();
         hud = new FoldHud(viewer);
         if (sound == null) sound = new FoldAudio(gameObject, viewer);
         for (int p = 0; p < 2; p++) view.Dress(p, GameManager.Dressed(p));
@@ -80,6 +81,7 @@ public class Updraft : Scenario
     {
         if (view == null) return;
         view.Destroy();
+        hud.Destroy();
         Resources.UnloadUnusedAssets();
     }
 
@@ -145,8 +147,9 @@ public class Updraft : Scenario
         bool act = Controls.Pressed(p, Controls.Action);
         if (game.Phase == Phase.Fold)
         {
-            if (Controls.Pressed(p, Controls.Up)) pad.Row = -1;
-            if (Controls.Pressed(p, Controls.Down)) pad.Row = 1;
+            // Through the settings as they stand on the screen.
+            if (Controls.Pressed(p, Controls.Up)) pad.Point = FoldHud.Next(game.Seats[p].Row, -1) + 1;
+            if (Controls.Pressed(p, Controls.Down)) pad.Point = FoldHud.Next(game.Seats[p].Row, 1) + 1;
             int side = (Controls.Held(p, Controls.Right) ? 1 : 0) - (Controls.Held(p, Controls.Left) ? 1 : 0);
             if (Controls.Pressed(p, Controls.Left)) pad.Change = -1;
             if (Controls.Pressed(p, Controls.Right)) pad.Change = 1;
@@ -184,7 +187,7 @@ public class Updraft : Scenario
         }
     }
 
-    /// <summary>The mouse on the panel.</summary>
+    /// <summary>The mouse on the settings.</summary>
     void Point(int p, ref Pad pad)
     {
         if (!Controls.Pointer(p, out var at, clicks)) return;

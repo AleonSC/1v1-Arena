@@ -77,6 +77,7 @@ namespace Scrap
                     if (e.Who >= 0) cutting[e.Who] = 0.18f;
                     if (e.What == 2) Shot(ScrapNoise.Bend, 0.55f, pan, 1f, 0.12f);
                     break;
+                case Happening.Toll: if (e.What == 1) { float hard = Mathf.Clamp01(0.4f + e.Power * 4f); Shot(ScrapNoise.Thud, hard, pan, 0.62f); Shot(ScrapNoise.Clang, 0.7f * hard, pan, 0.72f); excited = 1f; } break;
                 case Happening.Hole: Shot(ScrapNoise.Tear, 0.4f, pan, 1.25f, 0.1f); break;
                 case Happening.Plate: Shot(ScrapNoise.Tear, 0.75f, pan); Shot(ScrapNoise.Clang, 0.6f, pan); excited = 1f; break;
                 case Happening.Wheel: Shot(ScrapNoise.Tear, 0.6f, pan, 0.85f); Shot(ScrapNoise.Clang, 0.65f, pan, 1.2f); Shot(ScrapNoise.Cheer, 0.4f); excited = 1f; break;
@@ -139,7 +140,7 @@ namespace Scrap
                 else if (!r.Spec.Weapon.Spins) weapon[p].volume = 0f;
                 cutting[p] = Mathf.MoveTowards(cutting[p], 0f, dt);
                 bool flame = r.Build.Weapon == Weapon.Flame;
-                bool busy = flame ? fight && r.On && r.WeaponWorks && r.Gas > 0f : cutting[p] > 0f;
+                bool busy = flame ? fight && r.Held && r.WeaponWorks && r.Gas > 0f : cutting[p] > 0f;
                 if (busy || work[p].volume > 0.001f)
                     if (Loop(work[p], flame ? ScrapNoise.Flame : ScrapNoise.Grind))
                     {
