@@ -237,10 +237,10 @@ def movable():
     far, right, hall_ = move(0, -DEEP, 0) @ turn(z=180), move(-RIGHT, 0, 0) @ turn(z=90), spot(hall.X0 + 0.026, 0)
     behind = move(0, DEEP, 0)  # the near wall: there x is minus the room's
     def pin(name, label, frame, x, y, w, h, tilt=0.0, tape=True, part='Body'): put(name, label, Pinned(name, w, h, tape), frame @ at((x, -0.006, y), (0, tilt, 0)), part)
-    pin('Calendar', 'Calendar', right, -1.72, 1.62, 0.27, 0.36, 0, False)
     # Films, framed and level: one row on either side of the chimney.
     for name, label, x, y in FILMS_UP: put(name, 'Poster: ' + label, Framed(name, name, *FILM), far @ at((x, -0.020, y)))
-    put('Clock', 'Wall clock', Clock(), move(3.55, -kitchen.FAR, 1.86) @ turn(z=180))  # in the kitchen, over the table
+    # In the kitchen, over the table.
+    put('Clock', 'Wall clock', Clock(), move(3.55, -kitchen.FAR, 1.88) @ turn(z=180)); pin('Calendar', 'Calendar', move(0, -kitchen.FAR, 0) @ turn(z=180), -3.55, 1.44, 0.27, 0.36, 0, False)
     # Down the hallway, next to the bedroom's door, and the family, across from it.
     for k, (name, label) in enumerate((('PosterApex', 'Apex Rush'), ('PosterFair', "Pop 'Em"), ('PosterPosts', 'Post Haste'), ('PosterMonologue', 'The Monologue'))): put(name, 'Poster: ' + label, Framed(name, name, 0.40, 0.60), Matrix.Translation(hall_ + Vector((0.006, 4.62 + 0.64 * k, 1.55))) @ turn(z=-90), 'Near')
     for name, z, y, w, h, who in hall.PHOTOS: put(name, 'Photo', hall.Photo(w, h, who), Matrix.Translation(spot(hall.X1 - 0.026, z, y)) @ turn(z=90), 'Near')

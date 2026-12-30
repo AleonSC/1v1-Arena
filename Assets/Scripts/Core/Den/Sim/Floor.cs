@@ -117,7 +117,7 @@ namespace Den.Sim
     {
         public const float Wide = 3.1f, RightWall = 4.6f, Deep = 2.5f, Tall = 2.6f; // how far to the left and to the right, half, full
         public const float DoorX = -2.3f, DoorWide = 0.95f, DoorTall = 2.05f;
-        public const float CouchHeight = 0.57f, BeanHeight = 0.37f, StoolHeight = 0.36f, BarHeight = 0.77f; // of what you sit on: the cushions, the dent in the bag, the wood of the low stools and of the high ones
+        public const float CouchHeight = 0.57f, BeanHeight = 0.37f, StoolHeight = 0.36f, BarHeight = 0.77f, ReadHeight = 0.47f; // of what you sit on: the cushions, the dent in the bag, the wood of the low stools and of the high ones, and the stool at the catalogue
         public const float Mirrored = 134f; // which way you stand when you dress: towards the camera
         public const float Body = 0.2f; // how much room a guest takes up
         /// <summary>The nook behind the near wall, for games at a table: from where to where, how far it goes back and how high it is, up to its ceiling and up to the beam over the way in.</summary>
@@ -214,7 +214,7 @@ namespace Den.Sim
             Put("Rail", (NookWay + NookRight) / 2f, -Deep - 0.03f, 0f, (NookRight - NookWay) / 2f, 0.03f), Put("Bench", BenchX, BenchZ, 0f, 0.98f, BenchDeep / 2f),
             // In the kitchen.
             Put("Fridge", CounterX + FridgeFront - 0.30f, CounterZ - FridgeX, CounterTurn, 0.30f, 0.30f), Put("Counter", CounterX - Deep - 1.36f, CounterZ - (CounterEnd + FridgeX + 0.30f) / 2f, CounterTurn, (CounterEnd - FridgeX - 0.30f) / 2f, 0.28f),
-            Put("Fern", -3.50f, -2.24f, 40f, 0.24f, 0.24f, true), Put("KitchenTable", TableX, TableZ, 180f, TableWide / 2f, TableDeep / 2f),
+            Put("Fern", -3.50f, -2.24f, 40f, 0.24f, 0.24f, true), Put("KitchenTable", TableX, TableZ, 180f, TableWide / 2f, TableDeep / 2f), Put("ReadStool", TableX - 0.16f, TableZ - TableDeep / 2f - 0.17f, ReadTurn, 0.13f, 0.13f, true),
             // And on this side of it.
             Put("Bar1", BarSeatX, Bar(0), BarTurn, 0.15f, 0.15f, true), Put("Bar2", BarSeatX, Bar(1), BarTurn, 0.15f, 0.15f, true), Put("Bar3", BarSeatX, Bar(2), BarTurn, 0.15f, 0.15f, true), Put("Bar4", BarSeatX, Bar(3), BarTurn, 0.15f, 0.15f, true),
             // On the kitchen table.
@@ -320,10 +320,16 @@ namespace Den.Sim
         // ------------------------------------------------------------------ the catalogue, and the mail
 
         /// <summary>The small table at the far end of the kitchen, under the blackboard: its middle, how long it is along that wall, how deep, and how high. The catalogue and the shoebox are on it.</summary>
-        public const float TableX = -3.76f, TableZ = 1.89f, TableWide = 0.92f, TableDeep = 0.58f, KitchenTop = 0.66f;
-        /// <summary>Where whoever reads the catalogue stands, leaning on the table, where they step up to it from, and which way they face.</summary>
-        public static Vector2 Reads => new Vector2(Thing("Catalogue").At.x, TableZ - TableDeep / 2f - 0.17f);
-        public static Vector2 ReadFrom => Reads + new Vector2(0f, -0.16f);
+        public const float TableX = -3.71f, TableZ = 1.89f, TableWide = 0.92f, TableDeep = 0.58f, KitchenTop = 0.66f;
+        /// <summary>Where whoever reads the catalogue sits, leaning on the table, where they come from, and which way they face. They go round the stool on its right.</summary>
+        public static Vector2 Reads => Thing("ReadStool").At;
+        public static Vector2 ReadFrom => Reads + new Vector2(0.20f, -0.32f);
+        /// <summary>On the way from there onto the stool, 0 to 1.</summary>
+        public static Vector2 OntoStool(float k)
+        {
+            Vector2 a = ReadFrom, b = Reads + new Vector2(0.46f, -0.02f), c = Reads;
+            return a * ((1f - k) * (1f - k)) + b * (2f * k * (1f - k)) + c * (k * k);
+        }
         public const float ReadTurn = 0f;
         /// <summary>Where the slot in the front door is while that's shut, and where you stand to put something through it.</summary>
         public static readonly Vector3 MailSlot = new Vector3(DoorX, 0.942f, Deep + 0.015f);
@@ -910,7 +916,7 @@ namespace Den.Sim
             s.Append(",\n \"closet\": [").Append(string.Join(", ", N(ClosetNear), N(ClosetFar), N(ClosetTall), N(ClosetDeep), N(ClosetKnob.y))).Append(']');
             s.Append(",\n \"bar\": [").Append(string.Join(", ", N(BarLeft), N(BarRight), N(BarTop), N(BarHeight))).Append(']');
             s.Append(",\n \"counter\": [").Append(string.Join(", ", N(CounterX), N(CounterZ), N(CounterTurn), N(CounterEnd))).Append(']');
-            s.Append(",\n \"table\": [").Append(string.Join(", ", N(TableWide), N(TableDeep), N(KitchenTop))).Append(']');
+            s.Append(",\n \"table\": [").Append(string.Join(", ", N(TableWide), N(TableDeep), N(KitchenTop))).Append("],\n \"readstool\": ").Append(N(ReadHeight));
             s.Append(",\n \"cups\": [").Append(string.Join(", ", N(CupBoard.x), N(CupBoard.y), N(CupBoard.z))).Append(']');
             s.Append(",\n \"fridge\": [").Append(string.Join(", ", N(FridgeX), N(FridgeFront), N(FridgeWide), N(FridgeLow), N(FridgeTall), N(FridgeStep), N(FridgeZ), N(FridgeShelves[0]), N(FridgeShelves[1]), N(FridgeShelves[2]))).Append(']');
             s.Append(",\n \"micro\": [").Append(string.Join(", ", N(MicroX), N(MicroFront), N(MicroWide), N(MicroTall), N(MicroLeaf), N(WorkTop), N(OwnPlate.x), N(OwnPlate.y), N(OwnPlate.z))).Append(']');
