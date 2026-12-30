@@ -46,6 +46,8 @@ namespace Flesh.Sim
         public bool Thrust, Told, Broken, Wedged, Out, Free, Rung, HasFix;
         public double Depth, Bone, Speed, Energy, Angle, Age, Still, Now, Loose, Rest, ToldDepth;
         public Vec Hole;
+        /// <summary>A cut: the way back out.</summary>
+        public double Nx, Ny;
         public double FixU, FixO, FixS, FixDepth;
         public int Found;
         public readonly List<Mark> Trace = new List<Mark>();
@@ -146,13 +148,25 @@ namespace Flesh.Sim
         /// <summary>How fast the sword moves, `s` metres up the blade.</summary>
         public Vec Speed(double s) => new Vec(Hvx - Dy * s * W, Hvy + Dx * s * W);
         /// <summary>How easily a push along (nx, ny), `s` up the blade, moves it: one over the weight you'd feel there.</summary>
-        public double GiveAt(double s, double nx, double ny) { double l = s * (Dx * ny - Dy * nx); return 1 / Rules.Weight + l * l / Rules.Swing; }
-        public void Hit(double s, double nx, double ny, double j) { Hvx += nx * j / Rules.Weight; Hvy += ny * j / Rules.Weight; W += s * (Dx * ny - Dy * nx) * j / Rules.Swing; }
+        public double GiveAt(double s, double nx, double ny) { double l = Lever(s, nx, ny); return 1 / Mass + l * l / Inertia; }
+        public void Hit(double s, double nx, double ny, double j)
+        {
+            double w = Lever(s, nx, ny) * j / Inertia;
+            Hvx += nx * j / Mass + Dy * Middle * w; Hvy += ny * j / Mass - Dx * Middle * w; W += w;
+        }
         public void Shift(double s, double nx, double ny, double by)
         {
-            double j = by / GiveAt(s, nx, ny);
-            Hx += nx * j / Rules.Weight; Hy += ny * j / Rules.Weight; A += s * (Dx * ny - Dy * nx) * j / Rules.Swing;
+            double j = by / GiveAt(s, nx, ny), x = Hx + Dx * Middle + nx * j / Mass, y = Hy + Dy * Middle + ny * j / Mass;
+            A += Lever(s, nx, ny) * j / Inertia;
+            Hx = x - Dx * Middle; Hy = y - Dy * Middle;
         }
+        /// <summary>Twists it, in newton-metre-seconds.</summary>
+        public void Turn(double twist) { double w = twist / Inertia; W += w; Hvx += Dy * Middle * w; Hvy -= Dx * Middle * w; }
+        // In a hand it turns round the hilt, with the weight of an arm behind it. Dropped, it turns round its own middle.
+        public double Mass => Down ? Rules.SteelWeight : Rules.Weight;
+        public double Inertia => Down ? Rules.SteelSwing : Rules.Swing;
+        double Middle => Down ? Rules.SteelMiddle : 0;
+        double Lever(double s, double nx, double ny) => (s - Middle) * (Dx * ny - Dy * nx);
 
         public double ArmPower(int i) => Arms[i] * Grip[i];
         public double Strength
@@ -214,12 +228,7 @@ namespace Flesh.Sim
             double k = Face, power = Strength;
             if (i.Carried) i.X = X + i.Dx;
             Flicks(dt, power);
-            if (Down)
-            {
-                Hvy -= 9.8 * dt; Hvx *= 1 - dt * 3; W += Geo.Clamp(Geo.Turn((k > 0 ? 0 : Math.PI) - A) * 30 - W * 6, -30, 30) * dt;
-                if (Hy < 0.05 && Hvy < 0) { Hvy = 0; Hy = 0.05; Hvx *= 0.98; }
-            }
-            else
+            if (Down) { Fall(dt); return; }
             {
                 double h = Height, up = Math.Max(0, h), dn = Math.Max(0, -h);
                 double ax = Sx + k * (0.28 - 0.08 * up - 0.02 * dn), ay = Sy - 0.2 + 0.48 * up - 0.22 * dn;
@@ -249,6 +258,39 @@ namespace Flesh.Sim
             Hold();
         }
 
+        /// <summary>The point can't go into the floor: it scrapes along it.</summary>
+        public void Ground()
+        {
+            if (Down) return;
+            double under = Rules.SteelLies - Tip().Y;
+            if (under <= 0) return;
+            Shift(Rules.Blade, 0, 1, Math.Min(under, 0.03));
+            double v = Speed(Rules.Blade).Y;
+            if (v < 0) Hit(Rules.Blade, 0, 1, -v / GiveAt(Rules.Blade, 0, 1));
+        }
+
+        /// <summary>A sword nobody holds: a loose thing that falls, lands on whichever end comes first and then lies down.</summary>
+        void Fall(double dt)
+        {
+            const double c = Rules.SteelMiddle;
+            Hvy -= 9.8 * dt;
+            var v = Speed(c);
+            double x = Hx + Dx * c + v.X * dt, y = Hy + Dy * c + v.Y * dt;
+            A = Geo.Turn(A + W * dt); W *= 1 - dt * 0.5;
+            Hx = x - Dx * c; Hy = y - Dy * c; Hvx = v.X + Dy * c * W; Hvy = v.Y - Dx * c * W;
+            for (int n = 0; n < 4; n++)
+            {
+                double s = n % 2 == 0 ? 0 : Rules.Blade, under = Rules.SteelLies - Tip(s).Y;
+                if (under < 0) continue;
+                Shift(s, 0, 1, Math.Min(under, 0.03));
+                v = Speed(s);
+                if (v.Y >= 0) continue;
+                double j = -v.Y * (v.Y < -1 ? 1.25 : 1) / GiveAt(s, 0, 1);
+                Hit(s, 0, 1, j);
+                Hit(s, 1, 0, Geo.Clamp(-Speed(s).X / GiveAt(s, 1, 0), -0.5 * j, 0.5 * j));
+            }
+        }
+
         /// <summary>Angles measured so that the join is down behind the back: the blade always comes round the front.</summary>
         double Round(double a) { double b = Geo.Turn(Face > 0 ? a : Math.PI - a); return (b < -2.3 ? b + Math.PI * 2 : b) * Face; }
 
@@ -268,31 +310,39 @@ namespace Flesh.Sim
             Breath = Math.Max(0, Breath - Burst * dt * Rules.FlickCost / Rules.Breath);
         }
 
-        /// <summary>The hand can't leave the arm, nor fold right back into the shoulder.</summary>
+        /// <summary>The hand can't leave the arm, nor fold right back into the shoulder, nor go behind the back. And it never lets go of the hilt.</summary>
         public void Hold()
         {
             if (Down) return;
-            if (Stuck == null)
+            // A sword that's stuck stays put. It's the body that's held back, as far as that helps.
+            if (Stuck != null)
             {
-                var at = Within(Hx, Hy);
-                double dx = at.X - Hx, dy = at.Y - Hy, l = Geo.Hypot(dx, dy), far = Geo.Hypot(Hx - Sx, Hy - Sy);
-                if (l > 1e-6 && far > Rules.Fold && far < Rules.Reach)
+                double most = 0.006;
+                for (int n = 0; n < 4 && most > 0; n++)
                 {
-                    double ax = dx / l, ay = dy / l, back = (Hvx - V) * ax + Hvy * ay;
-                    Hx = at.X; Hy = at.Y;
-                    if (back < 0) { Hvx -= ax * back; Hvy -= ay * back; }
+                    double m = Geo.Clamp(Hx - Within(Hx, Hy).X, -most, most);
+                    X += m; Sx += m; most -= Math.Abs(m);
                 }
             }
-            double x = Hx - Sx, y = Hy - Sy, d = Geo.Or(Geo.Hypot(x, y), 1e-6), to = Geo.Clamp(d, Rules.Fold, Rules.Reach);
-            if (d == to) return;
-            double nx = x / d, ny = y / d, v = (Hvx - V) * nx + Hvy * ny;
-            // A hand on a stuck sword stays put. It's the body that's held back.
-            if (Stuck != null && d > to) { double m = Geo.Clamp((d - to) * nx, -0.02, 0.02); X += m; Sx += m; } else { Hx = Sx + nx * to; Hy = Sy + ny * to; }
-            if (v * (d - to) <= 0) return;
-            // Arm at full stretch: the hand and the body pull on each other. Through a blade that's stuck, only as hard as an arm can.
-            double j = v / (1 / Rules.Weight + nx * nx / Rules.Body);
-            if (Stuck != null) j = Geo.Clamp(j, -Rules.GripArm * Rules.Step, Rules.GripArm * Rules.Step);
-            Hvx -= nx * j / Rules.Weight; Hvy -= ny * j / Rules.Weight; V += nx * j / Rules.Body;
+            var at = Within(Hx, Hy);
+            double dx = at.X - Hx, dy = at.Y - Hy, l = Geo.Hypot(dx, dy);
+            if (l < 1e-7) return;
+            Hx = at.X; Hy = at.Y;
+            // The hand and the body pull on each other.
+            double nx = dx / l, ny = dy / l, v = (Hvx - V) * nx + Hvy * ny;
+            if (v >= 0) return;
+            double j = -v / (1 / Rules.Weight + nx * nx / Rules.Body);
+            Hvx += nx * j / Rules.Weight; Hvy += ny * j / Rules.Weight; V -= nx * j / Rules.Body;
+        }
+
+        /// <summary>Fallen: which way, along x.</summary>
+        public double Topple;
+        double tookUpper, tookLower;
+        /// <summary>The sword changes hands: the other one lets go of the shield and reaches for the hilt.</summary>
+        public void SwapHands()
+        {
+            Arm = 1 - Arm; Swap = Rules.SwapTime; Holds = 0; ShieldLost = true; Raised = 0;
+            tookUpper = Angle(6 + Arm); tookLower = Angle(2 + Arm);
         }
 
         // ---------------------------------------------------------------- the skeleton
@@ -306,7 +356,7 @@ namespace Flesh.Sim
             return new At4 { X = Geo.Lerp(a.X, b.X, u), Y = Geo.Lerp(a.Y, b.Y, u), Vx = Geo.Lerp(a.Vx, b.Vx, u), Vy = Geo.Lerp(a.Vy, b.Vy, u) };
         }
         /// <summary>Does this joint simply go where it's put?</summary>
-        bool Led(int j) => !Down && (j <= Head || (Holds >= 1 && (j == Bones.Elbow(Arm) || j == Bones.Wrist(Arm))));
+        bool Led(int j) => !Down && (j <= Head || j == Bones.Elbow(Arm) || j == Bones.Wrist(Arm));
         double Weigh(int j) => Bones.Weigh[j] + (j == Bones.Wrist(1) && !ShieldLost ? Rules.ShieldWeight : 0);
         /// <summary>Has this limb nothing left to pull with?</summary>
         bool Slack(int j)
@@ -321,7 +371,9 @@ namespace Flesh.Sim
         public void Limbs(double dt)
         {
             var P = Joints;
-            if (!Down) Stance(dt);
+            if (!Down) Stance(dt); else Board(dt);
+            // Nobody dies standing on their feet, or neatly on their knees: until the shoulders are down, they keep toppling over.
+            if (Down && P[Neck].Y > 0.35) { P[Neck].Vx += Topple * Rules.Topples * dt; P[Head].Vx += Topple * Rules.Topples * dt; }
             foreach (var p in P) { p.Ox = p.X; p.Oy = p.Y; }
             for (int n = 0; n < Bones.Bends.Length; n++) Bend(n, dt);
             for (int j = 0; j < P.Length; j++)
@@ -337,58 +389,79 @@ namespace Flesh.Sim
                     else if (j == Bones.Wrist(1) && Raised > 0) most = Rules.ShieldHold * Math.Sqrt(ArmPower(1)) * (0.4 + 0.6 * Math.Min(1, Breath / 0.3));
                     else most = Rules.ArmRest;
                     most /= Weigh(j);
-                    double ax = 4900 * (p.ToX - p.X) + 140 * (p.ToVx - p.Vx), ay = 4900 * (p.ToY - p.Y) + 140 * (p.ToVy - p.Vy), a = Geo.Hypot(ax, ay);
+                    // As with the sword, no faster than still allows stopping there in time.
+                    double ex = p.ToX - p.X, ey = p.ToY - p.Y, e = Geo.Or(Geo.Hypot(ex, ey), 1e-9), v = Math.Min(e * 35, Math.Sqrt(1.4 * most * e));
+                    double ax = (p.ToVx + ex / e * v - p.Vx) * 140, ay = (p.ToVy + ey / e * v - p.Vy) * 140, a = Geo.Hypot(ax, ay);
                     if (a > most) { ax *= most / a; ay *= most / a; }
                     p.Vx += (ax + p.ToAx) * dt; p.Vy += (ay + p.ToAy) * dt;
                 }
                 p.X += p.Vx * dt; p.Y += p.Vy * dt;
             }
-            // Bones keep their length.
-            for (int n = 0; n < 6; n++)
+            // Bones keep their length, and no joint goes further than it can. Whatever is moved for that pushes back on what moved it.
+            for (int n = 0; n < (Down ? Rules.Rounds : Rules.Rounds / 2); n++)
             {
+                for (int b = 0; b < Bones.Bends.Length; b++) Limit(b);
                 if (Down) { Bone(Hip, Neck, Bones.Trunk); Bone(Neck, Head, Bones.Skull); }
                 for (int i = 0; i < 2; i++)
                 {
                     Bone(Hip, Bones.Knee(i), Rules.Thigh); Bone(Bones.Knee(i), Bones.Ankle(i), Rules.Shin);
-                    if (Down || i != Arm || Holds < 1) { Bone(Shoulder, Bones.Elbow(i), Rules.Upper); Bone(Bones.Elbow(i), Bones.Wrist(i), Rules.Lower); }
+                    if (Down || i != Arm) { Bone(Shoulder, Bones.Elbow(i), Rules.Upper); Bone(Bones.Elbow(i), Bones.Wrist(i), Rules.Lower); }
                 }
                 for (int j = 0; j < P.Length; j++)
                 {
                     if (Led(j)) continue;
                     var p = P[j];
                     double low = j == Hip || j == Neck ? 0.12 : j == Head ? 0.09 : j >= 7 ? 0.075 : 0.045;
-                    if (p.Y < low) { p.Y = low; p.X += (p.Ox - p.X) * 0.25; }
+                    if (p.Y < low) { p.Y = low; p.X += (p.Ox - p.X) * (Down && j >= 7 ? 0.03 : 0.25); }
                 }
             }
-            if (!Down && Holds < 1)
-            {
-                double u = Holds * Holds * (3 - 2 * Holds);
-                foreach (int j in new[] { Bones.Elbow(Arm), Bones.Wrist(Arm) }) { P[j].X = Geo.Lerp(P[j].X, P[j].ToX, u); P[j].Y = Geo.Lerp(P[j].Y, P[j].ToY, u); }
-            }
-            Stops();
             foreach (var p in P) { p.Vx = Geo.Clamp((p.X - p.Ox) / dt, -14, 14); p.Vy = Geo.Clamp((p.Y - p.Oy) / dt, -14, 14); }
             Place();
         }
 
-        /// <summary>The last word, from the body outward: every bone its length, and no joint further than it goes.</summary>
-        void Stops()
+        // How the angle of a joint changes with where each of the bones' ends is: gathered here, by joint.
+        readonly double[] pullX = new double[Bones.Count], pullY = new double[Bones.Count];
+
+        void Pull(int j, double x, double y)
         {
-            Stop(8, Bones.Skull);
-            for (int i = 0; i < 2; i++) { Stop(4 + i, Rules.Thigh); Stop(i, Rules.Shin); Stop(6 + i, Rules.Upper); Stop(2 + i, Rules.Lower); }
+            if (j != Shoulder) { pullX[j] += x; pullY[j] += y; return; }
+            const double u = Bones.ShoulderAt;
+            pullX[Hip] += x * (1 - u); pullY[Hip] += y * (1 - u); pullX[Neck] += x * u; pullY[Neck] += y * u;
         }
-        void Stop(int n, double length)
+
+        /// <summary>Works out what to push where to turn a joint, the same twist on both bones and the opposite way round, so that a body can't set itself spinning. Gives back how easily it turns.</summary>
+        double Turns(Bones.Bend b, out double speed)
+        {
+            At4 a1 = Spot(b.FromA), a2 = Spot(b.FromB), c1 = Spot(b.ToA), c2 = Spot(b.ToB);
+            double ax = a2.X - a1.X, ay = a2.Y - a1.Y, cx = c2.X - c1.X, cy = c2.Y - c1.Y, k = b.Way * Face;
+            double la = Math.Max(ax * ax + ay * ay, 1e-4) * k, lc = Math.Max(cx * cx + cy * cy, 1e-4) * k;
+            Array.Clear(pullX, 0, pullX.Length); Array.Clear(pullY, 0, pullY.Length);
+            Pull(b.ToB, -cy / lc, cx / lc); Pull(b.ToA, cy / lc, -cx / lc);
+            Pull(b.FromB, ay / la, -ax / la); Pull(b.FromA, -ay / la, ax / la);
+            double ease = speed = 0;
+            for (int j = 0; j < pullX.Length; j++)
+            {
+                speed += pullX[j] * Joints[j].Vx + pullY[j] * Joints[j].Vy;
+                if (!Led(j)) ease += (pullX[j] * pullX[j] + pullY[j] * pullY[j]) / Weigh(j);
+            }
+            return ease;
+        }
+
+        /// <summary>Brings a joint that's past its end back to it.</summary>
+        void Limit(int n)
         {
             var b = Bones.Bends[n];
-            int c = b.ToB;
-            if (Led(c)) return;
-            double least = (IsBroken(n) ? Bones.Broken : b.Least) - Bones.Give, angle = Angle(b), past = Geo.Clamp(angle, least, b.Most + Bones.Give) - angle;
-            var o = Spot(b.ToA);
-            var p = Joints[c];
-            double t = Math.Atan2(p.Y - o.Y, p.X - o.X) + past * b.Way * Face, x = o.X + Math.Cos(t) * length, y = o.Y + Math.Sin(t) * length;
-            double dx = x - p.X, dy = y - p.Y;
-            p.X = x; p.Y = y;
-            // Knee or elbow: the shin or forearm comes along.
-            if (c > Head && c % 2 == 1 && !Led(c + 1)) { Joints[c + 1].X += dx; Joints[c + 1].Y += dy; }
+            if (Led(b.ToB)) return;
+            double angle = Angle(n), past = Geo.Clamp(angle, (IsBroken(n) ? Bones.Broken : b.Least) - Bones.Give, b.Most + Bones.Give) - angle;
+            if (past == 0) return;
+            double ease = Turns(b, out _);
+            if (ease < 1e-9) return;
+            double by = Geo.Clamp(past, -0.2, 0.2) / ease;
+            for (int j = 0; j < pullX.Length; j++)
+            {
+                if (Led(j)) continue;
+                Joints[j].X += pullX[j] * by / Weigh(j); Joints[j].Y += pullY[j] * by / Weigh(j);
+            }
         }
 
         /// <summary>Where a hand can really be: no further than the arm, no nearer than it folds, and not behind the back.</summary>
@@ -406,7 +479,8 @@ namespace Flesh.Sim
         {
             At4 a = Spot(i), b = Spot(j);
             double dx = b.X - a.X, dy = b.Y - a.Y, d = Geo.Or(Geo.Hypot(dx, dy), 1e-9);
-            double wa = i == Shoulder ? (Down ? 1.0 / 27 : 0) : Led(i) ? 0 : 1 / Weigh(i), wb = Led(j) ? 0 : 1 / Weigh(j), w = wa + wb;
+            const double u = Bones.ShoulderAt;
+            double wa = i == Shoulder ? (Down ? (1 - u) * (1 - u) / Weigh(Hip) + u * u / Weigh(Neck) : 0) : Led(i) ? 0 : 1 / Weigh(i), wb = Led(j) ? 0 : 1 / Weigh(j), w = wa + wb;
             if (w == 0) return;
             double m = (d - length) / d / w, mx = dx * m, my = dy * m;
             if (wa != 0)
@@ -414,47 +488,45 @@ namespace Flesh.Sim
                 if (i != Shoulder) { Joints[i].X += mx * wa; Joints[i].Y += my * wa; }
                 else
                 {
-                    const double u = Bones.ShoulderAt;
-                    Joints[Hip].X += mx * wa * (1 - u); Joints[Hip].Y += my * wa * (1 - u);
-                    Joints[Neck].X += mx * wa * u; Joints[Neck].Y += my * wa * u;
+                    Joints[Hip].X += mx * (1 - u) / Weigh(Hip); Joints[Hip].Y += my * (1 - u) / Weigh(Hip);
+                    Joints[Neck].X += mx * u / Weigh(Neck); Joints[Neck].Y += my * u / Weigh(Neck);
                 }
             }
             Joints[j].X -= mx * wb; Joints[j].Y -= my * wb;
         }
 
         /// <summary>How far a joint is bent, the natural way being positive.</summary>
-        public double Angle(Bones.Bend b)
+        public double Angle(Bones.Bend b) => Angle(Array.IndexOf(Bones.Bends, b));
+        double Angle(int n)
         {
+            var b = Bones.Bends[n];
             At4 a1 = Spot(b.FromA), a2 = Spot(b.FromB), c1 = Spot(b.ToA), c2 = Spot(b.ToB);
-            double mid = (b.Least + b.Most) / 2;
+            double mid = ((IsBroken(n) ? Bones.Broken : b.Least) + b.Most) / 2;
             return mid + Geo.Turn(b.Way * Face * (Math.Atan2(c2.Y - c1.Y, c2.X - c1.X) - Math.Atan2(a2.Y - a1.Y, a2.X - a1.X)) - mid);
         }
 
+        /// <summary>A joint near its end pushes back, and breaks if that's too much for it. In a limp body every joint also drags a little.</summary>
         void Bend(int n, double dt)
         {
             var b = Bones.Bends[n];
-            int c = b.ToB;
-            if (Led(c)) return;
+            if (Led(b.ToB)) return;
             bool broken = IsBroken(n);
-            double angle = Angle(b), least = broken ? Bones.Broken : b.Least, past = angle < least ? least - angle : angle > b.Most ? b.Most - angle : 0;
-            if (past == 0) return;
-            At4 a1 = Spot(b.FromA), a2 = Spot(b.FromB), c1 = Spot(b.ToA), c2 = Spot(b.ToB);
-            double ax = a2.X - a1.X, ay = a2.Y - a1.Y, cx = c2.X - c1.X, cy = c2.Y - c1.Y, la = Geo.Or(ax * ax + ay * ay, 1e-6), lc = Geo.Or(cx * cx + cy * cy, 1e-6);
-            double turning = b.Way * Face * ((cx * (c2.Vy - c1.Vy) - cy * (c2.Vx - c1.Vx)) / lc - (ax * (a2.Vy - a1.Vy) - ay * (a2.Vx - a1.Vx)) / la);
-            if (b.Bears > 0 && !broken && past > 0 && past * b.Stiff > b.Bears && Handled[(b.Knee ? 2 : 0) + b.Limb] > Rules.Felt) { Snap(n, past * b.Stiff); return; }
-            double force = b.Stiff * past - 0.02 * b.Stiff * turning;
-            if (force * past < 0) force = 0;
-            force *= b.Way * Face * dt;
-            // The same twist on both bones, the opposite way round.
-            double fx = -cy / lc * force, fy = cx / lc * force, gx = -ay / la * force, gy = ax / la * force;
-            Twist(c, fx, fy); Twist(b.FromA, gx, gy); Twist(b.ToA, -fx - gx, -fy - gy);
-        }
-        void Twist(int j, double x, double y)
-        {
-            if (j == Shoulder) j = Neck;
-            if (Led(j)) return;
-            double m = Weigh(j);
-            Joints[j].Vx += x / m; Joints[j].Vy += y / m;
+            double angle = Angle(n), least = broken ? Bones.Broken : b.Least, past = angle < least ? least - angle : angle > b.Most ? b.Most - angle : 0;
+            if (past == 0 && !Down) return;
+            double ease = Turns(b, out double turning), twist = 0;
+            if (ease < 1e-9) return;
+            if (past != 0)
+            {
+                if (b.Bears > 0 && !broken && past > 0 && past * b.Stiff > b.Bears && Handled[(b.Knee ? 2 : 0) + b.Limb] > Rules.Felt) { Snap(n, past * b.Stiff); return; }
+                twist = (b.Stiff * past - 0.02 * b.Stiff * turning) * dt;
+                if (twist * past < 0) twist = 0;
+            }
+            if (Down) twist -= turning * (1 - Math.Exp(-dt * Rules.Limp)) / ease;
+            for (int j = 0; j < pullX.Length; j++)
+            {
+                if (Led(j)) continue;
+                Joints[j].Vx += pullX[j] * twist / Weigh(j); Joints[j].Vy += pullY[j] * twist / Weigh(j);
+            }
         }
 
         public void Snap(int n, double force)
@@ -484,19 +556,59 @@ namespace Flesh.Sim
                 double far = Geo.Hypot(f.X - hx, f.Y + 0.06 - hy), u = Geo.Clamp(far, 0.3, 0.8655) / far, ax = Geo.Lerp(hx, f.X, u), ay = Geo.Lerp(hy, f.Y + 0.06, u);
                 var knee = Geo.Bend(hx, hy, ax, ay, Rules.Thigh, Rules.Shin, k);
                 Aim(Bones.Knee(i), knee.X, knee.Y, dt); Aim(Bones.Ankle(i), ax, ay, dt);
-                double wx, wy;
-                if (i == Arm) { wx = Hx - Dx * 0.02; wy = Hy - Dy * 0.02; }
+                Vec e, w;
+                if (i == Arm)
+                {
+                    Reach(Hx - Dx * 0.02, Hy - Dy * 0.02, out e, out w);
+                    // Taking the sword over: from where that arm was to where the hilt needs it.
+                    if (Holds < 1) { Bent(e, w, out double upper, out double lower); Between(tookUpper, tookLower, upper, lower, Holds * Holds * (3 - 2 * Holds), out e, out w); }
+                }
                 else
                 {
                     // The shield hangs at the back leg, or comes up between its bearer and the point they aim at.
                     double at = Math.Atan2(Pad.Y - y, Pad.X - x), a = Geo.Clamp(Geo.Turn(k > 0 ? at : Math.PI - at), -1.05, 1.25), r = Raised * Raised * (3 - 2 * Raised), to = k > 0 ? a : Math.PI - a;
-                    if (i == 1) ShieldTurn = Geo.Turn(ShieldTurn + Geo.Turn((Raised > 0 ? to : k > 0 ? 0 : Math.PI) - ShieldTurn) * (1 - Math.Exp(-dt * 22)));
-                    wx = x + k * Geo.Lerp(-0.13, Rules.ShieldOut * Math.Cos(a), r); wy = y + Geo.Lerp(-0.47, Rules.ShieldOut * Math.Sin(a), r);
+                    // It goes round the front, however fast the aim does.
+                    if (i == 1) { ShieldTurn = Geo.Turn(ShieldTurn + Geo.Clamp(Geo.Turn((Raised > 0 ? to : k > 0 ? 0 : Math.PI) - ShieldTurn) * 22, -12, 12) * dt); a = Geo.Turn(k > 0 ? ShieldTurn : Math.PI - ShieldTurn); }
+                    Reach(x - k * 0.13, y - 0.47, out e, out w);
+                    if (r > 0)
+                    {
+                        // Joint by joint: the straight way there would be through the shoulder.
+                        Bent(e, w, out double upper, out double lower);
+                        Reach(x + k * Rules.ShieldOut * Math.Cos(a), y + Rules.ShieldOut * Math.Sin(a), out e, out w);
+                        Bent(e, w, out double upper2, out double lower2);
+                        Between(upper, lower, upper2, lower2, r, out e, out w);
+                    }
                 }
-                var w = Within(wx, wy);
-                var e = Geo.Bend(x, y, w.X, w.Y, Rules.Upper, Rules.Lower, -k);
                 Aim(Bones.Elbow(i), e.X, e.Y, dt); Aim(Bones.Wrist(i), w.X, w.Y, dt);
             }
+        }
+
+        /// <summary>Elbow and wrist of an arm with its hand there, or as near as it gets.</summary>
+        void Reach(double x, double y, out Vec e, out Vec w) { w = Within(x, y); e = Geo.Bend(Sx, Sy, w.X, w.Y, Rules.Upper, Rules.Lower, -Face); }
+        /// <summary>How far that bends the shoulder and the elbow, as Angle measures it.</summary>
+        void Bent(Vec e, Vec w, out double upper, out double lower)
+        {
+            double up = Math.Atan2(e.Y - Sy, e.X - Sx), lo = Math.Atan2(w.Y - e.Y, w.X - e.X);
+            upper = 1 + Geo.Turn(Face * (up - Hang) - 1); lower = 1.25 + Geo.Turn(Face * (lo - up) - 1.25);
+        }
+        /// <summary>The arm `u` of the way from one bend to another.</summary>
+        void Between(double upper, double lower, double upper2, double lower2, double u, out Vec e, out Vec w)
+        {
+            double up = Hang + Face * Geo.Lerp(upper, upper2, u), lo = up + Face * Geo.Lerp(lower, lower2, u);
+            e = new Vec(Sx + Math.Cos(up) * Rules.Upper, Sy + Math.Sin(up) * Rules.Upper);
+            w = new Vec(e.X + Math.Cos(lo) * Rules.Lower, e.Y + Math.Sin(lo) * Rules.Lower);
+        }
+        /// <summary>Which way an arm hangs along the body.</summary>
+        double Hang => Math.Atan2(-Math.Cos(Lean), -Math.Sin(Lean) * Face);
+
+        /// <summary>A fallen body's shield goes along with the forearm it's strapped to, and lies down flat when it meets the floor.</summary>
+        void Board(double dt)
+        {
+            Joint e = Joints[Bones.Elbow(1)], w = Joints[Bones.Wrist(1)];
+            ShieldTurn += Geo.Turn(Math.Atan2(w.Y - e.Y, w.X - e.X) + Face * Math.PI / 2 - ShieldTurn) * (1 - Math.Exp(-dt * 14));
+            double x = Math.Cos(ShieldTurn), y = Math.Sin(ShieldTurn), most = Geo.Clamp((w.Y + y * 0.05) / Rules.ShieldHalf, 0, 1);
+            if (Math.Abs(x) > most) ShieldTurn = Math.Atan2(y < 0 ? -Math.Sqrt(1 - most * most) : Math.Sqrt(1 - most * most), x < 0 ? -most : most);
+            ShieldTurn = Geo.Turn(ShieldTurn);
         }
 
         /// <summary>Puts the body where its joints are.</summary>
@@ -584,6 +696,19 @@ namespace Flesh.Sim
                     double dx = Hx - Sx, dy = Hy - Sy, d = Geo.Hypot(dx, dy);
                     if (d > 0.52) Strain += Math.Max(0, (dx * y - dy * x) / d * Face) * 0.142 / 0.01;
                 }
+            }
+        }
+
+        /// <summary>Moves it, as far as its joints are free to go: what Shove does for speed.</summary>
+        public void Nudge(int n, double t, double x, double y)
+        {
+            Carried(n, t, who4, share4);
+            for (int i = 0; i < 4; i++)
+            {
+                int j = who4[i];
+                if (j < 0 || Led(j)) continue;
+                double m = share4[i] / Weigh(j);
+                Joints[j].X += x * m; Joints[j].Y += y * m;
             }
         }
 
