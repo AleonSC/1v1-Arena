@@ -44,7 +44,7 @@ namespace Den.Tests
                 if (Floor.IsThing(p.Name, out var t)) { Near(t.At, p.Home.Spot); Assert.AreEqual(0f, Mathf.DeltaAngle(t.Turn, p.Home.Turn), 0.1f, p.Name); }
             foreach (string used in new[] { "Couch", "Beanbag", "Loveseat", "SofaTable", "Shelf", "FloorLamp" }) Assert.IsTrue(Props.Find(used).Used, used);
             foreach (var l in Floor.Litter) Assert.IsTrue(own.Any(p => (p.Home.Spot - l.At).magnitude < 0.002f && p.Name.StartsWith(l.Name)), l.Name + ": build the room again (Art/Den/README.md)");
-            Assert.IsTrue(Props.Find("PosterZombies").Hangs && Props.Find("Clock").Hangs && !Props.Find("Couch").Hangs && !Props.Find("Radiator").Hangs);
+            Assert.IsTrue(Props.Find("PosterZombies").Hangs && Props.Find("Clock").Hangs && !Props.Find("Couch").Hangs && !Props.Find("Shelf").Hangs);
         }
 
         [Test]

@@ -1,6 +1,6 @@
 """The living room: walls, what hangs on them, the porch, and where everything from props.py stands.
 
-What feeds something that glows is in its alpha: 0 always on, 0.2 the floor lamp, 0.25 the lamp of the room it's in, 0.35 the lamp on the long table, 0.5 the porch.
+What feeds something that glows is in its alpha: 0 always on, 0.2 the floor lamp, 0.25 the lamp of the room it's in, 0.35 the lamp on the long table, 0.5 the porch. The living room's own is the one under the ceiling fan.
 """
 from base import *
 import four, hall, kitchen, lounge, nook, props, random
@@ -97,7 +97,8 @@ def Shell():
     wz, ww, w0, w1 = WINDOW
     wall(m, move(-RIGHT, -DEEP, 0) @ turn(z=90), 2 * DEEP, [(DEEP - wz - ww / 2, DEEP - wz + ww / 2, w0, w1)])
     wall(m, move(WIDE, DEEP, 0) @ turn(z=-90), 2 * DEEP, [(a + DEEP, b + DEEP, y, kitchen.OPEN) for a, b, y in ((kitchen.HATCH0, kitchen.HATCH1, kitchen.BAR - 0.015), (kitchen.WAY0, kitchen.WAY1, 0))])
-    kitchen.Room(m, wall, block); near(m)
+    kitchen.Room(m, wall, block); near(m); FanMount(m)
+    hall.plate(m, far, PLAN['switches']['Fan'][0] + WIDE, PLAN['switches']['Fan'][2], 'switch')
 
     # The front door's frame, the step, and the porch behind it.
     for x in (DOOR_X - DOOR_W / 2 - 0.045, DOOR_X + DOOR_W / 2 + 0.045): block(m, x - 0.045, x + 0.045, 0, DOOR_H + 0.09, DEEP - 0.03, DEEP + 0.02, 'Panel', TIMBER, bevel=0.008)
@@ -167,6 +168,46 @@ def leaning(m):
     return m
 
 
+FAN = PLAN['fan']  # the middle of its blades: x, z and how high
+FANLIGHT = spot(FAN[0], FAN[1], FAN[2] - 0.20)  # the middle of the lights under it
+
+
+def tulips(out):
+    """Where its four lights are, from there, and so far further out."""
+    return [Vector((math.cos(math.radians(a)) * (0.120 + out), math.sin(math.radians(a)) * (0.120 + out), -0.035 - out * 0.6)) for a in (45, 135, 225, 315)]
+
+
+def FanMount(m):
+    """What doesn't turn of the ceiling fan: its rod, its motor, and four lights in glass tulips. The blades are a model of their own: see Fan()."""
+    c = spot(FAN[0], FAN[1], 0); y = FAN[2]; brass = lambda profile, up, **k: m.lathe(profile, 'Steel', BRASS, c=c + Vector((0, 0, up)), seg=36, **k)
+    brass([(0.072, 0), (0.070, 0.022), (0.050, 0.050), (0.020, 0.062), (0, 0.062)], TALL, rot=(180, 0, 0)); m.cyl(c + Vector((0, 0, (TALL + y + 0.10) / 2)), 0.012, TALL - y - 0.10, 'Steel', BRASS, seg=14)
+    brass([(0, 0.015), (0.098, 0.015), (0.112, 0.030), (0.112, 0.078), (0.092, 0.100), (0.030, 0.116), (0, 0.116)], y); m.ring(c + Vector((0, 0, y + 0.054)), 0.1125, 0.004, 'Steel', shade(BRASS, 0.75), seg=40, sides=6)
+    brass([(0, -0.170), (0.030, -0.166), (0.052, -0.146), (0.056, -0.112), (0.046, -0.088), (0.070, -0.062), (0.082, -0.034), (0.076, -0.018), (0, -0.018)], y); m.ball(c + Vector((0, 0, y - 0.176)), 0.012, 'Steel', BRASS, seg=14)
+    for p in tulips(0.0):
+        way = Vector((p.x, p.y, 0)).normalized(); base = c + Vector((0, 0, y - 0.135)); neck = c + Vector((0, 0, y - 0.20)) + way * 0.094 + Vector((0, 0, 0.020)); m.tube([base + way * 0.045, base + way * 0.078 + Vector((0, 0, 0.012)), neck], 0.009, 'Steel', BRASS, seg=10, smooth_path=4)
+        down = (way * 0.62 + Vector((0, 0, -0.78))).normalized(); keep, m.place = m.place, m.place @ Matrix.Translation(neck) @ Vector((0, 0, 1)).rotation_difference(down).to_matrix().to_4x4()
+        m.lathe([(0, -0.012), (0.022, -0.010), (0.026, 0.010), (0.024, 0.018)], 'Steel', BRASS, seg=24)
+        glass = [(0.022, 0.012), (0.040, 0.028), (0.052, 0.056), (0.053, 0.082), (0.060, 0.104), (0.068, 0.114)]; m.lathe(glass, 'Glow', '#ffe0ae', seg=32, caps=False, alpha=0.25); m.lathe([(q - 0.003, h) for q, h in glass][::-1], 'Glow', '#ffecc8', seg=32, caps=False, alpha=0.25)
+        m.place = keep
+    # Two chains to pull at.
+    for a, low in ((20, 0.36), (200, 0.32)): q = c + Vector((math.cos(math.radians(a)) * 0.050, math.sin(math.radians(a)) * 0.050, y - 0.14)); m.tube([q, q + Vector((0.006, 0, -0.01)), q + Vector((0.006, 0, 0.14 - low))], 0.0016, 'Steel', BRASS, seg=6); m.ball(q + Vector((0.006, 0, 0.135 - low)), (0.007, 0.007, 0.012), 'Wood', OAK, seg=10)
+
+
+def Fan():
+    """The five blades of the ceiling fan and what they're screwed to. They turn round the origin: see DenRoom.cs."""
+    m = Model('Fan'); m.part = 'Fan'; m.lathe([(0, -0.016), (0.086, -0.016), (0.096, -0.006), (0.096, 0.010), (0, 0.010)], 'Steel', shade(BRASS, 0.9), seg=36)
+    n = 14; side = [(0.170 + 0.45 * i / n, 0.052 + 0.016 * i / n) for i in range(n + 1)]; tip = [(0.62 + 0.032 * math.sin(math.radians(a)), 0.068 * math.cos(math.radians(a))) for a in range(15, 180, 15)]
+    outline = [(x, -w) for x, w in side] + [(x, -w) for x, w in tip] + [(x, w) for x, w in side[::-1]]
+    for k in range(5):
+        keep, m.place = m.place, m.place @ turn(z=k * 72)
+        for s in (-1, 1): m.tube([(0.080, s * 0.016, -0.004), (0.125, s * 0.030, -0.010), (0.165, s * 0.036, -0.006), (0.215, s * 0.020, -0.004)], 0.0065, 'Steel', BRASS, seg=8, smooth_path=4)
+        m.place = m.place @ turn(x=11); m.slab(outline, 0.007, 'Wood', '#7a4a2a', bevel=0.002)
+        m.box((0.200, 0, -0.003), (0.070, 0.062, 0.005), 'Steel', BRASS, bevel=0.002)
+        for q in ((0.18, 0.018), (0.18, -0.018), (0.222, 0.0)): m.cyl((*q, -0.0065), 0.0055, 0.003, 'Steel', shade(BRASS, 0.7), seg=10)
+        m.place = keep
+    return m
+
+
 def sign_():
     """Where the game's name hangs, over the fireplace."""
     x, z, a = PLAN['things']['Fireplace']; return standing(x, DEEP - 0.232, 0, a)
@@ -203,7 +244,7 @@ def Furniture():
 
 
 FILM = 0.42, 0.63  # how large, without its frame
-FILMS_UP = [('Poster' + n, label, x, 1.88) for n, label, x in (('DeadAir', 'Dead Air', -1.19), ('Taken', 'Taken', -0.51), ('Zombies', 'Grave Shift', 0.17), ('Hang', 'Hang Time', 0.85), ('Train', 'Last Train', 2.90), ('Dress', 'Dress Code', 3.53), ('Masquerade', 'Masquerade', 4.16))]
+FILMS_UP = [('Poster' + n, label, x, 1.88) for n, label, x in (('Taken', 'Taken', -0.51), ('Zombies', 'Grave Shift', 0.17), ('Hang', 'Hang Time', 0.85), ('Train', 'Last Train', 2.90), ('Dress', 'Dress Code', 3.53), ('Masquerade', 'Masquerade', 4.16))]
 
 
 def movable():
@@ -223,15 +264,15 @@ def movable():
     x, z, a = T['SofaTable']; more = Model('more'); more.merge(lounge.OnTable(), standing(x, z, 0, a)); more.merge(props.Phone(), standing(*PLAN['phone'][:2], 0.76, a + 8))
     lx, lz, _ = table_lamp(); thing('SofaTable', 'Long table', lounge.SofaTable(), more, wires([spot(lx + 0.10, lz, 0.77), spot(lx + 0.155, lz + 0.01, 0.74), spot(lx + 0.165, lz + 0.03, 0.30), spot(lx + 0.16, lz + 0.05, 0.006), spot(lx + 0.16, lz + 0.40, 0.006)]))
     x, z, _ = T['FloorLamp']; thing('FloorLamp', 'Floor lamp', stored('FloorLamp', alpha=0.2), wires([spot(x + 0.10, z + 0.05, 0.006), spot(x + 0.20, z + 0.10, 0.006), spot(RIGHT - 0.03, z + 0.12, 0.12)]))
-    thing('Rug', 'Rug', Rug()); thing('Plant', 'Potted plant', leaning(plant())); thing('Fern', 'Fern', plant()); thing('Guitar', 'Guitar', stored('Guitar')); thing('Records', 'Records', props.Records()); thing('Radiator', 'Radiator', props.Radiator())
+    thing('Rug', 'Rug', Rug()); thing('Plant', 'Potted plant', leaning(plant())); thing('Fern', 'Fern', plant()); thing('Guitar', 'Guitar', stored('Guitar')); thing('Records', 'Records', props.Records()); thing('Coats', 'Coat rack', props.Coats())
     seen = set(); called = {'Cup': 'Popcorn cup', 'Cola': 'Cola can', 'Lime': 'Lime soda', 'Tapes': 'Tapes', 'Mags': 'Magazines', 'Mag': 'Magazine', 'CartGrey': 'Grey cartridge', 'CartBlack': 'Black cartridge'}
     for name, x, z, a in PLAN['litter']: put(name + '2' if name in seen else name, called.get(name, name), props.litter(name), standing(x, z, ground(x, z), a)); seen.add(name)
     # On the round table.
     x, z, _ = T['CoffeeTable']
     for name, was, dx, dz, a in (('Popcorn', 'Popcorn', -0.07, 0.13, 11), ('Lime2', 'Lime', 0.19, 0.02, 200), ('Cola', 'Cola', -0.10, -0.17, 60), ('Mag', 'Mag', 0.10, -0.15, 30)): put(name, called.get(was, was), props.litter(was), standing(x + dx, z + dz, 0.4055, a))
-    # By the door: the mat, shoes, a bat.
+    # By the door: the mat, a bat, and shoes under the coats.
     m = Model('Mat'); picture(m, 'Mat', (0, 0, 0.014), 0.72, 0.36, rot=(-90, 0, 180)); m.box((0, 0, 0.006), (0.74, 0.38, 0.012), 'Cloth', '#5a3e26'); put('Doormat', 'Doormat', m, Matrix.Translation(spot(DOOR_X, 1.98)))
-    m = Model('Sneakers'); props.Sneakers(m, (0, 0, 0), 0, '#24324f', '#e0a93a'); put('Sneakers', 'Sneakers', m, Matrix.Translation(spot(-2.84, 1.55)) @ turn(z=78))
+    m = Model('Sneakers'); props.Sneakers(m, (0, 0, 0), 0, '#24324f', '#e0a93a'); put('Sneakers', 'Sneakers', m, Matrix.Translation(spot(T['Coats'][0] + 0.03, 2.32)) @ turn(z=8))
     m = Model('Bat'); m.merge(stored('Bat'), move(0, 0, 0.42) @ turn(x=6) @ turn(y=90)); put('Bat', 'Baseball bat', m, Matrix.Translation(spot(-1.67, 2.40)))
     # On the walls. On the far one x is the room's own; along the right one it's -z.
     far, right, hall_ = move(0, -DEEP, 0) @ turn(z=180), move(-RIGHT, 0, 0) @ turn(z=90), spot(hall.X0 + 0.026, 0)
@@ -260,6 +301,7 @@ def lamps():
     T = PLAN['things']; out = []
     warm = (1.0, 0.66, 0.36)
     out += [('floor', 'POINT', spot(T['FloorLamp'][0], T['FloorLamp'][1], 1.52), 46, 0.06, warm), ('table', 'POINT', spot(*table_lamp()), 24, 0.05, warm)]
+    out += [('fan', 'POINT', FANLIGHT + p, 11, 0.045, (1.0, 0.72, 0.44)) for p in tulips(0.0)]
     out += [(which, 'AREA', Vector((-(RIGHT - WIDE) / 2, 0, TALL - 0.03)), power, 3.4, (1.0, 0.74, 0.48)) for which, power in (('floor', 12.5), ('table', 6.5))]  # what comes back from the wall behind the camera
     return out + nook.lights()[0] + kitchen.lights()[0] + hall.lights()[0]
 

@@ -45,3 +45,6 @@
 #define BATH_WALL -4.800 // what has a smaller z, and is on the nook's side of the hallway, is in the bathroom
 #define FRIDGE_HOLE float4(1.220, 0.260, 1.550, -4.600) // what the open fridge shines out of: its middle along z, half as wide, how high, and at which x
 #define MICRO_HOLE float4(0.600, 0.135, 1.100, -4.680)
+#define FAN_LAMP float3(6.000, 4.300, 2.400)
+#define FAN_LAMP_AT float3(0.460, 2.300, 0.100)
+#define TALL 2.850 // how high the living room and the kitchen are

@@ -15,7 +15,7 @@ public class DenImport : AssetPostprocessor
     bool Ours => assetPath.StartsWith(Folder);
 
     // Raise this after changing anything below: Unity then imports the files again.
-    public override uint GetVersion() => 8;
+    public override uint GetVersion() => 9;
 
     void OnPreprocessModel()
     {
@@ -60,7 +60,7 @@ public class DenImport : AssetPostprocessor
         {
             // Numbers rather than colours. Only the panorama is ever wanted blurred.
             t.sRGBTexture = false;
-            t.alphaSource = TextureImporterAlphaSource.None;
+            t.alphaSource = name == "Lamps1" ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None; // there it's one more lamp's
             t.wrapMode = name == "Around" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             t.mipmapEnabled = name == "Around";
             t.anisoLevel = 0;

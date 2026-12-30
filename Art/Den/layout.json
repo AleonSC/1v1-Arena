@@ -1,5 +1,5 @@
 {
- "wide": 3.1, "right": 4.6, "deep": 2.5, "tall": 2.6,
+ "wide": 3.1, "right": 4.6, "deep": 2.5, "tall": 2.85,
  "door": [-2.3, 0.95, 2.05],
  "nook": [-0.5, 4.05, 2.2, 2.56, 2.4, 0.14, 1.94],
  "kitchen": [-5.16, -3.23, -2.5, 2.2],
@@ -29,6 +29,7 @@
   "Bike": [-6.9, -2.18, 4]
  },
  "fire": [1.9, 0.42, 2.02],
+ "fan": [0.46, 0.1, 2.5],
  "outdoors": {
   "PicnicTable": [6.55, -1.45, 90],
   "Grill": [5.45, 2.35, 90],
@@ -55,7 +56,7 @@
   "Shelf": [4.42, -1.85, 270],
   "FloorLamp": [4.32, -1.12, 270],
   "Plant": [-2.86, -2.26, 0],
-  "Radiator": [-0.98, 2.39, 180],
+  "Coats": [-1.16, 2.38, 180],
   "Guitar": [0.76, 2.28, 172],
   "Records": [-0.18, 2.3, 180],
   "Rug": [2.12, 0.1, 0],
@@ -152,7 +153,7 @@
  "boxes": [0.44, 0.8245, -4.54],
  "couch": 0.57,
  "tower": [0.081, 0.027, 0.0165, 0.985, 0.115, 0.105, 0.32],
- "switches": {"Nook": [-0.5, -2.66, 1.32], "Kitchen": [-3.23, 1.6, 1.18], "Hall": [-1.9, -2.8, 1.18], "Bed": [-2.02, -2.93, 1.14], "Garage": [-5.3, -1.22, 1.18]},
+ "switches": {"Nook": [-0.5, -2.66, 1.32], "Kitchen": [-3.23, 1.6, 1.18], "Hall": [-1.9, -2.8, 1.18], "Bed": [-2.02, -2.93, 1.14], "Garage": [-5.3, -1.22, 1.18], "Fan": [-1.62, 2.5, 1.18]},
  "body": {"ankle": 0.07, "shin": 0.26, "thigh": 0.26, "hipout": 0.082, "hipdown": 0.02, "waist": 0.08, "shoulder": 0.262, "shoulderout": 0.152, "neck": 0.315, "arm": 0.185, "fore": 0.175, "armout": 45, "legout": 6},
  "bones": ["Hips", "Chest", "Head", "ArmL", "ArmR", "ForeL", "ForeR", "HandL", "HandR", "ThighL", "ThighR", "ShinL", "ShinR", "FootL", "FootR", "Pad", "Waist", "Neck", "ShoulderL", "ShoulderR", "UpperL", "UpperR", "TwistL", "TwistR", "ElbowL", "ElbowR", "WristL", "WristR", "GroinL", "GroinR", "LegL", "LegR", "RollL", "RollR", "KneeL", "KneeR", "AnkleL", "AnkleR"]
 }
