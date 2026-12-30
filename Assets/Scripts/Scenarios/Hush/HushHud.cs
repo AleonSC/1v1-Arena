@@ -9,7 +9,23 @@ namespace Hushed
         /// <summary>Where on a player's part of the screen a spot is: see HushView.Seen.</summary>
         public delegate bool Finder(int player, Vector3 at, out Vector2 where);
 
-        static readonly Color Gold = new Color(1f, 0.8f, 0.3f), Red = new Color(1f, 0.33f, 0.27f), Green = new Color(0.55f, 0.92f, 0.6f), Ink = new Color(0.05f, 0.05f, 0.06f, 0.72f), Pale = new Color(1f, 1f, 1f, 0.75f), Law = new Color(0.45f, 0.7f, 1f);
+        static readonly Color Gold = new Color(1f, 0.8f, 0.3f), Red = new Color(1f, 0.33f, 0.27f), Green = new Color(0.55f, 0.92f, 0.6f), Pale = new Color(1f, 1f, 1f, 0.75f), Law = new Color(0.45f, 0.7f, 1f);
+        // Last train at night: blue-black plates with a lamp-amber edge, and flat bars.
+        static readonly Color Plate = new Color32(6, 14, 22, 210), Amber = new Color32(255, 195, 107, 255), Frost = new Color32(232, 238, 242, 255), Track = new Color32(38, 53, 63, 255);
+        static readonly Color[] Named = { new Color32(255, 122, 102, 255), new Color32(125, 178, 255, 255) }, Full = { new Color32(255, 74, 54, 255), new Color32(63, 140, 255, 255) };
+
+        static void Board(Rect r, Color c)
+        {
+            UI.Fill(r, c);
+            UI.Fill(new Rect(r.x, r.yMax - 3f, r.width, 3f), Amber);
+        }
+
+        static void Meter(Rect r, float t, Color c)
+        {
+            UI.Fill(r, Track);
+            t = Mathf.Clamp01(t);
+            if (t > 0f) UI.Fill(new Rect(r.x, r.y, Mathf.Max(3f, r.width * t), r.height), c);
+        }
 
         sealed class Own
         {
@@ -114,27 +130,26 @@ namespace Hushed
 
         void Card(Rect r, HushState s, Seat d, int who, string name, Own o, bool mine)
         {
-            var color = Make.PlayerColors[who];
-            UI.Panel(r, Color.Lerp(Ink, new Color(0.45f, 0.06f, 0.05f, 0.85f), o.Hurt * 0.6f));
-            UI.Text(new Rect(r.x + 16f, r.y + 8f, r.width - 32f, 24f), name, 17, color, TextAnchor.MiddleLeft, true, 1);
+            Board(r, Color.Lerp(Plate, new Color(0.45f, 0.06f, 0.05f, 0.85f), o.Hurt * 0.6f));
+            UI.Text(new Rect(r.x + 16f, r.y + 8f, r.width - 32f, 24f), name, 17, Named[who], TextAnchor.MiddleLeft, true, 1);
             bool low = s.Riding && d.Breath < 0.25f;
             string state = low ? "OUT OF BREATH" : s.Riding ? "" : d.Bleeding ? "BLEEDING" : d.Health < 34f ? "ONE MORE HIT" : "";
             if (state != "") UI.Text(new Rect(r.x + 16f, r.y + 8f, r.width - 32f, 24f), state, 14, Color.Lerp(Red, Color.white, UI.Pulse(5f) * 0.4f), TextAnchor.MiddleRight, true, 1);
-            UI.Bar(new Rect(r.x + 16f, r.y + 36f, r.width - 32f, 12f), d.Health / 100f, d.Health < 40f ? Red : Color.Lerp(color, Color.white, 0.2f));
+            Meter(new Rect(r.x + 16f, r.y + 36f, r.width - 32f, 12f), d.Health / 100f, d.Health < 40f ? Color.Lerp(Full[who], Color.white, UI.Pulse(5f) * 0.3f) : Full[who]);
             if (s.Riding)
             {
                 // Breath, thin under it. It lights up when it stops a cut.
-                UI.Bar(new Rect(r.x + 16f, r.y + 53f, r.width - 32f, 7f), d.Breath, low ? Color.Lerp(Red, Gold, UI.Pulse(9f) * 0.5f) : Color.Lerp(new Color(0.66f, 0.76f, 0.86f), Color.white, o.Held));
+                Meter(new Rect(r.x + 16f, r.y + 53f, r.width - 32f, 6f), d.Breath, low ? Color.Lerp(Red, Gold, UI.Pulse(9f) * 0.5f) : Color.Lerp(new Color(0.66f, 0.76f, 0.86f), Color.white, o.Held));
                 return;
             }
             // Attention: the other way to lose.
-            var hot = Color.Lerp(Color.Lerp(new Color(0.9f, 0.88f, 0.8f), Gold, Mathf.Clamp01(d.Heat * 2f)), Red, Mathf.Clamp01(d.Heat * 2f - 1f));
+            var hot = Color.Lerp(Color.Lerp(Frost, Amber, Mathf.Clamp01(d.Heat * 2f)), Red, Mathf.Clamp01(d.Heat * 2f - 1f));
             string eyes = d.Watchers == 0 ? "UNSEEN" : d.Watchers == 1 ? "1 IS WATCHING" : d.Watchers + " ARE WATCHING";
             Eye(new Vector2(r.x + 29f, r.y + 69f), 13f, d.Watchers > 0 ? hot : UI.Muted, d.Watchers > 0);
             UI.Text(new Rect(r.x + 52f, r.y + 58f, r.width - 68f, 22f), s.Loud ? "NOBODY NOTICES" : mine ? eyes : "ATTENTION", 14, s.Loud ? Green : d.Watchers > 0 && mine ? hot : UI.Muted, TextAnchor.MiddleLeft, true, 1);
             var bar = new Rect(r.x + 16f, r.y + 82f, r.width - 32f, 14f);
             if (o.Jump > 0f) bar = new Rect(bar.x - 3f * o.Jump, bar.y - 3f * o.Jump, bar.width + 6f * o.Jump, bar.height + 6f * o.Jump);
-            UI.Bar(bar, d.Heat, d.Heat > Rules.Warn ? Color.Lerp(Red, Color.white, UI.Pulse(10f) * 0.45f) : hot);
+            Meter(bar, d.Heat, d.Heat > Rules.Warn ? Color.Lerp(Red, Color.white, UI.Pulse(10f) * 0.45f) : hot);
         }
 
         static void Eye(Vector2 at, float size, Color c, bool open)
@@ -218,10 +233,13 @@ namespace Hushed
             if (what != "") UI.Text(new Rect(v.x, UI.H - 240f, v.width, 34f), what, 21, color, TextAnchor.MiddleCenter, true, 1);
 
             // The next train.
-            string train = ""; color = UI.Muted;
+            string train = ""; color = Amber;
             if (s.Loud) { train = "NOW!  ·  nobody hears a shot"; color = Color.Lerp(Green, Color.white, UI.Pulse(8f) * 0.4f); }
             else if (s.TrainT > 0f) { train = (s.Last ? "LAST TRAIN  " : "TRAIN  ") + "0:" + Mathf.CeilToInt(s.TrainT).ToString("00"); if (s.TrainT < Rules.Warning) color = Color.Lerp(Gold, Color.white, UI.Pulse(6f) * 0.3f); }
-            if (train != "") UI.Text(new Rect(v.x, 158f, v.width, 34f), train, 22, color, TextAnchor.MiddleCenter, true, 2);
+            if (train == "") return;
+            float across = s.Loud ? 380f : 220f;
+            Board(new Rect(mid.x - across / 2f, 156f, across, 40f), Plate);
+            UI.Text(new Rect(v.x, 157f, v.width, 34f), train, 22, color, TextAnchor.MiddleCenter, true, 2);
         }
 
         // ---------------------------------------------------------------- the train

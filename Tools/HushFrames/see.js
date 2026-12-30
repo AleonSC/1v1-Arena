@@ -7,33 +7,39 @@ const W = +process.argv[2] || 960, H = +process.argv[3] || 540;
 const common = `#version 300 es
 precision highp float; precision highp int;
 vec3 Pick(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
-uniform vec4 lamps[16]; uniform float ride, power; uniform vec4 train;
+uniform vec4 lamps[16]; uniform float power; uniform vec4 train;
 vec4 Globes(vec3 p) { vec3 way = vec3(0, 0.02, 0); for (int i = 0; i < 16; i++) { vec3 to = lamps[i].xyz - p; float k = inversesqrt(dot(to, to) + 0.5); way += to * (k * k * k * k); } return vec4(normalize(way), 1); }`;
 const vs = common + `
 layout(location=0) in vec3 vertex; layout(location=1) in vec3 normal; layout(location=2) in vec4 uvs; layout(location=3) in vec4 col; layout(location=4) in vec4 ids; layout(location=5) in vec4 weights;
-uniform mat4 view, model, bones[17]; uniform bool skinned; uniform vec4 look; uniform vec3 tints[6];
-out vec3 world, nor; out vec4 uv, color; out float skin;
+uniform mat4 view, model, bones[17]; uniform bool skinned; uniform vec4 look; uniform vec3 tints[6]; uniform float player, mine, ride;
+out vec3 world, nor; out vec4 uv, color; out float skin, scarf;
 void main() {
   mat4 m = skinned ? bones[int(ids.x)] * weights.x + bones[int(ids.y)] * weights.y + bones[int(ids.z)] * weights.z + bones[int(ids.w)] * weights.w : model;
-  world = (m * vec4(vertex, 1)).xyz; nor = mat3(m) * normal; uv = uvs; color = vec4(Pick(col.rgb), col.a); skin = 0.;
-  if (look.z > 1.5) { int slot = clamp(int(uvs.x), 0, 5); if (slot > 0) color.rgb *= Pick(tints[slot]); skin = slot == 4 ? 1. : 0.; }
+  world = (m * vec4(vertex, 1)).xyz; nor = mat3(m) * normal; uv = uvs; color = vec4(Pick(col.rgb), col.a); skin = 0.; scarf = 0.;
+  if (look.z > 1.5) { int slot = clamp(int(uvs.x), 0, 5); if (slot > 0) color.rgb *= Pick(tints[slot]); skin = slot == 4 ? 1. : 0.; scarf = slot == 5 && player > 0.5 && (ride > 0.5 || abs(player - mine) < 0.5) ? 1. : 0.; }
   gl_Position = view * vec4(world, 1);
 }`;
 const cginc = fs.readFileSync(path.join(root, 'Assets/Resources/Hush/Hushed.cginc'), 'utf8');
 // The one function people keep tuning is taken from the game itself.
 const aboard = cginc.slice(cginc.indexOf('half3 Aboard('), cginc.indexOf('// The light on whoever and whatever moves.')).replace(/_HushMood\.z/g, 'power').replace(/half3|float3/g, 'vec3').replace(/half |float /g, 'float ');
+// And the night over all of it.
+const night = cginc.slice(cginc.indexOf('half Bright('), cginc.indexOf('// How much of it there is on the train')).replace(/half3|float3/g, 'vec3').replace(/half |float /g, 'float ');
 const fsrc = common + `
 #define saturate(x) clamp(x, 0., 1.)
 #define lerp mix
 #define TOP 6.
-in vec3 world, nor; in vec4 uv, color; in float skin; out vec4 o;
-uniform vec4 look, tintGlow; uniform float still; uniform vec3 eye; uniform bool glass;
+in vec3 world, nor; in vec4 uv, color; in float skin, scarf; out vec4 o;
+uniform vec4 look, tintGlow; uniform float still, ride; uniform vec3 eye; uniform bool glass; uniform mat4 turned;
 uniform sampler2D main_, bumps, light_, trainLight, air, around_, trainAround;
 vec3 Read(sampler2D m, vec2 u) { vec3 c = texture(m, u).rgb; return c * c * TOP; }
 vec3 Flash(vec3 p, vec3 n) { return vec3(0); }
 vec3 Windows(vec3 p, vec3 n) { float i = saturate((p.x * train.x - 0.5) / 6.1), far = smoothstep(train.z + 2., train.z - 2., abs(p.z - train.y)); return vec3(0.75, 0.86, 1) * (0.62 * train.w * i * i * far * 0.75 * (0.45 + 0.55 * saturate(n.x * train.x * 0.8 + n.y * 0.4))); }
 vec3 Station(vec3 baked, vec3 p, vec3 n) { return baked * (vec3(1.02, 1.1, 1.26) * 1.25) + Windows(p, n); }
 ${aboard}
+vec3 LinearToGammaSpace(vec3 c) { return max(1.055 * pow(max(c, 0.), vec3(0.416666667)) - 0.055, 0.); }
+vec3 GammaToLinearSpace(vec3 c) { return Pick(c); }
+${night}
+float Gloom() { return ride > 0.5 ? lerp(0.35, 1., saturate(power)) : 1.; }
 vec3 AirLight(vec3 p, vec3 n, vec4 from) {
   if (ride > 0.5) return Aboard(p, n);
   vec3 c = Read(air, vec2(p.x / 20.8 + 0.5, p.z / 45. + 0.5)); float lamp = saturate(dot(n, from.xyz) * 0.72 + 0.28) / (from.y * 0.72 + 0.28);
@@ -48,8 +54,9 @@ vec3 Around(vec3 p, vec3 r, float lod, bool inside) {
 vec4 Out(vec3 c, float a) { c = min(c, 6.); return vec4(max(1.055 * pow(c, vec3(0.416666667)) - 0.055, 0.), a); }
 void main() {
   vec3 view = normalize(eye - world), n = normalize(nor);
-  if (glass) { if (dot(n, view) < 0.) n = -n; float edge = pow(1. - saturate(dot(n, view)), 4.); o = Out(Around(world, reflect(-view, n), 1.2, ride > 0.5) * (0.10 + 0.6 * edge) + vec3(0.004, 0.007, 0.008), 0.16 + 0.4 * edge); return; }
-  if (look.w > 2.5) { o = Out(color.rgb * 0.4, 1.); return; } if (look.w > 1.5) { o = Out(color.rgb * (0.02 + 2.6 * power), 1.); return; } if (look.w > 0.5) { o = Out(color.rgb * 2.3, 1.); return; }
+  float far = distance(eye, world);
+  if (glass) { if (dot(n, view) < 0.) n = -n; float edge = pow(1. - saturate(dot(n, view)), 4.); vec3 g = Around(world, reflect(-view, n), 1.2, ride > 0.5) * (0.10 + 0.6 * edge) + vec3(0.004, 0.007, 0.008); o = Out(Night(g, Bright(g), far, Gloom(), 0.), 0.16 + 0.4 * edge); return; }
+  if (look.w > 2.5) { o = Out(Night(color.rgb * 0.4, 0., far, Gloom(), 0.), 1.); return; } if (look.w > 1.5) { o = Out(color.rgb * (0.02 + 2.6 * power), 1.); return; } if (look.w > 0.5) { o = Out(color.rgb * 2.3, 1.); return; }
   vec3 plain = n; if (dot(plain, view) < -0.1) plain = -plain; float metal, smooth_; vec3 paint; bool body = look.z > 1.5, station = still > 0.5 && still < 1.5, carriage = still > 1.5; n = plain;
   if (body) { metal = step(0.5, color.a); smooth_ = saturate((color.a - 0.51 * metal) / 0.48); paint = color.rgb; }
   else { vec4 t = texture(main_, uv.xy); paint = look.z > 0.5 ? Pick(t.rgb) : Pick(t.rgb) * 4.6 * color.rgb; metal = look.y; smooth_ = saturate(look.x * (look.z > 0.5 ? 1. : 0.55 + 0.9 * t.a)); }
@@ -61,7 +68,16 @@ void main() {
   vec3 shine = mix(spec, vec3(saturate(smooth_ + metal)), pow(1. - facing, 5.)) / (1. + rough * rough * 3.), c = diff * l + mirror * shine;
   float s = saturate(dot(n, normalize(from.xyz + view))); c += spec * l * pow(s, 6. + 400. * smooth_ * smooth_ * smooth_) * (0.15 + 4. * smooth_ * smooth_) * saturate(dot(n, from.xyz) * 4.);
   if (body) { c += (paint * 0.7 + 0.03) * l * pow(1. - facing, 3.) * (1. - metal) * (0.8 - 0.4 * smooth_); c += paint * vec3(0.16, 0.05, 0.03) * l * skin; }
-  o = Out(c / (1. + max(c.r, max(c.g, c.b)) * 0.18), 1.);
+  float lit = Bright(l), how = Gloom();
+  c = Night(c / (1. + max(c.r, max(c.g, c.b)) * 0.18), lit, far, how, body ? 1. : 0.);
+  if (body) {
+    vec3 seen = mat3(turned) * n;
+    float edge = smoothstep(0.2, 0.7, 1. - facing) * saturate((seen.y - seen.x) * 1.4) * clamp(1.3 - far / 16., 0.2, 1.) * how;
+    c = GammaToLinearSpace(saturate(LinearToGammaSpace(c) + vec3(0.26, 0.5, 0.66) * edge));
+    vec3 own = GammaToLinearSpace(LinearToGammaSpace(color.rgb) * (0.55 + 0.45 * saturate(lit)));
+    c = lerp(c, own * 1.2, scarf);
+  }
+  o = Out(c, 1.);
 }`;
 
 async function page_(vs, fs_, W, H) {
@@ -82,7 +98,8 @@ async function page_(vs, fs_, W, H) {
   for (const ms of Object.values(meshes)) for (const m of ms) await texture(looks[m.mat][0]);
   const M = (x, y, z, a, b, c, d, r) => { const m = [1 - 2 * (b * b + c * c), 2 * (a * b + c * d), 2 * (a * c - b * d), 0, 2 * (a * b - c * d), 1 - 2 * (a * a + c * c), 2 * (b * c + a * d), 0, 2 * (a * c + b * d), 2 * (b * c - a * d), 1 - 2 * (a * a + b * b), 0, x, y, z, 1]; if (r) for (let i = 0; i < 3; i++) m[12 + i] -= m[i] * r[0] + m[4 + i] * r[1] + m[8 + i] * r[2]; return m; };
   const hex = h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16) / 255), white = Array(18).fill(1);
-  function draw(name, model, { still = 0, train = false, bones = null, tints = white, glass = false } = {}) {
+  function draw(name, model, { still = 0, train = false, bones = null, tints = white, glass = false, player = 0 } = {}) {
+    gl.uniform1f(U('player'), player);
     gl.uniform1i(U('skinned'), bones ? 1 : 0); if (bones) gl.uniformMatrix4fv(U('bones'), false, bones); else gl.uniformMatrix4fv(U('model'), false, model); gl.uniform3fv(U('tints'), tints);
     for (const m of meshes[name]) { if ((m.mat === 'Glass') !== glass) continue; const k = looks[m.mat]; gl.uniform1i(U('main_'), bound[k[0]]); gl.uniform4f(U('look'), k[1], k[2], k[3] || 0, k[4] === 1 && train ? 2 : k[4] || 0); gl.uniform1f(U('still'), m.name.startsWith('Out') ? 0 : still); gl.uniform1i(U('glass'), glass ? 1 : 0); gl.bindVertexArray(m.a); gl.drawArrays(gl.TRIANGLES, 0, m.count); }
   }
@@ -92,12 +109,13 @@ async function page_(vs, fs_, W, H) {
     const f = frames[n], e = f.eye, v = M(0, 0, 0, e[3], e[4], e[5], e[6]), t = 1 / Math.tan(e[7] * Math.PI / 360), as = W / H, near = .06, far = 80, V = [], r = i => [v[i * 4], v[i * 4 + 1], v[i * 4 + 2]], dot = a => -(a[0] * e[0] + a[1] * e[1] + a[2] * e[2]), X = r(0), Y = r(1), Z = r(2);
     for (let i = 0; i < 3; i++) V.push(X[i] * t / as, Y[i] * t, Z[i] * (far + near) / (far - near), Z[i]); V.push(dot(X) * t / as, dot(Y) * t, dot(Z) * (far + near) / (far - near) - 2 * far * near / (far - near), dot(Z));
     gl.viewport(0, 0, W, H); gl.clearColor(.01, .01, .012, 1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-    gl.uniformMatrix4fv(U('view'), false, V); gl.uniform3f(U('eye'), e[0], e[1], e[2]); gl.uniform1f(U('ride'), f.ride ? 1 : 0); gl.uniform1f(U('power'), f.dark ? .05 : 1); gl.uniform4f(U('train'), f.train[0], 0, 24.4, 0);
+    gl.uniformMatrix4fv(U('view'), false, V); gl.uniform3f(U('eye'), e[0], e[1], e[2]); gl.uniform1f(U('mine'), f.who + 1);
+    gl.uniformMatrix4fv(U('turned'), false, [X[0], Y[0], Z[0], 0, X[1], Y[1], Z[1], 0, X[2], Y[2], Z[2], 0, 0, 0, 0, 1]); gl.uniform1f(U('ride'), f.ride ? 1 : 0); gl.uniform1f(U('power'), f.dark ? .05 : 1); gl.uniform4f(U('train'), f.train[0], 0, 24.4, 0);
     for (const glass of [false, true]) {
       if (glass) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
       if (f.ride) for (let c = -1; c < 2; c++) { draw('Car', at(0, 0, c * 12.2), { still: 2, train: true, glass }); draw('Strip', at(0, 0, c * 12.2), { train: true, glass }); for (const d of [-4, 0, 4]) for (const s of [-1, 1]) for (const w of [-1, 1]) draw('Leaf', at(s * 1.335, 0, c * 12.2 + d, s, -w), { glass }); if (!glass) draw('Tube', at(0, 0, c * 12 - (f.time * 17 % 12))); }
       else { draw('Station', at(0, 0, 0), { still: 1, glass }); for (let i = 0; i < 16; i++) draw('Lamp', at(L[i * 4], L[i * 4 + 1], L[i * 4 + 2]), { glass }); for (const s of [-1, 1]) draw('MachinesLit', at(0, 0, s * 8.16, -s, -s), { glass }); }
-      for (const b of f.bodies) if (b.bones) { const all = []; for (let i = 0; i < 17; i++) all.push(...M(...b.bones.slice(i * 7, i * 7 + 7), rest[b.model][i])); draw(b.model, null, { bones: all, tints: [1, 1, 1, ...b.tints.flatMap(hex)], glass }); } else draw(b.model, M(...b.at), { glass });
+      for (const b of f.bodies) if (b.bones) { const all = []; for (let i = 0; i < 17; i++) all.push(...M(...b.bones.slice(i * 7, i * 7 + 7), rest[b.model][i])); draw(b.model, null, { bones: all, tints: [1, 1, 1, ...b.tints.flatMap(hex)], glass, player: b.model === 'Agent' ? 1 : b.model === 'Shadow' ? 2 : 0 }); } else draw(b.model, M(...b.at), { glass });
     }
     const err = gl.getError(); if (err) throw 'gl ' + err;
     return document.querySelector('canvas').toDataURL('image/png').slice(22);

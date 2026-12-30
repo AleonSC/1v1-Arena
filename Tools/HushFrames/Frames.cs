@@ -162,7 +162,7 @@ static class Frames
             if (t + 1e-4f < next) continue;
             next += 1f / rate;
             var turn = eye.Turn;
-            made.Add($"{{\"eye\":[{P(eye.At)},{Q(turn)},{N(eye.Zoom)}],\"ride\":{(state.Riding ? "true" : "false")},\"dark\":{(state.Dark ? 1 : 0)},\"time\":{N(state.Time)},\"act\":\"{state.Seats[0].Act} {state.Seats[1].Act}\",\"train\":{L(state.TrainSide, state.TrainT)},\"bodies\":[{string.Join(",", bodies)}]}}");
+            made.Add($"{{\"who\":{who},\"eye\":[{P(eye.At)},{Q(turn)},{N(eye.Zoom)}],\"ride\":{(state.Riding ? "true" : "false")},\"dark\":{(state.Dark ? 1 : 0)},\"time\":{N(state.Time)},\"act\":\"{state.Seats[0].Act} {state.Seats[1].Act}\",\"train\":{L(state.TrainSide, state.TrainT)},\"bodies\":[{string.Join(",", bodies)}]}}");
         }
         File.WriteAllText(Path.Combine(work, "frames.json"), "[" + string.Join(",\n", made) + "]");
         Console.WriteLine($"{made.Count} frames of {what}");

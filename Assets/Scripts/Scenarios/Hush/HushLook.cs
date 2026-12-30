@@ -14,10 +14,11 @@ namespace Hushed
         static readonly int tints = Shader.PropertyToID("_Tints");
         bool shown = true;
 
-        /// <summary>Somebody's five colours (coat, legs, hair, skin, extra), and how brightly what they hold shines.</summary>
-        public void Tint(Color coat, Color legs, Color hair, Color skin, Color extra, float glow = 0f)
+        /// <summary>Somebody's five colours (coat, legs, hair, skin, extra), and how brightly what they hold shines. player: 1 or 2 for
+        /// one of the two, whose extra is the scarf they're known by.</summary>
+        public void Tint(Color coat, Color legs, Color hair, Color skin, Color extra, float glow = 0f, int player = 0)
         {
-            colours[0] = new Vector4(1f, 1f, 1f, glow); colours[1] = coat; colours[2] = legs; colours[3] = hair; colours[4] = skin; colours[5] = extra;
+            colours[0] = new Vector4(player, 0f, 0f, glow); colours[1] = coat; colours[2] = legs; colours[3] = hair; colours[4] = skin; colours[5] = extra;
             block.Clear();
             block.SetVectorArray(tints, colours);
             foreach (var r in Renderers) r.SetPropertyBlock(block);
