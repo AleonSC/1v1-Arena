@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Say Cheese's (Art/Cosplay/see.html) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -116,6 +116,8 @@ public static class GameArt
         { typeof(MoonRace), new Entry { Tagline = "One small step. Lots of tape", Draw = Astronomers, Start = 0.5f } }, // a moment of the game itself
         { typeof(SplashPage), new Entry { Tagline = "A manga that hits back", Draw = Panels, Start = 1f } }, // drawn by itself
         { typeof(PointedOut), new Entry { Tagline = "Find them in the crowd. Or be found", Draw = Pointers, Start = 0.6f } }, // moments of a real game
+        { typeof(SayCheese), new Entry { Tagline = "Same list, five thousand people, two phones", Draw = Photographers, Start = 1.2f } }, // its own hall
+        { typeof(Shotgun), new Entry { Tagline = "Grab the good stuff. Run for the front seat", Draw = Runaways, Start = 0.5f } }, // a moment of the game, by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -950,6 +952,30 @@ public static class GameArt
             float life = Mathf.Repeat(t * (0.8f + 0.5f * Odd(k, 1f)) + Odd(k, 2f), 1f), side = k % 2 == 0 ? -0.20f : 0.24f;
             var spot = at.Of(Scene.Size * (side + 0.10f * Odd(k, 3f) * (0.3f + life)), Scene.Size * (0.04f - 0.55f * life + 0.75f * life * life));
             c.Dot(spot.x, spot.y, 3.2f * (1f - 0.5f * life) * Mathf.Clamp01((1f - life) * 5f), new Color(0.72f, 0.95f, 0.92f, 0.9f));
+        }
+    }
+
+    static Texture2D runaways;
+
+    /// <summary>They run, and what they run from blows up behind them: the picture shakes, sparks fly up, and it rains across it.</summary>
+    static void Runaways(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.02f, 0.10f, 0.14f));
+        if (runaways == null) runaways = Resources.Load<Texture2D>("Dibs/Menu");
+        float hit = Mathf.Exp(-Mathf.Repeat(t - 0.5f, 2.2f) * 3f);
+        var at = new Shift(2.6f * hit * Sin(t * 61f), 2.6f * hit * Sin(t * 53f + 1f) + 1.4f * Mathf.Abs(Sin(t * 5.4f)), 1.05f + 0.03f * hit, 0f, 0f);
+        if (runaways != null) c.Image(runaways, at);
+        c.Glow(-30f, -40f, 120f, new Color(1f, 0.55f, 0.20f, 0.35f * hit));
+        for (int k = 0; k < 12; k++)
+        {
+            float life = Mathf.Repeat(t * (0.5f + 0.4f * Odd(k, 1f)) + Odd(k, 2f), 1f);
+            var spot = at.Of(Scene.Size * (-0.12f + (Odd(k, 3f) - 0.5f) * (0.3f + life)), Scene.Size * (0.12f - 0.6f * life));
+            c.Dot(spot.x, spot.y, 2.6f * (1f - 0.5f * life) * Mathf.Clamp01((1f - life) * 5f), new Color(1f, 0.62f, 0.25f, 0.95f));
+        }
+        for (int k = 0; k < 14; k++)
+        {
+            float life = Mathf.Repeat(t * 2.4f + Odd(k, 5f), 1f), x = (Odd(k, 6f) - 0.5f) * 380f;
+            c.Box(x - 14f * life, -170f + 340f * life, 1.2f, 26f, new Color(0.62f, 0.86f, 0.95f, 0.30f));
         }
     }
 
@@ -1824,6 +1850,22 @@ public static class GameArt
         c.Image(spy[0], new Shift(0f, 0f, 1.06f + 0.02f * Sin(t * turn)));
         c.Image(spy[1], new Shift(-1.5f * Sin(t * turn), 2f + 2f * Sin(t * turn + 1.4f)));
         c.Image(spy[2], new Shift(-9f + 13f * Sin(t * turn + 0.6f), -4f + 8f * Sin(t * turn * 2f)));
+    }
+
+    static readonly Texture2D[] cheese = new Texture2D[3];
+
+    /// <summary>Say Cheese: a full hall, two of the people in it, and a phone that has found one. Every now and then it flashes. Art/Cosplay/see.html took them.</summary>
+    static void Photographers(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.08f, 0.08f));
+        for (int i = 0; i < cheese.Length; i++) if (cheese[i] == null) cheese[i] = Resources.Load<Texture2D>("Cosplay/Menu" + i);
+        if (cheese[0] == null || cheese[1] == null || cheese[2] == null) return;
+        const float round = 3.6f, turn = Mathf.PI * 2f / round;
+        float since = Mathf.Repeat(t, round), flash = Mathf.Clamp01(1f - since / 0.3f), kick = Mathf.Clamp01(1f - since / 0.2f);
+        c.Image(cheese[0], new Shift(3f * Sin(t * turn), 0f, 1.10f + 0.02f * Sin(t * turn + 1f)));
+        c.Image(cheese[1], new Shift(-4f * Sin(t * turn), 2f - 5f * Mathf.Abs(Sin(t * turn * 2f)), 1.02f));
+        c.Image(cheese[2], new Shift(3f * Sin(t * turn + 0.8f), 3f * Sin(t * turn * 2f) + 5f * kick, 1f));
+        if (flash > 0f) c.Box(0f, 0f, 900f, 900f, new Color(1f, 0.98f, 0.92f, 0.7f * flash * flash));
     }
 
     static readonly Texture2D[] selves = new Texture2D[3];

@@ -1,0 +1,12 @@
+Bench 10
+Bench 34
+Bench 54
+Tyres 5
+Front 16
+Engine 9
+Cabin 10
+Boot 10
+Drive 16
+Under 12
+Rafters 24
+Down 14

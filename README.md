@@ -129,11 +129,11 @@ For friends who are somewhere else, without Steam.
   host's firewall — Windows usually asks the first time you host.
 - The red player's machine runs the match; the blue player's and the spectators' stream the picture (~30 updates/sec). Everything goes through the host's machine, so the best connection should host.
   Expect the joiner to feel the ping: next to nothing over LAN, typically 5–40 ms over a direct Tailscale connection.
-- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Small Gods, Eye Spy, Sold Separately, Pushover, Again, Post Haste, Pop 'Em, Kick the Can, Mixed Signals, Big Air, Draw the Line, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, Wish You Were Here, Moon Race, Splash Page, Pointed Out, The Handoff and Sumo Ring the joiner's machine draws the game itself too, from the state the host sends.
-- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Small Gods (until a rocket leaves), Eye Spy, Sold Separately, Pushover, Again (until somebody gets away), Post Haste, Mixed Signals, Big Air, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, Moon Race, Pointed Out, Wish You Were Here (the same beach, but only your own hints) and Pop 'Em (in hard mode, after the balloons), where each player gets their own full-screen view (mouse look is predicted locally).
+- Square Up is the exception: the host sends only the buttons pressed, and the joiner's machine plays the same fight out at 60 fps. In Saber Duel, Wizard Duel, Skysunder, Heist, The Curse, Crash Test, Apex Rush, Castle Siege, Masquerade, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Ripcord, Cube Rage, Golden Parachute, Drop Quiz, Taken, Small Town, Hush, Moonshadow, Flesh Wound, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends, Ricochet, Small Gods, Eye Spy, Say Cheese, Sold Separately, Pushover, Again, Post Haste, Pop 'Em, Kick the Can, Mixed Signals, Big Air, Draw the Line, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, Wish You Were Here, Moon Race, Splash Page, Pointed Out, Shotgun, The Handoff and Sumo Ring the joiner's machine draws the game itself too, from the state the host sends.
+- The joiner sees the same screen as the host, except in Apex Rush, Zombie Survival, Sniper Showdown, Spray Rush, Archery Duel, Until Sunrise, Heist, The Curse, Air Hockey, Castle Siege, Wizard Duel, Skysunder, Crash Test, Rainbow's End, Tightrope, Broadside, Thin Ice, Ace High, Dumpster Dive, Dead Air, Blockfall, The Monologue, Last Train, Cube Rage, Golden Parachute, Taken, Small Town, Hush, Moonshadow, Redline, You're Welcome, Updraft, Buzz Off, Stopgap, Floor War, The Floor Is Lava, Getaway, Claim Jumpers, Express Lane, Probable Cause, Loose Ends (until the inspection), Ricochet, Small Gods (until a rocket leaves), Eye Spy, Say Cheese, Sold Separately, Pushover, Again (until somebody gets away), Post Haste, Mixed Signals, Big Air, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, Moon Race, Pointed Out, Shotgun, Wish You Were Here (the same beach, but only your own hints) and Pop 'Em (in hard mode, after the balloons), where each player gets their own full-screen view (mouse look is predicted locally).
 - In Air Hockey and Thin Ice the joiner's machine plays a little ahead of the host, so their own mallet or skates answer at once. Goals, broken ice and the finish count when the host says so.
 - In Ripcord the joiner's pull and shouts count at the moment they make them on their own screen, so ping doesn't spoil the timing. In Redline the joiner's whole car runs on their own machine, for the same reason.
-- In Apex Rush, Getaway, Express Lane, Sold Separately, Ricochet, Ace High, Buzz Off, Claim Jumpers, Loose Ends, Mixed Signals, Small Gods, Again, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, The Monologue, Golden Parachute, Skysunder, Wish You Were Here, Moon Race, Splash Page and Pointed Out the joiner's machine runs the whole game a little ahead of the host's, so what they drive or fly, or their player, answers at once, and the host moves it with exactly what they pressed. Rams, hits on the other player, what the other one does and who wins count when the host says so.
+- In Apex Rush, Getaway, Express Lane, Sold Separately, Ricochet, Ace High, Buzz Off, Claim Jumpers, Loose Ends, Mixed Signals, Small Gods, Again, Spare Parts, Rabbit Hole, Robbers and Robbers, Laser Tag, Run It Back, The Monologue, Golden Parachute, Skysunder, Wish You Were Here, Moon Race, Splash Page, Pointed Out and Shotgun the joiner's machine runs the whole game a little ahead of the host's, so what they drive or fly, or their player, answers at once, and the host moves it with exactly what they pressed. Rams, hits on the other player, what the other one does and who wins count when the host says so.
 - In Golden Parachute a roll that was in time on the joiner's own screen counts, even if it reaches the host a moment late.
 - In Cube Rage the joiner's pieces move at once; the host is told after.
 - In Updraft the joiner's plane leaves at the moment they let go on their own screen, and their gusts count from when they blew them.
@@ -568,6 +568,20 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 - **After 4 minutes** whoever's people have got further wins.
 - The lights go out now and then. The goose is nothing to worry about.
 
+**Say Cheese (hidden object):** thousands of people in a convention centre, and one list of five cosplayers. You both look for the same ones from the balcony, and whoever photographs one first gets it. First to three wins.
+
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Aim the phone | Mouse | Right stick |
+| Zoom | Wheel or W S | Left stick |
+| Take a photo | Click or F | RT |
+
+- **Two in one:** everybody on the list wears two costumes at once, like a Pumpkin Astronaut. The hall is full of people with just one half of it.
+- **Zoom in:** they have to be big enough. The corners in the picture turn yellow when somebody is.
+- **Wrong person:** you can't take a photo for a moment.
+- **The loudspeakers:** when nobody has found anybody for a while, they say where one of them was seen, and a spotlight closes in.
+- **After 3 minutes** whoever has more wins. Level: the next photo does.
+
 **Eye Spy (an island to turn round):** a tiny island full of things, printed like an old picture book, and one list of nine. You both look for the same things, and each belongs to whoever picks it first. First to five wins.
 
 | | Keyboard, mouse | Gamepad |
@@ -875,6 +889,20 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 - **Spilling:** walking hardly spills anything, running does. A watering can, a cool box and a teapot spill least.
 - **The lifeguard:** a pelican watches a strip of the sea, which is lit up. Take water there for more than a moment and all you carry is gone. Now and then it nods off.
 - **The paddle:** knocks half of the water out of what your rival carries. Your hands are full with a wheelbarrow or a bathtub.
+
+**Shotgun (race):** Mom is paying, and there is one front seat. You both fill a bag in the store, and when "Mom's checked out" you run for the car, across a parking lot in the worst storm in years. First into the front passenger seat wins the round; best of three.
+
+| | Keyboard, mouse | Gamepad |
+|---|---|---|
+| Move | W A S D | Left stick |
+| Take (in the store), jump (outside) | Space | A |
+| Shove | E, click or F | X or RT |
+| Use what is in the bag | 1, 2, 3, 4 | LB, Y, B, RB |
+
+- **The store:** 18 seconds, and four things fit in a bag. Take with a full bag swaps one. A shove makes them drop something.
+- **What there is:** a melon to throw, milk to spill, an energy drink, an umbrella that takes one hit, bread that brings the geese, balloons to float on, the spare key that locks them out, and a TV aerial that brings lightning down on them.
+- **The lot:** cars back out, carts and people are in the way, and there are things to jump over. Where the ground glows, lightning strikes or a car comes down.
+- **The seat:** getting in takes a moment. A shove, and they start again.
 
 **Moon Race (party):** two children's moon, made of cardboard boxes, tape and a bedsheet. Land, fill your bucket and get back up to your hoop. Most points after 3 minutes, or once both are home.
 
@@ -1335,7 +1363,7 @@ The arrows turn the cube too.
 - **Tiny one:** stand by a gem for a second to work it loose. The eye on your screen shows how close you are to being spotted: running in the open fills it fast, sneaking slowly. The laser can't get into the cracks in the table, houses have mouse holes, cars and trees shield you until they've burnt down, and next to a figure you pass for one if you hold still.
 - **Giant:** look for whatever moves. Whenever a gem is taken, a ring on the table shows you roughly where for 5 seconds. You can hold one roof up at a time, but can't walk while you do. The laser burns whoever stays in it for most of a second, but overheats after 4. Up on your toes (hold up) you see over the houses. The magnifying glass shows things 2.6 times larger and makes the laser hotter, for 7 seconds; then it needs a rest. When the 3 minutes are up you win.
 
-**Buzz Off (3D drone race):** two four-centimetre drones, twice round a house on Christmas night. First home wins.
+**Buzz Off (3D drone race):** two four-centimetre drones, two laps, first home wins. Every match is on another map: a house on Christmas night, a garden in summer, an arcade after closing time, or dad's garage.
 
 | | Fly (up is up) | Boost (hold) | Brake, turn tighter (hold) | Goggles |
 |---|---|---|---|---|
@@ -1392,7 +1420,7 @@ The arrows turn the cube too.
 | Redline | Behind your car | First over the line, twice |
 | You're Welcome | Third person | Give your owner the most (2½ minutes; level: the next gift) |
 | Updraft | Balcony, then behind your own plane | Fold and throw the better paper plane, and nudge it with gusts: distance, air time, landing and tricks (60 seconds to fold) |
-| Buzz Off | Behind your drone, or through its goggles | First to fly twice round the house (3½ minutes; time-out: furthest ahead) |
+| Buzz Off | Behind your drone, or through its goggles | First to fly two laps (3½ minutes; time-out: furthest ahead) |
 | Stopgap | First person | First across the canyon and into the outhouse (3 minutes; time-out: whoever got farther) |
 | Floor War | From above | Hold two of three spots for 75 points, or leave them no soldiers (4 minutes; time-out: most points) |
 | The Floor Is Lava | Third person | First on the couch (3 minutes; time-out: whoever got further) |
@@ -1404,6 +1432,7 @@ The arrows turn the cube too.
 | Ricochet | Over the shoulder | Hit your rival five times, or catch what they throw (90 seconds; time-out: most lights, level: next hit) |
 | Small Gods | First person | First to launch a rocket off your planet (4 minutes; time-out: whoever's people got further) |
 | Eye Spy | A tiny island each player turns round | First to spot 5 of the 9 things on the shared list, or most after 3 minutes |
+| Say Cheese | From a balcony, and through your phone | First to photograph 3 of the 5 cosplayers on the shared list, or most after 3 minutes |
 | Sold Separately | Over the shoulder | Most hits after five turns each, ten darts a turn (about 2 minutes; level: up to three short turns more) |
 | Pushover | From your end of the machine | Shove the statue off their edge (2.5 minutes; time-out: whoever's half it stands on loses) |
 | Again | Third person | First into the escape pod (9 loops of 25 seconds; time-out: whoever got further) |
@@ -1419,6 +1448,7 @@ The arrows turn the cube too.
 | Laser Tag | First person | Most points after 2 minutes (level: next point) |
 | Run It Back | Over the shoulder; when they run, through the camcorder | First to spell V-H-S loses |
 | Wish You Were Here | The whole beach, like a poster | More water in your tank after 2½ minutes, or a full tank |
+| Shotgun | The store from above, then over your shoulder | First into the front passenger seat, best of three (time-out: nearer to the car) |
 | Moon Race | Over your lander, then over your shoulder | More points after 3 minutes, or once both are home |
 | Splash Page | 2D, side on, drawn like a manga | Knock out, best of three (75 seconds a round; time-out: most health) |
 | Pointed Out | Hider: first person; seeker: the hall from above | Hider: 10 golden tickets; seeker: click on them, or time runs out (3 minutes) |
@@ -1429,7 +1459,7 @@ The arrows turn the cube too.
 2. Build the world in `BuildWorld()`, parenting everything under `transform` (auto-cleaned after the round).
    Make objects with `Make.Prim` and materials with `Make.Lit`. `GameObject.CreatePrimitive` on its own is pink in builds: Unity leaves out its material.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
-   for the mouse (offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand()` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff()` is Tightrope's, `Controls.LocalThief()` Robbers and Robbers' and Wish You Were Here's, `Controls.LocalMoon()` Moon Race's, `Controls.LocalNinja()` Moonshadow's, `Controls.LocalSword()` Flesh Wound's, `Controls.Gears(playerIndex)` Redline's pedal and lever, `Controls.LocalBike()` Big Air's.
+   for the mouse (offer keys as well), `Controls.Drive(playerIndex)` for analog steering and pedals, or `Controls.LocalHand()` for a cursor that also works with keys and a gamepad. `Controls.LocalStaff()` is Tightrope's, `Controls.LocalThief()` Robbers and Robbers' and Wish You Were Here's, `Controls.LocalMoon()` Moon Race's, `Controls.LocalShopper()` Shotgun's, `Controls.LocalPhone()` Say Cheese's, `Controls.LocalNinja()` Moonshadow's, `Controls.LocalSword()` Flesh Wound's, `Controls.Gears(playerIndex)` Redline's pedal and lever, `Controls.LocalBike()` Big Air's.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs. For best of three, override `WinsNeeded` with 2: the game then makes a new scenario for each round and keeps count. If players choose something at the start, take it over from the last round in `Follow(last)`, as `SquareUp.cs` does.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`. (A wildcard, which turns up between two rounds, goes in `wildcard` there. It can override `Points` and `Verdict`.)
 6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu. For a hard mode, fill in `HardMode` and `HardRules` there (the skull then appears by itself) and check `Hard` once the round starts. The keys in `Controls` there are also the ones players can move, so list all of them. If it takes several presses in a row to do something, list those in `Moves`: they go under the picture.
@@ -1445,7 +1475,7 @@ sounds played through `Sfx.Play`. New models: add a `Shape` in `Core/Model.cs` a
 
 Whenever what is sent changes (a new number in `HudData()`, another order), or the rules of Square Up, which both machines play out, add one to `Format` in `Core/Net/NetSession.cs`: that's how two versions of the game know not to play each other. A new game needs nothing, the list of games counts by itself.
 
-Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs`, `EyeSpy.cs`, `SoldSeparately.cs`, `Pushover.cs`, `Again.cs`, `PostHaste.cs`, `PopEm.cs`, `MixedSignals.cs`, `BigAir.cs`, `DrawTheLine.cs`, `SpareParts.cs`, `RabbitHole.cs`, `RobbersAndRobbers.cs`, `LaserTag.cs`, `RunItBack.cs`, `MoonRace.cs`, `SplashPage.cs`, `Handoff.cs` and `SumoRing.cs`
+Some games draw themselves on both machines instead, from the numbers in `HudData()`, which the joiner gets in `Mirrored(data)`. `ApexRush.cs`, `Heist.cs`, `TheCurse.cs`, `CastleSiege.cs`, `CrashTest.cs`, `RainbowsEnd.cs`, `Tightrope.cs`, `DeadAir.cs`, `Blockfall.cs`, `Taken.cs`, `SmallTown.cs`, `Moonshadow.cs`, `FleshWound.cs`, `Redline.cs`, `Stopgap.cs`, `FloorWar.cs`, `TheFloorIsLava.cs`, `Getaway.cs`, `ClaimJumpers.cs`, `ExpressLane.cs`, `ProbableCause.cs`, `LooseEnds.cs`, `Ricochet.cs`, `SmallGods.cs`, `EyeSpy.cs`, `SayCheese.cs`, `SoldSeparately.cs`, `Pushover.cs`, `Again.cs`, `PostHaste.cs`, `PopEm.cs`, `MixedSignals.cs`, `BigAir.cs`, `DrawTheLine.cs`, `SpareParts.cs`, `RabbitHole.cs`, `RobbersAndRobbers.cs`, `LaserTag.cs`, `RunItBack.cs`, `MoonRace.cs`, `SplashPage.cs`, `Handoff.cs` and `SumoRing.cs`
 send where everything is, and override `BuiltByJoiner` so the joiner runs `BuildWorld()` too and the Mirror stays out of it. `SquareUp.cs` sends only the buttons. `SaberDuel.cs` and `WizardDuel.cs` send the state of the fight, and the joiner plays on from it until the next one.
 `AirHockey.cs` sends the whole game, which the joiner runs ahead; its own moves go back through `JoinerData()` / `JoinerSent(data)`, as they do in `Tightrope.cs`, `CubeRage.cs`, `DropQuiz.cs`, `Moonshadow.cs` and `FleshWound.cs`. See `Hockey/Sim/Online.cs`. `Updraft.cs` sends the whole game too, and the joiner plays on from it. `ThinIce.cs` does the same, and judges every push by the moment the joiner made it: `Skate/Sim/Online.cs`. In `Redline.cs` each machine drives its own car and tells the other how it went: `Strip/Sim/Online.cs`. `ApexRush.cs`, `Getaway.cs`, `ExpressLane.cs`, `SoldSeparately.cs`, `Ricochet.cs`, `AceHigh.cs`, `BuzzOff.cs`, `ClaimJumpers.cs`, `LooseEnds.cs`, `MixedSignals.cs`, `SmallGods.cs`, `Ripcord.cs`, `Again.cs`, `SpareParts.cs`, `RabbitHole.cs`, `RobbersAndRobbers.cs`, `LaserTag.cs`, `RunItBack.cs`, `GoldenParachute.cs`, `Skysunder.cs`, `WishYouWereHere.cs`, `MoonRace.cs` and `SplashPage.cs` send the whole game; the joiner's runs so far ahead that what they press reaches the host in time for the very step they pressed it in. What they share, and what another game would need for it, is in `Core/Net/Sim/Foresight.cs` and `Follow.cs`; the rest is in each one's `Sim/Online.cs`. A new game does best to start from `Ricochet.cs`. `PopEm.cs`, `KickTheCan.cs` and `DrawTheLine.cs` send the whole game with what has just happened, and the joiner plays up to five frames ahead of it. `PostHaste.cs` does too, but the joiner's own master is ahead by exactly what the host hasn't heard of yet: `Posts/Sim/Hands.cs`. In `BigAir.cs` the whole game is. `Pushover.cs` has too many coins for that: it sends a third of them each time, those that move first, and the joiner sees it all a moment later (`Push/Sim/Scene.cs`).
 **Spectators** get what Player 2's machine gets, and run the same code: `NetSession.Watching` is true there, and they send nothing. So a joiner that plays ahead or shows its own choices at once mustn't do that while watching (see `Hockey/Sim/Online.cs`, `Moonshadow.cs`), and `Make.PlayerName(p)` gives the right names.
@@ -1618,9 +1648,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `FoldView.cs` (cameras, what happens), `FoldPlane.cs` (a design as a mesh), `FoldCity.cs` (town, harbour, birds), `FoldBalcony.cs`, `FoldAir.cs` (wind, trails, dust), `FoldLook.cs` (materials, light), `FoldHud.cs` (what's written over it), `FoldPens.cs` (its letters, lines and signs), `FoldSketch.cs` (the drawing of the plane), `FoldSounds.cs` and `FoldAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Tools/FoldFrames/` — draws its HUD at a few moments of a round, with the game's own code and without Unity: `python3 Tools/FoldFrames/frames.py`
 - `Art/Updraft/` + `Resources/Updraft/` — what stands on its balcony and roofs, and its menu picture, made in Blender by script from the Model-Storage repository, and its shaders. [How to change them](Art/Updraft/README.md)
-- `Scenarios/Buzz/` — Buzz Off. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (flying, charge, crashes), `Course.cs` (the way round the house), `Things.cs` (train, pendulum, toast, fan, cat), `Solid.cs` (what a drone can hit: the drawn house itself), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
-  `BuzzOff.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into flying; `BuzzView.cs` (house, what moves in it), `BuzzCamera.cs`, `BuzzDrone.cs`, `BuzzFx.cs` (flames, dust, sparks, guide lights), `BuzzLook.cs` (models, materials), `BuzzHud.cs`, `BuzzSounds.cs` and `BuzzAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Buzz/` + `Resources/Buzz/` — its house, drones, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Buzz/README.md)
+- `Scenarios/Buzz/` — Buzz Off. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (flying, charge, crashes), `Map.cs` (what a map is, and the list of them), `House.cs`, `Garden.cs`, `Arcade.cs`, `Garage.cs` (each one's course, hoops and what moves), `Things.cs` (the house's train, pendulum, toast, fan, cat), `Solid.cs` (what a drone can hit: the drawn map itself), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
+  `BuzzOff.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into flying; `BuzzView.cs` (the map, what moves in it), `BuzzSetting.cs` (each map's light, words and sounds), `BuzzCamera.cs`, `BuzzDrone.cs`, `BuzzFx.cs` (flames, dust, sparks, guide lights), `BuzzLook.cs` (models, materials), `BuzzHud.cs`, `BuzzSounds.cs`, `BuzzTunes.cs` and `BuzzAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Buzz/` + `Resources/Buzz/` — its maps, drones, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Buzz/README.md)
 - `Scenarios/Stopgap/` — Stopgap. `Sim/` is the game itself (no scene objects, 60 steps a second) with a small physics engine of its own, so that it can be tested without Unity: `World.cs` (bodies, contacts, friction), `Hull.cs` (shapes and where they touch), `Joints.cs` (hands and tape), `Hauler.cs` (a player), `GapSim.cs` (picking up, throwing, bridges that snap, the plane), `Laying.cs` (taping things into one, where a bridge would lie, and sliding it there), `Canyon.cs` (rims, rocks, the outhouse), `Junk.cs` (what there is, how heavy, what it is shaped like), `Rules.cs` (every number to tune), `Brain.cs` (bot; it plays through the same inputs as a person).
   `GapState.cs` is one moment of it, from the simulation or the network. `GapView.cs` (cameras), `GapLand.cs` (cliffs and rocks, different every round), `GapAir.cs` (sun, plane, vulture), `GapPose.cs` and `GapBody.cs` (how a tourist moves), `GapLook.cs` (models, materials, tape), `GapFx.cs` (dust, splinters, the lines that show where things land), `GapHud.cs`, `GapSounds.cs` and `GapAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Stopgap/` + `Resources/Stopgap/` — its junk, tourists, outhouse, plane and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Stopgap/README.md)
@@ -1655,6 +1685,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Gods/` — Small Gods. `Sim/` is the game itself (no scene objects, 60 steps a second): `Creation.cs` (weather, people, miracles, meteors, rockets), `God.cs` (a player and their planet), `Globe.cs` (its 20 lots and 12 seas, and where everything is at the table), `Rules.cs` (every number to tune), `Words.cs` (planets and bad ideas), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `SmallGods.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into gestures. `GodsView.cs` (what happens, and what the tiny people say about it), `GodsWorld.cs` (a planet and all who live on it), `GodsBody.cs` (the two at the table), `GodsAir.cs` (rain, breath, steam, meteors), `GodsEye.cs` (cameras, and the last three shots), `GodsFilm.cs` (big pixels, few colours, worn tape), `GodsLook.cs` (models, materials, light), `GodsHud.cs`, `GodsSounds.cs` and `GodsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Gods/` + `Resources/Gods/` — its hallway, gods, goose, blocky textures and menu picture, made in Blender and Python by script, and their shaders. [How to change them](Art/Gods/README.md)
+- `Scenarios/Cosplay/` — Say Cheese. `Sim/` is the game itself (no scene objects): `Rules.cs` (all numbers), `Venue.cs` (reads the hall), `Shoot.cs` (who stands where, the list, who photographed whom), `Gaze.cs` (where a player looks, and who is in the picture), `Crowd.cs` (who is in sight, and how finely they're drawn), `Brain.cs` (bot). Tested in `Tests/`.
+  `SayCheese.cs` ties it to the match. `CosplayView.cs` (the hall, the crowd and the phone's camera), `CosplayLook.cs` (meshes and pictures), `CosplayHud.cs`, `CosplaySounds.cs` and `CosplayAudio.cs` turn it into picture and sound
+- `Art/Cosplay/` + `Resources/Cosplay/` — its hall, people, signs, shaders and pictures. [How to change them](Art/Cosplay/README.md). `Mockups/ConSpy/` is where it began, with three other looks
+- `Tools/ConPress/` — plays it up to a moment without Unity; `node Art/Cosplay/see.mjs moment` makes a picture of that
 - `Scenarios/Spy/` — Eye Spy. `Sim/` is the game itself (no scene objects): `Hunt.cs` (what lies where, the list, who found what), `Isle.cs` (reads the island), `Lens.cs` (a player's view and glass), `Finger.cs` (what is under it), `Sun.cs` (shadows), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `EyeSpy.cs` ties it to the match. `SpyView.cs` (draws the island and prints it), `SpyLook.cs` (inks, pictures, meshes), `SpyHud.cs`, `SpySounds.cs` and `SpyAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Spy/` + `Resources/Spy/` — its island, what's hidden on it and its menu picture, put together by script from the Model-Storage repository, and the shaders that print it. [How to change them](Art/Spy/README.md)
@@ -1716,6 +1750,8 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `WishYouWereHere.cs` ties it to the match. `BeachView.cs` (what there is to see), `BeachEye.cs` (the camera and the light), `BeachBody.cs` (how they move and hold things), `BeachLook.cs` (models), `BeachHud.cs` and `BeachPaper.cs` (cards and lettering), `BeachSounds.cs`, `BeachMusic.cs` and `BeachAudio.cs` turn it into picture and sound
 - `Art/Beach/` + `Resources/Beach/` — its beach, people, containers, shaders and menu picture. [How to change them](Art/Beach/README.md). `Mockups/BeachWater/` is where it began, with two other looks
 - `Tools/BeachPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how
+- `Scenarios/Dibs/` — Shotgun. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Goods.cs` (what is on the shelves), `Place.cs` (the store, the lot and all that moves there), `Runner.cs` (one of the two), `Game.cs`, `Brain.cs` (bot), `Online.cs`. `Tests/` has its tests.
+  `Shotgun.cs` ties it to the match. `DibsView.cs` (what there is to see), `DibsEye.cs` (the camera), `DibsBody.cs` (how they move), `DibsLook.cs` (models), `DibsHud.cs` and `DibsPaper.cs` (HUD and lettering), `DibsSounds.cs`, `DibsMusic.cs`, `DibsAudio.cs`. The models come from `Art/Dibs`, the light from `Resources/Dibs/DibsStorm.cginc`.
 - `Scenarios/Lunar/` — Moon Race. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Luna.cs` (the ground, the landing places and what there is to dig up), `Racer.cs` (one of the two, and their lander), `Game.cs`, `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `MoonRace.cs` ties it to the match. `LunarView.cs` (what there is to see), `LunarEye.cs` (the camera), `LunarBody.cs` (how the children move), `LunarLook.cs` (models, and the ground), `LunarHud.cs` and `LunarPaper.cs` (tape, paper plates and felt pen), `LunarSounds.cs`, `LunarMusic.cs` and `LunarAudio.cs` turn it into picture and sound
 - `Art/Lunar/` + `Resources/Lunar/` — its landers, children, room, shaders and menu picture. [How to change them](Art/Lunar/README.md). `Mockups/MoonRace/` is where it began, with three other looks
@@ -2089,7 +2125,7 @@ All in `Scenarios/Buzz/Sim/Rules.cs`:
 - `TowSteal`, `TowSpeed`, `ChaseMost` — how much it helps to be behind
 - `CrashAt`, `ScrapeCosts`, `TumbleTime`, `HoldTime`, `SetBack` — what counts as a crash, and what it costs
 
-How often the train, the toast and the cat come is in `Things.cs`. The way round and the hoops are in `Course.cs`: after moving any, see [Art/Buzz](Art/Buzz/README.md).
+How often the train, the toast and the cat come is in `Things.cs`; what moves on the other maps is in `Garden.cs`, `Arcade.cs` and `Garage.cs`. Each map's way round and hoops are in its own file: after moving any, see [Art/Buzz](Art/Buzz/README.md). `Tools/BuzzPress` draws the race without Unity: see the top of `press.js`.
 
 ## Tune Stopgap
 All in `Scenarios/Stopgap/Sim/Rules.cs`, unless it says otherwise:
@@ -2235,6 +2271,20 @@ All in `Scenarios/Gods/Sim/Rules.cs`:
 - `Count`, `Aborted`, `Despair` — the rocket
 
 The bad ideas and the planets' names are in `Words.cs`; what the tiny people say is at the bottom of `GodsView.cs`. How big the pixels are and how worn the tape is: `GodsFilm.cs`.
+
+## Tune Say Cheese
+All in `Scenarios/Cosplay/Sim/Rules.cs`:
+- `List`, `ToWin` — how many are on the shared list, and how many win
+- `Seconds`, `Extra` — how long a round is, and how long the next photo decides when it's level
+- `Wait`, `Shutter` — how long before you can take another photo, after a wrong one and after any other
+- `Quiet`, `SpotFrom`, `SpotTo`, `Closing` — when the loudspeakers help, and how fast the spotlight closes in
+- `Nearest`, `Furthest`, `Apart` — where those on the list stand
+- `Decoys` — how many others wear two costumes in one as well. More make it harder
+- `Aside`, `Down`, `Up`, `Tall` — how far you can look from the balcony
+- `PhoneTall`, `ZoomFrom`, `ZoomTo` — how much the phone shows, and its zoom
+- `Big`, `Slack` — how big somebody has to be in the picture, and how near its middle
+
+How long the bot takes is in `Brain.cs`. The costumes are in `Art/Cosplay/folk.py`, and the hall in `Art/Cosplay/hall.py`.
 
 ## Tune Eye Spy
 All in `Scenarios/Spy/Sim/Rules.cs`:
@@ -2451,6 +2501,17 @@ All in `Scenarios/Beach/Sim/Rules.cs`:
 - `GazeHalf`, `GazeSpeed`, `Sure`, `Doze…`, `ToldFor` — the pelican. Easier: a larger `Sure`, or a smaller `GazeHalf`
 
 What every container holds, how fast it fills, how slow it makes you and how much it spills is in `Vessels` in `Shore.cs`. How good the bot is, is in `Brain.cs`; the tests let it play itself.
+
+## Tune Shotgun
+All in `Scenarios/Dibs/Sim/Rules.cs`:
+- `Shop`, `HurryLeft`, `Sprint` — how long Mom takes to pay, when she says so, and how long the run may take at most
+- `InShop`, `Run` — how fast they are; `Board` — how long it takes to get in
+- What every item does has its numbers there, too: how long a drink, an umbrella or the balloons last, how wide the milk is, how long the doors stay locked
+- `BoltWarn`, `BoltWide`, `WreckWarn`, `WreckWide` — lightning and the falling car
+
+What lies on the shelves, where cars back out and what is in the way is in `Place.cs`. How good the bot is, is in `Brain.cs`; the tests let it play itself.
+
+How bright the storm is: `Storm`, `Cold` and `Film` in `Resources/Dibs/DibsStorm.cginc`. Explosions: `Boom` in `DibsView.cs`.
 
 ## Tune Moon Race
 All in `Scenarios/Lunar/Sim/Rules.cs`:

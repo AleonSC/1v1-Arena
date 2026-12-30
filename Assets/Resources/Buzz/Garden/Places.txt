@@ -1,0 +1,12 @@
+Patio 5
+Pipe 5
+Herbs 14
+Greenhouse 14
+Roof 8
+Beds 24
+Tree 20
+Crown 14
+Lawn 12
+Washing 8
+Pond 11
+Mill 8

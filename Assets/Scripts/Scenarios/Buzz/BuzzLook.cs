@@ -21,21 +21,17 @@ namespace Buzz
             ["Toy"] = ("Smooth", 0.5f, 0f, Toy), ["Glow"] = ("Smooth", 0.5f, 0f, Lamp), ["Print"] = ("Print", 0.5f, 0f, Print),
             ["Grain"] = ("Grain", 0.45f, 0f, Grey), ["Rough"] = ("Grain", 0.1f, 0f, Grey), ["Weave"] = ("Weave", 0.08f, 0f, Grey), ["Paper"] = ("Paper", 0.3f, 0f, Grey), ["Card"] = ("Card", 0.12f, 0f, Grey),
             ["Ginger"] = ("Ginger", 0.25f, 0f, Grey), ["Sheet"] = ("Sheet", 0.62f, 0.9f, Grey), ["Metal"] = ("Brushed", 0.72f, 1f, Grey), ["Plaster"] = ("Plaster", 0.1f, 0f, Grey), ["Brick"] = ("Brick", 0.12f, 0f, Grey),
-            ["Stone"] = ("Granite", 0.8f, 0f, Grey), ["Damask"] = ("Damask", 0.16f, 0f, Grey),
+            ["Stone"] = ("Granite", 0.8f, 0f, Grey), ["Slab"] = ("Concrete", 0.15f, 0f, Grey), ["Lawn"] = ("Lawn", 0.1f, 0f, Grey), ["Damask"] = ("Damask", 0.16f, 0f, Grey),
             ["Wrap0"] = ("Wrap0", 0.62f, 0f, Grey), ["Wrap1"] = ("Wrap1", 0.62f, 0f, Grey), ["Wrap2"] = ("Wrap2", 0.62f, 0f, Grey), ["Wrap3"] = ("Wrap3", 0.62f, 0f, Grey), ["Wrap4"] = ("Wrap4", 0.62f, 0f, Grey), ["Wrap5"] = ("Wrap5", 0.62f, 0f, Grey),
         };
 
-        /// <summary>Which of the four light maps a part of the house has its light in: PAGE in Art/Buzz/light.py.</summary>
-        static int Page(string part)
-        {
-            switch (part)
-            {
-                case "Living": case "Couch": case "Cat": case "Rug": return 0;
-                case "Presents": case "Tunnel": case "Clock": case "Mantel": case "Doll": return 1;
-                case "Kitchen": case "Ginger": return 2;
-                default: return 3;
-            }
-        }
+        /// <summary>Which light map a part of the place has its light in: PAGE in Art/Buzz/light.py, which writes it down.</summary>
+        static readonly Dictionary<string, int> pages = new Dictionary<string, int>();
+        /// <summary>The map's own folder in Resources/Buzz, with a / behind it; empty for the house.</summary>
+        static string folder = "";
+        static Course course;
+
+        static int Page(string part) => pages.TryGetValue(part, out int page) ? page : 0;
 
         static readonly Dictionary<string, Material> made = new Dictionary<string, Material>();
         static Shader solid, leaf, glass, fx;
@@ -49,15 +45,32 @@ namespace Buzz
             return Make.LitBase.shader;
         }
 
+        /// <summary>The map's own, or else one that all of them share.</summary>
+        static T Find<T>(string name) where T : Object
+        {
+            var own = folder == "" ? null : Resources.Load<T>("Buzz/" + folder + name);
+            return own != null ? own : Resources.Load<T>("Buzz/" + name);
+        }
+
         static Texture2D Picture(string name)
         {
-            var t = Resources.Load<Texture2D>("Buzz/" + name);
+            var t = Find<Texture2D>(name);
             return t != null ? t : Resources.Load<Texture2D>("Masquerade/" + name);
         }
 
-        /// <summary>What never changes. Call when a round is set up: the scene may have been reloaded.</summary>
-        public static void Prepare()
+        /// <summary>What never changes during a race. Call when a round is set up: the scene may have been reloaded.</summary>
+        public static void Prepare(Map map)
         {
+            string at = map.Folder == "" ? "" : map.Folder + "/";
+            if (at != folder)
+            {
+                // Another map has other light, and other leaves.
+                foreach (var m in made.Values) if (m != null) Object.Destroy(m);
+                made.Clear();
+            }
+            folder = at; course = map.Course;
+            pages.Clear();
+            foreach (var w in Lines("Pages")) pages[w[0]] = (int)Number(w[1]);
             if (solid == null) { solid = Load("BuzzSolid"); leaf = Load("BuzzLeaf"); glass = Load("BuzzGlass"); fx = Load("BuzzFx"); }
             Shader.SetGlobalTexture("_BuzzAir", Picture("Air"));
             Shader.SetGlobalTexture("_BuzzShine", Picture("Shine"));
@@ -121,8 +134,8 @@ namespace Buzz
             found.Clear();
             var holder = new GameObject(name).transform;
             holder.SetParent(parent, false);
-            var source = Resources.Load<GameObject>("Buzz/" + name);
-            if (source == null) { Debug.LogError("Missing model: Resources/Buzz/" + name); return holder; }
+            var source = Find<GameObject>(name);
+            if (source == null) { Debug.LogError("Missing model: Resources/Buzz/" + folder + name); return holder; }
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
             Object.Instantiate(source, holder, false).GetComponentsInChildren(true, found);
             foreach (var r in found)
@@ -141,10 +154,10 @@ namespace Buzz
             of = cut > 0 ? name.Substring(cut + 1) : "Toy";
         }
 
-        /// <summary>The house: the renderers of every part of it, by the part's name.</summary>
+        /// <summary>Everything that stands still: the renderers of every part of it, by the part's name.</summary>
         public static Dictionary<string, List<Renderer>> House(Transform parent)
         {
-            Put("House", parent, true);
+            Put(folder == "" ? "House" : folder.TrimEnd('/'), parent, true);
             var parts = new Dictionary<string, List<Renderer>>();
             foreach (var r in found)
             {
@@ -192,15 +205,15 @@ namespace Buzz
         const float Columns = 1024f, Rail = 64f; // in Air.png: AIR and RAIL in Art/Buzz/light.py
 
         /// <summary>The place in the light of the air that belongs to a spot on the course.</summary>
-        public static float Along(float s) => (Mathf.Clamp(Mathf.Repeat(s / Course.Length, 1f) * Columns, 0f, Columns - 1f) + 0.5f) / (Columns + Rail);
+        public static float Along(float s) => (Mathf.Clamp(Mathf.Repeat(s / course.Length, 1f) * Columns, 0f, Columns - 1f) + 0.5f) / (Columns + Rail);
         /// <summary>The same for a spot on the railway.</summary>
         public static float Railway(float s) => (Columns + Mathf.Clamp(Mathf.Repeat(s / Things.TrackLength, 1f) * Rail, 0f, Rail - 1f) + 0.5f) / (Columns + Rail);
 
         /// <summary>The lines of one of the small lists that come with the models, in words.</summary>
         public static IEnumerable<string[]> Lines(string name)
         {
-            var file = Resources.Load<TextAsset>("Buzz/" + name);
-            if (file == null) { Debug.LogError("Missing: Resources/Buzz/" + name); yield break; }
+            var file = Resources.Load<TextAsset>("Buzz/" + folder + name); // never another map's
+            if (file == null) { Debug.LogError("Missing: Resources/Buzz/" + folder + name); yield break; }
             foreach (var line in file.text.Split('\n'))
             {
                 var words = line.Trim().Split(' ');
@@ -211,11 +224,11 @@ namespace Buzz
         public static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture);
 
         /// <summary>Which parts are out of the walls the drones fly between.</summary>
-        public static Solid Walls()
+        public static Solid Walls(Map map)
         {
-            var file = Resources.Load<TextAsset>("Buzz/Solid");
+            var file = Resources.Load<TextAsset>("Buzz/" + (map.Folder == "" ? "" : map.Folder + "/") + "Solid");
             if (file != null) return new Solid(file.bytes);
-            Debug.LogError("Missing: Resources/Buzz/Solid");
+            Debug.LogError("Missing: Resources/Buzz/" + map.Folder + "/Solid");
             return new Solid();
         }
     }

@@ -131,6 +131,15 @@ public struct ThiefInput
     public Vector2 Mouse;
 }
 
+/// <summary>Somebody with a bag that four things fit in. See Controls.LocalShopper.</summary>
+public struct ShopperInput
+{
+    /// <summary>Length ≤ 1.</summary>
+    public Vector2 Move;
+    /// <summary>Held down.</summary>
+    public bool Do, Shove, One, Two, Three, Four;
+}
+
 /// <summary>A ninja: runs, climbs, fights and sneaks. See Controls.LocalNinja.</summary>
 public struct NinjaInput
 {
@@ -181,6 +190,18 @@ public struct BikeInput
     public Vector2 Move;
     /// <summary>Crouch and jump, the three tricks, pedal harder, and a bunny hop.</summary>
     public bool Jump, Bars, Whip, Super, Pedal, Hop;
+}
+
+/// <summary>Somebody who takes photos with their phone. See Controls.LocalPhone.</summary>
+public struct PhoneInput
+{
+    /// <summary>Degrees to turn this frame, right and up. OnStick: a stick did it, which can't start gently by itself.</summary>
+    public Vector2 Look;
+    public bool OnStick;
+    /// <summary>Closer (more than 0) or further this frame, in notches of the wheel.</summary>
+    public float Zoom;
+    /// <summary>Held.</summary>
+    public bool Shoot;
 }
 
 /// <summary>Someone who builds a cube: a hand for the pieces, and what they do to the piece and to the cube. See Controls.LocalCube.</summary>
@@ -265,6 +286,10 @@ public struct PointerEvent
 ///   W A S D, Left Shift pedal harder, E bunny hop, Space crouch and jump, F barspin, G tailwhip, H superman
 ///   Gamepad:  left stick, RT pedal harder, RB bunny hop, A crouch and jump, X barspin, Y tailwhip, B superman
 ///
+/// Say Cheese uses Controls.LocalPhone():
+///   The mouse aims, the wheel (or W / S) zooms, left click (or F) takes the photo
+///   Gamepad:  right stick aims, left stick up and down zooms, RT takes the photo
+///
 /// Cube Rage uses Controls.LocalCube():
 ///   The mouse, left click take and place, right click (or the wheel, Q / E) spin the piece, W A S D turn the cube, Space thump or hold on
 ///   Gamepad:  left stick hand, A take and place, LB / RB spin, right stick (or d-pad) turn the cube, Y (or RT) thump or hold on
@@ -272,6 +297,10 @@ public struct PointerEvent
 /// Robbers and Robbers uses Controls.LocalThief(), and so does Wish You Were Here (run, take, and the paddle for shove or throw):
 ///   W A S D, Left Shift run, Space take, E shove, the mouse points and left click (or F) throws, 1 telephone, 2 lights, 3 tip-off
 ///   Gamepad:  left stick, LT run, A take, X shove, right stick points, RT throw, LB telephone, RB lights, Y tip-off
+///
+/// Shotgun uses Controls.LocalShopper():
+///   W A S D, Space take and jump, E or left click (or F) shove, 1 to 4 use what is in the bag
+///   Gamepad:  left stick, A take and jump, X (or RT) shove, LB, Y, B and RB use what is in the bag
 ///
 /// Moon Race uses Controls.LocalMoon():
 ///   W A S D, the mouse looks, Space burn and hop, Left Shift soft burn, E dig and climb in, Q drop
@@ -818,6 +847,21 @@ public static class Controls
         return input;
     }
 
+    // ================================================================ shopper API
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static ShopperInput LocalShopper()
+    {
+        var input = new ShopperInput();
+        if (frozen) return input;
+        PadShopper(ref input);
+        input.Move = Vector2.ClampMagnitude(input.Move + KeyAxis(), 1f);
+        input.Do |= KeyHeld(Action);
+        input.Shove |= FpsKeyHeld(FpsAim) || MouseHeld() || FpsKeyHeld(FpsFire);
+        input.One |= FpsKeyHeld(Digits[1]); input.Two |= FpsKeyHeld(Digits[2]); input.Three |= FpsKeyHeld(Digits[3]); input.Four |= FpsKeyHeld(Digits[4]);
+        return input;
+    }
+
     // ================================================================ moon API
 
     /// <summary>Nothing while the game is paused.</summary>
@@ -888,6 +932,23 @@ public static class Controls
         input.Jump |= FpsKeyDown(FpsJump); input.Bars |= FpsKeyDown(BikeBars); input.Whip |= FpsKeyDown(BikeWhip); input.Super |= FpsKeyDown(BikeSuper);
         input.Pedal |= FpsKeyDown(BikePedal); input.Hop |= FpsKeyDown(BikeHop);
         input.Move = new Vector2(Mathf.Clamp(input.Move.x, -1f, 1f), Mathf.Clamp(input.Move.y, -1f, 1f));
+        return input;
+    }
+
+    // ================================================================ phone API
+
+    const float ZoomKeySpeed = 6f; // notches of the wheel in a second, for a key or a stick
+
+    /// <summary>Nothing while the game is paused. Call once a frame.</summary>
+    public static PhoneInput LocalPhone()
+    {
+        var input = new PhoneInput();
+        if (frozen) return input;
+        Vector2 stick = PadLook(), mouse = MouseDelta() * MouseSensitivity;
+        input.OnStick = mouse == Vector2.zero && stick != Vector2.zero;
+        input.Look = mouse + stick * stick.magnitude * StickLookSpeed * Time.unscaledDeltaTime;
+        input.Zoom = Wheel() + Mathf.Clamp(KeyAxis().y + PadMove().y, -1f, 1f) * ZoomKeySpeed * Time.unscaledDeltaTime;
+        input.Shoot = MouseHeld() || FpsKeyDown(FpsFire) || PadFire();
         return input;
     }
 
@@ -1457,6 +1518,16 @@ public static class Controls
         input.Tip |= p.buttonNorth.isPressed;
     }
 
+    static void PadShopper(ref ShopperInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        input.Move += p.leftStick.ReadValue() + p.dpad.ReadValue();
+        input.Do |= p.buttonSouth.isPressed;
+        input.Shove |= p.buttonWest.isPressed || p.rightTrigger.isPressed;
+        input.One |= p.leftShoulder.isPressed; input.Two |= p.buttonNorth.isPressed; input.Three |= p.buttonEast.isPressed; input.Four |= p.rightShoulder.isPressed;
+    }
+
     static void PadSword(ref SwordInput input)
     {
         var p = Pad();
@@ -1700,6 +1771,7 @@ public static class Controls
     static void PadNinja(ref NinjaInput input) { }
     static void PadMoon(ref MoonInput input) { }
     static void PadThief(ref ThiefInput input) { }
+    static void PadShopper(ref ShopperInput input) { }
     static void PadSword(ref SwordInput input) { }
     static void PadCube(ref CubeInput input) { }
     static void PadFists(ref FistInput input) { }
