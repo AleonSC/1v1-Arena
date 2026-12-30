@@ -31,6 +31,7 @@ public class CastleSiege : Scenario
     };
     public override float TimeLimit => Rules.Length;
     public override bool BuiltByJoiner => true;
+    public override bool ShowsClock => false; // it has its own: see SiegeHud
 
     static int lastMap = -1; // so the field changes every time
 
@@ -52,10 +53,10 @@ public class CastleSiege : Scenario
             new Briefing.Binding("Aim", "[Mouse]", "[Left stick]"),
             new Briefing.Binding("Build and fire", "[Click]", "[A]"),
             new Briefing.Binding("Put down, cancel", "[Right click]", "[B]"),
-            new Briefing.Binding("Last tool, next tool", "[Q] [E]", "[LB] [RB]"),
+            new Briefing.Binding("Last tab, next tab", "[Q] [E]", "[LB] [RB]"),
             new Briefing.Binding("Next weapon", "[F]", "[X]"),
         };
-        list.Insert(4, new Briefing.Binding("Pick a tool", "[1] to [0]", ""));
+        list.Insert(4, new Briefing.Binding("Pick a tool", "[1] [2] [3] [4]", "[D-pad]"));
         list.Add(new Briefing.Binding("Move the view", "[W] [A] [S] [D]", "[Right stick]"));
         list.Add(new Briefing.Binding("Further, closer", "[Wheel]", "[LT] [RT]"));
         list.Add(new Briefing.Binding("Castle or field", "[Space]", "[Y]"));

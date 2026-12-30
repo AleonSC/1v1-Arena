@@ -158,31 +158,23 @@ namespace Push
         static void Cap(Rect r, string key, Color c)
         {
             UI.Panel(r, c, true);
-            UI.Text(r, key, 22, PushLook.Ink, TextAnchor.MiddleCenter, true, 0);
+            UI.Text(r, key, UI.Fits(key, r.width - 10f, 22), PushLook.Ink, TextAnchor.MiddleCenter, true, 0);
         }
 
         const float Size = 88f;
         const int Many = (int)Act.Count;
 
         /// <summary>
-        /// Where a tool's box goes, the tray being number 0: in a column at the side. A window too narrow for that gets a
-        /// row along the bottom.
+        /// Where a tool's box goes, the tray being number 0: in a row at the bottom right, its key and name under it. In the
+        /// middle if the window is too narrow for that.
         /// </summary>
         static Rect Place(int k, Rect r, out Rect cap, out Rect name)
         {
-            const float gap = 12f;
-            if (r.width > 1300f)
-            {
-                var box = new Rect(r.xMax - 40f - Size - (k == 0 ? 34f : 0f), 330f + k * (Size + 22f), Size + (k == 0 ? 34f : 0f), Size);
-                float x = r.xMax - 40f - Size - 34f - 100f;
-                if (k > 0) x += 34f;
-                cap = new Rect(x, box.y + 16f, 88f, 30f); name = new Rect(x - 30f, box.y + 50f, 148f, 24f);
-                return box;
-            }
-            float left = r.center.x - (Many * Size + (Many - 1) * gap + 42f) / 2f, y = r.yMax - 176f;
-            var at = k == 0 ? new Rect(left, y, Size + 34f, Size) : new Rect(left + 42f + k * (Size + gap), y, Size, Size);
-            cap = new Rect(at.center.x - 41f, y + Size + 8f, 82f, 28f); name = new Rect(at.center.x - 60f, y + Size + 38f, 120f, 24f);
-            return at;
+            const float gap = 12f, more = 34f, all = Many * Size + (Many - 1) * gap + more; // the tray is wider
+            float left = Mathf.Max(r.center.x - all / 2f, r.xMax - 40f - all), y = r.yMax - 176f;
+            var box = k == 0 ? new Rect(left, y, Size + more, Size) : new Rect(left + more + k * (Size + gap), y, Size, Size);
+            cap = new Rect(box.center.x - 41f, y + Size + 8f, 82f, 28f); name = new Rect(box.center.x - 60f, y + Size + 38f, 120f, 24f);
+            return box;
         }
 
         void Tools(Scene s, PushView view, int p, Rect r, Act answer)

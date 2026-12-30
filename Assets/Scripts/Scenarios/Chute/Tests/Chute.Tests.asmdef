@@ -1,7 +1,7 @@
 {
     "name": "Chute.Tests",
     "rootNamespace": "Chute.Tests",
-    "references": ["Chute.Sim"],
+    "references": ["Chute.Sim", "Foresight", "Foresight.Tests"],
     "includePlatforms": ["Editor"],
     "overrideReferences": true,
     "precompiledReferences": ["nunit.framework.dll"],
