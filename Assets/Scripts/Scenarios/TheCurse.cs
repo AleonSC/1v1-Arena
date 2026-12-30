@@ -19,9 +19,9 @@ public class TheCurse : Scenario
         TimeUp = "Whoever is cursed loses",
         Rules = new[]
         {
-            ("It", "Walks towards whoever is cursed, faster and faster. Only they see it."),
+            ("It", "Walks towards whoever is cursed, slowly at first. Only they see it."),
             ("Pass it on", $"Lunge at your rival. They can't give it back for {Rules.SafeTime:0} seconds."),
-            ("Find them", "The cursed run faster, and an arrow shows them the way."),
+            ("Arrows", "The cursed run faster. Blue points at the rival, red at it."),
             ("Lights", "They dim when it's near. Lightning shows it to both of you."),
             ("Doors", "Slam one to slow your rival. It just opens them."),
         },

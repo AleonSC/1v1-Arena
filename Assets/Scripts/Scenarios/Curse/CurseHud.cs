@@ -11,6 +11,9 @@ namespace Cursed
     {
         static readonly Color Pale = new Color(0.945f, 0.925f, 0.95f), Blue = new Color(0.56f, 0.75f, 1f), Red = new Color(1f, 0.36f, 0.32f), Dark = new Color(0.05f, 0.03f, 0.07f, 0.8f);
 
+        /// <summary>How close it is when the red arc shows, in metres.</summary>
+        const float ArcFrom = 14f;
+
         readonly CurseView view;
         readonly string[] said = { "", "" }, then = { "", "" };
         readonly float[] left = new float[2], flash = new float[2];
@@ -67,21 +70,25 @@ namespace Cursed
             if (flash[p] > 0f) UI.Fill(v, UI.Alpha(cursed ? Blue : Color.white, flash[p] * flash[p] * 0.55f));
             UI.Circle(mid, 4f, new Color(0f, 0f, 0f, 0.35f));
             UI.Circle(mid, 2.6f, UI.Alpha(ink, 0.7f));
-            // Where it is, when it's close and not in plain sight.
+            // Which side it's on, when it's getting close and not in plain sight.
             float way = Mathf.DeltaAngle(me.Yaw, CurseSim.Bearing(s.It - me.At));
-            if (cursed && s.Gap < 9f && s.Pause <= 0f && (Mathf.Abs(way) > 30f || !House.Sees(me.At, s.It, s.Shut))) UI.HurtArc(mid, way, Mathf.InverseLerp(9f, 3f, s.Gap));
+            if (cursed && s.Gap < ArcFrom && s.Pause <= 0f && (Mathf.Abs(way) > 30f || !House.Sees(me.At, s.It, s.Shut))) UI.HurtArc(mid, way, Mathf.Lerp(0.3f, 1f, Mathf.InverseLerp(ArcFrom, 3f, s.Gap)));
 
-            // The top left corner: who they are, and the way to the other one.
+            // The top left corner: who they are, and the way to the other one and to it.
             const float edge = 50f, wide = 560f;
             var side = TextAnchor.MiddleLeft;
             float x = v.x + edge;
             Write(new Rect(x, 28f, wide, 76f), cursed ? "CURSED" : "SAFE", 75, ink, side);
             if (cursed)
             {
-                string far = "RIVAL " + Mathf.RoundToInt((rival.At - me.At).magnitude) + " M";
-                float text = x + 48f;
-                Write(new Rect(text, 102f, wide - 48f, 50f), far, 47, Blue, side);
-                Arrow(new Vector2(x + 18f, 129f), Mathf.DeltaAngle(me.Yaw, CurseSim.Bearing(rival.At - me.At)));
+                Find("RIVAL", rival.At, 102f, Blue);
+                Find("IT", s.It, 154f, Red);
+            }
+
+            void Find(string who, Vector2 there, float top, Color c)
+            {
+                Write(new Rect(x + 48f, top, wide - 48f, 50f), who + " " + Mathf.RoundToInt((there - me.At).magnitude) + " M", 47, c, side);
+                Arrow(new Vector2(x + 18f, top + 27f), Mathf.DeltaAngle(me.Yaw, CurseSim.Bearing(there - me.At)), c);
             }
 
             // What the clock says: at the top right.
@@ -158,8 +165,8 @@ namespace Cursed
             for (int i = 0; i < 10; i++) UI.Fill(new Rect(r.x + i * step, r.y, step - 4f, r.height), UI.Alpha(c, i < t * 10f ? 0.95f : 0.25f));
         }
 
-        /// <summary>Points at the rival. angle: 0 is straight ahead.</summary>
-        static void Arrow(Vector2 at, float angle)
+        /// <summary>Points at someone. angle: 0 is straight ahead.</summary>
+        static void Arrow(Vector2 at, float angle, Color c)
         {
             var old = GUI.matrix;
             for (int i = 1; i >= 0; i--)
@@ -167,7 +174,7 @@ namespace Cursed
                 GUI.matrix = old;
                 var mid = at + Vector2.one * (3f * i);
                 GUIUtility.RotateAroundPivot(angle, mid * UI.Scale); // it wants real pixels
-                UI.Triangle(new Rect(mid.x - 14f, mid.y - 18f, 28f, 34f), i > 0 ? Dark : Blue);
+                UI.Triangle(new Rect(mid.x - 14f, mid.y - 18f, 28f, 34f), i > 0 ? Dark : c);
             }
             GUI.matrix = old;
         }

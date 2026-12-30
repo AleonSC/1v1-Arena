@@ -217,10 +217,10 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 
 **The Curse (first-person):** something walks towards whoever is cursed. It never stops, and only they can see it. Don't let it catch you, and don't be the cursed one at midnight (2 minutes).
 W A S D move, Mouse look, Click lunge, Space slam a door. Gamepad: RT lunge, A slam. M: music on/off.
-- **Cursed:** touch your rival to pass it on. They can't give it back for 4 seconds. You run faster, and an arrow on your camera shows where they are.
+- **Cursed:** touch your rival to pass it on. They can't give it back for 4 seconds. You run faster. The blue arrow on your camera shows where they are, the red one where it is.
 - **The televisions and night-lights** go dim when it comes near, whoever it's after. Lightning shows it to both of you.
 - **Doors:** slam one behind you. Your rival has to break through; it just opens them.
-- The longer you keep the curse, the faster it walks.
+- It stands still for the first 5 seconds and starts slow. The longer you keep the curse, the faster it walks.
 
 **Wizard Duel (over the shoulder):** mouse look, W A S D move. Every spell has its own cooldown.
 
