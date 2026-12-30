@@ -148,6 +148,23 @@ static class Poses
             string pose = all["hockey-" + name];
             all["hockey-" + name] = pose.Substring(0, pose.Length - 1) + ",\"stands\":" + List(g.At.x, g.At.y, g.Turn) + ",\"mallets\":[" + List(Pool.On(m.x, m.y).x, Pool.On(m.x, m.y).z) + "]}";
         }
+        // Beside that table with their hands on two of the rods, wherever the ball is and however far those are pushed.
+        foreach (var (name, side, x, by, k) in new[] { ("on", 0, 0f, 0f, 0.5f), ("middle", 0, 0f, 0f, 1f), ("own", 0, -0.7f, 0.4f, 1f), ("front", 0, 0.6f, -0.3f, 1f), ("pushed", 0, 0f, 1f, 1f), ("pulled", 0, 0f, -1f, 1f), ("across", 1, 0f, 0.3f, 1f), ("over", 1, -0.6f, 0f, 1f) })
+        {
+            var table = new FoosballTable(1);
+            var g = new Guest { Cue = side };
+            g.Set(Doing.Pool);
+            table.Game.At.X = x;
+            for (int r = 0; r < TableFoosball.Rods; r++) table.Game.Teams[side].Rods[r].Slide = by * TableFoosball.Slides[r];
+            g.At = table.Stand(g, out g.Turn);
+            int first = table.Grip(side);
+            Vector3 Own(Vector3 p) => Quaternion.Inverse(Quaternion.Euler(0f, g.Turn, 0f)) * (p - new Vector3(g.At.x, 0f, g.At.y));
+            var s = new Stance { Mask = mask, Cued = 0f, Rods = k, RodL = Own(table.Handle(side, first)), RodR = Own(table.Handle(side, first + 1)) };
+            s.Take(g, 2f, 0.6f, Pool.On(x, 0f));
+            Put("foosball-" + name, s);
+            string pose = all["foosball-" + name];
+            all["foosball-" + name] = pose.Substring(0, pose.Length - 1) + ",\"stands\":" + List(g.At.x, g.At.y, g.Turn) + ",\"rods\":" + List(side, by, x) + "}";
+        }
         var seen = new HashSet<(Rest, int)>();
         for (int i = 0; i < Floor.Seats.Length; i++)
         {

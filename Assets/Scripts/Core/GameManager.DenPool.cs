@@ -6,8 +6,8 @@ using UnityEngine;
 /// <summary>
 /// The table in the garage. This is about the pool on it: eight-ball against whoever steps up to the other side of it, against the bot, or alone for practice. The game is
 /// Den/Sim/Pool.cs, who's at the table and what goes over the line Den/Sim/PoolTable.cs, what you see of it Den/DenGarage.cs. This is how it's
-/// played, what you hear of it and what's written over it. How the table is flipped over, and the air hockey on its other side, is in
-/// GameManager.DenFlip.cs.
+/// played, what you hear of it and what's written over it. How the table is flipped over, and the air hockey and the foosball on its other sides, is in
+/// GameManager.DenFlip.cs and GameManager.DenFoosball.cs.
 ///
 /// Online the machine of whoever's turn it is runs it, and the room's owner passes on what it says: see GameManager.Lobby.cs.
 /// </summary>
@@ -79,6 +79,7 @@ public partial class GameManager
             if (settled) poolSaid = 0f;
         }
         StepHockey(dt);
+        StepFoosball(dt);
         if (InDen) { PoolHeard(table); FlipHeard(); }
         party.Axle.Noises.Clear();
     }
@@ -180,9 +181,9 @@ public partial class GameManager
     // ------------------------------------------------------------------ on the line
 
     /// <summary>How long that gets at most.</summary>
-    const int PoolSize = 2 + PoolTable.Most + HockeyTable.Size;
+    const int PoolSize = 2 + PoolTable.Most + HockeyTable.Size + FoosballTable.Size;
 
-    /// <summary>How both games go, in front of the arcade: how long pool's part is, then all of it, and the air hockey.</summary>
+    /// <summary>How all the games go, in front of the arcade: how long pool's part is, then all of it, the air hockey and the foosball.</summary>
     void TellPool(BinaryWriter w)
     {
         poolLine.SetLength(0);
@@ -191,6 +192,7 @@ public partial class GameManager
         w.Write((ushort)poolLine.Length);
         w.Write(poolLine.GetBuffer(), 0, (int)poolLine.Length);
         party.Hockey.Write(w);
+        party.Foosball.Write(w);
     }
 
     readonly MemoryStream poolLine = new MemoryStream(PoolTable.Most);
@@ -202,10 +204,11 @@ public partial class GameManager
         if (body.Length < from + 2) return body.Length;
         int size = body[from] | body[from + 1] << 8;
         int end = from + 2 + size;
-        if (size > PoolTable.Most || body.Length < end + HockeyTable.Size) return body.Length;
+        if (size > PoolTable.Most || body.Length < end + HockeyTable.Size + FoosballTable.Size) return body.Length;
         party.Pool.Read(body, from + 2, size, party, by, Me);
         party.Hockey.Read(body, end, party, by, Me);
-        return end + HockeyTable.Size;
+        party.Foosball.Read(body, end + HockeyTable.Size, party, by, Me);
+        return end + HockeyTable.Size + FoosballTable.Size;
     }
 
     // ------------------------------------------------------------------ over the picture
@@ -227,7 +230,7 @@ public partial class GameManager
         {
             if (Pixel.Button(AwayButton, "STEP AWAY")) { party.Guests[Me].Set(Doing.Free); return; }
             Pixel.Edge(AwayButton);
-            if (Pixel.Button(PoolViewButton, poolFromAbove ? party.Axle.Top == Tabletop.Pool ? "CUE VIEW" : "END VIEW" : "TOP VIEW")) SwapPoolView();
+            if (Pixel.Button(PoolViewButton, poolFromAbove ? party.Axle.Top == Tabletop.Pool ? "CUE VIEW" : party.Axle.Top == Tabletop.Hockey ? "END VIEW" : "SIDE VIEW" : "TOP VIEW")) SwapPoolView();
             Pixel.Edge(PoolViewButton);
             if (MayCallBot)
             {
