@@ -102,6 +102,37 @@ namespace Racing
             return t;
         }
 
+        static readonly int PartId = Shader.PropertyToID("_ApexPart"), CutId = Shader.PropertyToID("_ApexCut"), CutHueId = Shader.PropertyToID("_ApexCutHue");
+        MaterialPropertyBlock cut;
+        Renderer[] solid; // all of it but the trails
+
+        /// <summary>For the intro, where it isn't always there.</summary>
+        public void Show(bool on)
+        {
+            if (Root.gameObject.activeSelf != on) Root.gameObject.SetActive(on);
+        }
+
+        /// <summary>It is coming through a portal: only what is in front of this plane is there, glowing where it comes out. See ApexEmerge.cginc.</summary>
+        public void Cut(Vector4 plane, Color neon, float glow)
+        {
+            if (cut == null)
+            {
+                cut = new MaterialPropertyBlock();
+                cut.SetFloat(PartId, 3);
+                solid = System.Array.FindAll(body.GetComponentsInChildren<Renderer>(true), r => !(r is TrailRenderer));
+            }
+            cut.SetVector(CutId, plane);
+            cut.SetVector(CutHueId, new Vector4(neon.r, neon.g, neon.b, glow));
+            foreach (var r in solid) r.SetPropertyBlock(cut);
+        }
+
+        /// <summary>All of it is there again.</summary>
+        public void Whole()
+        {
+            if (cut == null) return;
+            foreach (var r in solid) r.SetPropertyBlock(null);
+        }
+
         /// <summary>Call after moving a car back to the grid so nothing streaks across the map.</summary>
         public void Reset()
         {

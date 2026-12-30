@@ -18,6 +18,7 @@ Shader "Arena/Apex Road"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
+            #pragma multi_compile _ APEX_INTRO
             #pragma multi_compile _ APEX_HARBOUR APEX_PASS APEX_MESA APEX_ORBIT
             #include "ApexArt.cginc"
             #include "AutoLight.cginc"
@@ -37,7 +38,7 @@ Shader "Arena/Apex Road"
             v2f vert(appdata v)
             {
                 v2f o;
-                o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
+                o.world = ApexLift(mul(unity_ObjectToWorld, v.vertex).xyz);
                 o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1.0));
                 o.normal = v.normal;
                 o.at = v.at;
@@ -171,7 +172,7 @@ Shader "Arena/Apex Road"
                     seen += (float3(1.0, 0.02, 0.015) * (0.35 + _ApexCarWay[k].w) + float3(0.35, 0.65, 1.3) * _ApexCar[k].w * 1.5) * hit;
                 }
                 light += seen * shine * (0.35 + 0.65 * under);
-                return float4(ApexOut(ApexHaze(light, i.world)), 1.0);
+                return ApexEmerge(float4(ApexOut(ApexHaze(light, i.world)), 1.0), i.world, false);
             }
             ENDCG
         }
@@ -180,9 +181,11 @@ Shader "Arena/Apex Road"
         {
             Tags { "LightMode" = "ShadowCaster" }
             CGPROGRAM
+            #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_shadowcaster
+            #pragma multi_compile _ APEX_INTRO
             #include "ApexCaster.cginc"
             ENDCG
         }

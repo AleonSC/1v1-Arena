@@ -10,8 +10,8 @@
     <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067;CS8632</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Press.cs;Stand.cs;Rest.cs;Write.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs;$(Root)Assets/Scripts/Core/Net/Sim/*.cs" />
-    <Compile Include="$(Race)*.cs;$(Race)Sim/*.cs;$(Race)Procedural/**/*.cs" Exclude="$(Race)RaceAudio.cs;$(Race)SoundBank.cs;$(Race)Procedural/Synth.cs;$(Race)Procedural/Soundtrack.cs;$(Race)Procedural/EngineSound.cs" />
+    <Compile Include="Press.cs;Stand.cs;Rest.cs;Mute.cs;Write.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs;$(Root)Assets/Scripts/Core/Net/Sim/*.cs" />
+    <Compile Include="$(Race)*.cs;$(Race)Sim/*.cs;$(Race)Procedural/**/*.cs" Exclude="$(Race)RaceAudio.cs;$(Race)SoundBank.cs;$(Race)Procedural/Synth.cs;$(Race)Procedural/Soundtrack.cs;$(Race)Procedural/EngineSound.cs;$(Race)Procedural/IntroSound.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>
 </Project>
