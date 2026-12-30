@@ -11,6 +11,7 @@ Shader "Arena/Apex Sea"
             #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile _ APEX_INTRO
             #define APEX_HARBOUR
             #include "ApexArt.cginc"
 
@@ -19,7 +20,7 @@ Shader "Arena/Apex Sea"
             v2f vert(float4 vertex : POSITION)
             {
                 v2f o;
-                o.world = mul(unity_ObjectToWorld, vertex).xyz;
+                o.world = ApexLift(mul(unity_ObjectToWorld, vertex).xyz);
                 o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1.0));
                 return o;
             }
@@ -59,7 +60,7 @@ Shader "Arena/Apex Sea"
                 float3 light = lerp(float3(0.004, 0.012, 0.015) + glow * float3(0.010, 0.026, 0.028), seen, saturate(fresnel * 1.5 + 0.06));
                 float foam = smoothstep(0.70, 0.86, tex2D(_ApexNoise, p * 0.05 + t * 2.0).g * 0.6 + tex2D(_ApexNoise, p * 0.21 - t).g * 0.5) * calm;
                 light += foam * (float3(0.030, 0.040, 0.045) + glow * 0.10);
-                return float4(ApexOut(ApexHaze(light, i.world)), 1.0);
+                return ApexEmerge(float4(ApexOut(ApexHaze(light, i.world)), 1.0), i.world, false);
             }
             ENDCG
         }

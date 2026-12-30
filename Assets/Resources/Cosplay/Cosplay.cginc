@@ -4,13 +4,26 @@
 float4 _ConSpot;  // the spotlight: x and z on the floor, how wide, how bright
 float4 _ConTime;  // x: seconds
 
-// How somebody sways on their feet: h is how high up on them, foot where they stand.
-float3 Sway(float3 world, float2 foot)
+// Somebody's legs and arms as they walk. p: a spot on them as they were made, looking to -z. walk: how far they are with a left and a
+// right step (0 to 2 pi, or less than 0 for a head, which has no legs), how much they walk (0 to 1), and how they were made: see Venue.Stride. arm: 1 for
+// an arm that hangs down, or 0.
+float3 Stride(float3 p, float4 walk, float arm)
+{
+    float side = clamp(p.x * 25.0, -1.0, 1.0) * step(0.0, walk.x), legs = (1.0 - arm) * (1.0 - smoothstep(0.24, 0.30, abs(p.x)));
+    float leg = 0.42 * walk.y * sin(walk.x), down = max(0.86 - p.y, 0.0), low = clamp(1.36 - p.y, 0.0, 0.62);
+    float lift = max(0.0, -side * cos(walk.x)) * walk.y, shin = max(0.46 - p.y, 0.0); // the foot that's on its way to the front
+    p.z += legs * (side * down * (leg - walk.z) + lift * shin * 0.55) - arm * side * low * (leg - walk.z) * 0.75;
+    p.y += legs * lift * (0.05 * down + 0.17 * shin);
+    return p;
+}
+
+// How somebody sways on their feet: h is how high up on them, foot where they stood at first, going how much they walk.
+float3 Sway(float3 world, float2 foot, float going)
 {
     float each = frac(sin(dot(foot, float2(12.9898, 78.233))) * 43758.5453), h = max(world.y, 0.0), t = _ConTime.x * (0.8 + 0.7 * each) + each * 40.0;
     world.x += sin(t) * h * h * 0.011;
     world.z += sin(t * 0.73 + 1.7) * h * h * 0.009;
-    world.y += each > 0.90 ? abs(sin(t * 2.6)) * 0.07 * step(0.0, sin(t * 0.21)) : 0.0; // some are too excited to stand still
+    world.y += each > 0.90 ? abs(sin(t * 2.6)) * 0.07 * step(0.0, sin(t * 0.21)) * (1.0 - going) : 0.0; // some are too excited to stand still
     return world;
 }
 

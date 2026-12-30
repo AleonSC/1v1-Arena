@@ -1,6 +1,7 @@
 // Plays Say Cheese up to a moment and writes down, as JSON, who stands where, what the player sees and what is on the screen: see.mjs
 // draws it. First what CosplayHud.cs and CosplayLook.cs need of Unity and of the rest of the game.
 //   dotnet run --project Tools/ConPress -- widths.json moment seed out.json      moments: see Main
+//   dotnet run --project Tools/ConPress -- film seconds seed out.json            only the crowd, 15 times a second
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -84,11 +85,22 @@ static class Press
     static void Main(string[] a)
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        static float Short(float x) => (float)Math.Round(x, 3);
+        float[] Somebody(Shoot of, Person p) => new[] { p.Look, p.At.x, p.At.y, p.Yaw, p.Size, p.Coat, p.Legs, p.Lamp.x, p.Lamp.y, p.Lamp.z, p.Lamp.w, p.Step, p.Going, of.Venue.Stride(p.Look), 0f, p.Home.x, p.Home.y, Crowd.Bob(p) }.Select(Short).ToArray();
+        if (a[0] == "film")
+        {
+            var film = new Shoot(CosplayLook.Venue, int.Parse(a[2]));
+            var frames = new List<float[][]>();
+            for (int i = 0; i < 100; i++) film.Life.Move(0.1f);
+            for (int i = 0; i < float.Parse(a[1]) * 15f; i++) { film.Life.Move(1f / 15f); frames.Add(film.People.Select(p => Somebody(film, p)).ToArray()); }
+            File.WriteAllText(a[3], JsonSerializer.Serialize(frames));
+            return;
+        }
         foreach (var w in JsonSerializer.Deserialize<Dictionary<string, float>>(File.ReadAllText(a[0]))) UI.Wide[w.Key] = w.Value;
         var s = new Shoot(CosplayLook.Venue, int.Parse(a[2]));
         var g = new Gaze(); g.Reset(0f);
         var hud = new CosplayHud(); hud.Reset();
-        void Go(float seconds) { for (float t = 0f; t < seconds; t += 0.05f) { s.Step(0.05f); g.Turn(0.05f); hud.Tick(s, g, true, 0.05f); } }
+        void Go(float seconds) { for (float t = 0f; t < seconds; t += 0.05f) { s.Step(0.05f); s.Life.Move(0.05f); g.Turn(0.05f); hud.Tick(s, g, true, 0.05f); } }
         void Aim(int who, float zoom) { var w = Toward(s, who, 1.05f); g.Yaw = w.x; g.Pitch = w.y; g.Zoom = zoom; }
         int Decoy() => Enumerable.Range(0, s.People.Length).First(i => s.People[i].Look < s.Venue.Costumes && s.Entry(i) < 0 && s.At(i).magnitude < 34f && Mathf.Abs(Toward(s, i, 1f).x) < 25f && Is(i));
         bool Is(int i) { Aim(i, 5f); return g.At(s, out _) == i; }
@@ -111,6 +123,6 @@ static class Press
             return sum;
         }
         Console.WriteLine($"{a[1]}: triangles of people on the screen {Drawn(Rules.Tall, 16f / 9f, 1080f)}, on the phone {Drawn(g.Tall, Rules.PhoneWide, CosplayHud.PictureHigh)}");
-        File.WriteAllText(a[3], JsonSerializer.Serialize(new { people = s.People.Select(p => new[] { p.Look, p.At.x, p.At.y, p.Yaw, p.Size, p.Coat, p.Legs, p.Lamp.x, p.Lamp.y, p.Lamp.z, p.Lamp.w }), yaw = g.ViewYaw, pitch = g.ViewPitch, aim = new[] { g.Yaw, g.Pitch }, tall = Rules.Tall, phone = g.Tall, wide = Rules.PhoneWide, spot = s.Called >= 0 ? new[] { spot.x, spot.z, round, 1f } : null, hud = UI.All }));
+        File.WriteAllText(a[3], JsonSerializer.Serialize(new { people = s.People.Select(p => Somebody(s, p)), yaw = g.ViewYaw, pitch = g.ViewPitch, aim = new[] { g.Yaw, g.Pitch }, tall = Rules.Tall, phone = g.Tall, wide = Rules.PhoneWide, spot = s.Called >= 0 ? new[] { spot.x, spot.z, round, 1f } : null, hud = UI.All }));
     }
 }

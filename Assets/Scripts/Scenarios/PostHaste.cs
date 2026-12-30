@@ -58,6 +58,8 @@ public class PostHaste : Scenario
     public override int WinsNeeded => 2;
     public override float TimeLimit => Posts.Sim.Rules.Seconds;
     public override bool BuiltByJoiner => true;
+    public override float Intro => PostsFilm.Long;
+    public override bool ShowsScore => !Filming;
 
     const float Frame = Posts.Sim.Rules.Frame;
     const int Kept = 16, Each = 10, Header = 5 + Kept * Each; // events sent along each time, in case a snapshot gets lost
@@ -76,7 +78,7 @@ public class PostHaste : Scenario
     readonly float[] mine = new float[Hands.Size], packet = new float[Header + Game.Size], said = new float[Game.Size];
     readonly Stick[] unheard = new Stick[Hands.Kept];
     bool open, joiner, met;
-    float acc, scale = 1f, ending;
+    float acc, scale = 1f, ending, film = -1f; // film: how far it is, in seconds. Below 0: it isn't on
     int id, happened, reached, waited;
     readonly List<Posts.Sim.Event> recent = new List<Posts.Sim.Event>();
 
@@ -106,6 +108,17 @@ public class PostHaste : Scenario
         }
     }
 
+    /// <summary>It is on, and hasn't cut to the game yet.</summary>
+    bool Filming => film >= 0f && film < PostsFilm.Cut;
+
+    /// <summary>The film goes by the arena's clock. The joiner hears of that only now and then, and goes on by itself in between.</summary>
+    void Roll(float dt)
+    {
+        if (open || StartsIn <= 0f) { film = -1f; return; }
+        float at = Mathf.Max(0f, PostsFilm.Long - StartsIn), next = film + dt;
+        film = !joiner || film < 0f || Mathf.Abs(at - next) > 0.25f ? at : Mathf.Lerp(next, at, 1f - Mathf.Exp(-3f * dt));
+    }
+
     public override void StartRound() { base.StartRound(); open = true; }
 
     protected override void Update()
@@ -120,6 +133,7 @@ public class PostHaste : Scenario
         int n = 0;
         while (acc >= Frame - 0.00001f && n++ < 6) { acc -= Frame; Advance(); }
         if (n >= 6) acc = 0f;
+        Roll(dt);
         Show(dt);
 
         if (!joiner && sim.Over && IsPlaying && Time.timeScale > 0f && (ending += Time.unscaledDeltaTime) >= Ending) DeclareWinner(sim.Winner);
@@ -187,7 +201,7 @@ public class PostHaste : Scenario
 
     void Show(float dt)
     {
-        view.Draw(sim, Mathf.Clamp01(acc / Frame), open, dt);
+        view.Draw(sim, Mathf.Clamp01(acc / Frame), open, film, dt);
         hud.Tick(sim, open, Time.timeScale > 0f ? Mathf.Min(0.1f, Time.unscaledDeltaTime) : 0f);
     }
 
@@ -270,7 +284,12 @@ public class PostHaste : Scenario
 
     public override void DrawHud(float[] data)
     {
-        if (view == null || UnityEngine.Event.current.type != EventType.Repaint) return;
+        if (view == null || Filming || UnityEngine.Event.current.type != EventType.Repaint) return;
         hud.Draw(sim, open);
+    }
+
+    public override void DrawIntro(string round)
+    {
+        if (view != null && Filming && UnityEngine.Event.current.type == EventType.Repaint) hud.Film(film, round);
     }
 }

@@ -49,6 +49,10 @@ class Press {
   }
   image(name, bytes, size, point) {
     if (name.endsWith('.deep')) return this.deep(name, bytes);
+    if (name.endsWith('.numbers')) { // one or two of them a pixel, as they are
+      const g = this.g, t = this.pictures[name] = g.createTexture(), two = bytes.length / 4 / size / size === 2; g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, two ? g.RG32F : g.R32F, size, size, 0, two ? g.RG : g.RED, g.FLOAT, new Float32Array(bytes.slice().buffer));
+      for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, g.NEAREST); for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, k, g.CLAMP_TO_EDGE); return;
+    }
     (this.raw = this.raw || {})[name] = { bytes, size };
     const g = this.g, t = this.pictures[name] = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, size, bytes.length / 4 / size, 0, g.RGBA, g.UNSIGNED_BYTE, bytes); g.generateMipmap(g.TEXTURE_2D);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); const any = g.getExtension('EXT_texture_filter_anisotropic'); if (any) g.texParameterf(g.TEXTURE_2D, any.TEXTURE_MAX_ANISOTROPY_EXT, 8);
@@ -145,7 +149,7 @@ class Press {
     const planes = [0, 1, 2, 3].map(k => { const a = k >> 1, sg = k & 1 ? -1 : 1, q = [0, 1, 2, 3].map(c => all[c * 4 + 3] + sg * all[c * 4 + a]), l = Math.hypot(q[0], q[1], q[2]); return q.map(v => v / l); });
     const seen = t => t.size > 9000 || planes.every(p => V.dot(p, t.middle) + p[3] > -t.size), mesh = t => this.uploaded[t.mesh] || (this.uploaded[t.mesh] = this.mesh(bytes, scene.meshes[t.mesh]));
     const theirs = m => { if (!m.own) { m.own = Object.create(images); for (const k in m.images) m.own[k] = this.pictures[m.images[k]]; } return m.own; };
-    const put = (t, mode, extra) => { const sh = shaders[t.m.shader], block = t.block >= 0 ? scene.blocks[t.block] : null; for (const p of sh.passes) if (p.mode === mode || mode === 'Lit' && p.mode !== 'ShadowCaster') { this.use(p, [extra, place(t.at), block, t.m.values, globals, unity, sh.defaults], theirs(t.m)); this.draw(mesh(t), p); } };
+    const put = (t, mode, extra) => { const sh = shaders[t.m.shader], block = t.block >= 0 ? scene.blocks[t.block] : null; for (const p of sh.passes) if (p.mode === mode || mode === 'Lit' && p.mode !== 'ShadowCaster') { this.use(p, [extra, place(t.at), block, t.m.values, globals, unity, sh.defaults], t.pictures ? Object.assign(Object.create(theirs(t.m)), Object.fromEntries(Object.entries(t.pictures).map(([k, v]) => [k, this.pictures[v]]))) : theirs(t.m)); this.draw(mesh(t), p); } };
     const solid = things.filter(t => t.queue <= 2500).sort((a, b) => a.queue - b.queue);
 
     // Shadows only make it dark: what is in the shade is read as a picture, so nothing may be written to it later.
@@ -182,6 +186,7 @@ class Press {
       this.use(post.passes[b.pass], [b.values, { _MainTex_TexelSize: [1 / b.fromWidth, 1 / b.fromHeight, b.fromWidth, b.fromHeight] }, globals, unity, post.defaults], own); this.draw(this.quad, post.passes[b.pass]);
     }
     if (!shot.post.length) { g.bindFramebuffer(g.READ_FRAMEBUFFER, this.picture.fb); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, null); g.blitFramebuffer(0, 0, w, h, 0, 0, w, h, g.COLOR_BUFFER_BIT, g.NEAREST); } // the picture is ready as it is
+    if (shot.film && !shot.post.length) { const t = this.pictures[shot.film] = this.picture.tex; g.bindTexture(g.TEXTURE_2D, t); for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, g.LINEAR); this.w = 0; } // a mirror: the next shots show it
     const e = g.getError(); if (e) console.log('GL error ' + e);
   }
 }
@@ -198,7 +203,7 @@ function hud(c, shot, scale) {
   for (const [what, x, y, w, h, r, g, b, a, size, align, line, text, pen, ...more] of shot.hud) {
     if (what === 'image' || what === 'label') { // with a matrix in place of the outline
       c.save(); c.scale(scale, scale); c.transform(...line);
-      if (what === 'image') c.drawImage(tinted(size, r, g, b, a), x, y, w, h);
+      if (what === 'image') { const full = more[0]; if (full) { c.beginPath(); c.rect(x, y + h * (1 - full), w, h * full); c.clip(); } c.drawImage(tinted(size, r, g, b, a), x, y, w, h); }
       else { c.font = `${size}px Theirs${pen || ''}`; c.textAlign = ['left', 'center', 'right'][align % 3]; c.textBaseline = 'middle'; c.fillStyle = `rgba(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0},${a})`; c.fillText(text, x + w * (align % 3) / 2, y + h / 2); }
       c.restore(); continue;
     }

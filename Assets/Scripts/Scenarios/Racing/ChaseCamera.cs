@@ -33,6 +33,17 @@ namespace Racing
         /// <summary>Falls back for a moment, as the car leaps away.</summary>
         public void Kick(float amount) => kick = Mathf.Max(kick, amount);
 
+        /// <summary>For the intro: looks from somewhere else, all of the way or only part of it.</summary>
+        public void Borrow(Vector3 at, Quaternion turn, float zoom, float much)
+        {
+            Camera.transform.SetPositionAndRotation(Vector3.Lerp(Camera.transform.position, at, much), Quaternion.Slerp(Camera.transform.rotation, turn, much));
+            Camera.fieldOfView = Mathf.Lerp(Camera.fieldOfView, zoom, much);
+            post.Rush = 0;
+        }
+
+        /// <summary>How much of the sun's shafts there is.</summary>
+        public void Shine(float much) => post.Shafts = shafts * much;
+
         /// <summary>Jump straight to the car, for the start of a race.</summary>
         public void Snap(in CarPose pose)
         {

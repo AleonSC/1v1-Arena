@@ -132,11 +132,7 @@ namespace Cosplay.Sim
         }
 
         /// <summary>Something of the hall is in front of them.</summary>
-        static bool Hidden(Shoot shoot, int person)
-        {
-            Vector3 way = shoot.At(person) + Vector3.up * 1.45f - shoot.Venue.Eye;
-            return shoot.Venue.Far(way) < way.magnitude - 0.6f;
-        }
+        static bool Hidden(Shoot shoot, int person) => !shoot.Venue.Sees(shoot.People[person].At);
 
         // ---------------------------------------------------------------- for the other machine
 

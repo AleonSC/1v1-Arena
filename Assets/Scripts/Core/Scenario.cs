@@ -38,6 +38,11 @@ public abstract class Scenario : MonoBehaviour
     public bool IsPlaying { get; private set; }
     /// <summary>Everyone is ready and the 3-2-1 is running. Until then the briefing covers the world. Set by GameManager.</summary>
     public bool CountingDown { get; set; }
+    /// <summary>In seconds: something to see between everyone being ready and the 3-2-1, or 0. Everyone can skip it (see GameManager.Intro.cs). A film in place of the 3-2-1 is Intro.</summary>
+    public virtual float IntroSeconds => 0f;
+    public const float IntroOver = 1e9f;
+    /// <summary>How far into it we are, on both machines: below 0 before it, IntroOver after it. Set by GameManager.</summary>
+    public float IntroAt { get; set; } = -1f;
     /// <summary>Counts down by itself, and on below 0 if the round is Endless. Set it in Tick() if the scenario keeps its own clock.</summary>
     public float TimeLeft { get; protected set; }
     public float Elapsed => TimeLimit - TimeLeft;
@@ -96,6 +101,13 @@ public abstract class Scenario : MonoBehaviour
     public virtual bool OwnCountdown => false;
     /// <summary>`left`: seconds until the round starts. On both machines, right after DrawHud.</summary>
     public virtual void DrawCountdown(float left) { }
+
+    /// <summary>In seconds: a film of its own before every round, in place of the 3, 2, 1 and the "GO!". 0: it has none. See PostHaste.cs.</summary>
+    public virtual float Intro => 0f;
+    /// <summary>Seconds until the round starts, while the 3, 2, 1 or the film is on; 0 before and after. Set by GameManager on both machines, on the joiner's with every snapshot.</summary>
+    public float StartsIn { get; set; }
+    /// <summary>What is written over the film, right after DrawHud. `round`: which one it is, in capitals.</summary>
+    public virtual void DrawIntro(string round) { }
 
     /// <summary>
     /// Joiner only: a snapshot arrived with this HudData(). For scenarios that draw their own world on both

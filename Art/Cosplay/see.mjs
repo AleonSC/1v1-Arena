@@ -2,6 +2,7 @@
 //   node see.mjs preview out.png '{"yaw":20,"tall":10}' [people.json]    what a player sees; see scene() in see.html
 //   node see.mjs pictures                                                all the pictures in Resources/Cosplay, after build.py
 //   node see.mjs moment out.png found [seed] [scale]                     the game's own screen, played by Tools/ConPress. Moments: start focus found wrong called
+//   node see.mjs film out.mp4 '{"yaw":20,"tall":10}' [seed] [seconds]     the crowd as it moves. Needs ffmpeg
 import { execFileSync } from 'child_process'; import os from 'os'; import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url)), res = path.join(here, '../../Assets/Resources/Cosplay');
@@ -18,6 +19,17 @@ if (what === 'preview') {
   const { browser, page } = await open(), all = [].concat(JSON.parse(more || '{}')), people = folk ? JSON.parse(fs.readFileSync(folk)) : undefined;
   for (const [i, o] of all.entries()) save(all.length > 1 ? out.replace('.', i + '.') : out, await page.evaluate(o => scene(o), { people, ...o }));
   console.log(JSON.stringify(await page.evaluate(() => info()))); await browser.close();
+}
+if (what === 'film') {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'con-')), file = path.join(dir, 'film.json'), at = Math.max(1, Math.min(3, os.cpus().length - 1));
+  process.stdout.write(execFileSync('dotnet', ['run', '--project', path.join(here, '../../Tools/ConPress'), '-v', 'q', '--', 'film', process.argv[6] || '4', folk || '3', file]));
+  const all = JSON.parse(fs.readFileSync(file)); // so many browsers at a time
+  await Promise.all([...Array(at).keys()].map(async k => {
+    const { browser, page } = await open();
+    for (let i = k; i < all.length; i += at) save(path.join(dir, String(i).padStart(4, '0') + '.png'), await page.evaluate(o => scene(o), { w: 1280, h: 720, ...JSON.parse(more || '{}'), people: all[i], time: i / 15 }));
+    await browser.close();
+  }));
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '15', '-i', path.join(dir, '%04d.png'), '-pix_fmt', 'yuv420p', '-crf', '20', '-movflags', '+faststart', out]); fs.rmSync(dir, { recursive: true });
 }
 if (what === 'pictures') {
   const { browser, page } = await open();

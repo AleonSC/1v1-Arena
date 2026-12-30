@@ -45,6 +45,9 @@ namespace Cosplay.Sim
             }
         }
 
+        /// <summary>How much higher they are than when they stand: most with one leg straight below them.</summary>
+        public static float Bob(Person p) => 0.03f * p.Going * Mathf.Abs(Mathf.Cos(p.Step));
+
         /// <summary>What stands for somebody's place in the hall.</summary>
         public static Matrix4x4 Place(Person p, float hop = 0f)
         {
