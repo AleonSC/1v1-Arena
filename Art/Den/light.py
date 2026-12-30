@@ -332,7 +332,7 @@ def air():
     f3 = lambda v: 'float3(' + ', '.join('%.3f' % q for q in v) + ')'
     out = ['// Written by Art/Den/light.py: where the room\'s lamps are, and how strong they are on something in the middle of it.']
     add = lambda n, v: out.append(f'#define {n} {f3(v)}')
-    fan = tuple(up_(room.FANLIGHT)); globe, hood, inside, dome, bulb = kitchen.BULB, kitchen.HOOD, kitchen.INSIDE, hall.DOME, hall.BULB
+    fan = (room.FAN[0], room.FAN[2] - 0.20, room.FAN[1]); globe, hood, inside, dome, bulb = kitchen.BULB, kitchen.HOOD, kitchen.INSIDE, hall.DOME, hall.BULB
     a = fit(seen('Lamps'), [1 - up, up, term(lampz[0], 0.12), term(lampz[1], 0.12), term(pendant, 0.12) * under(pendant), term(globe, 0.12), term(dome, 0.12), term(bulb, 0.12), term(fan, 0.12)])
     for n, v in zip(('LAMPS_LOW', 'LAMPS_HIGH', 'FLOOR_LAMP', 'TABLE_LAMP', 'NOOK_LAMP', 'KITCHEN_LAMP', 'HALL_LAMP', 'BED_LAMP', 'FAN_LAMP'), a): add(n, v)
     shut = (np.abs(P[:, 2] - inside[2]) < 0.29) & (P[:, 0] < kitchen.room((0, 0, PLAN['fridge'][1]))[0]) & (P[:, 1] < 1.6); keep = ~(shut | (P[:, 2] < -DEEP) & (P[:, 0] < beside[1]))  # what's in the fridge has a light of its own, and what's in the hallway gets some from the bathroom
