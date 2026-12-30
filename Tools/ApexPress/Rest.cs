@@ -21,7 +21,7 @@ public static class GameManager
 public class NetSession { public enum Role { Off, Host, Client } public static Role Mode; public static bool Watching; }
 public static class Bot { public static bool Active = true; public static float BySkill(float a, float b) => b; }
 public struct DriveInput { public float Steer, Gas, Brake; public bool Drift, Boost, Item, Phase; public int Scroll; }
-public static class Controls { public static bool DriftLeft; public static DriveInput Drive(int player) => default; public static string Say(string keys, string pad) => keys; }
+public static class Controls { public static bool MusicPressed() => false; public static bool DriftLeft; public static DriveInput Drive(int player) => default; public static string Say(string keys, string pad) => keys; }
 
 public sealed class Briefing
 {
@@ -40,6 +40,8 @@ public abstract class Scenario : UnityEngine.MonoBehaviour
     public virtual float[] HudData() => null;
     public virtual bool BuiltByJoiner => false;
     public virtual float ShadowDistance => 60f;
+    public virtual float IntroSeconds => 0f;
+    public float IntroAt { get; set; } = -1f;
     public virtual void DrawHud(float[] data) { }
     public virtual void Mirrored(float[] data) { }
     public virtual float[] JoinerData() => null;
@@ -69,15 +71,4 @@ public static class UI
     public static void Text(UnityEngine.Rect r, string text, int size, UnityEngine.Color c, UnityEngine.TextAnchor align = UnityEngine.TextAnchor.MiddleCenter, bool bold = true, int outline = 2) => Put("text", r, c, size, (int)align, outline, text);
     public static UnityEngine.Color Alpha(UnityEngine.Color c, float a) { c.a = a; return c; }
     public static float Pulse(float speed) => 0.5f + 0.5f * UnityEngine.Mathf.Sin(UnityEngine.Time.unscaledTime * speed);
-}
-namespace Racing
-{
-    public sealed class RaceAudio
-    {
-        public RaceAudio(UnityEngine.GameObject host) { }
-        public bool Shifted(int car) => false;
-        public void Crash(int p, float v) { } public void Bump(int p, float v) { } public void Land(int p, float v) { } public void Boost(int p) { } public void Charged(int p, int l) { } public void Sling(int p, int s) { }
-        public void Used(int p, Sim.Item i) { } public void Warp(int p, bool into) { } public void Happened(Sim.Happening w, float v, float pan) { } public void Lap(int p, bool a, bool b, bool c) { } public void Reset() { }
-        public void Update(Sim.Track t, RaceState s, bool[] shown, float dt) { }
-    }
 }

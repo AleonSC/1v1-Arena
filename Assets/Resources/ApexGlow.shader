@@ -21,6 +21,7 @@ Shader "Arena/Apex Glow"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile _ APEX_HARBOUR APEX_PASS APEX_MESA APEX_ORBIT
+            #pragma multi_compile _ APEX_INTRO
             #include "ApexArt.cginc"
 
             static const float Trail = 0.0, Flame = 1.0, Beam = 2.0, Shield = 3.0, ItemBox = 4.0, Dome = 5.0, Flare = 6.0, Pad = 7.0, Halo = 8.0;
@@ -62,6 +63,7 @@ Shader "Arena/Apex Glow"
                     float size = v.more.x * (1.0 + far * 0.006);
                     o.world += to * min(v.more.y, far * 0.5) + (right * v.uv.x + up * v.uv.y) * size;
                 }
+                o.world = ApexLift(o.world);
                 o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1.0));
                 o.color = v.color;
                 o.uv = v.uv;
@@ -136,7 +138,7 @@ Shader "Arena/Apex Glow"
                 float air = exp(-far * far * 0.0000016 - far * 0.0004);
                 #endif
                 mask = saturate(mask) * air;
-                return float4(ApexOut(light) * mask, solid * mask);
+                return ApexEmerge(float4(ApexOut(light) * mask, solid * mask), i.world, true);
             }
             ENDCG
         }

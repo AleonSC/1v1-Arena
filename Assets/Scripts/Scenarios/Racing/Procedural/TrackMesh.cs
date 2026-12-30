@@ -10,6 +10,8 @@ namespace Racing.Procedural
         public string name;
         public Surface surface;
         public MeshData mesh;
+        /// <summary>It belongs to the road, rather than to the world round it.</summary>
+        public bool road;
     }
 
     /// <summary>
@@ -68,7 +70,7 @@ namespace Racing.Procedural
 
             foreach (var pad in track.Pads) Pad(On(pad.lane, pad.s).pads, track, pad);
             if (theme.lamps) for (float s = 20; s < track.Length; s += 42f) Lamps(track, On(0, s), s);
-            for (float s = 150; s < track.Length - 80; s += 310f)
+            for (float s = 150; s < track.Length - 190; s += 310f) // none on the last stretch: that is where the cars come down in the intro
                 if (Clear(track, s)) Arch(On(0, s).solid, On(0, s).flares, track.At(s), s, 8.4f);
             for (float s = theme.hoopFrom * track.Length; s < theme.hoopTo * track.Length; s += 15f) Hoop(On(0, s).solid, track.At(s), s, W + 1.2f, 7.4f, (int)(s / 15f) % 2 == 0 ? Left : Right);
             for (float s = 44; s < track.Length; s += 22f) Sign(track, On(0, s).solid, s);
@@ -93,7 +95,7 @@ namespace Racing.Procedural
             var pieces = new List<Piece>();
             void Add(string name, Surface surface, MeshData mesh)
             {
-                if (!mesh.Empty) pieces.Add(new Piece { name = name, surface = surface, mesh = mesh });
+                if (!mesh.Empty) pieces.Add(new Piece { name = name, surface = surface, mesh = mesh, road = true });
             }
             foreach (var span in spans)
             {

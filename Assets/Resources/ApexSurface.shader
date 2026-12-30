@@ -15,6 +15,7 @@ Shader "Arena/Apex Surface"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
+            #pragma multi_compile _ APEX_INTRO
             #pragma multi_compile _ APEX_HARBOUR APEX_PASS APEX_MESA APEX_ORBIT
             #include "ApexArt.cginc"
             #include "AutoLight.cginc"
@@ -35,7 +36,7 @@ Shader "Arena/Apex Surface"
             v2f vert(appdata v)
             {
                 v2f o;
-                o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
+                o.world = ApexLift(mul(unity_ObjectToWorld, v.vertex).xyz);
                 o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1.0));
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 o.color = v.color;
@@ -264,7 +265,7 @@ Shader "Arena/Apex Surface"
                 else extra += ApexLampLight * 0.10 * saturate(1.0 - i.world.y / 22.0); // the streets below
                 #endif
                 float3 light = ApexLight(m, v, shadow * (1.0 - cover), extra);
-                return float4(ApexOut(ApexHaze(light, i.world)), 1.0);
+                return ApexEmerge(float4(ApexOut(ApexHaze(light, i.world)), 1.0), i.world, false);
             }
             ENDCG
         }
@@ -273,9 +274,11 @@ Shader "Arena/Apex Surface"
         {
             Tags { "LightMode" = "ShadowCaster" }
             CGPROGRAM
+            #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_shadowcaster
+            #pragma multi_compile _ APEX_INTRO
             #include "ApexCaster.cginc"
             ENDCG
         }
