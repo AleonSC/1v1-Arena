@@ -1,0 +1,6 @@
+{
+    "name": "Splash.Sim",
+    "rootNamespace": "Splash.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}

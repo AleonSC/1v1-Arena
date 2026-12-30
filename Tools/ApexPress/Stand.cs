@@ -309,7 +309,8 @@ namespace UnityEngine
         public static string Folder;
         /// <summary>For a game whose pictures are files: reads one of them. Without it, they are taken for shaders that do nothing.</summary>
         public static Func<string, Texture2D> Pictures;
-        public static T Load<T>(string path) where T : Object => typeof(T) == typeof(Texture2D) && Pictures != null ? Pictures(path) as T : typeof(T) == typeof(TextAsset) ? new TextAsset { bytes = System.IO.File.ReadAllBytes(System.IO.Path.Combine(Folder, path + ".bytes")) } as T : new Shader { name = path } as T;
+        public static T Load<T>(string path) where T : Object => typeof(T) == typeof(Texture2D) && Pictures != null ? Pictures(path) as T : typeof(T) == typeof(TextAsset) ? new TextAsset { bytes = System.IO.File.ReadAllBytes(System.IO.Path.Combine(Folder, path + ".bytes")) } as T : typeof(T).Name == "Font" ? Named(System.Activator.CreateInstance<T>(), path) : new Shader { name = path } as T;
+        static T Named<T>(T what, string name) where T : Object { what.name = name; return what; }
         public static void UnloadUnusedAssets() { }
     }
 
