@@ -172,6 +172,19 @@ public struct BikeInput
     public bool Jump, Bars, Whip, Super, Pedal, Hop;
 }
 
+/// <summary>Somebody on a mechanical bull, who has to do whatever it asks. All of it is held. See Controls.LocalRodeo.</summary>
+public struct RodeoInput
+{
+    /// <summary>A bit each: E, Left Shift, Space, F; and the arrows up, right, down, left.</summary>
+    public int Keys, Arrows;
+    /// <summary>The left stick, for the arrows as well. Length ≤ 1.</summary>
+    public Vector2 Stick;
+    /// <summary>-1 = left, 1 = right.</summary>
+    public float Lean;
+    /// <summary>How far the mouse went this frame, and where the right stick is. Both can go round.</summary>
+    public Vector2 Mouse, Round;
+}
+
 /// <summary>Someone who builds a cube: a hand for the pieces, and what they do to the piece and to the cube. See Controls.LocalCube.</summary>
 public struct CubeInput
 {
@@ -261,6 +274,10 @@ public struct PointerEvent
 /// Robbers and Robbers uses Controls.LocalThief(), and so does Wish You Were Here (run, take, and the paddle for shove or throw):
 ///   W A S D, Left Shift run, Space take, E shove, the mouse points and left click (or F) throws, 1 telephone, 2 lights, 3 tip-off
 ///   Gamepad:  left stick, LT run, A take, X shove, right stick points, RT throw, LB telephone, RB lights, Y tip-off
+///
+/// Tin Bull uses Controls.LocalRodeo():
+///   E, Left Shift, Space and F; W A S D or the arrows for the arrows, A / D lean, and the mouse goes round
+///   Gamepad:  X, LT, A and RT, left stick (or d-pad) for the arrows and to lean, right stick goes round
 ///
 /// The fighting game uses Controls.Fight(player):
 ///   W A S D, F light, G heavy, H special, T throw (or J K L I), Left Shift (or Space) dash, Q weave
@@ -855,6 +872,28 @@ public static class Controls
         return input;
     }
 
+    // ================================================================ rodeo API
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static RodeoInput LocalRodeo()
+    {
+        var input = new RodeoInput();
+        if (frozen) return input;
+        PadRodeo(ref input);
+        if (FpsKeyDown(FpsAim)) input.Keys |= 1;
+        if (FpsKeyDown(FpsSprint)) input.Keys |= 2;
+        if (KeyHeld(Action) || KeyPressed(Action)) input.Keys |= 4;
+        if (FpsKeyDown(FpsFire)) input.Keys |= 8;
+        bool On(int button) => KeyHeld(button) || KeyPressed(button);
+        if (On(Up)) input.Arrows |= 1;
+        if (On(Right)) input.Arrows |= 2;
+        if (On(Down)) input.Arrows |= 4;
+        if (On(Left)) input.Arrows |= 8;
+        input.Lean = Mathf.Clamp(input.Lean + KeyAxis().x, -1f, 1f);
+        input.Mouse = MouseDelta();
+        return input;
+    }
+
     // ================================================================ cube API
 
     static bool cubeFlick;
@@ -1438,6 +1477,24 @@ public static class Controls
         input.Bars |= On(p.buttonWest); input.Whip |= On(p.buttonNorth); input.Super |= On(p.buttonEast);
     }
 
+    static void PadRodeo(ref RodeoInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        bool On(ButtonControl b) => b.isPressed || b.wasPressedThisFrame;
+        if (On(p.buttonWest)) input.Keys |= 1;
+        if (On(p.leftTrigger) || On(p.leftShoulder)) input.Keys |= 2;
+        if (On(p.buttonSouth)) input.Keys |= 4;
+        if (On(p.rightTrigger) || On(p.rightShoulder)) input.Keys |= 8;
+        if (On(p.dpad.up)) input.Arrows |= 1;
+        if (On(p.dpad.right)) input.Arrows |= 2;
+        if (On(p.dpad.down)) input.Arrows |= 4;
+        if (On(p.dpad.left)) input.Arrows |= 8;
+        input.Stick = p.leftStick.ReadValue();
+        input.Lean = input.Stick.x + p.dpad.ReadValue().x;
+        input.Round = p.rightStick.ReadValue();
+    }
+
     static void PadCube(ref CubeInput input)
     {
         var p = Pad();
@@ -1656,6 +1713,7 @@ public static class Controls
     static void PadCube(ref CubeInput input) { }
     static void PadFists(ref FistInput input) { }
     static void PadBike(ref BikeInput input) { }
+    static void PadRodeo(ref RodeoInput input) { }
 #endif
 }
 

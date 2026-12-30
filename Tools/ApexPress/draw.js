@@ -25,7 +25,7 @@ exports.press = (here, name, args, reach) => {
       const get = async n => new Uint8Array(await (await fetch('/' + n)).arrayBuffer());
       window.scene = JSON.parse(new TextDecoder().decode(await get('scene.json'))); window.bytes = await get('meshes.bin'); window.shaders = shaders;
       window.press = new Press(document.getElementById('c')); for (const t of scene.textures) press.image(t, await get(t), Number(t.split('.')[1]), t.endsWith('.point'));
-      if (scene.font) { const f = new FontFace('Theirs', await get('font.ttf')); await f.load(); document.fonts.add(f); }
+      if (scene.font) for (const [name, file] of [['Theirs', 'font.ttf'], ['Theirs2', 'font2.ttf']]) { if (file !== 'font.ttf' && !(await fetch('/' + file)).ok) continue; const f = new FontFace(name, await get(file)); await f.load(); document.fonts.add(f); }
     }, shaders);
     const how = { reach, shade: flags.shade && Number(flags.shade), eye: nums(flags.eye), to: nums(flags.to), fov: flags.fov && Number(flags.fov), globals: flags.set && JSON.parse(flags.set) }, all = await page.evaluate(() => scene.shots.map(s => s.name));
     for (let i = 0; i < all.length; i++) {

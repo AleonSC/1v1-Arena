@@ -183,11 +183,11 @@ function tinted(name, r, g, b, a) {
 
 /** Roughly what the HUD puts over it. */
 function hud(c, shot, scale) {
-  for (const [what, x, y, w, h, r, g, b, a, size, align, line, text] of shot.hud) {
+  for (const [what, x, y, w, h, r, g, b, a, size, align, line, text, font] of shot.hud) {
     if (what === 'image' || what === 'label') { // with a matrix in place of the outline
       c.save(); c.scale(scale, scale); c.transform(...line);
       if (what === 'image') c.drawImage(tinted(size, r, g, b, a), x, y, w, h);
-      else { c.font = `${size}px Theirs`; c.textAlign = ['left', 'center', 'right'][align % 3]; c.textBaseline = 'middle'; c.fillStyle = `rgba(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0},${a})`; c.fillText(text, x + w * (align % 3) / 2, y + h / 2); }
+      else { c.font = `${size}px ${font || 'Theirs'}`; c.textAlign = ['left', 'center', 'right'][align % 3]; c.textBaseline = 'middle'; c.fillStyle = `rgba(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0},${a})`; c.fillText(text, x + w * (align % 3) / 2, y + h / 2); }
       c.restore(); continue;
     }
     const color = o => `rgba(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0},${o})`; c.save(); c.scale(scale, scale); c.fillStyle = color(a);

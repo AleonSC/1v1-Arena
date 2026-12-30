@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Tin Bull's (Art/Bull/README.md) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -113,6 +113,7 @@ public static class GameArt
         { typeof(LaserTag), new Entry { Tagline = "Tag them. Break their tower. Mind your battery", Draw = Taggers, Start = 0.35f } }, // drawn by its own shaders
         { typeof(RunItBack), new Entry { Tagline = "Film a run. Dare them to copy it", Draw = Copycats, Start = 0.5f } }, // moments of a real game
         { typeof(WishYouWereHere), new Entry { Tagline = "Steal the sea, one bucket at a time", Draw = Bathers, Start = 0.5f } }, // a poster by its own shaders
+        { typeof(TinBull), new Entry { Tagline = "Stay on for longer", Draw = Rodeo, Start = 0.3f } }, // a silent film by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -947,6 +948,23 @@ public static class GameArt
             float life = Mathf.Repeat(t * (0.8f + 0.5f * Odd(k, 1f)) + Odd(k, 2f), 1f), side = k % 2 == 0 ? -0.20f : 0.24f;
             var spot = at.Of(Scene.Size * (side + 0.10f * Odd(k, 3f) * (0.3f + life)), Scene.Size * (0.04f - 0.55f * life + 0.75f * life * life));
             c.Dot(spot.x, spot.y, 3.2f * (1f - 0.5f * life) * Mathf.Clamp01((1f - life) * 5f), new Color(0.72f, 0.95f, 0.92f, 0.9f));
+        }
+    }
+
+    static Texture2D rodeo;
+
+    /// <summary>The bull is furious, and red still sits on it. The film jumps, and straw flies about.</summary>
+    static void Rodeo(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.09f, 0.07f));
+        if (rodeo == null) rodeo = Resources.Load<Texture2D>("Bull/Menu");
+        float hop = Mathf.Abs(Sin(t * 4.4f));
+        var at = new Shift(1.2f * Sin(t * 2.2f), 3f * hop, 1.07f);
+        if (rodeo != null) c.Image(rodeo, at);
+        for (int k = 0; k < 14; k++)
+        {
+            float life = Mathf.Repeat(t * (0.7f + 0.4f * Odd(k, 1f)) + Odd(k, 2f), 1f), side = (Odd(k, 3f) - 0.5f) * (0.35f + 0.55f * life);
+            c.Dot(300f * side, 24f - 150f * life + 190f * life * life, 1.9f * Mathf.Clamp01((1f - life) * 5f), new Color(0.95f, 0.88f, 0.68f, 0.9f));
         }
     }
 
