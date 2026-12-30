@@ -1,0 +1,6 @@
+{
+    "name": "Dress.Sim",
+    "rootNamespace": "Robed.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}

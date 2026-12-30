@@ -23,6 +23,8 @@ namespace Den
         public string Robot;
         /// <summary>What they last took with them in Last Two Standing, or 0: see Kit.Number there.</summary>
         public int Kit;
+        /// <summary>The robe they wear in Dress Code, 0 to 3.</summary>
+        public int Robe;
         /// <summary>The keys they've moved, for each game apart. See GameManager.Keys.cs.</summary>
         public Keymaps Keys;
 
@@ -42,6 +44,7 @@ namespace Den
             p.Keys = Keymaps.Load(PlayerPrefs.GetString(Key("Keys"), ""));
             p.Robot = PlayerPrefs.GetString(Key("Robot"), "");
             p.Kit = PlayerPrefs.GetInt(Key("Kit"), 0);
+            p.Robe = Mathf.Clamp(PlayerPrefs.GetInt(Key("Robe"), 0), 0, 3);
             return p;
         }
 
@@ -53,6 +56,7 @@ namespace Den
 
         public void SaveRobot() { PlayerPrefs.SetString(Key("Robot"), Robot); PlayerPrefs.Save(); }
         public void SaveKit() { PlayerPrefs.SetInt(Key("Kit"), Kit); PlayerPrefs.Save(); }
+        public void SaveRobe() { PlayerPrefs.SetInt(Key("Robe"), Robe); PlayerPrefs.Save(); }
         public void SaveKeys() { PlayerPrefs.SetString(Key("Keys"), Keys.Save()); PlayerPrefs.Save(); }
 
         public void SaveNest()
