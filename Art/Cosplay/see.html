@@ -2,22 +2,22 @@
 // The hall without Unity: reads World.bytes like Sim/Venue.cs and lights it with the game's own Cosplay.cginc. Used by see.mjs.
 const get = async u => new Uint8Array(await (await fetch(u)).arrayBuffer()), text = async u => (await fetch(u)).text();
 const packed = await get('World.bytes'), D = new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), dv = new DataView(D.buffer);
-const signs = await createImageBitmap(new Blob([await get('Signs.png')]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'flipY' });
-let o = 4; const u8 = () => D[o++], u16 = () => (o += 2, dv.getUint16(o - 2, true)), i32 = () => (o += 4, dv.getInt32(o - 4, true)), f = () => (o += 4, dv.getFloat32(o - 4, true)), str = () => { const n = u8(); o += n; return new TextDecoder().decode(D.subarray(o - n, o)); };
+const floorPic = await createImageBitmap(new Blob([await get('Floor.png')]), { colorSpaceConversion: 'none', imageOrientation: 'flipY' }), signs = await createImageBitmap(new Blob([await get('Signs.png')]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'flipY' });
+let o = 4; const u8 = () => D[o++], i8 = () => dv.getInt8(o++), u16 = () => (o += 2, dv.getUint16(o - 2, true)), i32 = () => (o += 4, dv.getInt32(o - 4, true)), f = () => (o += 4, dv.getFloat32(o - 4, true)), str = () => { const n = u8(); o += n; return new TextDecoder().decode(D.subarray(o - n, o)); };
 const pal = D.slice(o, o += 768);
-function shape(lit) {
+function shape() {
   const n = i32(), c = i32(), k = f(), v = new Float32Array(n * 3), m = new Int8Array(D.buffer.slice(o + n * 6, o + n * 9)), col = new Uint8Array(n * 4), kind = new Float32Array(n);
   for (let i = 0; i < n * 3; i++) v[i] = dv.getInt16(o + i * 2, true) * k; o += n * 9;
-  for (let i = 0; i < n; i++) { const p = D[o + i] * 3; col.set([pal[p], pal[p + 1], pal[p + 2], lit ? D[o + 2 * n + i] : D[o + n + i] * 51], i * 4); kind[i] = D[o + n + i]; } o += n * (lit ? 3 : 2);
+  for (let i = 0; i < n; i++) { const p = D[o + i] * 3; col.set([pal[p], pal[p + 1], pal[p + 2], D[o + 2 * n + i]], i * 4); kind[i] = D[o + n + i]; } o += n * 3;
   const big = n >= 65536, x = big ? new Uint32Array(D.buffer.slice(o, o + c * 4)) : new Uint16Array(D.buffer.slice(o, o + c * 2)); o += c * (big ? 4 : 2); return { n, v, m, col, kind, x };
 }
-const person = () => [shape(), shape(), shape()], heads = [], bodies = [], others = [];
+const person = () => [shape(), shape(), shape(), shape()], heads = [], bodies = [], others = [];
 for (let i = u8(); i--;) heads.push({ name: str(), closed: u8(), l: person() });
 for (let i = u8(); i--;) { const b = { name: str(), l: person(), m: [] }; for (let j = 0; j < 12; j++) b.m.push(f()); bodies.push(b); }
 for (let i = u16(); i--;) others.push(person());
-const hall = shape(true), boards = [], spots = [], places = [];
-for (let i = u16(); i--;) { const q = []; for (let j = 0; j < 17; j++) q.push(f()); boards.push(q); }
-for (let i = u16(); i--;) spots.push([f(), f(), u8(), u8()]);
+const hall = shape(), boards = [], spots = [], places = [];
+for (let i = u16(); i--;) { const q = []; for (let j = 0; j < 18; j++) q.push(f()); boards.push(q); }
+for (let i = u16(); i--;) spots.push([f(), f(), u8(), u8(), ...(w => [i8() / 127, i8() / 127, i8() / 127, w])(u8() / 255)]);
 for (let i = u8(); i--;) places.push([str(), f(), f()]);
 u16(); u16(); f(); f(); f(); const EYE = f();
 
@@ -29,25 +29,26 @@ const light = (await text('Cosplay.cginc')).replace(/float([234])/g, 'vec$1').re
 const HEAD = '#version 300 es\nprecision highp float;\nfloat saturate(float v) { return clamp(v, 0., 1.); } vec3 saturate(vec3 v) { return clamp(v, 0., 1.); }\n' + light;
 const VIEW = 'uniform vec3 eye, r, u, a; uniform vec2 tan2; vec4 see(vec3 w) { vec3 d = w - eye; float z = dot(d, a); return vec4(dot(d, r) / tan2.x, dot(d, u) / tan2.y, z * 1.002 - .4, z); }\n';
 function program(vs, fs) { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const x = gl.createShader(t); gl.shaderSource(x, HEAD + (t === gl.VERTEX_SHADER ? VIEW : '') + s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x)); gl.attachShader(p, x); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); return new Proxy({ p }, { get: (t, k) => k === 'p' ? p : gl.getUniformLocation(p, k) }); }
-const folkP = program(`layout(location=0) in vec3 at; layout(location=1) in vec3 n; layout(location=2) in vec4 c; layout(location=4) in vec4 where; layout(location=5) in vec3 coat; layout(location=6) in vec3 legs; uniform mat4 put; out vec3 w, m; out vec4 k;
-void main() { vec3 q = (put * vec4(at, 1)).xyz, e = mat3(put) * n; float s = sin(where.z), t = cos(where.z); w = Sway(vec3(q.x * t + q.z * s, q.y, q.z * t - q.x * s) * where.w + vec3(where.x, 0, where.y), where.xy); m = vec3(e.x * t + e.z * s, e.y, e.z * t - e.x * s);
-  float kind = c.a * 5.; k = vec4(c.rgb * (kind > .5 && kind < 1.5 ? coat : kind > 1.5 && kind < 2.5 ? legs : vec3(1)), kind > 2.5 && kind < 3.5 ? 1. : 0.); gl_Position = kind > 4.5 && coat.r < 0. ? vec4(2, 2, 2, 1) : see(w); }`,
-`in vec3 w, m; in vec4 k; uniform vec3 eye; out vec4 o; void main() { vec3 to = eye - w, n = normalize(m); float far = length(to); to /= far; if (dot(n, to) < -.2) n = -n; o = vec4(mix(PeopleLight(k.rgb, n, to, w, far), Shining(k.rgb, 1.25), step(.5, k.a)), 1); }`);
+const folkP = program(`layout(location=0) in vec3 at; layout(location=1) in vec3 n; layout(location=2) in vec4 c; layout(location=3) in float kind; layout(location=7) in vec4 light; layout(location=4) in vec4 where; layout(location=5) in vec3 coat; layout(location=6) in vec3 legs; uniform mat4 put; out vec3 w, m; out vec4 k; flat out vec4 lamp; out float open;
+void main() { open = c.a; lamp = light; vec3 q = (put * vec4(at, 1)).xyz, e = mat3(put) * n; float s = sin(where.z), t = cos(where.z); w = Sway(vec3(q.x * t + q.z * s, q.y, q.z * t - q.x * s) * where.w + vec3(where.x, 0, where.y), where.xy); m = vec3(e.x * t + e.z * s, e.y, e.z * t - e.x * s);
+  k = vec4(c.rgb * (kind > .5 && kind < 1.5 ? coat : kind > 1.5 && kind < 2.5 ? legs : vec3(1)), kind > 2.5 && kind < 3.5 ? 1. : 0.); gl_Position = kind > 4.5 && coat.r < 0. ? vec4(2, 2, 2, 1) : see(w); }`,
+`in vec3 w, m; in vec4 k; flat in vec4 lamp; in float open; uniform vec3 eye; out vec4 o; void main() { vec3 to = normalize(eye - w), n = normalize(m); if (dot(n, to) < -.2) n = -n; o = vec4(mix(PeopleLight(k.rgb, n, to, open, lamp, w), Shining(k.rgb, 2.2), step(.5, k.a)), 1); }`);
 const hallP = program(`layout(location=0) in vec3 at; layout(location=1) in vec3 n; layout(location=2) in vec4 c; layout(location=3) in float kind; out vec3 w, m; out vec4 k; out float d; void main() { w = at; m = n; k = c; d = kind; gl_Position = see(w); }`,
-`in vec3 w, m; in vec4 k; in float d; uniform vec3 eye; out vec4 o; void main() { o = vec4(mix(HallLight(k.rgb, k.a, m, w, distance(eye, w)), Shining(k.rgb, d > 3.5 ? 1.7 : 1.2), step(2.5, d)), 1); }`);
-const signP = program(`layout(location=0) in vec3 at; layout(location=1) in vec3 uvg; out vec3 w, t; void main() { w = at; t = uvg; gl_Position = see(w); gl_Position.z -= .00002 * gl_Position.w; }`,
-`in vec3 w, t; uniform vec3 eye; uniform sampler2D tex; out vec4 o; void main() { vec3 c = texture(tex, t.xy).rgb; o = vec4(mix(HallLight(c, .62, vec3(0, 0, -1), w, distance(eye, w)), Shining(c, 1.15), t.z), 1); }`);
+`in vec3 w, m; in vec4 k; in float d; uniform vec3 eye; uniform sampler2D _Floor; out vec4 o; void main() { vec2 f = vec2(w.x + 50., w.z) / 100.; float light = w.y < .05 && m.y > .5 && f.x > 0. && f.x < 1. && f.y < 1. ? textureLod(_Floor, f, 0.).r : k.a; o = vec4(mix(HallLight(k.rgb, light, w), Shining(k.rgb, d > 3.5 ? 30. : 2.2), step(2.5, d)), 1); }`);
+const signP = program(`layout(location=0) in vec3 at; layout(location=1) in vec3 uvg; layout(location=2) in float lit; out vec3 w, t; out float l; void main() { l = lit; w = at; t = uvg; gl_Position = see(w); gl_Position.z -= .00002 * gl_Position.w; }`,
+`in vec3 w, t; in float l; uniform sampler2D tex; out vec4 o; void main() { vec3 c = texture(tex, t.xy).rgb; o = vec4(mix(HallLight(c, l, w), Shining(c, 2.2), t.z), 1); }`);
 
 const buf = (d, t = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, d, gl.STATIC_DRAW); return b; };
 function up(s) { s.va = gl.createVertexArray(); gl.bindVertexArray(s.va); const on = (l, d, n, t, norm) => { buf(d); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, norm, 0, 0); }; on(0, s.v, 3, gl.FLOAT, false); on(1, s.m, 3, gl.BYTE, true); on(2, s.col, 4, gl.UNSIGNED_BYTE, true); on(3, s.kind, 1, gl.FLOAT, false); buf(s.x, gl.ELEMENT_ARRAY_BUFFER); s.t = s.x.BYTES_PER_ELEMENT === 4 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT; return s; }
 up(hall); const each = buf(new Float32Array(10));
-const sv = gl.createVertexArray(); { const at = [], uv = []; for (const q of boards) { const [x, y, w, h, g] = q.slice(12), c = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]; for (const i of [0, 1, 2, 0, 2, 3]) { at.push(...q.slice(i * 3, i * 3 + 3)); uv.push(...c[i], g); } } gl.bindVertexArray(sv); for (const [l, d] of [[0, at], [1, uv]]) { buf(new Float32Array(d)); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 0, 0); } }
+const sv = gl.createVertexArray(); { const at = [], uv = [], li = []; for (const q of boards) { const [x, y, w, h, g, e] = q.slice(12), c = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]; for (const i of [0, 1, 2, 0, 2, 3]) { at.push(...q.slice(i * 3, i * 3 + 3)); uv.push(...c[i], g); li.push(e); } } gl.bindVertexArray(sv); for (const [l, d] of [[0, at], [1, uv], [2, li]]) { buf(new Float32Array(d)); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, l > 1 ? 1 : 3, gl.FLOAT, false, 0, 0); } }
 const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, signs); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
 
+const floorTex = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, floorTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, floorPic); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.useProgram(hallP.p); gl.uniform1i(hallP._Floor, 1); gl.activeTexture(gl.TEXTURE0);
 const ONE = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], neck = m => [m[0], m[4], m[8], 0, m[1], m[5], m[9], 0, m[2], m[6], m[10], 0, m[3], m[7], m[11], 1];
 let seed = 5; const rnd = () => (seed = Math.imul(seed ^ seed >>> 15, 0x2c1b3c6d) + 0x6d2b79f5 | 0, ((seed ^ seed >>> 14) >>> 0) / 4294967296);
 /** A crowd like the game's, for pictures: [look, x, z, yaw, size, coat, legs]. see.mjs can hand over the game's own. */
-function crowd(s) { seed = s; return spots.map(p => [rnd() < .09 ? Math.floor(rnd() * 100) : 100 + Math.floor(rnd() * others.length), p[0], p[1], rnd() * 360, .94 + .12 * rnd(), Math.floor(rnd() * 24), Math.floor(rnd() * 8)]); }
+function crowd(s) { seed = s; return spots.map(p => [rnd() < .09 ? Math.floor(rnd() * 100) : 100 + Math.floor(rnd() * others.length), p[0], p[1], rnd() * 360, .94 + .12 * rnd(), Math.floor(rnd() * 24), Math.floor(rnd() * 8), ...p.slice(4)]); }
 
 function aim(P, v) {
   gl.useProgram(P.p); const Y = v.yaw * Math.PI / 180, p = v.pitch * Math.PI / 180, a = [Math.sin(Y) * Math.cos(p), Math.sin(p), Math.cos(Y) * Math.cos(p)], r = [Math.cos(Y), 0, -Math.sin(Y)], u = [a[1] * r[2] - a[2] * r[1], a[2] * r[0] - a[0] * r[2], a[0] * r[1] - a[1] * r[0]], t = Math.tan(v.tall * Math.PI / 360);
@@ -56,12 +57,12 @@ function aim(P, v) {
 let drawn = 0;
 function folks(v, list) {
   const all = new Map(), k = v.h / (2 * Math.tan(v.tall * Math.PI / 360));
-  for (const p of list) { const px = 1.8 / Math.hypot(p[1] - v.eye[0], p[2] - v.eye[2], v.eye[1]) * k, l = px > 300 ? 0 : px > 85 ? 1 : 2, key = p[0] * 3 + l; if (!all.has(key)) all.set(key, []); all.get(key).push(p); }
+  for (const p of list) { const px = 1.8 / Math.hypot(p[1] - v.eye[0], p[2] - v.eye[2], v.eye[1]) * k, l = v.level ?? (px > 300 ? 0 : px > 70 ? 1 : px > 24 ? 2 : 3), key = p[0] * 4 + l; if (!all.has(key)) all.set(key, []); all.get(key).push(p); }
   aim(folkP, v); drawn = 0;
   for (const [key, ps] of all) {
-    const look = Math.floor(key / 3), l = key % 3, d = new Float32Array(ps.length * 10); ps.forEach((p, i) => d.set([p[1], p[2], (p[3] + 180) * Math.PI / 180, p[4], ...(look < 100 && heads[Math.floor(look / 10)].closed ? [-1, 0, 0] : rgb(COATS[p[5]])), ...rgb(LEGS[p[6]])], i * 10)); gl.bindBuffer(gl.ARRAY_BUFFER, each); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW);
+    const look = Math.floor(key / 4), l = key % 4, d = new Float32Array(ps.length * 14); ps.forEach((p, i) => d.set([p[1], p[2], (p[3] + 180) * Math.PI / 180, p[4], ...(look < 100 && heads[Math.floor(look / 10)].closed ? [-1, 0, 0] : rgb(COATS[p[5]])), ...rgb(LEGS[p[6]]), ...(p.length > 7 ? p.slice(7) : [-.35, .85, -.4, .72])], i * 14)); gl.bindBuffer(gl.ARRAY_BUFFER, each); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW);
     const parts = look >= 100 ? [[others[look - 100][l], ONE]] : [[heads[Math.floor(look / 10)].l[l], neck(bodies[look % 10].m)], [bodies[look % 10].l[l], ONE]];
-    for (const [s, m] of parts) { if (!s.va) up(s); gl.bindVertexArray(s.va); gl.bindBuffer(gl.ARRAY_BUFFER, each); [[4, 4, 0], [5, 3, 16], [6, 3, 28]].forEach(([a, n, at]) => { gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, n, gl.FLOAT, false, 40, at); gl.vertexAttribDivisor(a, 1); }); gl.uniformMatrix4fv(folkP.put, false, m); gl.drawElementsInstanced(gl.TRIANGLES, s.x.length, s.t, 0, ps.length); drawn += s.x.length / 3 * ps.length; }
+    for (const [s, m] of parts) { if (!s.va) up(s); gl.bindVertexArray(s.va); gl.bindBuffer(gl.ARRAY_BUFFER, each); [[4, 4, 0], [5, 3, 16], [6, 3, 28], [7, 4, 40]].forEach(([a, n, at]) => { gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, n, gl.FLOAT, false, 56, at); gl.vertexAttribDivisor(a, 1); }); gl.uniformMatrix4fv(folkP.put, false, m); gl.drawElementsInstanced(gl.TRIANGLES, s.x.length, s.t, 0, ps.length); drawn += s.x.length / 3 * ps.length; }
   }
 }
 function begin(v, clear) { canvas.width = v.w; canvas.height = v.h; gl.viewport(0, 0, v.w, v.h); gl.enable(gl.DEPTH_TEST); gl.clearColor(...clear); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
@@ -73,8 +74,9 @@ window.scene = v => {
 };
 function finish(v) {
   const c = document.createElement('canvas'); c.width = v.w; c.height = v.h; const x = c.getContext('2d'); x.drawImage(canvas, 0, 0); if (v.plain) return c.toDataURL('image/png');
-  const g = document.createElement('canvas'); g.width = v.w >> 2; g.height = v.h >> 2; const y = g.getContext('2d'); y.filter = 'brightness(1) contrast(3.2) brightness(.72)'; y.drawImage(canvas, 0, 0, g.width, g.height); x.globalCompositeOperation = 'lighter'; for (const [b, a] of [[8, .16], [28, .12]]) { x.filter = `blur(${b * v.h / 1080}px)`; x.globalAlpha = a; x.drawImage(g, 0, 0, v.w, v.h); } x.filter = 'none'; x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
-  const q = x.createRadialGradient(v.w / 2, v.h / 2, v.h * .45, v.w / 2, v.h / 2, v.w * .62); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,.42)'); x.fillStyle = q; x.fillRect(0, 0, v.w, v.h); return c.toDataURL('image/png');
+  const g = document.createElement('canvas'); g.width = v.w >> 2; g.height = v.h >> 2; const y = g.getContext('2d'); y.filter = 'brightness(.80) contrast(5)'; y.drawImage(canvas, 0, 0, g.width, g.height); x.globalCompositeOperation = 'lighter'; for (const [b, a] of [[6, .11], [26, .10]]) { x.filter = `blur(${b * v.h / 1080}px)`; x.globalAlpha = a; x.drawImage(g, 0, 0, v.w, v.h); } x.filter = 'none'; x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  const q = x.createRadialGradient(v.w / 2, v.h / 2, v.h * .45, v.w / 2, v.h / 2, v.w * .62); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,.28)'); x.fillStyle = q; x.fillRect(0, 0, v.w, v.h);
+  const d = x.getImageData(0, 0, v.w, v.h), a = d.data; for (let i = 0; i < a.length; i += 4) { const n = (rnd() + rnd() - 1) * 7; a[i] += n; a[i + 1] += n; a[i + 2] += n; } x.putImageData(d, 0, 0); return c.toDataURL('image/png');
 }
 /** Somebody alone, on nothing. */
 window.alone = v => { v = { yaw: 0, pitch: 0, tall: 20, w: 256, h: 256, eye: [0, 1.2, -6], plain: true, ...v }; begin(v, [0, 0, 0, 0]); folks(v, v.people); return finish(v); };
@@ -86,20 +88,18 @@ window.icons = async (w = 120, h = 192) => {
   for (let i = 0; i < 100; i++) x.drawImage(await load(alone({ people: [[i, 0, 0, 205, 1, 0, 0]], w: w * 4, h: h * 4, eye: [0, 1.55, -7.2], pitch: -4.4, tall: 18.8 })), i % 10 * w, Math.floor(i / 10) * h, w, h);
   return c.toDataURL('image/png');
 };
-/** The phone round its picture. The picture is 100 / 108 of the height: see CosplayHud. */
+/** The phone round its picture. The picture is 100 / 105 of the height: see CosplayHud. */
 window.phone = () => {
-  const H = 1080, ph = H / 1.08, pw = ph * .54, m = (H - ph) / 2, W = Math.round(pw + m * 2), [c, x] = sheet(W, H), g = x.createLinearGradient(0, 0, W, H); [[0, '#3a3f4c'], [.3, '#181b22'], [.7, '#10131a'], [1, '#2b303b']].forEach(([k, v]) => g.addColorStop(k, v));
-  const ring = (o, r, i, q) => { x.beginPath(); x.roundRect(o, o, W - o * 2, H - o * 2, r); x.roundRect(i, i, W - i * 2, H - i * 2, q); x.fill('evenodd'); };
-  x.fillStyle = '#20242d'; x.beginPath(); x.roundRect(W - 9, 300, 7, 120, 3); x.roundRect(2, 250, 7, 74, 3); x.roundRect(2, 340, 7, 74, 3); x.fill();
-  x.fillStyle = g; ring(6, 88, m + 1, 56); x.fillStyle = '#05060a'; ring(18, 76, m + 3, 55); x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = 2; x.beginPath(); x.roundRect(8, 8, W - 16, H - 16, 86); x.stroke();
-  x.fillStyle = '#05060a'; x.beginPath(); x.roundRect(W / 2 - 58, m + 16, 116, 30, 15); x.fill(); x.fillStyle = '#1c2740'; x.beginPath(); x.arc(W / 2 + 38, m + 31, 8, 0, 7); x.fill(); return c.toDataURL('image/png');
+  const H = 1080, k = H / (774 * 1.05), pw = 774 * .522 * k, ph = 774 * k, m = (H - ph) / 2, W = Math.round(pw + m * 2), b = 13 * k, [c, x] = sheet(W, H), g = x.createLinearGradient(0, H * .2, W, H * .8); [[0, '#54565e'], [.10, '#17181c'], [.9, '#1d1e23'], [1, '#6a6b73']].forEach(([q, v]) => g.addColorStop(q, v));
+  const ring = (o, r, i, q) => { x.beginPath(); x.roundRect(o, o, W - o * 2, H - o * 2, r); x.roundRect(i, i, W - i * 2, H - i * 2, q); x.fill('evenodd'); }, o = m - b;
+  x.fillStyle = g; ring(o, 62 * k, m, 50 * k); x.fillStyle = '#0a0a0c'; ring(o + 5 * k, 58 * k, m, 50 * k); x.strokeStyle = '#7a7c86'; x.lineWidth = 2; x.beginPath(); x.roundRect(o + 1, o + 1, W - o * 2 - 2, H - o * 2 - 2, 61 * k); x.stroke(); return c.toDataURL('image/png');
 };
 /** The small things on the screen, all white: see CosplayLook.Bit. */
 window.parts = () => {
   const n = 128, [c, x] = sheet(n * 8, n), at = (i, f) => { x.save(); x.translate(i * n, 0); x.beginPath(); f(); x.restore(); }; x.fillStyle = x.strokeStyle = '#fff'; x.lineCap = x.lineJoin = 'round';
   at(0, () => { x.arc(64, 64, 62, 0, 7); x.fill(); });
-  at(1, () => { x.lineWidth = 15; x.lineCap = 'butt'; x.moveTo(8, 126); x.lineTo(8, 40); x.arcTo(8, 8, 40, 8, 32); x.lineTo(126, 8); x.stroke(); });
-  at(2, () => { x.lineWidth = 9; x.arc(64, 64, 57, 0, 7); x.stroke(); });
+  at(1, () => { x.lineWidth = 13; x.lineCap = 'butt'; x.moveTo(8, 126); x.lineTo(8, 40); x.arcTo(8, 8, 40, 8, 32); x.lineTo(126, 8); x.stroke(); });
+  at(2, () => { x.lineWidth = 7; x.arc(64, 64, 59, 0, 7); x.stroke(); });
   at(3, () => { x.arc(64, 64, 60, 0, 7); x.fill(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.lineWidth = 15; x.moveTo(36, 67); x.lineTo(56, 87); x.lineTo(93, 45); x.stroke(); });
   at(4, () => { x.arc(64, 64, 60, 0, 7); x.fill(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.lineWidth = 15; x.moveTo(43, 43); x.lineTo(85, 85); x.moveTo(85, 43); x.lineTo(43, 85); x.stroke(); });
   at(5, () => { x.moveTo(12, 48); x.lineTo(34, 48); x.lineTo(66, 22); x.lineTo(66, 106); x.lineTo(34, 80); x.lineTo(12, 80); x.closePath(); x.fill(); x.lineWidth = 9; for (const r of [24, 44]) { x.beginPath(); x.arc(70, 64, r, -.8, .8); x.stroke(); } });
@@ -112,7 +112,7 @@ window.menu = async part => {
   const one = (look, yaw, more) => alone({ people: [[look, 0, 0, yaw, 1, 0, 0]], w: S, h: S, eye: [0, 1.3, -6], pitch: -2, tall: 19, ...more });
   if (part === 1) { x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 30; await put(one(23, 200), -300, 215, 1000, 1000); await put(one(7, 172), 60, 120, 860, 860); }
   if (part === 2) {
-    const H = 760, W = H / 1.08 * .54 + (H - H / 1.08), m = (H - H / 1.08) / 2; x.translate(772, 540); x.rotate(.10); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 36; x.fillStyle = '#111'; x.beginPath(); x.roundRect(-W / 2 + 6, -H / 2 + 6, W - 12, H - 12, 60); x.fill(); x.shadowColor = 'transparent';
+    const H = 760, W = H / 1.05 * .522 + (H - H / 1.05), m = (H - H / 1.05) / 2; x.translate(772, 540); x.rotate(.10); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 36; x.fillStyle = '#111'; x.beginPath(); x.roundRect(-W / 2 + 6, -H / 2 + 6, W - 12, H - 12, 60); x.fill(); x.shadowColor = 'transparent';
     x.save(); x.beginPath(); x.roundRect(-W / 2 + m, -H / 2 + m, W - 2 * m, H - 2 * m, 40); x.clip(); x.filter = 'blur(5px)'; await put(scene({ w: 540, h: 1000, yaw: -5, pitch: -17, tall: 9, plain: true }), -W / 2, -H / 2, W, H); x.filter = 'none'; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 20; await put(one(14, 192, { eye: [0, 1.15, -6], tall: 20 }), -350, -320, 700, 700); x.restore(); x.shadowColor = 'transparent';
     await put(phone(), -W / 2, -H / 2, W, H); x.strokeStyle = '#ffd64a'; x.lineWidth = 9; x.lineCap = 'round'; const a = 128, b = 226, r = 26, l = 34; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { x.beginPath(); x.moveTo(i * a, j * (b - r - l)); x.arcTo(i * a, j * b, i * (a - r), j * b, r); x.lineTo(i * (a - r - l), j * b); x.stroke(); }
     x.fillStyle = '#fff'; x.beginPath(); x.arc(0, H / 2 - m - 48, 28, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 5; x.beginPath(); x.arc(0, H / 2 - m - 48, 37, 0, 7); x.stroke();
@@ -121,7 +121,7 @@ window.menu = async part => {
 };
 /** A whole moment of the game, from Tools/ConPress: the hall, the phone's picture and everything on the screen. */
 window.moment = async (m, S = 1) => {
-  const base = await load(scene({ ...m, w: 1920 * S, h: 1080 * S })), look = { picture: await load(scene({ ...m, tall: m.phone, w: Math.round(740 * m.wide * S * 1.5), h: 740 * S * 1.5, plain: true })) };
+  const base = await load(scene({ ...m, w: 1920 * S, h: 1080 * S })), look = { picture: await load(scene({ ...m, tall: m.phone, yaw: m.aim[0], pitch: m.aim[1], w: Math.round(774 * m.wide * S * 1.5), h: 774 * S * 1.5, plain: true })) };
   const [c, x] = sheet(1920 * S, 1080 * S); x.drawImage(base, 0, 0); x.imageSmoothingQuality = 'high'; const f = new FontFace('note', 'url(Outfit.ttf)'); await f.load(); document.fonts.add(f);
   if (m.spot) { const Y = m.yaw * Math.PI / 180, P = m.pitch * Math.PI / 180, k = 540 * S / Math.tan(m.tall * Math.PI / 360), at = (X, y, z) => { const e = y - EYE, a = X * Math.sin(Y) + z * Math.cos(Y), d = a * Math.cos(P) + e * Math.sin(P); return [960 * S + (X * Math.cos(Y) - z * Math.sin(Y)) / d * k, 540 * S - (e * Math.cos(P) - a * Math.sin(P)) / d * k]; }, [X, Z, R] = m.spot, b = at(X, 0, Z), t = at(X, 11, Z), r = Math.abs(at(X + R * Math.cos(Y), 0, Z - R * Math.sin(Y))[0] - b[0]), g = x.createLinearGradient(b[0] - r, 0, b[0] + r, 0); g.addColorStop(0, 'rgba(255,240,215,0)'); g.addColorStop(.5, 'rgba(255,240,215,.16)'); g.addColorStop(1, 'rgba(255,240,215,0)'); x.globalCompositeOperation = 'lighter'; x.fillStyle = g; x.beginPath(); x.moveTo(t[0] - r * .05, t[1]); x.lineTo(t[0] + r * .05, t[1]); x.lineTo(b[0] + r, b[1]); x.lineTo(b[0] - r, b[1]); x.fill(); x.globalCompositeOperation = 'source-over'; }
   const tinted = new Map(), tint = (i, [r, g, b]) => { const k = i.src.length + i.src.slice(-40) + r + g + b; if (r + g + b > 2.99) return i; if (!tinted.has(k)) { const [d, y] = sheet(i.width, i.height); y.drawImage(i, 0, 0); y.globalCompositeOperation = 'multiply'; y.fillStyle = `rgb(${r * 255},${g * 255},${b * 255})`; y.fillRect(0, 0, i.width, i.height); y.globalCompositeOperation = 'destination-in'; y.drawImage(i, 0, 0); tinted.set(k, d); } return tinted.get(k); };

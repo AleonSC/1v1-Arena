@@ -54,7 +54,7 @@ public class SayCheese : Scenario
     readonly Gaze[] gaze = { new Gaze(), new Gaze() };
     readonly bool[] own = new bool[2];
     readonly int[] owners = new int[Rules.List];
-    bool open, joiner, met, held, fits;
+    bool open, joiner, met, held;
     int id, photos, taken = -1, heard = -1, middle = -1;
     float done, scale = 1f, wait, zoomed;
     readonly float[] mine = new float[3 + Gaze.Size];
@@ -86,7 +86,7 @@ public class SayCheese : Scenario
         }
         wait = done = 0f;
         held = true; // a click from before doesn't count
-        middle = -1; fits = false;
+        middle = -1;
     }
 
     void OnDestroy() => view?.Destroy();
@@ -140,7 +140,6 @@ public class SayCheese : Scenario
         int who = g.At(shoot, out float big);
         bool now = who >= 0 && big >= Rules.Big;
         if (now && who != middle && !shoot.Over && wait <= 0f) sound.Focused();
-        fits = now;
         middle = now ? who : -1;
 
         bool press = f.Shoot && !held;
@@ -227,10 +226,13 @@ public class SayCheese : Scenario
 
     // ---------------------------------------------------------------- on screen
 
+    /// <summary>Who is in the middle of a phone's picture and big enough, or -1.</summary>
+    int Framed(Gaze g) { int who = g.At(shoot, out float big); return open && big >= Rules.Big ? who : -1; }
+
     public override void DrawHud(float[] data)
     {
         if (view == null || Event.current.type != EventType.Repaint) return;
         int me = GameManager.LocalPlayer;
-        hud.Draw(shoot, gaze[me], view.Picture, me, open, fits, Mathf.Clamp01(Mathf.Max(wait, shoot.Wait[me]) / Rules.Wait));
+        hud.Draw(shoot, gaze[me], view.Picture, me, open, Framed(gaze[me]), Mathf.Clamp01(Mathf.Max(wait, shoot.Wait[me]) / Rules.Wait));
     }
 }

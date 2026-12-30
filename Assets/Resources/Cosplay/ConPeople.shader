@@ -1,10 +1,11 @@
-// Everybody in the hall, drawn by the dozen. The vertex colour's alpha says what may be dyed: see Kind in Sim/Venue.cs.
+// Everybody in the hall, drawn by the dozen. The vertex colour's alpha is how much light gets there in a crowd, and uv.x says what may be dyed: see Kind in Sim/Venue.cs.
 Shader "Arena/ConPeople"
 {
     Properties
     {
         _Coat ("The colour of their coat; less than 0: no hair; w: where they stand, x", Vector) = (1, 1, 1, 1)
         _Legs ("And of their legs; w: z", Vector) = (1, 1, 1, 1)
+        _Lamp ("Where the light comes from, and how much; see Spot in Sim/Venue.cs", Vector) = (0, 1, 0, 0.5)
     }
     SubShader
     {
@@ -23,10 +24,11 @@ Shader "Arena/ConPeople"
             UNITY_INSTANCING_BUFFER_START(Props)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Coat)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Legs)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _Lamp)
             UNITY_INSTANCING_BUFFER_END(Props)
 
-            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct v2f { float4 pos : SV_POSITION; float3 world : TEXCOORD0; float3 normal : TEXCOORD1; float4 color : TEXCOORD2; };
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct v2f { float4 pos : SV_POSITION; float3 world : TEXCOORD0; float3 normal : TEXCOORD1; float4 color : TEXCOORD2; float open : TEXCOORD3; nointerpolation float4 lamp : TEXCOORD4; };
 
             v2f vert (appdata v)
             {
@@ -34,7 +36,8 @@ Shader "Arena/ConPeople"
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_INITIALIZE_OUTPUT(v2f, o);
                 float4 coat = UNITY_ACCESS_INSTANCED_PROP(Props, _Coat), legs = UNITY_ACCESS_INSTANCED_PROP(Props, _Legs);
-                float kind = v.color.a * 5.0;
+                float kind = v.uv.x;
+                o.open = v.color.a; o.lamp = UNITY_ACCESS_INSTANCED_PROP(Props, _Lamp);
                 o.world = Sway(mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz, float2(coat.w, legs.w));
                 o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1));
                 o.normal = UnityObjectToWorldNormal(v.normal);
@@ -46,11 +49,10 @@ Shader "Arena/ConPeople"
             float4 frag (v2f i) : SV_Target
             {
                 float3 to = _WorldSpaceCameraPos - i.world, n = normalize(i.normal);
-                float far = length(to);
-                to /= far;
+                to = normalize(to);
                 if (dot(n, to) < -0.2) n = -n;
-                float3 c = PeopleLight(i.color.rgb, n, to, i.world, far);
-                c = lerp(c, Shining(i.color.rgb, 1.25), step(0.5, i.color.a));
+                float3 c = PeopleLight(i.color.rgb, n, to, i.open, i.lamp, i.world);
+                c = lerp(c, Shining(i.color.rgb, 2.2), step(0.5, i.color.a));
                 #ifndef UNITY_COLORSPACE_GAMMA
                 c = GammaToLinearSpace(c);
                 #endif

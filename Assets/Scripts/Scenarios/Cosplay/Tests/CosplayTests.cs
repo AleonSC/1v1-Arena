@@ -47,7 +47,7 @@ namespace Cosplay.Tests
             }
             foreach (var l in Hall.Visitors.Concat(Hall.Bodies.Select(b => b.Levels)))
             {
-                Assert.Greater(l[0].Corners.Length, l[1].Corners.Length); Assert.Greater(l[1].Corners.Length, l[2].Corners.Length);
+                Assert.Greater(l[0].Corners.Length, l[1].Corners.Length); Assert.Greater(l[1].Corners.Length, l[2].Corners.Length); Assert.Greater(l[2].Corners.Length, l[3].Corners.Length);
                 foreach (var s in l) { Assert.That(s.At.Min(v => v.y), Is.InRange(-0.12f, 0.1f), "stands on the floor"); Assert.That(s.At.Max(v => v.y), Is.InRange(1.3f, 3.6f)); }
             }
         }
@@ -165,6 +165,28 @@ namespace Cosplay.Tests
         }
 
         [Test]
+        public void TheViewKeepsThePhoneInSightAndStandsStillOtherwise()
+        {
+            var g = new Gaze(); g.Reset(0f);
+            float yaw = g.ViewYaw, pitch = g.ViewPitch;
+            g.Yaw = -5f; for (int i = 0; i < 100; i++) g.Turn(1f / 60f);
+            Assert.AreEqual(yaw, g.ViewYaw, 0.001f); Assert.AreEqual(pitch, g.ViewPitch, 0.001f);
+            foreach (float y in new[] { -Rules.Aside, Rules.Aside })
+                foreach (float p in new[] { Rules.Down, Rules.Up })
+                {
+                    g.Yaw = y; g.Pitch = p;
+                    for (int i = 0; i < 200; i++) g.Turn(1f / 60f);
+                    Assert.That(g.Aim.x, Is.InRange(-0.42f, 0.28f), "between the list and the phone"); Assert.That(g.Aim.y, Is.InRange(-0.33f, 0.33f));
+                }
+        }
+
+        [Test]
+        public void ThereIsLightWhereverSomebodyStands()
+        {
+            foreach (var s in Hall.Spots) { Assert.Greater(s.Lamp.w, 0f); Assert.AreEqual(1f, new Vector3(s.Lamp.x, s.Lamp.y, s.Lamp.z).magnitude, 0.03f); Assert.Greater(s.Lamp.y, 0f, "from above"); }
+        }
+
+        [Test]
         public void MouseKeysAndWheelWork()
         {
             var g = new Gaze(); g.Reset(0f);
@@ -173,8 +195,8 @@ namespace Cosplay.Tests
             for (int i = 0; i < 30; i++) g.Read(Vector2.zero, 1f, false, 1f / 60f);
             Assert.AreEqual(Rules.ZoomTo, g.Zoom, 0.1f);
             float yaw = g.Yaw; g.Read(new Vector2(-1f, 0f), 0f, false, 1f / 60f); float slow = yaw - g.Yaw;
-            g.Reset(0f); g.Read(new Vector2(-1f, 0f), -9f, false, 1f / 60f);
-            Assert.Less(slow, -g.Yaw * 0.6f, "slower when it's zoomed in");
+            g.Reset(0f); yaw = g.Yaw; g.Read(new Vector2(-1f, 0f), -9f, false, 1f / 60f);
+            Assert.Less(slow, (yaw - g.Yaw) * 0.6f, "slower when it's zoomed in");
             for (int i = 0; i < 60; i++) g.Read(Vector2.zero, -1f, false, 1f / 60f);
             Assert.AreEqual(Rules.ZoomFrom, g.Zoom, 0.05f);
         }

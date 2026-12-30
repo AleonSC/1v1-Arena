@@ -14,14 +14,14 @@ namespace Cosplay
         const float Pop = 1.5f;   // how long somebody who was photographed is happy about it
         const float Ceiling = 11f;
 
-        static readonly int coats = Shader.PropertyToID("_Coat"), legs = Shader.PropertyToID("_Legs"), glow = Shader.PropertyToID("_Glow"), spot = Shader.PropertyToID("_ConSpot"), time = Shader.PropertyToID("_ConTime");
+        static readonly int coats = Shader.PropertyToID("_Coat"), legs = Shader.PropertyToID("_Legs"), lamps = Shader.PropertyToID("_Lamp"), glow = Shader.PropertyToID("_Glow"), spot = Shader.PropertyToID("_ConSpot"), time = Shader.PropertyToID("_ConTime");
         static Color[] coat, trousers;
 
         readonly Camera eye, lens;
         readonly PlayerView whose;
         readonly bool many = SystemInfo.supportsInstancing;
         readonly Matrix4x4[] at = new Matrix4x4[Many], heads = new Matrix4x4[Many];
-        readonly Vector4[] coatOf = new Vector4[Many], legsOf = new Vector4[Many];
+        readonly Vector4[] coatOf = new Vector4[Many], legsOf = new Vector4[Many], lampOf = new Vector4[Many];
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock(), one = new MaterialPropertyBlock();
         readonly float[] since = new float[Rules.List];
         Crowd crowd;
@@ -44,7 +44,7 @@ namespace Cosplay
             eye = Make.Cam(parent, "Balcony", Color.black);
             eye.nearClipPlane = 0.5f; eye.farClipPlane = 260f; eye.fieldOfView = Rules.Tall;
             var fx = eye.GetComponent<PostFx>();
-            fx.Set(0.5f, 0.88f, 0.40f, 1f, 0.10f);
+            fx.Set(0.35f, 0.86f, 0.32f, 1f, 0f);
             fx.Grain = 0.35f;
             whose = eye.gameObject.AddComponent<PlayerView>();
 
@@ -112,8 +112,9 @@ namespace Cosplay
                 frozen = 0f;
             }
 
-            eye.transform.SetPositionAndRotation(shoot.Venue.Eye, Quaternion.LookRotation(Gaze.Way(gaze.Yaw, gaze.Pitch)));
-            lens.transform.SetPositionAndRotation(eye.transform.position, eye.transform.rotation);
+            gaze.Turn(dt);
+            eye.transform.SetPositionAndRotation(shoot.Venue.Eye, Quaternion.LookRotation(Gaze.Way(gaze.ViewYaw, gaze.ViewPitch)));
+            lens.transform.SetPositionAndRotation(shoot.Venue.Eye, Quaternion.LookRotation(Gaze.Way(gaze.Yaw, gaze.Pitch)));
             lens.fieldOfView = gaze.Tall;
             lens.enabled = phone && frozen <= 0f;
 
@@ -122,20 +123,20 @@ namespace Cosplay
             shoot.Spotlight(out var where, out float round);
             Shader.SetGlobalVector(spot, lit ? new Vector4(where.x, where.z, round, 1f) : new Vector4(0f, 0f, 1f, 0f));
 
-            Draw(eye, gaze, Rules.Tall, Screen.width / (float)Mathf.Max(1, Screen.height), Screen.height, lit, where, round);
-            if (lens.enabled) Draw(lens, gaze, gaze.Tall, Rules.PhoneWide, high, lit, where, round);
+            Draw(eye, gaze.ViewYaw, gaze.ViewPitch, Rules.Tall, Screen.width / (float)Mathf.Max(1, Screen.height), Screen.height, lit, where, round);
+            if (lens.enabled) Draw(lens, gaze.Yaw, gaze.Pitch, gaze.Tall, Rules.PhoneWide, high, lit, where, round);
         }
 
         // ---------------------------------------------------------------- everything, for one camera
 
-        void Draw(Camera to, Gaze gaze, float tall, float aspect, float pixels, bool lit, Vector3 light, float round)
+        void Draw(Camera to, float yaw, float pitch, float tall, float aspect, float pixels, bool lit, Vector3 light, float round)
         {
             Graphics.DrawMesh(CosplayLook.Hall, Matrix4x4.identity, CosplayLook.Of("ConHall"), 0, to, 0, null, ShadowCastingMode.Off, false);
             Graphics.DrawMesh(CosplayLook.Signs, Matrix4x4.identity, CosplayLook.Of("ConSign"), 0, to, 0, null, ShadowCastingMode.Off, false);
             if (CosplayLook.Ready)
             {
                 var v = shoot.Venue;
-                crowd.Look(shoot, gaze.Yaw, gaze.Pitch, tall, aspect, pixels);
+                crowd.Look(shoot, yaw, pitch, tall, aspect, pixels);
                 for (int look = 0; look < v.Looks; look++)
                     for (int level = 0; level < Venue.Levels; level++)
                         for (int i = crowd.First[look * Venue.Levels + level]; i >= 0;)
@@ -185,6 +186,7 @@ namespace Cosplay
             Color c = coat[p.Coat], l = trousers[p.Legs];
             coatOf[n] = new Vector4(bald ? -1f : c.r, c.g, c.b, p.At.x); // where they stand goes along: a head sways with its body
             legsOf[n] = new Vector4(l.r, l.g, l.b, p.At.y);
+            lampOf[n] = p.Lamp;
         }
 
         void Batch(Mesh mesh, Matrix4x4[] where, int n, Camera to)
@@ -192,13 +194,13 @@ namespace Cosplay
             var m = CosplayLook.Of("ConPeople");
             if (many)
             {
-                block.SetVectorArray(coats, coatOf); block.SetVectorArray(legs, legsOf);
+                block.SetVectorArray(coats, coatOf); block.SetVectorArray(legs, legsOf); block.SetVectorArray(lamps, lampOf);
                 Graphics.DrawMeshInstanced(mesh, 0, m, where, n, block, ShadowCastingMode.Off, false, 0, to);
                 return;
             }
             for (int i = 0; i < n; i++)
             {
-                one.SetVector(coats, coatOf[i]); one.SetVector(legs, legsOf[i]);
+                one.SetVector(coats, coatOf[i]); one.SetVector(legs, legsOf[i]); one.SetVector(lamps, lampOf[i]);
                 Graphics.DrawMesh(mesh, where[i], m, 0, to, 0, one, ShadowCastingMode.Off, false);
             }
         }

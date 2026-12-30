@@ -5,8 +5,8 @@ namespace Cosplay.Sim
     /// <summary>Who has to be drawn for a picture taken from the balcony, and how carefully.</summary>
     public sealed class Crowd
     {
-        /// <summary>Taller than this in the picture, in pixels: drawn with everything on, or with most of it.</summary>
-        const float Near = 300f, Middle = 85f;
+        /// <summary>Taller than this in the picture, in pixels: drawn with everything on, with most of it, or with little.</summary>
+        const float Near = 300f, Middle = 70f, Small = 24f;
 
         /// <summary>For each look at each level the first person that's drawn, and for each person the next. -1: none.</summary>
         public readonly int[] First, Next;
@@ -40,7 +40,7 @@ namespace Cosplay.Sim
                 float room = z * tan, x = p.x * cos - p.y * sin, h = y * up - flat * lean;
                 if (Mathf.Abs(x) > room * aspect + 2f || Mathf.Abs(h) > room + 2f) continue;
                 float high = 1.8f / (2f * room) * pixels;
-                int k = people[i].Look * Venue.Levels + (high > Near ? 0 : high > Middle ? 1 : 2);
+                int k = people[i].Look * Venue.Levels + (high > Near ? 0 : high > Middle ? 1 : high > Small ? 2 : 3);
                 Next[i] = First[k]; First[k] = i;
             }
         }

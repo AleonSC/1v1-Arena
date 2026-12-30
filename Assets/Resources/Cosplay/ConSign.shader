@@ -36,7 +36,7 @@ Shader "Arena/ConSign"
                 c = LinearToGammaSpace(c); // the light is worked out from colours as they're picked
                 #endif
                 float glow = i.color.g;
-                c = lerp(HallLight(c, i.color.r, float3(0, 0, -1), i.world, distance(_WorldSpaceCameraPos, i.world)), Shining(c, 1.15), glow);
+                c = lerp(HallLight(c, i.color.r, i.world), Shining(c, 2.2), glow);
                 #ifndef UNITY_COLORSPACE_GAMMA
                 c = GammaToLinearSpace(c);
                 #endif

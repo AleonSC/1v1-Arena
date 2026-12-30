@@ -32,6 +32,7 @@ namespace Cosplay
             if (made.TryGetValue(name, out var m) && m != null) return m;
             m = new Material(Resources.Load<Shader>("Cosplay/" + name)) { name = name, enableInstancing = name == "ConPeople", hideFlags = HideFlags.DontUnloadUnusedAsset };
             if (name == "ConSign") m.mainTexture = Picture("Signs");
+            if (name == "ConHall") m.SetTexture("_Floor", Picture("Floor"));
             return made[name] = m;
         }
 
@@ -52,7 +53,7 @@ namespace Cosplay
             {
                 var v = Venue;
                 shapes = new Mesh[(v.Heads.Length + v.Bodies.Length + v.Visitors.Length) * Venue.Levels];
-                hall = Made(v.Hall, "Hall", true);
+                hall = Made(v.Hall, "Hall");
                 signs = Boards(v);
                 flash = Quad("Flash", 1f, 1f, -1f, 1f, false);
                 beam = Quad("Beam", 0.05f, 1f, 0f, 1f, true);
@@ -61,26 +62,23 @@ namespace Cosplay
             {
                 int i = next / Venue.Levels, level = next % Venue.Levels, h = venue.Heads.Length, b = h + venue.Bodies.Length;
                 var from = i < h ? venue.Heads[i].Levels : i < b ? venue.Bodies[i - h].Levels : venue.Visitors[i - b];
-                shapes[next] = Made(from[level], "Person " + i + " " + level, false);
+                shapes[next] = Made(from[level], "Person " + i + " " + level);
             }
         }
 
         static Mesh New(string name, int corners) => new Mesh { name = name, indexFormat = corners > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16, hideFlags = HideFlags.DontUnloadUnusedAsset };
 
-        static Mesh Made(Mould s, string name, bool lit)
+        static Mesh Made(Mould s, string name)
         {
             int n = s.At.Length;
             var m = New(name, n);
             var c = new Color32[n];
             var all = venue.Colours;
-            for (int i = 0; i < n; i++) { int k = s.Colour[i] * 3; c[i] = new Color32(all[k], all[k + 1], all[k + 2], lit ? s.Light[i] : (byte)(s.Kind[i] * 51)); }
+            for (int i = 0; i < n; i++) { int k = s.Colour[i] * 3; c[i] = new Color32(all[k], all[k + 1], all[k + 2], s.Light[i]); }
             m.vertices = s.At; m.normals = s.Facing; m.colors32 = c;
-            if (lit)
-            {
-                var uv = new Vector2[n];
-                for (int i = 0; i < n; i++) uv[i].x = s.Kind[i];
-                m.uv = uv;
-            }
+            var uv = new Vector2[n];
+            for (int i = 0; i < n; i++) uv[i].x = s.Kind[i];
+            m.uv = uv;
             m.SetIndices(s.Corners, MeshTopology.Triangles, 0);
             var b = m.bounds; b.Expand(1f); m.bounds = b; // they sway
             m.UploadMeshData(true);
@@ -97,7 +95,7 @@ namespace Cosplay
                 int k = i * 4;
                 at[k] = s.A; at[k + 1] = s.B; at[k + 2] = s.C; at[k + 3] = s.D;
                 uv[k] = new Vector2(s.Part.xMin, s.Part.yMin); uv[k + 1] = new Vector2(s.Part.xMax, s.Part.yMin); uv[k + 2] = new Vector2(s.Part.xMax, s.Part.yMax); uv[k + 3] = new Vector2(s.Part.xMin, s.Part.yMax);
-                var light = new Color32(158, (byte)Mathf.RoundToInt(Mathf.Clamp01(s.Glow) * 255f), 0, 255); // how much falls on it, and how much is its own
+                var light = new Color32((byte)Mathf.RoundToInt(Mathf.Clamp01(s.Light) * 255f), (byte)Mathf.RoundToInt(Mathf.Clamp01(s.Glow) * 255f), 0, 255); // how much falls on it, and how much is its own
                 for (int j = 0; j < 4; j++) c[k + j] = light;
                 corners[i * 6] = k; corners[i * 6 + 1] = k + 2; corners[i * 6 + 2] = k + 1; corners[i * 6 + 3] = k; corners[i * 6 + 4] = k + 3; corners[i * 6 + 5] = k + 2;
             }

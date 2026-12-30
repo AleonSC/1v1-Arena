@@ -9,9 +9,11 @@ namespace Cosplay.Sim
     public sealed class Gaze
     {
         public float Yaw, Pitch, Zoom = 3f;
+        /// <summary>Where the picture on the whole screen looks: see Turn.</summary>
+        public float ViewYaw, ViewPitch;
         float want = 3f, push;
 
-        public void Reset(float yaw) { Yaw = yaw; Pitch = -8f; Zoom = want = 3f; push = 0f; }
+        public void Reset(float yaw) { Yaw = yaw + 2f; Pitch = -11f; Zoom = want = 3f; push = 0f; ViewYaw = yaw; ViewPitch = Level; }
 
         /// <summary>
         /// look: degrees to turn, right and up. zoom: closer or further, in notches of the wheel. A key or a stick pushes as hard at
@@ -28,6 +30,19 @@ namespace Cosplay.Sim
             Pitch = Mathf.Clamp(Pitch + look.y * gain, Rules.Down, Rules.Up);
         }
 
+        const float Level = -9.6f; // where it looks when it doesn't have to look anywhere else: the crowd below, and the lamps above
+
+        /// <summary>
+        /// The view follows the phone only as far as it must to keep it in sight, between the list on the left and the phone on the right.
+        /// So the hall stands still most of the time.
+        /// </summary>
+        public void Turn(float dt)
+        {
+            float k = 1f - Mathf.Exp(-dt * 9f);
+            ViewYaw = Mathf.Lerp(ViewYaw, Mathf.Clamp(ViewYaw, Yaw - 8f, Yaw + 13f), k);
+            ViewPitch = Mathf.Lerp(ViewPitch, Mathf.Clamp(Level, Pitch - 9f, Pitch + 9f), k);
+        }
+
         /// <summary>How many degrees of the hall the phone shows from top to bottom.</summary>
         public float Tall => Rules.PhoneTall / Zoom;
 
@@ -37,10 +52,11 @@ namespace Cosplay.Sim
             return new Vector3(Mathf.Sin(y) * Mathf.Cos(p), Mathf.Sin(p), Mathf.Cos(y) * Mathf.Cos(p));
         }
 
-        void Axes(out Vector3 ahead, out Vector3 right, out Vector3 up)
+        void Axes(out Vector3 ahead, out Vector3 right, out Vector3 up) => Axes(Yaw, Pitch, out ahead, out right, out up);
+        static void Axes(float yaw, float pitch, out Vector3 ahead, out Vector3 right, out Vector3 up)
         {
-            float y = Yaw * Mathf.Deg2Rad;
-            ahead = Way(Yaw, Pitch); right = new Vector3(Mathf.Cos(y), 0f, -Mathf.Sin(y)); up = Vector3.Cross(ahead, right);
+            float y = yaw * Mathf.Deg2Rad;
+            ahead = Way(yaw, pitch); right = new Vector3(Mathf.Cos(y), 0f, -Mathf.Sin(y)); up = Vector3.Cross(ahead, right);
         }
 
         /// <summary>Where in a picture this many degrees tall something is: from the middle, in parts of its height. z: how far ahead.</summary>
@@ -49,6 +65,18 @@ namespace Cosplay.Sim
             Axes(out var a, out var r, out var u);
             float z = Vector3.Dot(fromEye, a), k = 2f * Mathf.Tan(tall * 0.5f * Mathf.Deg2Rad) * Mathf.Max(0.1f, z);
             return new Vector3(Vector3.Dot(fromEye, r) / k, Vector3.Dot(fromEye, u) / k, z);
+        }
+
+        /// <summary>Where on the whole screen the phone points: from the middle, in parts of its height, right and up.</summary>
+        public Vector2 Aim
+        {
+            get
+            {
+                Axes(ViewYaw, ViewPitch, out var a, out var r, out var u);
+                Vector3 way = Way(Yaw, Pitch);
+                float k = 2f * Mathf.Tan(Rules.Tall * 0.5f * Mathf.Deg2Rad) * Mathf.Max(0.1f, Vector3.Dot(way, a));
+                return new Vector2(Vector3.Dot(way, r) / k, Vector3.Dot(way, u) / k);
+            }
         }
 
         // ---------------------------------------------------------------- who is in the picture

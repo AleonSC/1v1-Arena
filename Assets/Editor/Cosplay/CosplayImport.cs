@@ -15,11 +15,12 @@ public class CosplayImport : AssetPostprocessor
         if (!assetPath.StartsWith("Assets/Resources/Cosplay/")) return;
         var t = (TextureImporter)assetImporter;
         string name = Path.GetFileNameWithoutExtension(assetPath);
-        bool menu = name.StartsWith("Menu"), signs = name == "Signs";
+        bool menu = name.StartsWith("Menu"), signs = name == "Signs", floor = name == "Floor";
         t.textureType = TextureImporterType.Default;
         t.maxTextureSize = 2048;
         t.npotScale = TextureImporterNPOTScale.None;
-        t.alphaIsTransparency = !signs;
+        t.alphaIsTransparency = !signs && !floor;
+        t.sRGBTexture = !floor;
         t.filterMode = menu ? UnityEngine.FilterMode.Bilinear : UnityEngine.FilterMode.Trilinear;
         t.sRGBTexture = true;
         t.wrapMode = UnityEngine.TextureWrapMode.Clamp;

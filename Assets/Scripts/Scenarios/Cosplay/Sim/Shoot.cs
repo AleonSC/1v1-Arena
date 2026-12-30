@@ -4,8 +4,8 @@ using UnityEngine;
 
 namespace Cosplay.Sim
 {
-    /// <summary>Somebody at the convention. Look: a costume (see Venue.Name), or from Venue.Costumes on one of the visitors.</summary>
-    public struct Person { public int Look; public Vector2 At; public float Yaw, Size; public byte Coat, Legs; }
+    /// <summary>Somebody at the convention. Look: a costume (see Venue.Name), or from Venue.Costumes on one of the visitors. Lamp: the light where they stand, see Spot.</summary>
+    public struct Person { public int Look; public Vector2 At; public float Yaw, Size; public byte Coat, Legs; public Vector4 Lamp; }
 
     /// <summary>What came of a photo: nobody in it, too far away to see who it is, the wrong person, one from the list.</summary>
     public enum Photo { Nobody, Small, Wrong, Found }
@@ -97,7 +97,7 @@ namespace Cosplay.Sim
                 if (gone[i] && entry < 0) continue;
                 var at = spots[i].At;
                 float face = Mathf.Atan2(-at.x, -at.y) * Mathf.Rad2Deg; // to the balcony
-                var p = new Person { At = at, Size = Roll(0.94f, 1.06f), Coat = (byte)Roll(Roll(100) < 38 ? 6 : Coats), Legs = (byte)Roll(Trousers) };
+                var p = new Person { At = at, Lamp = spots[i].Lamp, Size = Roll(0.94f, 1.06f), Coat = (byte)Roll(Roll(100) < 38 ? 6 : Coats), Legs = (byte)Roll(Trousers) };
                 if (entry >= 0) { List[turn[entry]] = all.Count; p.Look = listed[turn[entry]]; p.Yaw = face + Roll(-55f, 55f); p.Size = 1f; }
                 else if (Roll(100) < Rules.Decoys)
                 {
