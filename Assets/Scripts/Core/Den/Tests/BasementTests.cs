@@ -7,7 +7,6 @@ using UnityEngine;
 namespace Den.Tests
 {
     /// <summary>The basement, the way down there, and what's kept in it.</summary>
-    [NonParallelizable]
     public class BasementTests
     {
         const float Dt = 1f / 60f;
