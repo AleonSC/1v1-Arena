@@ -572,7 +572,7 @@ namespace Den.Sim
             HasArcade = i >= 0;
             arcade = HasArcade ? all[i].At : Nowhere; arcadeTurn = HasArcade ? all[i].Turn : 0f;
             Spots[0] = Closet; Spots[1] = Cabinet;
-            ends.Clear();
+            lock (ends) ends.Clear();
             Trail.Forget();
         }
 
@@ -657,7 +657,7 @@ namespace Den.Sim
             arranged |= more.Count > 0;
             stands = Things;
             if (more.Count > 0) { more.InsertRange(0, Things); stands = more.ToArray(); }
-            if (arranged || was) { ends.Clear(); Trail.Forget(); }
+            if (arranged || was) { lock (ends) ends.Clear(); Trail.Forget(); }
             if (!arranged) return;
             // Something stands where they'd get up to: next to that will do.
             for (int i = 0; i < Seats.Length; i++) if (!Reaches(Seats[i].From) && Trail.House.Out(Seats[i].From) is var next && (next - Seats[i].From).magnitude < 0.45f) Seats[i].From = next;
@@ -799,15 +799,19 @@ namespace Den.Sim
             if (Furnished.Length > 0 && InBedroom(from) && (InBedroom(to) || !Open(from, Doormat, body))) return Trail.Next(from, InBedroom(to) ? to : Doormat); // round whatever they've put there
             if (Furnished.Length > 0 && InBedroom(to)) to = Doormat; // and the rest from there
             if (arranged) return Trail.House.Toward(from, to); // the corners below are for how it was built
-            if (!ends.TryGetValue(to, out var rest))
+            float[] rest;
+            lock (ends) // the tests ask from several threads
             {
-                if (apart == null) Measure();
-                if (ends.Count > 60) ends.Clear();
-                rest = new float[corners.Length];
-                for (int i = 0; i < rest.Length; i++) rest[i] = 1e6f;
-                for (int k = 0; k < rest.Length; k++)
-                    if (Open(corners[k], to, body)) for (int i = 0; i < rest.Length; i++) rest[i] = Mathf.Min(rest[i], apart[i, k] + (to - corners[k]).magnitude);
-                ends[to] = rest;
+                if (!ends.TryGetValue(to, out rest))
+                {
+                    if (apart == null) Measure();
+                    if (ends.Count > 60) ends.Clear();
+                    rest = new float[corners.Length];
+                    for (int i = 0; i < rest.Length; i++) rest[i] = 1e6f;
+                    for (int k = 0; k < rest.Length; k++)
+                        if (Open(corners[k], to, body)) for (int i = 0; i < rest.Length; i++) rest[i] = Mathf.Min(rest[i], apart[i, k] + (to - corners[k]).magnitude);
+                    ends[to] = rest;
+                }
             }
             Vector2 best = to;
             float least = 1e5f;
