@@ -152,7 +152,9 @@ namespace Standing.Sim
 
         /// <summary>The way from here to there, into the list. False: there is none.</summary>
         /// <param name="taste">What makes one go round one side and the next one round the other.</param>
-        public bool Find(Vector3 p, Vector3 q, Vector2 taste, List<Step> into)
+        public bool Find(Vector3 p, Vector3 q, Vector2 taste, List<Step> into) { lock (heap) return Search(p, q, taste, into); } // the tests let several fights go on at once
+
+        bool Search(Vector3 p, Vector3 q, Vector2 taste, List<Step> into)
         {
             into.Clear();
             int s = Nearest(p), e = Nearest(q);
