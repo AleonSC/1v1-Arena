@@ -10,6 +10,8 @@ namespace Den.Sim
     {
         /// <summary>How far up and down they can look, how far round while they sit, and where the eyes are from the neck: above it, and ahead.</summary>
         public const float Steepest = 75f, Round = 115f, Above = 0.178f, Ahead = 0.06f;
+        /// <summary>The same when they look down as far as they can. Any further ahead, and they'd be in the wall that somebody stands against.</summary>
+        const float BowedAbove = 0.07f, BowedAhead = 0.105f;
         const float Patience = 0.35f; // seconds after their player's last move before it comes along again
 
         /// <summary>In degrees: clockwise from the TV's wall, and down.</summary>
@@ -29,12 +31,13 @@ namespace Den.Sim
         }
 
         /// <summary>Where the eyes are, with the neck there.</summary>
-        public Vector3 Eye(Vector3 neck) => From(neck, Yaw);
+        public Vector3 Eye(Vector3 neck) => From(neck, Yaw, Pitch);
 
-        public static Vector3 From(Vector3 neck, float yaw)
+        /// <summary>Looking down, the head bows and the eyes go along, down and out over the chest: from right above the neck they'd look into the collar.</summary>
+        public static Vector3 From(Vector3 neck, float yaw, float pitch)
         {
-            float a = yaw * Mathf.Deg2Rad;
-            return neck + new Vector3(Mathf.Sin(a) * Ahead, Above, Mathf.Cos(a) * Ahead);
+            float a = yaw * Mathf.Deg2Rad, bow = Mathf.Clamp01(pitch / Steepest), ahead = Mathf.Lerp(Ahead, BowedAhead, bow);
+            return neck + new Vector3(Mathf.Sin(a) * ahead, Mathf.Lerp(Above, BowedAbove, bow), Mathf.Cos(a) * ahead);
         }
 
         /// <summary>Straight ahead, for somebody who faces that way.</summary>
