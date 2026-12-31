@@ -25,7 +25,10 @@ public class PostFx : MonoBehaviour
     /// </summary>
     public float Shafts;
     public Vector3 ShaftsFrom = Vector3.up;
-    /// <summary>Run over the picture before anything else: its first pass, then its second. It may read the depth. Null: nothing.</summary>
+    /// <summary>
+    /// Run over the picture before anything else: its first pass, then its second, which also gets the picture as it was in _Source.
+    /// It may read the depth. Null: nothing.
+    /// </summary>
     public Material Before;
 
     const int Levels = 5;
@@ -96,6 +99,7 @@ public class PostFx : MonoBehaviour
             var between = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGBHalf);
             picture = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGBHalf);
             Graphics.Blit(source, between, Before, 0);
+            Before.SetTexture("_Source", source);
             Graphics.Blit(between, picture, Before, 1);
             RenderTexture.ReleaseTemporary(between);
         }
