@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Until Sunrise's intro without Unity, with the game's own scripts: what every frame shows, for Tools/NightFrames/see.js to draw,
-       and when each thing is heard, for sound.py. The whole film: ./film.sh intro.mp4 -->
+  <!-- The film before a round of Until Sunrise without Unity, with the game's own scripts: what every frame shows, for
+       Tools/NightFrames/see.js to draw, and its sound. The whole film: ./film.sh intro.mp4 -->
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -19,7 +19,7 @@
   <ItemGroup>
     <Compile Include="*.cs;$(Frames)Frames.cs;$(Frames)Rest.cs;$(Frames)Stand.cs;$(Root)Tools/Tests/Unity.cs" />
     <Compile Include="$(Core)Make.cs;$(Core)Looks.cs;$(Core)Fx.cs;$(Core)Sculpt.cs;$(Core)Scenario.cs;$(Core)Briefing.cs;$(Core)UI.cs;$(Core)PlayerView.cs" />
-    <Compile Include="$(Games)UntilSunrise.cs;$(Games)Night*.cs;$(Games)Graveyard.cs" />
+    <Compile Include="$(Games)UntilSunrise*.cs;$(Games)Night*.cs;$(Games)Graveyard.cs" />
     <!-- Unity.cs uses it. -->
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>

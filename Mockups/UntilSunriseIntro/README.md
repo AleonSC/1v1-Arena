@@ -1,7 +1,8 @@
 # Until Sunrise: the intro
 
-**A mockup, not in the game yet.** 30 seconds of horror film, with the game's graveyard, monster, survivor, bear trap and
-old-film look. The score is made for the mockup; the trap's snap, the howl, the growl and the heartbeat follow the game's.
+**In the game:** it plays before every round, between the window that explains the game and the 3-2-1, and can be skipped.
+30 seconds of horror film, with the game's graveyard, monster, survivor, bear trap and old-film look. The pictures here are
+from the mockup it was built from.
 
 ![](pictures/shots.jpg)
 
@@ -15,17 +16,14 @@ old-film look. The score is made for the mockup; the trap's snap, the howl, the 
 | 6 | Far off | 19.6 | 23.2 | The survivor running. The howl comes over the chapel; they pull up and look back |
 | 7 | UNTIL SUNRISE | 23.2 | 30.5 | One move up and away to the whole graveyard. The name lands with the last bolt |
 
-The film with sound: `Tools/NightIntro/film.sh intro.mp4` (half an hour on four cores).
+The film with sound, from the game's own code: `Tools/NightIntro/film.sh intro.mp4` (half an hour on four cores).
 
-To change it:
+To change it, in `Assets/Scripts/Scenarios/`:
 
-- `Tools/NightIntro/Intro.cs` is the cutscene: when each shot begins (at the top), the camera, where both of them run and
-  what they act.
-- `Tools/NightIntro/sound.py` is what it sounds like.
+- `UntilSunriseFilm.cs` is the cutscene: when each shot begins (at the top), the camera, where both of them run and what
+  they act.
+- `UntilSunriseFilmSound.cs` is what it sounds like.
+- `UntilSunriseFilmView.cs` puts it on screen.
 
-If it goes into the game:
-
-- It would be a `UntilSunriseFilm` next to the other intros, with the Ready button to skip it.
-- The sound would have to be made in the game, as Hush's is: the mockup's is made in Python.
-- The survivor here has the first player's coat. In the game it would be whoever isn't the monster, and the roles swap.
-- Lightning and the longer view (less fog, high up) are new. The game has neither.
+The coats are whoever's turn it is, and the yard is turned as that round has it, so the moon falls differently from round
+to round.

@@ -11,7 +11,9 @@ public static class NightHud
     public const int Monster = 0, Hearts = 1, Hurt = 2, HurtFrom = 3, Setting = 4, Crowded = 5, Sneaking = 6, LightOn = 7, Rush = 8, Beat = 9, Near = 10, Held = 11, Slowed = 12,
         Pounce = 13, Hit = 14, Sprung = 15, Outcome = 16, Carried = 17, Kinds = 18, Night = Kinds + Survivor.MaxTraps, Slash = Night + 1,
         // The loose trap ahead of the survivor: 1 + its kind, how far off, and where. And the one just picked up: 1 + its kind, and what's left of the note about it, from 1 to 0.
-        Loose = Slash + 1, LooseFar = Loose + 1, LooseX = LooseFar + 1, LooseZ = LooseX + 1, Took = LooseZ + 1, TookLeft = Took + 1, Size = TookLeft + 1;
+        Loose = Slash + 1, LooseFar = Loose + 1, LooseX = LooseFar + 1, LooseZ = LooseX + 1, Took = LooseZ + 1, TookLeft = Took + 1,
+        // Degrees the yard is turned this round: the joiner's film is shot in it.
+        Turn = TookLeft + 1, Size = Turn + 1;
 
     static readonly Color White = Color.white;
     /// <summary>Black ink. On a machine that can't run the film, plain black.</summary>
@@ -45,6 +47,9 @@ public static class NightHud
         }
         if (drawing) NightFilm.Printed();
     }
+
+    /// <summary>The game's name over the film before the round (UntilSunriseFilm), painted as the cards are. Between NightFilm.Print and Printed.</summary>
+    public static void Title(string name, float tall, float a) => Words(name, new Vector2(UI.W / 2f, 185f), tall, true, Faint(a), jump: 0.022f);
 
     /// <summary>The strip before the film: three, two, one.</summary>
     public static void DrawLeader(float left)

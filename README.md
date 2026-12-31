@@ -216,6 +216,7 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 - **Monster:** Click claws, Space pounces over traps. Three hits kill. You see fresh footprints, but not from a sneaking survivor.
 - Bear traps hold the monster, then leave it limping. Tar slows it for as long as it stands in it. The monster can smash bear traps it spots, and can't pounce while slowed.
 - The survivor sees set traps glowing; the monster has to look for them.
+- Before each round there's a 30-second horror film: lightning over the graveyard, the chase, the bear trap, the name. Space (A on a gamepad) skips it; online it takes both of you.
 - It's shown as an old black and white horror film through a projector. **Film flicker** in the settings turns the flicker, jitter and dirt down, in Tin Bull too.
 
 **Heist (first-person):** one of you robs a museum at night, the other guards it. Roles swap every time.
@@ -1798,7 +1799,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `blender -b Art/Wizard/ember.blend -P Art/Wizard/export.py`, which writes the FBX in `Assets/Resources/Wizard/`. `build.py` makes them from scratch, and says at the top how to bake the hall's light again.
 - `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number), `NightBodies.cs` (the ones that are alive: monster, survivor, hands), `NightFlesh.cs` (limbs, balls and boxes that melt into one skin) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
   `NightFilm.cs` + `Resources/NightFilm.*` turn the picture into an old film and print the words on it, and `NightHud.cs` says what they are: leader, title card, hearts, traps, the sign over a trap you can pick up, "The End". Old film hardly sees red, so everything there is in greys and every light is white
+  The film before a round: `UntilSunriseFilm.cs` is the cutscene itself (when each shot begins, the camera, what the two do), `UntilSunriseFilmView.cs` puts it on screen with doubles of the two, on each machine for itself, and `UntilSunriseFilmSound.cs` makes its sound
 - `Tools/NightFrames/` — plays Until Sunrise up to a few moments and draws them, with its own code and shaders, for a look at it without Unity (`--models`: the monster and the survivor in plain light). `Mockups/UntilSunrise/` is where the look comes from
+- `Tools/NightIntro/` — the film before a round as a video with sound, without Unity, from the game's own code: `./film.sh intro.mp4`. `Mockups/UntilSunriseIntro/` has its shots
 - `Scenarios/Heist/` — Heist. `Sim/` is the game itself (no scene objects, 60 steps a second): `Museum.cs` (floor plan, walls, finding the way), `HeistSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `HeistState.cs` is one moment of it, from the simulation or the network; `HeistView.cs`, `HeistPeople.cs`, `HeistHud.cs` (what's on the alarm panel and the signs), `HeistPanel.cs` (its steel, windows, digits, buttons), `HeistSounds.cs` and `HeistAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Tools/HeistFrames/` — draws its HUD at every kind of moment, with the game's own code and without Unity: `python3 Tools/HeistFrames/frames.py`. `Mockups/HeistHud/` is where the look comes from

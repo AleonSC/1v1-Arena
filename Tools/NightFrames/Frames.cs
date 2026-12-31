@@ -190,6 +190,9 @@ static class Frames
 
     static readonly List<(Mesh Of, string Where)> meshes = new List<(Mesh, string)>();
 
+    /// <summary>A camera of a film's own, seen in place of the players'.</summary>
+    internal static Camera filming;
+
     internal static void Write(Scene s, BinaryWriter to, string name)
     {
         var things = new List<string>();
@@ -208,8 +211,8 @@ static class Frames
         var eyes = new List<string>();
         for (int p = 0; p < 2; p++)
         {
-            if (!GameManager.ViewportFor(p).HasValue) continue;
-            var c = GameObject.All.SelectMany(g => g.Parts.OfType<PlayerView>()).First(v => v.Player == p).GetComponent<Camera>();
+            if (filming != null ? p != 0 : !GameManager.ViewportFor(p).HasValue) continue;
+            var c = filming != null ? filming : GameObject.All.SelectMany(g => g.Parts.OfType<PlayerView>()).First(v => v.Player == p).GetComponent<Camera>();
             var film = c.GetComponent<NightFilm>();
             film.GetType().GetMethod("OnRenderImage", Any).Invoke(film, new object[] { new RenderTexture((int)(Screen.width * c.rect.width), Screen.height, 0), null });
             var made = Material.All.Last(m => m.shader.name == "NightFilm");

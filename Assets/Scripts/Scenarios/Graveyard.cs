@@ -87,6 +87,8 @@ public class Graveyard : MonoBehaviour
     // ---------------------------------------------------------------- building
 
     const float MoonPower = 1.1f;
+    /// <summary>Degrees the yard is turned this round.</summary>
+    public float Turned { get; private set; }
     Light moonlight, sunlight;
     Material sky, mist;
 
@@ -99,7 +101,8 @@ public class Graveyard : MonoBehaviour
 
         var yard = new GameObject("Yard").transform; // turned a random way each round
         yard.SetParent(transform, false);
-        yard.localRotation = Quaternion.Euler(0, Random.Range(0, 4) * 90f, 0);
+        Turned = Random.Range(0, 4) * 90f;
+        yard.localRotation = Quaternion.Euler(0, Turned, 0);
         int seed = Random.Range(1, 1000000);
         BuildSolids(yard, seed);
         BuildLights(yard);
@@ -175,8 +178,7 @@ public class Graveyard : MonoBehaviour
     {
         float late = t * t; // the light comes slowly, then all at once
         Gutter.Dim = 1f - 0.7f * late;
-        Make.Atmosphere(Grey(Mathf.Lerp(0.54f, 0.68f, late)), Grey(Mathf.Lerp(0.46f, 0.6f, late)), Grey(Mathf.Lerp(0.2f, 0.3f, late)),
-                        Horizon(t), Mathf.Lerp(0.045f, 0.014f, t));
+        Air(t);
         moonlight.intensity = MoonPower * Mathf.Clamp01(1f - t / 0.62f);
         moonlight.enabled = t < 0.62f;
         moonlight.transform.localRotation = Quaternion.LookRotation(-MoonAt(t));
@@ -189,6 +191,17 @@ public class Graveyard : MonoBehaviour
     }
 
     public static Color Horizon(float t) => Color.Lerp(NightFog, DawnFog, t * t);
+
+    /// <summary>
+    /// The light all round and the mist, `t` of the way to sunrise. The film before the round (UntilSunriseFilm) plays with them:
+    /// `lift` times as much light, the mist `tint` times as pale, and `thick` in place of how thick it is.
+    /// </summary>
+    public static void Air(float t, float lift = 1f, float tint = 1f, float thick = -1f)
+    {
+        float late = t * t;
+        Make.Atmosphere(Grey(Mathf.Lerp(0.54f, 0.68f, late) * lift), Grey(Mathf.Lerp(0.46f, 0.6f, late) * lift), Grey(Mathf.Lerp(0.2f, 0.3f, late) * lift),
+                        Horizon(t) * tint, thick < 0f ? Mathf.Lerp(0.045f, 0.014f, t) : thick);
+    }
 
     // ---------------------------------------------------------------- map of open ground
 
