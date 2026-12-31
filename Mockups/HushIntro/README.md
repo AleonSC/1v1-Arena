@@ -17,7 +17,7 @@
 | 9 to 11 | Further and further | 22.2 | 24.8 | Three cuts, each higher and shorter than the last |
 | 12 | HUSH | 24.8 | 28.4 | The whole station, a train on each side. The title lands on the blow |
 
-The film with sound: `Tools/HushIntro/film.sh intro.mp4` (about a quarter of an hour).
+The film with sound: `Tools/HushIntro/film.sh intro.mp4` (a few minutes).
 
 To change it:
 
