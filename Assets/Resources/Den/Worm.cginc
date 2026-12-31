@@ -7,7 +7,7 @@ half4 _WormIn, _WormOut; // the colours of what swirls: at its edge and in its m
 float4 _WormTurn;      // how far it has turned; how much the swirl shows on the walls; how far what's in there has flown; and how bright its middle flashes
 float4 _WormSpots[4];
 float4x4 _WormSees[4];
-// There's only just room for one more way to look at a texture in Den.shader, so both are looked at the same way.
+// Both are looked at the same way: there's only room for 16 ways to do that in a shader (see Den.cginc).
 UNITY_DECLARE_TEX2D(_WormStill); UNITY_DECLARE_TEX2D_NOSAMPLER(_WormMoves); // how far it is to the first thing in the way: four pictures in one
 
 // Where the door isn't there any more. Its edge is torn, and never still. DenWormHole.shader draws what's in there.
