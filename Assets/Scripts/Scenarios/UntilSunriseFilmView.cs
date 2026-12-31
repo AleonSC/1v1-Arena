@@ -21,7 +21,7 @@ public sealed class UntilSunriseFilmView
     readonly Camera cam;
     readonly Survivor prey;
     readonly NightMonster hunter;
-    readonly Transform holds, trap, jawA, jawB;
+    readonly Transform holds, dropped, trap, jawA, jawB;
     readonly Light torchlight, bolt, lamp;
     readonly GameObject[] tracks = new GameObject[Tracks];
     readonly Material[] glow = new Material[Tracks];
@@ -57,6 +57,9 @@ public sealed class UntilSunriseFilmView
 
         holds = NightActor.Pivot(root, Vector3.zero, "Torch"); // the survivor's flashlight goes with them when the camera leaves their eyes
         torchlight = Make.Spot(holds, new Vector3(0.25f, -0.18f, 0.35f), Color.white, 40f, 60f, 1.3f);
+        dropped = NightModels.Add(NightModels.Id.DroppedTorch, root, Vector3.zero, Color.white, 0.4f).transform; // all that's left of them
+        Looks.Glow(dropped, new Vector3(0f, 0f, 0.25f), 0.5f, Color.white, "TorchGlow");
+        dropped.gameObject.SetActive(false);
         bolt = Make.Sun(root, Color.white, 0f, Vector3.zero);
         bolt.transform.localRotation = Quaternion.Euler(58f, 25f, 0f);
         bolt.enabled = false;
@@ -88,9 +91,11 @@ public sealed class UntilSunriseFilmView
         if (last >= 0f && last < UntilSunriseFilm.Pull && at >= UntilSunriseFilm.Pull) // nothing of the leap hangs on in the air
             foreach (var spark in set.GetComponentsInChildren<FxParticle>()) spark.Recycle();
 
+        bool gone = at >= UntilSunriseFilm.Pull; // it got them
+        prey.gameObject.SetActive(!gone);
         prey.Act(p.At, p.Yaw, p.Run, UntilSunriseFilm.Strides(false, at));
         prey.LookBack(UntilSunriseFilm.LookBack(at));
-        prey.Breathe(dt, at >= UntilSunriseFilm.Hunt && at < UntilSunriseFilm.Trap ? 0.8f : 0.2f, set.transform, 0);
+        if (!gone) prey.Breathe(dt, at >= UntilSunriseFilm.Hunt && at < UntilSunriseFilm.Trap ? 0.8f : 0.2f, set.transform, 0);
 
         bool caught = at >= UntilSunriseFilm.Snap, lunging = UntilSunriseFilm.Lunging(at); // out of the trap, for that one shot
         float swipe = at - UntilSunriseFilm.Swipe;
@@ -107,10 +112,20 @@ public sealed class UntilSunriseFilmView
         bool lurking = lunging && at < UntilSunriseFilm.Pounce; // nearly out, until it leaps: only its eyes to be seen
         torchlight.intensity = lurking ? 0.1f : lunging ? 0.9f : 1.3f;
         hunter.Glow(lurking ? 0.15f : 1f);
+        dropped.gameObject.SetActive(gone);
+        if (gone)
+        {
+            // Still on, on the ground where they stood, rocking to a stop.
+            float since = at - UntilSunriseFilm.Pull, rock = Mathf.Exp(-since * 2.2f) * Mathf.Cos(since * 7f);
+            dropped.localPosition = p.At + new Vector3(0.1f, -0.95f, 0.1f);
+            dropped.localRotation = Quaternion.Euler(0f, -40f + 30f * rock, 0f);
+            holds.localRotation = dropped.localRotation * Quaternion.Euler(14f, 0f, 0f); // the beam, lifted a little so that it shows on the ground
+            holds.localPosition = dropped.localPosition + dropped.localRotation * new Vector3(0f, 0.35f, 0.23f) - holds.localRotation * torchlight.transform.localPosition;
+        }
 
         // Its flashlight shows from in front, and flares as the camera comes down on it.
         var torch = prey.TorchGlow;
-        torch.gameObject.SetActive(at < UntilSunriseFilm.Face || at >= UntilSunriseFilm.Pull + 1.5f);
+        torch.gameObject.SetActive(at < UntilSunriseFilm.Face);
         float flare = at >= UntilSunriseFilm.Build - 1f && at < UntilSunriseFilm.Face ? 1f - UntilSunriseFilm.Through(UntilSunriseFilm.Face - 1.2f, UntilSunriseFilm.Face - 0.2f, at) : 0f;
         torch.localScale = Vector3.one * (1.1f + 2.6f * flare);
 

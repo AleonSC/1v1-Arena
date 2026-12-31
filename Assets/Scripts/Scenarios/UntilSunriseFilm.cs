@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// The cutscene before a round of Until Sunrise, made like a horror film: lightning over the whole graveyard, the build down to the one
 /// light that moves, the survivor's face as they run, the hunt through the monster's eyes, the bear trap, the howl from far off, the
-/// leap out of the chapel door when they turn to look, and up and away to the name of the game. When each shot begins, where the two are and what they do, where the camera is and how the sky
+/// leap out of the chapel door when they turn to look, and up and away from the torch they dropped to the name of the game. When each shot begins, where the two are and what they do, where the camera is and how the sky
 /// flashes, at any moment. No scene objects: UntilSunriseFilmView puts it on screen, UntilSunriseFilmSound is what it sounds like, and
 /// Tools/NightIntro films it without Unity.
 ///
@@ -247,7 +247,7 @@ public static class UntilSunriseFilm
             float rise = Ease(k), along = Ease(Mathf.Clamp01((k - 0.08f) / 0.92f));
             var far = new Vector3(0f, 44f, -28.5f) + new Vector3(0f, 2.2f, -1.6f) * drift;
             v.Eye = new Vector3(Mathf.Lerp(near.x, far.x, along), Mathf.Lerp(near.y, far.y, rise), Mathf.Lerp(near.z, far.z, along)) + Shake(t, 0.006f * (1f - k));
-            v.To = Vector3.Lerp(stands + Vector3.up * 1.42f, new Vector3(0f, 0f, 4.5f), Ease(Mathf.Clamp01(k * 1.1f)));
+            v.To = Vector3.Lerp(stands + Vector3.up * 0.4f, new Vector3(0f, 0f, 4.5f), Ease(Mathf.Clamp01(k * 1.1f))); // nobody there
             v.Fov = Mathf.Lerp(44f, 52f, rise);
             if (rise < 0.5f) { v.LightAt = near + new Vector3(-0.4f, 0.5f, 0.2f); v.Power = 0.6f * (1f - 2f * rise); }
             else Lantern(1.8f * (2f * rise - 1f));

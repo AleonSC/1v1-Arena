@@ -632,6 +632,13 @@ public static partial class NightModels
     /// <summary>The torch in its owner's fist, pointing along +Z.</summary>
     static void HeldTorch(Sculpt s)
     {
+        Torch(s);
+        Fist(s, 1f, 0.0245f, 0.0052f);
+    }
+
+    /// <summary>The torch by itself, pointing along +Z.</summary>
+    static void Torch(Sculpt s)
+    {
         var body = new Color(0.16f, 0.16f, 0.17f);
         void Ring(float from, float to, float r0, float r1, Color c) => s.Tube(new[] { V(0, 0, from), V(0, 0, to) }, new[] { r0, r1 }, c, 24);
         Ring(-0.115f, -0.108f, 0.02f, 0.0255f, Steel);
@@ -645,7 +652,6 @@ public static partial class NightModels
         for (int i = 0; i < 18; i++) { float a = i * Mathf.PI / 9f; s.Box(V(Mathf.Cos(a) * 0.0485f, Mathf.Sin(a) * 0.0485f, 0.192f), V(0.005f, 0.006f, 0.022f), Make.Shade(Steel, 0.8f), Quaternion.Euler(0, 0, a * Mathf.Rad2Deg)); }
         Ring(0.2f, 0.2075f, 0.041f, 0.041f, new Color(1f, 0.98f, 0.92f));
         s.Box(V(0, 0.0255f, 0.066f), V(0.014f, 0.007f, 0.034f), Steel).Box(V(0, 0.03f, 0.07f), V(0.009f, 0.006f, 0.013f), body);
-        Fist(s, 1f, 0.0245f, 0.0052f);
     }
 
     /// <summary>What a hand held out in front wears, from the wrist of a Fist back past the edge of the picture. In white, like the coat.</summary>
