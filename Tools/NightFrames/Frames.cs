@@ -18,7 +18,7 @@ static class Frames
     const float Dt = 1f / 60f;
 
     /// <summary>One moment. Prey, Hunter: x, z, yaw and pitch at the start. Seconds: how long it goes on for before the picture is taken.</summary>
-    sealed class Scene
+    internal sealed class Scene
     {
         public string Name;
         public int Who, Monster = 1, Seed = 5;
@@ -90,8 +90,8 @@ static class Frames
     static void Carry(UntilSunrise g, Survivor p, NightMonster m) { p.Take(NightTrap.Kind.Bear); p.Take(NightTrap.Kind.Tar); }
 
     const BindingFlags Any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-    static object Get(object on, string name) => on.GetType().GetField(name, Any).GetValue(on);
-    static void Set(object on, string name, object v)
+    internal static object Get(object on, string name) => on.GetType().GetField(name, Any).GetValue(on);
+    internal static void Set(object on, string name, object v)
     {
         for (var t = on.GetType(); t != null; t = t.BaseType)
         {
@@ -102,7 +102,7 @@ static class Frames
     }
 
     static string Folder([CallerFilePath] string here = "") => Path.GetDirectoryName(here);
-    static readonly string work = Path.Combine(Folder(), "..", "..", "Art", "Night", "work");
+    internal static string work = Path.Combine(Folder(), "..", "..", "Art", "Night", "work");
     static string L(params float[] v) => "[" + string.Join(",", v.Select(f => f.ToString("0.######", CultureInfo.InvariantCulture))) + "]";
     static string L(Color c) => L(c.r, c.g, c.b, c.a);
     static string L(Matrix4x4 m) => L(m.X.x, m.X.y, m.X.z, 0f, m.Y.x, m.Y.y, m.Y.z, 0f, m.Z.x, m.Z.y, m.Z.z, 0f, m.At.x, m.At.y, m.At.z, 1f);
@@ -190,7 +190,7 @@ static class Frames
 
     static readonly List<(Mesh Of, string Where)> meshes = new List<(Mesh, string)>();
 
-    static void Write(Scene s, BinaryWriter to, string name)
+    internal static void Write(Scene s, BinaryWriter to, string name)
     {
         var things = new List<string>();
         foreach (var go in GameObject.All)

@@ -1,8 +1,8 @@
 // Draws what Frames.cs wrote down, in Chromium, with the game's own shaders moved over to WebGL: node see.js [width] [height] [--linear] [--raw] [scene ...].
 // --linear: as if the project used linear colours (otherwise gamma). --raw: what the camera sees, before it's a film. Unity's own light isn't in
-// here, only something close to it. Pictures go to Art/Night/work/<scene>.png.
+// here, only something close to it. Pictures go to Art/Night/work/<scene>.png, or to $WORK, where Frames.cs's files are then read from too.
 const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
-const root = path.join(__dirname, '..', '..'), work = path.join(root, 'Art', 'Night', 'work'), assets = path.join(root, 'Assets', 'Resources');
+const root = path.join(__dirname, '..', '..'), work = process.env.WORK || path.join(root, 'Art', 'Night', 'work'), assets = path.join(root, 'Assets', 'Resources');
 const args = process.argv.slice(2), linear = args.includes('--linear'), raw = args.includes('--raw'), plain = args.filter(a => !a.startsWith('--')), sizes = plain.filter(a => /^\d+$/.test(a)), only = plain.filter(a => !/^\d+$/.test(a));
 const W = +sizes[0] || 1280, H = +sizes[1] || 720;
 
@@ -130,10 +130,11 @@ async function start(shaders, W, H, linear, raw) {
     }
     return o;
   }
+  const spent = [], bins = {};
   function sheet(w, h, format, depth) {
-    const t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, format, w, h, 0, format === gl.R32F ? gl.RED : gl.RGBA, gl.FLOAT, null); set(t, format === gl.R32F ? gl.NEAREST : gl.LINEAR, gl.CLAMP_TO_EDGE);
+    const t = gl.createTexture(), f = gl.createFramebuffer(); spent.push(() => { gl.deleteTexture(t); gl.deleteFramebuffer(f); }); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, format, w, h, 0, format === gl.R32F ? gl.RED : gl.RGBA, gl.FLOAT, null); set(t, format === gl.R32F ? gl.NEAREST : gl.LINEAR, gl.CLAMP_TO_EDGE);
     gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
-    if (depth) { const d = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d); }
+    if (depth) { const d = gl.createRenderbuffer(); spent.push(() => gl.deleteRenderbuffer(d)); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d); }
     return { t, f, w, h };
   }
   const pick = (p, n, unit, t) => { if (!p.u(n)) return; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(p.u(n), unit); };
@@ -146,8 +147,10 @@ async function start(shaders, W, H, linear, raw) {
   const inverse = m => { const x = m.slice(0, 3), y = m.slice(4, 7), z = m.slice(8, 11), d = 1 / (dot(x, cross(y, z)) || 1e-9), a = cross(y, z).map(v => v * d), b = cross(z, x).map(v => v * d), c = cross(x, y).map(v => v * d), at = m.slice(12, 15); return [a[0], b[0], c[0], 0, a[1], b[1], c[1], 0, a[2], b[2], c[2], 0, -dot(a, at), -dot(b, at), -dot(c, at), 1]; };
 
   window.shot = async name => {
-    const s = await (await fetch(`work/${name}.scene.json`)).json(), bin = await get(s.bin + '.scene.bin'), all = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, all); gl.bufferData(gl.ARRAY_BUFFER, bin, gl.STATIC_DRAW);
-    const meshes = s.meshes.map(m => { const a = gl.createVertexArray(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, all); [[3, 0], [3, 12], [4, 24]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, m.points + o); }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(bin, m.index, m.corners * 4), gl.STATIC_DRAW); return { a, corners: m.corners }; });
+    const s = await (await fetch(`work/${name}.scene.json`)).json();
+    if (!bins[s.bin]) { const bytes = await get(s.bin + '.scene.bin'), all = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, all); gl.bufferData(gl.ARRAY_BUFFER, bytes, gl.STATIC_DRAW); bins[s.bin] = { bytes, all, made: [] }; }
+    const { bytes: bin, all, made } = bins[s.bin];
+    const meshes = s.meshes.map((m, k) => made[k] || (made[k] = (() => { const a = gl.createVertexArray(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, all); [[3, 0], [3, 12], [4, 24]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, m.points + o); }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(bin, m.index, m.corners * 4), gl.STATIC_DRAW); gl.bindVertexArray(null); return { a, corners: m.corners }; })()));
     const kinds = { NightStone: 0, NightHide: 1, NightPlants: 2, Lit: 3, Standard: 3 }, solid = s.things.filter(o => o.look in kinds), clear = s.things.filter(o => !(o.look in kinds));
     for (const o of s.things) { const m = o.at, X = m.slice(0, 3), Y = m.slice(4, 7), Z = m.slice(8, 11); o.turn = [...cross(Y, Z), ...cross(Z, X), ...cross(X, Y)]; o.flip = dot(X, cross(Y, Z)) < 0; o.back = inverse(m); }
     const show = (o, p) => { gl.uniformMatrix4fv(p.u('unity_ObjectToWorld'), false, o.at); if (p.u('unity_WorldToObject')) gl.uniformMatrix4fv(p.u('unity_WorldToObject'), false, o.back); if (p.u('turn')) gl.uniformMatrix3fv(p.u('turn'), false, o.turn); if (p.u('_Color')) gl.uniform4f(p.u('_Color'), ...tones(o.color), o.color[3]); if (p.u('look')) gl.uniform1i(p.u('look'), kinds[o.look] ?? 9); gl.bindVertexArray(meshes[o.mesh].a); gl.frontFace(o.flip ? gl.CCW : gl.CW); gl.drawElements(gl.TRIANGLES, meshes[o.mesh].corners, gl.UNSIGNED_INT, 0); };
@@ -157,7 +160,7 @@ async function start(shaders, W, H, linear, raw) {
       const p = programs.deep; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u('view'), false, view); gl.uniform1i(p.u('map'), 1); gl.uniform4f(p.u('_Time'), s.time / 20, s.time, s.time * 2, s.time * 3); for (const o of solid) if (o.casts && layers >> o.layer & 1) show(o, p); return to;
     }
     const suns = s.lights.filter(l => l.type === 'Directional'), torches = s.lights.filter(l => l.type === 'Spot'), lamps = s.lights.filter(l => l.type === 'Point').slice(0, 16), power = l => l.color.slice(0, 3).map(v => tone(v * l.power[0]));
-    const words = draw(s.ink), ink = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, ink); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, words); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); set(ink, gl.LINEAR, gl.CLAMP_TO_EDGE);
+    const words = draw(s.ink), ink = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, ink); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, words); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); set(ink, gl.LINEAR, gl.CLAMP_TO_EDGE); spent.push(() => gl.deleteTexture(ink));
     for (const e of s.eyes) {
       const w = Math.round(e.part[2] * W), h = H, m = e.at, eye = m.slice(12, 15), X = norm(m.slice(0, 3)), Y = norm(m.slice(4, 7)), Z = norm(m.slice(8, 11)), V = viewOf(eye, X, Y, Z), P = lens(e.fov, w / h, e.near[0], e.far[0]), VP = mul(P, V), seen = o => e.mask >> o.layer & 1;
       const sunMaps = suns.map(l => { const z = l.way, x = norm(cross([0, 1, 0], z)), y = cross(z, x), R = 32, v = viewOf([-z[0] * 80, -z[1] * 80, -z[2] * 80], x, y, z); const view = mul([1 / R, 0, 0, 0, 0, 1 / R, 0, 0, 0, 0, -2 / 160, 0, 0, 0, -1, 1], v); return { view, map: shadows(view, 4096, e.mask) }; });
@@ -182,7 +185,7 @@ async function start(shaders, W, H, linear, raw) {
         if (o.look === 'LightBeam' || o.look === 'SoftGlow') gl.blendFunc(gl.ONE, gl.ONE); else if (o.look === 'Sprites/Default') gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); else gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE);
         show(o, p); gl.cullFace(gl.BACK);
       }
-      gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.bindVertexArray(gl.createVertexArray());
+      gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); { const none = gl.createVertexArray(); gl.bindVertexArray(none); spent.push(() => gl.deleteVertexArray(none)); }
       const pass = (p, to, from) => { gl.useProgram(p.p); gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.f : null); if (to) gl.viewport(0, 0, to.w, to.h); else gl.viewport(Math.round(e.part[0] * W), 0, w, h); pick(p, 'from', 0, from.t); if (p.u('texel')) gl.uniform2f(p.u('texel'), 1 / from.w, 1 / from.h); for (const [n, v] of Object.entries(e.film)) if (p.u(n)) gl.uniform4fv(p.u(n), v); pick(p, '_FilmInk', 1, ink); };
       // Smoothed edges.
       const small = sheet(w, h, gl.RGBA16F); { const q = programs.raw; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, light.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, small.f); gl.blitFramebuffer(0, 0, light.w, light.h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.LINEAR); }
@@ -191,6 +194,7 @@ async function start(shaders, W, H, linear, raw) {
       pass(programs.film, null, small); [0, 1, 3, 5].forEach((k, i) => pick(programs.film, '_FilmSoft' + (i + 1), 2 + i, chain[k].t)); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     const err = gl.getError(); if (err) throw 'gl ' + err;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null); spent.splice(0).forEach(f => f());
     const o = new OffscreenCanvas(W, H); o.getContext('2d').drawImage(canvas, 0, 0); const done = draw(s.shown, o), blob = await done.convertToBlob({ type: 'image/png' }), bytes = new Uint8Array(await blob.arrayBuffer()); let text = ''; for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768)); return btoa(text);
   };
 }
@@ -202,10 +206,14 @@ async function start(shaders, W, H, linear, raw) {
   await new Promise(r => server.on('listening', r));
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   try {
-    const todo = [...names].sort(), one = async () => { for (let name; (name = todo.shift());) {
-      const page = await browser.newPage(); page.on('pageerror', e => console.error(e)); page.on('console', m => m.type() === 'error' && console.error(m.text())); page.setDefaultTimeout(280000);
-      await page.goto(`http://127.0.0.1:${server.address().port}/`); await page.evaluate(`(${start})(${JSON.stringify(shaders)}, ${W}, ${H}, ${linear}, ${raw})`);
-      fs.writeFileSync(path.join(work, name + (linear ? '-linear' : '') + (raw ? '-raw' : '') + '.png'), Buffer.from(await page.evaluate(`shot(${JSON.stringify(name)})`), 'base64')); console.log(name); await page.close();
+    // A page is good for a few dozen pictures, so that a film doesn't load everything anew for each.
+    const todo = [...names].sort(), one = async () => { for (let page, left = 0, name; (name = todo.shift());) {
+      if (!left--) {
+        if (page) await page.close();
+        left = 39; page = await browser.newPage(); page.on('pageerror', e => console.error(e)); page.on('console', m => m.type() === 'error' && console.error(m.text())); page.setDefaultTimeout(280000);
+        await page.goto(`http://127.0.0.1:${server.address().port}/`); await page.evaluate(`(${start})(${JSON.stringify(shaders)}, ${W}, ${H}, ${linear}, ${raw})`);
+      }
+      fs.writeFileSync(path.join(work, name + (linear ? '-linear' : '') + (raw ? '-raw' : '') + '.png'), Buffer.from(await page.evaluate(`shot(${JSON.stringify(name)})`), 'base64')); console.log(name);
     } };
     await Promise.all([one(), one(), one()]);
   } finally { await browser.close(); server.close(); }
