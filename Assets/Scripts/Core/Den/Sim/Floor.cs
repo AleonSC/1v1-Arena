@@ -897,7 +897,7 @@ namespace Den.Sim
             arranged |= more.Count > 0;
             stands = Things;
             if (more.Count > 0) { more.InsertRange(0, Things); stands = more.ToArray(); }
-            if (arranged || was) { lock (ends) ends.Clear(); Trail.Forget(); }
+            if (arranged || was) { lock (ends) { ends.Clear(); apart = null; } Trail.Forget(); } // what was measured round the things where they stood before doesn't hold any more
             if (!arranged) return;
             // Something stands where they'd get up to: next to that will do.
             for (int i = 0; i < Seats.Length; i++) if (!Reaches(Seats[i].From) && Trail.House.Out(Seats[i].From) is var next && (next - Seats[i].From).magnitude < 0.45f) Seats[i].From = next;

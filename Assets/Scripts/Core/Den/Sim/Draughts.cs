@@ -76,20 +76,33 @@ namespace Den.Sim
         /// <summary>What can be done now.</summary>
         void Settle()
         {
-            jumps = false;
-            for (int pass = 0; pass < 2; pass++) // the jumps first: if there are any, nothing else counts
+            // A bot comes by here for every move it thinks of, so nothing's looked at that can't move.
+            any = jumps = false;
+            Array.Clear(fits, 0, fits.Length);
+            int own = turn == 0 ? 1 : -1, chain = Chain;
+            for (int pass = 0; pass < 2 && !any; pass++) // the jumps first: if there are any, nothing else counts
             {
-                any = false;
-                for (int m = 0; m < fits.Length; m++)
+                if (pass == 1 && chain >= 0) break; // all it can do is jump on
+                for (int s = 0; s < Squares; s++)
                 {
-                    int s = m >> 2, way = m & 3, to = Next[m];
-                    bool can = Who(s) == turn && (Chain < 0 || Chain == s) && to >= 0 && (King(s) || way < 2 == (turn == 0));
-                    if (can && pass == 0) { int on = Next[to * 4 + way]; can = Who(to) == (turn ^ 1) && on >= 0 && at[on] == 0; }
-                    else if (can) can = Chain < 0 && at[to] == 0;
-                    fits[m] = can;
-                    any |= can;
+                    int what = at[s] * own;
+                    if (what <= 0 || chain >= 0 && chain != s) continue;
+                    int m = s * 4 + (what == 1 && own < 0 ? 2 : 0), end = what == 1 ? m + 2 : m + 4; // a man only goes forwards
+                    for (; m < end; m++)
+                    {
+                        int to = Next[m];
+                        if (to < 0) continue;
+                        if (pass == 1) { if (at[to] != 0) continue; }
+                        else
+                        {
+                            if (at[to] * own >= 0) continue;
+                            int on = Next[to * 4 + (m & 3)];
+                            if (on < 0 || at[on] != 0) continue;
+                            jumps = true;
+                        }
+                        fits[m] = any = true;
+                    }
                 }
-                if (pass == 0 && any) { jumps = true; break; }
             }
             Winner = any ? -1 : turn ^ 1;
         }
@@ -158,14 +171,29 @@ namespace Den.Sim
             int sum = 0, all = 0;
             for (int s = 0; s < Squares; s++)
             {
-                int who = Who(s);
-                if (who < 0) continue;
-                int row = who == 0 ? s / 4 : Side - 1 - s / 4, column = Cell(s) % Side;
-                int worth = King(s) ? 160 + (row > 1 && row < 6 && column > 1 && column < 6 ? 12 : 0) : 100 + row * 3 + (row == 0 ? 10 : 0) + (column > 1 && column < 6 ? 3 : 0);
-                sum += who == turn ? worth : -worth;
+                int what = at[s];
+                if (what == 0) continue;
+                int worth = Worth[(what + 2) * Squares + s];
+                if (what > 0) sum += worth; else sum -= worth;
                 all += worth;
             }
+            if (turn != 0) sum = -sum;
             return sum + sum * 300 / Math.Max(300, all); // the fewer there are, the more one of them counts: whoever is ahead swaps
+        }
+
+        static readonly int[] Worth = Worths();
+
+        /// <summary>What each kind of piece is worth on each square: (what's in at + 2) * Squares + square.</summary>
+        static int[] Worths()
+        {
+            var all = new int[5 * Squares];
+            for (int what = -2; what <= 2; what++)
+                for (int s = 0; s < Squares && what != 0; s++)
+                {
+                    int row = what > 0 ? s / 4 : Side - 1 - s / 4, column = Cell(s) % Side;
+                    all[(what + 2) * Squares + s] = what == 2 || what == -2 ? 160 + (row > 1 && row < 6 && column > 1 && column < 6 ? 12 : 0) : 100 + row * 3 + (row == 0 ? 10 : 0) + (column > 1 && column < 6 ? 3 : 0);
+                }
+            return all;
         }
 
         static readonly int[] Ahead = { 1, 3, 6 };
