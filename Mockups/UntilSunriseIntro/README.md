@@ -1,8 +1,8 @@
 # Until Sunrise: the intro
 
 **In the game:** it plays before every round, between the window that explains the game and the 3-2-1, and can be skipped.
-30 seconds of horror film, with the game's graveyard, monster, survivor, bear trap and old-film look. The pictures here are
-from the mockup it was built from.
+Half a minute of horror film, with the game's graveyard, monster, survivor, bear trap and old-film look. The pictures here are
+from the mockup it was built from, which had no lunge (shot 7).
 
 ![](pictures/shots.jpg)
 
@@ -13,8 +13,9 @@ from the mockup it was built from.
 | 3 | The face | 9.0 | 13.0 | Backing away in front of the survivor as they run and look over their shoulder. It's back there |
 | 4 | The monster | 13.0 | 16.4 | Through its eyes, gaining, claws out. One swipe comes up short |
 | 5 | The trap | 16.4 | 19.6 | Low by the bear trap. It snaps, and the monster throws its head back and howls |
-| 6 | Far off | 19.6 | 23.2 | The survivor running. The howl comes over the chapel; they pull up and look back |
-| 7 | UNTIL SUNRISE | 23.2 | 30.5 | One move up and away to the whole graveyard. The name lands with the last bolt |
+| 6 | Far off | 19.6 | 22.5 | The survivor running. The howl comes over the chapel; they pull up and look back |
+| 7 | The lunge | 22.5 | 24.0 | Over their shoulder: eyes in the chapel door, then it leaps at them with a bolt. Black |
+| 8 | UNTIL SUNRISE | 24.0 | 31.3 | One move up and away to the whole graveyard. The name lands with the last bolt |
 
 The film with sound, from the game's own code: `Tools/NightIntro/film.sh intro.mp4` (half an hour on four cores).
 
