@@ -48,6 +48,20 @@ namespace Den.Tests
         }
 
         [Test]
+        public void NothingHangsAcrossADoorInTheHallway()
+        {
+            const float trim = 0.076f; // how far the wood round a doorway reaches past it (frame_round in hall.py)
+            foreach (var p in Props.All.Where(p => p.Own && p.Hangs))
+            {
+                Vector3 at = p.Home.At;
+                bool left = Mathf.Abs(at.x - Floor.HallLeft) < 0.1f, right = Mathf.Abs(at.x - Floor.HallRight) < 0.1f;
+                if (!(left || right) || at.z > -Floor.Deep) continue;
+                float from = left ? Floor.BedWayNear : Floor.BathWayNear, to = left ? Floor.BedWayFar : Floor.BathWayFar;
+                Assert.IsTrue(at.z + p.Half.x < from - trim || at.z - p.Half.x > to + trim, p.Name);
+            }
+        }
+
+        [Test]
         public void NothingChangesUntilSomebodyMovesSomething()
         {
             var way = Floor.Way(new Vector2(-2.3f, 1.38f), new Vector2(0.6f, -2.1f));
