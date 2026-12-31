@@ -273,6 +273,7 @@ public partial class GameManager
     {
         finder?.Close();
         if (Instance != this) return;
+        Keeper.Save();
         NetSession.Stop();
         SteamLine.Stop();
     }

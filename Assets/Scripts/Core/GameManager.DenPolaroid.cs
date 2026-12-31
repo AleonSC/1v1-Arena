@@ -40,7 +40,8 @@ public partial class GameManager
     Vector2 hangAt;
     Over hangFrom;
 
-    static string Folder => Path.Combine(Application.persistentDataPath, "Polaroids");
+    static string folder;
+    static string Folder => folder ??= Keeper.Home("Polaroids");
     static string Index => Path.Combine(Folder, "album.txt");
     static string PathOf(Photo p) => Path.Combine(Folder, p.File + ".jpg");
 

@@ -175,6 +175,7 @@ public partial class GameManager : MonoBehaviour
         Instance = this;
         Touring = false;
         Application.runInBackground = true; // keep hosting/playing when the window loses focus
+        Den.Keeper.Open();
         joinAddress = PlayerPrefs.GetString("joinAddress", "");
         LoadSettings();
         SetQuality();

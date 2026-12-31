@@ -140,6 +140,7 @@ namespace Den.Sim
         public Plan Room { get; private set; } = Plan.Start;
         /// <summary>The closet can be moved.</summary>
         public bool Wheels;
+        readonly List<string> strangers = new List<string>(); // saved by a version that has more furniture: it all stays saved, for when they're back at that one
 
         public Nest() => all.Add(Settle(Furniture.Closet, new Vector2(0f, Plan.Middle), 0));
 
@@ -385,24 +386,61 @@ namespace Den.Sim
             var s = new StringBuilder("1");
             string N(float v) => Mathf.RoundToInt(v * 100f).ToString(CultureInfo.InvariantCulture);
             foreach (var p in all) s.Append('|').Append(p.Of.Name).Append(';').Append(N(Floor.BedRight - p.At.x)).Append(';').Append(N(Floor.BedFar - p.At.y)).Append(';').Append(p.Turn.ToString(CultureInfo.InvariantCulture));
+            foreach (string row in strangers) s.Append('|').Append(row);
             return s.ToString();
         }
 
-        /// <summary>has: whether a piece is theirs. Whatever isn't, or doesn't fit any more, is left out.</summary>
+        /// <summary>
+        /// has: whether a piece is theirs. Whatever isn't is left out. What doesn't fit where it was, because an update has made it or the room another size, goes to the nearest place where it does,
+        /// with whatever stands on it. Only if there's none it's left out too, and waits in the basement.
+        /// </summary>
         public static Nest Load(string text, Func<string, bool> has)
         {
             var nest = new Nest();
             foreach (var p in Furniture.All) if (p.Goes == Goes.Work && has(p.Name)) nest.Build(p.Name);
             var rows = (text ?? "").Split('|');
             if (rows[0] != "1") return nest;
+            var saved = new List<Put>();
             for (int i = 1; i < rows.Length; i++)
             {
                 var w = rows[i].Split(';');
                 int piece = Furniture.Find(w[0]);
-                if (w.Length != 4 || piece < 0 || piece != Furniture.Closet && (nest.Where(piece) >= 0 || !has(w[0])) || !Number(w[1], out int x) || !Number(w[2], out int z) || !Number(w[3], out int turn)) continue;
-                nest.Place(nest.Settle(piece, From(x, z), turn));
+                if (w.Length != 4 || !Number(w[1], out int x) || !Number(w[2], out int z) || !Number(w[3], out int turn)) continue;
+                if (piece < 0) { if (w[0].Length > 0 && !nest.strangers.Contains(rows[i])) nest.strangers.Add(rows[i]); continue; }
+                if (piece == Furniture.Closet) { nest.Place(nest.Settle(piece, From(x, z), turn)); continue; }
+                if (has(w[0]) && !saved.Exists(p => p.Piece == piece)) saved.Add(new Put { Piece = piece, At = From(x, z), Turn = turn });
             }
+
+            // Everything that still fits where it was comes first, so that nothing takes its place. Then the rest, and last what stands on something.
+            var moved = new List<(Put Was, Put Now)>();
+            var off = saved.FindAll(p => p.Of.Goes != Goes.Top && !nest.Place(nest.Settle(p.Piece, p.At, p.Turn)));
+            foreach (var p in off) if (nest.Near(p, out var now) && nest.Place(now)) moved.Add((nest.Settle(p.Piece, p.At, p.Turn), now));
+            bool same = off.Count == 0;
+            foreach (var p in saved)
+            {
+                if (p.Of.Goes != Goes.Top) continue;
+                var to = p;
+                foreach (var m in moved) if (m.Was.Of.Holds && On(p, m.Was)) { to = Carried(p, m.Was, m.Now); break; }
+                if (nest.Place(nest.Settle(to.Piece, to.At, to.Turn))) continue;
+                same = false;
+                if (nest.Near(to, out var now)) nest.Place(now);
+            }
+            if (same) nest.all.Sort(1, nest.all.Count - 1, Comparer<Put>.Create((a, b) => saved.FindIndex(p => p.Piece == a.Piece).CompareTo(saved.FindIndex(p => p.Piece == b.Piece))));
             return nest;
+        }
+
+        /// <summary>The nearest place where it fits, no more than a big step from where it is.</summary>
+        bool Near(in Put it, out Put put)
+        {
+            for (int ring = 1; ring <= 30; ring++)
+                for (int i = 0; i < 16; i++)
+                {
+                    float a = i * Mathf.PI / 8f;
+                    put = Settle(it.Piece, it.At + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (ring * 0.05f), it.Turn);
+                    if (WhyNot(put) == null) return true;
+                }
+            put = default;
+            return false;
         }
 
         static bool Number(string s, out int n) => int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out n) && n < 1000;
