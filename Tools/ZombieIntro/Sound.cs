@@ -116,7 +116,7 @@ static class Sound
 
     /// <summary>How near and how angry the horde is.</summary>
     static float Horde(float t) =>
-        t < Film.EyesOpen ? 0f : t < Film.Chase ? 0.10f + 0.25f * Step(Film.EyesOpen, Film.Charge - 0.2f, t) + 1.0f * Step(Film.Charge - 0.1f, Film.Chase, t)
+        t < Film.EyesOpen ? 0f : t < Film.Chase ? 0.03f + 0.32f * Step(Film.EyesOpen, Film.Charge - 0.2f, t) + 1.0f * Step(Film.Charge - 0.1f, Film.Chase, t)
         : t < Film.Gap ? (t < Film.Horde ? 0.50f : t < Film.Boots ? 0.95f : 0.6f) : t < Film.Halt ? 0.42f : t < Film.Above ? 0.10f + 0.06f * Step(Film.Wall, Film.Above, t) : t < Film.Look ? 0.34f : t < Film.Turn ? 0.15f : t < Film.Aim ? 0.15f + 0.2f * Step(Film.Turn, Film.Aim, t) : t < Film.Dark ? 0.36f + 1.1f * Step(Film.Aim, Film.Dark, t) : 0f;
 
     static void Dead()
@@ -157,14 +157,14 @@ static class Sound
         }
         float hum = 0f; Bed(1f, Film.Still, t => 0.09f * Step(1f, 6f, t) * Step(Film.Still, Film.Still - 0.2f, t), (t, s) => { hum += 36.7f / Rate / 2f; return Mathf.Sin(Tau * hum) + 0.4f * Mathf.Sin(Tau * hum * 2.02f + s); });
 
-        // 2. A second of nothing. Then something breathes, and the lamps come on.
+        // 2. A second of nothing. Then something breathes, and the lamps begin to hum.
         Throat(Film.EyesOpen + 0.18f, 1.25f, 0.40f, 52f, -0.25f, 0.62f, 0.9f, 0.1f, 0.9f);
         foreach (var (lamp, at) in Film.Surge)
         {
-            float near = lamp == 3 ? 1f : lamp == 4 ? 0.8f : lamp == 5 ? 0.62f : 0.5f, side = lamp % 2 == 1 ? 0.45f : -0.4f; Clang(at, 0.55f * near, 310f, 0.7f, side, 0.9f, 0.7f); Thud(at, 1.0f * near, 170f, 55f, 0.5f, 0.9f, side);
-            var f = Above; Put(at + 0.02f, Film.Chase - at, 0.05f * near, t => (Hard(3f * Mathf.Sin(Tau * 100f * t)) + f.On(Hard(5f * Mathf.Sin(Tau * 100f * t)), 1800f) * 1.5f) * (t > 0.1f && t < 0.3f ? 0.2f : 1f) * Step(Film.Chase, Film.Chase - 0.3f, at + t), side, 0.1f);
+            float near = lamp == 3 ? 1f : lamp == 4 ? 0.8f : lamp == 5 ? 0.62f : 0.5f, side = lamp % 2 == 1 ? 0.45f : -0.4f;
+            var f = Above; Put(at + 0.02f, Film.Chase - at, 0.05f * near, t => (Hard(3f * Mathf.Sin(Tau * 100f * t)) + f.On(Hard(5f * Mathf.Sin(Tau * 100f * t)), 1800f) * 1.5f) * Step(0f, Film.Warm, t) * Step(Film.Chase, Film.Chase - 0.3f, at + t), side, 0.1f);
         }
-        Dead(); Shriek(Film.Chase - 0.55f, 0.57f, 0.85f); Strings(Film.Charge - 0.9f, Film.Chase - Film.Charge + 0.9f, 180f, 640f, k => 0.15f + 0.95f * k * k); Brass(Film.Charge, 2.6f, 0.42f, 36.7f);
+        Dead(); Shriek(Film.Chase - 0.55f, 0.57f, 0.85f); Strings(Film.EyesOpen + 0.3f, Film.Charge - Film.EyesOpen, 110f, 139f, k => 0.5f * k * Step(1f, 0.85f, k), 1400f); Strings(Film.Charge - 0.9f, Film.Chase - Film.Charge + 0.9f, 180f, 640f, k => 0.15f + 0.95f * k * k); Brass(Film.Charge, 2.6f, 0.42f, 36.7f);
 
         // 3. The chase, at 152 beats a minute.
         float beat = 60f / 152f; float[] bar = { 1f, 0f, 0.4f, 0.6f, 0f, 0.4f, 0.85f, 0.4f, 0.55f, 0f, 0.4f, 0.8f, 0f, 0.5f, 0.75f, 0.6f }; int n16 = 0;

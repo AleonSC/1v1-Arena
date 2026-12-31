@@ -30,8 +30,9 @@ sealed class Film
     public const float Pass = 6.6f, Still = 7.35f, EyesOpen = 8.45f, Lights = 10.1f, Charge = 10.7f, Chase = 13.7f;
     public const float Horde = 15.9f, Boots = 16.9f, Gap = 18.0f, Halt = 19.9f, Wall = 21.7f, Above = 23.7f, Look = 25.6f, Turn = 28.2f, Red = 30.4f, Blue = 31.5f, Aim = 32.6f, Rush = 34.4f, Dark = 36.3f;
     public const float Zombie = 36.85f, Survival = 38.75f, End = 43f;
-    /// <summary>When the lamps come on in front of the horde, the furthest first.</summary>
-    public static readonly (int lamp, float at)[] Surge = { (6, 9.75f), (5, 10.1f), (4, 10.55f), (3, 11.0f) };
+    /// <summary>When the street lamps over the horde begin to glow, the furthest first. They take Warm to come up, so that the horde fades in out of the dark.</summary>
+    public static readonly (int lamp, float at)[] Surge = { (6, 8.8f), (5, 9.0f), (4, 9.3f), (3, 9.7f) };
+    public const float Warm = 2.3f;
     /// <summary>How long cocking the rifle takes, and when in that the bolt goes back and forward (see Survivor).</summary>
     public const float Racking = 1.0f, BoltBack = 0.44f, BoltHome = 0.58f;
 
@@ -67,9 +68,9 @@ sealed class Film
 
     /// <summary>
     /// The horde, coming down the street. front(t): where its first row is; it moves towards -z. Beyond the wall it spreads out over the map.
-    /// close: up to where they are drawn at all, from the front.
+    /// close: up to where they are drawn at all, from the front. seen: how much of each there is to see yet.
     /// </summary>
-    void Come(Stage s, float t, float from, Func<float, float> front, float close = 60f, float reach = 0.9f, Vector3? prey = null, Action<int, float> each = null)
+    void Come(Stage s, float t, float from, Func<float, float> front, float close = 60f, float reach = 0.9f, Func<int, float, float> seen = null)
     {
         for (int i = 0; i < horde.Count; i++)
         {
@@ -86,7 +87,8 @@ sealed class Film
             float steps = 0f; const float Bit = 0.08f; for (float w = from; w < t - 0.0001f; w += Bit) { float d = Mathf.Min(Bit, t - w); steps += who.Rate(Mathf.Abs(front(w + 0.03f) - front(w - 0.03f)) / 0.06f) * d; }
             float yaw = speed > 0.3f ? Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg : 180f;
             if (yaw < 0f) yaw += 360f; yaw = Mix(yaw, 180f, 0.35f) + 9f * Drift(t * 0.7f + i, 9);
-            who.Draw(s, at, yaw, t, steps, speed, reach * Mix(0.6f, 1f, Stage.Luck(i, 40)));
+            int first = s.Things.Count; who.Draw(s, at, yaw, t, steps, speed, reach * Mix(0.6f, 1f, Stage.Luck(i, 40)));
+            float hidden = seen == null ? 0f : 1f - seen(i, row); if (hidden > 0f) for (int k = first; k < s.Things.Count; k++) { var part = s.Things[k]; part.Fx.y = hidden; s.Things[k] = part; }
         }
     }
 
@@ -102,9 +104,6 @@ sealed class Film
 
     static void StreetLight(Stage s, int i, float on, bool shadow, float power = 1f) => Set.Lamp(s, Set.StreetLamps[i], on, power, shadow, 0.9f);
 
-    /// <summary>A lamp coming on: a clunk, a dip, and then it holds.</summary>
-    static float Comes(float t, float at) => t < at ? 0f : Mathf.Clamp01((t - at) / 0.03f) * (1f - 0.75f * Step(0.1f, 0.14f, t - at) * Step(0.34f, 0.26f, t - at)) * (0.93f + 0.07f * Drift(t * 11f, (int)(at * 100f)));
-
     /// <summary>A little cold light from beside the camera, so that whoever is in front of it can be made out.</summary>
     static void Fill(Stage s, Vector3 at, Vector3 way, float power) => s.Lamps.Add(new Stage.Lamp { At = at, Way = way.normalized, Colour = new Color(0.72f, 0.84f, 1f), Power = power, Reach = 24f, Wide = 80f, Core = 0.15f });
 
@@ -119,8 +118,8 @@ sealed class Film
         Vector3 RedRuns(float t) => V(-1.0f + 0.25f * Mathf.Sin(t * 1.3f), 0f, 70f + Fast * (Pass - t)); Vector3 BlueRuns(float t) => V(1.15f + 0.2f * Mathf.Sin(t * 1.1f + 1f), 0f, 70f + Fast * (Pass + 0.32f - t));
         View Low(float t)
         {
-            float near = Mathf.Exp(-Mathf.Pow((t - Pass - 0.15f) * 2.6f, 2f)), horde_ = Step(Charge, Chase, t), murk = t < Pass ? Mix(0.3f, 0.8f, Step(2f, Pass, t)) : t < Still ? 0.6f : Mix(0.12f, 0.6f, Step(Surge[0].at, Charge + 0.5f, t));
-            return new View { Eye = low, To = V(0.05f, 1.15f + 0.1f * horde_, 78f), Fov = Mix(46f, 41f, Step(0.5f, Pass, t)) + 7f * Step(Pass, EyesOpen, t), Shake = 0.5f + 2.6f * near + 2.2f * horde_, Roll = 1.2f, Black = t < EyesOpen ? 1f - Step(0.9f, 1.8f, t) * Step(Still, Still - 0.4f, t) : 0f, Thick = t < Still ? 0.034f : 0.019f, Fog = new Color(0.004f, 0.005f, 0.008f) * murk, Sky = new Color(0.006f, 0.008f, 0.014f) * murk, Below = new Color(0.003f, 0.003f, 0.004f) * murk, Air = 0.9f, Focus = Mathf.Max(3f, 70f + Fast * (Pass - t) - 70f), Blur = 0.25f * Step(3f, 6f, t) * Step(Still, Pass, t) };
+            float near = Mathf.Exp(-Mathf.Pow((t - Pass - 0.15f) * 2.6f, 2f)), horde_ = Step(Charge, Chase, t), murk = Mix(0.3f, 0.8f, Step(2f, Pass, t)) + 0.9f * Step(Pass - 0.6f, Still, t) - 0.7f * Step(Charge - 0.5f, Charge + 1f, t);
+            return new View { Eye = low, To = V(0.05f, 1.15f + 0.1f * horde_, 78f), Fov = Mix(46f, 41f, Step(0.5f, Pass, t)) + 7f * Step(Pass, EyesOpen, t), Shake = 0.5f + 2.6f * near + 2.2f * horde_, Roll = 1.2f, Black = 1f - Step(0.9f, 1.8f, t), Thick = Mix(0.034f, 0.021f, Step(Pass, EyesOpen + 1f, t)), Moon = new Color(0.66f, 0.72f, 1f) * (0.10f * Step(Pass - 1.2f, Still, t)), Fog = new Color(0.004f, 0.005f, 0.008f) * murk, Sky = new Color(0.006f, 0.008f, 0.014f) * murk, Below = new Color(0.003f, 0.003f, 0.004f) * murk, Air = 0.9f, Focus = Mathf.Max(3f, 70f + Fast * (Pass - t) - 70f), Blur = 0.25f * Step(3f, 6f, t) * Step(Still, Pass, t) };
         }
         Add("run", 0f, Still, "Pitch dark. Two head torches come out of it, running for their lives, and pass the camera", Low, (s, t) =>
         {
@@ -135,12 +134,12 @@ sealed class Film
 
         // ------------------------------------------------ 2. A second of nothing at all. Eyes. Then the lamps, one after another
         float Front(float t) { float a = Mathf.Max(0f, Mathf.Min(t, Charge) - EyesOpen) * 1.5f, b = Mathf.Max(0f, t - Charge), up = 0.7f; return 85.3f - a - (b < up ? 1.5f * b + 0.5f * 2.8f / up * b * b : 1.5f * up + 0.5f * 2.8f * up + 4.3f * (b - up)); }
-        Add("still", Still, EyesOpen, "Black, and a second without a sound", Low, (s, t) => { });
-        Add("horde", EyesOpen, Chase, "Eyes open. One street lamp after another comes on over a horde that fills the street, and it charges", Low, (s, t) =>
+        Add("still", Still, EyesOpen, "The dark street, empty, and a second without a sound", Low, (s, t) => { });
+        Add("horde", EyesOpen, Chase, "A horde that fills the street fades in out of the dark, eyes first, and it charges", Low, (s, t) =>
         {
-            Come(s, t, EyesOpen, Front, 46f, Mix(0.35f, 1f, Step(Charge - 0.3f, Charge + 0.6f, t)));
-            Eyes(s, low, i => Step(0f, 0.18f, t - EyesOpen - 0.12f - 1.25f * Stage.Luck(i, 50)), 1.15f);
-            foreach (var (lamp, at) in Surge) StreetLight(s, lamp, Comes(t, at), true, lamp == 3 ? 1.5f : 2.6f);
+            Come(s, t, EyesOpen, Front, 46f, Mix(0.35f, 1f, Step(Charge - 0.3f, Charge + 0.6f, t)), (i, row) => Step(0f, 1.5f, t - EyesOpen - 0.15f - 0.03f * row - 0.5f * Stage.Luck(i, 50)));
+            Eyes(s, low, i => Step(0f, 1.0f, t - EyesOpen - 0.1f - 1.1f * Stage.Luck(i, 50)), 1.15f);
+            foreach (var (lamp, at) in Surge) StreetLight(s, lamp, Mathf.Pow(Step(at, at + Warm, t), 1.6f), true, lamp == 3 ? 1.5f : 2.6f);
             Fill(s, V(1.4f, 2.6f, 68.5f), V(-0.12f, -0.12f, 1f), 26f * Step(Charge - 0.2f, Charge + 1.4f, t));
             // One jumps at the camera, and that's the end of it.
             float j = (t - (Chase - 0.55f)) / 0.6f; if (j > 0f) leaper.Draw(s, Vector3.Lerp(V(0.85f, 0f, 75.4f), V(0.12f, -0.5f, 71.8f), j) + Vector3.up * 0.55f * 4f * j * (1f - j), 184f, t, t * 6f, 5f, 1f, 0.5f * j, Step(0f, 0.3f, j));
@@ -280,7 +279,7 @@ sealed class Film
     public (View view, Stage stage) At(Shot shot, float t, bool everything = true)
     {
         var v = shot.Eye(t); var s = new Stage(); Dead.Eyes.Clear();
-        if (everything && shot.Name != "still" && shot.Name != "title") set.Draw(s, shot.Name != "above");
+        if (everything && shot.Name != "title") set.Draw(s, shot.Name != "above");
         shot.Play(s, t);
         var way = (v.To - v.Eye).normalized;
         float N(int seed, float f) => Drift(t * f, seed) * 0.7f + Drift(t * f * 2.3f, seed + 50) * 0.3f;

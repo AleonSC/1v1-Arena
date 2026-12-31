@@ -82,6 +82,7 @@ vec3 bump(vec3 at, vec3 n, float h) {
   return normalize(abs(det) * n - (det < 0.0 ? -1.0 : 1.0) * (dFdx(h) * r1 + dFdy(h) * r2) * fade + n * 1e-9);
 }
 void main() {
+  float there = 1.0 - fx.y; if (there < 0.999 && there < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 0.98 + 0.01) discard; // not all of it can be made out yet
   moves = (now.xy / now.w - then.xy / then.w) * 0.5; vec3 to = eye - world; float far = length(to); vec3 v = to / far; float clear = exp(-thick * thick * far * far);
   if (kind.x > 10.5 && kind.x < 12.5) { vec3 lit = colour.rgb * mix(vec3(1.0), tint.rgb, colour.a) * max(kind.y, 1.0); if (kind.x < 11.5) lit = mix(fog, lit * 2.0, sqrt(clear)); else lit = lit * sky * 14.0; o = vec4(lit, 1.0); return; }
   Skin s = look(); vec3 g = normalize(normal); if (!gl_FrontFacing) g = -g; vec3 n = bump(world, g, s.height);
@@ -107,7 +108,7 @@ void main() {
     c += power * (diff * nl + diff * vec3(1.0, 0.45, 0.35) * wrap + min(fr * shine, vec3(12.0)) * nl);
   }
   if (kind.x < 3.5) { float edge = 1.0 - clamp(dot(n, v), 0.0, 1.0); c += edge * edge * edge * (0.35 + 0.65 * clamp(n.y + 0.3, 0.0, 1.0)) * sky * 0.8; }
-  o = vec4(mix(fog, min(c, vec3(9.0)), clear), 1.0);
+  o = vec4(mix(fog, min(c, vec3(9.0)), clear * there), 1.0);
 }`;
 
 const SKY_F = HEAD + `
