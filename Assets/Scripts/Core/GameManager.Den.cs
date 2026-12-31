@@ -41,7 +41,7 @@ public partial class GameManager
     DenRoom.Shot shot;
     Vector2 clickTo;        // where the mouse clicked on the floor
     float clickFor;         // seconds left to get there
-    Use pointed; int pointedSeat; // what the mouse is on
+    Use pointed; int pointedSeat; // what the mouse is on. Through their own eyes: what's within reach
     bool ownEyes;                 // the room is seen through your own eyes, not from outside
     int tvAt;                     // the TV that our own guest sits at, or did last
 
@@ -601,7 +601,7 @@ public partial class GameManager
         den.Outline(1, may ? pointed : Use.None, pointedSeat, may && pointed == Use.None ? pointedToy : -1);
     }
 
-    /// <summary>The mouse: click on something to go and use it, on a lamp or its switch to turn it on or off from where you are, on the floor to go there, on the TV to play. Through their own eyes it's what they look at that counts, and the floor doesn't.</summary>
+    /// <summary>The mouse: click on something to go and use it, on a lamp or its switch to turn it on or off from where you are, on the floor to go there, on the TV to play. Through their own eyes it's only ever what's within reach, the same as for Action, wherever they look.</summary>
     void Pointing()
     {
         pointed = Use.None; pointedToy = -1;
@@ -610,22 +610,11 @@ public partial class GameManager
         if (g.Lens != Lens.None) return; // see CameraKeys
         bool own = den.Seer == Me;
         if (own && (g.Down || g.Now == Doing.Arcade || g.Now == Doing.Pool)) return; // they're looking round, and Action gets them up, or the arcade has all their attention
-        var pixel = own ? DenRoom.Pane.center : new Vector2(pos.x * Screen.height + Screen.width * 0.5f, (pos.y + 0.5f) * Screen.height);
+        var pixel = new Vector2(pos.x * Screen.height + Screen.width * 0.5f, (pos.y + 0.5f) * Screen.height);
         var top = new Vector2(pixel.x, Screen.height - pixel.y);
         if (!own && (MenuButton.Contains(top / UI.Scale) || ViewButton.Contains(top / UI.Scale) || nookButton.Contains(top / UI.Scale) || kitchenButton.Contains(top / UI.Scale) || garageButton.Contains(top / UI.Scale) || cellarButton.Contains(top / UI.Scale) || closetButton.Contains(top / UI.Scale) || arrangeButton.Contains(top / UI.Scale) || DevReady && DevButton.Contains(top / UI.Scale))) return;
-        float least = (own ? 110f : 62f) * UI.Scale;
-        bool Nearer(Use what, int seat)
-        {
-            Vector3 handle = Handle(what, seat);
-            if (!den.Find(handle, out var at) || (at - top).magnitude >= least || !(what == Use.Lights ? den.Sees((Lamp)seat, handle) : den.Sees(handle))) return false;
-            least = (at - top).magnitude;
-            return true;
-        }
-        for (int i = 0; i < Floor.Seats.Length; i++) if (!party.Taken(i, g) && Nearer(Use.Seat, i)) { pointed = Use.Seat; pointedSeat = i; }
-        foreach (var s in Floor.Spots) if (!(s.What == Use.Arcade && (!Floor.HasArcade || party.AtArcade(g)) || s.What == Use.Pool && PoolTable.Free(party, g) < 0 || s.What == Use.Fridge && party.AtFridge(g) || s.What == Use.Catalogue && party.Reading(g) || s.What == Use.Camera && party.Snapping(g) || Elsewhere(s, g)) && (s.What == Use.Lights ? (int)s.Lamp : s.What == Use.Trophy ? s.Nth : -1) is var which && Nearer(s.What, which)) { pointed = Really(s.What, Me); pointedSeat = which; }
-        // The sliding door is a large one: anywhere on the half that moves will do. From the other rooms there's a wall in between.
-        if (pointed == Use.None && !(Floor.InNook(g.At) || Floor.InKitchen(g.At) || Floor.InHall(g.At) || Floor.InBedroom(g.At) || Floor.InGarage(g.At) || Floor.InAttic(g.At) || Floor.Below(g.At)) && DenYard.Under(den.Through(pixel), party, out var glass) && den.Sees(glass)) { pointed = Use.Yard; pointedSeat = -1; }
-        if (pointed == Use.None && den.AtBedroom || pointed == Use.None && own && Floor.InBedroom(g.At)) pointedToy = den.Nest.Under(den.Through(pixel), Usable);
+        if (own) { if (!homeward[Me]) { pointed = Really(g.Near(party, out pointedSeat), Me); pointedToy = ToyNear(Me); } }
+        else PointAt(g, pixel, top);
 
         bool click = false;
         foreach (var e in clicks) click |= e.Down;
@@ -646,9 +635,9 @@ public partial class GameManager
             clickTo = Floor.Clear(Bedroom.All[Bedroom.Where(clickToy)].At);
             return;
         }
+        if (own && pointed == Use.None) return;
         if (!den.Click(pixel, out var floor, out int tv) && pointed == Use.None) return;
         if (tv >= 0 && pointed == Use.None) { pointed = Use.Seat; pointedSeat = party.Pick(g, tv); if (pointedSeat < 0) return; }
-        if (pointed == Use.None && own) return;
         if (pointed == Use.None) { g.Set(Doing.Free); g.Seat = -1; clickTo = Floor.Clear(floor); clickFor = 9f; return; }
         // Whatever isn't walked to by itself is reached on foot first.
         if (pointed == Use.Seat || pointed == Use.Wardrobe || pointed == Use.Arcade || pointed == Use.Pool || pointed == Use.Catalogue || pointed == Use.Climb) { g.Set(Doing.Free); Do(Me, pointed, pointedSeat); return; }
@@ -660,6 +649,24 @@ public partial class GameManager
             g.Set(Doing.Free); g.Seat = -1; clickTo = s.From; clickFor = 9f; clickUse = pointed; clickSeat = pointedSeat;
             return;
         }
+    }
+
+    /// <summary>From outside: finds what the mouse is on.</summary>
+    void PointAt(Guest g, Vector2 pixel, Vector2 top)
+    {
+        float least = 62f * UI.Scale;
+        bool Nearer(Use what, int seat)
+        {
+            Vector3 handle = Handle(what, seat);
+            if (!den.Find(handle, out var at) || (at - top).magnitude >= least || !(what == Use.Lights ? den.Sees((Lamp)seat, handle) : den.Sees(handle))) return false;
+            least = (at - top).magnitude;
+            return true;
+        }
+        for (int i = 0; i < Floor.Seats.Length; i++) if (!party.Taken(i, g) && Nearer(Use.Seat, i)) { pointed = Use.Seat; pointedSeat = i; }
+        foreach (var s in Floor.Spots) if (!(s.What == Use.Arcade && (!Floor.HasArcade || party.AtArcade(g)) || s.What == Use.Pool && PoolTable.Free(party, g) < 0 || s.What == Use.Fridge && party.AtFridge(g) || s.What == Use.Catalogue && party.Reading(g) || s.What == Use.Camera && party.Snapping(g) || Elsewhere(s, g)) && (s.What == Use.Lights ? (int)s.Lamp : s.What == Use.Trophy ? s.Nth : -1) is var which && Nearer(s.What, which)) { pointed = Really(s.What, Me); pointedSeat = which; }
+        // The sliding door is a large one: anywhere on the half that moves will do. From the other rooms there's a wall in between.
+        if (pointed == Use.None && !(Floor.InNook(g.At) || Floor.InKitchen(g.At) || Floor.InHall(g.At) || Floor.InBedroom(g.At) || Floor.InGarage(g.At) || Floor.InAttic(g.At) || Floor.Below(g.At)) && DenYard.Under(den.Through(pixel), party, out var glass) && den.Sees(glass)) { pointed = Use.Yard; pointedSeat = -1; }
+        if (pointed == Use.None && den.AtBedroom) pointedToy = den.Nest.Under(den.Through(pixel), Usable);
     }
 
     /// <summary>The attic and the garage under it each have their own things, and the hatch is either to be opened, or to be shut or climbed.</summary>
