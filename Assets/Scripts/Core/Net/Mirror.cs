@@ -378,7 +378,7 @@ public class Mirror
                 {
                     // Show only our own player's view, full screen (same rule the host uses for itself).
                     var vr = GameManager.ViewportFor(e.viewer);
-                    e.cam.enabled = vr.HasValue;
+                    e.cam.enabled = vr.HasValue && !PlayerView.Shut;
                     if (vr.HasValue) e.cam.rect = vr.Value;
                 }
                 e.cam.depthTextureMode = (DepthTextureMode)r.ReadByte();

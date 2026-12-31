@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public static class Make
+public static partial class Make
 {
     public static readonly Material LitBase = new Material(new Shader { name = "" });
     public static Color Hex(string hex) { int v = Convert.ToInt32(hex.Substring(1), 16); return new Color((v >> 16) / 255f, (v >> 8 & 255) / 255f, (v & 255) / 255f); }
