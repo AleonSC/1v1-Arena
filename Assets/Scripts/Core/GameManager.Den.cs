@@ -421,6 +421,7 @@ public partial class GameManager
         if (over == Over.Dev) return DenRoom.Shot.Room;
         if (party.Guests[Me].Now == Doing.Dressing) return DenRoom.Shot.Wardrobe;
         if (party.Guests[Me].Now == Doing.Unboxing) { dresser = Me; return DenRoom.Shot.Parcel; }
+        if (party.Guests[Me].Now == Doing.Wormhole && party.Guests[Me].Clock > 0f && !ownEyes && Filming < 0) { dresser = Me; return DenRoom.Shot.Wormhole; } // through their own eyes it's best as it is
         if (over == Over.Shelf) return DenRoom.Shot.Shelf;
         if (over == Over.Fridge) return DenRoom.Shot.Fridge;
         if (over == Over.Door) return DenRoom.Shot.Door;

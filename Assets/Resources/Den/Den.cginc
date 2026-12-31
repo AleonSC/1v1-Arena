@@ -286,12 +286,16 @@ half Down(float3 lamp, float3 p)
     return Gap((p + (lamp - p) * ((CELLAR_STAIRS.w - p.z) / (lamp.z - p.z))).xy, CELLAR_DOOR);
 }
 
-// The flash, for as long as it's there. Nobody's eyes have the time to get used to it, so it comes on top of everything.
-half3 Flash(float3 p, half3 n)
+// The instant camera's flash, for as long as it's there.
+half3 Camera(float3 p, half3 n)
 {
     if (_DenFlash.w <= 0) return 0;
     return half3(1, 0.98, 0.93) * (_DenFlash.w * From(_DenFlash.xyz, p, n, 1.5) * Nook(_DenFlash.xyz, p) * Door(_DenFlash.xyz, p) * Way(_DenFlash.xyz, p) * Down(_DenFlash.xyz, p));
 }
+
+// That, and what comes out of the wormhole. Nobody's eyes have the time to get used to either, so they come on top of everything.
+#include "Worm.cginc"
+half3 Flash(float3 p, half3 n) { return Camera(p, n) + Worm(p, n); }
 
 // What a shade leaves of a lamp's light: all of it goes down.
 half Under(float3 lamp, float3 p)

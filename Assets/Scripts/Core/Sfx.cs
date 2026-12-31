@@ -24,6 +24,7 @@ public enum Sound : byte
     FaceWhoosh, FaceBoom, FaceStep, FaceKick, FaceHat, FaceBass, FaceSpark, FaceWheels, FaceTock, FaceCharge, FacePuff, FaceLick, FaceChord,
     MicroHum, Munch, Gulp, Burp,
     Shutter, Whirr, Clack, // the instant camera, and a magnet on the fridge
+    WormOpen, WormTake, WormGive, WormShut, // the front door's: see Den/Sim/Wormhole.cs
 }
 
 /// <summary>
@@ -285,6 +286,25 @@ public static class Sfx
             float on = Mathf.Clamp01(t * 30f) * Mathf.Clamp01((0.68f - t) * 22f), hz = 148f + 10f * Mathf.Sin(t * 9f);
             return (Saw(hz, t) * 0.22f + Square(hz * 2.02f, t) * 0.07f + n.Low(0.35f) * 0.35f * (0.6f + 0.4f * Mathf.Sin(t * 180f))) * on * 0.8f + n.Low(0.6f) * Env(Mathf.Max(0f, t - 0.62f), 70f) * (t > 0.62f ? 0.6f : 0f);
         });
+        // It rips open and hums for as long as it's there; swallows, half a second after it has the envelope; spits, half a second after it's heard to come; and snaps shut.
+        clips[(int)Sound.WormOpen] = Synth("WormOpen", 4.2f, 131, (t, n) =>
+        {
+            float open = Mathf.Clamp01(t / 0.35f) * Mathf.Clamp01((4.15f - t) / 0.45f), turn = 58f * t + 0.6f * Mathf.Sin(t * 1.7f), low = n.Low(0.22f);
+            return low * Env(t, 5f) * Mathf.Clamp01(t / 0.02f) * 0.55f + open * (0.20f * Sine(1f, turn) + 0.12f * Sine(1.503f, turn) + 0.07f * Sine(4.01f, turn) * (1f + 0.35f * Sine(5.3f, t)) + 0.03f * Sine(8.03f, turn) + 0.13f * low * (0.6f + 0.4f * Sine(2.1f, t)));
+        });
+        clips[(int)Sound.WormTake] = Synth("WormTake", 1.5f, 132, (t, n) =>
+        {
+            float rise = Mathf.Clamp01(t / 0.75f), low = n.Low(0.10f), after = t - 0.75f;
+            if (after < 0f) return rise * rise * (0.55f * low + 0.16f * Sine(200f + 300f * rise * rise, t));
+            return 0.8f * Env(after, 5f) * Sine(1f, 38f * after + 170f * 0.05f * (1f - Mathf.Exp(-after / 0.05f)));
+        });
+        clips[(int)Sound.WormGive] = Synth("WormGive", 1.6f, 133, (t, n) =>
+        {
+            float come = Mathf.Clamp01(t / 0.5f), low = n.Low(0.12f), after = t - 0.5f;
+            if (after < 0f) return come * come * 0.55f * low;
+            return 0.95f * Env(after, 3.6f) * Sine(1f, 38f * after + 260f * 0.05f * (1f - Mathf.Exp(-after / 0.05f))) + 0.35f * low * Env(after, 9f);
+        });
+        clips[(int)Sound.WormShut] = Synth("WormShut", 0.6f, 134, (t, n) => 0.5f * n.Low(0.75f) * Env(t, 20f) + 0.5f * Env(t, 8f) * Sine(1f, 300f * t + 2200f * 0.06f * (1f - Mathf.Exp(-t / 0.06f))));
         clips[(int)Sound.Clack] = Synth("Clack", 0.22f, 122, (t, n) => (n.Low(0.75f) * Env(t, 110f) * 0.7f + (Sine(910f, t) + 0.5f * Sine(1470f, t)) * Env(t, 42f) * 0.22f + Sine(190f, t) * Env(t, 34f) * 0.5f) * Mathf.Clamp01(t * 900f));
         clips[(int)Sound.FaceChord] = Synth("FaceChord", 1.9f, 102, (t, n) =>
         {

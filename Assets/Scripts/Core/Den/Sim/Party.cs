@@ -142,6 +142,7 @@ namespace Den.Sim
             Ladder.Step(Guests, dt);
             bool open = false;
             foreach (var g in Guests) open |= g.WantsDoor;
+            open &= !Torn; // there's no opening it now
             float next = Mathf.MoveTowards(Door, open ? 1f : 0f, dt / (open ? 0.55f : 0.8f));
             // It stops for whoever is in its way, both ways, until they've moved.
             foreach (var g in Guests)
@@ -154,6 +155,9 @@ namespace Den.Sim
 
         /// <summary>Somebody is on their way in.</summary>
         public bool Entering { get { foreach (var g in Guests) if (g.Now == Doing.Entering) return true; return false; } }
+
+        /// <summary>Somebody has a wormhole in the front door: whoever comes in or goes out has to wait.</summary>
+        public bool Torn { get { foreach (var g in Guests) if (g.Tears) return true; return false; } }
 
         /// <summary>Where a step from one place to another ends, if the door to the yard or the one to the basement is shut, or the stairs to the attic are in the way.</summary>
         public Vector2 Stops(Vector2 from, Vector2 to) => Ladder.Stops(from, Cellar.Stops(from, Yard.Stops(from, to)));
