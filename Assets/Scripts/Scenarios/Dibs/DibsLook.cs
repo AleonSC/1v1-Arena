@@ -13,6 +13,8 @@ namespace Dibs
 
         static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
         static readonly Dictionary<string, Rig> rigs = new Dictionary<string, Rig>();
+        static readonly Dictionary<Mesh, string> pictures = new Dictionary<Mesh, string>();
+        static readonly Dictionary<string, Texture2D> paintings = new Dictionary<string, Texture2D>();
         static readonly Material[] airs = new Material[6];
         static readonly Texture2D[] icons = new Texture2D[Sim.Goods.Kinds];
         static Material world, mirror, ground;
@@ -24,6 +26,14 @@ namespace Dibs
             if (meshes.TryGetValue(name, out var m) && m != null) return m;
             Debug.LogError("Shotgun has no model called " + name);
             return meshes[name] = new Mesh();
+        }
+        /// <summary>What is painted on it (under Resources), or null.</summary>
+        public static string Picture(Mesh of) => pictures.TryGetValue(of, out string p) ? p : null;
+        public static Texture2D Painting(string path)
+        {
+            if (paintings.TryGetValue(path, out var t) && t != null) return t;
+            if ((t = Resources.Load<Texture2D>(path)) == null) Debug.LogError("Missing picture: Resources/" + path);
+            return paintings[path] = t;
         }
         public static Rig Bones(string name) { Load(); return rigs[name]; }
 
@@ -98,11 +108,10 @@ namespace Dibs
             int at = 0;
             int Int() { at += 4; return BitConverter.ToInt32(all, at - 4); }
             float Float() { at += 4; return BitConverter.ToSingle(all, at - 4); }
+            string Word() { int letters = all[at]; at += 1 + letters; return System.Text.Encoding.ASCII.GetString(all, at - letters, letters); }
             for (int left = Int(); left > 0; left--)
             {
-                int letters = all[at];
-                string name = System.Text.Encoding.ASCII.GetString(all, at + 1, letters);
-                at += 1 + letters;
+                string name = Word(), picture = Word();
                 int bones = Int();
                 if (bones > 0)
                 {
@@ -111,6 +120,8 @@ namespace Dibs
                 }
                 int points = Int(), corners = Int();
                 Vector3 low = new Vector3(Float(), Float(), Float()), high = new Vector3(Float(), Float(), Float()), size = (high - low) / 65535f;
+                bool painted = picture.Length > 0;
+                var from = painted ? new Vector4(Float(), Float(), Float() / 65535f, Float() / 65535f) : Vector4.zero;
                 var where = new Vector3[points]; var faces = new Vector3[points]; var color = new Color32[points]; var turns = new int[corners];
                 for (int i = 0; i < points; i++, at += 6) where[i] = low + new Vector3(size.x * BitConverter.ToUInt16(all, at), size.y * BitConverter.ToUInt16(all, at + 2), size.z * BitConverter.ToUInt16(all, at + 4));
                 for (int i = 0; i < points; i++, at += 4) faces[i] = new Vector3((sbyte)all[at], (sbyte)all[at + 1], (sbyte)all[at + 2]).normalized;
@@ -118,6 +129,15 @@ namespace Dibs
                 var mesh = new Mesh { name = "Dibs " + name, hideFlags = HideFlags.DontUnloadUnusedAsset };
                 if (points >= 65536) mesh.indexFormat = IndexFormat.UInt32;
                 mesh.SetVertices(where); mesh.SetNormals(faces); mesh.SetColors(color);
+                if (painted)
+                {
+                    // Where on the picture, the colour that it lets through (all three in one number), and whether this corner has it on at all
+                    var paint = new Vector4[points];
+                    for (int i = 0; i < points; i++, at += 4) paint[i] = new Vector4(from.x + from.z * BitConverter.ToUInt16(all, at), from.y + from.w * BitConverter.ToUInt16(all, at + 2));
+                    for (int i = 0; i < points; i++, at += 4) { paint[i].z = all[at] * 65536 + all[at + 1] * 256 + all[at + 2]; paint[i].w = all[at + 3] / 255f; }
+                    mesh.SetUVs(2, paint);
+                    pictures[mesh] = picture;
+                }
                 if (bones > 0)
                 {
                     var which = new Vector4[points]; var much = new Vector4[points];
@@ -142,10 +162,13 @@ namespace Dibs
     /// <summary>One model somewhere.</summary>
     public sealed class Prop
     {
-        static readonly int own = Shader.PropertyToID("_Own"), glow = Shader.PropertyToID("_Glow"), skin = Shader.PropertyToID("_Skin"), bone = Shader.PropertyToID("_Bone"), hot = Shader.PropertyToID("_Hot");
+        static readonly int own = Shader.PropertyToID("_Own"), glow = Shader.PropertyToID("_Glow"), skin = Shader.PropertyToID("_Skin"), bone = Shader.PropertyToID("_Bone"), hot = Shader.PropertyToID("_Hot"), paint = Shader.PropertyToID("_Paint"), painted = Shader.PropertyToID("_Painted"), main = Shader.PropertyToID("_Main"), bumps = Shader.PropertyToID("_Bumps");
         public readonly Transform At;
-        readonly MeshRenderer body, below;
-        readonly MeshFilter shape, shapeBelow;
+        readonly MeshRenderer body;
+        readonly MeshFilter shape;
+        MeshRenderer below;
+        MeshFilter shapeBelow;
+        string dressed;
         MaterialPropertyBlock block;
         bool shown = true;
 
@@ -159,12 +182,27 @@ namespace Dibs
             shape = go.AddComponent<MeshFilter>();
             shape.sharedMesh = mesh;
             body = Draw(go, air < 0 ? DibsLook.World : DibsLook.Air(air), shadow && air < 0);
-            if (!wet) return;
+            if (wet) Below(name, mesh);
+            Dress(mesh);
+        }
+        void Below(string name, Mesh mesh)
+        {
             var under = new GameObject(name + " below");
             under.transform.SetParent(At, false);
             shapeBelow = under.AddComponent<MeshFilter>();
             shapeBelow.sharedMesh = mesh;
             below = Draw(under, DibsLook.Mirror, false);
+        }
+        /// <summary>Puts its picture on. People have a second one that says where their clothes have folds.</summary>
+        void Dress(Mesh mesh)
+        {
+            string picture = DibsLook.Picture(mesh);
+            if (picture == dressed) return;
+            dressed = picture;
+            Block.SetFloat(painted, picture == null ? 0f : picture.StartsWith("Hush/") ? 2f : 1f);
+            if (picture != null) block.SetTexture(main, DibsLook.Painting(picture));
+            if (picture != null && picture.StartsWith("Hush/")) block.SetTexture(bumps, DibsLook.Painting(picture + "Bumps"));
+            Set();
         }
         static MeshRenderer Draw(GameObject go, Material of, bool shadow)
         {
@@ -180,12 +218,14 @@ namespace Dibs
         public Prop Ground() { body.sharedMaterial = DibsLook.Ground; return this; }
 
         public bool Shown { get => shown; set { if (shown != value) At.gameObject.SetActive(shown = value); } }
-        public string Model { set { var m = DibsLook.Shape(value); if (shape.sharedMesh == m) return; shape.sharedMesh = m; if (below != null) shapeBelow.sharedMesh = m; } }
+        public string Model { set { var m = DibsLook.Shape(value); if (shape.sharedMesh == m) return; shape.sharedMesh = m; if (below != null) shapeBelow.sharedMesh = m; Dress(m); } }
         public int Air { set { var m = value < 0 ? DibsLook.World : DibsLook.Air(value); if (body.sharedMaterial != m) body.sharedMaterial = m; } }
         MaterialPropertyBlock Block => block ?? (block = new MaterialPropertyBlock());
         void Set() { body.SetPropertyBlock(block); if (below != null) below.SetPropertyBlock(block); }
         public void Tint(Color c, float much) { Block.SetVector(own, new Vector4(c.r, c.g, c.b, much)); Set(); }
         public void Glow(float much) { Block.SetFloat(glow, much); Set(); }
+        /// <summary>What colour a car is.</summary>
+        public Prop Paint(Color c) { Block.SetVector(paint, new Vector4(c.r, c.g, c.b, 1f)); Set(); return this; }
         /// <summary>It burns. 0: it doesn't.</summary>
         public void Hot(float much) { Block.SetFloat(hot, much); Set(); }
         public void Bones(Vector4[] all) { Block.SetFloat(skin, 1f); block.SetVectorArray(bone, all); Set(); }

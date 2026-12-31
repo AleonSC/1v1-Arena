@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- An intro for Zombie Survival, for see.js: the game's own street, survivors and zombies, with a street outside it, a director and a score of its own. -->
+  <!-- Films Zombie Survival's intro: the game's own code draws it (Assets/Scripts/Scenarios/Zombies/Film), and see.js does what it says, with the game's own shaders. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/Model.cs;$(Root)Assets/Scripts/Core/ModelBuilder.cs" />
+    <Compile Include="$(Zombies)Film/*.cs" Exclude="$(Zombies)Film/ZombieFilmView.cs" />
     <Compile Include="$(Zombies)StreetModels.cs;$(Zombies)ZombieModels.cs;$(Zombies)SurvivorModels.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>

@@ -134,7 +134,7 @@ half Gap(float2 at, float4 hole)
 }
 
 // How it is in the room that p is in. On either side of an opening it goes over from one into the other.
-struct Mood { half night, tv, fall, gain, glass; half3 lamps; };
+struct Mood { half night, tv, fall, gain, glass, apart; half3 lamps; }; // apart: 1 in the kitchen and the nook, which mirror the living room though there's a wall between
 
 half Past(float far, half open) { half wide = lerp(0.03, 0.4, open); return smoothstep(-wide, wide, far); }
 
@@ -147,7 +147,7 @@ Mood Here(float3 p)
     half4 air = 0, lamps = 0;
     for (int i = 0; i < 5; i++) { air += part[i] * _DenRoomOf[i]; lamps += part[i] * _DenRoomLampOf[i]; }
     Mood m;
-    m.night = air.x; m.tv = air.y; m.fall = air.z; m.gain = air.w; m.lamps = lamps.rgb; m.glass = lamps.a;
+    m.night = air.x; m.tv = air.y; m.fall = air.z; m.gain = air.w; m.lamps = lamps.rgb; m.glass = lamps.a; m.apart = nook + cook;
     return m;
 }
 
@@ -351,6 +351,19 @@ half Close(float3 p, float4 at, float4 size)
     return k * k;
 }
 
+// How much of a lamp out there still reaches p in the hallway. The edge of the way in throws a sharp shadow across its walls, and with the lamp in there off, Eye makes that look like
+// the end of the light. So it fades out on its way there, and is gone where the shadow starts.
+half Fades(float3 lamp, float3 p)
+{
+    if (p.z > NOOK.w || p.x < BESIDE.x || p.x > BESIDE.y) return 1;
+    float2 at = (p + (lamp - p) * ((NOOK.w - p.z) / (lamp.z - p.z))).xy;
+    half far = smoothstep(0, 0.8, lamp.x < HALL.x ? at.x - HALL.x : HALL.y - at.x) * smoothstep(0, 0.4, HALL.w - at.y);
+    return lerp(1, far, smoothstep(NOOK.w, NOOK.w - 0.5, p.z));
+}
+
+// c without what doesn't reach it. What comes off the walls does: about this much.
+half Faded(half c, half open) { return lerp(min(c, 0.012), c, open); }
+
 // The light on something that never moves. hid: it was behind something, so nothing is baked, and uv says how light it would be.
 half3 Baked(float2 uv, float3 p, half3 n, half hid, Mood m)
 {
@@ -364,6 +377,7 @@ half3 Baked(float2 uv, float3 p, half3 n, half hid, Mood m)
     half3 extra = UNITY_SAMPLE_TEX2D_SAMPLER(_DenExtra, _DenLamps, uv).rgb;
     if (hid > 0.5) lamps = night = extra = 0;
     lamps *= lamps * TOP; night *= night * TOP; extra *= extra * TOP;
+    extra.r = Faded(extra.r, Fades(SCREEN_AT, p)); extra.b = Faded(extra.b, Fades(SMALL_AT, p));
     half2 most = Homely(p);
     lamps *= most.x; night *= most.y;
     half fire = FIRE.r * From(FIRE_AT, p, n, 0.1);
@@ -397,6 +411,9 @@ half3 Around(float3 p, float3 r, float lod, half glass)
     half3 c = UNITY_SAMPLE_TEX2D_LOD(_DenAround, uv, lod).rgb;
     return c * c * TOP * glass;
 }
+// That picture is of the living room with its lamps on. Where there's less light than in the picture, a room behind a wall would shine in the dark: how much of it is left there, 0 to 1.
+#define AROUND_LIGHT 1.7 // how light the picture is, all in all
+half Dull(half3 light, Mood m) { return lerp(1, saturate(max(light.r, max(light.g, light.b)) / (AROUND_LIGHT * m.glass + 1e-4)), m.apart); }
 half3 Around(float3 p, float3 r, float lod) { return Around(p, r, lod, Here(p).glass); }
 
 // ---- What's outside: the street, as a camera of its own has just seen it (DenStreet.cs)

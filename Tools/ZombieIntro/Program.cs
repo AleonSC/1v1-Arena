@@ -6,83 +6,107 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using UnityEngine;
+using ZombieFilming;
 
 /// <summary>
-/// Writes down what see.js draws: ZombieIntro things <folder> [seed], ZombieIntro frames <folder> <fps> <first> <end> [seed],
-/// ZombieIntro at <folder> <seconds,seconds...> [seed], ZombieIntro sound <file.wav>.
+/// Has the game draw its intro, and writes down what it draws for see.js: ZombieIntro things <folder> [seed], ZombieIntro frames <folder> <fps> <first> <end> [seed],
+/// ZombieIntro at <folder> <seconds,seconds...> [seed], ZombieIntro sound <file.wav>, ZombieIntro time [seed]: how long it takes to work out,
+/// ZombieIntro check: whether it hangs together. WIDE and HIGH: how big.
 /// </summary>
 static class Program
 {
-    /// <summary>The camera's shutter is open for this long. Whatever moves meanwhile is smeared.</summary>
-    const float Shutter = 0.5f / 24f;
+    const float Shutter = 0.5f / 24f; // as in ZombieFilmView
+    static readonly int wide = int.Parse(Environment.GetEnvironmentVariable("WIDE") ?? "1280"), high = int.Parse(Environment.GetEnvironmentVariable("HIGH") ?? "720");
+    static Painter painter; static Film film; static readonly Stage now = new Stage(), before = new Stage();
 
-    static void Main(string[] a)
+    static int Main(string[] a)
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         int Seed(int i) => a.Length > i ? int.Parse(a[i]) : 3;
         switch (a[0])
         {
-            case "sound": Sound.Write(a[1]); break;
-            case "things": Things(a[1], Ready(Seed(2))); break;
-            case "frames": { var film = Ready(Seed(5)); int fps = int.Parse(a[2]); for (int i = int.Parse(a[3]); i < int.Parse(a[4]); i++) Frame(Path.Combine(a[1], $"{i:00000}.frame"), film, i / (float)fps); break; }
-            case "at": { var film = Ready(Seed(3)); foreach (var t in a[2].Split(',')) Frame(Path.Combine(a[1], $"at{t}.frame"), film, float.Parse(t)); break; }
+            case "sound": Save(a[1], ZombieFilmSound.Make()); break;
+            case "check": return Check();
+            case "things": Ready(Seed(2)); Things(a[1]); break;
+            case "frames": { Ready(Seed(5)); int fps = int.Parse(a[2]); for (int i = int.Parse(a[3]); i < int.Parse(a[4]); i++) Frame(Path.Combine(a[1], $"{i:00000}.frame"), i / (float)fps); break; }
+            case "at": Ready(Seed(3)); foreach (var t in a[2].Split(',')) Frame(Path.Combine(a[1], $"at{t}.frame"), float.Parse(t)); break;
+            case "time":
+            {
+                var w = System.Diagnostics.Stopwatch.StartNew(); long T() { long t = w.ElapsedMilliseconds; w.Restart(); return t; }
+                film = new Film(Seed(1)).Rehearsed(); Console.WriteLine($"thought up in {T()} ms"); var title = new Title(); Console.WriteLine($"title in {T()} ms"); while (!Stage.Make(1f)) { } Console.WriteLine($"{Stage.Models} meshes in {T()} ms");
+                foreach (var s in film.Shots) { long from = GC.GetAllocatedBytesForCurrentThread(); w.Restart(); for (int i = 0; i < 60; i++) { float t = Mathf.Lerp(s.From, s.To - 0.01f, i / 59f); film.At(s, t - Shutter, before); film.At(s, t, now); } Console.WriteLine($"{s.Name}: {w.Elapsed.TotalMilliseconds / 60:0.00} ms, {(GC.GetAllocatedBytesForCurrentThread() - from) / 60 / 1024} kB, {now.Things.Count} things, {now.Lamps.Count} lamps, {now.Cards.Count} cards"); }
+                break;
+            }
         }
+        return 0;
     }
 
-    /// <summary>The film, once every mesh it ever uses has its number: always the same one.</summary>
-    static Film Ready(int seed) { var film = new Film(seed); foreach (var shot in film.Shots) for (float t = shot.From; t < shot.To; t += 0.25f) film.At(shot, t); return film; }
-
-    static byte[] Bytes(float[] f) => MemoryMarshal.AsBytes(f.AsSpan()).ToArray();
-
-    /// <summary>Every mesh there is, and the noise that Grit weathers things with.</summary>
-    static void Things(string folder, Film film)
+    static int Check()
     {
-        Directory.CreateDirectory(folder);
+        int wrong = 0; void Is(bool so, string what) { Console.WriteLine((so ? "ok     " : "WRONG  ") + what); if (!so) wrong++; }
+        Ready(3); var shots = film.Shots;
+        Is(shots[0].From == 0f && shots.Last().To >= Film.End && Enumerable.Range(1, shots.Count - 1).All(i => shots[i].From == shots[i - 1].To), "one shot follows another, from beginning to end");
+        int models = Stage.Models; bool numbers = true, same = true; Stage a = new Stage(), b = new Stage();
+        for (float t = 0f; t < Film.Dark; t += 1f / 60f) film.At(film.During(t), t, a);
+        Is(Stage.Models == models, "every model was ready before the film began");
+        var other = new Film(3); // it numbers its models anew
+        for (float t = 0f; t < Film.Dark; t += 0.05f)
+        {
+            film.At(film.During(t), t, a); other.At(other.During(t), t, b);
+            same &= a.Things.Count == b.Things.Count && Enumerable.Range(0, a.Things.Count).All(i => Drawn.M(a.Things[i].At).SequenceEqual(Drawn.M(b.Things[i].At)));
+            numbers &= a.Things.All(x => Drawn.M(x.At).All(float.IsFinite)) && a.Lamps.All(l => float.IsFinite(l.Power) && l.Power >= 0f) && a.Cards.All(c => float.IsFinite(c.At.x + c.At.y + c.At.z));
+        }
+        Is(numbers, "everything is somewhere"); Is(same, "filmed twice, it's the same, whichever way it got there");
+        var heard = ZombieFilmSound.Make(); float Loud(float from, float to) { float most = 0f; for (int i = (int)(from * ZombieFilmSound.Rate) * 2; i < (int)(to * ZombieFilmSound.Rate) * 2; i++) most = Mathf.Max(most, Mathf.Abs(heard[i])); return most; }
+        Is(heard.Length / 2 == (int)(Film.End * ZombieFilmSound.Rate), "the sound is as long as the film"); Is(heard.All(v => v >= -1f && v <= 1f), "it isn't too loud");
+        Is(Enumerable.Range(70, 40).Select(i => i / 10f).Any(t => Loud(t, t + 0.9f) < 0.02f), "there is a silence before the horde"); Is(Loud(Film.Zombie, Film.Zombie + 0.3f) > 0.5f, "ZOMBIE lands with a bang");
+        return wrong;
+    }
+
+    static void Ready(int seed) { film = new Film(seed).Rehearsed(); while (!Stage.Make(1f)) { } for (int i = 0; i < Stage.Models; i++) Drawn.Of(Stage.Mesh(i)); painter = new Painter(new Title()); }
+
+    /// <summary>Every mesh there is, and every picture that stays the same.</summary>
+    static void Things(string folder)
+    {
+        Directory.CreateDirectory(folder); Frame(Path.Combine(folder, "none"), 0f); File.Delete(Path.Combine(folder, "none")); // all of the painter's own things are known once it has drawn something
         using var w = new BinaryWriter(File.Create(Path.Combine(folder, "meshes.bin")));
         var table = new List<object>();
-        foreach (var m in Stage.Meshes)
+        foreach (var m in Drawn.Meshes)
         {
             long at = w.BaseStream.Position; int n = m.vertices.Length;
             for (int i = 0; i < n; i++)
             {
-                var p = m.vertices[i]; var q = m.normals[i]; Color32 c = m.colors[i]; var k = m.uv[i];
+                var p = m.vertices[i]; Vector3 q = m.normals?[i] ?? Vector3.up; Color32 c = m.colors?[i] ?? Color.white; var k = m.uv?[i] ?? Vector2.zero;
                 w.Write(p.x); w.Write(p.y); w.Write(p.z); w.Write(q.x); w.Write(q.y); w.Write(q.z); w.Write(c.r); w.Write(c.g); w.Write(c.b); w.Write(c.a); w.Write(k.x); w.Write(k.y);
             }
             foreach (int i in m.triangles) w.Write(i);
-            m.RecalculateBounds();
-            table.Add(new { name = m.name, at, corners = n, count = m.triangles.Length, middle = V(m.bounds.center), size = m.bounds.size.magnitude * 0.5f });
+            table.Add(new { name = m.name, at, corners = n, count = m.triangles.Length });
         }
-        ModelShop.MaterialFor(Shape.Wall); // makes the noise
-        File.WriteAllBytes(Path.Combine(folder, "grit.bin"), Shader.Noise.Pixels.SelectMany(c => new[] { c.r, c.g, c.b, c.a }).ToArray());
-        File.WriteAllText(Path.Combine(folder, "table.json"), JsonSerializer.Serialize(new { meshes = table, zombie = Film.Zombie, survival = Film.Survival, end = Film.End, shots = film.Shots.Select(s => new { name = s.Name, from = s.From, to = s.To, what = s.What }) }));
-        Console.WriteLine($"{Stage.Meshes.Count} meshes, {Stage.Meshes.Sum(m => m.triangles.Length / 3)} triangles");
+        foreach (var t in Texture2D.Known.Where(t => t.Pixels != null)) File.WriteAllBytes(Path.Combine(folder, $"{t.Id}.picture"), MemoryMarshal.AsBytes(t.Pixels.AsSpan()).ToArray());
+        File.WriteAllText(Path.Combine(folder, "table.json"), JsonSerializer.Serialize(new { meshes = table, noise = Shader.Noise.Id, pictures = Texture2D.Known.Where(t => t.Pixels != null).Select(t => new { id = t.Id, w = t.width, h = t.height, repeat = t.wrapMode == TextureWrapMode.Repeat }) }));
+        Console.WriteLine($"{Stage.Models} meshes, {Drawn.Meshes.Sum(m => m.triangles.Length / 3)} triangles");
     }
 
-    static float[] V(Vector3 v) => new[] { v.x, v.y, v.z };
-    static float[] C(Color c) => new[] { c.r, c.g, c.b };
-
-    /// <summary>One picture: how long what follows is, its camera and lamps as JSON, and then 32 numbers for everything there is to see.</summary>
-    static void Frame(string file, Film film, float t)
+    /// <summary>One picture: how long what follows is, what was drawn, in order, and then the lists it was drawn from.</summary>
+    static void Frame(string file, float t)
     {
-        var shot = film.Shots.LastOrDefault(s => t >= s.From - 0.0005f) ?? film.Shots[0];
-        var (v0, before) = film.At(shot, t - Shutter); Vector3 r0 = film.right, u0 = film.up, a0 = film.ahead;
-        var (v, now) = film.At(shot, t);
-        bool same = before.Things.Count == now.Things.Count;
-        var order = Enumerable.Range(0, now.Things.Count).OrderBy(i => now.Things[i].Mesh).ToArray();
-        var numbers = new float[order.Length * 32]; int at = 0;
-        void M(Matrix4x4 m) { numbers[at++] = m.m00; numbers[at++] = m.m01; numbers[at++] = m.m02; numbers[at++] = m.m03; numbers[at++] = m.m10; numbers[at++] = m.m11; numbers[at++] = m.m12; numbers[at++] = m.m13; numbers[at++] = m.m20; numbers[at++] = m.m21; numbers[at++] = m.m22; numbers[at++] = m.m23; }
-        void F(Vector4 q) { numbers[at++] = q.x; numbers[at++] = q.y; numbers[at++] = q.z; numbers[at++] = q.w; }
-        foreach (int i in order) { var n = now.Things[i]; M(n.At); M(same && before.Things[i].Mesh == n.Mesh ? before.Things[i].At : n.At); F(new Vector4(n.Tint.r, n.Tint.g, n.Tint.b, n.Tint.a)); F(n.Fx); }
+        Drawn.All.Clear(); var screen = new RenderTexture { width = wide, height = high };
+        painter.Show(film, t, Shutter, now, before, screen, null, high);
+        var lists = Texture2D.Known.Where(l => l.Numbers != null).ToArray(); int at = 0;
         var head = JsonSerializer.SerializeToUtf8Bytes(new
         {
-            t, shot = shot.Name, meshes = order.Select(i => now.Things[i].Mesh).ToArray(),
-            eye = V(v.Eye), right = V(film.right), up = V(film.up), ahead = V(film.ahead), fov = v.Fov, before = new { eye = V(v0.Eye), right = V(r0), up = V(u0), ahead = V(a0), fov = v0.Fov },
-            fog = C(v.Fog), thick = v.Thick, sky = C(v.Sky), below = C(v.Below), moon = C(v.Moon), bright = v.Bright, black = v.Black, focus = v.Focus, blur = v.Blur, air = v.Air, night = v.Night,
-            lamps = now.Lamps.Select(l => new { at = V(l.At), way = V(l.Way), colour = C(l.Colour), power = l.Power, reach = l.Reach, wide = l.Wide, core = l.Core, air = l.Air, shadow = l.Shadow, near = l.Near }),
-            cards = now.Cards.Select(c => new { mode = c.Mode, at = V(c.At), wide = c.Wide, high = c.High, seed = c.Seed, soft = c.Soft, colour = new[] { c.Colour.r, c.Colour.g, c.Colour.b, c.Colour.a } }),
+            orders = Drawn.All.Select(o => o[0] as string == "sheet" ? o.Take(7).Append(((RenderTexture)o[7]).filterMode == FilterMode.Point ? "point" : "smooth").ToArray() : o),
+            lists = lists.Select(l => { int from = at; at += l.Numbers.Length; return new { id = l.Id, w = l.width, h = l.height, from, each = l.Numbers.Length / l.width / l.height }; }).ToArray(),
         });
         using var w = new BinaryWriter(File.Create(file));
         int pad = (4 - (head.Length + 4) % 4) % 4; w.Write(head.Length + pad); w.Write(head); for (int i = 0; i < pad; i++) w.Write((byte)' ');
-        w.Write(Bytes(numbers));
+        foreach (var l in lists) w.Write(MemoryMarshal.AsBytes(l.Numbers.AsSpan()));
+    }
+
+    static void Save(string file, float[] both)
+    {
+        using var w = new BinaryWriter(File.Create(file)); int bytes = both.Length * 2;
+        w.Write(0x46464952); w.Write(36 + bytes); w.Write(0x45564157); w.Write(0x20746d66); w.Write(16); w.Write((short)1); w.Write((short)2); w.Write(ZombieFilmSound.Rate); w.Write(ZombieFilmSound.Rate * 4); w.Write((short)4); w.Write((short)16); w.Write(0x61746164); w.Write(bytes);
+        foreach (float v in both) w.Write((short)(v * 32767f));
     }
 }
