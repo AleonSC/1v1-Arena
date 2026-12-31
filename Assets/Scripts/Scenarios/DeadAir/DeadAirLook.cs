@@ -59,9 +59,9 @@ namespace Derelict
         public static void Prepare()
         {
             if (solid == null) { solid = Load("DeadAir"); screen = Load("DeadAirScreen"); space = Load("DeadAirSpace"); }
-            Shader.SetGlobalTexture("_ShipLight", Resources.Load<Texture2D>("DeadAir/Light"));
-            Shader.SetGlobalTexture("_ShipAir", Resources.Load<Texture2D>("DeadAir/Air"));
-            Shader.SetGlobalTexture("_ShipRooms", Resources.Load<Texture2D>("DeadAir/Rooms"));
+            BakedLight.Set("_ShipLight", Resources.Load<Texture2D>("DeadAir/Light"));
+            BakedLight.Set("_ShipAir", Resources.Load<Texture2D>("DeadAir/Air"));
+            BakedLight.Set("_ShipRooms", Resources.Load<Texture2D>("DeadAir/Rooms"));
             var box = new Vector4[Rooms];
             var eye = new Vector4[Rooms];
             for (int i = 0; i < Rooms; i++)

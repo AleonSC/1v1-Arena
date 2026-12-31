@@ -241,9 +241,9 @@ namespace Ends
         /// <summary>Hands the baked light to the shaders. The air's goes where the players' own bodies look for it.</summary>
         public static void Light()
         {
-            Shader.SetGlobalTexture("_EndsLight", Find<Texture2D>("Ends/Light"));
-            Shader.SetGlobalTexture("_MartAir", Find<Texture2D>("Ends/Air"));
-            Shader.SetGlobalTexture("_EndsAround", Find<Texture2D>("Ends/Around"));
+            BakedLight.Set("_EndsLight", Find<Texture2D>("Ends/Light"));
+            BakedLight.Set("_MartAir", Find<Texture2D>("Ends/Air"));
+            BakedLight.Set("_EndsAround", Find<Texture2D>("Ends/Around"));
         }
 
         /// <summary>How bright the lamps and the alarm are. Also lights the players' own bodies like the station.</summary>

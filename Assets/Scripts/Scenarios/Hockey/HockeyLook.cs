@@ -58,9 +58,9 @@ namespace Hockey
                 solid = Load("Hockey"); mirror = Load("HockeyMirror"); deep = Load("HockeyDeep"); ice = Load("HockeyIce");
                 swirl = Load("HockeySwirl"); glass = Load("HockeyGlass"); fx = Load("HockeyFx");
             }
-            Shader.SetGlobalTexture("_HockeyLight", Resources.Load<Texture2D>("Hockey/Light"));
-            Shader.SetGlobalTexture("_HockeyStrips", Resources.Load<Texture2D>("Hockey/Strips"));
-            Shader.SetGlobalTexture("_HockeyAround", Resources.Load<Texture2D>("Hockey/Around"));
+            BakedLight.Set("_HockeyLight", Resources.Load<Texture2D>("Hockey/Light"));
+            BakedLight.Set("_HockeyStrips", Resources.Load<Texture2D>("Hockey/Strips"));
+            BakedLight.Set("_HockeyAround", Resources.Load<Texture2D>("Hockey/Around"));
             Shine(1f, 1f, 1f, 1f, Red, Blue);
         }
 
