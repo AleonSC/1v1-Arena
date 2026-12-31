@@ -216,7 +216,7 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 - **Monster:** Click claws, Space pounces over traps. Three hits kill. You see fresh footprints, but not from a sneaking survivor.
 - Bear traps hold the monster, then leave it limping. Tar slows it for as long as it stands in it. The monster can smash bear traps it spots, and can't pounce while slowed.
 - The survivor sees set traps glowing; the monster has to look for them.
-- Before each round there's a 30-second horror film: lightning over the graveyard, the chase, the bear trap, the name. Space (A on a gamepad) skips it; online it takes both of you.
+- Before each round there's a half-minute horror film: lightning over the graveyard, the chase, the bear trap, the leap out of the chapel, the name. Space (A on a gamepad) skips it; online it takes both of you.
 - It's shown as an old black and white horror film through a projector. **Film flicker** in the settings turns the flicker, jitter and dirt down, in Tin Bull too.
 
 **Heist (first-person):** one of you robs a museum at night, the other guards it. Roles swap every time.

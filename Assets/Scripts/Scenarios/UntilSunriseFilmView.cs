@@ -22,7 +22,7 @@ public sealed class UntilSunriseFilmView
     readonly Survivor prey;
     readonly NightMonster hunter;
     readonly Transform holds, trap, jawA, jawB;
-    readonly Light bolt, lamp;
+    readonly Light torchlight, bolt, lamp;
     readonly GameObject[] tracks = new GameObject[Tracks];
     readonly Material[] glow = new Material[Tracks];
     AudioSource[] sound;
@@ -56,7 +56,7 @@ public sealed class UntilSunriseFilmView
         cam.cullingMask = ~(1 << Make.PrivateLayer(0) | 1 << Make.PrivateLayer(1)); // nobody's secrets
 
         holds = NightActor.Pivot(root, Vector3.zero, "Torch"); // the survivor's flashlight goes with them when the camera leaves their eyes
-        Make.Spot(holds, new Vector3(0.25f, -0.18f, 0.35f), Color.white, 40f, 60f, 1.3f);
+        torchlight = Make.Spot(holds, new Vector3(0.25f, -0.18f, 0.35f), Color.white, 40f, 60f, 1.3f);
         bolt = Make.Sun(root, Color.white, 0f, Vector3.zero);
         bolt.transform.localRotation = Quaternion.Euler(58f, 25f, 0f);
         bolt.enabled = false;
@@ -89,9 +89,9 @@ public sealed class UntilSunriseFilmView
         prey.LookBack(UntilSunriseFilm.LookBack(at));
         prey.Breathe(dt, at >= UntilSunriseFilm.Hunt && at < UntilSunriseFilm.Trap ? 0.8f : 0.2f, set.transform, 0);
 
-        bool caught = at >= UntilSunriseFilm.Snap;
+        bool caught = at >= UntilSunriseFilm.Snap, lunging = UntilSunriseFilm.Lunging(at); // out of the trap, for that one shot
         float swipe = at - UntilSunriseFilm.Swipe;
-        hunter.Act(h.At, h.Yaw, h.Run, UntilSunriseFilm.Strides(true, at), caught, UntilSunriseFilm.Snarl(at), swipe < 0f ? 9f : swipe, 7f);
+        hunter.Act(h.At, h.Yaw, h.Run, UntilSunriseFilm.Strides(true, at), caught && !lunging, UntilSunriseFilm.Snarl(at), swipe < 0f ? 9f : swipe, 7f, lunging && at >= UntilSunriseFilm.Pounce);
         var eyes = hunter.Sight(shot.Inside);
         float howl = UntilSunriseFilm.Howl(at);
         if (howl > 0f) hunter.Howl(howl, Mathf.Sin(at * 31f));
@@ -100,6 +100,10 @@ public sealed class UntilSunriseFilmView
         var turned = prey.transform.localRotation;
         holds.localPosition = p.At + Vector3.up * 0.55f + turned * Vector3.forward * 0.25f;
         holds.localRotation = turned * Quaternion.Euler(8f, 0f, 0f);
+        if (lunging) holds.localRotation = turned * Quaternion.Euler(-5f, UntilSunriseFilm.LookBack(at), 0f); // on what's coming
+        bool lurking = lunging && at < UntilSunriseFilm.Pounce; // nearly out, until it leaps: only its eyes to be seen
+        torchlight.intensity = lurking ? 0.1f : lunging ? 0.9f : 1.3f;
+        hunter.Glow(lurking ? 0.15f : 1f);
 
         // Its flashlight shows from in front, and flares as the camera comes down on it.
         var torch = prey.TorchGlow;

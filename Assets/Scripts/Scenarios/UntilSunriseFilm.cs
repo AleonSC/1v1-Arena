@@ -3,8 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// The cutscene before a round of Until Sunrise, made like a horror film: lightning over the whole graveyard, the build down to the one
-/// light that moves, the survivor's face as they run, the hunt through the monster's eyes, the bear trap, the howl from far off, and up
-/// and away to the name of the game. When each shot begins, where the two are and what they do, where the camera is and how the sky
+/// light that moves, the survivor's face as they run, the hunt through the monster's eyes, the bear trap, the howl from far off, the
+/// leap out of the chapel door when they turn to look, and up and away to the name of the game. When each shot begins, where the two are and what they do, where the camera is and how the sky
 /// flashes, at any moment. No scene objects: UntilSunriseFilmView puts it on screen, UntilSunriseFilmSound is what it sounds like, and
 /// Tools/NightIntro films it without Unity.
 ///
@@ -13,8 +13,10 @@ using UnityEngine;
 public static class UntilSunriseFilm
 {
     /// <summary>When each shot begins, in seconds. Snap: when the trap's jaws shut.</summary>
-    public const float Strike = 1f, Build = 4.8f, Face = 9f, Hunt = 13f, Trap = 16.4f, Far = 19.6f, Pull = 23.2f, Title = 26.6f, Seconds = 30.5f;
+    public const float Strike = 1f, Build = 4.8f, Face = 9f, Hunt = 13f, Trap = 16.4f, Far = 19.6f, Lunge = Far + 2.9f, Pull = Lunge + 1.5f, Title = Pull + 3.4f, Seconds = Title + 3.9f;
     public const float Snap = Trap + 0.8f;
+    /// <summary>In the lunge: when it leaps, and when it's on them and all goes black.</summary>
+    public const float Pounce = Lunge + 0.45f, Bite = Lunge + 1.1f;
     /// <summary>When the claws swipe and come up short.</summary>
     public const float Swipe = Trap - 0.6f;
 
@@ -25,7 +27,7 @@ public static class UntilSunriseFilm
     {
         new Bolt { At = Strike, Power = 1f, Fades = 9f }, new Bolt { At = Strike + 0.21f, Power = 0.7f, Fades = 3.2f },
         new Bolt { At = 2.9f, Power = 1f, Fades = 9f }, new Bolt { At = 3.06f, Power = 0.55f, Fades = 9f }, new Bolt { At = 3.2f, Power = 0.95f, Fades = 2.6f },
-        new Bolt { At = 6.9f, Power = 0.45f, Fades = 9f }, new Bolt { At = Title, Power = 1f, Fades = 9f }, new Bolt { At = Title + 0.17f, Power = 0.6f, Fades = 2.6f },
+        new Bolt { At = 6.9f, Power = 0.45f, Fades = 9f }, new Bolt { At = Pounce, Power = 0.8f, Fades = 5f }, new Bolt { At = Title, Power = 1f, Fades = 9f }, new Bolt { At = Title + 0.17f, Power = 0.6f, Fades = 2.6f },
     };
 
     /// <summary>How much of the lightning is in the air. `calm` (the player turned film flicker off): it swells and dies away, with nothing sudden.</summary>
@@ -67,8 +69,19 @@ public static class UntilSunriseFilm
         return At(x, -7.6f, 90f, t < hears ? 0.9f : 0.9f * (1f - k / stops));
     }
 
+    /// <summary>The shot of it coming out of the chapel at them, black and all.</summary>
+    public static bool Lunging(float t) => t >= Lunge && t < Pull;
+
     public static Spot Hunter(float t)
     {
+        if (Lunging(t))
+        {
+            // Out of the chapel's front door: a moment in the dark of it, and then one leap.
+            float k = Through(Pounce, Bite, t);
+            var lurks = Vector3.Lerp(new Vector3(0.45f, 1f, -2.9f), new Vector3(0.35f, 1f, -3.6f), Through(Lunge, Pounce, t));
+            var on = new Vector3(-0.05f, 1f, -7.2f);
+            return new Spot { At = Vector3.Lerp(lurks, on, k * (0.4f + 0.6f * k)) + Vector3.up * (0.8f * Mathf.Sin(Mathf.PI * 0.85f * k)), Yaw = 192f };
+        }
         if (t < Face) return At(13.6f, -15f + 1.5f * Mathf.Max(0f, t - Strike), 0f, 0.3f); // among the graves
         if (t < Hunt) return At(Prey(t).At.x + Mathf.Lerp(10.5f, 7f, Through(Face, Hunt, t)), Row + 0.2f, -90f, 1f);
         if (t < Trap) return At(9.3f - 5.2f * (t - Hunt), Row, -90f, 1f);
@@ -136,12 +149,13 @@ public static class UntilSunriseFilm
     /// <summary>How wide the monster snarls, 0 to 1: as the hunt starts, as it swipes, and as the jaws shut on it.</summary>
     public static float Snarl(float t)
     {
+        if (Lunging(t)) return t < Pounce ? 0.25f : 1f;
         float One(float since, float much) => since < 0f ? 0f : Mathf.Max(0f, much - since * 1.4f);
         return Mathf.Max(One(t - Hunt, 0.8f), Mathf.Max(One(t - Swipe, 0.7f), One(t - Snap, 1f)));
     }
 
     /// <summary>Head back, jaws wide: how far into the howl, 0 to 1.</summary>
-    public static float Howl(float t) => Ease(Through(Snap + 0.55f, Snap + 1.15f, t));
+    public static float Howl(float t) => Lunging(t) ? 0f : Ease(Through(Snap + 0.55f, Snap + 1.15f, t));
 
     // ---------------------------------------------------------------- the camera
 
@@ -214,6 +228,15 @@ public static class UntilSunriseFilm
             v.Fov = Mathf.Lerp(40f, 52f, k); v.Roll = 6f * (1f - k) - 3f * k;
             v.LightAt = new Vector3(TrapX - 1f, 1.1f, Row + 1.2f); v.Power = Mathf.Lerp(0.7f, 0.45f, k);
         }
+        else if (Lunging(t))
+        {
+            // Over their shoulder at the chapel door, and then up with it as it comes down on them.
+            float come = Through(Pounce, Bite, t);
+            v.Eye = new Vector3(0.9f, 1.45f, -9.7f) + Vector3.forward * (0.3f * Through(Lunge, Pounce, t)) + Shake(t, 0.004f + 0.05f * come * come);
+            v.To = Vector3.Lerp(new Vector3(-0.2f, 1.9f, -5.2f), Hunter(t).At + Vector3.up * 0.75f, Ease(come * 1.3f)) + Shake(t + 3f, 0.04f * come);
+            v.Fov = Mathf.Lerp(40f, 50f, come); v.Roll = -7f * come;
+            v.LightAt = new Vector3(1f, 0.5f, -7.4f); v.Power = 1.2f * Ease(come * 2f);
+        }
         else
         {
             // Ahead of them, on the chapel side; then up and away until it's all there is.
@@ -242,7 +265,18 @@ public static class UntilSunriseFilm
         else if (t < Hunt) { m.Light = 1.15f; m.Fear = 0.45f; m.Splice = Mathf.Max(0f, 0.55f - (t - Face) * 5f); }
         else if (t < Trap) { m.Light = 1.3f; m.Fear = 0.75f; m.Speed = 0.2f; m.Splice = Mathf.Max(0f, 0.35f - (t - Hunt) * 4f); }
         else if (t < Far) { m.Light = 1.2f; m.Fear = 0.25f; m.Jolt = t >= Snap ? Mathf.Exp(-(t - Snap) * 4f) : 0f; m.Splice = t >= Snap ? Mathf.Max(0f, 0.7f - (t - Snap) * 5f) : 0f; }
-        else { m.Light += 0.55f * flash; m.Splice = t >= Title ? Mathf.Max(0f, 0.45f - (t - Title) * 3f) : 0f; }
+        else if (Lunging(t))
+        {
+            m.Light = t < Pounce ? 0.7f : t < Bite ? 1.1f + 0.35f * flash : 0f;
+            m.Fear = t < Pounce ? 0.6f : 1f; m.Speed = 0.3f * Through(Pounce, Bite, t);
+            m.Jolt = t >= Pounce ? Mathf.Exp(-(t - Pounce) * 5f) : 0f;
+            m.Splice = Mathf.Max(0f, 0.4f - (t - Lunge) * 5f);
+        }
+        else
+        {
+            m.Light += 0.55f * flash; m.Splice = t >= Title ? Mathf.Max(0f, 0.45f - (t - Title) * 3f) : 0f;
+            if (t >= Pull) m.Light *= Through(Pull, Pull + 0.35f, t); // up out of the black
+        }
         m.Light *= 1f - Through(Seconds - 0.9f, Seconds - 0.1f, t); // and out to black
         return m;
     }

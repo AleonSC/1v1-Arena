@@ -12,7 +12,7 @@ public sealed class UntilSunriseFilmSound
     public readonly float[] Music, Sounds;
 
     const float Strike = UntilSunriseFilm.Strike, Build = UntilSunriseFilm.Build, Face = UntilSunriseFilm.Face, Hunt = UntilSunriseFilm.Hunt, Trap = UntilSunriseFilm.Trap,
-        Snap = UntilSunriseFilm.Snap, Far = UntilSunriseFilm.Far, Pull = UntilSunriseFilm.Pull, Title = UntilSunriseFilm.Title, Seconds = UntilSunriseFilm.Seconds;
+        Snap = UntilSunriseFilm.Snap, Far = UntilSunriseFilm.Far, Lunge = UntilSunriseFilm.Lunge, Pounce = UntilSunriseFilm.Pounce, Bite = UntilSunriseFilm.Bite, Pull = UntilSunriseFilm.Pull, Title = UntilSunriseFilm.Title, Seconds = UntilSunriseFilm.Seconds;
     static readonly int Length = (int)(Seconds * Rate);
 
     /// <summary>One half of it: what's near, and what rings out over the yard.</summary>
@@ -42,8 +42,14 @@ public sealed class UntilSunriseFilmSound
         Jaws();
         Pant(Far + 0.05f, Far + 1.2f, 0.36f, 0.18f);
         Distant();
-        for (int i = 0; Far + 1.7f + i * 0.72f < Pull + 1.2f; i++) Add(world, Far + 1.7f + i * 0.72f, Heart(), 0.55f * (1f - i * 0.09f));
-        Pant(Far + 2.9f, Pull + 0.9f, 0.62f, 0.09f, 0.1f);
+        for (int i = 0; Far + 1.7f + i * 0.72f < Pull + 1.2f; i++)
+        {
+            float at = Far + 1.7f + i * 0.72f;
+            if (at < Lunge || at >= Pull) Add(world, at, Heart(), 0.55f * (1f - i * 0.09f));
+        }
+        Pant(Far + 2.2f, Lunge + 0.3f, 0.5f, 0.09f, 0.1f);
+        Leaps();
+        Pant(Pull, Pull + 0.9f, 0.62f, 0.09f, 0.1f);
         Ending();
 
         Music = Room(score);
@@ -394,6 +400,23 @@ public sealed class UntilSunriseFilmSound
         Add(world, Far + 1.55f, Fade(echo, 0.2f, 0.3f), 0.06f, 0.5f, 1f);
     }
 
+    /// <summary>Out of the chapel: a breath caught, everything at once, and then nothing.</summary>
+    void Leaps()
+    {
+        Add(world, Lunge + 0.05f, Growl(0.5f), 0.22f, 0.15f, 0.4f); // from in the dark
+        Add(world, Pounce - 0.2f, Fade(Times(Band(Noise(0.2f), 600f, 3500f), t => t / 0.2f), 0.02f, 0.01f), 0.25f); // a gasp
+        Boom(Pounce, 0.9f, 0.35f);
+        Stab(Pounce, new[] { 61, 62, 68, 73, 74, 80 }, 0.8f, 0.1f);
+        Screech(Pounce);
+        var roar = Growl(Bite - Pounce + 0.1f);
+        for (int i = 0; i < roar.Length; i++) roar[i] = (float)Math.Tanh(roar[i] * 3f);
+        Add(world, Pounce, roar, 0.55f, 0.1f, 0.2f);
+        float length = Bite - Pounce;
+        Add(world, Pounce, Fade(Times(Band(Noise(length), 250f, 2500f), t => Pow(t / length, 2f)), 0.02f, 0.01f), 0.45f, 0f, 0.15f); // the air it moves
+        Add(world, Bite, Fade(Times(Band(Noise(0.4f), 0f, 9000f), t => Env(t, 28f)), 0.0005f, 0.02f), 1.1f, 0f, 0.1f);
+        Boom(Bite, 0.55f, 0.2f);
+    }
+
     void Ending()
     {
         float seconds = Title - Pull + 0.2f;
@@ -479,7 +502,9 @@ public sealed class UntilSunriseFilmSound
         {
             float t = (float)i / Rate;
             // The one moment of nearly nothing, just before the jaws shut: the ring of what went before is cut off with it.
-            float level = Line(t, 0f, 1f, Trap - 0.01f, 1f, Trap + 0.02f, 0.45f, Snap - 0.01f, 0.6f, Snap, 1f, Seconds, 1f) * Clip((Seconds - t) / 0.7f);
+            float level = Line(t, 0f, 1f, Trap - 0.01f, 1f, Trap + 0.02f, 0.45f, Snap - 0.01f, 0.6f, Snap, 1f,
+                               Lunge - 0.01f, 1f, Lunge + 0.02f, 0.45f, Pounce - 0.01f, 0.45f, Pounce, 1f, Bite + 0.12f, 1f, Bite + 0.18f, 0.08f, Pull - 0.05f, 0.08f, Pull + 0.2f, 1f,
+                               Seconds, 1f) * Clip((Seconds - t) / 0.7f);
             for (int k = i * 2; k < i * 2 + 2; k++)
             {
                 float sum = (Music[k] + Sounds[k]) * level, round = (float)Math.Tanh(sum * 1.15f), by = Math.Abs(sum) > 1e-6f ? round / sum * level : 1.15f * level;

@@ -499,10 +499,12 @@ public class NightMonster : NightActor
 
     /// <summary>
     /// For a double: there, at `run` of full speed, with its legs `strides` along. `caught`: straining against a trap. `jaws`: how wide
-    /// it snarls, 0 to 1. `swipe`: seconds since its claws set off, the right hand's. `down`: degrees it looks down.
+    /// it snarls, 0 to 1. `swipe`: seconds since its claws set off, the right hand's. `down`: degrees it looks down. `leaping`: in
+    /// mid-pounce.
     /// </summary>
-    public void Act(Vector3 at, float yaw, float run, float strides, bool caught, float jaws, float swipe, float down)
+    public void Act(Vector3 at, float yaw, float run, float strides, bool caught, float jaws, float swipe, float down, bool leaping)
     {
+        Pouncing = leaping;
         Stand(at, yaw);
         Planar = transform.forward * (BaseSpeed * run);
         stride = strides;
@@ -511,9 +513,12 @@ public class NightMonster : NightActor
         clawT = swipe;
         clawLeft = false;
         pitch = -down;
-        drag = 15f * Mathf.Clamp01(run);
+        drag = leaping ? 46f : 15f * Mathf.Clamp01(run);
         Pose(default(FpsInput), 0f);
     }
+
+    /// <summary>For a double: how much of its own faint glow is on it, 0 to 1.</summary>
+    public void Glow(float much) => aura.intensity = 0.7f * much;
 
     /// <summary>For a double, after Act: head back, jaws wide, arms out. `up`: 0 to 1; `shake`: how it shudders with it, -1 to 1.</summary>
     public void Howl(float up, float shake)
