@@ -177,6 +177,21 @@ namespace Den.Tests
         }
 
         [Test]
+        public void PutBackItsWalkedTheWayItWasBuilt()
+        {
+            // Somebody goes down to the basement and back while a couch and a bookcase stand in the way: what's measured then is no use afterwards.
+            var cellar = new Vector2(-8.22f, -1.50f - Floor.Under);
+            var d = new Decor();
+            Move(Get(d, "Couch"), 2.5f, -1.1f, 270f);
+            d.Add(Props.Find("Bookcase"), new Posed(new Vector3(-4.23f, 0f, -0.35f), 0f)); // between the bar and the stove
+            Floor.Arrange(d);
+            Floor.Way(Floor.CellarIn, cellar); Floor.Way(cellar, Floor.Mat);
+            Floor.Arrange(null);
+            foreach (var from in new[] { Floor.FridgeStand, new Vector2(-4.2f, -1.9f) })
+                foreach (var s in Floor.Seats) Assert.IsTrue(Walks(from, s.From), $"{s.Kind} at {s.At} from {from}");
+        }
+
+        [Test]
         public void WhatNobodyGetsToIsSaid()
         {
             var d = new Decor();
