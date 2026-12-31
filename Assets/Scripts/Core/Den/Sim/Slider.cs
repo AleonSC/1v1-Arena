@@ -89,8 +89,8 @@ namespace Den.Sim
     /// </summary>
     public sealed class CellarDoor : Slider
     {
-        /// <summary>What it turns on, how long it is, and how far it opens in degrees.</summary>
-        public static readonly Vector2 Hinge = new Vector2(Floor.CellarDoorRight - 0.004f, Floor.StairsFar - 0.004f);
+        /// <summary>What it turns on, how long it is, and how far it opens in degrees. It's 4 cm thick, on the far side of its hinge: shut, it's level with the kitchen's side of the wall.</summary>
+        public static readonly Vector2 Hinge = new Vector2(Floor.CellarDoorRight - 0.004f, -Floor.Deep - 0.040f);
         public const float Leaf = Floor.CellarDoorRight - Floor.CellarDoorLeft - 0.032f, Most = 86f;
         const float Gap = 0.23f, Lean = 0.05f;
 

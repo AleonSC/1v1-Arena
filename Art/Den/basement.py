@@ -77,9 +77,11 @@ ONSTAIRS = [(-5.05, ceil_(-5.05) - 0.13, MIDDLE, 11), (-8.25, UNDER - 0.31, MIDD
 
 
 def Way(m):
-    """This side of the way in from the kitchen: the other is Down() in kitchen.py."""
-    for x in (DOOR0, DOOR1): block(m, x - 0.014, x + 0.014, 0, DTOP, S1 - 0.01, LINE, 'Panel', TIMBER, bevel=0.004)
-    block(m, DOOR0, DOOR1, DTOP - 0.014, DTOP + 0.014, S1 - 0.01, LINE, 'Panel', TIMBER, bevel=0.004); block(m, DOOR0, DOOR1, -0.02, 0.012, S1, LINE, 'Panel', '#7c4f2e', bevel=0.004)
+    """This side of the way in from the kitchen: the other is Down() in kitchen.py. The frame's lining goes right through to the kitchen's side, since from the stairs the kitchen's half of it
+    isn't there while the door is shut: a hair thinner than that one, which is in front where both show."""
+    through = -DEEP + 0.0095
+    for x in (DOOR0, DOOR1): block(m, x - 0.0135, x + 0.0135, 0, DTOP, S1 - 0.01, through, 'Panel', TIMBER, bevel=0.004)
+    block(m, DOOR0, DOOR1, DTOP - 0.0135, DTOP + 0.0135, S1 - 0.01, through, 'Panel', TIMBER, bevel=0.004); block(m, DOOR0, DOOR1, -0.02, 0.0115, S1, through, 'Panel', '#7c4f2e', bevel=0.004)
     for z, s in ((S1, -1),):
         for x, t in ((DOOR0 - 0.036, -1), (DOOR1 + 0.036, 1)):
             if s < 0 and t > 0: block(m, DOOR1 - 0.004, SX1, 0, DTOP + 0.075, z - 0.022, z + 0.004, 'Panel', TIMBER, bevel=0.005); continue
@@ -98,7 +100,7 @@ def Stairs(m):
     m.part = 'Stairs'
     poly(m, [(DOOR0, UNDER), (DOOR0, HIGH), *slope], S1, -1, 'Plaster', PLASTER); poly(m, [(DOOR0, DTOP), (DOOR0, HIGH), (DOOR1, HIGH), (DOOR1, DTOP)], S1, -1, 'Plaster', PLASTER); poly(m, [(DOOR1, 0), (DOOR1, HIGH), (SX1, HIGH), (SX1, 0)], S1, -1, 'Plaster', PLASTER)
     blocks(m, hall.looks_out(S1, OPEN, DOOR1), LOW, UNDER, GREY, seed=4)
-    m.quad([spot(SX1, S0, 0), spot(SX1, S1, 0), spot(SX1, S1, HIGH), spot(SX1, S0, HIGH)], 'Plaster', PLASTER)
+    m.quad([spot(SX1, S1, 0), spot(SX1, S0, 0), spot(SX1, S0, HIGH), spot(SX1, S1, HIGH)], 'Plaster', PLASTER)  # the end of it, past the landing
     blocks(m, hall.looks_right(SX0, S0, Z0), LOW, UNDER, GREY, seed=5)
     for (a, h), (b, k) in ([(SX1, HIGH), (TIP, HIGH)], slope, [(FOOT, UNDER), (SX0, UNDER)]): m.quad([spot(a, S1, h), spot(a, S0, h), spot(b, S0, k), spot(b, S1, k)], 'Plaster', '#d8cdb4')
     # The landing, and the steps: worn wood on painted boards.
@@ -250,7 +252,7 @@ def Storage():
 
 
 def CellarDoor():
-    """On its hinge at the origin: shut, it reaches to the left from there. In the wall it's flush with the stairs' side, and that's where it opens to."""
+    """On its hinge at the origin: shut, it reaches to the left from there, level with the kitchen's side of the wall (see CellarDoor.Hinge in Slider.cs). It opens towards the stairs."""
     m = Model('CellarDoor'); m.merge(hall.Leaf(DOOR1 - DOOR0 - 0.032, DTOP - 0.016), move(0.012, -0.040, 0), part='Leaf'); return m
 
 
@@ -318,7 +320,7 @@ def shine(which):
         for x, y, z, power in BULBS + ONSTAIRS: lamp('POINT', up_((x, y - 0.01, z)), power, 0.035, WARM)
     else: lamp('AREA', up_(MOON), 5, 0.5, COLD, up_((X0 + 2.5, LOW, WINZ - 0.3))); lamp('POINT', up_(FIRE), 2.0, 0.05, EMBER)
     # The door is shut while it's baked: it has a light of its own, by where it is.
-    me = bpy.data.meshes.new('Shut'); me.from_pydata([spot(x, S1 + 0.002, y) for x, y in ((DOOR0, 0), (DOOR1, 0), (DOOR1, DTOP), (DOOR0, DTOP))], [], [(0, 1, 2, 3)]); me.materials.append(bpy.data.materials.new('Shut')); bpy.context.scene.collection.objects.link(bpy.data.objects.new('Shut_Glow', me))
+    me = bpy.data.meshes.new('Shut'); me.from_pydata([spot(x, -DEEP - 0.034, y) for x, y in ((DOOR0, 0), (DOOR1, 0), (DOOR1, DTOP), (DOOR0, DTOP))], [], [(0, 1, 2, 3)]); me.materials.append(bpy.data.materials.new('Shut')); bpy.context.scene.collection.objects.link(bpy.data.objects.new('Shut_Glow', me))
     for o in bpy.data.objects:
         if o.name.endswith('_Glow') and o.name != 'Shut_Glow': o.visible_shadow = False
         if o.name.startswith('Cut'): o.hide_render = True
