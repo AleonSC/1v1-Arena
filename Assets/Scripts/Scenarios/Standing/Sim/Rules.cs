@@ -13,7 +13,7 @@ namespace Standing.Sim
         public const float Film = 18f;
         /// <summary>To choose a kit: in the first round, and in the ones after it.</summary>
         public const float KitFirst = 45f, KitNext = 20f;
-        /// <summary>Both can look, but not move yet.</summary>
+        /// <summary>The 3-2-1, once both have their kit. Both can look, but not move yet.</summary>
         public const float Count = 2.4f;
         /// <summary>From here on both see where the other one is. At the end, whoever has more health wins.</summary>
         public const float Flare = 80f, Seconds = 150f;
