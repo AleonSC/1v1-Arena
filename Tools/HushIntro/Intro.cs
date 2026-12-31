@@ -203,7 +203,7 @@ static class Intro
         return $",\"apart\":true,\"speed\":{N(Mathf.Abs(first.speed))},\"trains\":[{string.Join(",", near.Select(t => $"[{t.side},{N(t.z)}]"))}],\"train\":[{first.side},0],\"lit\":[{N(first.z)},1.3]";
     }
 
-    /// <summary>Where a train is that covers the picture at z0 from shortly after `start` on: it moves towards -z.</summary>
+    /// <summary>Where a train is whose nose is just coming to z0 at `start` (before the shot: it opens on the train): it moves towards -z.</summary>
     static float Passing(float z0, float t, float start, float speed) => z0 + 26f - speed * (t - start);
 
     /// <summary>Cool light from the track side on a face, as if train windows were still going by behind the camera.</summary>
@@ -220,13 +220,13 @@ static class Intro
             More = t => ",\"calm\":0.75,\"matte\":0.6" },
         new Shot { Name = "red", From = 6f, Till = 12f, World = 1,
             Look = (t, a) => At(new Vector3(13.2f, 1.5f, RedZ + 0.15f), new Vector3(5.45f, 1.06f, RedZ + 0.15f), Lerp(23.5f, 20.5f, Ease(0f, 4f, t)), 3.3f),
-            More = t => ",\"matte\":0.85" + Trains((1, Passing(RedZ, t, 0.3f, 20f), -20f)) },
+            More = t => ",\"matte\":0.85" + Trains((1, Passing(RedZ, t, -0.2f, 20f), -20f)) },
         new Shot { Name = "redface", From = 12f, Till = 16f, World = 1,
             Look = (t, a) => { var head = a[0].From + new Vector3(0f, 1.66f * a[0].Pose.Size, 0f); return At(head + new Vector3(Lerp(1.3f, 1.05f, Ease(0f, 2.6f, t)), 0.02f, 0.30f), head + new Vector3(0f, -0.06f, 0f), 24.5f); },
             More = t => Key(6.6f, RedZ + 1.2f, t) },
         new Shot { Name = "blue", From = 16f, Till = 21f, World = 2,
             Look = (t, a) => At(new Vector3(-13.2f, 1.5f, BlueZ - 0.15f), new Vector3(-5.45f, 1.06f, BlueZ - 0.15f), Lerp(23.5f, 20.5f, Ease(0f, 3.3f, t)), 3.3f),
-            More = t => ",\"matte\":0.85" + Trains((-1, Passing(BlueZ, t, 0.05f, 22f), -22f)) },
+            More = t => ",\"matte\":0.85" + Trains((-1, Passing(BlueZ, t, -0.2f, 22f), -22f)) },
         new Shot { Name = "blueface", From = 21f, Till = 25f, World = 2,
             Look = (t, a) => { var head = a[0].From + new Vector3(0f, 1.66f * a[0].Pose.Size, 0f); return At(head + new Vector3(Lerp(-1.3f, -1.05f, Ease(0f, 2.6f, t)), 0.02f, -0.30f), head + new Vector3(0f, -0.06f, 0f), 24.5f); },
             More = t => Key(-6.6f, BlueZ - 1.2f, t) },

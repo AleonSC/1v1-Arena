@@ -71,8 +71,8 @@ static class Sound
         Samples Get(HushNoise n) => clips[(int)n] ??= HushSynth.Make(n);
         var luck = new Random(4);
 
-        float roarRed(float t) => Ramp(B(6) - 0.15f, B(6) + 0.45f, t) * (1 - Ramp(B(6) + 2.5f, B(6) + 3.5f, t));
-        float roarBlue(float t) => Ramp(B(16) - 0.15f, B(16) + 0.25f, t) * (1 - Ramp(B(16) + 2.1f, B(16) + 3.1f, t));
+        float roarRed(float t) => Ramp(B(6) - 0.15f, B(6) + 0.1f, t) * (1 - Ramp(B(6) + 2.1f, B(6) + 3.1f, t));
+        float roarBlue(float t) => Ramp(B(16) - 0.15f, B(16) + 0.1f, t) * (1 - Ramp(B(16) + 1.9f, B(16) + 2.9f, t));
         float under(float t) => 1 - 0.55f * Math.Max(roarRed(t), roarBlue(t));
         float close(float t) => Math.Max(Ramp(B(12) - 0.1f, B(12) + 0.1f, t) * (1 - Ramp(B(16) - 0.1f, B(16), t)), Ramp(B(21) - 0.1f, B(21) + 0.1f, t) * (1 - Ramp(B(25) - 0.1f, B(25), t)));
         float over(float t) => 1 - Ramp(B(36), length, t);
@@ -96,8 +96,8 @@ static class Sound
         Play(Get(HushNoise.Roar), B(6) - 0.2f, t => 0.95f * roarRed(t), 0.62f, true, B(6) + 3.6f);
         Play(Get(HushNoise.Whistle), B(6) + 0.05f, t => 0.16f, 0.7f);
         Play(Get(HushNoise.Roar), B(16) - 0.2f, t => 0.95f * roarBlue(t), 0.38f, true, B(16) + 3.2f, 0.7);
-        Play(Get(HushNoise.Stare), B(6) + 2.62f, t => 0.34f);
-        Play(Get(HushNoise.Stare), B(16) + 2.25f, t => 0.34f);
+        Play(Get(HushNoise.Stare), B(6) + 2.3f, t => 0.34f);
+        Play(Get(HushNoise.Stare), B(16) + 2.05f, t => 0.34f);
         Play(Get(HushNoise.Heart), B(12), t => 0.8f * close(t), 0.5f, true, B(16));
         Play(Get(HushNoise.Heart), B(21), t => 0.8f * close(t), 0.5f, true, B(25));
         foreach (float beat in new[] { 12f, 21f }) Play(Get(HushNoise.Cloth), B(beat) + 0.45f, t => 0.35f);

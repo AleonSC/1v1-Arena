@@ -2,7 +2,7 @@
 // Pictures go to Art/Hush/work/frames/0000.png and on. Not in it: blood, sparks, the HUD and PostFx.
 // Tools/HushIntro uses it too: FRAMES and OUT say where to read and write, PART=1/4 draws every fourth picture from the second on,
 // ONLY=3,40 just those. A frame may also say: near (nothing closer is drawn), cut (nothing of the station above this height),
-// closer (that much less haze), calm (that much less of the rim light), matte (that much less shine on the station), both (both scarves), lamps (true: globes even above the cut),
+// closer (that much less haze), calm (that much less of the rim light), matte (that much less shine on the station and on glass), both (both scarves), lamps (true: globes even above the cut),
 // trains [[side, middle]] going by the platform and lit [middle, strength] for their windows' light, key [x, y, z, r, g, b] a
 // light on the people; layers (the bodies of layer 1 in a picture of their own, .hero) and apart (the trains in one, .train).
 const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
@@ -68,7 +68,7 @@ void main() {
   if (cutoff > 0. && world.y > cutoff) discard;
   vec3 view = normalize(eye - world), n = normalize(nor);
   float far = max(distance(eye, world) - closer, 0.);
-  if (glass) { if (dot(n, view) < 0.) n = -n; float edge = pow(1. - saturate(dot(n, view)), 4.); vec3 g = Around(world, reflect(-view, n), 1.2, ride > 0.5) * (0.10 + 0.6 * edge) + vec3(0.004, 0.007, 0.008); o = Out(Night(g, Bright(g), far, Gloom(), 0.), 0.16 + 0.4 * edge); return; }
+  if (glass) { if (dot(n, view) < 0.) n = -n; float edge = pow(1. - saturate(dot(n, view)), 4.); vec3 g = Around(world, reflect(-view, n), 1.2, ride > 0.5) * (0.10 + 0.6 * edge) * (1. - 0.7 * matte) + vec3(0.004, 0.007, 0.008); o = Out(Night(g, Bright(g), far, Gloom(), 0.), 0.16 + 0.4 * edge); return; }
   if (look.w > 2.5) { o = Out(Night(color.rgb * 0.4, 0., far, Gloom(), 0.), 1.); return; } if (look.w > 1.5) { o = Out(color.rgb * (0.02 + 2.6 * power), 1.); return; } if (look.w > 0.5) { o = Out(color.rgb * 2.3, 1.); return; }
   vec3 plain = n; if (dot(plain, view) < -0.1) plain = -plain; float metal, smooth_; vec3 paint; bool body = look.z > 1.5, station = still > 0.5 && still < 1.5, carriage = still > 1.5; n = plain;
   vec3 worn = color.rgb;
