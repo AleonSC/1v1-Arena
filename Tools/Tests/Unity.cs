@@ -1,5 +1,6 @@
 // The few things the simulations use from Unity, so that their tests run without it. Only for Tools/Tests: the game has the real ones.
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.CompilerServices;
 using NUnit.Framework;
@@ -22,6 +23,8 @@ namespace UnityEngine
     public static partial class Application
     {
         public static string dataPath => Path.GetFullPath(Path.Combine(Here(), "..", "..", "Assets"));
+        public static string persistentDataPath = Path.Combine(Path.GetTempPath(), "UnityData");
+        public static bool isEditor => true;
         static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file);
     }
 
@@ -29,6 +32,22 @@ namespace UnityEngine
     {
         public static void Log(object what) => TestContext.Progress.WriteLine(what);
         public static void LogError(object what) => Log(what);
+        public static void LogWarning(object what) => Log(what);
+    }
+
+    /// <summary>In memory: every project's name would have its own.</summary>
+    public static class PlayerPrefs
+    {
+        public static Dictionary<string, object> All = new Dictionary<string, object>();
+        public static bool HasKey(string key) => All.ContainsKey(key);
+        static T Get<T>(string key, T or) => All.TryGetValue(key, out var v) && v is T t ? t : or;
+        public static string GetString(string key, string or = "") => Get(key, or);
+        public static int GetInt(string key, int or = 0) => Get(key, or);
+        public static float GetFloat(string key, float or = 0f) => Get(key, or);
+        public static void SetString(string key, string v) => All[key] = v;
+        public static void SetInt(string key, int v) => All[key] = v;
+        public static void SetFloat(string key, float v) => All[key] = v;
+        public static void Save() { }
     }
 
     public static class Mathf

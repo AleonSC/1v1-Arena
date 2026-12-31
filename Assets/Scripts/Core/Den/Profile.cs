@@ -54,25 +54,25 @@ namespace Den
             return p;
         }
 
-        public void SaveOutfit() => PlayerPrefs.SetString(Key("Outfit"), Outfit.ToString());
-        public void SaveFridge() { PlayerPrefs.SetString(Key("Fridge"), Fridge.Save()); PlayerPrefs.Save(); }
-        public void SaveSavings() { PlayerPrefs.SetString(Key("Savings"), Savings.Save()); PlayerPrefs.Save(); }
-        public void SaveRecord() { PlayerPrefs.SetString(Key("Record"), Record.Save()); PlayerPrefs.Save(); }
-        public void SaveTrophies() { PlayerPrefs.SetString(Key("Trophies"), Trophies.Save()); PlayerPrefs.Save(); }
-        public void SavePets() { for (int i = 0; i < Pets.Length; i++) if (Pets[i] != null) PlayerPrefs.SetString(Key("Pet" + i), Pets[i].Save()); PlayerPrefs.Save(); }
+        public void SaveOutfit() { PlayerPrefs.SetString(Key("Outfit"), Outfit.ToString()); Keeper.Save(); }
+        public void SaveFridge() { PlayerPrefs.SetString(Key("Fridge"), Fridge.Save()); Keeper.Save(); }
+        public void SaveSavings() { PlayerPrefs.SetString(Key("Savings"), Savings.Save()); Keeper.Save(); }
+        public void SaveRecord() { PlayerPrefs.SetString(Key("Record"), Record.Save()); Keeper.Save(); }
+        public void SaveTrophies() { PlayerPrefs.SetString(Key("Trophies"), Trophies.Save()); Keeper.Save(); }
+        public void SavePets() { for (int i = 0; i < Pets.Length; i++) if (Pets[i] != null) PlayerPrefs.SetString(Key("Pet" + i), Pets[i].Save()); Keeper.Save(); }
 
-        public void SaveFavorites() { PlayerPrefs.SetString(Key("Favorites"), Favorites.Save()); PlayerPrefs.Save(); }
-        public void SaveRobot() { PlayerPrefs.SetString(Key("Robot"), Robot); PlayerPrefs.Save(); }
-        public void SaveKit() { PlayerPrefs.SetInt(Key("Kit"), Kit); PlayerPrefs.Save(); }
-        public void SaveRobe() { PlayerPrefs.SetInt(Key("Robe"), Robe); PlayerPrefs.Save(); }
-        public void SaveKeys() { PlayerPrefs.SetString(Key("Keys"), Keys.Save()); PlayerPrefs.Save(); }
+        public void SaveFavorites() { PlayerPrefs.SetString(Key("Favorites"), Favorites.Save()); Keeper.Save(); }
+        public void SaveRobot() { PlayerPrefs.SetString(Key("Robot"), Robot); Keeper.Save(); }
+        public void SaveKit() { PlayerPrefs.SetInt(Key("Kit"), Kit); Keeper.Save(); }
+        public void SaveRobe() { PlayerPrefs.SetInt(Key("Robe"), Robe); Keeper.Save(); }
+        public void SaveKeys() { PlayerPrefs.SetString(Key("Keys"), Keys.Save()); Keeper.Save(); }
 
         public void SaveNest()
         {
             PlayerPrefs.SetString(Key("Bedroom"), Nest.Save());
             PlayerPrefs.SetString(Key("LampsOff"), Lamps.SaveOff());
             PlayerPrefs.SetString(Key("LampsDim"), Lamps.SaveSteps());
-            PlayerPrefs.Save();
+            Keeper.Save();
         }
     }
 }

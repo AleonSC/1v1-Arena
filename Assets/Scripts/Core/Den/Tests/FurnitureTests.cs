@@ -153,7 +153,9 @@ namespace Den.Tests
             Assert.AreEqual(0, Nest.Load("1|Cabin Bed;288;245;0", _ => false).Count, "it isn't theirs");
             foreach (var bad in new[] { "x", "2|Cabin Bed;288;245;0", "1|Throne;288;245;0", "1|Cabin Bed", "1|Cabin Bed;a;b;c", "1|Cabin Bed;-5;1;0", "1||||", "1|Cabin Bed;288;245;0;9" }) Assert.AreEqual(0, Nest.Load(bad, _ => true).Count, bad);
             Assert.AreEqual(1, Nest.Load("1|Cabin Bed;288;245;0|Cabin Bed;258;245;0", _ => true).Count);
-            Assert.AreEqual(1, Nest.Load("1|Cabin Bed;288;245;0|Drum Kit;288;245;0", _ => true).Count, "there's a bed there");
+            var both = Nest.Load("1|Cabin Bed;288;245;0|Drum Kit;288;245;0", _ => true);
+            Assert.AreEqual(2, both.Count, "there's a bed there, so it's next to it");
+            foreach (var p in both.All) Assert.IsNull(both.WhyNot(p));
             var r = new System.Random(1);
             for (int i = 0; i < 200; i++) { var b = new byte[Nest.Size]; r.NextBytes(b); foreach (var p in Nest.Read(new BinaryReader(new MemoryStream(b))).All) Assert.IsTrue(p.At.x > Floor.BedLeft - Plan.More && p.At.x < Floor.BedRight && p.At.y > Floor.BedNear - Plan.More && p.At.y < Floor.BedFar); }
         }

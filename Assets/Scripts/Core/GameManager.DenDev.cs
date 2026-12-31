@@ -18,18 +18,34 @@ public partial class GameManager
     bool lobbyShared;                 // it's the one that everybody has
 
     static bool MayDev => Application.isEditor || Debug.isDebugBuild;
-    static string LobbyFile => Application.isEditor ? Path.Combine(Application.dataPath, "Resources", "Den", "Lobby.txt") : Path.Combine(Application.persistentDataPath, "Lobby.txt");
+    static string LobbyFile => Application.isEditor ? Path.Combine(Application.dataPath, "Resources", "Den", "Lobby.txt") : Keeper.Home("Lobby.txt");
+    /// <summary>The editor's copy: a lobby that hasn't been committed is still there in a new download of the project.</summary>
+    static string LobbyCopy => Path.Combine(Keeper.Folder, "Lobby.txt");
 
     /// <summary>The way it has been saved. shared: the way it came with the game, whatever somebody has done to it on this machine: over the network it has to be the same for everybody.</summary>
     void LoadLobby(bool shared)
     {
         lobbyShared = shared;
         string text = null;
+        CopyLobby();
         if (MayDev && (Application.isEditor || !shared))
             try { if (File.Exists(LobbyFile)) text = File.ReadAllText(LobbyFile); }
             catch (System.Exception e) { Debug.LogWarning("Can't read " + LobbyFile + ": " + e.Message); }
         if (text == null && Resources.Load<TextAsset>("Den/Lobby") is TextAsset saved && saved != null) text = saved.text;
         SetLobby(Decor.Read(text));
+    }
+
+    /// <summary>The editor's lobby into the player's own folder, or back out of there if the project has none.</summary>
+    static void CopyLobby()
+    {
+        if (!Application.isEditor) return;
+        try
+        {
+            Directory.CreateDirectory(Keeper.Folder);
+            if (File.Exists(LobbyFile)) File.Copy(LobbyFile, LobbyCopy, true);
+            else if (File.Exists(LobbyCopy)) File.Copy(LobbyCopy, LobbyFile);
+        }
+        catch (System.Exception e) { Debug.LogWarning("Can't copy the lobby: " + e.Message); }
     }
 
     /// <summary>The lobby like that, for whoever sees it and whoever walks there.</summary>
@@ -141,6 +157,7 @@ public partial class GameManager
         try
         {
             File.WriteAllText(LobbyFile, text);
+            CopyLobby();
             #if UNITY_EDITOR
             UnityEditor.AssetDatabase.ImportAsset("Assets/Resources/Den/Lobby.txt");
             #endif
