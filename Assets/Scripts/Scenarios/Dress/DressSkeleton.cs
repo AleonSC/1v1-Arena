@@ -10,7 +10,8 @@ namespace Robed
     /// </summary>
     public sealed class DressSkeleton
     {
-        public struct Foot { public Vector3 At; public Quaternion Turn; public bool Down; }
+        /// <summary>Down: how much it carries, 0 to 1.</summary>
+        public struct Foot { public Vector3 At; public Quaternion Turn; public float Down; }
 
         const float Upper = 0.285f, Fore = 0.265f, Thigh = 0.42f, Shin = 0.42f;
 
@@ -57,7 +58,9 @@ namespace Robed
             var d = t - a;
             float far = Mathf.Max(0.00001f, d.magnitude);
             d /= far;
-            far = Mathf.Max(Mathf.Min(far, (l1 + l2) * 0.9985f), Mathf.Abs(l1 - l2) + 0.06f);
+            float most = l1 + l2, soft = far / most - 0.965f; // the last bit slowly: a joint that locks all at once is seen
+            if (soft > 0f) far = most * (0.9985f - 0.0335f * Mathf.Exp(-soft / 0.0335f));
+            far = Mathf.Max(far, Mathf.Abs(l1 - l2) + 0.06f);
             float c = (l1 * l1 + far * far - l2 * l2) / (2f * far), h = Mathf.Sqrt(Mathf.Max(0f, l1 * l1 - c * c));
             var p = pole - d * Vector3.Dot(pole, d);
             if (p.sqrMagnitude < 0.000001f) p = Vector3.forward - d * d.z;
@@ -65,7 +68,7 @@ namespace Robed
             return (a + d * c + p * h, a + d * far, p);
         }
 
-        public void Solve(float[] pose, Vector3 at, float face, float s, Foot left, Foot right, float dt)
+        public void Solve(float[] pose, Vector3 at, float face, float s, Foot[] feet, Vector3[] push, float dt)
         {
             size = s;
             var q = Quaternion.AngleAxis(face * Mathf.Rad2Deg, Vector3.up);
@@ -79,11 +82,11 @@ namespace Robed
             for (int n = 0; n < 3; n++)
                 for (int i = 0; i < 2; i++)
                 {
-                    var foot = i == 0 ? left : right;
-                    if (!foot.Down) continue;
+                    var foot = feet[i];
+                    if (foot.Down <= 0f) continue;
                     var d = foot.At - Hip(i);
                     float l = d.magnitude, most = (Thigh + Shin) * s * 0.985f;
-                    if (l > most) pel += d * ((l - most) / l * 0.8f);
+                    if (l > most) pel += d * ((l - most) / l * 0.8f * foot.Down);
                 }
 
             Vector3 spi = pel + hips * new Vector3(0f, 0.1f * s, 0f), che = spi + spine * new Vector3(0f, 0.17f * s, 0f), nec = che + chest * (new Vector3(0f, 0.28f, -0.01f) * s);
@@ -96,7 +99,7 @@ namespace Robed
             {
                 float side = i == 0 ? 1f : -1f;
                 int arm = i == 0 ? UaL : UaR, leg = i == 0 ? ThL : ThR;
-                var hand = World(i == 0 ? P.HandL : P.HandR);
+                var hand = World(i == 0 ? P.HandL : P.HandR) + push[i];
                 var shoulder = che + chest * (new Vector3(side * 0.185f, 0.2f, 0f) * s);
                 var reach = hand - shoulder;
                 float far = Mathf.Max(0.001f, reach.magnitude / s);
@@ -123,7 +126,7 @@ namespace Robed
                 if (down.sqrMagnitude < 0.02f) down -= front * 0.2f;
                 Set(i == 0 ? SwL : SwR, a.Joint, Frame(fore, -down.normalized));
 
-                var f = i == 0 ? left : right;
+                var f = feet[i];
                 var hip = Hip(i);
                 var g = Reach(hip, f.At, Thigh * s, Shin * s, q * V(pose, i == 0 ? P.KneeL : P.KneeR));
                 Set(leg, hip, Frame((g.Joint - hip).normalized, g.Pole)); Set(leg + 1, g.Joint, Frame((g.End - g.Joint).normalized, g.Pole)); Set(leg + 2, g.End, f.Turn);
