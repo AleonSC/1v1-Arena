@@ -55,6 +55,7 @@ namespace Den
             Glows(none, none);
             Moved(room0, room0, 0, room0, room0, 0);
             Garage(false); Attic(false); Pool(pool); Stow(heap, heap, 0);
+            DenWormhole.Reset();
             Shader.SetGlobalVector(stage, Vector4.zero); // the editor keeps it when the game is stopped during a face-off, and the whole house would be lit red and blue the next time
         }
 
@@ -247,6 +248,8 @@ namespace Den
         public const float Shell = 0.3f, Standing = 0.2f;
         /// <summary>One of the room's own things that has been moved: it can't have its baked light any more, but its lamps still hang on the light switch.</summary>
         public const float Loose = 0.15f;
+        /// <summary>The front door, and what's in front of it: where the wormhole is they aren't there (Torn in Worm.cginc).</summary>
+        public const float Leaf = 0.03f;
         /// <summary>What was hidden behind one of those when the light was baked.</summary>
         public const float Hidden = 0.6f;
 
@@ -282,7 +285,7 @@ namespace Den
         {
             if (name == "Pane") name = "Sky"; // a window that you look out of
             if (name == "Glass") return Pane();
-            if (name == "Sky" && still < Outdoors || name == "Screen") return Get(name, false);
+            if (name == "Sky" && still < Outdoors && still != Leaf || name == "Screen") return Get(name, false);
             string key = name + still;
             if (moving.TryGetValue(key, out var m) && m != null) return m;
             m = new Material(Get(name, false)) { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset };

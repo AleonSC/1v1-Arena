@@ -301,6 +301,157 @@ namespace Den.Tests
         }
 
         [Test]
+        public void TheWormholeCostsMoreAndIsThereRightAway()
+        {
+            var s = new Savings(); var has = new Record();
+            Assert.AreEqual(Savings.Allowance(10), Savings.Fare, "one match's allowance");
+            Assert.IsTrue(s.Ship(true)); Assert.AreEqual(0, s.Total, "an empty envelope goes nowhere");
+            Assert.AreEqual(2000 + Savings.Fare - Savings.Start, s.Short(Pants)); Assert.IsFalse(s.Tick(Pants, has), "the jeans, but not the wormhole as well");
+            Assert.IsTrue(s.Tick("X-Ray Specs", has)); Assert.IsTrue(s.Tick("Pizza Slice", has));
+            int goods = Catalogue.Of("X-Ray Specs").Price + Catalogue.Of("Pizza Slice").Price;
+            Assert.AreEqual(goods + Savings.Fare, s.Total, "one fare for all of it");
+            Assert.IsTrue(s.Ship(false)); Assert.AreEqual(goods, s.Total); Assert.IsTrue(s.Ship(true));
+            Assert.IsTrue(s.Seal()); Assert.AreEqual(Savings.Start - goods - Savings.Fare, s.Cents); Assert.IsFalse(s.Ship(false), "the envelope is shut");
+            s.Unseal(); Assert.AreEqual(Savings.Start, s.Cents, "all of it comes back out"); Assert.IsTrue(s.Worm);
+            s.Seal(); Assert.IsTrue(s.Mail());
+            Assert.IsFalse(s.Worm, "the next one goes by regular mail");
+            Assert.AreEqual(0, s.Waiting, "it's in their arms, not at the door"); Assert.IsNull(s.Next); Assert.IsNull(s.Open(has)); Assert.IsEmpty(s.Groceries());
+            Assert.IsFalse(s.Tick("Pizza Slice", has), "it isn't in the fridge yet");
+            CollectionAssert.AreEquivalent(new[] { "X-Ray Specs", "Pizza Slice" }, s.Unpack(has), "all of it at once");
+            CollectionAssert.AreEquivalent(new[] { "X-Ray Specs" }, has.Bought, "food isn't something they own");
+            Assert.IsEmpty(s.Post); Assert.IsEmpty(s.Unpack(has)); Assert.AreEqual(Savings.Start - goods - Savings.Fare, s.Cents);
+        }
+
+        [Test]
+        public void WhoeverCantPayForTheWormholeHasToWait()
+        {
+            var s = new Savings(); var has = new Record();
+            s.Tick(Pants, has);
+            Assert.IsFalse(s.Ship(true), "there's $1.35 left"); Assert.IsFalse(s.Worm); Assert.AreEqual(2000, s.Total);
+            s.Earn(65); Assert.IsTrue(s.Ship(true)); Assert.AreEqual(0, s.Left); Assert.IsTrue(s.Seal()); Assert.AreEqual(0, s.Cents);
+        }
+
+        [Test]
+        public void AWormholeOrderIsNeverLost()
+        {
+            var s = new Savings(); var has = new Record();
+            s.Tick("X-Ray Specs", has); s.Ship(true);
+            Assert.IsTrue(Savings.Load(s.Save()).Worm); Assert.IsFalse(Savings.Load(s.Save()).Sealed); Assert.AreEqual(s.Save(), Savings.Load(s.Save()).Save());
+            s.Seal();
+            var l = Savings.Load(s.Save()); Assert.IsTrue(l.Worm); Assert.IsTrue(l.Sealed); Assert.AreEqual(s.Total, l.Total); Assert.AreEqual(s.Cents, l.Cents);
+            // The game is over before the parcel is open, or they're called into a match.
+            l.Mail(); var again = Savings.Load(l.Save());
+            Assert.AreEqual(1, again.Waiting); Assert.AreEqual("X-Ray Specs", again.Open(has));
+            Assert.AreEqual(0, l.Waiting); l.Drop(); Assert.AreEqual(1, l.Waiting, "then it's at the front door");
+            // From before there was a wormhole, and with less money than the fare.
+            Assert.IsFalse(Savings.Load("1|500|1|X-Ray Specs|").Worm); Assert.IsTrue(Savings.Load("1|500|1|X-Ray Specs|").Sealed);
+            int price = Catalogue.Of("X-Ray Specs").Price; var poor = Savings.Load("1|" + (price + 10) + "|2|X-Ray Specs|");
+            Assert.IsFalse(poor.Worm); Assert.AreEqual(price, poor.Total);
+        }
+
+        [Test]
+        public void TheWormholeTakesTheEnvelopeAndGivesTheParcel()
+        {
+            var p = At(Floor.Mat); var g = p.Guests[0]; g.Letter = g.Worm = true;
+            g.Go(Use.Mail);
+            Assert.AreEqual(Doing.Wormhole, g.Now);
+            bool come = false; float caught = -1f, time = 0f, began = -1f; Vector2 was = g.At;
+            Run(p, 12f, null, q =>
+            {
+                time += Frame60;
+                if (g.Tears)
+                {
+                    if (began < 0f) began = time;
+                    Assert.AreEqual(0f, q.Door, "there's no door to open");
+                    if (!come && g.Clock > 1f) { come = true; q.Guests[1].Arrive(); } // of all moments
+                    Assert.AreEqual(Floor.MailStand.x, g.At.x, 0.06f); Assert.That(g.At.y, Is.InRange(Floor.MailStand.y - 0.80f, Floor.MailStand.y + 0.06f));
+                }
+                if (g.Boxed && caught < 0f) { caught = time; Assert.AreEqual(Doing.Wormhole, g.Now); Assert.IsFalse(g.WantsDoor); }
+                if (g.Now == Doing.Unboxing && g.Clock == 0f) { Assert.Less((g.At - Floor.UnboxStand).magnitude, 0.06f); Assert.Less(time - began, 7f); }
+                Assert.Less((g.At - was).magnitude, 0.06f, "they jump"); was = g.At;
+            });
+            Assert.IsTrue(come); Assert.That(caught - began, Is.InRange(4f, 5f), "about five seconds");
+            Assert.AreEqual(Doing.Free, g.Now); Assert.IsFalse(g.Boxed);
+            Run(p, 6f); Assert.IsFalse(p.Guests[1].Now == Doing.Entering, "and then the other one does get in"); Assert.AreEqual(0f, p.Door);
+        }
+
+        [Test]
+        public void OneWormholeAtATime()
+        {
+            var p = At(Floor.Mat); Guest one = p.Guests[0], two = p.Guests[1];
+            two.At = Floor.Mat + new Vector2(0.8f, 0f); two.Set(Doing.Free);
+            foreach (var g in new[] { one, two }) { g.Letter = g.Worm = true; g.Go(Use.Mail); }
+            int done = 0; Doing a = one.Now, b = two.Now;
+            Run(p, 24f, null, q =>
+            {
+                Assert.IsFalse(one.Tears && two.Tears);
+                if (a == Doing.Wormhole && one.Now == Doing.Unboxing) done++;
+                if (b == Doing.Wormhole && two.Now == Doing.Unboxing) done++;
+                a = one.Now; b = two.Now;
+            });
+            Assert.AreEqual(2, done);
+        }
+
+        [Test]
+        public void TheWormholeOpensAndShuts()
+        {
+            Assert.AreEqual(0f, Wormhole.Size(0f)); Assert.AreEqual(0f, Wormhole.Size(Wormhole.Opens)); Assert.AreEqual(0f, Wormhole.Size(Wormhole.Shut), 1e-4f); Assert.AreEqual(0f, Wormhole.Power(Wormhole.Shut + 0.5f), 1e-3f);
+            for (float t = 0f; t < 7f; t += Frame60)
+            {
+                Assert.That(Wormhole.Size(t), Is.InRange(0f, 1.25f), t.ToString()); Assert.That(Wormhole.Power(t), Is.InRange(0f, 2f), t.ToString());
+                Assert.Less(Mathf.Abs(Wormhole.Size(t + Frame60) - Wormhole.Size(t)), 0.16f, t.ToString()); Assert.Less(Mathf.Abs(Wormhole.Turned(t + Frame60) - Wormhole.Turned(t)), 0.1f);
+                Assert.AreEqual(Wormhole.Flown(t) + (t < 3f ? 1f : -1f) * Frame60, Wormhole.Flown(t + Frame60), t > 2.5f && t < 3.5f ? 0.04f : 1e-3f);
+            }
+            Assert.Greater(Wormhole.Size(2.5f), 0.9f); Assert.Less(Wormhole.Middle.y + Wormhole.Wide * 1.3f, Floor.DoorTall); Assert.Greater(Wormhole.Middle.y - Wormhole.Wide * 1.3f, 0f);
+            Assert.Less(Wormhole.Wide * 1.1f, Floor.DoorWide / 2f, "it stays on the door");
+        }
+
+        [Test]
+        public void TheMailFliesWithoutAJump()
+        {
+            Vector3 hand = new Vector3(-2.25f, 0.95f, 2.40f), arms = new Vector3(-2.3f, 0.6f, 1.6f), down = Wormhole.Down(new Vector3(0f, 1.3f, 0f));
+            Assert.Greater(down.z, 0.5f, "behind the door");
+            Vector3 was = hand;
+            for (float t = Wormhole.LetGo; t <= Wormhole.Swallowed; t += Frame60)
+            {
+                Vector3 at = hand; Quaternion turn = Quaternion.identity;
+                Wormhole.Taken(t, down, ref at, ref turn, out float size, out float deep);
+                Assert.Less((at - was).magnitude, 0.45f, t.ToString()); Assert.That(size, Is.InRange(0.5f, 1f)); was = at;
+            }
+            Assert.Greater(was.z, Floor.Deep + 2f, "far down");
+            bool first = true;
+            for (float t = Wormhole.Comes; t <= Wormhole.Caught; t += Frame60)
+            {
+                Vector3 at = arms; Quaternion turn = Quaternion.Euler(-4f, 0f, 0f);
+                Wormhole.Given(t, down, ref at, ref turn, out float size, out float deep);
+                if (!first) Assert.Less((at - was).magnitude, 0.45f, t.ToString());
+                first = false; was = at;
+            }
+            Assert.Less((was - arms).magnitude, 0.12f, "and into their arms");
+        }
+
+        [Test]
+        public void HandsAreOnTheWormholesParcelToo()
+        {
+            var g = new Guest { At = Floor.MailStand, Turn = 0f, Now = Doing.Wormhole };
+            var s = new Stance();
+            Vector3[] was = null;
+            for (float t = 0.02f; t < Wormhole.Walks + 0.5f; t += Frame60)
+            {
+                g.Clock = t; g.At = Floor.MailStand - new Vector2(0f, Wormhole.Back(t));
+                s.Take(g, 1f + t, 0f, new Vector3(0f, 1f, 9f));
+                Assert.AreEqual(t >= Wormhole.Caught, s.BoxShown, t.ToString());
+                if (t > Wormhole.Caught + 0.05f) foreach (var hand in new[] { Limb.HandL, Limb.HandR })
+                {
+                    Vector3 off = Quaternion.Inverse(s.BoxTurn) * (s.At[(int)hand] - s.Box);
+                    Assert.AreEqual(Stance.Parcel.x * 0.5f, Mathf.Abs(off.x), 0.05f, $"{t} {hand}: {off}"); Assert.That(off.y, Is.InRange(0f, Stance.Parcel.y), $"{t} {hand}");
+                }
+                if (was != null) for (int i = 0; i < s.At.Length; i++) if (i != (int)Limb.Pad) Assert.Less((s.At[i] - was[i]).magnitude, 0.16f, $"{(Limb)i} jumps at {t}");
+                was = (Vector3[])s.At.Clone();
+            }
+        }
+
+        [Test]
         public void HandsAreOnTheParcelAllTheWay()
         {
             var g = new Guest { At = Floor.LiftStand, Turn = 0f };

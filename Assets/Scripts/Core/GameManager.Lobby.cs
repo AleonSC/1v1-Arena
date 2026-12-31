@@ -171,7 +171,7 @@ public partial class GameManager
         told.Add(g.Match); told.Add(g.Against); told.Add(g.View); told.Add(g.Red); told.Add(g.Blue); told.Add(g.Game);
         told.Add(g.Hover); told.Add(g.Put); told.Add(g.Pick);
         told.Add((float)g.Snack); told.Add((float)g.Fed);
-        told.Add(g.Parcels * 2 + (g.Letter ? 1 : 0));
+        told.Add(g.Parcels * 4 + (g.Worm ? 2 : 0) + (g.Letter ? 1 : 0));
         told.Add(g.Spread * (Catalogue.PerSpread + 1) + g.Finger);
         told.Add((float)g.Lens); told.Add(g.Yaw); told.Add(g.Pitch); told.Add(g.Shots);
         told.Add(g.Low); told.Add((float)g.Emote); told.Add(g.Act); told.Add(g.Shown); told.Add(g.Cue); told.Add(g.Flips * 2 + (g.Holds ? 1 : 0));
@@ -209,8 +209,8 @@ public partial class GameManager
         g.Red = Whole(0, 99); g.Blue = Whole(0, 99); g.Game = Whole(-1, ScenarioTypes.Length - 1);
         g.Hover = Whole(0, GameTable.Far); g.Put = Whole(0, GameTable.Tokens); g.Pick = Whole(0, GameTable.Picks); // what they mean is up to the game: see GameTable
         g.Snack = (Food)Whole(0, Kitchen.Menu.Length); g.Fed = (Food)Whole(0, Kitchen.Menu.Length);
-        int mail = Whole(0, 2 * Catalogue.Count + 1);
-        g.Letter = (mail & 1) != 0; g.Parcels = mail >> 1;
+        int mail = Whole(0, 4 * Catalogue.Count + 3);
+        g.Letter = (mail & 1) != 0; g.Worm = (mail & 2) != 0; g.Parcels = mail >> 2;
         int open = Whole(0, Catalogue.Spreads.Length * (Catalogue.PerSpread + 1) - 1);
         g.Point(open / (Catalogue.PerSpread + 1), open % (Catalogue.PerSpread + 1));
         if (!here) g.Turned = 99f; // that was before we saw them
@@ -238,7 +238,7 @@ public partial class GameManager
     {
         var g = party.Guests[p];
         if (!g.Here) return;
-        if (g.Climbs && farWaits[p]) g.Clock = 0f; else g.Clock += dt; // they're at the stairs, but those aren't down yet
+        if ((g.Climbs || g.Now == Doing.Wormhole) && farWaits[p]) g.Clock = 0f; else g.Clock += dt; // they're at the stairs, but those aren't down yet, or not at the mail slot yet
         g.Mood = Mathf.MoveTowards(g.Mood, 0f, dt);
         float k = 1f - Mathf.Exp(-dt * 16f);
         g.At = Vector2.Lerp(g.At, farAt[p], (farAt[p] - g.At).sqrMagnitude > 1f ? 1f : k);

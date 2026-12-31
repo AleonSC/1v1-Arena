@@ -126,7 +126,7 @@ public partial class GameManager
             case Use.Camera: return "Take a picture";
             case Use.Album: return album.Photos.Count > 0 ? "Look through the album" : "Open the album";
             case Use.Catalogue: return "Shop by mail";
-            case Use.Mail: return "Mail your order";
+            case Use.Mail: return party.Guests[p].Worm ? "Send it through the wormhole" : "Mail your order";
             case Use.Parcel: return "Get your package";
             case Use.Yard: return party.Yard.Open ? "Close the door" : "Open the door";
             case Use.Cellar: return party.Cellar.Open ? "Close the door" : Floor.Below(party.Guests[p].At) ? "Open the door" : "Open the door to the basement";

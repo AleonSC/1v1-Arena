@@ -11,8 +11,8 @@ public partial class GameManager
 {
     const float FlipTime = 0.32f, SealTime = 1.5f;
     int reader;                              // whose catalogue it is
-    int spread, place;                       // the pages it's open at, and what they point at: 0 to 5, or the envelope
-    const int Envelope = Catalogue.PerSpread;
+    int spread, place;                       // the pages it's open at, and what they point at: 0 to 5, or something on the order form
+    const int Envelope = Catalogue.PerSpread, ByMail = Envelope + 1, ByWorm = Envelope + 2; // from the top down it's the two ways to send it, and then the envelope
     float flipped = 9f, sealedFor = -1f, shopSaid = -9f, shopHold;
     int flipFrom;
     string shopSays = "";
@@ -36,9 +36,11 @@ public partial class GameManager
     void StepMail(int p, Guest g)
     {
         var s = Wallet(p);
+        if (s.Armful.Count > 0 && g.Now != Doing.Wormhole && g.Now != Doing.Unboxing) s.Drop(); // called away: it's all at the door now
         g.Letter = s.Sealed;
         g.Parcels = s.Waiting;
-        g.Point(spread, over == Over.Catalogue && reader == p ? place : 0); // so that the others see them leaf through it
+        g.Worm = s.Sealed ? s.Worm : s.Armful.Count > 0;
+        g.Point(spread, over == Over.Catalogue && reader == p ? Mathf.Min(place, Envelope) : 0); // so that the others see them leaf through it
         if (!InDen || !g.Here || ComingIn(g)) return;
         if (g.Now == Doing.Reading && g.Clock > Guest.LeanTime - 0.15f && over == Over.None) OpenCatalogue(p);
         if (g.Parcels < rung[p]) rung[p] = g.Parcels;
@@ -74,6 +76,7 @@ public partial class GameManager
                 Toast("It's in the mail!", $"Allow {Matches(weeks)} for delivery", Tint(p));
             }
         }
+        WormHeard(p, passed);
         if (passed(Doing.Fetching, Guest.LiftedAt)) Sfx.PlayLocal(Sound.Pickup, 0.4f, 0.8f);
         if (passed(Doing.Unboxing, 0.45f)) Sfx.PlayLocal(Sound.Land, 0.4f, 0.7f);
         if (passed(Doing.Unboxing, 0.65f)) Sfx.PlayLocal(Sound.Snap, 0.6f, 0.9f);
@@ -85,11 +88,58 @@ public partial class GameManager
         }
     }
 
+    /// <summary>The same for the wormhole: it takes the envelope, and gives the parcel.</summary>
+    void WormHeard(int p, System.Func<Doing, float, bool> passed)
+    {
+        if (passed(Doing.Wormhole, 0.55f)) Sfx.PlayLocal(Sound.Creak, 0.4f, 1.9f);
+        if (passed(Doing.Wormhole, Wormhole.Opens)) Sfx.PlayLocal(Sound.WormOpen, 0.75f);
+        if (passed(Doing.Wormhole, Wormhole.LetGo))
+        {
+            Sfx.PlayLocal(Sound.WormTake, 0.8f);
+            if (Mine(p) && Wallet(p).Mail()) profile.SaveSavings();
+        }
+        if (passed(Doing.Wormhole, Wormhole.Arrives - 0.5f)) Sfx.PlayLocal(Sound.WormGive, 0.9f);
+        if (passed(Doing.Wormhole, Wormhole.Caught))
+        {
+            Sfx.PlayLocal(Sound.Land, 0.6f, 0.6f);
+            if (Mine(p)) Toast("Package for you!", "That was quick", Tint(p));
+        }
+        if (passed(Doing.Wormhole, Wormhole.Shut)) Sfx.PlayLocal(Sound.WormShut, 0.8f);
+    }
+
+    /// <summary>All of an order is in the wormhole's one parcel: clothes go straight on, and the rest where it belongs.</summary>
+    void OpenArmful(int p)
+    {
+        var of = profile;
+        var all = of.Savings.Unpack(of.Record);
+        foreach (string name in all)
+        {
+            var food = Catalogue.Snack(name);
+            if (food != Food.None) { of.Fridge.Put(food); groceries.Add(food); continue; }
+            moved = MoveIn(name) ?? moved;
+            if (Catalogue.Find(name, out Wear kind, out int number)) of.Outfit[kind] = number;
+        }
+        if (all.Count == 1) unpacked = all[0];
+        else if (groceries.Count == all.Count) unpacked = "Midnight snacks";
+        else
+        {
+            unpacked = "The whole order";
+            moved = string.Join(", ", all.GetRange(0, Mathf.Min(all.Count, 4))) + (all.Count > 4 ? $" and {all.Count - 4} more" : "");
+        }
+        of.SaveOutfit();
+        of.SaveFridge();
+        of.SaveSavings();
+        Sfx.PlayLocal(Sound.Win, 0.5f, 1.25f);
+        Unlocked(p, of);
+    }
+
     /// <summary>It's theirs, and it's on them before anyone has seen them change. Food goes in the fridge, all that has come at once.</summary>
     void OpenParcel(int p)
     {
         var of = profile;
         groceries.Clear();
+        moved = null;
+        if (of.Savings.Armful.Count > 0) { OpenArmful(p); return; }
         if (Catalogue.Snack(of.Savings.Next ?? "") != Food.None)
         {
             groceries.AddRange(of.Savings.Groceries());
@@ -119,7 +169,7 @@ public partial class GameManager
         string name = unpacked.ToUpper() + "!";
         Pixel.Title(new Rect(0f, h - 210f, w, 100f), name, Pixel.Fitting(name, w - 200f, 74));
         for (int i = 0; i < groceries.Count; i++) Pixel.Snack(new Rect(w / 2f - groceries.Count * 60f + i * 120f + 12f, h - 316f, 96f, 96f), groceries[i]);
-        Pixel.Say(new Rect(0f, h - 106f, w, 40f), groceries.Count > 0 ? "Off to the fridge with it. Only slightly older than it looked in the picture" : moved ?? "Only slightly bigger than it looked in the picture", 34, Color.white);
+        Pixel.Say(new Rect(0f, h - 106f, w, 40f), groceries.Count > 0 && moved == null ? "Off to the fridge with it. Only slightly older than it looked in the picture" : moved ?? "Only slightly bigger than it looked in the picture", 34, Color.white);
     }
 
     // ------------------------------------------------------------------ money
@@ -191,37 +241,39 @@ public partial class GameManager
             if (was < 1.0f && sealedFor >= 1.0f) Sfx.PlayLocal(Sound.Snap, 0.5f, 1.2f);
             if (sealedFor < SealTime) return;
             CloseCatalogue();
-            Toast("Now mail it", "Take it to the slot in the front door", Tint(reader));
+            if (Wallet(reader).Worm) Toast("Now send it off", "The slot in the front door has begun to glow", Tint(reader));
+            else Toast("Now mail it", "Take it to the slot in the front door", Tint(reader));
             return;
         }
         if (Controls.LocalAway()) { CloseCatalogue(); return; }
-        if (Controls.LocalPressed(Controls.Action)) { if (place == Envelope) SealIt(); else TickIt(place); return; }
+        if (Controls.LocalPressed(Controls.Action)) { if (place == Envelope) SealIt(); else if (place > Envelope) ShipIt(place == ByWorm); else TickIt(place); return; }
         int x = (Controls.LocalHeld(Controls.Right) ? 1 : 0) - (Controls.LocalHeld(Controls.Left) ? 1 : 0), y = (Controls.LocalHeld(Controls.Down) ? 1 : 0) - (Controls.LocalHeld(Controls.Up) ? 1 : 0);
         if (Controls.LocalPressed(Controls.Left) || Controls.LocalPressed(Controls.Right) || Controls.LocalPressed(Controls.Up) || Controls.LocalPressed(Controls.Down)) { shopHold = 0.4f; PointTo(x, y); }
         else if (x == 0 && y == 0) shopHold = 0.4f;
         else if ((shopHold -= dt) <= 0f) { shopHold = 0.2f; PointTo(x, y); }
     }
 
-    /// <summary>The next thing over. Past the edge of a page it's the next pages, and below the last row it's the envelope.</summary>
+    /// <summary>The next thing over. Past the edge of a page it's the next pages, and below the last row it's the order form.</summary>
     void PointTo(int x, int y)
     {
-        if (place == Envelope)
+        if (place >= Envelope)
         {
-            if (y < 0) place = Catalogue.PerSpread - 1;
+            if (y > 0 && place != Envelope) place = place == ByMail ? ByWorm : Envelope;
+            else if (y < 0) place = place == Envelope ? ByWorm : place == ByWorm ? ByMail : Catalogue.PerSpread - 1;
             else if (x != 0) TurnPage(x);
             else return;
-            if (place != Envelope && Catalogue.Single(spread)) place = 0;
+            if (place < Envelope && Catalogue.Single(spread)) place = 0;
         }
         else if (Catalogue.Single(spread))
         {
-            if (y > 0) place = Envelope;
+            if (y > 0) place = ByMail;
             else if (x != 0) { if (!TurnPage(x)) return; place = x > 0 ? 0 : Catalogue.Rows; }
             else return;
         }
         else
         {
             int page = place / Catalogue.Rows + x, row = place % Catalogue.Rows + y;
-            if (row >= Catalogue.Rows) place = Envelope;
+            if (row >= Catalogue.Rows) place = ByMail;
             else if (page < 0 || page >= Catalogue.Pages) { if (!TurnPage(x)) return; place = Catalogue.Single(spread) ? 0 : (x > 0 ? 0 : Catalogue.Rows) + Mathf.Max(0, row); }
             else place = page * Catalogue.Rows + Mathf.Max(0, row);
         }
@@ -235,7 +287,7 @@ public partial class GameManager
         flipFrom = spread;
         spread = to;
         flipped = 0f;
-        if (Catalogue.Single(spread) && place != Envelope) place = 0;
+        if (Catalogue.Single(spread) && place < Envelope) place = 0;
         Sfx.PlayLocal(Sound.Empty, 0.5f, way > 0 ? 1.7f : 1.5f);
         return true;
     }
@@ -255,7 +307,7 @@ public partial class GameManager
             return;
         }
         int weeks = s.Coming(name);
-        ShopSay(profile.Record.Has(item) ? $"You have it already. It's in the {(Furniture.Find(name) is var piece && piece < 0 ? "wardrobe" : (Storeroom.Of(profile.Nest, Owns) >> piece & 1) != 0 ? "basement" : "bedroom")}." : weeks == 0 ? "It's outside the front door!" : weeks > 0 ? "It's in the mail." : $"You're {Catalogue.Money(item.Price - s.Left)} short.");
+        ShopSay(profile.Record.Has(item) ? $"You have it already. It's in the {(Furniture.Find(name) is var piece && piece < 0 ? "wardrobe" : (Storeroom.Of(profile.Nest, Owns) >> piece & 1) != 0 ? "basement" : "bedroom")}." : weeks == 0 ? "It's outside the front door!" : weeks > 0 ? "It's in the mail." : $"You're {Catalogue.Money(s.Short(name))} short{(s.Worm && item.Price <= s.Left ? " with the wormhole" : "")}.");
         Sfx.PlayLocal(Sound.Bump, 0.5f);
     }
 
@@ -263,6 +315,16 @@ public partial class GameManager
 
     /// <summary>How many of it are in the reader's fridge.</summary>
     int Snacks(string name) => profile.Fridge.Of(Catalogue.Snack(name));
+
+    /// <summary>How it's to be sent.</summary>
+    void ShipIt(bool worm)
+    {
+        var s = Wallet(reader);
+        if (s.Worm == worm) { ShopSay(worm ? "It goes through the wormhole." : "It goes by regular mail."); Sfx.PlayLocal(Sound.Click, 0.4f, 1.1f); return; }
+        if (!s.Ship(worm)) { ShopSay($"You're {Catalogue.Money(Savings.Fare - s.Left)} short for the wormhole."); Sfx.PlayLocal(Sound.Bump, 0.5f); return; }
+        ShopSay(worm ? "Through the wormhole! It'll be here right away." : "Regular mail it is. Patience is free.");
+        Sfx.PlayLocal(Sound.Bolt, 0.35f, worm ? 1.8f : 1.3f);
+    }
 
     void SealIt()
     {
@@ -388,7 +450,7 @@ public partial class GameManager
         {
             if (side == 0 ? spread == 0 : spread == Catalogue.Spreads.Length - 1) continue;
             var corner = side == 0 ? new Rect(left.x + 14f, left.yMax - 56f, 120f, 44f) : new Rect(right.xMax - 134f, right.yMax - 56f, 120f, 44f);
-            if (UI.Hit(corner, out bool hot)) { TurnPage(side == 0 ? -1 : 1); if (place == Envelope) place = 0; }
+            if (UI.Hit(corner, out bool hot)) { TurnPage(side == 0 ? -1 : 1); if (place >= Envelope) place = 0; }
             Color c = hot || Pixel.Tick(1.2f) ? Marker : Faded;
             Pixel.Arrow(side == 0 ? new Vector2(corner.x + 14f, corner.center.y) : new Vector2(corner.xMax - 14f, corner.center.y), 20f, side == 0 ? 3 : 1, c);
             UI.Title(side == 0 ? new Rect(corner.x + 34f, corner.y, 90f, corner.height) : new Rect(corner.x - 10f, corner.y, 98f, corner.height), side == 0 ? "BACK" : "MORE", 22, c, side == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
@@ -397,7 +459,7 @@ public partial class GameManager
         DrawOrder(order, still, moved, mouse);
 
         bool padded = Controls.OnPad;
-        string keys = padded ? "A: order it  ·  B: close it" : ActKey + ": order it  ·  Esc: close it";
+        string act = place == Envelope ? "seal it" : place > Envelope ? "send it that way" : "order it", keys = padded ? $"A: {act}  ·  B: close it" : ActKey + $": {act}  ·  Esc: close it";
         bool saying = Time.unscaledTime - shopSaid < 3.2f;
         Pixel.Say(new Rect(0f, order.yMax + 14f, w, 44f), saying ? UI.Colored(shopSays, Pixel.Gold) : keys, 37, Color.white);
         UI.Fit(1f);
@@ -502,7 +564,7 @@ public partial class GameManager
         Headline(new Rect(inside.x, inside.y, inside.width, 44f), "ORDER FORM", 36, Header);
         UI.Note(new Rect(inside.x, inside.y + 44f, inside.width, 28f), $"Name:  Player {reader + 1}", 21, Newsink);
         UI.Fill(new Rect(inside.x + 58f, inside.y + 70f, inside.width - 58f, 2f), Faded);
-        const int lines = 7;
+        const int lines = 5;
         float y = inside.y + 86f;
         for (int i = 0; i < lines; i++, y += lineHigh)
         {
@@ -515,9 +577,12 @@ public partial class GameManager
             UI.Note(new Rect(inside.x + 4f, y, inside.width - 90f, lineHigh), rest ? $"and {s.Order.Count - i} more" : s.Order[i], 22, Pixel.Hue(0x1e2266));
             UI.Note(new Rect(inside.x, y, inside.width - 4f, lineHigh), Catalogue.Money(cents), 22, Pixel.Hue(0x1e2266), TextAnchor.MiddleRight);
         }
-        UI.Note(new Rect(inside.x + 4f, y, inside.width, lineHigh), "Postage", 22, Newsink);
-        UI.Note(new Rect(inside.x, y, inside.width - 4f, lineHigh), "Paid by Mom", 22, Newsink, TextAnchor.MiddleRight);
-        y += lineHigh + 4f;
+        UI.Note(new Rect(inside.x + 4f, y + 4f, inside.width, 26f), "Shipping", 21, Newsink);
+        int weeks = 1;
+        foreach (string n in s.Order) weeks = Mathf.Max(weeks, Catalogue.Of(n).Weeks);
+        DrawWay(new Rect(inside.x, y + 32f, inside.width, 50f), false, $"Allow {Matches(weeks)}", s, live, moved, mouse);
+        DrawWay(new Rect(inside.x, y + 88f, inside.width, 58f), true, "Here right away", s, live, moved, mouse);
+        y += 152f;
         Headline(new Rect(inside.x, y, 150f, 46f), "TOTAL", 32, Newsink);
         Headline(new Rect(inside.x + 150f, y, inside.width - 150f, 46f), Catalogue.Money(s.Total), 36, Marker, TextAnchor.MiddleRight);
 
@@ -539,6 +604,35 @@ public partial class GameManager
         else Cash(new Rect(box.x + 24f, box.y + 82f, box.width - 48f, 176f), s.Cents);
         if (any && sealedFor < 0f) UI.Note(new Rect(box.x + 20f, box.yMax - 38f, box.width - 40f, 26f), "left after this order", 17, Newsink, TextAnchor.MiddleRight);
         if (sealedFor >= 0f) DrawSealing(paper, s);
+    }
+
+    static Texture2D wormPicture;
+
+    /// <summary>One of the two ways to send it, with a box to tick.</summary>
+    void DrawWay(Rect r, bool worm, string when, Savings s, bool live, bool moved, Vector2 mouse)
+    {
+        int at = worm ? ByWorm : ByMail;
+        if (live && moved && r.Contains(mouse)) place = at;
+        if (live && UI.Hit(r, out _)) { place = at; ShipIt(worm); }
+        if (live && place == at) UI.Panel(Pixel.Grow(r, 5f), Pixel.Hue(worm ? 0xe0a400u : 0xffe27au));
+        UI.Fill(r, worm ? Pixel.Hue(0x181040) : Pixel.Hue(0xece4cf));
+        if (worm)
+        {
+            if (wormPicture == null) wormPicture = Resources.Load<Texture2D>("Den/Wormhole");
+            // The middle of its picture, as high as there's room for.
+            float wide = 120f, share = r.height / wide * 360f / 320f;
+            if (wormPicture != null) GUI.DrawTextureWithTexCoords(new Rect(r.xMax - wide, r.y, wide, r.height), wormPicture, new Rect(0f, 0.5f - share / 2f, 1f, share));
+        }
+        Color ink = worm ? Color.white : Newsink;
+        var box = new Rect(r.x + 12f, r.center.y - 12f, 24f, 24f);
+        UI.Fill(box, ink); UI.Fill(Pixel.Grow(box, -2f), worm ? Pixel.Hue(0x0b0724) : Color.white);
+        if (s.Worm == worm) UI.Fill(Pixel.Grow(box, -6f), worm ? Pixel.Hue(0xffe27a) : Marker);
+        UI.Note(new Rect(box.xMax + 12f, r.y + 3f, 200f, 26f), worm ? "Wormhole" : "Regular mail", 21, ink);
+        UI.Note(new Rect(box.xMax + 12f, r.yMax - 25f, 200f, 20f), when, 16, worm ? Pixel.Hue(0xd9d2ff) : Faded);
+        var price = new Rect(r.x, r.y, r.width - 12f, r.height);
+        if (!worm) { UI.Note(price, "Paid by Mom", 18, ink, TextAnchor.MiddleRight); return; }
+        UI.Title(new Rect(price.x + 2f, price.y + 2f, price.width, price.height), Catalogue.Money(Savings.Fare), 26, Pixel.Hue(0x0b0724), TextAnchor.MiddleRight);
+        UI.Title(price, Catalogue.Money(Savings.Fare), 26, Color.white, TextAnchor.MiddleRight);
     }
 
     /// <summary>The form and the money go into the envelope, and it's shut.</summary>

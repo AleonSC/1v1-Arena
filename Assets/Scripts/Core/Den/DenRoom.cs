@@ -10,7 +10,7 @@ namespace Den
     /// </summary>
     public sealed class DenRoom
     {
-        public enum Shot { Room, Tv, Wardrobe, Table, Shelf, Arcade, Pool, Fridge, Parcel, Door, Arrange, Track }
+        public enum Shot { Room, Tv, Wardrobe, Table, Shelf, Arcade, Pool, Fridge, Parcel, Door, Arrange, Track, Wormhole }
 
         /// <summary>Something else is all there is to see: the face-off's stage, which stands right where the room is. Then the room, with everything in it, has to be out of the way.</summary>
         public bool Covered { set { if (covered != value) { covered = value; root.SetActive(here && !covered); } } }
@@ -66,6 +66,7 @@ namespace Den
         public Put Track;
         readonly List<Vector3> shown = new List<Vector3>(); // what mustn't be behind the furniture
         readonly DenOutline outline;
+        readonly DenWormhole wormhole;
         readonly Camera shutter; // it only looks when somebody takes a picture
         /// <summary>The guest who is played at this machine.</summary>
         public int Me;
@@ -76,7 +77,7 @@ namespace Den
         float fanTurn, fanPace; // in degrees, and in degrees a second
         float fov = 40f;
         readonly float[] menu = new float[2], noise = new float[2];
-        bool placed;
+        bool placed, stepped; // stepped: back from the wormhole, for that shot
         int facing; // the TV that the camera is in front of, for that shot
 
         /// <summary>How far the room has been turned, in degrees: 0 is the picture from where the wall is missing. And how much higher the camera is than there.</summary>
@@ -203,7 +204,7 @@ namespace Den
             Arcade = new DenArcade(root.transform, Nest);
             Decor = new DenDecor(house.transform, room, Nest);
             Polaroid = new DenPolaroid(root.transform, Kitchen.Fridge);
-            var leaf = DenLook.Add("Door", house.transform);
+            var leaf = DenLook.Add("Door", house.transform, false, DenLook.Leaf);
             door = leaf.Root;
             door.localPosition = new Vector3(Floor.Hinge.x, 0f, Floor.Hinge.y);
             leaf = DenLook.Add("ClosetDoor", house.transform);
@@ -231,6 +232,8 @@ namespace Den
             cam = Eye(0);
             outline = cam.gameObject.AddComponent<DenOutline>(); // after PostFx, or that would grade it
             outline.enabled = false;
+            wormhole = cam.gameObject.AddComponent<DenWormhole>();
+            wormhole.Set(house.transform);
             shutter = Eye(1);
             shutter.name = "Instant camera";
             shutter.enabled = false;
@@ -305,7 +308,7 @@ namespace Den
                 else if (p == Seer && g.Lens == Lens.Eye && into >= 1f) Kids[p].Behind(Make.PrivateLayer(0), false, true); // through the finder you see none of yourself
                 else if (p == Seer) Kids[p].Behind(into >= 1f || (cam.transform.position - Kids[p].Face).magnitude < 0.5f ? Make.PrivateLayer(0) : 0, closer[p] < 0.5f);
                 else Kids[p].Behind(sits && shot == Shot.Table && p == whom && (at - Eyes(g, party.Table)).magnitude < 0.36f || shot == Shot.Arcade && p == whom && (at - Floor.ArcadeEyes).magnitude < 0.6f || shot == Shot.Shelf && !g.Down && where[p] == View.Nook && Mathf.Abs(g.At.x - Floor.ShelfX) < 0.95f ? Make.PrivateLayer(0) : 0);
-                Kids[p].Away = Basement.Hides(g.At);
+                Kids[p].Away = Basement.Hides(g.At) || party.Torn && g.At.y > Floor.Deep; // you'd see them wait out there, in the middle of space
                 Kids[p].Show(g, t + p * 3.3f, dt, Looks(party, p));
                 int port = party.Port(g);
                 if (port >= 0)
@@ -320,7 +323,8 @@ namespace Den
             }
             Garage.Step(party, Kids, shot == Shot.Pool ? Me : -1, dt);
             Attic.Step(party, Kids[Me], dt);
-            Shop.Step(party, Kids, dt);
+            Shop.Step(party, Kids, cam.transform.position, dt);
+            wormhole.Step(party, Kids, dt);
             Polaroid.Step(party, Kids, party.Holder == Seer && Own, dt);
             DenLook.Shade(balls, bodies * DenKid.BallCount);
             Kitchen.Step(party, Kids, t, dt);
@@ -477,6 +481,7 @@ namespace Den
                 case Doing.Snacking: return g.Clock < Den.Sim.Kitchen.ShutAt ? Floor.OnShelf(g.Snack) : g.Clock < Den.Sim.Kitchen.EatsAt(g.Snack) ? Floor.InMicro : new Vector3(g.At.x, 1.0f, g.At.y) + Quaternion.Euler(0f, Floor.EatTurn, 0f) * Vector3.forward * 3f;
                 case Doing.Reading: case Doing.Closing: return new Vector3(Floor.Thing("Catalogue").At.x + 0.02f, Floor.KitchenTop, Floor.Thing("Catalogue").At.y + 0.8f * g.Tip.x); // whatever their finger is on
                 case Doing.Mailing when g.Clock > 0f: return Floor.MailSlot;
+                case Doing.Wormhole when g.Clock > 0f: return g.Clock < Den.Sim.Wormhole.LetGo ? Floor.MailSlot : g.Boxed ? new Vector3(g.At.x, 0.9f, g.At.y + 0.4f) : Den.Sim.Wormhole.Middle;
                 case Doing.Fetching when !g.Boxed && g.Clock > 0f: return new Vector3(Floor.Doorstep.x, 0.15f, Floor.Doorstep.y);
                 case Doing.Unboxing:
                     Vector3 to = Quaternion.Euler(0f, g.Turn, 0f) * Vector3.forward;
@@ -807,6 +812,17 @@ namespace Den
                 toAt = mid + ahead * 2.35f - side * 0.35f + Vector3.up * 1.25f;
                 toLook = mid + ahead * 0.15f + Vector3.up * 0.62f;
             }
+            else if (shot == Shot.Wormhole)
+            {
+                // Over their shoulder at the slot, and from the middle of the room once it has taken the envelope, with a cut.
+                float t = party.Guests[whom].Clock, k = Q.Ease(Wormhole.Swallowed - 0.8f, Wormhole.Walks, t);
+                bool far = t > Wormhole.Swallowed + 0.02f;
+                if (!far) { k = Q.Ease(-1f, Wormhole.Swallowed + 0.6f, t); toAt = Vector3.Lerp(new Vector3(-0.52f, 1.30f, 0.62f), new Vector3(-0.72f, 1.24f, 0.78f), k); toLook = new Vector3(-2.24f, 1.00f, 2.42f); toFov = 46f; }
+                else { toAt = Vector3.Lerp(new Vector3(0.62f, 1.66f, -1.22f), new Vector3(0.30f, 1.56f, -0.86f), k); toLook = Vector3.Lerp(new Vector3(-1.86f, 1.00f, 2.10f), new Vector3(-1.98f, 0.99f, 2.10f), k); toFov = Mathf.Lerp(52f, 48f, k); }
+                if (far && !stepped) placed = false;
+                stepped = far;
+                kept = 0f;
+            }
             else if (shot == Shot.Shelf)
             {
                 // The boxes, side by side. The same picture as Art/Den/look.py games.
@@ -969,6 +985,7 @@ namespace Den
                 eye = Lookout.Down(eye); way = Lookout.Down(way);
             }
             cam.transform.position = eye;
+            if (shot == Shot.Wormhole) { float t = party.Guests[whom].Clock; way += Wormhole.Shake(t) * new Vector3(Mathf.Sin(t * 61f), Mathf.Sin(t * 77f + 1f), 0f); }
             cam.transform.rotation = Quaternion.LookRotation(way - eye);
             cam.fieldOfView = fov;
             Walls(gap ? eye.z > Lookout.Shut : there == View.Cellar || there == View.Stairs ? DenBasement.Holds(eye) : Within(eye));

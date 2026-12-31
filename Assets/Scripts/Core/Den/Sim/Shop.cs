@@ -87,6 +87,8 @@ namespace Den.Sim
     {
         /// <summary>In cents: what a kid starts with, what a round pays whoever wins it, and as much as fits in the shoebox.</summary>
         public const int Start = 2135, Round = 10, Most = 99999;
+        /// <summary>What the wormhole takes for a whole order, however much is in it: the allowance for a match to 10. Regular mail costs nothing.</summary>
+        public const int Fare = 200;
 
         /// <summary>What finishing a match brings whoever won a round of it: $2 for first to 10, and more for a longer one.</summary>
         public static int Allowance(int toWin) => 20 * toWin;
@@ -99,14 +101,21 @@ namespace Den.Sim
         public readonly List<string> Order = new List<string>();
         /// <summary>The form and the money are in the envelope, and it's in their hand.</summary>
         public bool Sealed;
+        /// <summary>This order goes through the wormhole: it's there right away. See Ship.</summary>
+        public bool Worm;
+        /// <summary>What the wormhole has just given them, in the one parcel in their arms. It isn't saved: whoever never gets to open it finds it all at the front door.</summary>
+        public readonly List<string> Armful = new List<string>();
         /// <summary>What's in the mail, and for how many more weeks. 0: it's at the front door.</summary>
         public readonly List<(string Name, int Weeks)> Post = new List<(string, int)>();
 
-        public int Total { get { int sum = 0; foreach (string n in Order) sum += Catalogue.Of(n).Price; return sum; } }
+        /// <summary>What's on the form, with what it costs to send.</summary>
+        public int Total => Goods + (Worm && Order.Count > 0 ? Fare : 0);
+        int Goods { get { int sum = 0; foreach (string n in Order) sum += Catalogue.Of(n).Price; return sum; } }
         /// <summary>What's left once the order is paid.</summary>
         public int Left => Sealed ? Cents : Cents - Total;
         /// <summary>Parcels at the front door.</summary>
-        public int Waiting { get { int n = 0; foreach (var p in Post) if (p.Weeks <= 0) n++; return n; } }
+        public int Waiting { get { int n = 0; foreach (var p in Post) if (There(p)) n++; return n; } }
+        bool There((string Name, int Weeks) p) => p.Weeks <= 0 && !Armful.Contains(p.Name);
 
         /// <summary>Weeks until it's here, or -1 if it isn't in the mail.</summary>
         public int Coming(string name)
@@ -121,8 +130,19 @@ namespace Den.Sim
             var item = Catalogue.Of(name);
             if (item == null || Sealed) return false;
             if (Order.Remove(name)) return true;
-            if (has.Has(item) || Coming(name) >= 0 || item.Price > Left) return false;
+            if (has.Has(item) || Coming(name) >= 0 || Short(name) > 0) return false;
             Order.Add(name);
+            return true;
+        }
+
+        /// <summary>How much more money they'd need to put that on the form too. The first thing on it brings the wormhole's fare with it.</summary>
+        public int Short(string name) => Math.Max(0, Catalogue.Of(name).Price + (Worm && Order.Count == 0 ? Fare : 0) - Left);
+
+        /// <summary>How the order is sent: through the wormhole, or by regular mail. False if it can't be: the envelope is shut, or there isn't enough money.</summary>
+        public bool Ship(bool worm)
+        {
+            if (Sealed || worm && !Worm && Goods + Fare > Cents) return false;
+            Worm = worm;
             return true;
         }
 
@@ -142,14 +162,29 @@ namespace Den.Sim
             Cents += Total;
         }
 
-        /// <summary>Through the slot in the front door. There's no way back now.</summary>
+        /// <summary>Through the slot in the front door. There's no way back now. What goes through the wormhole is in their arms in a moment: see Unpack. The next order goes by regular mail again, unless they say otherwise.</summary>
         public bool Mail()
         {
             if (!Sealed) return false;
-            foreach (string n in Order) Post.Add((n, Catalogue.Of(n).Weeks));
+            Drop();
+            foreach (string n in Order) Post.Add((n, Worm ? 0 : Catalogue.Of(n).Weeks));
+            if (Worm) Armful.AddRange(Order);
             Order.Clear();
-            Sealed = false;
+            Sealed = Worm = false;
             return true;
+        }
+
+        /// <summary>The wormhole's parcel isn't in their arms any more, and they haven't opened it: it's at the front door, like all the others.</summary>
+        public void Drop() => Armful.Clear();
+
+        /// <summary>Opens the wormhole's parcel: all of the order is in there. What's to keep is theirs now.</summary>
+        public List<string> Unpack(Record has)
+        {
+            var all = new List<string>(Armful);
+            Drop();
+            Post.RemoveAll(p => all.Contains(p.Name));
+            foreach (string n in all) if (Catalogue.Snack(n) == Food.None) has.Bought.Add(n);
+            return all;
         }
 
         public void Earn(int cents) => Cents = Math.Min(Most, Cents + cents);
@@ -168,14 +203,14 @@ namespace Den.Sim
         }
 
         /// <summary>What's in the first parcel at the door, or null.</summary>
-        public string Next { get { foreach (var p in Post) if (p.Weeks <= 0) return p.Name; return null; } }
+        public string Next { get { foreach (var p in Post) if (There(p)) return p.Name; return null; } }
 
         /// <summary>Everything to eat that's at the door, out of its boxes. They can order it again.</summary>
         public List<Food> Groceries()
         {
             var bag = new List<Food>();
-            foreach (var p in Post) if (p.Weeks <= 0 && Catalogue.Snack(p.Name) != Food.None) bag.Add(Catalogue.Snack(p.Name));
-            Post.RemoveAll(p => p.Weeks <= 0 && Catalogue.Snack(p.Name) != Food.None);
+            foreach (var p in Post) if (There(p) && Catalogue.Snack(p.Name) != Food.None) bag.Add(Catalogue.Snack(p.Name));
+            Post.RemoveAll(p => There(p) && Catalogue.Snack(p.Name) != Food.None);
             return bag;
         }
 
@@ -191,7 +226,8 @@ namespace Den.Sim
 
         public string Save()
         {
-            var s = new StringBuilder("1|").Append(Cents.ToString(CultureInfo.InvariantCulture)).Append('|').Append(Sealed ? '1' : '0').Append('|').Append(string.Join(";", Order)).Append('|');
+            // The third one: 1 sealed, 2 for the wormhole, 3 both.
+            var s = new StringBuilder("1|").Append(Cents.ToString(CultureInfo.InvariantCulture)).Append('|').Append((char)('0' + (Sealed ? 1 : 0) + (Worm ? 2 : 0))).Append('|').Append(string.Join(";", Order)).Append('|');
             for (int i = 0; i < Post.Count; i++) s.Append(i > 0 ? ";" : "").Append(Post[i].Name).Append('=').Append(Post[i].Weeks.ToString(CultureInfo.InvariantCulture));
             return s.ToString();
         }
@@ -203,8 +239,10 @@ namespace Den.Sim
             if (p.Length != 5 || p[0] != "1" || !int.TryParse(p[1], NumberStyles.None, CultureInfo.InvariantCulture, out int cents)) return s;
             s.Cents = Math.Min(Most, cents);
             foreach (string n in p[3].Split(';')) if (Catalogue.Of(n) != null && !s.Order.Contains(n)) s.Order.Add(n);
-            s.Sealed = p[2] == "1" && s.Order.Count > 0;
-            if (!s.Sealed && s.Total > s.Cents) s.Order.Clear(); // prices have gone up
+            s.Sealed = (p[2] == "1" || p[2] == "3") && s.Order.Count > 0;
+            s.Worm = p[2] == "2" || p[2] == "3";
+            if (!s.Sealed && s.Total > s.Cents) s.Worm = false; // prices have gone up
+            if (!s.Sealed && s.Total > s.Cents) s.Order.Clear();
             foreach (string entry in p[4].Split(';'))
             {
                 int cut = entry.IndexOf('=');
