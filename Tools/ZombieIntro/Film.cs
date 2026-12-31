@@ -30,9 +30,8 @@ sealed class Film
     public const float Pass = 6.6f, Still = 7.35f, EyesOpen = 8.45f, Lights = 10.1f, Charge = 10.7f, Chase = 13.7f;
     public const float Horde = 15.9f, Boots = 16.9f, Gap = 18.0f, Halt = 19.9f, Wall = 21.7f, Above = 23.7f, Look = 25.6f, Turn = 28.2f, Red = 30.4f, Blue = 31.5f, Aim = 32.6f, Rush = 34.4f, Dark = 36.3f;
     public const float Zombie = 36.85f, Survival = 38.75f, End = 43f;
-    /// <summary>When the street lamps over the horde begin to glow, the furthest first. They take Warm to come up, so that the horde fades in out of the dark.</summary>
-    public static readonly (int lamp, float at)[] Surge = { (6, 8.8f), (5, 9.0f), (4, 9.3f), (3, 9.7f) };
-    public const float Warm = 2.3f;
+    /// <summary>When the lamps come on over the horde, the furthest first.</summary>
+    public static readonly (int lamp, float at)[] Surge = { (6, 9.75f), (5, 10.1f), (4, 10.55f), (3, 11.0f) };
     /// <summary>How long cocking the rifle takes, and when in that the bolt goes back and forward (see Survivor).</summary>
     public const float Racking = 1.0f, BoltBack = 0.44f, BoltHome = 0.58f;
 
@@ -107,6 +106,9 @@ sealed class Film
     /// <summary>A little cold light from beside the camera, so that whoever is in front of it can be made out.</summary>
     static void Fill(Stage s, Vector3 at, Vector3 way, float power) => s.Lamps.Add(new Stage.Lamp { At = at, Way = way.normalized, Colour = new Color(0.72f, 0.84f, 1f), Power = power, Reach = 24f, Wide = 80f, Core = 0.15f });
 
+    /// <summary>A lamp coming on: a clunk, a dip, and then it holds.</summary>
+    static float Comes(float t, float at) => t < at ? 0f : Mathf.Clamp01((t - at) / 0.03f) * (1f - 0.75f * Step(0.1f, 0.14f, t - at) * Step(0.34f, 0.26f, t - at)) * (0.93f + 0.07f * Drift(t * 11f, (int)(at * 100f)));
+
     static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
     void Direct()
@@ -135,11 +137,11 @@ sealed class Film
         // ------------------------------------------------ 2. A second of nothing at all. Eyes. Then the lamps, one after another
         float Front(float t) { float a = Mathf.Max(0f, Mathf.Min(t, Charge) - EyesOpen) * 1.5f, b = Mathf.Max(0f, t - Charge), up = 0.7f; return 85.3f - a - (b < up ? 1.5f * b + 0.5f * 2.8f / up * b * b : 1.5f * up + 0.5f * 2.8f * up + 4.3f * (b - up)); }
         Add("still", Still, EyesOpen, "The dark street, empty, and a second without a sound", Low, (s, t) => { });
-        Add("horde", EyesOpen, Chase, "A horde that fills the street fades in out of the dark, eyes first, and it charges", Low, (s, t) =>
+        Add("horde", EyesOpen, Chase, "A horde that fills the street fades in out of the dark, eyes first. One street lamp after another comes on over it, and it charges", Low, (s, t) =>
         {
             Come(s, t, EyesOpen, Front, 46f, Mix(0.35f, 1f, Step(Charge - 0.3f, Charge + 0.6f, t)), (i, row) => Step(0f, 1.5f, t - EyesOpen - 0.15f - 0.03f * row - 0.5f * Stage.Luck(i, 50)));
             Eyes(s, low, i => Step(0f, 1.0f, t - EyesOpen - 0.1f - 1.1f * Stage.Luck(i, 50)), 1.15f);
-            foreach (var (lamp, at) in Surge) StreetLight(s, lamp, Mathf.Pow(Step(at, at + Warm, t), 1.6f), true, lamp == 3 ? 1.5f : 2.6f);
+            foreach (var (lamp, at) in Surge) StreetLight(s, lamp, Comes(t, at), true, lamp == 3 ? 1.5f : 2.6f);
             Fill(s, V(1.4f, 2.6f, 68.5f), V(-0.12f, -0.12f, 1f), 26f * Step(Charge - 0.2f, Charge + 1.4f, t));
             // One jumps at the camera, and that's the end of it.
             float j = (t - (Chase - 0.55f)) / 0.6f; if (j > 0f) leaper.Draw(s, Vector3.Lerp(V(0.85f, 0f, 75.4f), V(0.12f, -0.5f, 71.8f), j) + Vector3.up * 0.55f * 4f * j * (1f - j), 184f, t, t * 6f, 5f, 1f, 0.5f * j, Step(0f, 0.3f, j));

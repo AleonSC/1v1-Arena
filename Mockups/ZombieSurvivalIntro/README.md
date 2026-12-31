@@ -8,7 +8,7 @@ the street outside the map is new.
 | | Part | From | To | What happens |
 |---|---|---|---|---|
 | 1 | Running | 0.0 | 7.4 | Pitch dark. Two head torches come up a street, running for their lives, and pass the camera on both sides |
-| 2 | The horde | 7.4 | 13.7 | The empty street, and a second of silence. Then a horde that fills it fades in out of the dark, eyes first, and charges |
+| 2 | The horde | 7.4 | 13.7 | The empty street, and a second of silence. Then a horde that fills it fades in out of the dark, eyes first. Street lamps come on over it one by one, and it charges |
 | 3 | The chase | 13.7 | 19.9 | Ahead of them, the horde itself, their boots, and then through a hole in a wall |
 | 4 | Dead end | 19.9 | 25.6 | They pull up on the map. Their light goes up a wall: NO WAY OUT. From above: four walls and the horde coming in |
 | 5 | The look | 25.6 | 30.4 | They look at each other, nod, and turn to face it |
