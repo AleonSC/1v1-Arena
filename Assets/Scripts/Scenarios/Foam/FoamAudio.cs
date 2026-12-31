@@ -95,6 +95,14 @@ namespace Foam
             }
         }
 
+        /// <summary>All of it unheard while the film before the first turn has its own. The music runs on, to stay in step.</summary>
+        public void Silence()
+        {
+            if (Controls.MusicPressed()) Sfx.MusicOff = !Sfx.MusicOff;
+            yard.volume = whine.volume = 0f;
+            music.Silence();
+        }
+
         public void Draw(Game g, FoamView view, bool started, float dt)
         {
             float real = Mathf.Min(0.1f, Time.unscaledDeltaTime);

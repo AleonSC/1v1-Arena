@@ -1,13 +1,13 @@
-// Draws what Intro.cs wrote down, in Chromium, with the game's own models and the yard's shaders written over in GLSL:
-// node see.js <work folder> [width] [height]. Pictures go to <work>/pictures/0000.png, and whoever stands in front of a soft
-// background once more by themselves, 0000.hero.png. PART=1/4 draws every fourth picture from the second on, ONLY=3,40 just those.
+// Draws what Intro.cs wrote down, in Chromium, with the game's own models and the yard's shaders (and HushBlur's soft background)
+// written over in GLSL: node see.js <work folder> [width] [height]. Pictures go to <work>/pictures/0000.png.
+// PART=1/4 draws every fourth picture from the second on, ONLY=3,40 just those.
 // Not in it: the videotape look and the glow (finish.py has a glow of its own), and nothing moves in the wind.
 const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
 const work = path.resolve(process.argv[2]), OUT = path.join(work, 'pictures'), W = +process.argv[3] || 960, H = +process.argv[4] || 540;
 const [PART, PARTS] = (process.env.PART || '0/1').split('/').map(Number), ONLY = process.env.ONLY ? process.env.ONLY.split(',').map(Number) : null;
 
 async function page_(W, H) {
-  const canvas = document.querySelector('canvas'), gl = canvas.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true, premultipliedAlpha: false });
+  const canvas = document.querySelector('canvas'), gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, premultipliedAlpha: false });
   const get = async f => (await fetch(f)).json(), bin = async f => new Float32Array(await (await fetch(f)).arrayBuffer());
   const [table, rig, frames, bones] = await Promise.all([get('work/models.json'), get('work/rig.json'), get('work/frames.json'), bin('work/bones.bin')]);
 
@@ -124,8 +124,20 @@ void main() {
   vec3 light = SUNNY * shadow * (0.62 + vec3(0.9, 1.0, 0.3) * (0.75 * against * against)) + Air(vec3(0, 1, 0)) * 0.8;
   o = Out(Far(color.rgb * light * mix(0.45, 1.25, tip), world), 1.);
 }`;
-  const noneFs = `#version 300 es
-precision highp float; void main() {}`;
+  // Assets/Resources/Hush/HushBlur.shader: what is further off than `sharp` metres goes soft. Sideways first, then up and down
+  const softFs = down => `#version 300 es
+precision highp float; uniform sampler2D picture, depth; uniform vec2 sharp; out vec4 o;
+float Soft(vec2 uv) { float z = texture(depth, uv).r * 2. - 1.; return clamp((2. * 0.05 * 220. / (220.05 - z * 219.95) - sharp.x) / 0.6, 0., 1.); }
+void main() {
+  vec2 px = 1. / vec2(textureSize(picture, 0)), uv = gl_FragCoord.xy * px; vec4 middle = texture(picture, uv);
+  float here = ${down ? 'middle.a' : 'Soft(uv)'}, total = 1.; vec3 sum = middle.rgb;
+  for (int k = -6; k <= 6; k++) {
+    if (k == 0) continue;
+    vec2 at = uv + ${down ? 'vec2(0, float(k) / 6. * sharp.y * here * px.y)' : 'vec2(float(k) / 6. * sharp.y * here * px.x, 0)'}; vec4 there = texture(picture, at);
+    float w = exp(-float(k * k) / 14.) * ${down ? 'there.a' : 'Soft(at)'}; sum += there.rgb * w; total += w;
+  }
+  o = vec4(sum / total, ${down ? '1.' : 'here'});
+}`;
 
   function program(vs, fs_) {
     const p = gl.createProgram();
@@ -136,6 +148,20 @@ precision highp float; void main() {}`;
     return p;
   }
   const mesh = program(meshVs, meshFs), sky = program(fullVs, skyFs), ground = program(groundVs, groundFs), grass = program(grassVs, grassFs);
+  const across = program(fullVs, softFs(false)), down = program(fullVs, softFs(true));
+  for (const p of [across, down]) { gl.useProgram(p); gl.uniform1i(p.u('picture'), 4); gl.uniform1i(p.u('depth'), 5); }
+
+  // What the picture is drawn into, smooth-edged, and where it and its depth are read from afterwards
+  const buffer = (format, at, samples) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, r); };
+  const sheet = (format, unit_, at, filter) => {
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit_); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, format, W, H);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, at, gl.TEXTURE_2D, t, 0); return t;
+  };
+  const target = () => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); return f; };
+  const smooth = target(); buffer(gl.RGBA8, gl.COLOR_ATTACHMENT0, 4); buffer(gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT, 4);
+  const flat = target(), picture = sheet(gl.RGBA8, 4, gl.COLOR_ATTACHMENT0, gl.LINEAR), depth = sheet(gl.DEPTH_COMPONENT24, 5, gl.DEPTH_ATTACHMENT, gl.NEAREST);
+  const half = target(), halfway = sheet(gl.RGBA8, 6, gl.COLOR_ATTACHMENT0, gl.LINEAR);
 
   // ---------------------------------------------------------------- what there is to draw
 
@@ -204,7 +230,7 @@ precision highp float; void main() {}`;
     }
   }
   function blaster(i) {
-    const f = frames[i], g = f.kids[0].gun; if (!g) return;
+    const f = frames[i], g = (f.kids[0].gun || f.kids[1].gun); if (!g) return;
     const at = place(...g, 1.24), pivot = (p, turn) => mul(mul(move(...p), turn), move(-p[0], -p[1], -p[2]));
     const drum = mul(at, pivot([0, 0.020, 0.215], aboutZ(f.drum * Math.PI / 180)));
     for (const p of of('gun')) {
@@ -239,23 +265,30 @@ precision highp float; void main() {}`;
       gl.activeTexture(gl.TEXTURE0 + map.unit); gl.bindTexture(gl.TEXTURE_2D, map.t);
     }
 
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, smooth); gl.viewport(0, 0, W, H);
     const use = p => { gl.useProgram(p); gl.uniform3fv(p.u('eye'), e); gl.uniformMatrix4fv(p.u('view'), false, V); gl.uniformMatrix4fv(p.u('sunNear'), false, sn); gl.uniformMatrix4fv(p.u('sunFar'), false, sf); gl.uniform1i(p.u('near_'), 0); gl.uniform1i(p.u('far_'), 1); };
-    const all = {};
     gl.clearColor(0.35, 0.6, 0.95, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     use(mesh); solid(); somebody(i, 0); somebody(i, 1); blaster(i);
     use(ground); gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     use(grass); gl.bindVertexArray(blade); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, BLADES);
     use(sky); gl.uniform3fv(sky.u('right'), right.map(v => v * t * aspect)); gl.uniform3fv(sky.u('up'), up.map(v => v * t)); gl.uniform3fv(sky.u('ahead'), ahead);
     gl.depthFunc(gl.LEQUAL); gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthFunc(gl.LESS);
-    all[''] = canvas.toDataURL('image/png').slice(22);
-    if (f.hero >= 0 && f.blur > 0) {
-      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      use(mesh); somebody(i, f.hero); if (f.hero === 0) blaster(i);
-      all['.hero'] = canvas.toDataURL('image/png').slice(22);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, smooth); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, flat);
+    gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(empty);
+    const on = (unit_, t) => { gl.activeTexture(gl.TEXTURE0 + unit_); gl.bindTexture(gl.TEXTURE_2D, t); };
+    on(4, picture); on(5, depth);
+    if (f.soft > 0) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, half); gl.useProgram(across); gl.uniform2f(across.u('sharp'), f.sharp, f.soft * H); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      on(4, halfway);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(down); gl.uniform2f(down.u('sharp'), f.sharp, f.soft * H); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    } else {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, flat); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     }
+    const png = canvas.toDataURL('image/png').slice(22);
     const err = gl.getError(); if (err) throw 'gl ' + err;
-    return all;
+    return png;
   };
   return frames.length;
 }
@@ -272,7 +305,7 @@ precision highp float; void main() {}`;
     let made = 0;
     for (let i = 0; i < count; i++) {
       if (ONLY ? !ONLY.includes(i) : i % PARTS !== PART) continue;
-      for (const [end, data] of Object.entries(await page.evaluate(`frame(${i})`))) fs.writeFileSync(path.join(OUT, String(i).padStart(4, '0') + end + '.png'), Buffer.from(data, 'base64'));
+      fs.writeFileSync(path.join(OUT, String(i).padStart(4, '0') + '.png'), Buffer.from(await page.evaluate(`frame(${i})`), 'base64'));
       made++;
     }
     console.log(made + ' pictures');
