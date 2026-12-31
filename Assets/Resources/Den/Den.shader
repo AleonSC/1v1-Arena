@@ -174,7 +174,8 @@ Shader "Arena/Den"
                 half3 bend = fwidth(plain);
                 smooth *= saturate(1.1 - dot(bend, bend) * 2);
                 half rough = 1 - smooth, facing = saturate(dot(n, view));
-                half3 mirror = Around(i.world, reflect(-view, n), back > 0.5 ? 7 : 1 + rough * 5.5, here.glass); // down the hallway it would show the wrong room, so there it's all steamed up
+                half seen = Dull(light, here);
+                half3 mirror = Around(i.world, reflect(-view, n), back > 0.5 ? 7 : lerp(7, 1 + rough * 5.5, seen), here.glass * lerp(0.3, 1, seen)); // down the hallway it would show the wrong room, so there it's all steamed up, and so it is in the dark
                 half3 shine = lerp(spec, saturate(smooth + metal), pow(1 - facing, 5)) / (1 + rough * rough * 3);
                 half3 c = diff * light + mirror * shine;
                 // The lamps and the TV, small and bright in whatever is smooth. In the nook you see its own lamp, and none of the others, and so it is in the other rooms.

@@ -547,16 +547,35 @@ namespace Den.Tests
             var gaze = new Gaze();
             var body = new Stance();
             for (float yaw = 0f; yaw < 360f; yaw += 30f)
+                foreach (float down in new[] { 6f, Gaze.Steepest })
                 foreach (var from in new[] { new Vector2(-1f, -0.4f), new Vector2(1.7f, 1f), new Vector2(-1.9f, 1.4f), new Vector2(-1.5f, -2f), new Vector2(1.2f, -2f), new Vector2(-0.24f, -3.1f), new Vector2(0.7f, -4.15f), new Vector2(3.1f, -3.4f), new Vector2(3.1f, -2.1f), new Vector2(-1.4f, -3.5f), new Vector2(-1.4f, -6f), new Vector2(-3.4f, -5.07f), new Vector2(-4.6f, -4.07f), new Vector2(-2.6f, 1f), new Vector2(-3.6f, 1f), new Vector2(-4.2f, -1f) })
                 {
                     g.At = Floor.Clear(from); g.Turn = yaw; g.Set(Doing.Free);
                     gaze.Face(yaw);
+                    gaze.Pitch = down;
                     for (int i = 0; i < 150; i++)
                     {
                         g.Step(Frame60, Ahead(yaw), p, yaw);
                         Vector3 eye = Eye(g, gaze, body, i * Frame60);
-                        Assert.IsFalse(Floor.Blocked(new Vector2(eye.x, eye.z), 0.04f), $"{eye} from {from} going {yaw}");
+                        Assert.IsFalse(Floor.Blocked(new Vector2(eye.x, eye.z), 0.04f), $"{eye} from {from} going {yaw}, looking {down} down");
                     }
+                }
+        }
+
+        [Test]
+        public void LookingDownYouDontLookIntoYourOwnCollar()
+        {
+            for (float pitch = 0f; pitch <= Gaze.Steepest; pitch += 5f)
+                foreach (float low in new[] { 0f, 1f })
+                {
+                    var g = new Guest { At = Vector2.zero, Turn = 0f, Now = Doing.Free, Low = low };
+                    var gaze = new Gaze { Pitch = pitch };
+                    var body = new Stance();
+                    Vector3 eye = Eye(g, gaze, body, 2f);
+                    // The front of the opening, in the widest top. The picture is 70 degrees high.
+                    Vector3 to = body.At[(int)Limb.Chest] + body.Turn[(int)Limb.Chest] * new Vector3(0f, Frame.Neck - 0.03f, 0.06f) - eye;
+                    float down = Mathf.Atan2(-to.y, to.z) * Mathf.Rad2Deg;
+                    Assert.Greater(down, pitch + 35f, $"{pitch} degrees down, {low} low");
                 }
         }
 

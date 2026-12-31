@@ -339,6 +339,7 @@ public partial class GameManager : MonoBehaviour
                 break;
 
             case Phase.Playing:
+                phaseTimer = Mathf.Max(0f, phaseTimer - Time.deltaTime); // only for the fade
                 int secs = Mathf.CeilToInt(current.TimeLeft);
                 if (!current.Endless && secs != lastSecond && secs <= 5 && secs > 0 && !current.HasResult) Sfx.Play(Sound.Beep, 0.7f, 1.2f);
                 lastSecond = secs;
@@ -604,6 +605,7 @@ public partial class GameManager : MonoBehaviour
         // Fade between rounds.
         float fade = phase == Phase.Briefing ? Mathf.InverseLerp(0f, OpenSeconds, phaseTimer)
                    : phase == Phase.Countdown && (BetweenBouts || HasIntro || hudScenario != null && hudScenario.IntroEndsInBlack) ? Mathf.InverseLerp(Counted - FadeSeconds, Counted, phaseTimer)
+                   : phase == Phase.Playing && hudScenario != null && hudScenario.StartsAtOnce ? Mathf.InverseLerp(0f, FadeSeconds, phaseTimer)
                    : phase == Phase.Result || phase == Phase.Interval ? Mathf.InverseLerp(FadeSeconds, 0f, phaseTimer) : 0f;
         if (introCut > 0f) fade = Mathf.Max(fade, introCut / FadeSeconds);
         if (fade > 0f) UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, fade));
@@ -667,7 +669,7 @@ public partial class GameManager : MonoBehaviour
 
     void DrawGo(float w, float h)
     {
-        if (hudScenario == null || Wild || hudScenario.OwnCountdown || HasIntro) return; // nobody goes anywhere yet
+        if (hudScenario == null || Wild || hudScenario.OwnCountdown || hudScenario.StartsAtOnce || HasIntro) return; // nobody goes anywhere yet
         float t = hudScenario.TimeLimit - hudTimeLeft;
         if (t > 0.8f) return;
         if (t > 0.5f && Pixel.Tick(0.1f)) return; // it flickers out

@@ -43,9 +43,17 @@ public partial class GameManager
         OpenRound();
     }
 
-    /// <summary>3, 2, 1. Or a film.</summary>
+    /// <summary>3, 2, 1. Or a film. Or neither.</summary>
     void CountDown()
     {
+        if (current.StartsAtOnce)
+        {
+            phase = Phase.Playing;
+            phaseTimer = FadeSeconds; // it comes up out of black
+            tourTime = 0f;
+            current.StartRound();
+            return;
+        }
         phase = Phase.Countdown;
         phaseTimer = current.Intro > 0f ? current.Intro : CountdownSeconds;
         current.CountingDown = true;
