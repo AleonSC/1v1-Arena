@@ -50,8 +50,7 @@ class Film {
     p.samplers.forEach(([where, k], i) => { const id = k === '_GritTex' ? this.table.noise : say(k), t = id && this.read(id); if (!t) throw `${p.key} wants ${k}`; g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, t.texture); g.uniform1i(where, i); });
     p.blocks.forEach((b, i) => {
       for (const f of b.fields) {
-        if (!f.used) continue; let v = say(f.name);
-if (v === undefined) throw `${p.key} wants ${f.name}`;
+        if (!f.used) continue; const v = say(f.name); if (v === undefined) throw `${p.key} wants ${f.name}`;
         for (let n = 0; n < f.count; n++) if (f.type === g.FLOAT_MAT4) { for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) b.data[f.off + n * f.step + (f.row ? r * f.col + c : c * f.col + r)] = v[n * 16 + c * 4 + r]; } // HLSL's rows are GLSL's columns
           else for (let c = 0; c < { [g.FLOAT]: 1, [g.FLOAT_VEC2]: 2, [g.FLOAT_VEC3]: 3, [g.FLOAT_VEC4]: 4 }[f.type]; c++) b.data[f.off + n * f.step + c] = v[n * 4 + c] || 0;
       }

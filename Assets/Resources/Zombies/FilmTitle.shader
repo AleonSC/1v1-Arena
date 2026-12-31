@@ -19,6 +19,7 @@ Shader "Hidden/ZombieFilmTitle"
 
             float3 First(float2 p) { float2 q = p / float2(1.5, 0.75) + 0.5; return any(abs(q - 0.5) > 0.5) ? 0.0 : tex2Dlod(_ZFilmWord, float4(q, 0, 0)).rgb; }
             float3 Second(float2 p) { float2 q = p / float2(1.5, 0.28) + 0.5; return any(abs(q - 0.5) > 0.5) ? 0.0 : tex2Dlod(_ZFilmSecond, float4(q, 0, 0)).rgb; }
+            float Splash(float2 q) { float2 in_ = 1.0 - smoothstep(0.485, 0.5, abs(q - 0.5)); return tex2Dlod(_ZFilmSplat, float4(q, 0, 0)).r * in_.x * in_.y; } // there is no more of it further out
             float4 Rough(float2 p) { return tex2D(_GritTex, p); }
             float Cloud(float2 p) { return Rough(p).g * 0.55 + Rough(p * 2.3 + 0.3).g * 0.3 + Rough(p * 5.1).g * 0.15; }
             float Sq(float x) { return x * x; }
@@ -37,7 +38,7 @@ Shader "Hidden/ZombieFilmTitle"
                 // Dust thrown out by the blow.
                 if (a > 0.0) { float r = length((p - mid) * float2(0.8, 1.5)), ring = 1.35 * (1.0 - exp(-a * 3.0)); c += float3(0.5, 0.09, 0.05) * exp(-Sq((r - ring) * 4.5)) * smoothstep(0.3, 0.8, wisps) * exp(-a * 2.4) * 0.9; }
                 // Blood on the wall behind.
-                float s = a > 0.0 ? tex2Dlod(_ZFilmSplat, float4(p / float2(1.7778, 1.0) + 0.5, 0, 0)).r * step(length((p - mid) * float2(0.65, 1.0)), 0.18 + a * 9.0) : 0.0; c = lerp(c, float3(0.16, 0.006, 0.004) * (0.25 + 0.75 * glow) * flick, s * 0.85);
+                float s = a > 0.0 ? Splash(p / float2(1.7778, 1.0) + 0.5) * step(length((p - mid) * float2(0.65, 1.0)), 0.18 + a * 9.0) : 0.0; c = lerp(c, float3(0.16, 0.006, 0.004) * (0.25 + 0.75 * glow) * flick, s * 0.85);
 
                 // ZOMBIE: comes from right in front of the lens and hits. Smeared on the way.
                 float come = clamp((a + 0.15) / 0.15, 0.0, 1.0), scale = lerp(3.4, 1.0, pow(come, 0.7)); scale += 0.05 * exp(-max(a, 0.0) * 11.0) * cos(max(a, 0.0) * 42.0) * step(0.0, a); float blur = a < 0.0 ? 0.5 : 0.10 * exp(-a * 22.0);
