@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A mockup of an intro for Hush: who is where in every frame, for Tools/HushFrames/see.js to draw, and what it sounds like.
+       The whole film: ./film.sh intro.mp4 -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Root>$(MSBuildThisFileDirectory)../../</Root>
+    <Game>$(Root)Assets/Scripts/Scenarios/</Game>
+    <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067;CS8632</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="*.cs;$(Root)Tools/Tests/Unity.cs" />
+    <Compile Include="$(Game)Hush/Sim/**/*.cs;$(Game)Hush/HushPose.cs;$(Game)Hush/HushSounds.cs;$(Game)Heist/HeistSounds.cs;$(Game)Racing/Procedural/Synth.cs" />
+    <!-- Unity.cs uses it. -->
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+
+</Project>
