@@ -9,6 +9,7 @@ using UnityEngine;
 
 static class Pictures
 {
+    static string into;
     static void Main(string[] args)
     {
         System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
@@ -18,6 +19,7 @@ static class Pictures
         int me = int.Parse(args[4]), seed = int.Parse(args[5]);
         float skill = float.Parse(args[6]);
         Resources.Folder = Path.Combine(Environment.CurrentDirectory, "Assets/Resources");
+        into = args[1]; Resources.Pictures = Read;
         if (args[7] == "sounds") { Sounds(args[1]); Paper.End("Shotgun"); return; }
         string[] fonts = { "Anton-Regular", "Outfit-SemiBold" };
         for (int i = 0; i < 2; i++)
@@ -118,5 +120,21 @@ static class Pictures
         var layers = DibsMusic.All();
         for (int k = 0; k < layers.Length; k++) Write("Music" + k, layers[k]);
 #endif
+    }
+
+    /// <summary>A picture from Resources, as Unity would have it: its first row at the bottom. Large ones at half their size, for speed.</summary>
+    static Texture2D Read(string path)
+    {
+        string from = new[] { ".jpg", ".png" }.Select(e => Path.Combine(Resources.Folder, path + e)).First(File.Exists), raw = Path.Combine(into, Path.GetFileName(path) + ".raw");
+        var start = new System.Diagnostics.ProcessStartInfo("python3") { RedirectStandardOutput = true };
+        foreach (string s in new[] { "-c", "import sys; from PIL import Image; p = Image.open(sys.argv[1]).convert('RGBA'); p = p.resize((1024, 1024)) if p.width > 1600 else p; p = p.transpose(Image.FLIP_TOP_BOTTOM); open(sys.argv[2], 'wb').write(p.tobytes()); print(p.width, p.height)", from, raw }) start.ArgumentList.Add(s);
+        using var run = System.Diagnostics.Process.Start(start);
+        var size = run.StandardOutput.ReadToEnd().Split(' ').Select(int.Parse).ToArray();
+        var all = File.ReadAllBytes(raw); File.Delete(raw);
+        var px = new Color32[size[0] * size[1]];
+        for (int i = 0; i < px.Length; i++) px[i] = new Color32(all[i * 4], all[i * 4 + 1], all[i * 4 + 2], all[i * 4 + 3]);
+        var t = new Texture2D(size[0], size[1]) { name = Path.GetFileName(path), filterMode = FilterMode.Trilinear };
+        t.SetPixels32(px);
+        return t;
     }
 }

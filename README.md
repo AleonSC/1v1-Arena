@@ -2818,6 +2818,7 @@ What every container holds, how fast it fills, how slow it makes you and how muc
 ## Tune Shotgun
 All in `Scenarios/Dibs/Sim/Rules.cs`:
 - `Shop`, `HurryLeft`, `Sprint` — how long Mom takes to pay, when she says so, and how long the run may take at most
+- `Push`, `Brake`, `Air`, `Round` — how quickly they get going, stop, steer in the air and look round; `Early` — how much too early a button may be pressed and still count
 - `InShop`, `Run` — how fast they are; `Board` — how long it takes to get in
 - What every item does has its numbers there, too: how long a drink, an umbrella or the balloons last, how wide the milk is, how long the doors stay locked
 - `BoltWarn`, `BoltWide`, `WreckWarn`, `WreckWide` — lightning and the falling car

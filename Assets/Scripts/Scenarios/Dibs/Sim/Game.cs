@@ -187,6 +187,7 @@ namespace Dibs.Sim
             me.Float = Less(me.Float, dt);
             if (me.Act == Act.In) { me.Vel = Vector2.zero; me.High = me.Up = 0f; return; }
 
+            Hear(me, s, was, dt);
             var want = Vector2.zero;
             float push = Rules.Push;
             switch (me.Act)
@@ -200,11 +201,12 @@ namespace Dibs.Sim
                     if (me.Fast > 0f) want *= Rules.DrinkMore;
                     if (me.Float > 0f) want *= Rules.FloatMore;
                     if (me.Pecked) want *= Rules.GeeseSlow;
-                    if (me.High > 0.02f && me.Float <= 0f) push = 12f;
+                    if (me.High > 0.02f && me.Float <= 0f) push = Rules.Air;
+                    else if (want.sqrMagnitude < 0.01f || Vector2.Dot(want, me.Vel) < 0f) push = Rules.Brake;
                     if (move.sqrMagnitude > 0.02f && me.Act == Act.Free) Turn(me, move, dt);
-                    if (s.Do && !was.Do) { if (Open) Hop(me); else Pick(me); }
-                    for (int k = 0; k < Rules.Slots; k++) if (s.Slot(k) && !was.Slot(k)) { if (Open) Use(me, k); else PutBack(me, k); }
-                    if (s.Shove && !was.Shove && me.Rest <= 0f && me.Act == Act.Free) Shove(me);
+                    if (me.DoIn > 0f && (Open ? Hop(me) : Pick(me))) me.DoIn = 0f;
+                    if (me.UseIn > 0f && (Open ? Use(me, me.UseWhat) : PutBack(me, me.UseWhat))) me.UseIn = 0f;
+                    if (me.ShoveIn > 0f && me.Rest <= 0f && me.Act == Act.Free) { me.ShoveIn = 0f; Shove(me); }
                     break;
                 case Act.Trip:
                     want = me.Ahead * (2.6f * (1f - me.T / Rules.Trip)); push = 14f;
@@ -236,9 +238,22 @@ namespace Dibs.Sim
             me.Pos = Place.Clear(me.Pos + by * dt, Rules.Body, me.High, Open, Fallen);
         }
 
+        /// <summary>What has just been pressed. It is done as soon as it can be, if that is soon enough.</summary>
+        void Hear(Runner me, Stick s, Stick was, float dt)
+        {
+            // Whoever has nothing in reach is only told so once they have had their chance
+            if (me.DoIn > 0f && (me.DoIn = Less(me.DoIn, dt)) <= 0f && !Open && me.Act == Act.Free) Tell(Ev.No, me.Who, -1, me.Pos);
+            me.ShoveIn = Less(me.ShoveIn, dt); me.UseIn = Less(me.UseIn, dt);
+            if (Over || Tick == Mathf.RoundToInt(Rules.Shop / Rules.Frame)) me.DoIn = me.ShoveIn = me.UseIn = 0f; // what was meant for the shop stays there
+            if (Over) return;
+            if (s.Do && !was.Do) me.DoIn = Rules.Early;
+            if (s.Shove && !was.Shove) me.ShoveIn = Rules.Early;
+            for (int k = 0; k < Rules.Slots; k++) if (s.Slot(k) && !was.Slot(k)) { me.UseWhat = k; me.UseIn = Rules.Early; }
+        }
+
         static void Turn(Runner me, Vector2 way, float dt)
         {
-            me.Yaw = Mathf.MoveTowardsAngle(me.Yaw, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg, 720f * dt);
+            me.Yaw = Mathf.MoveTowardsAngle(me.Yaw, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg, Rules.Round * dt);
             me.Yaw = Mathf.Repeat(me.Yaw + 180f, 360f) - 180f;
         }
 
@@ -255,13 +270,16 @@ namespace Dibs.Sim
 
         // ---------------------------------------------------------------- hands
 
-        void Pick(Runner me)
+        // These say whether that is done with. If not, it is tried again in the next step
+        bool Pick(Runner me)
         {
             int n = Nearest(me.Who), at = me.Free;
-            if (n < 0 || at < 0) { Tell(Ev.No, me.Who, n < 0 ? -1 : (int)Items[n].Kind, me.Pos); return; }
+            if (n < 0) return false;
+            if (at < 0) { Tell(Ev.No, me.Who, (int)Items[n].Kind, me.Pos); return true; }
             Items[n].By = me.Who; Items[n].Pos = Vector2.zero; Items[n].Floor = false;
             me.Bag[at] = (int)Items[n].Kind;
             Tell(Ev.Take, me.Who, me.Bag[at], me.Pos);
+            return true;
         }
 
         /// <summary>Out of the bag, and onto the floor.</summary>
@@ -277,19 +295,21 @@ namespace Dibs.Sim
             me.Bag[slot] = -1;
         }
 
-        void PutBack(Runner me, int slot)
+        bool PutBack(Runner me, int slot)
         {
             int what = me.Bag[slot];
-            if (what < 0) { Tell(Ev.No, me.Who, -1, me.Pos); return; }
+            if (what < 0) { Tell(Ev.No, me.Who, -1, me.Pos); return true; }
             Lose(me, slot, me.Pos + me.Ahead * 0.7f);
             Tell(Ev.Put, me.Who, what, me.Pos);
+            return true;
         }
 
-        void Hop(Runner me)
+        bool Hop(Runner me)
         {
-            if (me.High > 0f || me.Float > 0f) return;
+            if (me.High > 0f || me.Float > 0f) return false;
             me.Up = Rules.Jump; me.High = 0.001f;
             Tell(Ev.Jump, me.Who, -1, me.Pos);
+            return true;
         }
 
         void Shove(Runner me)
@@ -307,10 +327,11 @@ namespace Dibs.Sim
             for (int k = Rules.Slots - 1; k >= 0; k--) if (foe.Bag[k] >= 0) { Lose(foe, k, foe.Pos + way * 1.2f); break; }
         }
 
-        void Use(Runner me, int slot)
+        bool Use(Runner me, int slot)
         {
             int what = me.Bag[slot];
-            if (what < 0 || me.Act != Act.Free) { Tell(Ev.No, me.Who, -1, me.Pos); return; }
+            if (what < 0) { Tell(Ev.No, me.Who, -1, me.Pos); return true; }
+            if (me.Act != Act.Free) return false; // both hands are on somebody
             var foe = P[1 - me.Who];
             me.Bag[slot] = -1;
             Tell(Ev.Use, me.Who, what, me.Pos);
@@ -332,6 +353,7 @@ namespace Dibs.Sim
                 case Good.Key: foe.Locked = Rules.LockFor; foe.Seat = 0f; break;
                 case Good.Aerial: Throw(me, foe, what); break;
             }
+            return true;
         }
 
         /// <summary>At the other one, if they are near enough, and otherwise straight on. Bread and aerial find them, a melon has to hit.</summary>

@@ -83,7 +83,7 @@ namespace Dibs.Sim
         public const float Side = Lane + Deep;
         /// <summary>Where the car stands, across the end of the lane, and where one gets into it.</summary>
         public const float Goal = 74f;
-        public static readonly Vector2 Seat = new Vector2(0.35f, Goal - 1.45f);
+        public static readonly Vector2 Seat = new Vector2(0.40f, Goal - 1.5f);
         /// <summary>The road across: between these two there is nothing parked.</summary>
         public const float RoadFrom = 39.8f, RoadTo = 47.8f;
 
@@ -117,10 +117,10 @@ namespace Dibs.Sim
                 if (lot != null) return lot;
                 var all = new System.Collections.Generic.List<Block>();
                 for (int side = -1; side < 2; side += 2)
-                    for (int k = 0; k < Parked[0].Length; k++) if (char.IsLetter(Parked[side < 0 ? 0 : 1][k])) { var at = Spot(k, side); all.Add(new Block(at.x, at.y, 4.7f, 1.95f, 1.5f)); }
+                    for (int k = 0; k < Parked[0].Length; k++) if (char.IsLetter(Parked[side < 0 ? 0 : 1][k])) { var at = Spot(k, side); all.Add(new Block(at.x, at.y, 4.9f, 2.0f, 1.5f)); }
                 all.AddRange(Wrecks);
-                all.Add(new Block(0.2f, Goal, 4.8f, 1.95f, 9f)); // the car, and its open door
-                all.Add(new Block(1.05f, Goal - 1.5f, 0.35f, 1.1f, 9f));
+                all.Add(new Block(0.2f, Goal, 5.5f, 2.0f, 9f)); // the car, and its open door
+                all.Add(new Block(1.25f, Goal - 1.72f, 0.5f, 1.55f, 9f));
                 return lot = all.ToArray();
             }
         }
