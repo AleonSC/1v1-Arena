@@ -55,6 +55,24 @@ public class ZombieSurvival : Scenario
         BuildPlayers();
     }
 
+    // ---------------------------------------------------------------- the intro
+
+    ZombieFilming.ZombieFilmView film;
+
+    public override float IntroSeconds => ZombieFilming.ZombieFilmView.Seconds;
+    public override bool IntroEndsInBlack => true;
+    public override void DrawOpening() => film?.Draw(IntroAt);
+
+    /// <summary>After GameManager has said how far the film is. On both machines: each films for itself.</summary>
+    void LateUpdate()
+    {
+        if (IntroAt < 0f) ZombieFilming.ZombieFilmView.Prepare(); // the briefing is still up
+        else if (IntroAt < IntroSeconds) (film ??= new ZombieFilming.ZombieFilmView()).Show(IntroAt);
+        else if (film != null) { film.Close(); film = null; }
+    }
+
+    void OnDestroy() => film?.Close();
+
     /// <summary>Hurts every zombie nearby (credited to the shooter), sets off other barrels, spares players.</summary>
     public void Explode(Vector3 at, FpsPlayer shooter)
     {

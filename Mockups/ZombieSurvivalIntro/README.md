@@ -1,6 +1,6 @@
 # Zombie Survival: the intro
 
-**A mockup, not in the game yet.** 43 seconds with sound, with the game's own map, zombies, survivors, rifle and weathered look. Only
+**In the game now**, before every match. 43 seconds with sound, with the game's own map, zombies, survivors, rifle and weathered look. Only
 the street outside the map is new.
 
 ![](pictures/shots.jpg)
@@ -15,13 +15,15 @@ the street outside the map is new.
 | 6 | Ready | 30.4 | 36.3 | Each cocks a rifle, they take aim, and the horde is on them |
 | 7 | The title | 36.3 | 43.0 | Black. ZOMBIE slams onto the screen and bleeds. SURVIVAL is shot into place under it, still glowing |
 
-The film: `Tools/ZombieIntro/film.sh intro.mp4` (about ten minutes on four cores). `film.sh intro.mp4 1280 720 24 8` films it in another street.
+The film: `Tools/ZombieIntro/film.sh intro.mp4` makes it from the game's own code and shaders. `film.sh intro.mp4 1280 720 24 8` films it in another street.
 
-To change it, in `Tools/ZombieIntro/`:
+To change it, in `Assets/Scripts/Scenarios/Zombies/Film/`:
 
-- `Film.cs`: when everything happens (at the top), and every shot with its camera, who is in it and what they do.
-- `Set.cs`: the map with a hole in its wall, and the street. `Survivor.cs` and `Dead.cs`: how the players and the zombies move.
-- `shaders.js`: light, fog and the title.
-- `Sound.cs`: everything you hear, all made in code.
+- `ZombieFilm.cs`: when everything happens (at the top), and every shot with its camera, who is in it and what they do.
+- `FilmStreet.cs`: the map with a hole in its wall, and the street. `FilmSurvivor.cs` and `FilmDead.cs`: how the players and the zombies move.
+- `FilmTitle.cs`: the letters. `Assets/Resources/Zombies/Film*.shader`: light, fog and how the title looks.
+- `ZombieFilmSound.cs`: everything you hear, all made in code.
+
+`dotnet run -c Release --project Tools/ZombieIntro check` says whether it still hangs together.
 
 Lamps, the police car and the title never flash more than three times a second on purpose: faster can set off seizures.
