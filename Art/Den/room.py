@@ -282,8 +282,8 @@ def movable():
     for name, label, x, y in FILMS_UP: put(name, 'Poster: ' + label, Framed(name, name, *FILM), far @ at((x, -0.020, y)))
     # In the kitchen, over the table.
     put('Clock', 'Wall clock', Clock(), move(3.55, -kitchen.FAR, 1.88) @ turn(z=180)); pin('Calendar', 'Calendar', move(0, -kitchen.FAR, 0) @ turn(z=180), -3.55, 1.44, 0.27, 0.36, 0, False)
-    # Down the hallway, next to the bedroom's door, and the family, across from it.
-    for k, (name, label) in enumerate((('PosterApex', 'Apex Rush'), ('PosterFair', "Pop 'Em"), ('PosterPosts', 'Post Haste'), ('PosterMonologue', 'The Monologue'))): put(name, 'Poster: ' + label, Framed(name, name, 0.40, 0.60), Matrix.Translation(hall_ + Vector((0.006, 4.62 + 0.64 * k, 1.55))) @ turn(z=-90), 'Near')
+    # Down the hallway, either side of the bedroom's door but never across it, and the family, across from it.
+    for name, label, along in (('PosterApex', 'Apex Rush', 3.62), ('PosterFair', "Pop 'Em", 4.26), ('PosterPosts', 'Post Haste', 4.90), ('PosterMonologue', 'The Monologue', 6.54)): put(name, 'Poster: ' + label, Framed(name, name, 0.40, 0.60), Matrix.Translation(hall_ + Vector((0.006, along, 1.55))) @ turn(z=-90), 'Near')
     for name, z, y, w, h, who in hall.PHOTOS: put(name, 'Photo', hall.Photo(w, h, who), Matrix.Translation(spot(hall.X1 - 0.026, z, y)) @ turn(z=90), 'Near')
     # On the shelf in the nook.
     x, z, a = T['GameShelf']
