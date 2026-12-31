@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A mockup of an intro for Sold Separately: where both players and the camera are in every picture, for see.js to draw, and what
+       it sounds like. The moves, the music and the sounds are the game's own. The whole film: ./film.sh intro.mp4 -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Root>$(MSBuildThisFileDirectory)../../</Root>
+    <Game>$(Root)Assets/Scripts/Scenarios/Foam/</Game>
+    <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067;CS8632</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="*.cs;$(Root)Tools/Tests/Unity.cs" />
+    <Compile Include="$(Game)Sim/**/*.cs;$(Game)FoamMusic.cs;$(Game)FoamSounds.cs" />
+    <Compile Include="$(Root)Assets/Scripts/Core/Net/Sim/*.cs;$(Root)Assets/Scripts/Core/Den/Sim/**/*.cs" />
+    <!-- Unity.cs uses it. -->
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+
+</Project>
