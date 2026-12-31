@@ -21,10 +21,13 @@ button to skip; online it takes both.
 The two are filmed at the sides of the platform, nowhere near where they start the round, so it gives nothing away.
 
 The film without Unity: `Tools/HushIntro/film.sh intro.mp4` (a few minutes). It looks a little different from the game: the
-trains are smeared as they pass, which the game doesn't do, and the title's lettering is another.
+title's lettering is another.
 
 To change it, all in `Assets/Scripts/Scenarios/Hush/`:
 
 - `HushFilm.cs`: each shot's length (in beats), camera, people and trains.
 - `HushFilmSound.cs`: what it sounds like.
 - `HushFilmView.cs`: how it gets on screen, and the bars and the title.
+
+The soft background of the close shots and the smear of the passing trains are `HushBlur.shader` and `HushSmear.shader`, in
+`Assets/Resources/Hush/`.
