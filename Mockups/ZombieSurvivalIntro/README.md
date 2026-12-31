@@ -15,7 +15,7 @@ the street outside the map is new.
 | 6 | Ready | 30.4 | 36.3 | Each cocks a rifle, they take aim, and the horde is on them |
 | 7 | The title | 36.3 | 43.0 | Black. ZOMBIE slams onto the screen and bleeds. SURVIVAL is shot into place under it, still glowing |
 
-The film: `Tools/ZombieIntro/film.sh intro.mp4` (about twenty minutes on four cores). `film.sh intro.mp4 1280 720 24 8` films it in another street.
+The film: `Tools/ZombieIntro/film.sh intro.mp4` (about ten minutes on four cores). `film.sh intro.mp4 1280 720 24 8` films it in another street.
 
 To change it, in `Tools/ZombieIntro/`:
 

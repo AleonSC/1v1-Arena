@@ -1,5 +1,5 @@
 #!/bin/bash
-# All of the intro as a film with sound: film.sh <out.mp4> [width height frames-a-second seed]. Another seed is another street. Takes about fifteen minutes; four parts at a time.
+# All of the intro as a film with sound: film.sh <out.mp4> [width height frames-a-second seed]. Another seed is another street. Takes about ten minutes; four parts at a time.
 set -e
 here=$(cd "$(dirname "$0")" && pwd); out=$(realpath -m "$1"); w=${2:-1280}; h=${3:-720}; fps=${4:-24}; seed=${5:-3}
 work=$(mktemp -d); mkdir -p "$work/pictures" "$work/things" "$(dirname "$out")"
