@@ -14,6 +14,7 @@ pip install bpy==5.3.1 numpy scipy pillow moderngl fonttools
 | Where cactuses, rocks and poles stand (`plant.py`; it writes the list in `TrainLand.cs`) | `python3 plant.py` | seconds |
 | Colours (`TrainInk.cs`) | nothing: the game reads them | |
 | Cards, posters and other paper (`bills.py`) | `python3 bills.py`, or `python3 bills.py CardShoot` for one | seconds, but its pictures of people need `Mockups/LastTrain/scene.py` first |
+| The letters of the intro's title (`title.py`; it writes where they are in `TrainIntro.cs`) | `python3 title.py` | seconds |
 | The menu's picture (`MENU` in `press.py`) | `python3 press.py menu`, then `python3 ../Den/tv.py covers` | seconds |
 
 **To see a change without Unity:** `python3 press.py 1 shot1+0.05 over1+3` draws those moments of a match into `work/`, with the game's own code, shaders and models. It also needs .NET 8, `glslang-tools` and `spirv-cross`. The top of the file says what else it can do.
@@ -27,6 +28,7 @@ pip install bpy==5.3.1 numpy scipy pillow moderngl fonttools
 - After changing how they look, print the cards, posters and the menu's picture again: they show the same two.
 - `TrainPose.cs` works out every bone and counts on their lengths: change the skeleton in `gunman.py` and the numbers there together.
 - The tunnel is cut open for the camera beside the train: `CutAt` in `TrainLook.cs` goes with the `Slice` in `desert.py`.
+- In the intro the eyes look about, narrow and blink: `Stare` in `TrainSolid.shader` moves them, with the numbers of `head()` in `gunman.py`. Change both.
 - `moment.json` is how the two stand on the cards and their posters.
 - `stored/` holds models as they were taken from the [Model-Storage](https://github.com/AleonSC/Model-Storage) repository; `stored.py` gives them this game's materials. The carriage and crate were stored there from RE4R, the water tower, barrel, lantern and cactus from Custom Story Maker, the bush from Forest Horror.
 - `python3 look.py out.png red` draws a quick preview of a model, in plain colours (`red`, `blue`, `back`, `face`, `faceblue`, `colt`, `fight`, or the name of any model).

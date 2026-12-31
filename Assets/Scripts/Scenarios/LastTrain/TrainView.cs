@@ -8,7 +8,7 @@ namespace Train
     /// and both gunslingers are models from Blender (see TrainLook), smoke, splinters and dust are added here. While they plan, each
     /// has a camera of their own; what happens then is shown to both by one beside the train.
     /// </summary>
-    public sealed class TrainView
+    public sealed partial class TrainView
     {
         /// <summary>The air over the roof: slower than the train, or nobody could stand there.</summary>
         static readonly Vector3 Wind = new Vector3(0f, 0f, -6.5f), Slipstream = new Vector3(0f, 0.4f, -8f);
@@ -95,12 +95,13 @@ namespace Train
             return new Rolling(t, radius);
         }
 
-        public void Free() { both.Free(); foreach (var o in own) o.Free(); }
+        public void Free() { extras?.Cut.Drop(); audio.LeaveIntro(); both.Free(); foreach (var o in own) o.Free(); }
 
         // ---------------------------------------------------------------- every frame
 
         public void Update(TrainState s, float dt)
         {
+            if (Introducing(dt)) { heard = s.MomentCount; return; }
             // The train goes on, whatever the two do.
             clock += dt;
             ride += dt * TrainLine.Speed;
@@ -139,15 +140,7 @@ namespace Train
         /// <summary>Everything that goes by, and everything that rolls.</summary>
         void Pass(TrainState s, float behind, float dt)
         {
-            float slip = TrainLand.Slip(ride);
-            for (int i = 0; i < grounds.Length; i++) grounds[i].localPosition = new Vector3(0f, TrainLine.Rail, TrainLand.GroundFrom + i * TrainLand.Tile + slip);
-            for (int i = 0; i < tracks.Length; i++) tracks[i].localPosition = new Vector3(0f, TrainLine.Rail, TrainLand.TrackFrom + i * TrainLand.Tile + slip);
-            for (int i = 0; i < near.Length; i++)
-            {
-                near[i].localPosition = TrainLand.Where(TrainLand.Near[i], ride, out float size);
-                near[i].localScale = Vector3.one * Mathf.Max(0.001f, size);
-            }
-            for (int i = 0; i < far.Length; i++) far[i].localPosition = TrainLand.WhereFar(TrainLand.Far[i], ride);
+            Land(ride);
             for (int i = 0; i < weeds.Length; i++)
             {
                 // They roll across, on their way to nowhere.
@@ -162,8 +155,7 @@ namespace Train
                 if (cars[c].gameObject.activeSelf == gone) cars[c].gameObject.SetActive(!gone);
                 cars[c].localPosition = new Vector3(0f, 0f, TrainLine.Middle[c] + (c == s.Carriage - 1 ? behind : 0f));
             }
-            foreach (var w in wheels) w.What.localRotation = Quaternion.Euler(TrainLand.Rolled(ride, w.Radius), 0f, 0f);
-            for (int i = 0; i < 2; i++) rods[i].localPosition = TrainLand.Rod(i * 2 - 1, ride);
+            Roll(ride);
             bool cut = s.Carriage > 0 && loose > 0f;
             if (chain.gameObject.activeSelf != cut) chain.gameObject.SetActive(cut);
             if (cut)
@@ -195,7 +187,34 @@ namespace Train
             }
             dark = Mathf.MoveTowards(dark, under.x < TrainLine.Middle[s.Carriage] && under.y > TrainLine.Middle[s.Carriage] ? 1f : 0f, dt * 9f);
 
-            // Everything a shadow needs to know about the two of them.
+            Shapes();
+            flare.w = Mathf.Max(0f, flare.w - dt * 7f);
+            TrainLook.Set(clock, ride, filming, under, flare, shapes);
+        }
+
+        /// <summary>The desert, once they have ridden that far.</summary>
+        void Land(float ridden)
+        {
+            float slip = TrainLand.Slip(ridden);
+            for (int i = 0; i < grounds.Length; i++) grounds[i].localPosition = new Vector3(0f, TrainLine.Rail, TrainLand.GroundFrom + i * TrainLand.Tile + slip);
+            for (int i = 0; i < tracks.Length; i++) tracks[i].localPosition = new Vector3(0f, TrainLine.Rail, TrainLand.TrackFrom + i * TrainLand.Tile + slip);
+            for (int i = 0; i < near.Length; i++)
+            {
+                near[i].localPosition = TrainLand.Where(TrainLand.Near[i], ridden, out float size);
+                near[i].localScale = Vector3.one * Mathf.Max(0.001f, size);
+            }
+            for (int i = 0; i < far.Length; i++) far[i].localPosition = TrainLand.WhereFar(TrainLand.Far[i], ridden);
+        }
+
+        void Roll(float ridden)
+        {
+            foreach (var w in wheels) w.What.localRotation = Quaternion.Euler(TrainLand.Rolled(ridden, w.Radius), 0f, 0f);
+            for (int i = 0; i < 2; i++) rods[i].localPosition = TrainLand.Rod(i * 2 - 1, ridden);
+        }
+
+        /// <summary>Everything a shadow needs to know about the two of them.</summary>
+        void Shapes()
+        {
             for (int i = 0; i < 2; i++)
             {
                 int n = i * 12;
@@ -205,8 +224,6 @@ namespace Train
                 Stick(Bone.LegL, Bone.LegL, true, 0.10f); Stick(Bone.ShinL, Bone.FootL, true, 0.08f);
                 Stick(Bone.LegR, Bone.LegR, true, 0.10f); Stick(Bone.ShinR, Bone.FootR, true, 0.08f);
             }
-            flare.w = Mathf.Max(0f, flare.w - dt * 7f);
-            TrainLook.Set(clock, ride, filming, under, flare, shapes);
         }
 
         static Vector4 Four(Vector3 v, float w) => new Vector4(v.x, v.y, v.z, w);

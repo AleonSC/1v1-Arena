@@ -144,6 +144,7 @@ namespace UnityEngine
 
     public sealed class Shader : Object
     {
+        public bool isSupported => true;
         public static readonly List<string> Ids = new List<string>();
         public static readonly Dictionary<int, Vector4[]> Globals = new Dictionary<int, Vector4[]>();
         public static int PropertyToID(string name) { int i = Ids.IndexOf(name); if (i < 0) { i = Ids.Count; Ids.Add(name); } return i; }
@@ -153,9 +154,11 @@ namespace UnityEngine
     public sealed class Material : Object
     {
         public Shader shader; public readonly Dictionary<int, float> Floats = new Dictionary<int, float>(); public readonly Dictionary<int, Vector4> Vectors = new Dictionary<int, Vector4>();
+        public readonly Dictionary<int, Vector4[]> Arrays = new Dictionary<int, Vector4[]>();
         public Material(Shader s) => shader = s;
         public void SetFloat(string id, float v) => Floats[Shader.PropertyToID(id)] = v;
         public void SetVector(int id, Vector4 v) => Vectors[id] = v;
+        public void SetVectorArray(int id, Vector4[] v) => Arrays[id] = (Vector4[])v.Clone();
         public void SetTexture(int id, Texture t) { }
     }
 
@@ -173,15 +176,17 @@ namespace UnityEngine
         public bool useMipMap; public int antiAliasing;
         public RenderTexture(int w, int h, int depth, RenderTextureFormat f, RenderTextureReadWrite rw) { width = w; height = h; }
         public void Release() { }
+        public static RenderTexture GetTemporary(int w, int h, int depth, RenderTextureFormat f) => new RenderTexture(w, h, depth, f, RenderTextureReadWrite.Default);
+        public static void ReleaseTemporary(RenderTexture t) { }
     }
     public static class Graphics
     {
         public static readonly List<(Mesh Mesh, Matrix4x4 At, Material Material)> Loose = new List<(Mesh, Matrix4x4, Material)>();
-        /// <summary>The page that was printed last.</summary>
-        public static Material Page;
+        /// <summary>What pictures were made with, one after the other: the page, and in the intro what's done to that.</summary>
+        public static readonly List<Material> Pages = new List<Material>();
         public static void DrawMesh(Mesh m, Matrix4x4 at, Material material, int layer, Camera c, int sub, MaterialPropertyBlock b, bool casts, bool gets) => Loose.Add((m, at, material));
-        public static void Blit(Texture a, RenderTexture b, Material m) => Page = m;
-        public static void Blit(Texture a, RenderTexture b) => Page = null;
+        public static void Blit(Texture a, RenderTexture b, Material m) => Pages.Add(m);
+        public static void Blit(Texture a, RenderTexture b) { }
     }
 
     public enum CameraClearFlags { SolidColor } public enum RenderingPath { Forward }

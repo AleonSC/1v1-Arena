@@ -7,7 +7,7 @@ A moment is a second, or something that happens (TrainSim's Happening), which on
 tunnel1, uncouple1+1.2, over1+3. Two bots play; what happened when is in work/shots/log.txt. SEED, SKILL, WHO=solo or client, WIDE=1.333 for another screen, LINES=1080 how high, HUD=0 without what's written over it, PAD=1 for a gamepad's buttons.
 Needs .NET (Tools/TrainPress), glslangValidator, spirv-cross and: pip install bpy==5.3.1 numpy pillow moderngl fonttools
 """
-import os, re, struct, subprocess, sys
+import os, re, struct, subprocess, sys, tempfile
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
@@ -65,6 +65,7 @@ def resources():
 
 # ---------------------------------------------------------------- the game's shaders
 
+OWN = tempfile.TemporaryDirectory()  # several of these may be at it at once
 UNITY = '''
 float4 _VP0,_VP1,_VP2,_VP3,_M0,_M1,_M2,_M3,_V0,_V1,_V2; float3 _WorldSpaceCameraPos;
 #define UNITY_MATRIX_VP float4x4(_VP0,_VP1,_VP2,_VP3)
@@ -83,7 +84,8 @@ def glsl(src, entry, stage, tag):
     src = '#define UNITY_COLORSPACE_GAMMA 1\n' + src; names = re.findall(r'sampler2D ([^;]+);', src)
     src = re.sub(r'sampler2D ([^;]+);', lambda m: ''.join(f'Texture2D {n.strip()}; SamplerState s{n.strip()}; ' for n in m[1].split(',')), src)
     src = re.sub(r'tex2Dlod\((\w+), float4\((.*?), 0, 0\)\)', r'\1.SampleLevel(s\1, float2(\2), 0)', src)
-    f = os.path.join(WORK, f'{tag}.{stage}.hlsl'); open(f, 'w').write(src)
+    src = re.sub(r'tex2Dlod\((\w+), float4\((.*?), 0, ([\w.]+)\)\)', r'\1.SampleLevel(s\1, float2(\2), \3)', src)
+    f = os.path.join(OWN.name, f'{tag}.{stage}.hlsl'); open(f, 'w').write(src)
     for cmd in (['glslangValidator', '-D', '-V', '-S', stage, '-e', entry, '--source-entrypoint', entry, '--auto-map-locations', '--auto-map-bindings', '-o', f + '.spv', f], ['spirv-cross', f + '.spv', '--version', '430', '--no-es', '--glsl-emit-ubo-as-plain-uniforms']):
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode: raise SystemExit(f'{tag} {stage}\n{r.stdout[-3000:]}{r.stderr[-3000:]}')
@@ -118,9 +120,9 @@ class Press:
         data = np.hstack([parts[k][:, :p[k].dimension] for k in names]).astype('f4')
         return self.ctx.vertex_array(p, [(self.ctx.buffer(data.tobytes()), ' '.join(f'{p[k].dimension}f' for k in names), *names)], self.ctx.buffer(np.asarray(tris, 'u4').tobytes()))
 
-    def face(self, part, v, look):
-        """The corners of a body before its bones move it. Here nothing changes; Tools/TrainIntro has them look about."""
-        return v
+    def finish(self, page, keys, line):
+        """What's done to a page once it's printed. Here nothing is; Tools/TrainIntro runs TrainCut.shader."""
+        return page
 
     def picture(self, lines, W, H):
         from numpy.linalg import inv
@@ -137,7 +139,7 @@ class Press:
             elif q[0] == 'skin':
                 d = np.load(os.path.join(WORK, q[1] + '.npz')); n = 17 * 12; bones = np.array(q[2:2 + n], float).reshape(17, 3, 4); rest = self.rest
                 turn = bones[:, :, :3]; move = bones[:, :, 3] - np.einsum('bij,bj->bi', turn, rest); R = np.einsum('vk,vkij->vij', d['w'], turn[d['ids']]); T = np.einsum('vk,vki->vi', d['w'], move[d['ids']])
-                v = np.einsum('vij,vj->vi', R, self.face(q[1], d['v'], looks(q[2 + n:]))) + T; draws.append((self.hold(v, np.einsum('vij,vj->vi', R, d['n']), d['c'], d['tris']), dict(looks(q[2 + n:]), _M0=(1, 0, 0, 0), _M1=(0, 1, 0, 0), _M2=(0, 0, 1, 0), _M3=(0, 0, 0, 1))))
+                v = np.einsum('vij,vj->vi', R, d['v']) + T; draws.append((self.hold(v, np.einsum('vij,vj->vi', R, d['n']), d['c'], d['tris']), dict(looks(q[2 + n:]), _M0=(1, 0, 0, 0), _M1=(0, 1, 0, 0), _M2=(0, 0, 1, 0), _M3=(0, 0, 0, 1))))
         ctx = self.ctx; whole = Image.new('RGB', (W, H))
         for line in lines:
             q = line.split(' ')
@@ -156,6 +158,7 @@ class Press:
                 if '_Inks' in k: p[k].value = 1
             self.give(p, dict(world, _MainTex_TexelSize=(1 / fw, 1 / fh, fw, fh), **{k: [float(x) for x in v.split(',')] for k, v in (x.split('=') for x in q[23:])}))
             ctx.vertex_array(p, [(ctx.buffer(np.array([-1, -1, 0, 1, 0, 0, 3, -1, 0, 1, 2, 0, -1, 3, 0, 1, 0, 2], 'f4').tobytes()), '4f 2f', 'v_vertex', 'v_texcoord')]).render()
+            out = self.finish(out, film, next((l for l in lines if l.startswith('cut')), ''))
             whole.paste(Image.fromarray(np.frombuffer(out.read(), np.uint8).reshape(h, w, 4)[::-1, :, :3]), (round(rx * W), round((1 - ry - rh) * H)))
         return whole
 

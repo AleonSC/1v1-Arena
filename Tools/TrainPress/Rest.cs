@@ -39,5 +39,5 @@ public static class UI
 
 namespace Train
 {
-    public sealed class TrainAudio { public TrainAudio(GameObject on) { } public void React(TrainState s, Moment m) { } public void Update(TrainState s, float dark, float dt) { } }
+    public sealed class TrainAudio { public TrainAudio(GameObject on) { } public void React(TrainState s, Moment m) { } public void Update(TrainState s, float dark, float dt) { } public void PrepareIntro() { } public void Intro(float at) { } public void LeaveIntro() { } }
 }

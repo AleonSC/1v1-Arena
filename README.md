@@ -1466,7 +1466,7 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 - **Henchmen** can't hit anybody who keeps moving. Punch them.
 - **The last word:** right after you escape a trap, say something cool. In the air it waits until he lands. It costs the villain his place in the speech.
 
-**Last Train (gunfight on a train roof, in turns):** You both pick three moves in secret, then all of them play out at the same time. Three hits win.
+**Last Train (gunfight on a train roof, in turns):** You both pick three moves in secret, then all of them play out at the same time. Three hits win. It opens with a 22-second intro: a tumbleweed, the train, two pairs of eyes and LAST TRAIN. The ready button skips it (online it takes both).
 
 | | Shoot | Duck and load | Step in and kick | Switch side |
 |---|---|---|---|---|
@@ -1861,8 +1861,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Monologue/` + `Resources/Monologue/` — its volcano, cast, traps and baked light, made in Blender by script, and their shaders. [How to change them](Art/Monologue/README.md)
 - `Scenarios/LastTrain/` — Last Train. `Sim/` is the game itself (no scene objects, 60 steps a second): `Board.cs` (which move beats which, who is hit), `TrainSim.cs` (turns, clock, carriages), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `LastTrain.cs` ties it to the match and `TrainState.cs` is what the joiner is sent (never the host's picks before both are done); `TrainView.cs` (train, effects), `TrainLand.cs` (desert), `TrainLine.cs` (where everyone stands), `TrainPose.cs` (every bone), `TrainPerson.cs`, `TrainCoat.cs`, `TrainEye.cs` (cameras), `TrainLook.cs` and `TrainInk.cs` (materials and their colours), `TrainReel.cs` (prints the picture as a show bill), `TrainBits.cs` (smoke, chips, flashes), `TrainHud.cs` and `TrainBills.cs` (the paper on the screen), `TrainSounds.cs` and `TrainAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+  The intro: `TrainIntro.cs` is shot by shot who does what and where the camera is, `TrainIntroSound.cs` what it sounds like, `TrainView.Intro.cs` and `TrainAudio.Intro.cs` how it gets on screen and into your ears, `TrainCut.cs` and `TrainCut.shader` the smear, the wipe, the whip and the title.
 - `Art/Train/` + `Resources/Train/` — its train, gunmen and desert, made in Blender by script, the shaders that print them, and its cards, posters and menu picture. `Tools/TrainPress/` plays a match for `press.py` there, which draws it without Unity. [How to change them](Art/Train/README.md)
-- `Tools/TrainIntro/` — a mockup of its intro as a film with sound, without Unity, from the game's own models and shaders: `./film.sh intro.mp4`. It's not in the game; `Mockups/LastTrainIntro/` has its shots
+- `Tools/TrainIntro/` — its intro as a film with sound, without Unity, from the game's own code and shaders: `./film.sh intro.mp4`. `Mockups/LastTrainIntro/` has its shots
 - `Scenarios/Ripcord/` — Ripcord. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rules.cs` (every card and number to tune), `Arena.cs` (choosing, pulling, who wins), `Arena.Shout.cs` (shouts, and which beats which), `Arena.Fight.cs` (physics and beasts), `Ground.cs` (both places: the bowl, its bank, open edges), `Shots.cs` (where the camera goes), `Brain.cs` (the bot), `Online.cs` (the joiner).
   `RipView.cs` (camera, what happens), `RipBlade.cs`, `RipBeast.cs`, `RipKid.cs` (the players on their ledges; `Core/Den/Sim/Stance.Blader.cs` has their poses), `RipCut.cs` (whoever is cut in), `RipPuffs.cs` (dust, clouds), `RipGlow.cs` (sparks, light), `RipAir.cs` (sky), `RipLook.cs` (materials and colours), `RipPage.cs` (turns the picture into a drawing), `RipHud.cs`, `RipSounds.cs` and `RipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Ripcord/` + `Resources/Ripcord/` — its blades, launcher, beasts and both places, made in Blender by script, the words that slam across the picture, and its shaders. `Tools/RipPress/` plays a match for `press.py` there, which draws it without Unity. [How to change them](Art/Ripcord/README.md)
@@ -2255,7 +2256,7 @@ All in `Scenarios/LastTrain/Sim/Rules.cs`:
 - `TurnsEach`, `Carriages` — how soon a carriage is let go, and how many there are
 - `Room`, `Knock` — how far apart you start, and how far a kick sends you
 
-Every colour is in `TrainInk.cs`; those of the bills are at the top of `TrainBills.cs`.
+Every colour is in `TrainInk.cs`; those of the bills are at the top of `TrainBills.cs`. When everything in the intro happens is at the top of `TrainIntro.cs`.
 
 In `Brain.cs`, the bot's skill sets how often it picks at random and how often it reads you.
 

@@ -12,7 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs;$(Root)Tools/TrainPress/*.cs;$(Root)Tools/Tests/Unity.cs;$(Game)Heist/HeistSounds.cs;$(Game)Racing/Procedural/Synth.cs" />
-    <Compile Include="$(Game)LastTrain/**/*.cs" Exclude="$(Game)LastTrain/**/Tests/**;$(Game)LastTrain/LastTrain.cs;$(Game)LastTrain/TrainAudio.cs" />
+    <Compile Include="$(Game)LastTrain/**/*.cs" Exclude="$(Game)LastTrain/**/Tests/**;$(Game)LastTrain/LastTrain.cs;$(Game)LastTrain/TrainAudio*.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>
 </Project>

@@ -22,6 +22,7 @@ float4 _TrainBody[24];  // twelve rounded sticks for the bodies: where each star
 #define PAINT 5
 #define CLOTH 8
 #define LEATHER 9
+#define HAIR 11
 #define GREEN 13
 #define MURK 14
 #define SMOKE 15
