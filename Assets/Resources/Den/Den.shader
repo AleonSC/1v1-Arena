@@ -8,7 +8,7 @@ Shader "Arena/Den"
         _Main ("Texture, smoothness in alpha", 2D) = "gray" {}
         _Bumps ("Bumps", 2D) = "bump" {}
         _Look ("Smoothness, metal, texture (0 painted round grey, 0.75 a picture with smoothness in alpha, 1 a picture, 2 where the trim goes), kind (0 solid, 1 shines, 2 lamp shade, 3 cut out, 4 what's outside, -1 all of it gilded)", Vector) = (0.5, 0, 0, 0)
-        _Still ("Part of the room: 5 the basement, 4 the attic, 3 the garage, 2 the yard, 1 baked, 0.6 what was hidden behind something, 0.3 the bedroom, 0.2 what stands in there, 0.15 what has been moved out of the baked room, 0 everything else", Float) = 0
+        _Still ("Part of the room: 5 the basement, 4 the attic, 3 the garage, 2 the yard, 1 baked, 0.6 what was hidden behind something, 0.3 the bedroom, 0.2 what stands in there, 0.15 what has been moved out of the baked room, 0.03 the front door and what's in front of it, 0 everything else", Float) = 0
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _Trim ("Second tint", Color) = (1, 1, 1, 1)
         _Dye ("What can be painted another colour: 1 wallpaper, 2 trim and boards", Float) = 0
@@ -91,6 +91,7 @@ Shader "Arena/Den"
             half4 frag (v2f i) : SV_Target
             {
                 bool cellar = _Still > 4.5, attic = _Still > 3.5 && !cellar, garage = _Still > 2.5 && _Still < 3.5, yard = _Still > 1.5 && _Still < 2.5;
+                if ((_Still > 0.5 && _Still < 1.5 && i.world.z > 2.42 || _Still > 0.02 && _Still < 0.05) && Torn(i.world)) discard; // where the wormhole is there's no door, and nothing behind it
                 if (Walled(i.world, _Still)) discard; // it's out there and you're in here, or the other way round
                 half4 tex = tex2D(_Main, i.uv.xy);
                 half a = i.color.a;
@@ -188,6 +189,7 @@ Shader "Arena/Den"
                     half s = saturate(dot(n, normalize(to + view)));
                     c += spec * pow(s, 8 + 700 * smooth * smooth * smooth) * (0.15 + 4 * smooth * smooth) * saturate(dot(plain, to) * 4) * burn[k] * 2 / (0.5 + far);
                 }
+                c += WormShine(i.world, plain, n, view, spec, smooth);
                 // Guests stand out a little from what's behind them.
                 if (_Still < 0.1) c += diff * light * pow(1 - facing, 3) * 0.55;
                 return Out(Calm(lerp(lerp(lerp(c, airy, outdoors), there, parked), deeper, sunk)) + Lin(_Glow.rgb), 1);

@@ -528,6 +528,7 @@ namespace Den.Sim
                 case Doing.Reading: a = Lean(Walk(t, g.Steps, g.Pace), t, g.Clock, g.Tip); break;
                 case Doing.Closing: a = Lean(Stand(t), t, (1f - g.Clock / Guest.CloseTime) * Guest.LeanTime, g.Tip); break;
                 case Doing.Mailing: a = Mail(Walk(t, g.Steps, g.Pace), t, g.Clock); glance = 1f - Q.Ease(0f, 0.3f, g.Clock); break;
+                case Doing.Wormhole: a = Worm(t, g, out glance); break;
                 case Doing.Fetching: a = Fetch(t, g); glance = g.Clock > 0f ? 0.3f : 1f; break;
                 case Doing.Unboxing: a = Unbox(t, g.Clock); glance = Q.Ease(Guest.OpenedAt, Guest.OpenedAt + 0.4f, g.Clock); if (g.Clock > Guest.OpenedAt - 0.5f) Mouth = g.Clock > Guest.OpenedAt ? Mouth.Grin : Mouth.Oh; break;
                 case Doing.Climbing: case Doing.Descending: a = Climb(g, t); glance = g.Clock > 0f ? 0.3f : 1f; break;
@@ -564,6 +565,7 @@ namespace Den.Sim
             float blink = Mathf.Repeat(t * 0.31f, 1f) * 3.2f;
             if (Mathf.Repeat(Mathf.Floor(t * 0.31f) * 0.618f, 1f) > 0.6f && blink > 0.3f) blink -= 0.26f;
             Eyes = blink < 0.13f ? 0.12f + 0.88f * Mathf.Abs(blink / 0.065f - 1f) : 1f;
+            if (g.Now == Doing.Wormhole && g.Clock > 0f) Eyes = Stares(g.Clock);
             if (Flows) Flow(ref a, g, t);
             Solve(a);
         }

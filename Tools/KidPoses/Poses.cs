@@ -48,6 +48,28 @@ static class Poses
         }
     }
 
+    /// <summary>A moment at the wormhole, for Art/Den/wormhole.py: how it is by then, where they stand, and what's in their hand or in their arms. Thirty to a second.</summary>
+    static string Worm(float t)
+    {
+        var s = new Stance();
+        var g = new Guest { Now = Doing.Wormhole, Clock = t, At = Floor.MailStand - new Vector2(0f, Wormhole.Back(t)), Turn = 0f };
+        s.Take(g, 2f + t, 0f, t < Wormhole.LetGo ? Floor.MailSlot : Wormhole.Middle);
+        Vector3 root = new Vector3(g.At.x, 0f, g.At.y), hand = s.At[(int)Limb.HandR], inner = Wormhole.Inner(t), outer = Wormhole.Outer(t);
+        // DenShop.Carry.
+        Quaternion held = s.Turn[(int)Limb.HandR];
+        float clock = Mathf.Min(t, Guest.MailedAt - 0.03f), flat = Q.Ease(0.12f, 0.5f, clock), push = Q.Ease(0.55f, Guest.MailedAt, clock);
+        Vector3 ahead = hand + new Vector3(0f, 0f, 0.075f + 0.05f * push);
+        ahead.y = Mathf.Lerp(ahead.y, Floor.MailSlot.y, flat);
+        Vector3 letter = root + Vector3.Lerp(hand + held * new Vector3(-0.014f, -0.10f, 0.02f), ahead, flat);
+        Quaternion lies = Q.Mix(held * Quaternion.Euler(0f, 90f, 0f), Quaternion.LookRotation(Vector3.up, Vector3.right), flat);
+        Put("wormhole", s);
+        string pose = all["wormhole"];
+        all.Remove("wormhole");
+        return pose.Substring(0, pose.Length - 1) + ",\"t\":" + N(t) + ",\"stands\":" + List(g.At.x, g.At.y, 0f) + ",\"letter\":" + Spot(letter, lies) + ",\"box\":" + Spot(root + s.Box, s.BoxTurn) + ",\"boxed\":" + Yes(s.BoxShown)
+            + ",\"worm\":" + List(Wormhole.Size(t), Wormhole.Power(t) + (t < Wormhole.Opens + 0.3f ? Wormhole.Leak(t) : 0f), Wormhole.Turned(t), Wormhole.Flown(t), Wormhole.Gives(t), Wormhole.Hot(t), Wormhole.Shake(t))
+            + ",\"inner\":" + List(inner.x, inner.y, inner.z) + ",\"outer\":" + List(outer.x, outer.y, outer.z) + "}";
+    }
+
     static Vector3 Ahead(Guest g) { float a = g.Turn * Mathf.Deg2Rad; return new Vector3(g.At.x + 2f * Mathf.Sin(a), 1.05f, g.At.y + 2f * Mathf.Cos(a)); }
 
     static void Room()
@@ -97,6 +119,7 @@ static class Poses
         Doing_("read", 5, 0.1f, Guest.LeanTime + 2.4f, (g, v) => { g.Now = Doing.Reading; g.Clock = v; });
         Doing_("shut", 4, 0.1f, Guest.CloseTime - 0.05f, (g, v) => { g.Now = Doing.Closing; g.Clock = v; });
         Doing_("mail", 5, 0.2f, Guest.MailTime - 0.2f, (g, v) => { g.Now = Doing.Mailing; g.At = Floor.MailStand; g.Clock = v; });
+        Doing_("worm", 11, 0.2f, Wormhole.Walks, (g, v) => { g.Now = Doing.Wormhole; g.At = Floor.MailStand - new Vector2(0f, Wormhole.Back(v)); g.Clock = v; });
         Doing_("fetch", 6, 0.15f, Guest.LiftTime + 0.2f, (g, v) => { g.Now = Doing.Fetching; g.At = Floor.LiftStand; g.Clock = v; g.Pace = v > Guest.LiftTime ? 1.5f : 0f; g.Steps = v; });
         Doing_("unbox", 9, 0.1f, Guest.UnboxTime - 0.3f, (g, v) => { g.Now = Doing.Unboxing; g.Clock = v; });
         // At the arcade: the stick at rest and pushed all round.
@@ -334,6 +357,7 @@ static class Poses
         File.WriteAllText(Path.Combine(work, "masks.json"), "{" + string.Join(",\n", masks) + "}");
         File.WriteAllText(Path.Combine(work, "shapes.json"), "{" + string.Join(",\n", Mask.All.Select(m => "\"" + m.Model + "\":[" + string.Join(",", Ways(800).Select(w => List(w.x, w.y, w.z, m.Out(Mask.Middle, w)))) + "]")) + "}");
         File.WriteAllText(Path.Combine(work, "items.json"), Items());
+        File.WriteAllText(Path.Combine(work, "worm.json"), "[" + string.Join(",\n", Enumerable.Range(0, Mathf.RoundToInt((Wormhole.Walks + 0.5f) * 30f)).Select(i => Worm(i / 30f))) + "]");
         File.WriteAllText(Path.Combine(work, "shop.json"), "[" + string.Join(",\n", Enumerable.Range(0, Catalogue.Count).Where(i => Catalogue.Find(Catalogue.Name(i), out _, out _)).Select(ForSale)) + "]");
         File.WriteAllText(Path.Combine(work, "rest.json"), "[" + string.Join(",", Enumerable.Range(0, Rig.Count).Select(i => Spot(Rig.RestAt[i], Rig.RestTurn[i]))) + "]");
         if (args.Contains("layout")) File.WriteAllText(Path.Combine(work, "..", "layout.json"), Floor.Json()); // what Unity's menu does

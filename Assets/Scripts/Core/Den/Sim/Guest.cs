@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Den.Sim
 {
-    public enum Doing : byte { Away, Entering, Greeting, Free, Walking, Sitting, Seated, Unpacking, Linked, Packing, Rising, Dressing, Arcade, Pool, Snacking, Reading, Closing, Mailing, Fetching, Unboxing, Climbing, Descending, Leaving }
+    public enum Doing : byte { Away, Entering, Greeting, Free, Walking, Sitting, Seated, Unpacking, Linked, Packing, Rising, Dressing, Arcade, Pool, Snacking, Reading, Closing, Mailing, Wormhole, Fetching, Unboxing, Climbing, Descending, Leaving }
 
     /// <summary>
     /// One kid in the room. Whoever plays them steps them; other machines only show what they're told. Everything their body
@@ -56,6 +56,8 @@ namespace Den.Sim
         /// <summary>They have an envelope with an order in it, and how many parcels are at the door for them. See Savings.</summary>
         public bool Letter;
         public int Parcels;
+        /// <summary>That envelope is for the wormhole. Or the parcel in their arms came out of it, rather than off the doorstep. See Wormhole.</summary>
+        public bool Worm;
 
         /// <summary>In the catalogue: the pages it's open at, and what their finger is on: 0 to 5, or 6 for the order form. How long ago they turned a page, and which way: 1 for on, -1 for back. See Point.</summary>
         public int Spread, Finger, Way = 1;
@@ -115,7 +117,9 @@ namespace Den.Sim
         /// <summary>How far the cord has sunk to the floor behind it, 0 to 1.</summary>
         public float Slack => Now == Doing.Linked ? Mathf.Clamp01((UnpackTime + Clock - Sinks) / SinkTime) : Now == Doing.Unpacking ? Mathf.Clamp01((Clock - Sinks) / SinkTime) : 0f;
         /// <summary>Has a parcel in their arms, or on the floor in front of them.</summary>
-        public bool Boxed => Now == Doing.Fetching && Clock > LiftedAt || Now == Doing.Unboxing;
+        public bool Boxed => Now == Doing.Fetching && Clock > LiftedAt || Now == Doing.Wormhole && Clock >= Wormhole.Caught || Now == Doing.Unboxing;
+        /// <summary>They have a wormhole in the front door, or it's just about to open.</summary>
+        public bool Tears => Now == Doing.Wormhole && Clock > 0f && Clock < Wormhole.Shut + 0.2f;
         /// <summary>Stands in the doorway, or is about to.</summary>
         public bool WantsDoor => Now == Doing.Entering || Now == Doing.Leaving || Now == Doing.Greeting && Clock < 0.5f || Now == Doing.Fetching && (Clock < LiftTime || At.y > Floor.Deep - 0.3f);
         /// <summary>Walks about, or can: with a free hand for the envelope.</summary>
@@ -241,7 +245,7 @@ namespace Den.Sim
             patience = Floor.Below(At) ? 24f : Floor.InYard(At) || Floor.InAttic(At) || Floor.InGarage(At) || what == Use.Pool || what == Use.Seat && Floor.InGarage(Floor.Seats[seat].At) ? 17f : 9f;
             Seat = what == Use.Seat ? seat : -1;
             if (what == Use.Arcade && !Floor.HasArcade) what = Goal = Use.None;
-            Set(what == Use.Mail ? Doing.Mailing : what == Use.Parcel ? Doing.Fetching : Doing.Walking);
+            Set(what == Use.Mail ? Worm ? Doing.Wormhole : Doing.Mailing : what == Use.Parcel ? Doing.Fetching : Doing.Walking);
         }
 
         /// <summary>Out of the fridge, through the microwave if it's better hot, and down it goes. Nothing stops them.</summary>
@@ -419,18 +423,20 @@ namespace Den.Sim
                     if (Clock > CloseTime) { At = Floor.ReadFrom; Set(Doing.Free); }
                     break;
                 case Doing.Mailing: // the clock only runs once they're there
-                    if (!there)
-                    {
-                        Clock = 0f;
-                        if (Off(stick, dt)) break;
-                        if (all.Door > 0f || all.Entering) { Wait(Floor.MailStand, all, dt); break; }
-                        if (!Walk(Floor.MailStand, dt, false)) break;
-                        Turn = Toward(Turn, 0f, 420f * dt);
-                        there = Mathf.Abs(Mathf.DeltaAngle(Turn, 0f)) < 4f;
-                        break;
-                    }
+                    if (!there) { ToSlot(stick, dt, all); break; }
                     Pace = 0f;
                     if (Clock > MailTime) Set(Doing.Free);
+                    break;
+                case Doing.Wormhole: // the same; then back a few steps, and off with what comes out
+                    if (!there) { ToSlot(stick, dt, all); break; }
+                    if (Clock < Wormhole.Walks)
+                    {
+                        float back = Mathf.MoveTowards(At.y, Floor.MailStand.y - Wormhole.Back(Clock), 3f * dt) - At.y;
+                        At = new Vector2(Mathf.MoveTowards(At.x, Floor.MailStand.x, 0.3f * dt), At.y + back);
+                        Steps += back; Pace = dt > 0f ? Mathf.Min(Speed, Mathf.Abs(back) / dt) : 0f;
+                        Turn = Toward(Turn, 0f, 420f * dt);
+                    }
+                    else if (Walk(Floor.UnboxStand, dt, false, 1.5f) || Clock > Wormhole.Walks + 4f) Set(Doing.Unboxing);
                     break;
                 case Doing.Fetching: // the same: out onto the doorstep, down for the parcel, and back in with it
                     if (!there)
@@ -492,6 +498,17 @@ namespace Den.Sim
         float waited;
         /// <summary>They've got to the mail slot, or to the parcel.</summary>
         bool there;
+
+        /// <summary>To the slot in the front door, once that's shut and nobody else has a wormhole in it. The clock stands still until they're there.</summary>
+        void ToSlot(Vector2 stick, float dt, Party all)
+        {
+            Clock = 0f;
+            if (Off(stick, dt)) return;
+            if (all.Door > 0f || all.Entering || all.Torn) { Wait(Floor.MailStand, all, dt); return; }
+            if (!Walk(Floor.MailStand, dt, false)) return;
+            Turn = Toward(Turn, 0f, 420f * dt);
+            there = Mathf.Abs(Mathf.DeltaAngle(Turn, 0f)) < 4f;
+        }
 
         /// <summary>For the front door, and out of its way.</summary>
         void Wait(Vector2 to, Party all, float dt)
