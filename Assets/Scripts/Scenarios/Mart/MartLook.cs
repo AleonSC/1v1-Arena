@@ -197,7 +197,7 @@ namespace Mart
         /// <summary>Hands the baked light to the shaders.</summary>
         public static void Light()
         {
-            foreach (string n in new[] { "Light", "Air", "Around" }) Shader.SetGlobalTexture("_Mart" + n, Find<Texture2D>("Mart/" + n));
+            foreach (string n in new[] { "Light", "Air", "Around" }) BakedLight.Set("_Mart" + n, Find<Texture2D>("Mart/" + n));
         }
 
         /// <summary>Whatever throws a shadow on the floor: x, z, how wide, how dark. Also lights the players' own bodies like the shop.</summary>

@@ -38,9 +38,9 @@ namespace Lair
         public static void Prepare()
         {
             if (solid == null) { solid = Load("Lair"); glow = Load("LairGlow"); glass = Load("LairGlass"); shade = Load("LairShade"); }
-            Shader.SetGlobalTexture("_LairLight", Resources.Load<Texture2D>("Monologue/Light"));
-            Shader.SetGlobalTexture("_LairGloss", Resources.Load<Texture2D>("Monologue/Gloss"));
-            Shader.SetGlobalTexture("_LairAir", Resources.Load<Texture2D>("Monologue/Air"));
+            BakedLight.Set("_LairLight", Resources.Load<Texture2D>("Monologue/Light"));
+            BakedLight.Set("_LairGloss", Resources.Load<Texture2D>("Monologue/Gloss"));
+            BakedLight.Set("_LairAir", Resources.Load<Texture2D>("Monologue/Air"));
             Light(1f, Color.black, new float[Sim.Plan.Floors]);
         }
 

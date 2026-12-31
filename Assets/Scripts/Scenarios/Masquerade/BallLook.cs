@@ -50,9 +50,9 @@ namespace Masked
                 solid = Load("Masked"); mirror = Load("MaskedMirror"); deep = Load("MaskedDeep");
                 depth = Load("MaskedDepth"); floor = Load("MaskedFloor"); mark = Load("MaskedMark");
             }
-            Shader.SetGlobalTexture("_MaskedLight", Resources.Load<Texture2D>("Masquerade/Light"));
-            Shader.SetGlobalTexture("_MaskedAir", Resources.Load<Texture2D>("Masquerade/Air"));
-            Shader.SetGlobalTexture("_MaskedAround", Resources.Load<Texture2D>("Masquerade/Around"));
+            BakedLight.Set("_MaskedLight", Resources.Load<Texture2D>("Masquerade/Light"));
+            BakedLight.Set("_MaskedAir", Resources.Load<Texture2D>("Masquerade/Air"));
+            BakedLight.Set("_MaskedAround", Resources.Load<Texture2D>("Masquerade/Around"));
             Mood(1f, 0f, Vector3.zero, 0f);
         }
 

@@ -424,6 +424,7 @@ public partial class GameManager : MonoBehaviour
         if (current != null) Destroy(current.gameObject);
         current = null;
         SlowMo.Clear();
+        BakedLight.Forget();
         Resources.UnloadUnusedAssets(); // materials made for the round
     }
 
@@ -556,6 +557,7 @@ public partial class GameManager : MonoBehaviour
             if (hudScenario != null)
             {
                 Destroy(hudScenario.gameObject);
+                BakedLight.Forget();
                 Resources.UnloadUnusedAssets(); // materials made for the round
             }
             hudScenario = null;

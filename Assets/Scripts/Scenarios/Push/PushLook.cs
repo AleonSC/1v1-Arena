@@ -152,8 +152,8 @@ namespace Push
 
         public static void SetPictures()
         {
-            Shader.SetGlobalTexture("_PushAround", Resources.Load<Texture2D>("Hockey/Around"));
-            Shader.SetGlobalTexture("_PushSides", Picture("Panels"));
+            BakedLight.Set("_PushAround", Resources.Load<Texture2D>("Hockey/Around"));
+            BakedLight.Set("_PushSides", Picture("Panels"));
         }
     }
 }

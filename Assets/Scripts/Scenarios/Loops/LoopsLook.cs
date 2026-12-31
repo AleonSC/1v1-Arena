@@ -52,7 +52,7 @@ namespace Loops
         public static Texture2D Digits => Find<Texture2D>("Digits");
 
         /// <summary>Has to be there before anything is drawn.</summary>
-        public static void Prepare() => Shader.SetGlobalTexture("_LoopsBrush", Find<Texture2D>("Brush"));
+        public static void Prepare() => BakedLight.Set("_LoopsBrush", Find<Texture2D>("Brush"));
 
         /// <summary>Drawings are made anew 8 times a second.</summary>
         public static void Clock(float time, float alarm)

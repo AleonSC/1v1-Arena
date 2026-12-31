@@ -50,19 +50,20 @@ namespace Wizardry
             Shader.SetGlobalVectorArray("_WizLimbB", limbB);
             Shader.SetGlobalVectorArray("_WizBody", body);
             Shader.SetGlobalFloat("_WizTime", Mathf.Repeat(Time.time, 1000f));
+            // Every frame: other games set these too, and the one before this still does so in its last frame.
+            Shader.SetGlobalVector("_ArtZenith", new Vector4(0.01f, 0.014f, 0.026f));
+            Shader.SetGlobalVector("_ArtGround", new Vector4(0.007f, 0.006f, 0.006f));
+            Shader.SetGlobalVector("_ArtFog", new Vector4(0f, -1000f, 0f, 1f));
         }
 
         /// <summary>What doesn't change: moon and candles, as strong as they were when Blender worked out their light.</summary>
         public static void Night(Texture air)
         {
-            Shader.SetGlobalTexture("_WizAir", air);
+            BakedLight.Set("_WizAir", air);
             Shader.SetGlobalVector("_WizMoon", new Vector4(0.55f, 0.8f, 1.35f));
             Shader.SetGlobalVector("_WizMoonDir", new Vector3(-0.8f, 0.62f, 0.3f).normalized); // MOON in hall.py
             Shader.SetGlobalVector("_WizCandle", new Vector4(1.25f, 0.62f, 0.24f));
             Shader.SetGlobalVector("_WizDust", new Vector4(0.006f, 0.008f, 0.014f, 0.012f));
-            Shader.SetGlobalVector("_ArtZenith", new Vector4(0.01f, 0.014f, 0.026f));
-            Shader.SetGlobalVector("_ArtGround", new Vector4(0.007f, 0.006f, 0.006f));
-            Shader.SetGlobalVector("_ArtFog", new Vector4(0f, -1000f, 0f, 1f));
         }
     }
 }

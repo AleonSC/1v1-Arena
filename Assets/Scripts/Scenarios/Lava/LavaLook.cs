@@ -41,7 +41,7 @@ namespace FloorIsLava
         public static void Prepare()
         {
             if (solid == null) { solid = Load("House"); melt = Load("Lava"); }
-            foreach (string name in new[] { "Light", "Heat", "AirRoom", "AirHeat", "Map", "Flow" }) Shader.SetGlobalTexture("_Lava" + name, Resources.Load<Texture2D>("Lava/" + name));
+            foreach (string name in new[] { "Light", "Heat", "AirRoom", "AirHeat", "Map", "Flow" }) BakedLight.Set("_Lava" + name, Resources.Load<Texture2D>("Lava/" + name));
         }
 
         /// <summary>
