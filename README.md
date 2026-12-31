@@ -920,7 +920,7 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 | Shove | E, click or F | X or RT |
 | Use what is in the bag | 1, 2, 3, 4 | LB, Y, B, RB |
 
-- **The store:** 18 seconds, and four things fit in a bag. Take with a full bag swaps one. A shove makes them drop something.
+- **The store:** 18 seconds, and four things fit in a bag. Take with a full bag swaps one. A shove makes them drop something. What lies where changes every round, but both have it equally far.
 - **What there is:** a melon to throw, milk to spill, an energy drink, an umbrella that takes one hit, bread that brings the geese, balloons to float on, the spare key that locks them out, and a TV aerial that brings lightning down on them.
 - **The lot:** cars back out, carts and people are in the way, and there are things to jump over. Where the ground glows, lightning strikes or a car comes down.
 - **The seat:** getting in takes a moment. A shove, and they start again.
