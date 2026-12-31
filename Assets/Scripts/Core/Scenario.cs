@@ -107,6 +107,9 @@ public abstract class Scenario : MonoBehaviour
     /// <summary>`left`: seconds until the round starts. On both machines, right after DrawHud.</summary>
     public virtual void DrawCountdown(float left) { }
 
+    /// <summary>The arena doesn't count down at all: the round begins as soon as everyone is ready, and the scenario has something to do first. It counts down by itself after that. See LastTwoStanding.cs.</summary>
+    public virtual bool StartsAtOnce => false;
+
     /// <summary>In seconds: a film of its own before every round, in place of the 3, 2, 1 and the "GO!". 0: it has none. See PostHaste.cs.</summary>
     public virtual float Intro => 0f;
     /// <summary>What is left of the countdown once the film (Intro) has been skipped.</summary>

@@ -45,6 +45,7 @@ public class LastTwoStanding : Scenario
     public override int WinsNeeded => 2;
     public override float TimeLimit => Rules.Seconds;
     public override bool ShowsClock => false; // it has its own
+    public override bool StartsAtOnce => true; // with the intro and the kits: its 3-2-1 comes after those
     public override bool BuiltByJoiner => true;
     public override bool UsesMouse => sim == null || sim.Phase != Phase.Kit || Filming; // the kit is clicked together
     public override bool ShowsScore => !(open && Filming);
