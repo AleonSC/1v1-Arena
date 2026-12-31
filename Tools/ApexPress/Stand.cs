@@ -80,7 +80,7 @@ namespace UnityEngine
             return c;
         }
         public static object Say(Component c, string what, params object[] with) => c.GetType().GetMethod(what, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)?.Invoke(c, with);
-        public T[] GetComponentsInChildren<T>(bool off = false) where T : class => All.Where(g => (off || g.activeInHierarchy) && g.transform.Under(transform)).SelectMany(g => g.Parts).OfType<T>().ToArray();
+        public T[] GetComponentsInChildren<T>(bool off = false) where T : class => All.Where(g => (off || g.activeInHierarchy) && g.transform.Under(transform)).SelectMany(g => typeof(T) == typeof(Transform) ? new Component[] { g.transform } : g.Parts.AsEnumerable()).OfType<T>().ToArray();
         public T GetComponent<T>() where T : class => typeof(T) == typeof(Transform) ? transform as T : Parts.OfType<T>().FirstOrDefault();
     }
 
@@ -274,7 +274,7 @@ namespace UnityEngine
         public void SetTexture(int id, Texture t) => Textures[Shader.Name(id)] = t;
     }
 
-    public sealed class Light : Behaviour { public float shadowStrength, shadowBias, shadowNormalBias; }
+    public sealed class Light : Behaviour { public float shadowStrength, shadowBias, shadowNormalBias; public int cullingMask = -1; }
     [Flags] public enum DepthTextureMode { None = 0, Depth = 1 }
     public enum CameraClearFlags { Skybox, SolidColor }
     public enum RenderingPath { UsePlayerSettings, Forward }

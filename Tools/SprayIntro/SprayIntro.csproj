@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- An intro for Spray Rush, for film.js: the game's own town, paint, light and shaders, with a director, two cans and a score of its own. -->
+  <!-- Spray Rush's intro as a film, for film.js: all of it is the game's own (Assets/Scripts/Scenarios/Spray/Film). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
@@ -11,6 +11,7 @@
   <ItemGroup>
     <Compile Include="*.cs;$(Root)Tools/SprayPress/Rest.cs;$(Root)Tools/ApexPress/Stand.cs;$(Root)Tools/ApexPress/Write.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs;$(Root)Assets/Scripts/Core/Voxels.cs" />
     <Compile Include="$(Root)Assets/Scripts/Scenarios/Spray/*.cs" Exclude="$(Root)Assets/Scripts/Scenarios/Spray/SprayPlayer.cs" />
+    <Compile Include="$(Root)Assets/Scripts/Scenarios/Spray/Film/*.cs" Exclude="$(Root)Assets/Scripts/Scenarios/Spray/Film/SprayFilmView.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>
 </Project>
