@@ -54,7 +54,7 @@ static class Intro
     {
         float f = 0f;
         foreach (var (at, power) in Bolts)
-            if (t >= at - 0.001f) f = Mathf.Max(f, power * Mathf.Exp(-(t - at) * (at == 3.2f || at == Title + 0.17f ? 2.6f : 9f)));
+            if (t >= at - 0.001f) f = Mathf.Max(f, power * Mathf.Exp(-(t - at) * (at == 3.2f || at == Title + 0.17f ? 2.6f : at == Strike + 0.21f ? 3.2f : 9f)));
         return f;
     }
 
@@ -67,7 +67,7 @@ static class Intro
 
     static Spot PreyAt(float t)
     {
-        if (t < Face) return At(14f - 2.75f * Mathf.Max(0f, t - Strike), Row, -90f, 0.55f);
+        if (t < Face) return At(7f - 1.7f * Mathf.Max(0f, t - Strike), -7.6f, -90f, 0.55f); // where the chapel doesn't hide them
         if (t < Hunt) return At(7f - 4.6f * (t - Face), Row, -90f, 0.9f);
         if (t < Trap) return At(HunterAt(t).At.x - Mathf.Lerp(5.6f, 2.7f, Span(Hunt, Trap, t)), Row + 0.3f * Mathf.Sin((t - Hunt) * 2.3f), -90f, 1f);
         if (t < Far) return At(-12f, -12f, 0f, 0f);
@@ -82,7 +82,7 @@ static class Intro
     {
         if (t < Face) return At(13.6f, -15f + 1.5f * Mathf.Max(0f, t - Strike), 0f, 0.3f); // among the graves
         if (t < Hunt) return At(PreyAt(t).At.x + Mathf.Lerp(10.5f, 7f, Span(Face, Hunt, t)), Row + 0.2f, -90f, 1f);
-        if (t < Trap) return At(12f - 5.2f * (t - Hunt), Row, -90f, 1f);
+        if (t < Trap) return At(9.3f - 5.2f * (t - Hunt), Row, -90f, 1f);
         return At(TrapX + 5.4f * Mathf.Max(0f, Snap - t), Row, -90f, t < Snap ? 0.95f : 0f);
     }
 

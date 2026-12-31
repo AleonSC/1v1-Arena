@@ -1,5 +1,5 @@
 #!/bin/bash
-# Until Sunrise's intro as a film with sound: film.sh <out.mp4> [width height]. Some minutes.
+# Until Sunrise's intro as a film with sound: film.sh <out.mp4> [width height]. Half an hour on four cores.
 # Needs dotnet 8, node with playwright, python3 with numpy, and ffmpeg.
 set -e
 here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../.." && pwd); out=$(realpath -m "$1"); w=${2:-1280}; h=${3:-720}

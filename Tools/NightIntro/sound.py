@@ -267,8 +267,8 @@ def distant():
     """The howl, from the other side of the chapel: mostly what comes back off the walls."""
     far = c['far']
     cry = band(game_howl(0.86), 100, 1100)
-    add(far + 1.1, fade(cry, 0.15, 0.3), 0.42, -0.55, 0.95)
-    add(far + 1.55, fade(band(cry, 100, 700), 0.2, 0.3), 0.16, 0.5, 1.0)
+    add(far + 1.1, fade(cry, 0.15, 0.3), 0.15, -0.55, 0.95)
+    add(far + 1.55, fade(band(cry, 100, 700), 0.2, 0.3), 0.06, 0.5, 1.0)
 
 
 def ending():
@@ -276,7 +276,7 @@ def ending():
     long = ti - p + 0.2
     t = time(long)
     for k, m in enumerate([38, 45, 50, 53, 57]):
-        add(p - 0.2, fade(strings(m, long, 1500, 4.6, 6) * (0.12 + 0.88 * (t / long) ** 1.6), 1.0, 0.012), 0.10, (k / 4 - 0.5) * 1.2, 0.4)
+        add(p - 0.2, fade(strings(m, long, 1500, 4.6, 6) * (0.45 + 0.55 * (t / long) ** 1.6), 1.0, 0.012), 0.12, (k / 4 - 0.5) * 1.2, 0.4)
     add(c['far'] + 2.0, fade(strings(86, ti - c['far'] - 2.0, 4000, 5, 3), 1.6, 0.4), 0.035, 0.2, 0.5)  # one thin high note
     boom(ti, 0.85, 0.5)
     long = end - ti

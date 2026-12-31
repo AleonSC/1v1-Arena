@@ -15,7 +15,7 @@ old-film look. The score is made for the mockup; the trap's snap, the howl, the 
 | 6 | Far off | 19.6 | 23.2 | The survivor running. The howl comes over the chapel; they pull up and look back |
 | 7 | UNTIL SUNRISE | 23.2 | 30.5 | One move up and away to the whole graveyard. The name lands with the last bolt |
 
-The film with sound: `Tools/NightIntro/film.sh intro.mp4` (some minutes).
+The film with sound: `Tools/NightIntro/film.sh intro.mp4` (half an hour on four cores).
 
 To change it:
 
