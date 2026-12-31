@@ -188,6 +188,66 @@ namespace Dibs.Tests
             }
         }
 
+        static readonly Stick press = new Stick { Do = true };
+
+        [Test]
+        public void AJumpPressedJustBeforeLandingCounts()
+        {
+            for (int early = 0; early < 2; early++)
+            {
+                var g = Outside(); g.Step(press, still);
+                Assert.IsTrue(Had(g, Ev.Jump, 0));
+                float air = 2f * Rules.Jump / Rules.Fall;
+                Run(g, air - Rules.Early * (early == 1 ? 2f : 0.5f)); Assert.Greater(g.P[0].High, 0f);
+                g.Events.Clear(); g.Step(press, still); Run(g, Rules.Early * 2f + 0.1f);
+                Assert.AreEqual(early == 0 ? 1 : 0, g.Events.Count(e => e.Kind == Ev.Jump));
+            }
+        }
+
+        [Test]
+        public void WhatIsPressedWhileGettingUpCounts()
+        {
+            var g = Outside(); g.P[1].Pos = g.P[0].Pos + new Vector2(0.9f, 0f); Give(g, 1, Good.Drink);
+            g.Step(new Stick { Shove = true }, still); Assert.AreEqual(Act.Trip, g.P[1].Act);
+            Run(g, Rules.Trip - Rules.Early * 0.5f); Assert.AreEqual(Act.Trip, g.P[1].Act);
+            g.Step(still, new Stick { One = true, Do = true }); Run(g, Rules.Early);
+            Assert.IsTrue(Had(g, Ev.Use, 1, (int)Good.Drink)); Assert.IsTrue(Had(g, Ev.Jump, 1));
+        }
+
+        [Test]
+        public void ATakePressedJustBeforeTheShelfCounts()
+        {
+            var g = new Game(4); foreach (int i in Enumerable.Range(0, g.Items.Length)) g.Items[i].Pos = new Vector2(8f, -2f);
+            g.P[0].Pos = new Vector2(0f, -6.8f); g.P[0].Vel = Vector2.up * Rules.InShop; g.Items[0].Pos = new Vector2(0f, -6.8f + Rules.Reach + 0.5f);
+            var up = new Stick { Move = Vector2.up }; var both = up; both.Do = true;
+            Assert.AreEqual(-1, g.Nearest(0));
+            g.Step(both, still); Run(g, Rules.Early * 0.9f, up);
+            Assert.IsTrue(Had(g, Ev.Take, 0)); Assert.IsFalse(Had(g, Ev.No, 0));
+            // With nothing there, they hear so, once
+            g.Events.Clear(); g.P[0].Pos = new Vector2(0f, -6.8f); g.Step(press, still); Run(g, 0.5f);
+            Assert.AreEqual(1, g.Events.Count(e => e.Kind == Ev.No));
+        }
+
+        /// <summary>The joiner's machine takes over a game with a press still waiting.</summary>
+        [Test]
+        public void AWaitingPressGoesOverTheLine()
+        {
+            var g = Outside(); g.Step(press, still); Run(g, 0.62f); g.Step(new Stick { Do = true, Three = true, Shove = true }, still);
+            Assert.Greater(g.P[0].DoIn, 0f);
+            var tape = new Foresight.Tape(); g.Sync(tape.Start(true));
+            var other = new Game(3); other.Sync(tape.Start(false));
+            Assert.AreEqual(g.P[0].DoIn, other.P[0].DoIn, 1e-4f); Assert.AreEqual(g.P[0].ShoveIn, other.P[0].ShoveIn, 1e-4f); Assert.AreEqual(g.P[0].UseIn, other.P[0].UseIn, 1e-4f); Assert.AreEqual(g.P[0].UseWhat, other.P[0].UseWhat);
+        }
+
+        /// <summary>From both sides, straight at it: nobody gets stuck on the car or its open door.</summary>
+        [Test]
+        public void TheSeatCanBeReached([Values(-4f, -1f, 0.4f, 2f, 4f)] float x)
+        {
+            var g = Outside(); g.P[0].Pos = new Vector2(x, Place.Goal - 6f); g.P[1].Pos = new Vector2(-8f, 1.5f);
+            for (int i = 0; i < 60 * 4 && !g.Over; i++) g.Step(new Stick { Move = Vector2.ClampMagnitude(Place.Seat - g.P[0].Pos, 1f) }, still);
+            Assert.IsTrue(g.Over); Assert.AreEqual(0, g.Winner);
+        }
+
         [Test]
         public void AShoveStartsTheClimbAgain()
         {

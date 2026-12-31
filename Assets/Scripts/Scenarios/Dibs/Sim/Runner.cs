@@ -56,6 +56,9 @@ namespace Dibs.Sim
         /// <summary>How far they are into the seat, 0 to 1.</summary>
         public float Seat;
         public Stick Held;
+        /// <summary>Pressed, but it couldn't be done yet: for how much longer each still counts (Rules.Early), and which slot it was.</summary>
+        public float DoIn, ShoveIn, UseIn;
+        public int UseWhat;
 
         public Runner(int who) { Who = who; Pos = Place.Starts[who]; }
 
@@ -70,14 +73,19 @@ namespace Dibs.Sim
             t.Do(ref Pos); t.Do(ref Yaw);
             int all = (int)Act;
             for (int i = 0; i < Rules.Slots; i++) all |= Bag[i] + 1 << 3 + i * 4;
+            all |= UseWhat << 19;
             t.Do(ref all);
             Act = (Act)Mathf.Min(all & 7, (int)Act.In);
             for (int i = 0; i < Rules.Slots; i++) Bag[i] = Mathf.Min(all >> 3 + i * 4 & 15, Goods.Kinds) - 1;
+            UseWhat = all >> 19 & 3;
             t.Open();
             t.Rare(ref Vel); t.Rare(ref T); t.Rare(ref Safe); t.Rare(ref Rest);
             t.Close();
             t.Open();
             t.Rare(ref High); t.Rare(ref Up); t.Rare(ref Fast); t.Rare(ref Shield); t.Rare(ref Float); t.Rare(ref Geese); t.Rare(ref Locked); t.Rare(ref Aerial); t.Rare(ref Seat);
+            t.Close();
+            t.Open();
+            t.Rare(ref DoIn); t.Rare(ref ShoveIn); t.Rare(ref UseIn);
             t.Close();
             Held.Sync(t);
         }

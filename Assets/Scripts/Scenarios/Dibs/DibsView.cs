@@ -27,7 +27,7 @@ namespace Dibs
         readonly Prop[,] geese = new Prop[2, 4];
         float tossT = 9f; Vector3 tossAt, tossVel;
         readonly Prop tossed, blaze;
-        readonly Prop roof, sky, rain, ride, rideGlass, momCart, heli, beam, tornado, falling, dog, till, strike;
+        readonly Prop roof, sky, rain, ride, rideDoor, rideGlass, momCart, heli, beam, tornado, falling, dog, till, strike;
         readonly Prop[] flames = new Prop[24];
         readonly Bit[] bits = new Bit[190];
         int nextBit;
@@ -64,7 +64,7 @@ namespace Dibs
             Eye = new DibsEye(parent);
 
             foreach (string s in new[] { "Shop", "Front", "Verge", "Shops", "Trees" }) new Prop(parent, s, s == "Shop" || s == "Front", -1, s != "Shop");
-            new Prop(parent, "Ground", false).Ground(); new Prop(parent, "Lines", false).Ground(); new Prop(parent, "Shop glass", false, 3);
+            new Prop(parent, "Ground", false).Ground(); new Prop(parent, "Lines", false).Ground(); new Prop(parent, "Shop glass", false, 3); new Prop(parent, "Fridge glass", false, 3);
             roof = new Prop(parent, "Roof", false) { Shown = false };
             sky = new Prop(parent, "Sky", false); sky.At.localScale = Vector3.one * 390f;
             rain = new Prop(parent, DibsLook.Rain, "Rain", false, 2);
@@ -85,7 +85,7 @@ namespace Dibs
                         if (what < 'a' || what > 'h') continue;
                         int luck = 700 + k * 4 + row * 200 + (side > 0 ? 1 : 0);
                         float x = row == 1 ? side * (Place.Lane + Place.Deep * 0.5f) : side * (Place.Side + 0.8f + Place.Deep * 0.5f);
-                        new Prop(parent, "Car " + what, true, -1, true).Put(new Vector2(x + Chance(luck) * 0.2f - 0.1f, Place.Row(k)), 0f, (Chance(luck + 1) < 0.7f ? 90f + side * 90f : 90f - side * 90f) + Chance(luck + 2) * 4f - 2f);
+                        Car(new Prop(parent, Model(what, row), true, -1, true), luck + 3).Put(new Vector2(x + Chance(luck) * 0.2f - 0.1f, Place.Row(k)), 0f, (Chance(luck + 1) < 0.7f ? 90f + side * 90f : 90f - side * 90f) + Chance(luck + 2) * 4f - 2f);
                     }
             // What burns
             var first = Place.Wrecks[0].Mid; var second = Place.Wrecks[1].Mid;
@@ -94,14 +94,15 @@ namespace Dibs
             foreach (var h in Place.Hurdles)
                 new Prop(parent, h.What == Hurdle.Sort.Hole ? "Hole" : h.What == Hurdle.Sort.Lamp ? "Lamp down" : h.What == Hurdle.Sort.Crates ? "Crates" : "Cone", true, -1, true).Put(V(h.At), Quaternion.Euler(0f, h.What == Hurdle.Sort.Lamp ? 5f : 0f, 0f), Vector3.one);
 
-            ride = new Prop(parent, "Ride", true, -1, true); rideGlass = new Prop(parent, "Ride glass", false, 3);
-            ride.Put(new Vector3(0.2f, 0f, Place.Goal), Quaternion.Euler(0f, 90f, 0f)); rideGlass.Put(new Vector3(0.2f, 0f, Place.Goal), Quaternion.Euler(0f, 90f, 0f));
+            ride = new Prop(parent, "Ride", true, -1, true); rideDoor = new Prop(parent, "Ride door", true, -1, true); rideGlass = new Prop(parent, "Ride glass", false, 3);
+            ride.Put(rideAt, rideWay); rideGlass.Put(rideAt, rideWay);
             dog = new Prop(parent, "Dog");
-            string[] backing = { "Car g", "Car a", "Car d" };
+            string[] backing = { "Sport", "Saloon", "Estate" };
             for (int n = 0; n < movers.Length; n++) movers[n] = new Prop(parent, n < 3 ? backing[n] : n < 7 ? "Fast " + (n - 3) : n == 7 ? "Carts" : "Cart", true, -1, true);
+            for (int n = 0; n < 3; n++) movers[n].Paint(paints[n * 2]); movers[5].Paint(paints[1]);
             heli = new Prop(parent, "Heli", true, -1, true); beam = new Prop(parent, "Beam", false, 1); beam.Tint(new Color(0.75f, 0.88f, 1f), 0.16f);
             blaze = new Prop(parent, "Disc", false, 5) { Shown = false };
-            tossed = new Prop(parent, "Car a", true, -1, true) { Shown = false };
+            tossed = new Prop(parent, "Saloon", true, -1, true) { Shown = false };
             tornado = new Prop(parent, "Tornado", false); tornado.Tint(new Color(0.12f, 0.15f, 0.17f), 0.8f);
             for (int i = 0; i < cows.Length; i++) cows[i] = new Prop(parent, "Cow", false);
             falling = new Prop(parent, "Burnt", true, -1, true) { Shown = false }; strike = new Prop(parent, "Strike", false, 0) { Shown = false };
@@ -122,6 +123,20 @@ namespace Dibs
             for (int i = 0; i < flames.Length; i++) { flames[i] = new Prop(parent, "Flame", false, -1, true) { Shown = false }; flames[i].Hot(3.4f); }
             for (int i = 0; i < bits.Length; i++) bits[i] = new Bit { Prop = new Prop(parent, "Bit", false, -1, true) { Shown = false } };
         }
+
+        /// <summary>What a letter in Place.Parked looks like. The finest one is only for those next to the lane.</summary>
+        static string Model(char what, int row) => what == 'b' || what == 'd' ? row == 1 ? "Estate" : "Saloon" : what == 'c' || what == 'f' ? "Van" : what == 'g' ? "Sport" : "Saloon";
+        static readonly Color[] paints = { Hex(0xB3261E), Hex(0x1F4E8C), Hex(0xD8DBDD), Hex(0x2E3338), Hex(0x8D969E), Hex(0x23705F), Hex(0xE2A024), Hex(0x6E8FA8), Hex(0xC85A1E), Hex(0x5B2A3C), Hex(0xBFB59A), Hex(0x3C5A34) };
+        static Color Hex(int c) => new Color32((byte)(c >> 16), (byte)(c >> 8), (byte)c, 255);
+        static Prop Car(Prop p, int luck) => p.Paint(paints[(int)(Chance(luck) * (paints.Length - 0.01f))]);
+
+        // The family's car, and what is where in it: right, up, ahead, as it says in Art/Dibs/motor.py
+        static readonly Vector3 rideAt = new Vector3(0.2f, 0f, Place.Goal);
+        static readonly Quaternion rideWay = Quaternion.Euler(0f, 90f, 0f);
+        static readonly Vector3 hinge = new Vector3(0.966f, 0f, 1.298f), wheelSeat = new Vector3(-0.42f, 0.70f, 0.12f), frontSeat = new Vector3(0.42f, 0.70f, 0.02f), backSeat = new Vector3(0.43f, 0.72f, -1.02f), dogRides = new Vector3(-0.34f, 0.64f, -0.98f), dogWaits = new Vector3(0.12f, 0.64f, -1.0f);
+        static Vector3 InRide(Vector3 p) => rideAt + rideWay * p;
+        /// <summary>When everybody is in, somebody shuts the door.</summary>
+        const float Shut = 1.5f, Ajar = 72f;
 
         const float LampSide = Place.Side + 0.4f;
         static readonly float[] lampRows = { 7f, 21.5f, 36.6f, 51.5f, 66.2f };
@@ -234,7 +249,7 @@ namespace Dibs
             for (int i = 0; i < 7; i++) Fly("Chunk", where + Vector3.up * size * 0.3f, Any(size * 1.3f) + Vector3.up * size * Random.Range(0.8f, 2f), Random.Range(0.03f, 0.07f) * size, 2f, 10f, new Color(0.05f, 0.05f, 0.06f));
             if (!car) return;
             tossT = 0f; tossAt = where + new Vector3(-Mathf.Sign(where.x) * 1.5f, 0.5f, -1f); tossVel = new Vector3(-Mathf.Sign(where.x) * 1.2f, size * 1.75f, -0.8f);
-            tossed.Model = "Car " + "abcdefgh"[Random.Range(0, 8)];
+            tossed.Model = Model("aceg"[Random.Range(0, 4)], 2); tossed.Paint(paints[Random.Range(0, paints.Length)]);
         }
 
         public Vector3 Head(int p) => bodies[p].Top;
@@ -275,14 +290,13 @@ namespace Dibs
 
         void People(Game g, int me, float since, float dt)
         {
-            var car = new Vector3(0.2f, 0f, Place.Goal); var way = Quaternion.Euler(0f, 90f, 0f);
             for (int p = 0; p < 2; p++)
             {
                 var it = g.P[p];
                 int won = !g.Over || g.Winner < 0 ? 0 : g.Winner == p ? 1 : -1;
                 bool sits = g.Over && Eye.Swoop >= 1f && (won > 0 || endT > 0.7f);
-                if (sits && won != 0) bodies[p].Play(it, car + way * (won > 0 ? new Vector3(0.44f, 0.42f, 0.02f) : new Vector3(0.40f, 0.42f, -1.02f)), 0f, clock, won, 9f, dt);
-                else bodies[p].Play(it, V(at[p]), yaw[p], clock, 0, used[p], dt);
+                if (sits && won != 0) bodies[p].Sit(InRide(won > 0 ? frontSeat : backSeat), rideWay, won > 0 ? DibsBody.Chair.Won : DibsBody.Chair.Lost, clock, dt);
+                else bodies[p].Play(it, V(at[p]), yaw[p], clock, used[p], dt);
 
                 bool shield = it.Shield > 0f && !g.Over, floats = it.Float > 0f && !g.Over;
                 held[p].Shown = shield || floats;
@@ -312,7 +326,7 @@ namespace Dibs
 
             // Mom takes her time
             bool drives = g.Over && endT > 0.35f;
-            if (drives) mom.Seated(car + way * new Vector3(-0.44f, 0.42f, 0.02f), way, clock, true, dt);
+            if (drives) mom.Sit(InRide(wheelSeat), rideWay, DibsBody.Chair.Wheel, clock, dt);
             else if (since <= 0.4f) mom.Stroll(V(Place.Mom), 0f, 0f, clock, dt);
             else
             {
@@ -323,14 +337,18 @@ namespace Dibs
                 momCart.Put(V(spot + new Vector2(Mathf.Cos(momWay * Mathf.Deg2Rad), Mathf.Sin(momWay * Mathf.Deg2Rad)) * 0.78f), Way(momWay), 1f);
             }
             if (since <= 0.4f) { momWay = 152f; momCart.Put(new Vector3(3.5f, 0f, -1.35f), Quaternion.Euler(0f, 10f, 0f)); }
-            dog.Put(car + way * new Vector3(-0.42f, 0.80f, -1.02f) + Vector3.up * (0.03f * Mathf.Abs(Mathf.Sin(clock * 5f))), way * Quaternion.Euler(0f, g.Over ? 50f : 90f + 16f * Mathf.Sin(clock * 1.3f), 0f), 1.0f);
+            dog.Put(InRide(g.Over ? dogRides : dogWaits) + Vector3.up * (0.02f * Mathf.Abs(Mathf.Sin(clock * 5f))), rideWay * Quaternion.Euler(0f, g.Over ? 38f : 90f + 10f * Mathf.Sin(clock * 1.3f), 0f), 0.86f);
+            float ajar = g.Over ? Ajar * (1f - Mathf.SmoothStep(0f, 1f, (endT - Shut) / 0.35f)) : Ajar;
+            if (g.Over && ajar <= 0f && doorT > 0f) Eye.Shake(0.25f);
+            doorT = ajar;
+            rideDoor.Put(InRide(hinge), rideWay * Quaternion.Euler(0f, -ajar, 0f));
 
             // Somebody has to put the carts away, storm or no storm
             var carts = Place.Move(g.Seed, 7, Mathf.Max(0f, since)); float side = carts.Vel.x >= 0f ? 1f : -1f;
             porter.Shown = Eye.Swoop > 0f;
             porter.Stroll(V(carts.At - new Vector2(side * 2.15f, 0f)), side > 0f ? 0f : 180f, 1.2f, clock, dt);
         }
-        float endT, momWay = 152f;
+        float endT, doorT, momWay = 152f;
 
         /// <summary>What comes for whoever has bread on them.</summary>
         void Flock(Game g, int p, float dt)
@@ -457,7 +475,7 @@ namespace Dibs
                 cows[i].Put(tornado.At.localPosition + new Vector3(Mathf.Cos(a) * r, 25f + 11f * i + 3f * Mathf.Sin(clock * 0.7f + i), Mathf.Sin(a) * r), Quaternion.Euler(clock * 70f, clock * 110f, i * 50f), 3f);
             }
             blink = Mathf.Max(0f, blink - dt);
-            ride.Glow(blink > 0f && Mathf.Repeat(blink, 0.25f) > 0.12f ? 0.5f : 0f);
+            { float lit = blink > 0f && Mathf.Repeat(blink, 0.25f) > 0.12f ? 0.5f : 0f; ride.Glow(lit); rideDoor.Glow(lit); }
         }
 
         void Storm(Game g, float dt)

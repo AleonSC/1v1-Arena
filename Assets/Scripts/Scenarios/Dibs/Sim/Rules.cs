@@ -18,13 +18,18 @@ namespace Dibs.Sim
         // The two
         public const float Body = 0.32f;
         public const float InShop = 5.2f, Run = 6.0f;
-        public const float Push = 32f;
+        /// <summary>How quickly they get going, how quickly they stop or turn back, and how much of that they still have in the air.</summary>
+        public const float Push = 40f, Brake = 56f, Air = 20f;
+        /// <summary>How fast they look round, in degrees a second.</summary>
+        public const float Round = 1080f;
+        /// <summary>A button pressed so much too early still counts: just before they land, are back on their feet, or get to the shelf.</summary>
+        public const float Early = 0.2f;
         /// <summary>How fast they go up when they jump, and what pulls them down again.</summary>
         public const float Jump = 5.2f, Fall = 14f;
         /// <summary>From this high up nothing on the ground is in the way.</summary>
         public const float Over = 0.3f;
         /// <summary>From how far something can be picked up, and how many fit in the bag.</summary>
-        public const float Reach = 1.35f;
+        public const float Reach = 1.45f;
         public const int Slots = 4;
 
         // Getting knocked about
@@ -59,7 +64,7 @@ namespace Dibs.Sim
         public const float GustEach = 7f, GustFor = 2.2f, Gust = 2.3f;
 
         // The seat
-        public const float SeatNear = 1.15f;
+        public const float SeatNear = 1.2f;
         /// <summary>How long it takes to climb in. A shove starts it again.</summary>
         public const float Board = 0.7f;
     }

@@ -103,10 +103,19 @@ float3 Lit(float3 c, float3 p, float3 n, float3 look, float shade, float shine, 
     return c * light + gleam + seen * (0.05 + 0.65 * edge) * shine;
 }
 
+/// What metal and a car's paint mirror: the sky, the wet ground, and the lamps above
+float3 Around(float3 p, float3 n, float3 look, float inside)
+{
+    float3 r = reflect(look, n); float edge = pow(1.0 - saturate(-dot(look, n)), 4.0);
+    float3 sky = Storm(float3(r.x, abs(r.y), r.z), 1.0) * (1.6 + 1.4 * smoothstep(0.02, 0.25, r.y)) * (r.y > 0.0 ? 1.0 : 0.45), room = float3(0.55, 0.46, 0.34) * _DibsSky.y * (0.22 + 0.9 * smoothstep(0.1, 0.9, r.y));
+    return lerp(sky, room, inside) * (0.45 + 0.55 * edge);
+}
+
 /// Something that burns: white-hot in the middle, where one looks straight into it, and orange where it is thin
 float3 Burns(float3 c, float3 n, float3 look, float hot)
 {
     float into = saturate(-dot(look, n)), heat = smoothstep(0.03, 0.22, c.g);
-    float3 thin = float3(0.62, 0.060, 0.006) * (0.30 + 0.70 * into) * (0.5 + 0.5 * saturate(n.y + 0.6));
+    float3 thin = lerp(float3(0.035, 0.018, 0.014), float3(0.62, 0.060, 0.006), smoothstep(0.004, 0.026, c.g)) * // soot, and what still glows
+                       (0.30 + 0.70 * into) * (0.5 + 0.5 * saturate(n.y + 0.6));
     return lerp(thin * (1.0 + hot * 0.10), lerp(float3(1.0, 0.105, 0.020), float3(1.0, 0.19, 0.075), into) * (0.8 + hot * into * into), heat);
 }

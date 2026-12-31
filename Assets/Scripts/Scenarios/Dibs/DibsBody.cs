@@ -19,6 +19,7 @@ namespace Dibs
         readonly Vector4[] rows = new Vector4[Count * 3];
         float phase, pitch, wantPitch, drop;
         bool fresh = true, lies;
+        bool seated;
         Vector3 at; Quaternion facing = Quaternion.identity; float big;
 
         /// <summary>A foot has just come down.</summary>
@@ -71,8 +72,8 @@ namespace Dibs
 
         // ---------------------------------------------------------------- one of the two
 
-        /// <summary>high: how far they are off the ground. won: it is over, and they have (1), or the other one has (-1). used: how long ago they used something.</summary>
-        public void Play(Runner me, Vector3 where, float yaw, float time, int won, float used, float dt)
+        /// <summary>used: how long ago they used something.</summary>
+        public void Play(Runner me, Vector3 where, float yaw, float time, float used, float dt)
         {
             Stepped = false;
             float speed = me.Vel.magnitude, how = Mathf.InverseLerp(2.2f, 5f, speed), haste = 18f, lean = 0f;
@@ -121,29 +122,36 @@ namespace Dibs
                     lean = -46f * (1f - up); lies = up < 0.9f; haste = 34f;
                     break;
                 }
-                case Act.In: Sit(won, time); break;
+                case Act.In: Climb(); break;
             }
-            if (won != 0 && me.Act != Act.In) Sit(won, time);
             wantPitch = lean;
             Settle(where, Quaternion.Euler(0f, 90f - yaw, 0f), me.High, haste, dt);
         }
 
-        void Sit(int won, float time)
+        /// <summary>One foot is in already.</summary>
+        void Climb() { Set(ThighR, -78f); Set(CalfR, 70f); Set(ThighL, -14f); Set(CalfL, 20f); Arms(V(-60f, 0f, 30f), V(-40f), V(-110f, 0f, -20f), V(-30f)); Set(Chest, 26f); Set(Head, 14f); }
+
+        /// <summary>Who sits in the car, and how: at the wheel, next to it, where they wanted to be, or behind that.</summary>
+        public enum Chair { Wheel, Won, Lost }
+
+        /// <summary>In one of the car's seats. hips: where they are, which is what counts here: the car is as high as it is.</summary>
+        public void Sit(Vector3 hips, Quaternion way, Chair chair, float time, float dt)
         {
             float w = Mathf.Sin(time * 9f);
-            Set(ThighL, -88f, 0f, -4f); Set(ThighR, -88f, 0f, 4f); Set(CalfL, 74f); Set(CalfR, 74f); lies = false; drop = 0f;
-            if (won > 0) { Arms(V(-120f + 12f * w, 0f, 20f), V(-40f), V(-120f - 12f * w, 0f, -20f), V(-40f)); Set(Head, -8f, 12f * w); }
-            else { Arms(V(-34f, 0f, 30f), V(-84f, 40f), V(-34f, 0f, -30f), V(-84f, -40f)); Set(Head, 24f, -14f); Set(Chest, 10f); }
-        }
-
-        /// <summary>Somebody at the wheel, or somewhere in the car.</summary>
-        public void Seated(Vector3 hips, Quaternion way, float time, bool wheel, float dt)
-        {
-            Stand(time, 0f); Sit(0, time);
-            if (wheel) Arms(V(-62f, 0f, 34f), V(-24f), V(-62f, 0f, -34f), V(-24f));
-            if (wheel) Set(Head, 0f, 10f * Mathf.Sin(time * 0.8f));
-            wantPitch = 0f;
-            Settle(hips, way, 0f, 20f, dt);
+            Stand(time, 0f); Stepped = false;
+            // Leaning back a little, as the seats do, with their knees up and their feet on the floor
+            Set(Hips, -9f); Set(ThighL, -101f, 0f, -5f); Set(ThighR, -101f, 0f, 5f); Set(CalfL, 72f); Set(CalfR, 72f); Set(FootL, 32f); Set(FootR, 32f);
+            switch (chair)
+            {
+                case Chair.Wheel: Set(Hips, -3f); Set(Chest, 8f); Set(ThighL, -107f, 0f, -5f); Set(ThighR, -107f, 0f, 5f); Arms(V(-47f, 38f, 16f), V(-54f, 5f), V(-57f, -21f, -30f), V(-47f, -12f)); Set(Head, 5f, 10f * Mathf.Sin(time * 0.8f)); break;
+                case Chair.Won: // both fists up, but not through the roof
+                    Arms(V(-60f + 6f * w, 45f, 8f), V(-101f + 9f * w, 8f), V(-60f - 6f * w, -45f, -8f), V(-101f - 9f * w, -8f)); Set(Chest, 4f, 5f * w); Set(Head, 2f, 10f * w); break;
+                default: // arms folded, and not looking at anybody
+                    Set(CalfL, 79f); Set(CalfR, 79f); Set(FootL, 26f); Set(FootR, 26f);
+                    Arms(V(-34f, 0f, 30f), V(-84f, 40f), V(-34f, 0f, -30f), V(-84f, -40f)); Set(Head, 22f, -20f); Set(Chest, 8f); break;
+            }
+            wantPitch = 0f; lies = false;
+            Settle(hips, way, 0f, 20f, dt, true);
         }
 
         /// <summary>Mom, behind her cart. Nothing out there is any reason to hurry.</summary>
@@ -167,8 +175,9 @@ namespace Dibs
 
         // ---------------------------------------------------------------- putting it together
 
-        void Settle(Vector3 where, Quaternion way, float high, float haste, float dt)
+        void Settle(Vector3 where, Quaternion way, float high, float haste, float dt, bool sits = false)
         {
+            if (sits != seated) { seated = sits; fresh = true; }
             float k = fresh ? 1f : 1f - Mathf.Exp(-haste * dt);
             for (int i = 0; i < Count; i++) now[i] = Vector3.Lerp(now[i], to[i], k);
             pitch = Mathf.Lerp(pitch, wantPitch, fresh ? 1f : 1f - Mathf.Exp(-20f * dt));
@@ -184,6 +193,7 @@ namespace Dibs
                 if (foot) low = Mathf.Min(low, joint[i].y - rig.At[i].y);
                 else if (lies) low = Mathf.Min(low, joint[i].y - (i == Head ? 0.02f : 0.11f));
             }
+            if (seated) low = joint[Hips].y;
             drop = fresh ? low : Mathf.Lerp(drop, low, 1f - Mathf.Exp(-45f * dt));
             fresh = false;
             for (int i = 0; i < Count; i++)
