@@ -19,6 +19,8 @@ const UNITY = `
 #define UNITY_DECLARE_TEX3D(t) Texture3D t; SamplerState smp##t
 #define UNITY_SAMPLE_TEX3D_LOD(t, u, l) t.SampleLevel(smp##t, u, l)
 #define UNITY_INITIALIZE_OUTPUT(t, o) o = (t)0;
+#define UNITY_DECLARE_SHADOWMAP(t) Texture2D t; SamplerComparisonState smp##t
+#define UNITY_SAMPLE_SHADOW(t, c) t.SampleCmpLevelZero(smp##t, (c).xy, (c).z)
 #define UNITY_MATRIX_VP unity_MatrixVP
 #define UNITY_MATRIX_V unity_MatrixV
 float4x4 unity_ObjectToWorld, unity_WorldToObject, unity_MatrixVP, unity_MatrixV;
@@ -92,7 +94,7 @@ function run(text, stage, entry, name, defines) {
     const names = []; for (let i = 0; i < 12; i++) names.push('--rename-interface-variable', stage === 'vert' ? 'out' : 'in', String(i), 'between' + i);
     if (stage === 'vert') for (let i = 0; i < 6; i++) names.push('--rename-interface-variable', 'in', String(i), 'corner' + i);
     const out = execFileSync('spirv-cross', ['--es', '--version', '300', ...names, file + '.spv'], { stdio: 'pipe' }).toString();
-    const text3 = out.replace(/^(#version[^\n]*\n)/, '$1precision highp sampler3D;\n');
+    const text3 = out.replace(/^(#version[^\n]*\n)/, '$1precision highp sampler3D;\nprecision highp sampler2DShadow;\n');
     fs.writeFileSync(file + '.glsl', text3); fs.renameSync(file + '.glsl', made + '.glsl'); for (const e of ['.hlsl', '.spv']) fs.rmSync(file + e, { force: true });
     return text3;
   } catch (e) {
