@@ -7,6 +7,7 @@ using UnityEngine;
 /// the monster, which is faster and only needs three hits. The players swap roles every time it's played.
 /// The place is built by Graveyard, the two bodies are in NightActors and the traps in NightTrap.
 /// It all looks like an old horror film, words included: see NightFilm and NightHud.
+/// Before the round there's a cutscene, which can be skipped: see UntilSunriseFilm.
 /// </summary>
 public class UntilSunrise : Scenario
 {
@@ -56,6 +57,8 @@ public class UntilSunrise : Scenario
 
     static int lastMonster = -1; // so the roles swap every time
     int monster = -1;            // which player it is; the online joiner's copy learns it from the HUD data
+    float turned;                // how the yard is turned, on the joiner's copy, which has none of its own
+    UntilSunriseFilmView film;   // the cutscene, while it's on
 
     Graveyard yard;
     Survivor prey;
@@ -272,6 +275,48 @@ public class UntilSunrise : Scenario
         }
         return false;
     }
+
+    // ---------------------------------------------------------------- the film before the round
+
+    public override float IntroSeconds => UntilSunriseFilm.Seconds;
+    public override bool IntroEndsInBlack => true;
+    public override void DrawOpening() => film?.Draw(IntroAt);
+    public override float ShadowDistance => film != null ? 90f : base.ShadowDistance; // some of it is seen from high up
+
+    /// <summary>After GameManager has said how far the film is. On both machines: each films for itself.</summary>
+    void LateUpdate()
+    {
+        if (IntroAt < 0f) UntilSunriseFilmView.Prepare(); // the briefing is still up
+        if (IntroAt >= 0f && IntroAt < IntroSeconds && monster >= 0)
+        {
+            if (film == null)
+            {
+                film = new UntilSunriseFilmView(1 - monster, GameManager.LocalPlayer, yard != null ? yard.Turned : turned);
+                Aside(true);
+            }
+            film.Show(IntroAt, Time.deltaTime);
+        }
+        else if (film != null)
+        {
+            film.Close();
+            film = null;
+            Aside(false);
+        }
+    }
+
+    /// <summary>The two and the traps, out of the film's way, and back. (The joiner's copy has none: it's sent what the host's shows.)</summary>
+    void Aside(bool away)
+    {
+        if (prey == null) return;
+        prey.gameObject.SetActive(!away);
+        hunter.gameObject.SetActive(!away);
+        foreach (var t in traps)
+            if (t != null) t.gameObject.SetActive(!away);
+    }
+
+    void OnDestroy() => film?.Close();
+
+    // ---------------------------------------------------------------- every frame
 
     protected override void Update()
     {
@@ -511,15 +556,18 @@ public class UntilSunrise : Scenario
             d[NightHud.Loose] = 1f + (float)offered.Type; d[NightHud.LooseFar] = Flat(at - prey.Feet).magnitude; d[NightHud.LooseX] = at.x; d[NightHud.LooseZ] = at.z;
         }
         d[NightHud.Took] = 1f + (float)took; d[NightHud.TookLeft] = Mathf.Max(0f, tookNote);
+        d[NightHud.Turn] = yard.Turned;
         return d;
     }
 
     static bool Whole(float[] d) => d != null && d.Length >= NightHud.Size && d[NightHud.Monster] >= 0f;
 
-    /// <summary>The joiner's copy learns who the monster is in time for the briefing.</summary>
+    /// <summary>The joiner's copy learns who the monster is in time for the briefing, and how the yard is turned for the film.</summary>
     public override void Mirrored(float[] d)
     {
-        if (Whole(d)) monster = (int)d[NightHud.Monster];
+        if (!Whole(d)) return;
+        monster = (int)d[NightHud.Monster];
+        turned = d[NightHud.Turn];
     }
 
     public override void DrawHud(float[] d)

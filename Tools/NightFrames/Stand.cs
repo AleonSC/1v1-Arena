@@ -281,6 +281,22 @@ namespace UnityEngine
         public void SetTexture(int id, Texture t) { }
     }
 
+    // ---------------------------------------------------------------- sound: nothing is heard here
+
+    public sealed class AudioClip : Object
+    {
+        public float length;
+        public static AudioClip Create(string name, int samples, int channels, int rate, bool stream) => new AudioClip { name = name, length = (float)samples / rate };
+        public bool SetData(float[] data, int offset) => true;
+    }
+    public sealed class AudioSource : Behaviour
+    {
+        public AudioClip clip; public bool playOnAwake, isPlaying; public float spatialBlend, volume, time;
+        public void Play() => isPlaying = true;
+        public void Pause() => isPlaying = false;
+        public void Stop() => isPlaying = false;
+    }
+
     public enum LightType { Spot, Directional, Point }
     public enum LightShadows { None, Hard, Soft }
     public sealed class Light : Behaviour
