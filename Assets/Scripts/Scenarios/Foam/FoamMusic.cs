@@ -28,6 +28,8 @@ namespace Foam
             if (work == null) work = new[] { Task.Run(Groove), Task.Run(Band), Task.Run(Solo) };
         }
 
+        public void Silence() { foreach (var l in layers) l.volume = 0f; }
+
         /// <summary>how: 0 calm to 1 fierce. playing: darts are flying. quiet: it is over, or hasn't begun. speed: how fast time goes.</summary>
         public void Draw(float how, bool playing, bool quiet, float speed, float dt)
         {

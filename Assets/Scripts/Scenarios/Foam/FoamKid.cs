@@ -59,6 +59,21 @@ namespace Foam
 
         public void Nudge(Vector3 by) { from -= by; to -= by; if (by.sqrMagnitude < 1f) slide += by; }
 
+        /// <summary>As the film before the first turn has them: see FoamFilm.</summary>
+        public void Film(FoamFilm.Kid k, float time)
+        {
+            Root = k.Root; Turn = k.Turn;
+            var stance = kid.Stance;
+            stance.Take(k.Does);
+            if (k.Faces) { stance.Eyes = k.Open; stance.Mouth = k.Mouth; stance.Angry = k.Angry; }
+            changed = shown = false; // whatever comes after starts as it is
+            left = 0f;
+            kid.Show(Root, Turn, time, 0.3f + 0.7f * k.Does.Flow.magnitude);
+        }
+
+        /// <summary>Where the blaster is in their hands.</summary>
+        public void Holding(out Vector3 at, out Quaternion turn) { at = Root + Turn * kid.Stance.Gun; turn = Turn * kid.Stance.GunTurn; }
+
         /// <summary>t: how far from the last step to the next this picture is.</summary>
         public void Draw(Game g, float t, float dt)
         {
@@ -66,7 +81,7 @@ namespace Foam
             Root = Vector3.LerpUnclamped(from, to, t) + slide;
             Turn = g.R[who].Turn;
             var stance = kid.Stance;
-            stance.Take(was.Now == now.Now && was.Holds > 0f == now.Holds > 0f ? Between(was, now, t) : now);
+            stance.Take(was.Now == now.Now && was.Holds > 0f == now.Holds > 0f ? Still.Between(was, now, t) : now);
             if (changed && shown)
             {
                 for (int k = 0; k < Limbs; k++) { apart[k] = last[k] - stance.At[k]; apartTurn[k] = lastTurn[k] * Quaternion.Inverse(stance.Turn[k]); }
@@ -81,19 +96,6 @@ namespace Foam
             }
             shown = true;
             kid.Show(Root, Turn, g.Time + who, 0.3f + 0.7f * now.Flow.magnitude);
-        }
-
-        static Dodger Between(in Dodger a, in Dodger b, float t)
-        {
-            float L(float x, float y) => Mathf.LerpUnclamped(x, y, t);
-            var d = b;
-            d.T = L(a.T, b.T); d.For = L(a.For, b.For);
-            d.Lean = Vector2.LerpUnclamped(a.Lean, b.Lean, t); d.Low = L(a.Low, b.Low); d.Flow = Vector2.LerpUnclamped(a.Flow, b.Flow, t); d.Reach = L(a.Reach, b.Reach); d.Landed = L(a.Landed, b.Landed);
-            d.Stride = Mathf.Repeat(L(a.Stride, b.Stride < a.Stride - 0.5f ? b.Stride + 1f : b.Stride), 1f);
-            d.Aiming = L(a.Aiming, b.Aiming); d.Yaw = L(a.Yaw, b.Yaw); d.Pitch = L(a.Pitch, b.Pitch); d.Squeeze = L(a.Squeeze, b.Squeeze); d.Kick = L(a.Kick, b.Kick); d.Rock = L(a.Rock, b.Rock); d.Fill = L(a.Fill, b.Fill); d.Load = L(a.Load, b.Load);
-            d.Toss = L(a.Toss, b.Toss); d.Catch = L(a.Catch, b.Catch); d.Flung = L(a.Flung, b.Flung); d.Caught = L(a.Caught, b.Caught); d.Sting = L(a.Sting, b.Sting); d.Cheer = L(a.Cheer, b.Cheer); d.Sulk = L(a.Sulk, b.Sulk);
-            d.Eyes = Vector3.LerpUnclamped(a.Eyes, b.Eyes, t);
-            return d;
         }
     }
 }

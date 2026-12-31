@@ -20,6 +20,20 @@ namespace Foam.Sim
             for (int k = 0; k < Darts.Length; k++) { Darts[k] = g.Darts[k].Pos; On[k] = g.Darts[k].On; }
             g.Blaster(out Gun, out GunTurn);
         }
+
+        /// <summary>What somebody does, t of the way from one step to the next.</summary>
+        public static Dodger Between(in Dodger a, in Dodger b, float t)
+        {
+            float L(float x, float y) => Mathf.LerpUnclamped(x, y, t);
+            var d = b;
+            d.T = L(a.T, b.T); d.For = L(a.For, b.For);
+            d.Lean = Vector2.LerpUnclamped(a.Lean, b.Lean, t); d.Low = L(a.Low, b.Low); d.Flow = Vector2.LerpUnclamped(a.Flow, b.Flow, t); d.Reach = L(a.Reach, b.Reach); d.Landed = L(a.Landed, b.Landed);
+            d.Stride = Mathf.Repeat(L(a.Stride, b.Stride < a.Stride - 0.5f ? b.Stride + 1f : b.Stride), 1f);
+            d.Aiming = L(a.Aiming, b.Aiming); d.Yaw = L(a.Yaw, b.Yaw); d.Pitch = L(a.Pitch, b.Pitch); d.Squeeze = L(a.Squeeze, b.Squeeze); d.Kick = L(a.Kick, b.Kick); d.Rock = L(a.Rock, b.Rock); d.Fill = L(a.Fill, b.Fill); d.Load = L(a.Load, b.Load);
+            d.Toss = L(a.Toss, b.Toss); d.Catch = L(a.Catch, b.Catch); d.Flung = L(a.Flung, b.Flung); d.Caught = L(a.Caught, b.Caught); d.Sting = L(a.Sting, b.Sting); d.Cheer = L(a.Cheer, b.Cheer); d.Sulk = L(a.Sulk, b.Sulk);
+            d.Eyes = Vector3.LerpUnclamped(a.Eyes, b.Eyes, t);
+            return d;
+        }
     }
 
     /// <summary>How far somebody on screen still is from where they should be, since the host's last word.</summary>

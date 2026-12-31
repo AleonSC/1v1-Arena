@@ -112,6 +112,7 @@ namespace Foam
         public void Destroy()
         {
             ink.Destroy();
+            if (soften != null) Object.Destroy(soften);
             for (int i = 0; i < 2; i++) { own[i].Destroy(); through[i].Destroy(); }
             foreach (var m in meshes) if (m != null) Object.Destroy(m);
         }

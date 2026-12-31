@@ -41,6 +41,19 @@ namespace Foam
         /// <summary>The tape has a bad spot.</summary>
         public void Tear(float much) => torn = Mathf.Max(torn, much);
 
+        /// <summary>For FoamFilm, instead of Draw: where it says, with its soft background (or null), and nothing of the game's shakes.</summary>
+        public void Film(Vector3 eye, Vector3 toward, Vector3 up, float fov, Material soft)
+        {
+            Camera.fieldOfView = fov;
+            Camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(toward - eye, up));
+            post.Before = soft;
+            post.Rush = 0f; post.Vignette = 0.24f; post.Saturation = 1.22f;
+            tape.Torn = 0f;
+        }
+
+        /// <summary>The film is over.</summary>
+        public void FilmDone() => post.Before = null;
+
         /// <summary>slow: how far time has slowed down on account of this player, 0 to 1.</summary>
         public void Draw(Game g, FoamKid[] kids, float yaw, float pitch, float slow, bool started, float dt)
         {
