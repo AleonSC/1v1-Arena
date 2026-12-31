@@ -1787,6 +1787,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Tools/ApexPress/` — draws any moment of a race on any track without Unity, with the game's own models and shaders: `node press.js 1 1280 720 0 5 20` is Breakwater after 5 and 20 seconds. The top of `press.js` says what it needs
 - `Tools/SprayPress/` — Spray Rush without Unity: `dotnet run -c Release -- check` rides everything that moves, lets people run about and bots play on all five maps, and `node press.js Yard 1280 720 30 12.5,11.6,3,2,-4` makes a picture with the game's own shaders after two bots have painted for 30 seconds
 - `Tools/SprayIntro/` — a mockup of an intro for Spray Rush as a film with sound, without Unity: `./film.sh intro.mp4`. It's not in the game; `Mockups/SprayRushIntro/` has its shots
+- `Tools/ZombieIntro/` — a mockup of an intro for Zombie Survival as a film with sound, without Unity, from the game's own models: `./film.sh intro.mp4`. It's not in the game; `Mockups/ZombieSurvivalIntro/` has its shots
 - `Tools/ApexIntro/` — its intro as a film with sound, without Unity, from the game's own code: `./film.sh 0 intro.mp4`. The first number is the track
 - `Mockups/ApexRush/` — the pictures the four newer tracks were picked from, and moments of the intro
 - `Scenarios/Fighting/` — Square Up, brought over from the [Fighting-Game](https://github.com/AleonSC/Fighting-Game) repository: `Moves.cs` (every pose and move), `Sim.cs` (rules, no Unity code), `Cpu.cs` (bot), `View.cs`, `Motion.cs` and `Shapes.cs` (drawing), `Stage.cs` (camera, health bars)

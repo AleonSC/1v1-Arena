@@ -248,6 +248,10 @@ namespace UnityEngine
             get => i == 0 ? x : i == 1 ? y : i == 2 ? z : i == 3 ? w : throw new IndexOutOfRangeException();
             set { if (i == 0) x = value; else if (i == 1) y = value; else if (i == 2) z = value; else if (i == 3) w = value; else throw new IndexOutOfRangeException(); }
         }
+        public static bool operator ==(Vector4 a, Vector4 b) => a.x == b.x && a.y == b.y && a.z == b.z && a.w == b.w;
+        public static bool operator !=(Vector4 a, Vector4 b) => !(a == b);
+        public override bool Equals(object o) => o is Vector4 v && this == v;
+        public override int GetHashCode() => HashCode.Combine(x, y, z, w);
         public static implicit operator Vector3(Vector4 v) => new Vector3(v.x, v.y, v.z);
         public static implicit operator Vector4(Vector3 v) => new Vector4(v.x, v.y, v.z, 0f);
     }
