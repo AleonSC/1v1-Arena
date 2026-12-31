@@ -53,7 +53,7 @@ namespace Den.Sim
 
         /// <summary>Where the picture is taken from.</summary>
         public static Vector3 From(Lens lens, Vector3 neck, float yaw, float pitch) =>
-            lens == Lens.Selfie ? Face(neck, yaw) - Way(lens, yaw, pitch) * (Arm + Behind) : Gaze.From(neck, yaw);
+            lens == Lens.Selfie ? Face(neck, yaw) - Way(lens, yaw, pitch) * (Arm + Behind) : Gaze.From(neck, yaw, pitch);
 
         /// <summary>A little to their right, where that arm is: there's room for somebody else next to their face then.</summary>
         static Vector3 Face(Vector3 neck, float yaw)
