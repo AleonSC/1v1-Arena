@@ -18,14 +18,18 @@ class Press(bill.Press):
     def __init__(self):
         super().__init__(); self.ctx.gc_mode = 'auto'  # or six hundred frames fill the memory
         self.rest = np.array([[float(x) for x in l.split()[2:]] for l in open(os.path.join(bill.WORK, 'GunmanRed.txt')) if l.startswith('bone')])
-        self.cut = self.program('TrainCut'); sheet = Image.open(os.path.join(bill.MADE, 'Title.png')).convert('RGBA').transpose(Image.FLIP_TOP_BOTTOM)
-        self.title = self.ctx.texture(sheet.size, 4, sheet.tobytes()); self.title.build_mipmaps(); self.title.filter = self.gl.LINEAR_MIPMAP_LINEAR, self.gl.LINEAR; self.last = None; self.title.repeat_x = self.title.repeat_y = False
+        self.cut = self.program('TrainCut')
+        self.title, self.bills = map(self.sheet, ('Title', 'Wanted')); self.last = None
+
+    def sheet(self, name):
+        im = Image.open(os.path.join(bill.MADE, name + '.png')).convert('RGBA').transpose(Image.FLIP_TOP_BOTTOM); t = self.ctx.texture(im.size, 4, im.tobytes())
+        t.build_mipmaps(); t.filter = self.gl.LINEAR_MIPMAP_LINEAR, self.gl.LINEAR; t.repeat_x = t.repeat_y = False; return t
 
     def finish(self, page, keys, line):
         if not line: return page
         ctx = self.ctx; given = {k: [float(x) for x in v.split(',')] for k, v in (x.split('=') for x in line.split(' ')[1:])}; out = ctx.texture(page.size, 4); page.repeat_x = page.repeat_y = False
         ctx.framebuffer([out]).use(); ctx.disable(self.gl.DEPTH_TEST)
-        for n, (name, t) in enumerate((('MainTex', page), ('Keys', keys), ('Kept', self.last or page), ('Title', self.title))):
+        for n, (name, t) in enumerate((('MainTex', page), ('Keys', keys), ('Kept', self.last or page), ('Title', self.bills if given['_Do'][0] == 5 else self.title))):
             t.use(n)
             for k in self.cut:
                 if k.split('_')[-1] == name or f'_{name}' in k: self.cut[k].value = n

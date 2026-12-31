@@ -10,10 +10,11 @@ pip install bpy==5.3.1 numpy scipy pillow moderngl fonttools
 
 | Changed | Run | Takes |
 |---|---|---|
-| Any model (`gunman.py`, `cars.py`, `desert.py`) | `python3 export.py`, or `python3 export.py Gunman` for one | seconds |
+| Any model (`gunman.py`, `cars.py`, `desert.py`, `station.py`) | `python3 export.py`, or `python3 export.py Gunman` for one | seconds |
 | Where cactuses, rocks and poles stand (`plant.py`; it writes the list in `TrainLand.cs`) | `python3 plant.py` | seconds |
 | Colours (`TrainInk.cs`) | nothing: the game reads them | |
 | Cards, posters and other paper (`bills.py`) | `python3 bills.py`, or `python3 bills.py CardShoot` for one | seconds, but its pictures of people need `Mockups/LastTrain/scene.py` first |
+| The two posters in the intro's station, `Wanted.png` (`wanted.py`) | `python3 wanted.py` | seconds |
 | The letters of the intro's title (`title.py`; it writes where they are in `TrainIntro.cs`) | `python3 title.py` | seconds |
 | The menu's picture (`MENU` in `press.py`) | `python3 press.py menu`, then `python3 ../Den/tv.py covers` | seconds |
 
