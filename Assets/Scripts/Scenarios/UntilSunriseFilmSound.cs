@@ -42,14 +42,9 @@ public sealed class UntilSunriseFilmSound
         Jaws();
         Pant(Far + 0.05f, Far + 1.2f, 0.36f, 0.18f);
         Distant();
-        for (int i = 0; Far + 1.7f + i * 0.72f < Pull + 1.2f; i++)
-        {
-            float at = Far + 1.7f + i * 0.72f;
-            if (at < Lunge || at >= Pull) Add(world, at, Heart(), 0.55f * (1f - i * 0.09f));
-        }
+        for (int i = 0; Far + 1.7f + i * 0.72f < Lunge; i++) Add(world, Far + 1.7f + i * 0.72f, Heart(), 0.55f * (1f - i * 0.09f));
         Pant(Far + 2.2f, Lunge + 0.3f, 0.5f, 0.09f, 0.1f);
-        Leaps();
-        Pant(Pull, Pull + 0.9f, 0.62f, 0.09f, 0.1f);
+        Leaps(); // and no more of their heart or their breath after it
         Ending();
 
         Music = Room(score);

@@ -12,7 +12,7 @@ public static partial class NightModels
         MonsterTorso, MonsterSkull, MonsterJaw, AntlerLeft, AntlerRight, MonsterArm, MonsterForearm, MonsterLeg, ClawLeft, ClawRight,
         Jacket, Sleeve, Gear, Leg, Hand, HeldSleeve, HeldTorch, BearBase, BearJaw, BatBody, BatLeft, BatRight,
         Ring, Shaft, Footprint, Puddle, Bucket,
-        MonsterShin, MonsterHoof, Shroud, Boot, Cuff, HeldSleeveLeft, FistLeft, BearChain
+        MonsterShin, MonsterHoof, Shroud, Boot, Cuff, HeldSleeveLeft, FistLeft, BearChain, DroppedTorch
     }
 
     const string Prefix = "Night:";
@@ -108,6 +108,7 @@ public static partial class NightModels
             case Id.HeldSleeveLeft: HeldSleeve(s, -1f); break;
             case Id.FistLeft: Fist(s, -1f, 0.012f, 0.0055f); break;
             case Id.HeldTorch: HeldTorch(s); break;
+            case Id.DroppedTorch: Torch(s); break;
             case Id.BearBase: BearBase(s); break;
             case Id.BearJaw: BearJaw(s); break;
             case Id.BearChain: BearChain(s); break;

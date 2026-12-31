@@ -15,7 +15,7 @@ from the mockup it was built from, which had no lunge (shot 7).
 | 5 | The trap | 16.4 | 19.6 | Low by the bear trap. It snaps, and the monster throws its head back and howls |
 | 6 | Far off | 19.6 | 22.5 | The survivor running. The howl comes over the chapel; they pull up and look back |
 | 7 | The lunge | 22.5 | 24.0 | Over their shoulder: eyes in the chapel door, then it leaps at them with a bolt. Black |
-| 8 | UNTIL SUNRISE | 24.0 | 31.3 | One move up and away to the whole graveyard. The name lands with the last bolt |
+| 8 | UNTIL SUNRISE | 24.0 | 31.3 | Their flashlight on the ground where they stood, then one move up and away to the whole graveyard. The name lands with the last bolt |
 
 The film with sound, from the game's own code: `Tools/NightIntro/film.sh intro.mp4` (half an hour on four cores).
 
