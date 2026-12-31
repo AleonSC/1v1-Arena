@@ -572,8 +572,8 @@ namespace Den.Tests
                     var gaze = new Gaze { Pitch = pitch };
                     var body = new Stance();
                     Vector3 eye = Eye(g, gaze, body, 2f);
-                    // The front of the opening. The picture is 70 degrees high.
-                    Vector3 to = body.At[(int)Limb.Chest] + body.Turn[(int)Limb.Chest] * new Vector3(0f, Frame.Neck - 0.03f, 0.075f) - eye;
+                    // The front of the opening, in the widest top. The picture is 70 degrees high.
+                    Vector3 to = body.At[(int)Limb.Chest] + body.Turn[(int)Limb.Chest] * new Vector3(0f, Frame.Neck - 0.03f, 0.06f) - eye;
                     float down = Mathf.Atan2(-to.y, to.z) * Mathf.Rad2Deg;
                     Assert.Greater(down, pitch + 35f, $"{pitch} degrees down, {low} low");
                 }
