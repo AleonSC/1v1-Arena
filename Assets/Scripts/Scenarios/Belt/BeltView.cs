@@ -27,6 +27,7 @@ namespace Belt
 
         public BeltView(Transform parent)
         {
+            BeltLook.Light();
             for (int p = 0; p < 2; p++) eyes[p] = new BeltEye(parent, p);
             // The only lamp of Unity's: it does nothing but throw shadows (see Belt.cginc for the rest)
             sun = Make.Sun(parent, Color.white, 1f, Quaternion.LookRotation(new Vector3(0.30f, -1f, 0.22f)).eulerAngles);

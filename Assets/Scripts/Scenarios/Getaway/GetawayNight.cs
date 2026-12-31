@@ -10,7 +10,7 @@ namespace Pursuit
     public sealed class GetawayNight
     {
         const int Flares = 6;
-        static readonly int timeId = Shader.PropertyToID("_GetTime"), glowId = Shader.PropertyToID("_GetGlow"), headId = Shader.PropertyToID("_GetHead"), headWayId = Shader.PropertyToID("_GetHeadWay"),
+        static readonly int timeId = Shader.PropertyToID("_GetTime"), headId = Shader.PropertyToID("_GetHead"), headWayId = Shader.PropertyToID("_GetHeadWay"),
             headLookId = Shader.PropertyToID("_GetHeadLook"), redId = Shader.PropertyToID("_GetRed"), blueId = Shader.PropertyToID("_GetBlue"), searchId = Shader.PropertyToID("_GetSearch"),
             searchAtId = Shader.PropertyToID("_GetSearchAt"), flareId = Shader.PropertyToID("_GetFlare"), flareLookId = Shader.PropertyToID("_GetFlareLook"), mirrorId = Shader.PropertyToID("_GetMirror"),
             mirrorOnId = Shader.PropertyToID("_GetMirrorOn"), tintId = Shader.PropertyToID("_Tint"), fromId = Shader.PropertyToID("_From"), toId = Shader.PropertyToID("_To");
@@ -52,7 +52,7 @@ namespace Pursuit
             mirror.enabled = false; // only when asked
             var glow = Resources.Load<Texture2D>("Getaway/Glow");
             if (glow == null) Debug.LogError("Missing picture: Resources/Getaway/Glow");
-            else Shader.SetGlobalTexture(glowId, glow);
+            else BakedLight.Set("_GetGlow", glow);
         }
 
         public void Drop()

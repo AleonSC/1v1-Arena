@@ -70,7 +70,7 @@ namespace Strip
             foreach (var c in colours[place]) Shader.SetGlobalVector("_Strip" + c.Key, c.Value);
             var light = Resources.Load<Texture2D>(File(place, "Light"));
             if (light == null) Debug.LogError("Missing picture: Resources/" + File(place, "Light"));
-            Shader.SetGlobalTexture("_StripLight", light);
+            BakedLight.Set("_StripLight", light);
         }
 
         public static Material Get(string name)

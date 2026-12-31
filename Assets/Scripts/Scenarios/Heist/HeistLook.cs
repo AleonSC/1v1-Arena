@@ -54,9 +54,9 @@ namespace Robbery
         public static void Prepare()
         {
             if (solid == null) { solid = Load("Heist"); glass = Load("HeistGlass"); shaft = Load("HeistShaft"); flame = Load("HeistFlame"); }
-            Shader.SetGlobalTexture("_HeistLight", Resources.Load<Texture2D>("Heist/Light"));
-            Shader.SetGlobalTexture("_HeistAir", Resources.Load<Texture2D>("Heist/Air"));
-            Shader.SetGlobalTexture("_HeistRooms", Resources.Load<Texture2D>("Heist/Rooms"));
+            BakedLight.Set("_HeistLight", Resources.Load<Texture2D>("Heist/Light"));
+            BakedLight.Set("_HeistAir", Resources.Load<Texture2D>("Heist/Air"));
+            BakedLight.Set("_HeistRooms", Resources.Load<Texture2D>("Heist/Rooms"));
             Shader.SetGlobalVectorArray("_HeistEyes", Eyes);
             Firelight(1f);
             Shader.SetGlobalVector("_HeistMoon", Moon);

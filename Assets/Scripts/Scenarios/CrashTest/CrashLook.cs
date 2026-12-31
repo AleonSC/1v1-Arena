@@ -34,8 +34,8 @@ namespace Crash
         public static void Prepare()
         {
             if (solid == null) { solid = Load("Crash"); glass = Load("CrashGlass"); }
-            Shader.SetGlobalTexture("_CrashLight", Resources.Load<Texture2D>("CrashTest/Light"));
-            Shader.SetGlobalTexture("_CrashAround", Resources.Load<Texture2D>("CrashTest/Around"));
+            BakedLight.Set("_CrashLight", Resources.Load<Texture2D>("CrashTest/Light"));
+            BakedLight.Set("_CrashAround", Resources.Load<Texture2D>("CrashTest/Around"));
             Light(1f, 1f);
             Eyes(-1);
         }

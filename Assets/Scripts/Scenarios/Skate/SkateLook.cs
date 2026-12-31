@@ -59,8 +59,8 @@ namespace Skate
                 solid = Load("SkateSolid"); mirror = Load("SkateMirror"); suit = Load("SkateSuit"); suitMirror = Load("SkateSuitMirror");
                 deep = Load("SkateDeep"); depth = Load("SkateDepth"); ice = Load("SkateIce"); sky = Load("SkateSky"); fx = Load("SkateFx");
             }
-            Shader.SetGlobalTexture("_SkateAir", Picture("Air"));
-            Shader.SetGlobalTexture("_SkateSky", Picture("Sky"));
+            BakedLight.Set("_SkateAir", Picture("Air"));
+            BakedLight.Set("_SkateSky", Picture("Sky"));
             Shader.SetGlobalVector(mood, new Vector4(1f, 0f, 0f, 0f));
             Mood.Set();
         }
