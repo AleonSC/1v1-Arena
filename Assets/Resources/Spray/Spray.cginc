@@ -66,6 +66,15 @@ float3 PaintLight(float3 world, float3 n, float3 out_, float3 eye, float gloss)
     return RED * (red.x + red.y * gloss) + BLUE * (blue.x + blue.y * gloss);
 }
 
+// A colour as it was picked by eye, as the screen wants it.
+float3 Picked(float3 c)
+{
+    #ifndef UNITY_COLORSPACE_GAMMA
+    c = GammaToLinearSpace(c);
+    #endif
+    return c;
+}
+
 // Bright parts bend off softly, and the very brightest go white, as light does in a lens.
 float4 SprayOut(float3 c)
 {

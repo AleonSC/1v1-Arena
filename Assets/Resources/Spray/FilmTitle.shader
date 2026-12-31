@@ -1,5 +1,5 @@
-// SPRAY RUSH as it's being sprayed. The picture says when each spot gets its paint, how thick, and whose word it's in (Letters.cs).
-Shader "Spray Intro/Title"
+// SPRAY RUSH as it's being sprayed. The picture says when each spot gets its paint, how thick, and whose word it's in (FilmLetters.cs).
+Shader "Spray/FilmTitle"
 {
     SubShader
     {
@@ -14,7 +14,7 @@ Shader "Spray Intro/Title"
             #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
-            #include "../../Assets/Resources/Spray/Spray.cginc"
+            #include "Spray.cginc"
 
             sampler2D _Letters; // red: when (0 to 1 through its word), green: how thick, blue: 0 red's or 1 blue's, alpha: the shade round it
             float4 _Now;        // how far red's word is and how far blue's, from 0 to 1 and on; z: the beat, w: all of it, 0 to 1

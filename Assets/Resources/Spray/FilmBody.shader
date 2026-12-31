@@ -1,5 +1,5 @@
-// The two players and the two cans of Spray Rush's intro. Vertex colour: what it's made of; alpha: 1 for what shines by itself.
-Shader "Spray Intro/Body"
+// The two players and the two cans in Spray Rush's intro (FilmShapes.cs). Vertex colour: what it's made of; alpha: 1 for what shines by itself.
+Shader "Spray/FilmBody"
 {
     SubShader
     {
@@ -11,7 +11,7 @@ Shader "Spray Intro/Body"
             #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
-            #include "../../Assets/Resources/Spray/Spray.cginc"
+            #include "Spray.cginc"
 
             float4 _Studio; // the cans, over the town: a lamp of their own. xyz: towards it, w: how much
             float4 _Fill;   // and light from the other side
@@ -39,7 +39,7 @@ Shader "Spray Intro/Body"
                 c += studio * base * (0.12 + 1.5 * saturate(dot(n, _Studio.xyz)) + 0.5 * saturate(dot(n, _Fill.xyz)));
                 c += studio * i.gloss * (1.6 * pow(saturate(dot(n, half_)), 60.0) + 0.5 * pow(saturate(dot(n, other)), 24.0) * float3(0.6, 0.4, 1.0) + 0.25 * rim * float3(0.6, 0.45, 1.0));
                 float4 o = SprayOut(Hazy(c, lerp(i.world, _WorldSpaceCameraPos, studio)));
-                return float4(lerp(o.rgb, i.color.rgb, i.color.a), 1.0);
+                return float4(lerp(o.rgb, Picked(i.color.rgb), i.color.a), 1.0);
             }
             ENDCG
         }
@@ -49,6 +49,7 @@ Shader "Spray Intro/Body"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_shadowcaster
             #include "UnityCG.cginc"
             struct v2f { V2F_SHADOW_CASTER; };
             v2f vert(appdata_base v) { v2f o; TRANSFER_SHADOW_CASTER_NORMALOFFSET(o) return o; }

@@ -1,5 +1,5 @@
-// Paint in the air. TEXCOORD0: across it and along it, then what it is (0 a soft puff, 1 a drop, 2 the cone out of a can, 3 a shadow), then how bright.
-Shader "Spray Intro/Mist"
+// Paint in the air in Spray Rush's intro (FilmShapes.cs). TEXCOORD0: across it and along it, then what it is (0 a soft puff, 1 a drop, 2 the cone out of a can, 3 a shadow), then how bright.
+Shader "Spray/FilmMist"
 {
     SubShader
     {
@@ -13,7 +13,7 @@ Shader "Spray Intro/Mist"
             #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
-            #include "../../Assets/Resources/Spray/Spray.cginc"
+            #include "Spray.cginc"
 
             struct appdata { float4 vertex : POSITION; float4 color : COLOR; float4 uv : TEXCOORD0; };
             struct v2f { float4 pos : SV_POSITION; float4 color : TEXCOORD0; float4 uv : TEXCOORD1; };
@@ -32,7 +32,7 @@ Shader "Spray Intro/Mist"
                 }
                 else { a = saturate(1.0 - r); return float4(0.0, 0.0, 0.0, a * i.color.a); }
                 a *= i.color.a;
-                return float4(i.color.rgb * a * i.uv.w, saturate(a * 0.8));
+                return float4(Picked(i.color.rgb) * a * i.uv.w, saturate(a * 0.8));
             }
             ENDCG
         }
