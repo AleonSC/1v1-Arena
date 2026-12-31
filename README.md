@@ -616,6 +616,8 @@ Alone on your machine, 1 2 3 pick a squad too (twice to look at it), W A S D mov
 
 **Sold Separately (over the shoulder):** a toy commercial from 1994. Two kids, one backyard, one foam blaster. Ten darts, then it goes over to the other one, five turns each. Whoever has hit more has won.
 
+It opens with a 23-second intro: both walk onto their mats, whoever shoots first loads and takes aim, and the other one warms up with a backflip and stretches. The ready button skips it (online it takes both).
+
 | | Move and lean | Aim | Shoot (one dart a click) | Dodge | Lean (hold) | Duck |
 |---|---|---|---|---|---|---|
 | Keyboard, mouse | W A S D | Mouse | Click or F | Space | Right click or E | C |
@@ -1944,8 +1946,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Spy/` + `Resources/Spy/` — its island, what's hidden on it and its menu picture, put together by script from the Model-Storage repository, and the shaders that print it. [How to change them](Art/Spy/README.md)
 - `Scenarios/Foam/` — Sold Separately. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (turns, darts, hits, tiebreakers), `Runner.cs` (a player, with or without the blaster), `Body.cs` (what of them a dart can hit), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `SoldSeparately.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into aim. `FoamView.cs` (yard, blaster, darts), `FoamView.Effects.cs` (smoke, hits, the mark), `FoamView.Toys.cs` (the toys to shoot, the lid, the wet mat), `FoamKid.cs` (the players: the kids of the living room, see `Core/Den/Sim/Stance.Yard.cs`), `FoamInk.cs` (what is drawn into the air), `FoamLook.cs` (colours, materials, grass, videotape), `FoamCamera.cs`, `FoamHud.cs`, `FoamSounds.cs`, `FoamMusic.cs` and `FoamAudio.cs` turn it into picture and sound. Tested in `Tests/`.
+  The intro: `FoamFilm.cs` is shot by shot who does what and where the camera is, `FoamFilmSound.cs` what it sounds like, `FoamView.Film.cs` how it gets on screen; its soft backgrounds are Hush's (`Resources/Hush/HushBlur.shader`).
 - `Art/Foam/` + `Resources/Foam/` — its yard, blaster, darts and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Foam/README.md)
 - `Tools/FoamPoses/` — writes the players' poses down for that picture
+- `Tools/FoamIntro/` — its intro as a film with sound, without Unity, from the game's own code: `./film.sh intro.mp4`. `Mockups/SoldSeparatelyIntro/` has its shots
 - `Scenarios/Push/` — Pushover. `Sim/` is the game itself (no scene objects, 60 steps a second): `Pile.cs` (the physics: 400 coins and a statue), `Game.cs` (chutes, rams, gates, magnets, tilting, trays), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Scene.cs` (one moment of it to draw, and how that gets to the joiner).
   `Pushover.cs` ties it to the match, `PushRun.cs` plays the game on a thread of its own and `PushHands.cs` turns mouse, keys and sticks into moves. `PushView.cs` (what happens), `PushFx.cs` (sparks, dust, stars), `PushLook.cs` (materials, models, light), `PushCamera.cs`, `PushHud.cs`, `PushSounds.cs`, `PushMusic.cs` and `PushAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Push/` + `Resources/Push/` — its machine, statue, coin, paintings and menu picture, made by script, and their shaders. [How to change them](Art/Push/README.md)

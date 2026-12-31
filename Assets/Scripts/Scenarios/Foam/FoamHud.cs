@@ -110,6 +110,40 @@ namespace Foam
             Turned(box.center, turn, big, () => Fat(box, s, size, UI.Alpha(c, a), behind));
         }
 
+        /// <summary>SOLD SEPARATELY, slammed on top of the yard, a little askew, as on the box. For the film before the first turn.</summary>
+        public static void Logo(float w, float h, float since)
+        {
+            float k = Mathf.Min(1f, since / 0.16f), big = (1.55f - 0.55f * Mathf.Sqrt(k)) * (1f + 0.018f * since), a = Mathf.Min(1f, 0.25f + k);
+            var middle = new Vector2(w / 2f, h / 2f);
+            // The long word has to fit between the two mats
+            int size = Mathf.RoundToInt(123f * Mathf.Min(1f, 800f / Mathf.Max(1f, UI.MeasureHeavy("SEPARATELY", 123))));
+            Turned(middle, -5f, big * Mathf.Min(1f, w / 1920f), () => // a narrower screen has the mats closer in
+            {
+                Word(new Rect(middle.x - 800f, middle.y - size * 0.98f - 200f, 1600f, 400f), "SOLD", Mathf.RoundToInt(size * 1.8f), a);
+                Word(new Rect(middle.x - 800f, middle.y + size * 0.6f - 200f, 1600f, 400f), "SEPARATELY", size, a);
+            });
+        }
+
+        /// <summary>One word of it: yellow, rimmed in orange and then, much wider, in purple, over its own shadow.</summary>
+        static void Word(Rect r, string s, int size, float a)
+        {
+            const float wide = 22f;
+            Rim(new Rect(r.x + 13f, r.y + 16f, r.width, r.height), s, size, new Color(0.12f, 0.03f, 0.24f, 0.75f * a), wide);
+            Rim(r, s, size, UI.Alpha(FoamLook.Purple, a), wide);
+            Rim(r, s, size, UI.Alpha(FoamLook.Orange, a), 6f);
+            UI.Heavy(r, s, size, UI.Alpha(FoamLook.Yellow, a));
+        }
+
+        /// <summary>The word over and over, all round where it belongs: that much fatter.</summary>
+        static void Rim(Rect r, string s, int size, Color c, float by)
+        {
+            for (int k = 0; k < 36; k++)
+            {
+                float turn = k * Mathf.PI / 12f, far = k < 24 ? by : by * 0.5f; // and once more half way, or a wide one has holes
+                UI.Heavy(new Rect(r.x + Mathf.Cos(turn) * far, r.y + Mathf.Sin(turn) * far, r.width, r.height), s, size, c);
+            }
+        }
+
         /// <summary>As a video recorder writes: pixels, with a dark edge.</summary>
         static void Tape(Rect r, string s, int size, float a, TextAnchor where)
         {

@@ -50,6 +50,10 @@ public class SoldSeparately : Scenario
     public override bool BuiltByJoiner => true;
     public override bool UsesMouse => true;
     public override float ShadowDistance => 26f;
+    // The film before the first turn: see FoamFilm.
+    public override float IntroSeconds => FoamFilm.Seconds;
+    public override bool IntroEndsInBlack => true;
+    public override void DrawOpening() => view?.DrawFilm(IntroAt);
 
     const float Frame = Rules.Frame;
     const int Ahead = 5; // for whoever watches: how many frames their machine may play on by itself
@@ -174,6 +178,9 @@ public class SoldSeparately : Scenario
 
     void Show(float dt)
     {
+        if (IntroAt >= 0f && IntroAt < FoamFilm.Seconds) { view.Film(sim, IntroAt, GameManager.LocalPlayer, dt); return; }
+        if (IntroAt < 0f) FoamView.PrepareFilm(); // the briefing is still up
+        view.CutFilm();
         view.Draw(sim, hands, Mathf.Clamp01(follower != null && follower.Ready ? follower.Blend : acc / Frame), open, dt);
         hud.Tick(sim, view);
     }
