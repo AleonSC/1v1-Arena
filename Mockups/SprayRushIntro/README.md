@@ -14,7 +14,7 @@ cans, paint and light.
 | 5 | The same spots | 22.1 | 24.8 | Twelve cuts, a third of a second and then a sixth, down to one last block |
 | 6 | All painted | 24.8 | 33.1 | The music settles, and the camera floats up to where it began: the whole map red and blue |
 
-The film with sound: `Tools/SprayIntro/film.sh intro.mp4` (a quarter of an hour on four cores).
+The film with sound: `Tools/SprayIntro/film.sh intro.mp4` (about ten minutes on four cores).
 
 To change it, in `Tools/SprayIntro/`:
 

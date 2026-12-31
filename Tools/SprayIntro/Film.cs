@@ -108,11 +108,11 @@ static class Film
 
         { // Close behind red.
             var r = new Actor(Red).Go(-0.2f, 36.9f, 6f, 36.4f).Go(0.5f, 36.9f, 6f, 37.0f); r.Aim = Actor.Sweep(V(40.0f, 9.4f, 40f), V(-1.9f, 0f, -1.9f), V(0f, -3f, 0f), 2, 0.36f); r.Aim = Actor.Sweep(V(38.2f, 9.6f, 38f), V(2.7f, 0f, 0f), V(0f, -2.6f, 0f), 2, 0.36f);
-            Add(new Shot { Name = "red, close", Beats = 1, Painted = 0.70f, Cast = new[] { r }, Eye = Behind(r, 2.0f, 0.85f, 1.9f, 60f, 0.55f), Ready = s => s.Box(37, 5, 37, 41, 10, 41, 1) });
+            Add(new Shot { Name = "red, close", Beats = 1, Painted = 0.70f, Cast = new[] { r }, Eye = Behind(r, 2.2f, 0.85f, 1.9f, 60f, 0.22f), Ready = s => s.Box(37, 5, 37, 41, 10, 41, 1) });
         }
         { // Close behind blue.
             var b = new Actor(Blue).Go(-0.2f, 4.0f, 6f, 8.4f).Go(0.5f, 3.8f, 6f, 7.8f); b.Aim = Actor.Sweep(V(2.2f, 8.9f, 6f), V(2.5f, 0f, 0f), V(0f, -1.9f, 0f), 2, 0.36f);
-            Add(new Shot { Name = "blue, close", Beats = 1, Painted = 0.74f, Cast = new[] { b }, Eye = Behind(b, 2.2f, -0.95f, 1.9f, 60f, 0.4f), Ready = s => s.Box(1, 5, 1, 5, 10, 5, 0) });
+            Add(new Shot { Name = "blue, close", Beats = 1, Painted = 0.74f, Cast = new[] { b }, Eye = Behind(b, 2.2f, -0.95f, 1.9f, 60f, 0.2f), Ready = s => s.Box(1, 5, 1, 5, 10, 5, 0) });
         }
         { // Shoulder to shoulder on the billboard.
             var r = new Actor(Red).Go(-0.2f, 1.7f, 5f, 32.9f).Go(0.5f, 1.9f, 5f, 33.3f); r.Aim = t => V(4f, 7.8f + 1.4f * Mathf.Sin(t * 21f), 33.9f + 0.9f * Mathf.Sin(t * 13f));

@@ -1,5 +1,5 @@
 #!/bin/bash
-# All of the intro as a film with sound: film.sh <out.mp4> [width height frames-a-second]. Takes a quarter of an hour; four parts at a time.
+# All of the intro as a film with sound: film.sh <out.mp4> [width height frames-a-second]. Takes about ten minutes; four parts at a time.
 set -e
 here=$(cd "$(dirname "$0")" && pwd); out=$(realpath -m "$1"); w=${2:-1280}; h=${3:-720}; fps=${4:-60}
 work=$(mktemp -d); mkdir -p "$work/pictures" "$(dirname "$out")"
