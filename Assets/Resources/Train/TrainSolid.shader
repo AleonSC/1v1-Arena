@@ -27,6 +27,60 @@ Shader "Arena/Train Solid"
 
             float _Row, _Goes, _Slice, _Person, _Lit, _Flash;
 
+            // Close to somebody's eyes, in the intro. For whoever's face it is: from the world to their head as it was made, how far their eyes
+            // look to the side and down, how narrow they are, and how far shut. All noughts: nobody's.
+            float4 _TrainFace[3], _TrainStare;
+
+            // Lashes and brows are lines through three points each, and the ball and its iris are round: head() in gunman.py has the numbers.
+            #define SKULL 1.681111
+            #define FACE(x, y, z) float3((x) * 1.12, SKULL - 0.11 + ((y) + 0.11) * 1.12, -0.01 + ((z) + 0.01) * 1.12)
+            float Off(float3 p, float3 a, float3 b, float3 c)
+            {
+                float3 q = 2 * b - (a + c) * 0.5, from = a;
+                float least = 9;
+                for (int k = 1; k <= 10; k++)
+                {
+                    float t = k * 0.1;
+                    float3 to = a * (1 - t) * (1 - t) + 2 * q * t * (1 - t) + c * t * t, way = to - from;
+                    least = min(least, length(from + way * saturate(dot(p - from, way) / dot(way, way)) - p));
+                    from = to;
+                }
+                return least;
+            }
+
+            float3 Stare(float3 world, int row)
+            {
+                float4 w = float4(world, 1);
+                float3 p = float3(dot(_TrainFace[0], w), dot(_TrainFace[1], w), dot(_TrainFace[2], w));
+                float side = p.x < 0 ? -1 : 1;
+                p.x *= side; // both are the same
+                if (abs(p.x - 0.0375) > 0.05 || p.y < SKULL - 0.012 || p.y > SKULL + 0.075 || p.z < 0.055) return world;
+                float3 was = p;
+                float aside = _TrainStare.x, down = _TrainStare.y, tight = _TrainStare.z, shut = _TrainStare.w, low = lerp(0.0036 * tight, 0.0125, shut);
+                bool eye;
+                if (row == HAIR)
+                {
+                    eye = length((p - FACE(0.0325, 0.0056, 0.0875)) / (float3(0.0066, 0.0064, 0.0045) * 1.12)) < 1.2;
+                    if (eye) p += float3(0.0060 * aside * side, 0.004 * down, -0.0012 * abs(aside));
+                    else
+                    {
+                        float lash = Off(p, FACE(0.014, 0.0095, 0.090), FACE(0.033, 0.0140, 0.0935), FACE(0.055, 0.0070, 0.078)), brow = Off(p, FACE(0.0110, 0.0145, 0.1000), FACE(0.034, 0.0365, 0.1025), FACE(0.066, 0.0325, 0.076));
+                        if (lash / 0.0046 < brow / 0.0098) { if (lash < 0.009) p.y -= low; }
+                        else if (brow < 0.017) { p.y -= (0.0052 * tight + 0.002 * shut) * (1.25 - 0.5 * saturate(p.x / 0.07)); p.x -= 0.0018 * tight; }
+                    }
+                }
+                else eye = length((p - FACE(0.0335, 0.0055, 0.079)) / (float3(0.0150, 0.0066, 0.0105) * 1.12)) < 1.2;
+                if (eye)
+                {
+                    // Nothing of it above the lid or under the lower one. How high the lashes are here: the same line, by how far out it is
+                    float t = saturate((sqrt(max(0.035 * 0.035 - 0.024 * (0.014 - p.x / 1.12), 0)) - 0.035) / 0.012);
+                    float lid = SKULL - 0.11 + (0.0095 + 0.0205 * t - 0.023 * t * t + 0.11) * 1.12 - low;
+                    p.y = min(max(p.y, min(SKULL - 0.11 + (0.0055 - 0.0066 + 0.11) * 1.12 + 0.0030 * tight, lid)), lid);
+                }
+                float3 by = (p - was) * float3(side, 1, 1);
+                return world + _TrainFace[0].xyz * by.x + _TrainFace[1].xyz * by.y + _TrainFace[2].xyz * by.z;
+            }
+
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; half4 color : COLOR; };
             struct v2f
             {
@@ -41,6 +95,7 @@ Shader "Arena/Train Solid"
             {
                 v2f o;
                 float3 world = mul(unity_ObjectToWorld, v.vertex).xyz;
+                if (_Person > 0.5 && dot(_TrainFace[0].xyz, _TrainFace[0].xyz) > 0.5) { int row = (int)(_Row + 0.5); if (row == HAIR || row == CLOTH) world = Stare(world, row); }
                 o.spot = world + float3(0, 0, _Goes < 0.5 ? _TrainRide.x : -unity_ObjectToWorld._m23);
                 o.pos = mul(UNITY_MATRIX_VP, float4(world, 1));
                 o.world = float4(world, o.pos.w);

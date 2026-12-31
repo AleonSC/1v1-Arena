@@ -20,7 +20,8 @@ namespace Train
         float flash, spun, flown = -1f; // seconds since the hat came off
         Vector3 hatWay, hatAt;
         Quaternion hatTurn;
-        bool lit, seen;
+        Quaternion headRest = Quaternion.identity;
+        bool lit, seen, shown = true;
 
         public TrainPerson(int who, Transform parent)
         {
@@ -47,6 +48,7 @@ namespace Train
         void Learn()
         {
             for (int i = 0; i < bones.Length; i++) from[i] = root.InverseTransformPoint(bones[i].position);
+            headRest = Quaternion.Inverse(root.rotation) * bones[Head].rotation;
             for (int i = 0; i < bones.Length; i++)
             {
                 // The ends point where people.py's do.
@@ -55,6 +57,23 @@ namespace Train
                 var pole = TrainPose.Square(hand ? Vector3.forward : arm ? Vector3.back : foot ? Vector3.up : Vector3.forward, along);
                 rest[i] = Quaternion.Inverse(Quaternion.LookRotation(along, pole)) * Quaternion.Inverse(root.rotation) * bones[i].rotation;
             }
+        }
+
+        /// <summary>There or not: all of them, whatever they hold and wear.</summary>
+        public void Show(bool on)
+        {
+            if (shown == on) return;
+            shown = on;
+            root.gameObject.SetActive(on); gun.gameObject.SetActive(on); hat.gameObject.SetActive(on); skirts.gameObject.SetActive(on);
+            if (!on) bullet.gameObject.SetActive(false);
+        }
+
+        /// <summary>What their eyes do, after an Update: see TrainLook.Face.</summary>
+        public void Stare(float aside, float down, float tight, float shut)
+        {
+            if (!whole) return;
+            var turn = bones[Head].rotation * Quaternion.Inverse(headRest);
+            TrainLook.Face(turn, bones[Head].position - turn * from[Head], new Vector4(aside, down, tight, shut));
         }
 
         public void Hit() => flash = 0.07f;

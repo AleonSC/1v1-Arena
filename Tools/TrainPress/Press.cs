@@ -44,7 +44,7 @@ public static class Press
                 case "picture": Resources.All[q[1]] = new Texture2D(int.Parse(q[2]), int.Parse(q[3]), TextureFormat.RGBA32, true, false) { name = q[1] }; break;
             }
         }
-        foreach (string shader in new[] { "TrainSolid", "TrainPage" }) Resources.All["Train/" + shader] = new Shader { name = shader };
+        foreach (string shader in new[] { "TrainSolid", "TrainPage", "TrainCut" }) Resources.All["Train/" + shader] = new Shader { name = shader };
     }
 
     public static void Main(string[] a)
@@ -71,7 +71,7 @@ public static class Press
         var brains = new[] { new Brain(sim, 0, skill, seed * 2 + 1), new Brain(sim, 1, skill, seed * 2 + 2) };
         var state = new TrainState();
         state.Take(sim, 0f);
-        var view = new TrainView(root);
+        var view = new TrainView(root) { IntroAt = TrainIntro.End }; // that's for Tools/TrainIntro
         view.Update(state, 0f);
         Event.current = new Event { type = EventType.Repaint };
         var told = new List<string>();
@@ -119,6 +119,7 @@ public static class Press
             o.WriteLine("mesh " + id + " " + m.vertices.Length + " " + m.triangles.Length + " " + string.Join(" ", m.vertices.Select(S)) + " " + string.Join(" ", m.normals.Select(S)) + " " + string.Join(" ", m.colors.Select(c => S(new Vector4(c.r, c.g, c.b, c.a)))) + " " + string.Join(" ", m.triangles));
             return id;
         }
+        string Given(Material m) => string.Join(" ", m.Vectors.Select(v => Shader.Ids[v.Key] + "=" + S(v.Value).Replace(' ', ',')).Concat(m.Arrays.Select(v => Shader.Ids[v.Key] + "=" + string.Join(",", v.Value.Select(S)).Replace(' ', ','))));
         string Look(Material m, MaterialPropertyBlock own)
         {
             var all = new Dictionary<int, float>(m.Floats);
@@ -143,11 +144,12 @@ public static class Press
         {
             var shown = page.GetComponent<Camera>(); var eye = page.World;
             if (!shown.enabled) continue;
-            Graphics.Page = null;
+            Graphics.Pages.Clear();
             typeof(TrainPage).GetMethod("OnRenderImage", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(page, new object[] { null, null });
             var t = eye.transform;
             o.WriteLine("shot " + S(new Vector4(shown.rect.x, shown.rect.y, shown.rect.width, shown.rect.height)) + " " + S(t.position) + " " + S(t.right) + " " + S(t.up) + " " + S(t.forward) + " " + S(eye.fieldOfView) + " " + S(eye.aspect) + " " + page.Film.width + " " + page.Film.height + " " + S(eye.nearClipPlane) + " " + S(eye.farClipPlane) + " "
-                + string.Join(" ", Graphics.Page.Vectors.Select(v => Shader.Ids[v.Key] + "=" + S(v.Value).Replace(' ', ','))));
+                + Given(Graphics.Pages[0]));
+            if (Graphics.Pages.Count > 1) o.WriteLine("cut " + Given(Graphics.Pages[1]));
         }
     }
 }

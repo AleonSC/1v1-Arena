@@ -1,6 +1,7 @@
 # Last Train: the intro
 
-**A mockup, not in the game yet.** 21.6 seconds with sound, with the game's own train, desert, gunslingers, print look and music.
+**In the game.** 21.6 seconds, between the briefing and the 3-2-1, with the game's own train, desert, gunslingers, print look and
+music. Ready button to skip; online it takes both.
 
 ![](pictures/shots.jpg)
 
@@ -12,10 +13,12 @@
 | 4 | Blue's eyes | 12.2 | 15.0 | A whip cracks and the picture whips over. A blink, then they narrow, to a muted horn and a rattlesnake |
 | 5 | LAST TRAIN | 15.0 | 21.6 | The two on the roof, facing each other. The camera climbs until it looks straight down. LAST rolls in above the train and TRAIN below it, a letter at a time, coupling up like carriages |
 
-The film: `Tools/TrainIntro/film.sh intro.mp4` (about four minutes on four cores).
+The film without Unity: `Tools/TrainIntro/film.sh intro.mp4` (some minutes).
 
-To change it, in `Tools/TrainIntro/`:
+To change it, in `Assets/Scripts/Scenarios/LastTrain/`:
 
-- `Film.cs`: when everything happens (at the top), the camera, the tumbleweed, the train and the two.
-- `Sound.cs`: everything you hear, all made in code.
-- `film.py`: how the eyes move, the smear of the passing train, the wipe, the whip and the title.
+- `TrainIntro.cs`: when everything happens (at the top), the camera, the tumbleweed, the train and the eyes.
+- `TrainIntroSound.cs`: everything you hear, all made in code.
+- `TrainView.Intro.cs`: how it gets on screen, with smoke, dust and sand.
+- `TrainCut.cs` and `Resources/Train/TrainCut.shader`: the smear of the passing train, the wipe, the whip and the title.
+- `Stare` in `Resources/Train/TrainSolid.shader`: how the eyes move. The title's letters come from `Art/Train/title.py`.

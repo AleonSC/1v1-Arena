@@ -41,6 +41,9 @@ namespace Train
             page.World = World;
         }
 
+        /// <summary>What's done to it after that: only in the intro.</summary>
+        public TrainCut Cut { set => page.Cut = value; }
+
         /// <summary>Puts it there. Null: nowhere.</summary>
         public void Show(Rect? part)
         {
@@ -92,6 +95,7 @@ namespace Train
         public RenderTexture Film;
         public float Over = 1f, Now;
         public Vector3 Low = Vector3.forward;
+        public TrainCut Cut;
         Material material;
         Texture2D table;
 
@@ -114,7 +118,12 @@ namespace Train
             material.SetVector(aside, (Vector4)(eye.right * (tall * World.aspect)));
             material.SetVector(above, (Vector4)(eye.up * tall));
             material.SetVector(low, new Vector4(Low.x, Low.y, Low.z, tall * 2f));
-            Graphics.Blit(Film, destination, material);
+            if (Cut == null || !Cut.Busy) { Graphics.Blit(Film, destination, material); return; }
+            var printed = RenderTexture.GetTemporary(Mathf.RoundToInt(Film.width / Over), Mathf.RoundToInt(Film.height / Over), 0, RenderTextureFormat.ARGB32);
+            printed.wrapMode = TextureWrapMode.Clamp; printed.filterMode = FilterMode.Bilinear;
+            Graphics.Blit(Film, printed, material);
+            Cut.Finish(printed, Film, destination);
+            RenderTexture.ReleaseTemporary(printed);
         }
 
         void OnDestroy() { if (material != null) Destroy(material); if (table != null) Destroy(table); }

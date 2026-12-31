@@ -24,6 +24,8 @@ namespace Train
 
         readonly List<Bit> bits = new List<Bit>();
 
+        public void Clear() => bits.Clear();
+
         void Add(in Bit b) { if (bits.Count < Most) bits.Add(b); }
 
         public void Puff(Vector3 at, string kind, float from, float to, float life, Vector3 way, float drag) =>

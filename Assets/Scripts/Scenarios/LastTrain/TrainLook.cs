@@ -21,7 +21,7 @@ namespace Train
         static readonly Dictionary<string, Material> made = new Dictionary<string, Material>();
         static readonly Dictionary<string, Shader> shaders = new Dictionary<string, Shader>();
         static readonly int sun = Shader.PropertyToID("_TrainSun"), ride = Shader.PropertyToID("_TrainRide"), tunnel = Shader.PropertyToID("_TrainTunnel"), shot = Shader.PropertyToID("_TrainFlash"),
-            body = Shader.PropertyToID("_TrainBody"), flash = Shader.PropertyToID("_Flash");
+            body = Shader.PropertyToID("_TrainBody"), face = Shader.PropertyToID("_TrainFace"), stare = Shader.PropertyToID("_TrainStare"), flash = Shader.PropertyToID("_Flash");
         static readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
 
         /// <summary>One of the shaders in Resources/Train.</summary>
@@ -55,6 +55,30 @@ namespace Train
             Shader.SetGlobalVector(tunnel, new Vector4(under.x, under.y, 0f, 0f));
             Shader.SetGlobalVector(shot, flare);
             Shader.SetGlobalVectorArray(body, bodies);
+        }
+
+        /// <summary>The sun from somewhere else, until the next Set.</summary>
+        public static void Shine(Vector3 way, float time) => Shader.SetGlobalVector(sun, new Vector4(way.x, way.y, way.z, time));
+
+        static readonly Vector4[] head = new Vector4[3];
+
+        /// <summary>Eyes that do something, seen close. turn and move: from their head as it was made to where it is now. look: how far aside and down (1 is a lot), how narrow and how far shut.</summary>
+        public static void Face(Quaternion turn, Vector3 move, Vector4 look)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                var axis = turn * (i == 0 ? Vector3.right : i == 1 ? Vector3.up : Vector3.forward);
+                head[i] = new Vector4(axis.x, axis.y, axis.z, -Vector3.Dot(axis, move));
+            }
+            Shader.SetGlobalVectorArray(face, head);
+            Shader.SetGlobalVector(stare, look);
+        }
+
+        /// <summary>And back to eyes that only look ahead.</summary>
+        public static void NoFace()
+        {
+            for (int i = 0; i < 3; i++) head[i] = Vector4.zero;
+            Shader.SetGlobalVectorArray(face, head);
         }
 
         /// <summary>A new copy of a model, facing +z. who: whose colour it takes, or -1.</summary>

@@ -38,6 +38,10 @@ public class LastTrain : Scenario
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
     public override bool ShowsClock => false; // it hangs on a bill of its own: see TrainHud
+    // What there is to see before the round: see TrainIntro.
+    public override float IntroSeconds => TrainIntro.End;
+    public override bool IntroEndsInBlack => true;
+    public override void DrawOpening() => view?.DrawIntro();
 
     const float Dt = 1f / 60f;
     static readonly (int Button, Move Move)[] buttons = { (Controls.Action, Move.Shoot), (Controls.Down, Move.Duck), (Controls.Up, Move.Kick), (Controls.Left, Move.Switch), (Controls.Right, Move.Switch) };
@@ -96,6 +100,7 @@ public class LastTrain : Scenario
             now.Blend(before, after, leftover / Dt); // screens are often quicker than the rules
         }
         else if (!stream.Sample(now, dt)) return;
+        view.IntroAt = IntroAt;
         view.Update(now, dt);
         base.Update();
     }

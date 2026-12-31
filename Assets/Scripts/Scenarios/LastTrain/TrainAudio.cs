@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Train
 {
     /// <summary>The sound of the ride and the fight. Each machine makes its own from the state.</summary>
-    public sealed class TrainAudio
+    public sealed partial class TrainAudio
     {
         const float MusicPaused = 0.4f; // it plays on, quieter, while the game is paused
 
