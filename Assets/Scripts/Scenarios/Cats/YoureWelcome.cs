@@ -39,12 +39,10 @@ public class YoureWelcome : Scenario
     };
     public override bool UsesMouse => true;
     public override float TimeLimit => Rules.Seconds;
+    public override float ShadowDistance => 26f; // small animals need fine shadows
     public override bool BuiltByJoiner => true;
 
     const float Dt = 1f / 60f;
-
-    static YoureWelcome current; // owns the render settings below
-    static float oldShadowDistance;
 
     GiftSim sim; // null for the online joiner
     Brain brain;
@@ -58,9 +56,6 @@ public class YoureWelcome : Scenario
 
     public override void BuildWorld()
     {
-        if (current == null) oldShadowDistance = QualitySettings.shadowDistance;
-        current = this;
-        QualitySettings.shadowDistance = 26f; // small animals need fine shadows
         view = new CatsView(transform);
         if (NetSession.Mode == NetSession.Role.Client) { stream = new CatsStream(); return; }
 
@@ -73,13 +68,7 @@ public class YoureWelcome : Scenario
         view.Update(now, 0f);
     }
 
-    void OnDestroy()
-    {
-        if (current != this) return; // the next one has already been set up
-        current = null;
-        QualitySettings.shadowDistance = oldShadowDistance;
-        Resources.UnloadUnusedAssets();
-    }
+    void OnDestroy() => Resources.UnloadUnusedAssets();
 
     protected override void Update()
     {

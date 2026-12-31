@@ -52,8 +52,13 @@ namespace Belt
             var words = Picture("Words");
             for (int k = 0; k < 2; k++) { solid[k] = New("BeltSolid", k); solid[k].SetTexture(main, words); }
             floor = New("BeltFloor", 0);
-            Shader.SetGlobalTexture("_BeltLight", Picture("Light"));
-            Shader.SetGlobalTexture("_BeltAround", Picture("Around"));
+        }
+
+        /// <summary>Call every time the game is put up: its light isn't kept once it's over.</summary>
+        public static void Light()
+        {
+            BakedLight.Set("_BeltLight", Picture("Light"));
+            BakedLight.Set("_BeltAround", Picture("Around"));
         }
 
         /// <summary>For this picture only: it has to be asked for again for the next.</summary>

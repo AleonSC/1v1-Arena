@@ -178,7 +178,7 @@ namespace Hushed
             {
                 var t = Resources.Load<Texture2D>("Hush/" + n);
                 if (t == null) Debug.LogError("Missing light: Resources/Hush/" + n + ".png");
-                Shader.SetGlobalTexture("_Hush" + n, t);
+                BakedLight.Set("_Hush" + n, t);
             }
             for (int i = 0; i < Globes.Length; i++) { Globes[i] = Station.Fixtures[i]; Globes[i].w = 1f; }
         }

@@ -72,8 +72,8 @@ namespace Buzz
             pages.Clear();
             foreach (var w in Lines("Pages")) pages[w[0]] = (int)Number(w[1]);
             if (solid == null) { solid = Load("BuzzSolid"); leaf = Load("BuzzLeaf"); glass = Load("BuzzGlass"); fx = Load("BuzzFx"); }
-            Shader.SetGlobalTexture("_BuzzAir", Picture("Air"));
-            Shader.SetGlobalTexture("_BuzzShine", Picture("Shine"));
+            BakedLight.Set("_BuzzAir", Picture("Air"));
+            BakedLight.Set("_BuzzShine", Picture("Shine"));
         }
 
         static Material New(string key, Shader shader, out bool fresh)
