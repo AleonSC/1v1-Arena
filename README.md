@@ -983,7 +983,7 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 | Weapons | 1, 2, 3 | Y |
 
 - **Intro:** 18 seconds before the first round. Space, a click or A skips it, and you don't have to wait for your rival's.
-- **Kit:** before each round, pick a main gun, a sidearm and two gadgets. 45 seconds in the first round, 20 after that.
+- **Kit:** before each round, pick a main gun, a sidearm and two gadgets. 45 seconds in the first round, 20 after that. The 3-2-1 comes once you both have yours.
 - **Wounds:** the less health you have left, the slower you are, down to 62% of your speed.
 - **Medkit:** a gadget, twice a round. 3 seconds of bandaging give 50 health. You walk slowly meanwhile, and a hit stops it.
 - **The other gadgets:** flashbang, smoke, frag grenade, grappling hook, a decoy that runs and shoots blanks, and an arm shield.
@@ -1710,7 +1710,7 @@ The arrows turn the cube too.
 4. Call `DeclareWinner(0 | 1 | -1)`; override `DecideOnTimeout()` for time-outs. For best of three, override `WinsNeeded` with 2: the game then makes a new scenario for each round and keeps count. If players choose something at the start, take it over from the last round in `Follow(last)`, as `SquareUp.cs` does.
 5. Add the type to `ScenarioTypes` in `GameManager.cs`. (A wildcard, which turns up between two rounds, goes in `wildcard` there. It can override `Points` and `Verdict`.)
 6. Explain it in `Briefing`: how to win, the rules and the controls, for the window between rounds and the pause menu. For a hard mode, fill in `HardMode` and `HardRules` there (the skull then appears by itself) and check `Hard` once the round starts. The keys in `Controls` there are also the ones players can move, so list all of them. If it takes several presses in a row to do something, list those in `Moves`: they go under the picture.
-   For something to see between that window and the 3-2-1, override `IntroSeconds` and draw it by `IntroAt`, as `ApexRush.cs` does. It can be skipped by itself.
+   For something to see between that window and the 3-2-1, override `IntroSeconds` and draw it by `IntroAt`, as `ApexRush.cs` does. It can be skipped by itself. A game where players choose something first, and which counts down by itself after that, overrides `StartsAtOnce`, as `LastTwoStanding.cs` does.
 7. HUD: return its numbers from `HudData()` and draw them in `DrawHud(data)` (so the online client sees it too). A hint that names a key goes through `Controls.Say("[Space]", "[A]")` (the key, the gamepad's button), so that it's right for whoever has moved theirs or has a gamepad in their hands.
 8. Bot: override `BotThink(player)` (or `BotFps(player)` for first-person) and return the buttons the bot holds this frame
    (`Bot.Dir`, `Bot.Bit`, `Bot.Tap`; scale with `Bot.Skill`/`Bot.BySkill`). Without it the bot stands still.
@@ -2853,7 +2853,7 @@ The course is in `Park.cs`, how a flick is read in `Flick.cs`, how good the bot 
 All in `Scenarios/Standing/Sim/Rules.cs`:
 - `Slowest` — how fast somebody still is with hardly any health left. 1: wounds don't slow anybody
 - `HealFor`, `Heal`, `Healing` — the medkit: how long it takes, what it gives back, and how fast one walks meanwhile. How many there are is in `Gadgets`
-- `Hp`, `Flare`, `Seconds`, `KitFirst`, `KitNext` — a round
+- `Hp`, `Flare`, `Seconds`, `KitFirst`, `KitNext`, `Count` — a round
 - `Film` — how long the intro is. 0: none. The shots are at the top of `StandingFilm.cs`; the last one takes whatever time is left
 - `Sprint`, `Run`, `Aiming`, `Shielded`, `Crouched`, `Climb`, `Gravity` — how they move
 - `Guns` — damage, rate, range, kick and ammunition of each
