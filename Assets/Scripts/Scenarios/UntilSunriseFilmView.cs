@@ -85,6 +85,9 @@ public sealed class UntilSunriseFilmView
         var h = UntilSunriseFilm.Hunter(at);
         var shot = UntilSunriseFilm.Filmed(at);
 
+        if (last >= 0f && last < UntilSunriseFilm.Pull && at >= UntilSunriseFilm.Pull) // nothing of the leap hangs on in the air
+            foreach (var spark in set.GetComponentsInChildren<FxParticle>()) spark.Recycle();
+
         prey.Act(p.At, p.Yaw, p.Run, UntilSunriseFilm.Strides(false, at));
         prey.LookBack(UntilSunriseFilm.LookBack(at));
         prey.Breathe(dt, at >= UntilSunriseFilm.Hunt && at < UntilSunriseFilm.Trap ? 0.8f : 0.2f, set.transform, 0);
