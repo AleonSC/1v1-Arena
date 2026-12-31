@@ -3,13 +3,13 @@ using UnityEngine;
 namespace Train
 {
     /// <summary>
-    /// What the intro does to its picture once it's printed: hangs the two bills in the station, smears the passing train, wipes, whips over, and puts the title under the
+    /// What the intro does to its picture once it's printed: smears the passing train, wipes, whips over, and puts the title under the
     /// train (Resources/Train/TrainCut.shader). One of them at a time, or nothing. TrainPage runs it.
     /// </summary>
     public sealed class TrainCut
     {
         /// <summary>The numbers are the shader's.</summary>
-        enum How { Nothing, Smear, Wipe, Whip, Title, Bills }
+        enum How { Nothing, Smear, Wipe, Whip, Title }
 
         static readonly int doing = Shader.PropertyToID("_Do"), size = Shader.PropertyToID("_Size"), keys = Shader.PropertyToID("_Keys"), keep = Shader.PropertyToID("_Kept"), title = Shader.PropertyToID("_Title"),
             spot = Shader.PropertyToID("_Spot"), cell = Shader.PropertyToID("_Cell"), eye = Shader.PropertyToID("_Eye"), ahead = Shader.PropertyToID("_Ahead"), aside = Shader.PropertyToID("_Aside"), above = Shader.PropertyToID("_Above"),
@@ -18,8 +18,8 @@ namespace Train
         const float Framed = 16f / 9f;
 
         readonly Material material;
-        readonly Texture sheet, wanted;
-        readonly Vector4[] spots = new Vector4[9], cells = new Vector4[9], bills = new Vector4[9], wind = new Vector4[9];
+        readonly Texture sheet;
+        readonly Vector4[] spots = new Vector4[9], cells = new Vector4[9];
         RenderTexture kept;
         How how;
         float a, b, time, keptAt, wide = Framed;
@@ -30,7 +30,6 @@ namespace Train
             var shader = Resources.Load<Shader>("Train/TrainCut");
             if (shader != null && shader.isSupported) material = new Material(shader) { hideFlags = HideFlags.DontSave };
             sheet = Resources.Load<Texture2D>("Train/Title");
-            wanted = Resources.Load<Texture2D>("Train/Wanted");
             for (int i = 0; i < 9; i++)
             {
                 var l = TrainIntro.Letters[i];
@@ -46,13 +45,7 @@ namespace Train
         {
             how = How.Nothing;
             now = shot; time = t; wide = aspect;
-            if (t < TrainIntro.Track)
-            {
-                how = How.Bills;
-                a = TrainIntro.Board; b = t;
-                for (int i = 0; i < 2; i++) { bills[i] = TrainIntro.Bill(i); wind[i] = new Vector4(i * 0.5f, 0f, 0.5f, TrainIntro.Flap(i, t)); }
-            }
-            else if (t < TrainIntro.Red)
+            if (t < TrainIntro.Red)
             {
                 if (t < TrainIntro.Pass - 0.8f) return;
                 how = How.Smear;
@@ -100,11 +93,10 @@ namespace Train
             material.SetVector(doing, new Vector4((float)how, how == How.Title ? Mathf.Max(0f, Mathf.Log(TrainIntro.MadeFor / (page.height * Mathf.Min(1f, wide / Framed)), 2f)) : a, b, wide));
             material.SetVector(size, new Vector4(film.width, film.height, 1f / page.width, 1f / page.height));
             material.SetTexture(keys, film);
-            if (how == How.Smear || how == How.Title || how == How.Bills) Camera(now, eye, ahead, aside, above, 0f);
+            if (how == How.Smear || how == How.Title) Camera(now, eye, ahead, aside, above, 0f);
             if (how == How.Smear) Camera(was, eyeWas, aheadWas, asideWas, aboveWas, TrainLine.Speed * TrainIntro.Shutter);
             if (how == How.Wipe) material.SetTexture(keep, kept);
             if (how == How.Title) { material.SetTexture(title, sheet); material.SetVectorArray(spot, spots); material.SetVectorArray(cell, cells); }
-            if (how == How.Bills) { material.SetTexture(title, wanted); material.SetVectorArray(spot, bills); material.SetVectorArray(cell, wind); }
             if (how != How.Smear || time < TrainIntro.Red - 0.3f) { Graphics.Blit(page, to, material); return; }
 
             // The last of these is what the train takes with it

@@ -11,7 +11,7 @@ namespace Train
         {
             public readonly Transform[] Cars = new Transform[TrainIntro.More.Length];
             public readonly Rolling[] Wheels = new Rolling[TrainIntro.More.Length * 4];
-            public Transform Weed, Station;
+            public Transform Weed;
             public readonly TrainCut Cut = new TrainCut();
             public readonly TrainState State = new TrainState();
             public float Puffs, Motes, Dust;
@@ -48,8 +48,6 @@ namespace Train
             extras.Weed.localScale = Vector3.one * TrainIntro.WeedSize;
             foreach (var r in extras.Weed.GetComponentsInChildren<Renderer>()) r.sharedMaterial = TrainLook.Solid("Wood", TrainLook.Goes.Self); // this close it isn't only a shadow
             extras.Weed.gameObject.SetActive(false);
-            extras.Station = TrainLook.Add("Station", root, TrainLook.Goes.Train);
-            extras.Station.gameObject.SetActive(false);
             audio.PrepareIntro();
         }
 
@@ -71,7 +69,6 @@ namespace Train
         {
             foreach (var t in extras.Cars) Object.Destroy(t.gameObject);
             Object.Destroy(extras.Weed.gameObject);
-            Object.Destroy(extras.Station.gameObject);
             both.Cut = null;
             extras.Cut.Drop();
             audio.LeaveIntro();
@@ -88,8 +85,8 @@ namespace Train
 
         void Introduce(float t, float dt)
         {
-            bool station = t < TrainIntro.Track, track = t < TrainIntro.Red;
-            float ridden = station ? TrainIntro.Stopped : track ? TrainIntro.Stood : TrainIntro.Stood + (t - TrainIntro.Red) * TrainLine.Speed;
+            bool track = t < TrainIntro.Red;
+            float ridden = track ? TrainIntro.Stood : TrainIntro.Stood + (t - TrainIntro.Red) * TrainLine.Speed;
             var off = TrainIntro.Train(t);
             Land(ridden);
             for (int c = 0; c < cars.Length; c++) cars[c].localPosition = off + new Vector3(0f, 0f, TrainLine.Middle[c]);
@@ -98,8 +95,7 @@ namespace Train
             float rolled = track ? TrainIntro.Gone(t) + 200f : ridden;
             Roll(rolled);
             foreach (var w in extras.Wheels) w.What.localRotation = Quaternion.Euler(TrainLand.Rolled(rolled, w.Radius), 0f, 0f);
-            if (extras.Weed.gameObject.activeSelf != (track && !station)) extras.Weed.gameObject.SetActive(track && !station);
-            if (extras.Station.gameObject.activeSelf != station) extras.Station.gameObject.SetActive(station);
+            if (extras.Weed.gameObject.activeSelf != track) extras.Weed.gameObject.SetActive(track);
             foreach (var p in people) p.Show(!track);
 
             TrainIntro.Shot shot;
@@ -108,14 +104,10 @@ namespace Train
                 for (int i = 0; i < shapes.Length; i++) shapes[i] = new Vector4(0f, -500f, 0f, 0f); // nobody up there to throw a shadow
                 TrainLook.Set(t, ridden, false, new Vector2(Nowhere, Nowhere + 1f), Vector4.zero, shapes);
                 TrainLook.NoFace();
-                if (station) shot = Platform(t, dt);
-                else
-                {
-                    TrainIntro.Weed(t, out var at, out var turn);
-                    extras.Weed.localPosition = at; extras.Weed.localRotation = turn;
-                    if (dt > 0f) Stir(t, at, off, dt);
-                    shot = TrainIntro.Beside(t);
-                }
+                TrainIntro.Weed(t, out var at, out var turn);
+                extras.Weed.localPosition = at; extras.Weed.localRotation = turn;
+                if (dt > 0f) Stir(t, at, off, dt);
+                shot = TrainIntro.Beside(t);
             }
             else
             {
@@ -138,18 +130,6 @@ namespace Train
             both.Point(shot.Eye, shot.Look, shot.Fov, shot.Low, t);
             extras.Cut.Set(t, shot, both.Wide);
             audio.Intro(t);
-        }
-
-        TrainIntro.Shot Platform(float t, float dt)
-        {
-            foreach (var n in near) // nothing grows through the station, and no wires either
-            {
-                var at = n.localPosition;
-                if (at.x < 0f && at.x > -13f && at.z < 10f && at.z > (n.name == "Pole" ? -46f : -9f)) n.localScale = Vector3.one * 0.001f;
-            }
-            for (extras.Motes += dt * 7f; extras.Motes > 1f; extras.Motes -= 1f)
-                bits.Mote(new Vector3(Random.Range(-4.2f, 1.5f), TrainLine.Rail + Random.Range(0.6f, 2.6f), Random.Range(-4f, -1.5f)), "Streak", Random.Range(0.005f, 0.012f), new Vector3(0.2f, 0.1f, 5.5f), 1.0f);
-            return TrainIntro.Arrive(t);
         }
 
         /// <summary>Dust, sand in the wind and smoke, beside the track. train: how far it still has to come.</summary>

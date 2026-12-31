@@ -3,7 +3,6 @@
 //     2   lets the last carriage take the picture with it, and the next one comes from behind it
 //     3   swings from one picture to the next, as quick as a whip
 //     4   puts the title on the ground, under the train
-//     5   hangs the two bills on the station's notice board
 Shader "Arena/Train Cut"
 {
     Properties { _MainTex ("", 2D) = "black" {} }
@@ -23,8 +22,8 @@ Shader "Arena/Train Cut"
             float4 _Size;    // how many points _Keys has across and down, and a point of the screen in shares of the picture
             float4 _Eye, _Ahead, _Aside, _Above;             // the camera, and from the middle of the picture to its right and upper edge
             float4 _EyeWas, _AheadWas, _AsideWas, _AboveWas; // and as it was when the shutter opened. _EyeWas.w: how far the train came since
-            float4 _Spot[9]; // where each letter is: left, bottom, width, height, in shares of the picture. For a bill: its middle along the track and up, width, height, in metres
-            float4 _Cell[9]; // and the same on _Title. For a bill w is how far the wind has its lower edge off the board
+            float4 _Spot[9]; // where each letter is: left, bottom, width, height, in shares of the picture
+            float4 _Cell[9]; // and the same on _Title
 
             #define RAIL -4.3
             // The paper's edge stays where it is
@@ -109,29 +108,6 @@ Shader "Arena/Train Cut"
                 return c;
             }
 
-            // _Do.y: the x of the board. _Do.z: the time
-            half3 Hung(float2 uv)
-            {
-                half3 c = Page(uv);
-                float2 look = uv * 2 - 1;
-                float3 way = _Ahead.xyz + _Aside.xyz * look.x + _Above.xyz * look.y;
-                float deep = (_Do.y - _Eye.x) / min(way.x, -1e-4), open = 0; int k;
-                for (k = 0; k < 4; k++) { float4 key = Key(uv + _Size.zw * (float2(k % 2, k / 2) - 0.5) * 0.5); open += 0.25 * step(deep - 0.10, key.g < 0.5 ? 900 : exp2(key.b)); } // or something is in front of it
-                for (k = 0; k < 2; k++)
-                {
-                    float2 on = (_Eye.zy + way.zy * deep - _Spot[k].xy) / _Spot[k].zw + 0.5;
-                    float low = saturate(1 - on.y), wave = 0.75 + 0.25 * sin(low * 5 - _Do.z * 11 + k * 2), off = _Cell[k].w * low * low * wave;
-                    float2 at = (_Eye.zy + way.zy * (_Do.y + off - _Eye.x) / min(way.x, -1e-4) - _Spot[k].xy) / _Spot[k].zw + 0.5;
-                    float2 under = on + float2(-0.5, 0.45) * off; // its shadow on the board
-                    float lod = max(0, log2(max(deep * 2 * length(_Above.xyz) * _Size.w / _Spot[k].w * 1040, 1e-3)));
-                    half shade = tex2Dlod(_Title, float4(_Cell[k].xy + saturate(under) * float2(0.5, 1), 0, lod)).a * step(0, min(min(under.x, under.y), min(1 - under.x, 1 - under.y)));
-                    half4 ink = tex2Dlod(_Title, float4(_Cell[k].xy + saturate(at) * float2(0.5, 1), 0, lod)) * step(0, min(min(at.x, at.y), min(1 - at.x, 1 - at.y)));
-                    c *= 1 - 0.45 * shade * open;
-                    c = lerp(c, ink.rgb * (1 + 2.2 * _Cell[k].w * low * (wave - 0.8) - 0.5 * _Cell[k].w * low), ink.a * open);
-                }
-                return c;
-            }
-
             half4 frag(v2f_img i) : SV_Target
             {
                 float2 in_ = min(i.uv, 1 - i.uv) - RIM;
@@ -142,8 +118,7 @@ Shader "Arena/Train Cut"
                     if (_Do.x < 1.5) c = Smeared(i.uv, jitter);
                     else if (_Do.x < 2.5) c = Wiped(i.uv, jitter);
                     else if (_Do.x < 3.5) c = Whipped(i.uv, jitter);
-                    else if (_Do.x < 4.5) c = Titled(i.uv);
-                    else c = Hung(i.uv);
+                    else c = Titled(i.uv);
                 }
                 return half4(c, 1);
             }

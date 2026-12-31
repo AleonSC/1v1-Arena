@@ -5,17 +5,16 @@ namespace Train
     /// <summary>
     /// The intro, shot by shot: when everything happens, where the camera is, and what the train, the tumbleweed and the eyes do. Only
     /// sums in here: TrainView.Intro.cs puts it on screen, TrainIntroSound.cs is what it sounds like. The track stands still in the
-    /// first two shots and the train comes to it; from then on the train stands still and the desert goes by, as in the game.
+    /// first shot and the train comes to it; from then on the train stands still and the desert goes by, as in the game.
     /// </summary>
     public static class TrainIntro
     {
         // ---------------------------------------------------------------- when, in seconds. The sound goes by these too.
 
         public const float
-            Track = 5.2f,                                       // the first cut: from the station to the track
-            Hop = Track + 2.35f, Sit = Track + 2.75f, Gust = Track + 4.75f, // the tumbleweed meets a rail, sits down between the two, and is blown on
-            Called = Track + 3.7f,                              // the train's whistle, far away
-            Pass = Track + 6.5f, Tail = Pass + Long / TrainLine.Speed,  // the engine gets to the camera, and the last carriage has gone by
+            Hop = 2.35f, Sit = 2.75f, Gust = 4.75f,             // the tumbleweed meets a rail, sits down between the two, and is blown on
+            Called = 3.7f,                                      // the train's whistle, far away
+            Pass = 6.5f, Tail = Pass + Long / TrainLine.Speed,  // the engine gets to the camera, and the last carriage has gone by
             Red = Tail - 0.10f, Blue = Red + 3.0f, Above = Blue + 2.8f, // the shots. Before Blue the picture whips over
             Beat = 4286f * 4f / 32000f,                         // of the game's music, which starts here with the last shot
             Set = Above + 5f * Beat, Words = Set - 0.95f,       // the words are there; they began to roll in
@@ -24,8 +23,8 @@ namespace Train
 
         /// <summary>The two carriages more: which kind, and where.</summary>
         public static readonly (int Kind, float At)[] More = { (1, -11.9f), (2, -23.2f) };
-        /// <summary>How far they have ridden while the track stands still, at the station and further on: what stands beside it depends on this.</summary>
-        public const float Stopped = 28f, Stood = 151f;
+        /// <summary>How far they have ridden while the track stands still: what stands beside it depends on this.</summary>
+        public const float Stood = 151f;
         /// <summary>Seconds each picture takes: what moves is smeared by as far as it gets in that.</summary>
         public const float Shutter = 0.55f / 30f;
         /// <summary>The whip begins this long before its cut, and is over as long after it.</summary>
@@ -45,34 +44,7 @@ namespace Train
         /// <summary>A camera. Low: where the sun goes down.</summary>
         public struct Shot { public Vector3 Eye, Look, Low; public float Fov; }
 
-        // ---------------------------------------------------------------- 1: the station, and who's on its notice board
-
-        /// <summary>The middle of the notice board: NOTICE in station.py, in the game's axes. It looks at the track.</summary>
-        static readonly Vector3 board = new Vector3(-5.055f, TrainLine.Rail + 2.15f, 0f);
-        /// <summary>How wide and tall a bill on it is, and how far from the board's middle.</summary>
-        const float BillWide = 0.86f, BillTall = BillWide * 1040f / 800f, BillOff = 0.465f;
-
-        /// <summary>Where a bill hangs: its middle, along the track (x) and up (y), and how wide and tall it is. x of the board itself: Board.</summary>
-        public static Vector4 Bill(int who) => new Vector4(board.z + (who == 0 ? -BillOff : BillOff), board.y, BillWide, BillTall);
-        public static float Board => board.x;
-
-        /// <summary>How far the wind has the lower edge of a bill off the board, in metres.</summary>
-        public static float Flap(int who, float t)
-        {
-            float s = t + who * 0.31f, gust = 0.25f + 0.75f * Smooth(Part(Track - 1.5f, Track - 0.9f, t)) + 0.5f * Smooth(Part(0f, 0.5f, t)) * (1f - Smooth(Part(1.2f, 2f, t)));
-            return 0.085f * gust * (0.45f + 0.35f * Mathf.Sin(s * 5.1f) + 0.20f * Mathf.Sin(s * 13.7f + who));
-        }
-
-        /// <summary>Across the track, over the platform and up to the two bills.</summary>
-        public static Shot Arrive(float t)
-        {
-            float k = Smooth(Part(0.4f, 3.3f, t)), on = Mathf.Max(0f, t - 3.0f);
-            var look = Vector3.Lerp(new Vector3(-4.9f, TrainLine.Rail + 2.25f, -0.6f), board, Smooth(Part(0.4f, 2.7f, t)));
-            var eye = Vector3.Lerp(new Vector3(3.4f, TrainLine.Rail + 1.35f, 8.2f), board + new Vector3(2.62f - 0.05f * on, 0f, 0.10f - 0.05f * on), k) + TrainEye.Rattle(t, 0.006f);
-            return new Shot { Eye = eye, Look = look + TrainEye.Rattle(t + 3f, 0.004f), Fov = Mix(46f, 31f, k), Low = new Vector3(-0.50f, 0.055f, -1f).normalized };
-        }
-
-        // ---------------------------------------------------------------- 2: beside the track
+        // ---------------------------------------------------------------- 1: beside the track
 
         /// <summary>Where the train is: how far along it still has to come or has gone, and how far below the horizon it is.</summary>
         public static Vector3 Train(float t) => t >= Red ? Vector3.zero : new Vector3(0f, -7f * (1f - Risen(t)), Gone(t) - Front);
@@ -99,7 +71,7 @@ namespace Train
         {
             const float r = 0.36f * WeedSize, from = 4.9f, rail = 0.98f, rest = 0.16f, left = 0.06f;
             float x, hop, spin;
-            if (t < Hop) { float k = Part(Track + 0.2f, Hop, t); x = Mix(from, rail, k); spin = (from - x) / r; hop = 0.26f * Mathf.Abs(Mathf.Sin(k * Mathf.PI * 2.5f)) * (1.1f - k); }
+            if (t < Hop) { float k = Part(0.2f, Hop, t); x = Mix(from, rail, k); spin = (from - x) / r; hop = 0.26f * Mathf.Abs(Mathf.Sin(k * Mathf.PI * 2.5f)) * (1.1f - k); }
             else if (t < Sit) { float k = Part(Hop, Sit, t); x = Mix(rail, rest, k); spin = (from - rail) / r + k * 2f; hop = 0.34f * 4f * k * (1f - k); }
             else if (t < Gust)
             {
@@ -113,18 +85,18 @@ namespace Train
         }
 
         /// <summary>It kicks up dust.</summary>
-        public static bool Dusty(float t, float x) => t < Hop && t > Track + 0.3f || t > Gust && x > -7f;
+        public static bool Dusty(float t, float x) => t < Hop && t > 0.3f || t > Gust && x > -7f;
 
         /// <summary>The camera lies in the stones. The engine turns its head as it goes by.</summary>
         public static Shot Beside(float t)
         {
             float shake = 0.004f * Part(Called + 1f, Pass - 0.6f, t) + 0.030f * Smooth(Part(Pass - 0.6f, Pass, t)), turned = Smooth(Part(Pass - 0.28f, Pass + 0.42f, t));
-            float a = Mix(27f - 2.5f * Part(Track, Pass, t), 90f, turned) * Mathf.Deg2Rad, up = Mix(-0.055f, 0.40f, turned);
+            float a = Mix(27f - 2.5f * Part(0f, Pass, t), 90f, turned) * Mathf.Deg2Rad, up = Mix(-0.055f, 0.40f, turned);
             var eye = new Vector3(2.55f, TrainLine.Rail + Mix(0.40f, 0.12f, turned), 0f) + TrainEye.Rattle(t * 3.1f, shake);
             return new Shot { Eye = eye, Look = eye + new Vector3(-Mathf.Sin(a), up, -Mathf.Cos(a)) + TrainEye.Rattle(t * 3.7f + 5f, shake * 0.8f), Fov = Mix(44f, 60f, turned), Low = new Vector3(-0.13f, 0.055f, -1f).normalized };
         }
 
-        // ---------------------------------------------------------------- 3 and 4: eyes, and nothing else. They look, then narrow
+        // ---------------------------------------------------------------- 2 and 3: eyes, and nothing else. They look, then narrow
 
         /// <summary>What a pair of eyes does. Aside: 1 as far to their right as it goes. Tight and Shut: 0 to 1.</summary>
         public struct Eyes { public float Aside, Tight, Shut, Zoom; }
@@ -156,7 +128,7 @@ namespace Train
         /// <summary>Lit from the side, whoever it is.</summary>
         public static Vector3 Lit(int who, Quaternion turned) => (turned * new Vector3(who == 0 ? 0.62f : -0.62f, 0.50f, 0.55f)).normalized;
 
-        // ---------------------------------------------------------------- 5: from above
+        // ---------------------------------------------------------------- 4: from above
 
         /// <summary>Where the two stand.</summary>
         public static Stand Stand(int who) => new Stand { At = new Vector3(who == 0 ? 0.10f : -0.10f, 0f, who == 0 ? -2.15f : 2.15f), Face = who == 0 ? 0f : 180f };

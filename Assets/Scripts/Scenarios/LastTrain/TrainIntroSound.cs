@@ -130,38 +130,13 @@ namespace Train
             var hiss = new Hiss(77); Filter a, b;
             Samples rails = Game(TrainNoise.Rails), wind = Game(TrainNoise.Wind), roar = Game(TrainNoise.Roar), whistle = Game(TrainNoise.Whistle), clank = Game(TrainNoise.Clank), crack = Game(TrainNoise.Shot2), sting = Game(TrainNoise.Sting), step = Game(TrainNoise.Step1);
 
-            // ---- The station: a sign that creaks, somebody at the telegraph, and paper in the wind
-            float tick = 0.055f, when = 0.45f; var ticker = new Hiss(31);
-            void Click(float at, float hz, float loud) => Own(at, 0.05f, loud, t => (Sin(hz * t) * 0.5f + Sin(hz * 2.71f * t) * 0.35f + ticker.Next() * 0.5f * Exp(-t * 900)) * Exp(-t * 150), 0.68f, 0.35f);
-            foreach (char d in ".-.. .- ... -  - .-. .- .. -.") // LAST TRAIN
-            {
-                if (d == ' ') { when += 2 * tick; continue; }
-                float held = d == '.' ? tick : 3 * tick, near = 0.10f + 0.10f * Smooth(when / 3f);
-                Click(when, 1900, near); Click(when + held * 0.8f, 1350, near * 0.6f); when += held + tick;
-            }
-            foreach (var (at, long_, low) in new[] { (0.35f, 0.7f, 410f), (1.55f, 0.6f, 455f), (3.85f, 0.75f, 390f) })
-            {
-                var f = new Filter(low * 3, 7); float q = 0;
-                Own(at, long_, 0.10f, t => { float k = t / long_, hz = low * (0.16f + 0.10f * Sin(k * 0.5f) + 0.03f * Sin(9 * t)); q += hz / Rate; if ((int)(t * Rate) % 16 == 0) f.Tune(low * (2.4f + 1.3f * k), 7); f.Run(HeistSynth.Saw(q) + ticker.Next() * 0.2f); return f.Band * Smooth(t * 9) * Clamp01((long_ - t) * 7); }, 0.30f, 0.4f);
-            }
-            for (int who = 0; who < 2; who++)
-            {
-                var f = new Filter(2600, 0.9f); var g = new Hiss(61 + who); int one = who; float was = 0;
-                Own(0, TrainIntro.Track, 5.5f, t => { f.Run(g.Next()); float now = TrainIntro.Flap(one, t), quick = Math.Abs(now - was) * Rate; was = now; return f.Band * quick * quick * 0.30f * Smooth((t - 1f) / 2.2f) * Clamp01((TrainIntro.Track - t) * 40); }, who == 0 ? 0.35f : 0.65f, 0.1f);
-            }
-            to = music;
-            Harp(0.40f, 33, 0.24f, 1.1f, 3f); Twang(0.40f, 33, 0.34f, 3.0f, 0.40f);
-            Twang(1.65f, 40, 0.24f, 1.6f, 0.58f); Twang(1.98f, 45, 0.24f, 1.8f, 0.48f);
-            Twang(3.05f, 48, 0.26f, 1.2f, 0.34f); Twang(3.38f, 45, 0.26f, 1.2f, 0.66f); Twang(3.71f, 44, 0.28f, 1.7f, 0.5f, 0.03f); Harp(3.71f, 32, 0.22f, 1.1f, 6f);
-            to = sounds;
-
             // ---- Beside the track: wind, a hawk, a tumbleweed, and a rail that begins to sing
             Loop(wind, 0, TrainIntro.End, t => t < TrainIntro.Pass ? 0.34f * Smooth(t / 0.8f) : t < TrainIntro.Above ? 0.13f : 0.20f, null, t => 0.5f + 0.25f * Sin(t * 0.13f));
             a = new Filter(3000, 6); float p = 0;
-            Own(TrainIntro.Track + 0.75f, 1.25f, 0.075f, t => { float hz = 2900 - 1250 * Smooth(t / 1.1f) + 260 * Exp(-t * 14); p += hz / Rate; if ((int)(t * Rate) % 16 == 0) a.Tune(hz, 5); float n = hiss.Next(); a.Run(n); return (HeistSynth.Saw(p) * 0.5f + a.Band * 0.9f) * Clamp01(t * 30) * Clamp01((1.2f - t) * 3); }, 0.78f, 1.0f);
+            Own(0.75f, 1.25f, 0.075f, t => { float hz = 2900 - 1250 * Smooth(t / 1.1f) + 260 * Exp(-t * 14); p += hz / Rate; if ((int)(t * Rate) % 16 == 0) a.Tune(hz, 5); float n = hiss.Next(); a.Run(n); return (HeistSynth.Saw(p) * 0.5f + a.Band * 0.9f) * Clamp01(t * 30) * Clamp01((1.2f - t) * 3); }, 0.78f, 1.0f);
             void Rustle(float at, float seconds, float loud, float pan) { var f = new Filter(3400, 1.2f); var g = new Filter(1500, 1.5f); float grain = 0; Own(at, seconds, loud, t => { float w = hiss.Next(); if (hiss.Next() > 0.9965f) grain = 1; grain *= 0.9965f; f.Run(w); g.Run(w); return (f.Band * 0.8f + g.Band * 0.6f) * grain * Smooth(t * 12) * Clamp01((seconds - t) * 8); }, pan, 0.12f); }
-            Rustle(TrainIntro.Track + 0.7f, TrainIntro.Hop - TrainIntro.Track - 0.65f, 0.55f, 0.32f); Rustle(TrainIntro.Hop, 0.25f, 0.6f, 0.5f); Rustle(TrainIntro.Sit - 0.03f, 0.55f, 0.9f, 0.58f); Rustle(TrainIntro.Called + 0.3f, TrainIntro.Gust - TrainIntro.Called - 0.3f, 0.45f, 0.58f); Rustle(TrainIntro.Gust, 1.4f, 1.1f, 0.72f);
-            foreach (float at in new[] { 1.06f, 1.92f }) Play(step, TrainIntro.Track + at, 0.10f, 0.4f, 0.1f, 1.5f);
+            Rustle(0.7f, TrainIntro.Hop - 0.65f, 0.55f, 0.32f); Rustle(TrainIntro.Hop, 0.25f, 0.6f, 0.5f); Rustle(TrainIntro.Sit - 0.03f, 0.55f, 0.9f, 0.58f); Rustle(TrainIntro.Called + 0.3f, TrainIntro.Gust - TrainIntro.Called - 0.3f, 0.45f, 0.58f); Rustle(TrainIntro.Gust, 1.4f, 1.1f, 0.72f);
+            foreach (float at in new[] { 1.06f, 1.92f }) Play(step, at, 0.10f, 0.4f, 0.1f, 1.5f);
             Own(TrainIntro.Hop, 1.6f, 0.10f, t => Sin(1310 * t) * Exp(-t * 5) + 0.6f * Sin(2087 * t) * Exp(-t * 7) + 0.4f * Sin(3410 * t) * Exp(-t * 11), 0.52f, 0.6f); // the rail
             a = new Filter(500, 1.1f); Own(TrainIntro.Gust - 0.35f, 1.7f, 0.55f, t => { a.Tune(420 + 900 * Smooth(t / 0.6f) * Exp(-t * 0.8f), 1.3f); a.Run(hiss.Next()); return a.Band * Smooth(t / 0.45f) * Clamp01((1.7f - t) * 1.2f); }, 0.55f, 0.2f);
             Own(TrainIntro.Called, TrainIntro.Pass - TrainIntro.Called, 0.055f, t => { float k = Smooth(t / 2.6f); return (Sin(880 * t + 0.4f * Sin(7 * t)) + 0.7f * Sin(1327 * t) + 0.5f * Sin(2210 * t) * k) * k * (0.6f + 0.4f * Sin(9.3f * t)); }, 0.6f, 0.3f);
@@ -172,8 +147,8 @@ namespace Train
             float Away(float t) => t < TrainIntro.Pass ? (TrainIntro.Pass - t) * 26 : t < TrainIntro.Tail ? 0 : (t - TrainIntro.Tail) * 26;
             float After(float t) => t < TrainIntro.Red ? 1 : 0.42f * Exp(-(t - TrainIntro.Red) * 2.2f) + 0.02f; // the shot is over, and most of its noise
             float Bent(float t) => 1.07f - 0.13f * Smooth(Part(TrainIntro.Pass - 0.25f, TrainIntro.Pass + 0.6f, t));
-            Loop(rails, TrainIntro.Track + 2.5f, TrainIntro.Above, t => 0.62f / (1 + Away(t) * 0.075f) * Smooth((t - TrainIntro.Track - 2.5f) / 2) * After(t), Bent, t => 0.36f + 0.28f * Smooth(Part(TrainIntro.Pass - 0.4f, TrainIntro.Tail, t)));
-            Loop(roar, TrainIntro.Track + 3.5f, TrainIntro.Blue, t => 0.60f / (1 + Away(t) * 0.16f) * Smooth((t - TrainIntro.Track - 3.5f) / 2) * After(t), t => Bent(t) * 0.92f, null, 0.05f);
+            Loop(rails, 2.5f, TrainIntro.Above, t => 0.62f / (1 + Away(t) * 0.075f) * Smooth((t - 2.5f) / 2) * After(t), Bent, t => 0.36f + 0.28f * Smooth(Part(TrainIntro.Pass - 0.4f, TrainIntro.Tail, t)));
+            Loop(roar, 3.5f, TrainIntro.Blue, t => 0.60f / (1 + Away(t) * 0.16f) * Smooth((t - 3.5f) / 2) * After(t), t => Bent(t) * 0.92f, null, 0.05f);
             a = new Filter(75, 1.2f); Own(TrainIntro.Pass - 1.6f, TrainIntro.Red - TrainIntro.Pass + 1.9f, 1.5f, t => { a.Run(hiss.Next()); return a.Low * Smooth(t / 1.7f) * Clamp01((TrainIntro.Red - TrainIntro.Pass + 1.9f - t) * 4); }, 0.5f, 0);
             foreach (float car in new[] { 16.6f, 26.2f, 37.6f, 49.3f, 60.6f }) for (int k = 0; k < 2; k++) Play(clank, TrainIntro.Pass + (car + k * 2.2f) / 26f, 0.16f, 0.5f + 0.1f * k, 0.05f, 1.5f + 0.2f * k); // from one carriage to the next
 

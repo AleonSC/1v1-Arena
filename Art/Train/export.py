@@ -7,7 +7,7 @@ import importlib, sys
 from base import *
 import people
 
-WHERE = {'station': ('Station',), 'gunman': ('GunmanRed', 'GunmanBlue', 'HatRed', 'HatBlue', 'Colt', 'Bullet'), 'cars': ('Boxcar', 'Coach', 'Express', 'Engine', 'BigWheel', 'Wheels', 'Rod', 'Coupler'),
+WHERE = {'gunman': ('GunmanRed', 'GunmanBlue', 'HatRed', 'HatBlue', 'Colt', 'Bullet'), 'cars': ('Boxcar', 'Coach', 'Express', 'Engine', 'BigWheel', 'Wheels', 'Rod', 'Coupler'),
          'desert': ('Track', 'Desert', 'Ridge', 'Telltale', 'Mesa1', 'Mesa2', 'Mesa3', 'Mesa4', 'Rocks', 'Saguaro', 'Cactus', 'Brush', 'Pole', 'Tower', 'Skull', 'Weed')}
 
 
