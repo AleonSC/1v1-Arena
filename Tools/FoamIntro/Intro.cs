@@ -66,24 +66,24 @@ public static class Intro
 
     // ---------------------------------------------------------------- the warm-up
 
-    // From the warm-up's start: when, how long the stick is held, which way (their right, forward) and whether Dodge is pressed
-    static readonly (float at, float lasts, float x, float y, bool dodge, bool hop)[] moves =
-    {
-        (-0.35f, 0.15f, 1f, 0f, true, false),  // dive to their right
-        (0.55f, 0.15f, -1f, 0f, true, false),  // and back
-        (1.50f, 0.15f, 0f, -1f, true, false),  // backflip
-        (2.35f, 0.42f, 0f, 1f, false, false),
-        (2.85f, 0.15f, 0f, 1f, true, false),   // slide
-        (3.70f, 0.15f, 0f, 0f, true, true),    // hop
-        (4.55f, 0.15f, 0f, -1f, true, false),  // backflip again
-        (5.45f, 0.15f, 1f, 0f, true, false),
-    };
+    // A backflip on the spot, and then stretches: the game's own lean, with the stick eased over and held, a bar of the music each
+    const float Flips = 0.06f; // seconds into the warm-up
 
-    // Round blue: seconds into the warm-up, degrees from their front, how far, how high, how wide
+    /// <summary>Where blue's stick is, w seconds into the warm-up: over to their left, across to their right, round to the back and home.</summary>
+    static Vector2 Stretch(float w)
+    {
+        if (w < 2f * Bar) return new Vector2(-Smooth(Bar, Bar + 0.55f, w), 0f);
+        if (w < 3f * Bar) return new Vector2(Mathf.Lerp(-1f, 1f, Smooth(2f * Bar, 2f * Bar + 0.75f, w)), 0f);
+        float a = Mathf.Lerp(90f, 180f, Smooth(3f * Bar, 3f * Bar + 0.65f, w)) * Mathf.Deg2Rad; // 90 is their right, 180 straight back
+        return new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * (1f - Smooth(4f * Bar - 0.5f, 4f * Bar - 0.12f, w));
+    }
+
+    // Round blue: seconds into the warm-up, degrees from their front, how far, how high, how wide.
+    // From the side for the flip and the back bend, from the front for the leans to either side
     static readonly float[][] round =
     {
-        new[] { 0f, 36f, 3.5f, 1.15f, 40f }, new[] { 1.6f, 68f, 3.5f, 0.95f, 41f }, new[] { 3.1f, 20f, 3.45f, 0.80f, 43f },
-        new[] { 4.7f, -14f, 3.5f, 1.00f, 42f }, new[] { Rise - Warm, 70f, 3.3f, 1.40f, 41f },
+        new[] { 0f, 58f, 3.40f, 0.95f, 42f }, new[] { 0.8f, 68f, 3.30f, 0.95f, 41f }, new[] { Bar + 0.3f, 14f, 2.75f, 0.95f, 40f },
+        new[] { 3f * Bar - 0.5f, -12f, 2.75f, 0.95f, 40f }, new[] { 3f * Bar + 0.75f, 66f, 2.80f, 0.55f, 40f }, new[] { Rise - Warm, 74f, 3.30f, 1.35f, 41f },
     };
 
     static float Spline(float t, int i)
@@ -96,8 +96,9 @@ public static class Intro
         return (2 * u3 - 3 * u2 + 1) * b[i] + (u3 - 2 * u2 + u) * m + (-2 * u3 + 3 * u2) * c[i] + (u3 - u2) * n;
     }
 
-    static View Round(Vector3 about, float t)
+    static View Round(float t)
     {
+        var about = V(0f, 0f, Rules.Mark); // where blue stands, all through it
         float a = Spline(t, 1) * Mathf.Deg2Rad, far = Spline(t, 2), high = Spline(t, 3);
         var target = V(about.x, 0.66f, about.z);
         return new View { Target = target, Eye = V(Mathf.Max(-4.3f, about.x - Mathf.Sin(a) * far), high, about.z - Mathf.Cos(a) * far), Up = Vector3.up, Fov = Spline(t, 4) };
@@ -122,7 +123,7 @@ public static class Intro
         var sim = new Game(seed, false);
 
         var frames = new List<string>();
-        Vector3 about = V(0f, 0f, Rules.Mark), eyeHeld = default;
+        Vector3 eyeHeld = default;
         bool wasDodging = false;
         int loaded = 0;
         View top = default;
@@ -145,37 +146,37 @@ public static class Intro
             for (int k = 0; k < n; k++) gone += Pace(k / 60f) * dt;
             float along = Mathf.Max(Rules.Mark, From - gone);
             red.Root = V(0f, 0f, -along);
-            if (t < Pan) blue.Root = V(0f, 0f, along);
+            blue.Root = V(0f, 0f, along);
 
-            // Blue's warm-up is the game itself, with a script for a player
+            // Blue's warm-up is the game itself, with a script for a player. They stay where they are: in a round a backflip takes them back
             Dodger other;
             if (t >= Pan)
             {
                 var me = sim.R[1];
                 var stick = new Stick();
                 float w = t - Warm;
-                foreach (var m in moves)
-                    if (w >= m.at && w < m.at + m.lasts) { stick.Move = new Vector2(m.x, m.y); stick.Dodge = m.dodge && w < m.at + 0.08f; }
-                if (t > Rise + 0.15f) stick.Move = Vector2.ClampMagnitude(me.Mine(me.Home - me.Pos) * 2.5f, 1f) * (Vector2.Distance(me.Home, me.Pos) > 0.05f ? 1f : 0f);
+                if (w >= Flips && w < Flips + 0.15f) { stick.Move = new Vector2(0f, -1f); stick.Dodge = w < Flips + 0.08f; }
+                else if (w >= Bar && w < 4f * Bar - 0.05f) { stick.Lean = true; stick.Move = Stretch(w); }
                 sim.Step(new Stick(), stick);
                 foreach (var e in sim.Events)
                     if (e.Kind == Ev.Dodge && e.Who == 1)
                     {
-                        var how = (Dodge)e.N;
-                        Sound(t, how == Dodge.Flip || how == Dodge.Hop ? Noise.Whirl : Noise.Dodge, 0.8f);
+                        if ((Dodge)e.N == Dodge.Flip) Sound(t, Noise.Whirl, 0.8f);
                         Sound(t, Noise.Plant, 0.5f);
                     }
                 sim.Events.Clear();
                 if (wasDodging && !me.Dodging) Sound(t, Noise.Plant, 0.7f);
                 wasDodging = me.Dodging;
-                blue.Root = me.Root;
+                if (Crossed(t, Warm + 2f * Bar) || Crossed(t, Warm + 3f * Bar)) Sound(t, Noise.Plant, 0.35f);
                 other = sim.Look(1);
             }
             else other = new Dodger { Flow = new Vector2(0f, flow), Stride = blue.Stride, Reach = Runner.Reach(flow) };
             other.T = t + 1.7f;
-            if (t < Pan || other.Now == Dodge.None) other.Eyes = blue.Own(red.Root + Vector3.up * 0.95f);
+            if (other.Now != Dodge.Flip) // at red, and up at the sky as they arch back
+                other.Eyes = Vector3.Lerp(blue.Own(red.Root + Vector3.up * 0.95f), V(0f, 2.2f, 0.8f), t < Pan ? 0f : Mathf.Clamp01(-other.Lean.y));
             blue.Stance.Take(other);
             blue.Open = blue.Stance.Eyes; blue.Mouth = blue.Stance.Mouth; blue.Angry = blue.Stance.Angry;
+            if (other.Now == Dodge.Plant) { blue.Mouth = Mouth.Smile; blue.Open = 1f; } // only stretching: no darts about
 
             // Red: in with the blaster, loads it, looks at us, brings it up
             var d = new Dodger { T = t, Holds = 1f, Flow = new Vector2(0f, flow), Stride = red.Stride, Reach = Runner.Reach(flow), Eyes = red.Own(blue.Root + Vector3.up * 0.95f) };
@@ -206,8 +207,6 @@ public static class Intro
             if (Crossed(t, Face + 0.45f)) Sound(t, Noise.Whine, 0.12f);
             if (Crossed(t, Full + 0.45f)) Sound(t, Noise.Grab, 0.9f);
             turn = Mathf.MoveTowards(turn, 36f * Math.Max(0, loaded - 1), dt * 560f);
-
-            about = Vector3.Lerp(about, V(blue.Root.x, 0f, blue.Root.z), 1f - Mathf.Exp(-dt * 6f));
 
             // ---- the camera
             View view;
@@ -246,8 +245,7 @@ public static class Intro
                 // Round the side of the yard, from one to the other
                 shot = "pan";
                 float u = Glide((t - Pan) / (Warm - Pan));
-                View a = FullShot(1f), b = Round(V(0f, 0f, Rules.Mark), 0f), c = Round(about, 0f);
-                b.Eye = Vector3.Lerp(b.Eye, c.Eye, u); b.Target = Vector3.Lerp(b.Target, c.Target, u);
+                View a = FullShot(1f), b = Round(0f);
                 var side = V(-4.3f, 1.35f, -0.3f);
                 view = new View { Eye = a.Eye * ((1 - u) * (1 - u)) + side * (2 * u * (1 - u)) + b.Eye * (u * u), Target = Vector3.Lerp(a.Target, b.Target, u), Up = Vector3.up, Fov = Mathf.Lerp(a.Fov, b.Fov, u) };
                 blur = 2.5f * (1f - Smooth(Pan, Pan + 0.4f, t)); hero = blur > 0.05f ? 0 : -1;
@@ -255,14 +253,14 @@ public static class Intro
             else if (t < Rise)
             {
                 shot = "warm";
-                view = Round(about, t - Warm);
+                view = Round(t - Warm);
             }
             else if (t < Title)
             {
                 // Up and over, until it is where it began
                 shot = "rise";
                 float u = Glide((t - Rise) / (Title - Rise - 0.2f));
-                if (top.Fov == 0f) top = Round(about, Rise - Warm);
+                if (top.Fov == 0f) top = Round(Rise - Warm);
                 var off = top.Eye - top.Target;
                 float far = off.magnitude, up = Mathf.Asin(off.y / far) * Mathf.Rad2Deg, a = Mathf.Lerp(Mathf.Atan2(-off.x, -off.z) * Mathf.Rad2Deg, 90f, u) * Mathf.Deg2Rad;
                 var target = Vector3.Lerp(top.Target, Vector3.zero, Glide((t - Rise) / (Title - Rise - 0.5f)));
