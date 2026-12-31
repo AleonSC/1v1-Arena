@@ -24,6 +24,15 @@ namespace Hushed
             foreach (var r in Renderers) r.SetPropertyBlock(block);
         }
         static readonly Vector4[] colours = new Vector4[6];
+        static readonly int cuttable = Shader.PropertyToID("_Cuttable");
+
+        /// <summary>For the opening film's view from above: 1 the station, 2 a lamp. See Cut in Hushed.cginc.</summary>
+        public void Cuttable(int kind)
+        {
+            block.Clear();
+            block.SetFloat(cuttable, kind);
+            foreach (var r in Renderers) r.SetPropertyBlock(block);
+        }
 
         public void Show(bool on)
         {

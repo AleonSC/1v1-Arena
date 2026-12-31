@@ -43,6 +43,10 @@ public class Hush : Scenario
     public override float TimeLimit => Rules.Seconds;
     public override bool BuiltByJoiner => true;
     public override float ShadowDistance => 1f; // nothing here casts any: the light is all worked out beforehand
+    // The film before the round: see HushFilm.
+    public override float IntroSeconds => HushFilm.Seconds;
+    public override bool IntroEndsInBlack => true;
+    public override void DrawOpening() => view?.DrawOpening();
 
     const float Dt = 1f / 60f;
     /// <summary>How long everyone watches the end before the round is called.</summary>
@@ -87,6 +91,7 @@ public class Hush : Scenario
             Between();
         }
         else if (!stream.Sample(now, dt)) return;
+        view.IntroAt = IntroAt;
         view.Update(now, dt, stream?.Newest);
         base.Update();
     }

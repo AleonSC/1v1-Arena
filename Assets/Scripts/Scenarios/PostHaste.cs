@@ -59,6 +59,7 @@ public class PostHaste : Scenario
     public override float TimeLimit => Posts.Sim.Rules.Seconds;
     public override bool BuiltByJoiner => true;
     public override float Intro => PostsFilm.Long;
+    public override float IntroSkipsTo => PostsFilm.Long - PostsFilm.Cut;
     public override bool ShowsScore => !Filming;
 
     const float Frame = Posts.Sim.Rules.Frame;

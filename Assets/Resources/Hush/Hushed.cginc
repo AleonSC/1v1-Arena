@@ -15,6 +15,24 @@ float4 _HushAboard;      // where the carriage of the ride is
 float4 _HushFlash;       // sparks and muzzles: where, and how bright
 float _HushMine;         // whose eyes are being drawn: 1 or 2
 
+// The opening film's own (HushFilmView). All 0 while the game is played.
+float4 _HushCut;         // x: nothing of the station above this height, y: nor of the lamps (0: all of it)
+float _HushCloser;       // so many metres less haze
+float _HushCalm, _HushMatte; // that much less rim light on people; that much less shine on the station and on glass
+float _HushBoth;         // both scarves stand out
+float4 _HushKeyAt, _HushKey; // a light of its own on whoever is filmed
+float _Cuttable;         // said by each renderer: 1 the station, 2 a lamp
+
+// Seen from above, what is in the way is left out.
+void Cut(float3 p)
+{
+    float top = _Cuttable > 1.5 ? _HushCut.y : _Cuttable > 0.5 ? _HushCut.x : 0;
+    if (top > 0) clip(top - p.y);
+}
+
+// How far off something counts as, for the haze.
+float Far(float3 p) { return max(distance(_WorldSpaceCameraPos, p) - _HushCloser, 0); }
+
 static const float TOP = 6; // the brightest light the pictures hold
 
 half3 Lin(half3 c)

@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 work = sys.argv[1]
 frames = json.load(open(os.path.join(work, 'frames.json')))
 FPS = 30
-BEAT = 5217 * 4 / 32000
+BEAT = 5217 * 4 / 32000  # as HushFilm.Beat
 FONT = '/usr/share/fonts/opentype/inter/InterDisplay-ExtraBold.otf'
 for f in frames: f.pop('bodies', None)
 

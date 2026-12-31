@@ -1,6 +1,7 @@
 # Hush: the intro
 
-**A mockup, not in the game yet.** 28 seconds, drawn with the game's station, people, pistol and music.
+**In the game.** 28 seconds, between the briefing and the 3-2-1, with the game's station, people, pistol and music. Ready
+button to skip; online it takes both.
 
 ![](pictures/shots.jpg)
 
@@ -17,14 +18,13 @@
 | 9 to 11 | Further and further | 22.2 | 24.8 | Three cuts, each higher and shorter than the last |
 | 12 | HUSH | 24.8 | 28.4 | The whole station, a train on each side. The title lands on the blow |
 
-The film with sound: `Tools/HushIntro/film.sh intro.mp4` (a few minutes).
+The two are filmed at the sides of the platform, nowhere near where they start the round, so it gives nothing away.
 
-To change it:
+The film without Unity: `Tools/HushIntro/film.sh intro.mp4` (a few minutes). It looks a little different from the game: the
+trains are smeared as they pass, which the game doesn't do, and the title's lettering is another.
 
-- `Tools/HushIntro/Intro.cs` is the cutscene: each shot's length (in beats), camera, people and trains.
-- `Sound.cs` is what it sounds like, `finish.py` the soft background, the trains' blur, the bars and the title.
+To change it, all in `Assets/Scripts/Scenarios/Hush/`:
 
-If it goes into the game:
-
-- The soft background and the blur on the trains would have to be built: the game has neither.
-- The two should not start the round where the film showed them, or it gives them away.
+- `HushFilm.cs`: each shot's length (in beats), camera, people and trains.
+- `HushFilmSound.cs`: what it sounds like.
+- `HushFilmView.cs`: how it gets on screen, and the bars and the title.

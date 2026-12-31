@@ -25,6 +25,8 @@ public class PostFx : MonoBehaviour
     /// </summary>
     public float Shafts;
     public Vector3 ShaftsFrom = Vector3.up;
+    /// <summary>Run over the picture before anything else: its first pass, then its second. It may read the depth. Null: nothing.</summary>
+    public Material Before;
 
     const int Levels = 5;
     static Material material;
@@ -52,7 +54,7 @@ public class PostFx : MonoBehaviour
 
     void OnPreCull()
     {
-        if (Occlusion <= 0f || !On) return;
+        if (Occlusion <= 0f && Before == null || !On) return;
         cam.depthTextureMode |= DepthTextureMode.Depth;
     }
 
@@ -87,13 +89,24 @@ public class PostFx : MonoBehaviour
         material.SetFloat("_Occlusion", shade != null ? Occlusion : 0f);
         material.SetTexture("_OccludeTex", shade != null ? (Texture)shade : Texture2D.whiteTexture);
 
+        var picture = source;
+        if (Before != null)
+        {
+            // Half floats whatever the camera has: the first pass keeps something for the second in the alpha.
+            var between = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGBHalf);
+            picture = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGBHalf);
+            Graphics.Blit(source, between, Before, 0);
+            Graphics.Blit(between, picture, Before, 1);
+            RenderTexture.ReleaseTemporary(between);
+        }
+
         // Shrink the bright parts step by step, then add the steps back together on the way up.
         int w = source.width / 2, h = source.height / 2, used = 0;
         for (int i = 0; i < Levels && w >= 4 && h >= 4; i++, w /= 2, h /= 2)
         {
             chain[i] = RenderTexture.GetTemporary(w, h, 0, source.format);
             chain[i].filterMode = FilterMode.Bilinear;
-            Graphics.Blit(i == 0 ? source : chain[i - 1], chain[i], material, i == 0 ? 0 : 1);
+            Graphics.Blit(i == 0 ? picture : chain[i - 1], chain[i], material, i == 0 ? 0 : 1);
             used++;
         }
         for (int i = used - 1; i > 0; i--) Graphics.Blit(chain[i], chain[i - 1], material, 2);
@@ -103,9 +116,10 @@ public class PostFx : MonoBehaviour
         material.SetColor("_Light", Light);
         material.SetFloat("_Grain", Grain * 0.075f);
         material.SetFloat("_Fringe", Fringe);
-        var rays = DrawShafts(source);
+        var rays = DrawShafts(picture);
         material.SetTexture("_ShaftTex", rays != null ? (Texture)rays : Texture2D.blackTexture);
-        Graphics.Blit(source, destination, material, 3);
+        Graphics.Blit(picture, destination, material, 3);
+        if (picture != source) RenderTexture.ReleaseTemporary(picture);
         if (rays != null) RenderTexture.ReleaseTemporary(rays);
         if (shade != null) RenderTexture.ReleaseTemporary(shade);
         for (int i = 0; i < used; i++) { RenderTexture.ReleaseTemporary(chain[i]); chain[i] = null; }

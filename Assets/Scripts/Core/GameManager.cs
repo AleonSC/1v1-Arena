@@ -332,6 +332,8 @@ public partial class GameManager : MonoBehaviour
                 int before = Mathf.CeilToInt(phaseTimer);
                 phaseTimer -= Time.deltaTime;
                 bool quiet = current.Intro > 0f; // a film has sounds of its own
+                // Skipping one goes to where it cuts to the game.
+                if (quiet && phaseTimer > current.IntroSkipsTo && AskedToSkip(current.Intro - phaseTimer)) phaseTimer = current.IntroSkipsTo;
                 if (Mathf.CeilToInt(phaseTimer) != before && phaseTimer > 0f && !quiet) Sfx.Play(Sound.Beep);
                 if (phaseTimer <= 0f) { phase = Phase.Playing; current.StartRound(); if (!quiet) Sfx.Play(Sound.Go); }
                 break;
@@ -599,7 +601,7 @@ public partial class GameManager : MonoBehaviour
 
         // Fade between rounds.
         float fade = phase == Phase.Briefing ? Mathf.InverseLerp(0f, OpenSeconds, phaseTimer)
-                   : phase == Phase.Countdown && (BetweenBouts || HasIntro) ? Mathf.InverseLerp(Counted - FadeSeconds, Counted, phaseTimer)
+                   : phase == Phase.Countdown && (BetweenBouts || HasIntro || hudScenario != null && hudScenario.IntroEndsInBlack) ? Mathf.InverseLerp(Counted - FadeSeconds, Counted, phaseTimer)
                    : phase == Phase.Result || phase == Phase.Interval ? Mathf.InverseLerp(FadeSeconds, 0f, phaseTimer) : 0f;
         if (introCut > 0f) fade = Mathf.Max(fade, introCut / FadeSeconds);
         if (fade > 0f) UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, fade));

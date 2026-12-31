@@ -52,12 +52,15 @@ namespace Hushed
         }
 
         /// <summary>Moves the bones to where the pose has them.</summary>
-        public void Apply()
+        public void Apply() => Apply(Pose);
+
+        /// <param name="pose">Somebody else's, worked out for a body like this one: see HushFilm.</param>
+        public void Apply(HushPose pose)
         {
             if (!whole) return;
             var turn = Root.rotation;
-            bones[0].position = Root.position + turn * Pose.Joint[0];
-            for (int i = 0; i < bones.Length; i++) bones[i].rotation = turn * Pose.Turn[i] * rest[i];
+            bones[0].position = Root.position + turn * pose.Joint[0];
+            for (int i = 0; i < bones.Length; i++) bones[i].rotation = turn * pose.Turn[i] * rest[i];
         }
 
         /// <summary>Where a joint is now.</summary>
@@ -184,6 +187,12 @@ namespace Hushed
                 else if (o.Reading) o.Paper.Show(o.Reading = false); // left over from the train
                 fx.Shadow(o.Body.Root.position, p.Sits ? 0.5f : 0.42f, 0.62f);
             }
+        }
+
+        /// <summary>Nobody to be seen: the opening film has its own people.</summary>
+        public void HideAll()
+        {
+            foreach (var o in all) Hide(o);
         }
 
         static void Hide(One o)
