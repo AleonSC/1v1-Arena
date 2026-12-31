@@ -46,11 +46,21 @@ namespace Den
             if (solid == null) { solid = Load("Den"); screen = Load("DenScreen"); glass = Load("DenGlass"); }
         }
 
+        /// <summary>Hands the shaders the light that was baked. Again whenever the room comes back.</summary>
+        public static void Relight()
+        {
+            for (int i = 0; i < Baked.Length; i++)
+            {
+                if (light[i] == null) light[i] = Resources.Load<Texture2D>("Den/" + Baked[i]);
+                Shader.SetGlobalTexture("_Den" + Baked[i], light[i]);
+            }
+        }
+
         /// <summary>The lighting that never changes.</summary>
         public static void Prepare()
         {
             Shaders();
-            foreach (string name in Baked) Shader.SetGlobalTexture("_Den" + name, Resources.Load<Texture2D>("Den/" + name));
+            Relight();
             Bedroom(Den.Sim.Plan.Start, none, none, 0);
             Glows(none, none);
             Moved(room0, room0, 0, room0, room0, 0);
@@ -79,6 +89,8 @@ namespace Den
 
         /// <summary>The light that was baked: the house's, the yard's, the garage's, the attic's and the basement's.</summary>
         static readonly string[] Baked = { "Lamps", "Lamps1", "Lamps2", "Night", "Extra", "Around", "Bare", "YardLight", "GarageLamp", "GarageNight", "AtticLight", "AtticAround", "BasementLamp", "BasementNight" };
+        /// <summary>Those pictures. Kept here, or Unity takes them for unused after a match and unloads them: the room comes back flat and far too bright.</summary>
+        static readonly Texture2D[] light = new Texture2D[Baked.Length];
 
         static readonly int fire = Shader.PropertyToID("_DenHearth");
         /// <summary>How high the fire burns right now, about 1.</summary>

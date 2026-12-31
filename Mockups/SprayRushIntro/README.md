@@ -1,7 +1,7 @@
 # Spray Rush: the intro
 
-**A mockup, not in the game yet.** 33 seconds to drum and bass (174 beats a minute), with the game's own Rooftops map, players,
-cans, paint and light.
+**In the game: it plays after the briefing.** The ready button skips it (online it takes both). 33 seconds to
+drum and bass (174 beats a minute), always over the same Rooftops map, whichever map the round is on.
 
 ![](pictures/shots.jpg)
 
@@ -16,10 +16,10 @@ cans, paint and light.
 
 The film with sound: `Tools/SprayIntro/film.sh intro.mp4` (about ten minutes on four cores).
 
-To change it, in `Tools/SprayIntro/`:
+The film is made from the game's own code. To change it, in `Assets/Scripts/Scenarios/Spray/Film/`:
 
-- `Film.cs`: when everything happens, in beats (at the top), every shot with its camera, and how big the pulses are (`High`).
-- `Letters.cs`: how the words are written.
-- `Sound.cs`: the music and the cans, all made in code.
+- `SprayFilm.cs`: when everything happens, in beats (at the top), every shot with its camera, and how big the pulses are (`High`).
+- `FilmLetters.cs`: how the words are written.
+- `SprayFilmSound.cs`: the music and the cans, all made in code.
 
 The cuts stop at a sixth of a second on purpose: red and blue flashing any faster can set off seizures.

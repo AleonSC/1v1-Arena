@@ -165,10 +165,11 @@ public class VoxelView : MonoBehaviour
     bool repainted;
 
     /// <summary>Build the meshes for a town, and all that lies around it. After this only its paint may change (call Repaint).</summary>
-    public void Show(VoxelGrid grid, SpraySite site)
+    /// <param name="apart">Not the round's: what moves about there goes by the light of the other one.</param>
+    public void Show(VoxelGrid grid, SpraySite site, bool apart = false)
     {
         Begin(grid, site, false);
-        around = this;
+        if (!apart) around = this;
         Glow = new SprayGlow(grid);
         night = new SprayNight();
         var land = night.Show(transform, grid, site);
@@ -206,7 +207,7 @@ public class VoxelView : MonoBehaviour
     }
 
     /// <summary>Have the paint in this town shine on something.</summary>
-    void Light(Material m)
+    public void Light(Material m)
     {
         m.SetTexture(openId, open);
         m.SetTexture(redId, lights[0]);
@@ -220,11 +221,16 @@ public class VoxelView : MonoBehaviour
         repainted = true;
     }
 
-    /// <summary>Send off what has been painted once per frame, however many blocks changed.</summary>
     void LateUpdate()
     {
         Net?.Tick(Time.deltaTime);
         if (moves && lit != around && around != null) { lit = around; around.Light(material); } // the joiner may get to know us before the town
+        Send();
+    }
+
+    /// <summary>Send off what has been painted, once per frame however many blocks changed. By itself, but for whoever can't wait until the end of the frame.</summary>
+    public void Send()
+    {
         if (!repainted) return;
         repainted = false;
         cells.SetPixelData(Grid.Cells, 0);

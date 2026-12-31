@@ -39,6 +39,7 @@ public class SprayRush : Scenario
     readonly List<Transform> ropes = new List<Transform>(); // of the cranes, two to each container
     SprayMap map;
     SprayBot bot;
+    Light moon;
     int moved = -1; // the frame everything last went on in
     bool puffed;
 
@@ -48,7 +49,7 @@ public class SprayRush : Scenario
         map = SprayMap.Build(SprayMap.Drawn(), Random.Range(0, int.MaxValue));
         var look = SprayNight.Of(map.Site);
         Make.Atmosphere(new Color(0.28f, 0.24f, 0.56f), new Color(0.32f, 0.2f, 0.58f), new Color(0.27f, 0.13f, 0.48f), look.Air, 0.007f);
-        Make.Sun(transform, new Color(0.62f, 0.68f, 1f), 0.5f, Quaternion.LookRotation(-look.Moon).eulerAngles);
+        moon = Make.Sun(transform, new Color(0.62f, 0.68f, 1f), 0.5f, Quaternion.LookRotation(-look.Moon).eulerAngles);
 
         var view = new GameObject("City").AddComponent<VoxelView>();
         view.transform.SetParent(transform, false);
@@ -72,6 +73,29 @@ public class SprayRush : Scenario
         }
         bot = new SprayBot(map, players[1].Runner, 1, Random.Range(0, int.MaxValue));
     }
+
+    // ---------------------------------------------------------------- the intro
+
+    SprayFilming.SprayFilmView film;
+
+    public override float IntroSeconds => SprayFilming.SprayFilm.Seconds;
+    public override bool IntroEndsInBlack => true;
+    public override void DrawOpening() => film?.Draw(IntroAt);
+    public override float ShadowDistance => film != null && IntroAt >= 0f ? 90f : base.ShadowDistance; // it sees the town from above
+
+    void LateUpdate()
+    {
+        if (IntroAt < IntroSeconds)
+        {
+            SprayFilming.SprayFilmView.Prepare();
+            film ??= new SprayFilming.SprayFilmView();
+            if (IntroAt >= 0f) film.Show(IntroAt); else film.Build();
+        }
+        else if (film != null) { film.Close(); film = null; }
+        if (moon != null) moon.enabled = film == null || IntroAt < 0f; // the film has its own. The joiner has only what we show
+    }
+
+    void OnDestroy() => film?.Close();
 
     // ---------------------------------------------------------------- what moves
 
