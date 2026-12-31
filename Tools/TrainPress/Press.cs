@@ -20,7 +20,7 @@ public static class Press
     static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
 
     /// <summary>What press.py has found in Assets/Resources: models and their parts, bones, letters and pictures.</summary>
-    static void Read(string list)
+    public static void Read(string list)
     {
         GameObject model = null;
         Font font = null;
@@ -99,6 +99,16 @@ public static class Press
 
     static void Write(StreamWriter o, Transform root, TrainView view, TrainState state)
     {
+        Picture(o, root);
+        o.WriteLine("hud");
+        GUI.Out = o; GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(UI.Scale, UI.Scale, 1f)); GUI.color = Color.white;
+        view.DrawHud(state);
+        GUI.Out = TextWriter.Null;
+    }
+
+    /// <summary>Everything there is to see, and from where. Tools/TrainIntro has a scene of its own.</summary>
+    public static void Picture(TextWriter o, Transform root)
+    {
         foreach (var g in Shader.Globals) o.WriteLine("global " + Shader.Ids[g.Key] + " " + string.Join(" ", g.Value.Select(S)));
         var meshes = new Dictionary<Mesh, string>();
         string Name(Mesh m)
@@ -139,9 +149,5 @@ public static class Press
             o.WriteLine("shot " + S(new Vector4(shown.rect.x, shown.rect.y, shown.rect.width, shown.rect.height)) + " " + S(t.position) + " " + S(t.right) + " " + S(t.up) + " " + S(t.forward) + " " + S(eye.fieldOfView) + " " + S(eye.aspect) + " " + page.Film.width + " " + page.Film.height + " " + S(eye.nearClipPlane) + " " + S(eye.farClipPlane) + " "
                 + string.Join(" ", Graphics.Page.Vectors.Select(v => Shader.Ids[v.Key] + "=" + S(v.Value).Replace(' ', ','))));
         }
-        o.WriteLine("hud");
-        GUI.Out = o; GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(UI.Scale, UI.Scale, 1f)); GUI.color = Color.white;
-        view.DrawHud(state);
-        GUI.Out = TextWriter.Null;
     }
 }

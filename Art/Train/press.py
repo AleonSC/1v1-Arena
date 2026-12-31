@@ -118,6 +118,10 @@ class Press:
         data = np.hstack([parts[k][:, :p[k].dimension] for k in names]).astype('f4')
         return self.ctx.vertex_array(p, [(self.ctx.buffer(data.tobytes()), ' '.join(f'{p[k].dimension}f' for k in names), *names)], self.ctx.buffer(np.asarray(tris, 'u4').tobytes()))
 
+    def face(self, part, v, look):
+        """The corners of a body before its bones move it. Here nothing changes; Tools/TrainIntro has them look about."""
+        return v
+
     def picture(self, lines, W, H):
         from numpy.linalg import inv
         world = {}; draws = []; own = {}
@@ -133,7 +137,7 @@ class Press:
             elif q[0] == 'skin':
                 d = np.load(os.path.join(WORK, q[1] + '.npz')); n = 17 * 12; bones = np.array(q[2:2 + n], float).reshape(17, 3, 4); rest = self.rest
                 turn = bones[:, :, :3]; move = bones[:, :, 3] - np.einsum('bij,bj->bi', turn, rest); R = np.einsum('vk,vkij->vij', d['w'], turn[d['ids']]); T = np.einsum('vk,vki->vi', d['w'], move[d['ids']])
-                v = np.einsum('vij,vj->vi', R, d['v']) + T; draws.append((self.hold(v, np.einsum('vij,vj->vi', R, d['n']), d['c'], d['tris']), dict(looks(q[2 + n:]), _M0=(1, 0, 0, 0), _M1=(0, 1, 0, 0), _M2=(0, 0, 1, 0), _M3=(0, 0, 0, 1))))
+                v = np.einsum('vij,vj->vi', R, self.face(q[1], d['v'], looks(q[2 + n:]))) + T; draws.append((self.hold(v, np.einsum('vij,vj->vi', R, d['n']), d['c'], d['tris']), dict(looks(q[2 + n:]), _M0=(1, 0, 0, 0), _M1=(0, 1, 0, 0), _M2=(0, 0, 1, 0), _M3=(0, 0, 0, 1))))
         ctx = self.ctx; whole = Image.new('RGB', (W, H))
         for line in lines:
             q = line.split(' ')
