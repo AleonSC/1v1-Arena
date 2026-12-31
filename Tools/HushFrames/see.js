@@ -68,7 +68,7 @@ void main() {
   if (cutoff > 0. && world.y > cutoff) discard;
   vec3 view = normalize(eye - world), n = normalize(nor);
   float far = max(distance(eye, world) - closer, 0.);
-  if (glass) { if (dot(n, view) < 0.) n = -n; float edge = pow(1. - saturate(dot(n, view)), 4.); vec3 g = Around(world, reflect(-view, n), 1.2, ride > 0.5) * (0.10 + 0.6 * edge) * (1. - 0.7 * matte) + vec3(0.004, 0.007, 0.008); o = Out(Night(g, Bright(g), far, Gloom(), 0.), 0.16 + 0.4 * edge); return; }
+  if (glass) { if (dot(n, view) < 0.) n = -n; float edge = pow(1. - saturate(dot(n, view)), 4.); vec3 g = Around(world, reflect(-view, n), 1.2, ride > 0.5) * (0.10 + 0.6 * edge) * (1. - min(matte, 1.)) + vec3(0.004, 0.007, 0.008); o = Out(Night(g, Bright(g), far, Gloom(), 0.), 0.16 + 0.4 * edge); return; }
   if (look.w > 2.5) { o = Out(Night(color.rgb * 0.4, 0., far, Gloom(), 0.), 1.); return; } if (look.w > 1.5) { o = Out(color.rgb * (0.02 + 2.6 * power), 1.); return; } if (look.w > 0.5) { o = Out(color.rgb * 2.3, 1.); return; }
   vec3 plain = n; if (dot(plain, view) < -0.1) plain = -plain; float metal, smooth_; vec3 paint; bool body = look.z > 1.5, station = still > 0.5 && still < 1.5, carriage = still > 1.5; n = plain;
   vec3 worn = color.rgb;
@@ -91,7 +91,12 @@ void main() {
     c = GammaToLinearSpace(saturate(LinearToGammaSpace(c) + vec3(0.26, 0.5, 0.66) * edge));
     vec3 own = GammaToLinearSpace(LinearToGammaSpace(worn) * (0.55 + 0.45 * saturate(lit)));
     c = lerp(c, own * 1.2, scarf);
-    vec3 to = keyAt - world; c += diff * keyColour * saturate(dot(n, normalize(to)) * 0.8 + 0.2) / (1. + dot(to, to) * 0.35);
+  }
+  if (!station && !carriage) {
+    // The extra light falls on people and on what they hold, which shows mostly by its shine.
+    vec3 to = keyAt - world, k = normalize(to); float fall = 1. / (1. + dot(to, to) * 0.35);
+    c += diff * keyColour * saturate(dot(n, k) * 0.8 + 0.2) * fall;
+    if (!body) c += (spec * 0.6 + 0.02) * keyColour * fall * (saturate(dot(n, k)) + 3. * pow(saturate(dot(n, normalize(k + view))), 24.));
   }
   o = Out(c, 1.);
 }`;
@@ -166,7 +171,7 @@ async function page_(vs, fs_, W, H) {
     if (!process.env.OUT) for (const f of fs.readdirSync(work)) if (/^\d{4}\.png$/.test(f)) fs.unlinkSync(path.join(work, f));
     let made = 0;
     for (let i = 0; i < count; i++) {
-      if (ONLY ? !ONLY.includes(i) : i % PARTS !== PART) continue;
+      if (ONLY && !ONLY.includes(i) || i % PARTS !== PART) continue;
       for (const [end, data] of Object.entries(await page.evaluate(`frame(${i})`))) fs.writeFileSync(path.join(OUT, String(i).padStart(4, '0') + end + '.png'), Buffer.from(data, 'base64'));
       made++;
     }

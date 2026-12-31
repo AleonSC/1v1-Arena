@@ -18,7 +18,8 @@ static class Intro
 {
     const int Fps = 30;
     public const float Beat = 5217f * 4f / 32000f; // 92 to the minute
-    const float End = 37.5f * Beat;
+    /// <summary>The beat each shot starts on, and the last one.</summary>
+    public const float RedIn = 6f, RedFace = 12f, RedWaist = 16f, BlueIn = 19f, BlueFace = 24f, BlueWaist = 28f, Over = 31f, Zoom1 = 34f, Zoom2 = 35.5f, Zoom3 = 37f, Title = 38f, Last = 43.5f;
 
     static string N(float v) => v.ToString("0.#####", CultureInfo.InvariantCulture);
     static string P(Vector3 q) => $"{N(q.x)},{N(q.y)},{N(q.z)}";
@@ -42,6 +43,9 @@ static class Intro
         public Mood Mood;
         public HushPose.Habit Habit;
         public Func<float, float> Look;
+        /// <summary>Degrees the pistol hand is drawn back behind the leg, by the world's time. Below -90: no pistol.</summary>
+        public Func<float, float> Gun;
+        float back = -180f;
         public bool Hero;
         public Vector3[] Round;
         Vector3 was; Vector2 going; bool placed;
@@ -63,6 +67,11 @@ static class Intro
             var way = speed > 0.12f ? new Vector2(Vector2.Dot(going, Geo.RightOf(Yaw)), Vector2.Dot(going, Geo.Heading(Yaw))) / speed : Vector2.zero;
             float look = Look != null ? Look(t) : Mathf.Sin(t * 0.6f + Own * 17f) * 11f;
             Pose.Person(new HushPose.Doing { Way = way, Speed = speed, Far = step.magnitude, Look = look, Time = t, Own = Own, Mood = Mood, Habit = Habit }, dt);
+            back = Gun?.Invoke(t) ?? -180f;
+            if (back < -90f) return;
+            // The whole right arm swings from the shoulder, a little in against the coat.
+            var swing = Bend.Euler(back, 0f, -3f); var shoulder = Pose.Joint[HushPose.ArmR];
+            for (int i = HushPose.ArmR; i <= HushPose.HandR; i++) { Pose.Joint[i] = shoulder + swing * (Pose.Joint[i] - shoulder); Pose.Turn[i] = swing * Pose.Turn[i]; }
         }
 
         public Vector3 Head() => At + Bend.Euler(0f, Yaw, 0f) * Pose.Joint[HushPose.Head];
@@ -72,10 +81,11 @@ static class Intro
             var r = Bend.Euler(0f, Yaw, 0f);
             var bones = string.Join(",", Enumerable.Range(0, 17).Select(i => P(At + r * Pose.Joint[i]) + "," + Q(r * Pose.Turn[i])));
             string all = $"{{\"model\":\"{Name}\",\"layer\":{(Hero ? 1 : 0)},\"tints\":{Tints},\"bones\":[{bones}]}}";
-            if (Mood != Mood.Phone) return all;
+            bool gun = back > -90f;
+            if (Mood != Mood.Phone && !gun) return all;
             const int hand = HushPose.HandR;
-            var turn = Bend.Frame(HushPose.Fingers(1f), HushPose.Palm(1f));
-            return all + $",{{\"model\":\"Phone\",\"layer\":0,\"at\":[{P(At + r * (Pose.Joint[hand] + Pose.Turn[hand] * (Pose.Grip(hand) - Pose.Rest[hand])))},{Q(r * Pose.Turn[hand] * turn)}]}}";
+            var turn = gun ? Bend.Frame(HushPose.Fingers(1f), Vector3.forward) : Bend.Frame(HushPose.Fingers(1f), HushPose.Palm(1f));
+            return all + $",{{\"model\":\"{(gun ? "Gun" : "Phone")}\",\"layer\":{(Hero ? 1 : 0)},\"at\":[{P(At + r * (Pose.Joint[hand] + Pose.Turn[hand] * (Pose.Grip(hand) - Pose.Rest[hand])))},{Q(r * Pose.Turn[hand] * turn)}]}}";
         }
     }
 
@@ -92,8 +102,10 @@ static class Intro
         };
     }
 
-    static Actor Player(int who, Vector3 at, float yaw, Func<float, float> look) => new Actor
+    static Actor Player(int who, Vector3 at, float yaw, Func<float, float> look, float cut = -1f) => new Actor
     {
+        // From the cut to the waist (`cut`, the world's time) the pistol is there, and they draw it back out of sight.
+        Gun = t => cut < 0f || t < cut - 0.5f ? -180f : Lerp(-9f, 4f, Ease(cut + 0.8f, cut + 1.6f, t)),
         Name = who == 0 ? "Agent" : "Shadow", Pose = new HushPose(rest[who == 0 ? "Agent" : "Shadow"]), From = at, Yaw = yaw, Look = look, Hero = true, Own = 0.3f + who * 0.4f,
         Tints = who == 0 ? Tint("24252b", "191a1f", "17110e", "e0ae8a", "e6453c") : Tint("24252b", "191a1f", "2a1610", "e8bc9c", "3c82f0"),
     };
@@ -142,8 +154,8 @@ static class Intro
     static List<Actor> Red()
     {
         var all = new List<Actor>(); var luck = new System.Random(8); int i = 7;
-        all.Add(Player(0, new Vector3(5.45f, 0f, RedZ), 90f, Keys((0f, 0f), (2.75f, 0f), (3.2f, 36f), (3.95f, 36f), (4.35f, -48f), (5.05f, -48f), (5.55f, 44f), (6.15f, 44f), (6.55f, 6f))));
-        Lanes(all, luck, ref i, new[] { 4.25f, 2.45f, 1.75f, -1.75f, -2.45f, -4.6f }, -9f, 14f, 1.5f, (x, z) => true, 6.6f);
+        all.Add(Player(0, new Vector3(5.45f, 0f, RedZ), 90f, Keys((0f, 0f), (2.75f, 0f), (3.2f, 36f), (3.95f, 36f), (4.35f, -48f), (5.05f, -48f), (5.55f, 44f), (6.15f, 44f), (6.55f, 6f)), (RedWaist - RedIn) * Beat));
+        Lanes(all, luck, ref i, new[] { 4.25f, 2.45f, 1.75f, -1.75f, -2.45f, -4.6f }, -11f, 16f, 1.5f, (x, z) => true, 8.6f);
         all.Add(Person(i++, new Vector3(5.1f, 0f, RedZ - 2.3f), Vector3.zero, 70f, Mood.Phone));
         all.Add(Person(i++, new Vector3(5.0f, 0f, RedZ + 2.2f), Vector3.zero, 100f));
         return all;
@@ -152,8 +164,8 @@ static class Intro
     static List<Actor> Blue()
     {
         var all = new List<Actor>(); var luck = new System.Random(21); int i = 40;
-        all.Add(Player(1, new Vector3(-5.45f, 0f, BlueZ), -90f, Keys((0f, 0f), (2.4f, 0f), (2.85f, -40f), (3.25f, -40f), (3.7f, 46f), (4.35f, 46f), (4.9f, -44f), (5.45f, -44f), (5.85f, -8f))));
-        Lanes(all, luck, ref i, new[] { -4.25f, -2.45f, -1.75f, 1.75f, 2.45f, 4.6f }, -14f, 9f, 1.5f, (x, z) => true, 6f);
+        all.Add(Player(1, new Vector3(-5.45f, 0f, BlueZ), -90f, Keys((0f, 0f), (2.4f, 0f), (2.85f, -40f), (3.25f, -40f), (3.7f, 46f), (4.35f, 46f), (4.9f, -44f), (5.45f, -44f), (5.85f, -8f)), (BlueWaist - BlueIn) * Beat));
+        Lanes(all, luck, ref i, new[] { -4.25f, -2.45f, -1.75f, 1.75f, 2.45f, 4.6f }, -16f, 11f, 1.5f, (x, z) => true, 8f);
         all.Add(Person(i++, new Vector3(-5.1f, 0f, BlueZ + 2.4f), Vector3.zero, -75f));
         all.Add(Person(i++, new Vector3(-5.0f, 0f, BlueZ - 2.1f), Vector3.zero, -105f, Mood.Phone));
         return all;
@@ -206,6 +218,16 @@ static class Intro
     /// <summary>Where a train is whose nose is just coming to z0 at `start` (before the shot: it opens on the train): it moves towards -z.</summary>
     static float Passing(float z0, float t, float start, float speed) => z0 + 26f - speed * (t - start);
 
+    /// <summary>From their right side, down at the hip, pushing in.</summary>
+    static Cam Waist(Actor a, float t)
+    {
+        Vector2 f = Geo.Heading(a.Yaw), r = Geo.RightOf(a.Yaw);
+        Vector3 ahead = new Vector3(f.x, 0f, f.y), right = new Vector3(r.x, 0f, r.y);
+        float angle = 74f * Mathf.Deg2Rad, far = Lerp(1.6f, 1.25f, Ease(0f, 2f, t));
+        var hip = a.From + right * 0.22f + Vector3.up * (0.73f * a.Pose.Size);
+        return At(hip + (ahead * Mathf.Cos(angle) + right * Mathf.Sin(angle)) * far + Vector3.up * 0.22f, hip, 30f);
+    }
+
     /// <summary>Cool light from the track side on a face, as if train windows were still going by behind the camera.</summary>
     static string Key(float x, float z, float t)
     {
@@ -215,31 +237,37 @@ static class Intro
 
     static readonly Shot[] Shots =
     {
-        new Shot { Name = "feet", From = 0f, Till = 6f, World = 0,
+        new Shot { Name = "feet", From = 0f, Till = RedIn, World = 0,
             Look = (t, a) => At(new Vector3(0.85f, 0.13f, 2.0f + t * 0.09f), new Vector3(4.0f, 0.33f, 2.8f + t * 0.09f), 25f),
             More = t => ",\"calm\":0.75,\"matte\":0.6" },
-        new Shot { Name = "red", From = 6f, Till = 12f, World = 1,
+        new Shot { Name = "red", From = RedIn, Till = RedFace, World = 1,
             Look = (t, a) => At(new Vector3(13.2f, 1.5f, RedZ + 0.15f), new Vector3(5.45f, 1.06f, RedZ + 0.15f), Lerp(23.5f, 20.5f, Ease(0f, 4f, t)), 3.3f),
             More = t => ",\"matte\":0.85" + Trains((1, Passing(RedZ, t, -0.2f, 20f), -20f)) },
-        new Shot { Name = "redface", From = 12f, Till = 16f, World = 1,
+        new Shot { Name = "redface", From = RedFace, Till = RedWaist, World = 1,
             Look = (t, a) => { var head = a[0].From + new Vector3(0f, 1.66f * a[0].Pose.Size, 0f); return At(head + new Vector3(Lerp(1.3f, 1.05f, Ease(0f, 2.6f, t)), 0.02f, 0.30f), head + new Vector3(0f, -0.06f, 0f), 24.5f); },
             More = t => Key(6.6f, RedZ + 1.2f, t) },
-        new Shot { Name = "blue", From = 16f, Till = 21f, World = 2,
+        new Shot { Name = "redwaist", From = RedWaist, Till = BlueIn, World = 1,
+            Look = (t, a) => Waist(a[0], t),
+            More = t => ",\"matte\":0.6,\"key\":[6.15,1.6,1.55,0.6,0.68,0.85]" },
+        new Shot { Name = "blue", From = BlueIn, Till = BlueFace, World = 2,
             Look = (t, a) => At(new Vector3(-13.2f, 1.5f, BlueZ - 0.15f), new Vector3(-5.45f, 1.06f, BlueZ - 0.15f), Lerp(23.5f, 20.5f, Ease(0f, 3.3f, t)), 3.3f),
             More = t => ",\"matte\":0.85" + Trains((-1, Passing(BlueZ, t, -0.2f, 22f), -22f)) },
-        new Shot { Name = "blueface", From = 21f, Till = 25f, World = 2,
+        new Shot { Name = "blueface", From = BlueFace, Till = BlueWaist, World = 2,
             Look = (t, a) => { var head = a[0].From + new Vector3(0f, 1.66f * a[0].Pose.Size, 0f); return At(head + new Vector3(Lerp(-1.3f, -1.05f, Ease(0f, 2.6f, t)), 0.02f, -0.30f), head + new Vector3(0f, -0.06f, 0f), 24.5f); },
             More = t => Key(-6.6f, BlueZ - 1.2f, t) },
-        new Shot { Name = "over", From = 25f, Till = 28f, World = 3,
+        new Shot { Name = "bluewaist", From = BlueWaist, Till = Over, World = 2,
+            Look = (t, a) => Waist(a[0], t),
+            More = t => ",\"matte\":0.6,\"key\":[-6.15,1.6,-1.55,0.6,0.68,0.85]" },
+        new Shot { Name = "over", From = Over, Till = Zoom1, World = 3,
             Look = (t, a) => Down(3.75f, 1.6f, 7.6f + t * 0.25f) },
-        new Shot { Name = "zoom1", From = 28f, Till = 29.5f, World = 3,
+        new Shot { Name = "zoom1", From = Zoom1, Till = Zoom2, World = 3,
             Look = (t, a) => Down(2.2f, 0.8f, 11.5f + t * 0.6f) },
-        new Shot { Name = "zoom2", From = 29.5f, Till = 31f, World = 3,
+        new Shot { Name = "zoom2", From = Zoom2, Till = Zoom3, World = 3,
             Look = (t, a) => Down(0.8f, 0.2f, 17.5f + t * 1.1f) },
-        new Shot { Name = "zoom3", From = 31f, Till = 32f, World = 3,
+        new Shot { Name = "zoom3", From = Zoom3, Till = Title, World = 3,
             Look = (t, a) => Down(0f, 0f, 26f + t * 2.4f),
             More = t => Trains((1, 40f - 24f * t, -24f), (-1, -44f + 24f * t, 24f)) },
-        new Shot { Name = "title", From = 32f, Till = 37.5f, World = 3,
+        new Shot { Name = "title", From = Title, Till = Last, World = 3,
             Look = (t, a) => Down(0f, 0f, 35f + 8f * Ease(-1f, 3.6f, t)),
             More = t => Trains((1, 30f - 19f * t, -19f), (-1, -34f + 19f * t, 19f)) },
     };
@@ -252,7 +280,7 @@ static class Intro
         var time = new float[worlds.Length];
         foreach (var w in worlds) for (float t = -2f; t < -1e-4f; t += 1f / Fps) foreach (var a in w) a.Step(t, 1f / Fps);
         var made = new List<string>(); var cuts = new List<string>();
-        int frames = Mathf.RoundToInt(End * Fps), last = -1;
+        int frames = Mathf.RoundToInt(Last * Beat * Fps), last = -1;
         for (int n = 0; n < frames; n++)
         {
             float beat = n / (float)Fps / Beat;
@@ -270,7 +298,7 @@ static class Intro
             var seen = people.Where(a => { var d = a.At + Vector3.up - cam.At; float z = Vector3.Dot(d, forward); return z > -1.2f && Mathf.Abs(Vector3.Dot(d, right)) < z * wide + 1.4f && Mathf.Abs(Vector3.Dot(d, up)) < z * tall + 2f; });
             string more = shot.More?.Invoke(t) ?? "";
             if (!more.Contains("\"train\":")) more += ",\"train\":[1,0]";
-            bool top = cam.Cut > 0f, face = shot.Name.EndsWith("face") || shot.Name == "feet";
+            bool top = cam.Cut > 0f, face = shot.Name.EndsWith("face") || shot.Name.EndsWith("waist") || shot.Name == "feet";
             made.Add($"{{\"shot\":\"{shot.Name}\",\"t\":{N(t)},\"who\":{(shot.World == 2 ? 1 : 0)},\"both\":{(top ? 1 : 0)},\"eye\":[{P(cam.At)},{Q(turn)},{N(cam.Fov)}],\"ride\":false,\"dark\":0,\"time\":{N(n / (float)Fps)},\"near\":{N(cam.Near)},\"cut\":{N(cam.Cut)},\"closer\":{N(cam.Closer)},\"lamps\":{(shot.Name == "title" ? "true" : "false")},\"layers\":{(face ? "true" : "false")}{more},\"bodies\":[{string.Join(",", seen.Select(a => a.Write()))}]}}");
         }
         File.WriteAllText(Path.Combine(work, "frames.json"), "[" + string.Join(",\n", made) + "]");
@@ -287,6 +315,6 @@ static class Intro
         Directory.CreateDirectory(work);
         rest = JsonSerializer.Deserialize<Dictionary<string, float[][]>>(File.ReadAllText(Path.Combine(root, "Art", "Hush", "work", "frames", "rest.json"))).ToDictionary(k => k.Key, k => k.Value.Select(v => new Vector3(v[0], v[1], v[2])).ToArray());
         Film(work);
-        Sound.Make(Path.Combine(work, "sound.wav"), End);
+        Sound.Make(Path.Combine(work, "sound.wav"), Last * Beat);
     }
 }

@@ -71,41 +71,50 @@ static class Sound
         Samples Get(HushNoise n) => clips[(int)n] ??= HushSynth.Make(n);
         var luck = new Random(4);
 
-        float roarRed(float t) => Ramp(B(6) - 0.15f, B(6) + 0.1f, t) * (1 - Ramp(B(6) + 2.1f, B(6) + 3.1f, t));
-        float roarBlue(float t) => Ramp(B(16) - 0.15f, B(16) + 0.1f, t) * (1 - Ramp(B(16) + 1.9f, B(16) + 2.9f, t));
+        const float red = Intro.RedIn, redFace = Intro.RedFace, redWaist = Intro.RedWaist, blue = Intro.BlueIn, blueFace = Intro.BlueFace, blueWaist = Intro.BlueWaist, over = Intro.Over, title = Intro.Title;
+        float roarRed(float t) => Ramp(B(red) - 0.15f, B(red) + 0.1f, t) * (1 - Ramp(B(red) + 2.1f, B(red) + 3.1f, t));
+        float roarBlue(float t) => Ramp(B(blue) - 0.15f, B(blue) + 0.1f, t) * (1 - Ramp(B(blue) + 1.9f, B(blue) + 2.9f, t));
         float under(float t) => 1 - 0.55f * Math.Max(roarRed(t), roarBlue(t));
-        float close(float t) => Math.Max(Ramp(B(12) - 0.1f, B(12) + 0.1f, t) * (1 - Ramp(B(16) - 0.1f, B(16), t)), Ramp(B(21) - 0.1f, B(21) + 0.1f, t) * (1 - Ramp(B(25) - 0.1f, B(25), t)));
-        float over(float t) => 1 - Ramp(B(36), length, t);
+        float Between(float from, float till, float t) => Ramp(B(from) - 0.1f, B(from) + 0.1f, t) * (1 - Ramp(B(till) - 0.1f, B(till), t));
+        float close(float t) => Math.Max(Between(redFace, blue, t), Between(blueFace, over, t));
+        float fade(float t) => 1 - Ramp(B(Intro.Last - 1.5f), length, t);
 
         // The station.
-        Play(Get(HushNoise.Murmur), 0, t => 0.42f * Ramp(0, 1.2f, t) * under(t) * (1 - 0.6f * close(t)) * (1 - 0.7f * Ramp(B(29), B(32), t)), 0.5f, true);
-        Play(Get(HushNoise.Vent), 0, t => 0.14f * over(t), 0.5f, true);
+        Play(Get(HushNoise.Murmur), 0, t => 0.42f * Ramp(0, 1.2f, t) * under(t) * (1 - 0.6f * close(t)) * (1 - 0.7f * Ramp(B(title - 3), B(title), t)), 0.5f, true);
+        Play(Get(HushNoise.Vent), 0, t => 0.14f * fade(t), 0.5f, true);
         Play(Get(HushNoise.Chime), 0.25f, t => 0.26f);
-        for (float t = 0.1f; t < B(6) - 0.1f; t += 0.13f + 0.1f * (float)luck.NextDouble())
+        for (float t = 0.1f; t < B(red) - 0.1f; t += 0.13f + 0.1f * (float)luck.NextDouble())
         {
             float v = 0.22f + 0.4f * (float)Math.Pow(luck.NextDouble(), 2);
             Play(Get((HushNoise)((int)HushNoise.Step1 + luck.Next(3))), t, _ => v, 0.2f + 0.6f * (float)luck.NextDouble());
         }
 
         // The game's three layers, in step with each other from the start.
-        Play(Get(HushNoise.Prowl), 0, t => 0.62f * Ramp(0, 1.5f, t) * under(t) * over(t) * (1 - 0.5f * close(t)) * (1 - Ramp(B(32) - 0.1f, B(32), t)), 0.5f, true);
-        Play(Get(HushNoise.Nerves), 0, t => 0.55f * Ramp(B(12) - 0.2f, B(14), t) * under(t) * (0.8f + 0.5f * Ramp(B(24), B(32), t)) * (1 - Ramp(B(32) - 0.1f, B(32), t)), 0.5f, true);
-        Play(Get(HushNoise.Blades), 0, t => (0.3f + 0.55f * Ramp(B(25), B(32), t)) * Ramp(B(25) - 0.05f, B(25), t) * (1 - Ramp(B(32) - 0.05f, B(32), t)), 0.5f, true);
+        Play(Get(HushNoise.Prowl), 0, t => 0.62f * Ramp(0, 1.5f, t) * under(t) * (1 - 0.5f * close(t)) * (1 - Ramp(B(title) - 0.1f, B(title), t)), 0.5f, true);
+        Play(Get(HushNoise.Nerves), 0, t => 0.55f * Ramp(B(redFace) - 0.2f, B(redFace + 2), t) * under(t) * (0.8f + 0.5f * Ramp(B(title - 8), B(title), t)) * (1 - Ramp(B(title) - 0.1f, B(title), t)), 0.5f, true);
+        Play(Get(HushNoise.Blades), 0, t => (0.3f + 0.55f * Ramp(B(over), B(title), t)) * Ramp(B(over) - 0.05f, B(over), t) * (1 - Ramp(B(title) - 0.05f, B(title), t)), 0.5f, true);
 
         // The two trains.
-        Play(Get(HushNoise.Roar), B(6) - 0.2f, t => 0.95f * roarRed(t), 0.62f, true, B(6) + 3.6f);
-        Play(Get(HushNoise.Whistle), B(6) + 0.05f, t => 0.16f, 0.7f);
-        Play(Get(HushNoise.Roar), B(16) - 0.2f, t => 0.95f * roarBlue(t), 0.38f, true, B(16) + 3.2f, 0.7);
-        Play(Get(HushNoise.Stare), B(6) + 2.3f, t => 0.34f);
-        Play(Get(HushNoise.Stare), B(16) + 2.05f, t => 0.34f);
-        Play(Get(HushNoise.Heart), B(12), t => 0.8f * close(t), 0.5f, true, B(16));
-        Play(Get(HushNoise.Heart), B(21), t => 0.8f * close(t), 0.5f, true, B(25));
-        foreach (float beat in new[] { 12f, 21f }) Play(Get(HushNoise.Cloth), B(beat) + 0.45f, t => 0.35f);
+        Play(Get(HushNoise.Roar), B(red) - 0.2f, t => 0.95f * roarRed(t), 0.62f, true, B(red) + 3.6f);
+        Play(Get(HushNoise.Whistle), B(red) + 0.05f, t => 0.16f, 0.7f);
+        Play(Get(HushNoise.Roar), B(blue) - 0.2f, t => 0.95f * roarBlue(t), 0.38f, true, B(blue) + 3.2f, 0.7);
+        Play(Get(HushNoise.Stare), B(red) + 2.3f, t => 0.34f);
+        Play(Get(HushNoise.Stare), B(blue) + 2.05f, t => 0.34f);
+        Play(Get(HushNoise.Heart), B(redFace), t => 0.8f * close(t), 0.5f, true, B(blue));
+        Play(Get(HushNoise.Heart), B(blueFace), t => 0.8f * close(t), 0.5f, true, B(over));
+        foreach (float beat in new[] { redFace, blueFace }) Play(Get(HushNoise.Cloth), B(beat) + 0.45f, t => 0.35f);
+        // Down to the hip: the coat, and the pistol's catch.
+        foreach (float beat in new[] { redWaist, blueWaist })
+        {
+            Play(Get(HushNoise.Cloth), B(beat) + 0.1f, t => 0.6f);
+            Play(Get(HushNoise.MagIn), B(beat) + 0.42f, t => 0.34f);
+            Play(Get(HushNoise.Dry), B(beat) + 0.85f, t => 0.42f);
+        }
 
         // The rise: a rush of air and a chord that climbs, then drums that hurry.
-        float rise = B(32) - B(23);
+        float start = over - 2, rise = B(title) - B(start);
         foreach (var (note, pan, high) in new[] { (45, 0.4f, 0.11f), (57, 0.3f, 0.09f), (64, 0.7f, 0.08f), (69, 0.45f, 0.07f), (72, 0.65f, 0.06f), (76, 0.35f, 0.05f) })
-            Bow(B(23), rise, note, pan, k => high * (float)Math.Pow(k, 2.2), 0.6f);
+            Bow(B(start), rise, note, pan, k => high * (float)Math.Pow(k, 2.2), 0.6f);
         {
             var hiss = new Hiss(31); var f = new Filter(300, 1.4f);
             for (int i = 0; i < (int)(rise * Rate); i++)
@@ -114,12 +123,12 @@ static class Sound
                 if ((i & 31) == 0) f.Tune(300 + 6500 * k * k * k, 1.4f);
                 f.Run(hiss.Next());
                 float v = f.Band * 0.34f * k * k * k;
-                Put((int)(B(23) * Rate) + i, v, v * (0.8f + 0.2f * Sin(k * 7)));
+                Put((int)(B(start) * Rate) + i, v, v * (0.8f + 0.2f * Sin(k * 7)));
             }
         }
-        for (float beat = 25; beat < 31.99f; beat += beat < 28 ? 1f : beat < 30 ? 0.5f : beat < 31 ? 0.25f : 0.125f)
+        for (float beat = over; beat < title - 0.01f; beat += beat < over + 3 ? 1f : beat < title - 2 ? 0.5f : beat < title - 1 ? 0.25f : 0.125f)
         {
-            float loud = 0.18f + 0.55f * (float)Math.Pow((beat - 25) / 7f, 2);
+            float loud = 0.18f + 0.55f * (float)Math.Pow((beat - over) / (title - over), 2);
             for (int i = 0; i < Rate / 4; i++)
             {
                 float t = (float)i / Rate;
@@ -128,13 +137,13 @@ static class Sound
             }
         }
         // Each cut out from the crowd lands on a blow, and the title on the biggest.
-        foreach (var (beat, loud) in new[] { (25f, 0.45f), (28f, 0.5f), (29.5f, 0.6f), (31f, 0.7f), (32f, 1.05f) }) Boom(B(beat), loud);
-        Play(Get(HushNoise.Clang1), B(32), t => 0.3f, 0.35f);
-        Play(Get(HushNoise.Parry), B(32), t => 0.22f, 0.65f);
-        Play(Get(HushNoise.LampOut), B(32), t => 0.25f);
+        foreach (var (beat, loud) in new[] { (over, 0.45f), (Intro.Zoom1, 0.5f), (Intro.Zoom2, 0.6f), (Intro.Zoom3, 0.7f), (title, 1.05f) }) Boom(B(beat), loud);
+        Play(Get(HushNoise.Clang1), B(title), t => 0.3f, 0.35f);
+        Play(Get(HushNoise.Parry), B(title), t => 0.22f, 0.65f);
+        Play(Get(HushNoise.LampOut), B(title), t => 0.25f);
         foreach (var (note, pan, high) in new[] { (33, 0.5f, 0.2f), (45, 0.4f, 0.14f), (57, 0.3f, 0.1f), (60, 0.7f, 0.1f), (64, 0.55f, 0.09f), (71, 0.45f, 0.06f) })
-            Bow(B(32), length - B(32), note, pan, k => high * Clamp01(k * 80) * (float)Math.Pow(1 - k, 1.6), 0f);
-        Play(Get(HushNoise.Roar), B(31) - 0.1f, t => 0.3f * Ramp(B(31) - 0.1f, B(31) + 0.2f, t) * (1 - Ramp(B(33), B(36), t)), 0.5f, true, B(36));
+            Bow(B(title), length - B(title), note, pan, k => high * Clamp01(k * 80) * (float)Math.Pow(1 - k, 1.6), 0f);
+        Play(Get(HushNoise.Roar), B(title - 1) - 0.1f, t => 0.3f * Ramp(B(title - 1) - 0.1f, B(title - 1) + 0.2f, t) * (1 - Ramp(B(title + 1), B(title + 4), t)), 0.5f, true, B(title + 4));
 
         float peak = 1e-4f;
         for (int i = 0; i < mix.Length; i++) { mix[i] = (float)Math.Tanh(mix[i] * 0.9f); peak = Math.Max(peak, Math.Abs(mix[i])); }

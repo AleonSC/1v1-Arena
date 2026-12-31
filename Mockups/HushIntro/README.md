@@ -1,6 +1,6 @@
 # Hush: the intro
 
-**A mockup, not in the game yet.** 24.5 seconds, drawn with the game's station, people and music.
+**A mockup, not in the game yet.** 28 seconds, drawn with the game's station, people, pistol and music.
 
 ![](pictures/shots.jpg)
 
@@ -8,12 +8,14 @@
 |---|---|---|---|---|
 | 1 | Feet | 0.0 | 3.9 | Down at floor level, feet go by |
 | 2 | The first train | 3.9 | 7.8 | Seen from across the track. Red shows in its windows, then stands clear |
-| 3 | Red | 7.8 | 10.4 | Their face. They look one way, then the other |
-| 4 | The second train | 10.4 | 13.7 | The same from the other side: blue |
-| 5 | Blue | 13.7 | 16.3 | Their face, looking round |
-| 6 | Overhead | 16.3 | 18.3 | The crowd, with red in it. The music starts to climb |
-| 7 to 9 | Further and further | 18.3 | 20.9 | Three cuts, each higher and shorter than the last |
-| 10 | HUSH | 20.9 | 24.5 | The whole station, a train on each side. The title lands on the blow |
+| 3 | Red's face | 7.8 | 10.4 | They look one way, then the other |
+| 4 | Red's hip | 10.4 | 12.4 | The pistol, held along the leg and drawn back behind the coat |
+| 5 | The second train | 12.4 | 15.7 | The same from the other side: blue |
+| 6 | Blue's face | 15.7 | 18.3 | Looking round |
+| 7 | Blue's hip | 18.3 | 20.2 | The other pistol |
+| 8 | Overhead | 20.2 | 22.2 | The crowd, with red in it. The music starts to climb |
+| 9 to 11 | Further and further | 22.2 | 24.8 | Three cuts, each higher and shorter than the last |
+| 12 | HUSH | 24.8 | 28.4 | The whole station, a train on each side. The title lands on the blow |
 
 The film with sound: `Tools/HushIntro/film.sh intro.mp4` (about a quarter of an hour).
 
