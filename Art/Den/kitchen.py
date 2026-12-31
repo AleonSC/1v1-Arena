@@ -62,7 +62,7 @@ def Openings(m, block):
         for z in (z0, z1): block(m, RIGHT - 0.02, -WIDE + 0.02, low, OPEN, z - 0.022, z + 0.022, 'Panel', TIMBER, bevel=0.006)
         block(m, RIGHT - 0.02, -WIDE + 0.02, OPEN, OPEN + 0.05, z0 - 0.02, z1 + 0.02, 'Panel', TIMBER, bevel=0.006)
         for x in (RIGHT, -WIDE):
-            for z in (z0 - 0.04, z1 + 0.04): block(m, x - 0.024, x + 0.024, low and low - 0.06, OPEN + 0.09, z - 0.045, z + 0.045, 'Panel', TIMBER, bevel=0.008)
+            for z in (z0 - 0.04, z1 + 0.04): block(m, x - 0.024, x + 0.024, low and low - 0.06, OPEN + 0.089, z - 0.045, z + 0.045, 'Panel', TIMBER, bevel=0.008)
             block(m, x - 0.028, x + 0.028, OPEN, OPEN + 0.09, z0 - 0.09, z1 + 0.09, 'Panel', TIMBER, bevel=0.008)
     # And round the one to the garage, up to the middle of that wall: the other half of it is garage.py's.
     for z in (GAR0, GAR1): block(m, GARWALL, LEFT + 0.02, 0, GARTOP, z - 0.018, z + 0.018, 'Panel', TIMBER, bevel=0.005); block(m, LEFT - 0.024, LEFT + 0.024, 0, GARTOP + 0.08, z - 0.007 if z == GAR1 else -DEEP, z + 0.077 if z == GAR1 else z + 0.007, 'Panel', TIMBER, bevel=0.008)  # one of them as wide as what's left of the wall
@@ -162,11 +162,31 @@ def halves(x0, x1):
     mid = (x0 + x1) / 2; return (x0, mid, 1), (mid, x1, -1)
 
 
+def casing(m, xs, ys, zs, hole, mat, col, bevel, through=False):
+    """A box with an opening in its front (-y), or right through it, all in one piece, by the model's own x, y, z. Put together from boxes it would have
+    faces lying on top of one another, which flickers. hole: ((from x, to x), (from z, to z))."""
+    (x0, x1), (y0, y1), (z0, z1), ((u0, u1), (v0, v1)) = xs, ys, zs, hole; bm = bmesh.new()
+    ring = lambda a, b, c, d, y: [bm.verts.new((x, y, z)) for x, z in ((a, c), (b, c), (b, d), (a, d))]
+    def join(p, q):
+        for i in range(4): bm.faces.new((p[i], p[(i + 1) % 4], q[(i + 1) % 4], q[i]))
+    front, back, inner = ring(x0, x1, z0, z1, y0), ring(x0, x1, z0, z1, y1), ring(u0, u1, v0, v1, y0)
+    join(back, front); join(front, inner)
+    if through: far = ring(u0, u1, v0, v1, y1); join(inner, far); join(far, back)
+    else: bm.faces.new(back)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.bevel(bm, geom=[e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > 0.7], offset=bevel, segments=2, affect='EDGES', profile=0.5)
+    m.add(bm, mat, col, None, smooth=50)
+
+
 def Counter(m, block):
     """Cupboards, the stove and the sink, below one worktop."""
     a, f = FX + WIDTH / 2 + 0.006, EDGE - 0.035
-    for x0, x1 in ((a, STOVE[0]), SINK):
-        block(m, x0, x1, 0.09, WORK_TOP - 0.03, Z, f - 0.012, 'Paint', shade(CREAMY, 0.9)); block(m, x0, x1, 0, 0.09, Z, f - 0.05, 'Paint', '#5a4632')
+    x0, x1 = SINK; s0, s1, b0, b1 = x0 + 0.060, x0 + 0.430, Z + 0.13, EDGE - 0.075; t = 0.010; deep = 0.15  # the basin inside, and how thick its walls are
+    round_it = lambda z1: ((x0, s0 - t, Z, z1), (s1 + t, x1, Z, z1), (s0 - t, s1 + t, Z, b0 - t), (s0 - t, s1 + t, b1 + t, z1))
+    block(m, a, STOVE[0], 0.09, WORK_TOP - 0.03, Z, f - 0.012, 'Paint', shade(CREAMY, 0.9))
+    block(m, x0, x1, 0.09, WORK_TOP - deep, Z, f - 0.012, 'Paint', shade(CREAMY, 0.9))
+    for u0, u1, v0, v1 in round_it(f - 0.012): block(m, u0, u1, WORK_TOP - deep, WORK_TOP - 0.03, v0, v1, 'Paint', shade(CREAMY, 0.9))
+    for u0, u1 in ((a, STOVE[0]), SINK): block(m, u0, u1, 0, 0.09, Z, f - 0.05, 'Paint', '#5a4632')
     for x0, x1, side in halves(a, STOVE[0]): leaf(m, x0, x1, 0.09, 0.66, f, CREAMY, 0.60, side); leaf(m, x0, x1, 0.66, WORK_TOP - 0.03, f, CREAMY, None, 1); block(m, (x0 + x1) / 2 - 0.08, (x0 + x1) / 2 + 0.08, 0.738, 0.750, f, f + 0.034, 'Steel', STEEL, bevel=0.005)
     for x0, x1, side in halves(*SINK): leaf(m, x0, x1, 0.09, WORK_TOP - 0.03, f, CREAMY, 0.70, side)
     # A tea towel over the sink's door.
@@ -174,9 +194,8 @@ def Counter(m, block):
     for z in (0.47, 0.50, 0.74): m.box((x, -f - 0.0256, z), (0.171, 0.0012, 0.014), 'Cloth', TOMATO, smooth=1)
     block(m, a, STOVE[0], WORK_TOP - 0.03, WORK_TOP, Z, EDGE, 'Panel', BOARD, bevel=0.005)
     # Round the sink: a basin let into the worktop, and what's needed to get something clean.
-    x0, x1 = SINK; s0, s1, b0, b1 = x0 + 0.060, x0 + 0.430, Z + 0.13, EDGE - 0.075
-    for u0, u1, v0, v1 in ((x0, s0, Z, EDGE), (s1, x1, Z, EDGE), (s0, s1, Z, b0), (s0, s1, b1, EDGE)): block(m, u0, u1, WORK_TOP - 0.03, WORK_TOP, v0, v1, 'Panel', BOARD)
-    t = 0.010; deep = 0.15
+    x0, x1 = SINK
+    for u0, u1, v0, v1 in round_it(EDGE): block(m, u0, u1, WORK_TOP - 0.03, WORK_TOP, v0, v1, 'Panel', BOARD)
     for u0, u1, v0, v1 in ((s0 - t, s1 + t, b0 - t, b0), (s0 - t, s1 + t, b1, b1 + t), (s0 - t, s0, b0, b1), (s1, s1 + t, b0, b1)): block(m, u0, u1, WORK_TOP - deep, WORK_TOP + 0.004, v0, v1, 'Steel', '#c4c8cb', bevel=0.002, seg=1)
     block(m, s0, s1, WORK_TOP - deep, WORK_TOP - deep + 0.006, b0, b1, 'Steel', '#c4c8cb'); m.cyl(spot((s0 + s1) / 2, (b0 + b1) / 2, WORK_TOP - deep + 0.008), 0.022, 0.004, 'Steel', '#7d8184', seg=20)
     c = spot((s0 + s1) / 2, Z + 0.075, WORK_TOP); m.cyl(c + Vector((0, 0, 0.012)), 0.024, 0.024, 'Steel', '#d5d9dc', seg=20, bevel=0.004)
@@ -213,7 +232,7 @@ def Fridge(m, block):
     """Round-shouldered and red, and open here: its door is one of the things that move. INSIDE is what lights it."""
     x0, x1, f, t = FX - WIDTH / 2 + 0.004, FX + WIDTH / 2 - 0.004, FRONT - 0.052, 0.038; top = TALL_ + 0.05; white = '#eef1ee'; back = Z + 0.075
     block(m, x0, x0 + t, LOW - 0.04, top - 0.012, Z + 0.01, f, 'Gloss', TOMATO, bevel=0.012); block(m, x1 - t, x1, LOW - 0.04, top - 0.012, Z + 0.01, f, 'Gloss', TOMATO, bevel=0.012)
-    block(m, x0, x1, top - 0.060, top, Z + 0.01, f, 'Gloss', TOMATO, bevel=0.022, seg=4); block(m, x0 + 0.01, x1 - 0.01, 0.015, LOW + 0.03, Z + 0.01, f - 0.004, 'Plastic', '#2a2a2e', bevel=0.004)
+    block(m, x0 - 0.001, x1 + 0.001, top - 0.060, top, Z + 0.01, f + 0.001, 'Gloss', TOMATO, bevel=0.022, seg=4); block(m, x0 + 0.01, x1 - 0.01, 0.015, LOW + 0.03, Z + 0.01, f - 0.004, 'Plastic', '#2a2a2e', bevel=0.004)
     for x in (x0 + 0.06, x1 - 0.06): m.cyl(spot(x, f - 0.06, 0.01), 0.020, 0.020, 'Rubber', INK, seg=14)
     for k in range(9): block(m, x0 + 0.05 + k * 0.056, x0 + 0.085 + k * 0.056, 0.045, 0.075, f - 0.006, f - 0.001, 'Plastic', INK)
     # Inside: walls, three shelves of glass and wire, and the drawer nobody opens.
@@ -243,8 +262,8 @@ def Micro(m, block):
     x0, x1, y0, y1, f, b = MX - MWIDE / 2, MX + MWIDE / 2, WORK_TOP + 0.008, WORK_TOP + MTALL, MFRONT - 0.028, MFRONT - 0.34; hollow = x1 - 0.010 - LEAF; shell, dark = '#d9d4c6', '#3a3a40'
     for x in (x0 + 0.04, x1 - 0.04):
         for z in (f - 0.04, b + 0.04): m.cyl(spot(x, z, WORK_TOP + 0.005), 0.012, 0.010, 'Rubber', INK, seg=12)
-    block(m, x0, x1, y1 - 0.018, y1, b, f, 'Plastic', shell, bevel=0.006); block(m, x0, x1, y0, y0 + 0.020, b, f, 'Plastic', shell, bevel=0.006); block(m, x1 - 0.018, x1, y0, y1, b, f, 'Plastic', shell, bevel=0.006); block(m, x0, hollow, y0, y1, b, f, 'Plastic', shell, bevel=0.006); block(m, x0, x1, y0, y1, b, b + 0.012, 'Plastic', shell, bevel=0.004)
-    u0, u1, v0, v1, w = hollow + 0.001, x1 - 0.019, y0 + 0.021, y1 - 0.019, b + 0.013; q = lambda *p: m.quad([spot(*v) for v in p], 'Plastic', '#b9b7b0')
+    u0, u1, v0, v1, w = hollow, x1 - 0.018, y0 + 0.020, y1 - 0.018, b + 0.012
+    casing(m, (-x1, -x0), (-f, -b), (y0, y1), ((-u1, -u0), (v0, v1)), 'Plastic', shell, 0.006); q = lambda *p: m.quad([spot(*v) for v in p], 'Plastic', '#b9b7b0')
     q((u1, w, v0), (u0, w, v0), (u0, w, v1), (u1, w, v1)); q((u0, w, v0), (u0, f, v0), (u0, f, v1), (u0, w, v1)); q((u1, f, v0), (u1, w, v0), (u1, w, v1), (u1, f, v1)); q((u1, f, v0), (u0, f, v0), (u0, w, v0), (u1, w, v0)); q((u1, w, v1), (u0, w, v1), (u0, f, v1), (u1, f, v1))
     # The keys, and a clock that nobody has ever set.
     mid = (x0 + hollow) / 2; block(m, x0 + 0.006, hollow - 0.004, y0 + 0.010, y1 - 0.010, f - 0.004, f + 0.012, 'Plastic', dark, bevel=0.004); block(m, x0 + 0.016, hollow - 0.014, y1 - 0.056, y1 - 0.024, f + 0.010, f + 0.0132, 'Gloss', INK, bevel=0.001, seg=1)
@@ -291,7 +310,7 @@ def Boards(m, block):
     for k, words in enumerate(('PIZZA  WINGS', 'MAC  SODA', 'ONE EACH!')): chalk(words, 0, -0.018 - 0.056 * k, 0.040, '#e6e2d4' if k < 2 else '#e88a7a', -1)
     m.box((0.05, -0.020, -0.222), (0.16, 0.022, 0.010), 'Panel', '#7c4f2e', bevel=0.002); m.cyl((0.06, -0.024, -0.2125), 0.005, 0.045, 'Paint', WHITE, rot=(0, 90, 0), seg=10); m.place = keep
     y = 1.76; block(m, x - 0.17, x, y - 0.022, y, -3.42, -2.62, 'Panel', BOARD, bevel=0.004)
-    for z in (-3.30, -2.74): block(m, x - 0.13, x, y - 0.045, y - 0.022, z - 0.010, z + 0.010, 'Panel', '#7c4f2e', bevel=0.003); block(m, x - 0.022, x, y - 0.14, y - 0.022, z - 0.010, z + 0.010, 'Panel', '#7c4f2e', bevel=0.003)
+    for z in (-3.30, -2.74): block(m, x - 0.13, x, y - 0.045, y - 0.022, z - 0.010, z + 0.010, 'Panel', '#7c4f2e', bevel=0.003); block(m, x - 0.022, x, y - 0.14, y - 0.045, z - 0.010, z + 0.010, 'Panel', '#7c4f2e', bevel=0.003)
     for k, (z, h, col, lid) in enumerate(((-3.33, 0.17, '#e2c79a', BRASS), (-3.21, 0.15, '#c9683a', BRASS), (-3.10, 0.13, '#5a3a20', BRASS))):
         p = spot(x - 0.085, z, y); m.lathe([(0.044, 0), (0.048, 0.005), (0.048, h * 0.80), (0.040, h * 0.88)], 'Gloss', col, c=p, seg=24); m.cyl(p + Vector((0, 0, h * 0.94)), 0.043, h * 0.12, 'Steel', lid, seg=24, bevel=0.003); m.box(p + Vector((0.0475, 0, h * 0.42)), (0.002, 0.044, 0.034), 'Paint', WHITE, smooth=1)
     for z, col in ((-2.96, TOMATO), (-2.865, '#2c6aa6'), (-2.77, '#e8b820')):  # mugs
@@ -342,11 +361,10 @@ def FridgeDoor(m):
 def MicroDoor(m):
     """On its hinge at the origin; it reaches to +x here. You look through its grid at what's going round."""
     m.part = 'MicroDoor'; w, h, d = LEAF - 0.004, MTALL - 0.028, 0.022; z0 = 0.004; col, b = '#d9d4c6', 0.042
-    for x, wide in ((b / 2, b), (w - b / 2, b)): m.box((x + 0.002, 0, z0 + h / 2), (wide, d, h), 'Plastic', col, bevel=0.004)
-    for z in (z0 + b * 0.42, z0 + h - b * 0.42): m.box((w / 2 + 0.002, 0, z), (w - 0.004, d, b * 0.84), 'Plastic', col, bevel=0.004)
+    casing(m, (0.002, w + 0.002), (-d / 2, d / 2), (z0, z0 + h), ((b + 0.002, w - b + 0.002), (z0 + b * 0.84, z0 + h - b * 0.84)), 'Plastic', col, 0.004, through=True)
     n, k = 19, 14
     for i in range(1, n): m.box((b + (w - 2 * b) * i / n + 0.002, 0.001, z0 + h / 2), (0.0042, 0.003, h - b), 'Plastic', INK, smooth=1)
-    for j in range(1, k): m.box((w / 2 + 0.002, 0.001, z0 + b * 0.8 + (h - 1.6 * b) * j / k), (w - 1.6 * b, 0.0032, 0.0040), 'Plastic', INK, smooth=1)
+    for j in range(1, k): m.box((w / 2 + 0.002, 0.001, z0 + b * 0.8 + (h - 1.6 * b) * j / k), (w - 1.6 * b, 0.0044, 0.0040), 'Plastic', INK, smooth=1)
     m.tube([(w - 0.020, -0.010, z0 + 0.045), (w - 0.020, -0.034, z0 + 0.060), (w - 0.020, -0.034, z0 + h - 0.060), (w - 0.020, -0.010, z0 + h - 0.045)], 0.0065, 'Plastic', INK, seg=10, smooth_path=3)
 
 
