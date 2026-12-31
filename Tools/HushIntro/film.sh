@@ -1,5 +1,5 @@
 #!/bin/bash
-# The whole mockup as a film with sound: film.sh <out.mp4> [width height]. A few minutes, four parts at a time.
+# The intro as a film with sound: film.sh <out.mp4> [width height]. A few minutes, four parts at a time.
 # The models are taken apart afresh every time (bpy): old ones under new pictures come out in patches.
 set -e
 here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../.." && pwd); out=$(realpath -m "$1"); w=${2:-1280}; h=${3:-720}

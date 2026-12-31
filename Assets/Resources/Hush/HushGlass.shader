@@ -24,12 +24,13 @@ Shader "Arena/HushGlass"
             }
             half4 frag (v2f i) : SV_Target
             {
+                Cut(i.world);
                 half3 n = normalize(i.normal), view = normalize(_WorldSpaceCameraPos - i.world);
                 if (dot(n, view) < 0) n = -n;
                 half edge = pow(1 - saturate(dot(n, view)), 4);
                 bool inside = _HushMood.y > 0.5;
-                half3 c = Around(i.world, reflect(-view, n), 1.2, inside) * (0.10 + 0.6 * edge);
-                c = Night(c + half3(0.004, 0.007, 0.008), Bright(c), distance(_WorldSpaceCameraPos, i.world), Gloom(), 0);
+                half3 c = Around(i.world, reflect(-view, n), 1.2, inside) * (0.10 + 0.6 * edge) * (1 - saturate(_HushMatte));
+                c = Night(c + half3(0.004, 0.007, 0.008), Bright(c), Far(i.world), Gloom(), 0);
                 return Out(c, 0.16 + 0.4 * edge);
             }
             ENDCG

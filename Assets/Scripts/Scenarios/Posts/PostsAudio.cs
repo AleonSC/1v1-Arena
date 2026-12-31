@@ -92,6 +92,11 @@ namespace Posts
                 if (!rise.isPlaying) { rise.Play(); rise.time = at; }
                 else if (Mathf.Abs(rise.time - at) > 0.12f) rise.time = at;
             }
+            // Skipped to the cut: on to what rings after it.
+            else if (rise.isPlaying && rise.clip != null && at - rise.time > 0.4f)
+            {
+                if (at < rise.clip.length - 0.05f) rise.time = at; else rise.Stop();
+            }
             if (!dropped && at > PostsFilm.Cut - 0.25f) dropped = music.Drop(Mathf.Max(0f, PostsFilm.Cut - at));
         }
 

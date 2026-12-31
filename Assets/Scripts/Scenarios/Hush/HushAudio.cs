@@ -162,6 +162,15 @@ namespace Hushed
 
         // ---------------------------------------------------------------- what goes on all the time
 
+        /// <summary>All of it unheard while the opening film plays its own. The music runs on, to stay in step.</summary>
+        public void Silence()
+        {
+            HushSounds.Collect();
+            if (Controls.MusicPressed()) Sfx.MusicOff = !Sfx.MusicOff;
+            murmur.Set(0f); vent.Set(0f); roar.Set(0f); rails.Set(0f); heart.Set(0f);
+            prowl.Volume(0f); nerves.Volume(0f); blades.Volume(0f);
+        }
+
         public void Update(HushState s, HushStage stage, float dt)
         {
             HushSounds.Collect();

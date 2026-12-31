@@ -176,6 +176,7 @@ public abstract class Scenario
     public virtual void DrawCountdown(float left) { }
     public virtual float Intro => 0f;
     public virtual void DrawIntro(string round) { }
+    public virtual float IntroSkipsTo => 0f;
     public bool Hard { get; set; }
     public bool CountingDown { get; set; }
 }
@@ -195,6 +196,10 @@ public partial class GameManager
     static string Dots() => "...";
     bool MaySwap(int p) => false;
     void SwapGame(int p) { }
+    // GameManager.Intro.cs: nothing here gets past the window.
+    const float IntroDeaf = 0.5f;
+    void OpenRound() { }
+    void DrawSkip(float w, float h) { }
     /// <summary>press.py puts the moving picture there.</summary>
     public static Rect Picture;
     static void Cover(Rect r, Type game, float t) => Picture = r;

@@ -64,7 +64,7 @@ namespace Hushed
             HushLook.Light();
             station = new GameObject("Station"); station.transform.SetParent(root, false);
             var at = station.transform;
-            HushLook.Add("Station", at, HushLook.OfStation);
+            HushLook.Add("Station", at, HushLook.OfStation).Cuttable(1);
             for (int i = 0; i < whole.Length; i++)
             {
                 var f = Station.Fixtures[i];
@@ -76,6 +76,8 @@ namespace Hushed
                     whole[i] = HushLook.Add("Pane", at, pane, f.x > 0f ? 90f : -90f); broken[i] = HushLook.Add("PaneBroken", at, pane, f.x > 0f ? 90f : -90f);
                 }
                 broken[i]?.Show(false);
+                int kind = i < Station.Lamps ? 2 : 1;
+                whole[i].Cuttable(kind); broken[i]?.Cuttable(kind);
             }
             boards = new HushBoard(at);
             train = new GameObject("Train").transform; train.SetParent(at, false);
@@ -161,6 +163,47 @@ namespace Hushed
         }
 
         public void Drop() => boards.Drop();
+
+        // ---------------------------------------------------------------- for the opening film
+
+        Transform second;
+        Car[] others;
+
+        /// <summary>
+        /// Every lamp whole, and a train or two where the film wants them: x is the side it is on (0: none), y where its middle is.
+        /// </summary>
+        public void Film(Vector2 one, Vector2 two, float time, bool signs)
+        {
+            station.SetActive(true); ride.SetActive(false);
+            for (int i = 0; i < Station.Lamps; i++) HushLook.Globes[i].w = 1f;
+            if (two.x != 0f && second == null)
+            {
+                second = new GameObject("Second train").transform; second.SetParent(station.transform, false);
+                others = new Car[Cars];
+                for (int i = 0; i < Cars; i++) { others[i] = new Car(second); others[i].Root.localPosition = new Vector3(0f, 0f, (i - (Cars - 1) * 0.5f) * CarLong); }
+            }
+            Put(train, cars, one);
+            if (second != null) Put(second, others, two);
+            boards.Show(signs);
+            HushLook.Shine(new Vector4(1f, 0f, 1f, time), new Vector4(one.x, one.y, CarLong * Cars * 0.5f, one.x != 0f ? 1.3f : 0f), new Vector3(one.x * Track, 0f, one.y), Vector4.zero);
+        }
+
+        static void Put(Transform whole, Car[] of, Vector2 where)
+        {
+            whole.gameObject.SetActive(where.x != 0f);
+            if (where.x == 0f) return;
+            whole.localPosition = new Vector3(where.x * Track, 0f, where.y);
+            foreach (var c in of) c.Open(0, 0f);
+        }
+
+        /// <summary>The station is the game's again, from the next Update.</summary>
+        public void FilmDone()
+        {
+            if (second != null) Object.Destroy(second.gameObject);
+            second = null;
+            boards.Show(true);
+            was = -1;
+        }
     }
 
     /// <summary>The boards that say when the next train comes. Letters are squares cut from Board.png.</summary>
@@ -178,8 +221,17 @@ namespace Hushed
         readonly List<int> corners = new List<int>();
         string shown;
 
-        public HushBoard(Transform parent) => mesh = HushLook.Surface("Boards", parent, "HushSpark");
+        readonly GameObject holder;
+
+        public HushBoard(Transform parent)
+        {
+            holder = new GameObject("Signs");
+            holder.transform.SetParent(parent, false);
+            mesh = HushLook.Surface("Boards", holder.transform, "HushSpark");
+        }
+
         public void Drop() => Object.Destroy(mesh);
+        public void Show(bool on) { if (holder != null) holder.SetActive(on); }
 
         public void Update(HushState s)
         {

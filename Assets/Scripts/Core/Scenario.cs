@@ -44,6 +44,10 @@ public abstract class Scenario : MonoBehaviour
     public const float IntroOver = 1e9f;
     /// <summary>How far into it we are, on both machines: below 0 before it, IntroOver after it. Set by GameManager.</summary>
     public float IntroAt { get; set; } = -1f;
+    /// <summary>Drawn over the intro, under the line that says how to skip it (from OnGUI, in UI's coordinates).</summary>
+    public virtual void DrawOpening() { }
+    /// <summary>The intro fades to black at its end, so the 3-2-1 comes up out of black.</summary>
+    public virtual bool IntroEndsInBlack => false;
     /// <summary>Counts down by itself, and on below 0 if the round is Endless. Set it in Tick() if the scenario keeps its own clock.</summary>
     public float TimeLeft { get; protected set; }
     public float Elapsed => TimeLimit - TimeLeft;
@@ -105,6 +109,8 @@ public abstract class Scenario : MonoBehaviour
 
     /// <summary>In seconds: a film of its own before every round, in place of the 3, 2, 1 and the "GO!". 0: it has none. See PostHaste.cs.</summary>
     public virtual float Intro => 0f;
+    /// <summary>What is left of the countdown once the film (Intro) has been skipped.</summary>
+    public virtual float IntroSkipsTo => 0f;
     /// <summary>Seconds until the round starts, while the 3, 2, 1 or the film is on; 0 before and after. Set by GameManager on both machines, on the joiner's with every snapshot.</summary>
     public float StartsIn { get; set; }
     /// <summary>What is written over the film, right after DrawHud. `round`: which one it is, in capitals.</summary>

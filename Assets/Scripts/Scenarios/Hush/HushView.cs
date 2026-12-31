@@ -35,6 +35,11 @@ namespace Hushed
         readonly HushHud hud;
         readonly float[] drip = new float[2], face = { float.NaN, float.NaN };
         readonly Vector3[] tips = new Vector3[2];
+        readonly Transform root;
+        HushFilmView opening; // the film before the round: made while the briefing is up, gone once the round starts
+        bool filming;
+        /// <summary>How far into the film we are: see Scenario.IntroAt.</summary>
+        public float IntroAt = -1f;
         int heard = -1, seed = int.MinValue;
         float after, draught;
         bool started, riding;
@@ -44,6 +49,7 @@ namespace Hushed
 
         public HushView(Transform root)
         {
+            this.root = root;
             stage = new HushStage(root);
             fx = new HushFx(root);
             crowd = new HushCrowd(root);
@@ -62,6 +68,7 @@ namespace Hushed
                 cam.gameObject.AddComponent<PlayerView>().Player = i;
                 cam.gameObject.AddComponent<HushLens>().Before = () =>
                 {
+                    if (filming) { Shader.SetGlobalFloat(mine, opening.Whose); return; }
                     Shader.SetGlobalFloat(mine, player + 1); // whose own scarf stands out: see Hushed.shader
                     crowd.Clear(eyes[player].At, people[player].Root.position, riding);
                 };
@@ -73,7 +80,7 @@ namespace Hushed
             }
             audio = new HushAudio(root.gameObject);
             hud = new HushHud(Seen, crowd.Head);
-            root.gameObject.AddComponent<HushEnd>().Then = () => { stage.Drop(); fx.Drop(); };
+            root.gameObject.AddComponent<HushEnd>().Then = () => { opening?.Drop(); stage.Drop(); fx.Drop(); };
         }
 
         /// <summary>Where on a player's part of the screen a spot is, from 0 to 1, y down. False if it's behind them.</summary>
@@ -96,6 +103,9 @@ namespace Hushed
         /// <summary>newest: online, the joiner's own last update, for turning without delay (see HushStream). Otherwise null.</summary>
         public void Update(HushState s, float dt, HushState newest = null)
         {
+            if (IntroAt >= 0f && IntroAt < HushFilm.Seconds) { Film(dt); return; }
+            if (IntroAt < 0f) (opening ??= new HushFilmView(root, stage, fx)).Prepare();
+            else if (opening != null) Close();
             if (newest != null && s.Going && s.Phase == Phase.Station && newest.Phase == Phase.Station) Turn(s.Seats[1], newest.Seats[1], NetSession.Instance != null ? NetSession.Instance.LookOffset : Vector2.zero);
             if (seed != s.Seed) { seed = s.Seed; fx.Clear(); after = 0f; }
             float step = started ? dt : 0f;
@@ -129,6 +139,45 @@ namespace Hushed
             }
             audio.Update(s, stage, dt);
             started = true;
+        }
+
+        // ---------------------------------------------------------------- the film before the round
+
+        /// <summary>The station is the film's: nobody of the game's is in it, and nothing of its sound.</summary>
+        void Film(float dt)
+        {
+            int me = GameManager.LocalPlayer;
+            opening ??= new HushFilmView(root, stage, fx);
+            if (!filming)
+            {
+                filming = true;
+                fx.Clear();
+                crowd.HideAll();
+                for (int i = 0; i < 2; i++) { people[i].Model.Show(false); guns[i].Show(false); knives[i].Show(false); }
+            }
+            opening.Show(IntroAt, cams[me], posts[me], dt);
+            fx.Update(dt);
+            audio.Silence();
+        }
+
+        void Close()
+        {
+            opening.Drop();
+            opening = null;
+            if (!filming) return;
+            filming = false;
+            fx.Clear();
+            for (int i = 0; i < 2; i++)
+            {
+                people[i].Model.Show(true);
+                cams[i].nearClipPlane = 0.06f;
+                posts[i].Occlusion = 0.5f;
+            }
+        }
+
+        public void DrawOpening()
+        {
+            if (filming) opening.Draw(IntroAt);
         }
 
         bool Lost(HushState s, int i) => !s.Going && s.How != How.NextStop && (s.Outcome == 2 - i || s.Outcome == 3);

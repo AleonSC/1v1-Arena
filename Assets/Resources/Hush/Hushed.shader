@@ -58,7 +58,7 @@ Shader "Arena/Hushed"
                     if (_Painted < 0.5) o.color.rgb *= o.tint;
                     o.skin = slot == 4 ? 1 : 0;
                     // On the platform only your own: nothing points at the rival but what they do. In the carriage, both.
-                    o.scarf = slot == 5 && _Tints[0].x > 0.5 && (_HushMood.y > 0.5 || abs(_Tints[0].x - _HushMine) < 0.5) ? 1 : 0;
+                    o.scarf = slot == 5 && _Tints[0].x > 0.5 && (_HushMood.y > 0.5 || _HushBoth > 0.5 || abs(_Tints[0].x - _HushMine) < 0.5) ? 1 : 0;
                 }
                 o.from = _Still < 0.5 && _HushMood.y < 0.5 ? Globes(o.world) : float4(0, 1, 0, 1);
                 return o;
@@ -80,7 +80,8 @@ Shader "Arena/Hushed"
 
             half4 frag (v2f i) : SV_Target
             {
-                float far = distance(_WorldSpaceCameraPos, i.world);
+                Cut(i.world);
+                float far = Far(i.world);
                 if (_Look.w > 2.5) return Out(Night(i.color.rgb * 0.4, 0, far, Gloom(), 0), 1);
                 if (_Look.w > 1.5) return Out(i.color.rgb * (0.02 + 2.6 * _HushMood.z), 1);
                 if (_Look.w > 0.5) return Out(i.color.rgb * 2.3, 1);
@@ -130,6 +131,7 @@ Shader "Arena/Hushed"
                 half bright = max(light.r, max(light.g, light.b));
                 half3 mirror = Around(i.world, reflect(-view, n), 0.6 + rough * 5.5, inside);
                 mirror *= saturate(bright * 1.5 + 0.06); // nothing mirrors light where none gets to
+                if (station) mirror *= 1 - _HushMatte;
                 mirror += light * 0.3 * metal * (0.6 + 0.4 * n.y);
                 half3 shine = lerp(spec, saturate(smooth + metal), pow(1 - facing, 5)) / (1 + rough * rough * 3);
                 half3 c = diff * light + mirror * shine;
@@ -148,12 +150,20 @@ Shader "Arena/Hushed"
                 {
                     // A thin cold edge up and to the left sets everybody off from the dark.
                     half3 seen = mul((float3x3)UNITY_MATRIX_V, n);
-                    half edge = smoothstep(0.2, 0.7, 1 - facing) * saturate((seen.y - seen.x) * 1.4) * clamp(1.3 - far / 16, 0.2, 1) * how;
+                    half edge = smoothstep(0.2, 0.7, 1 - facing) * saturate((seen.y - seen.x) * 1.4) * clamp(1.3 - far / 16, 0.2, 1) * how * (1 - _HushCalm);
                     c = GammaToLinearSpace(saturate(LinearToGammaSpace(c) + half3(0.26, 0.5, 0.66) * edge));
                     // A scarf to know by keeps its whole colour, and glows a little.
                     half3 own = GammaToLinearSpace(LinearToGammaSpace(i.color.rgb) * (0.55 + 0.45 * saturate(lit)));
                     c = lerp(c, own * 1.2, i.scarf);
                     c += i.color.rgb * _Tints[0].w * step(0.6, i.color.g);
+                }
+                if (!station && !carriage)
+                {
+                    // The film's own light: on people, and on what they hold, which shows mostly by its shine.
+                    float3 to = _HushKeyAt.xyz - i.world, k = normalize(to);
+                    half fall = 1 / (1 + dot(to, to) * 0.35);
+                    c += diff * _HushKey.rgb * saturate(dot(n, k) * 0.8 + 0.2) * fall;
+                    if (!somebody) c += (spec * 0.6 + 0.02) * _HushKey.rgb * fall * (saturate(dot(n, k)) + 3 * pow(saturate(dot(n, normalize(k + view))), 24));
                 }
                 return Out(c, 1);
             }

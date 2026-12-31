@@ -50,6 +50,7 @@ public partial class GameManager
         phaseTimer = current.Intro > 0f ? current.Intro : CountdownSeconds;
         current.CountingDown = true;
         if (current.Intro <= 0f) Sfx.Play(Sound.Beep);
+        else { ready[0] = false; ready[1] = Bot.Active; } // nobody has asked to skip the film yet
     }
 
     /// <summary>Pressing again takes it back, as long as the other player isn't ready.</summary>
@@ -316,7 +317,12 @@ public partial class GameManager
 
     void DrawCountdown(float w, float h)
     {
-        if (HasIntro) { hudScenario.DrawIntro(bouts.Decider ? "DECIDING ROUND" : "ROUND " + bouts.Round); return; }
+        if (HasIntro)
+        {
+            hudScenario.DrawIntro(bouts.Decider ? "DECIDING ROUND" : "ROUND " + bouts.Round);
+            if (Counted - phaseTimer >= IntroDeaf && phaseTimer > hudScenario.IntroSkipsTo) DrawSkip(w, h);
+            return;
+        }
         if (hudScenario != null && hudScenario.OwnCountdown) { hudScenario.DrawCountdown(phaseTimer); return; }
         Pixel.Dim(w, h, 0.3f);
         Pixel.Title(new Rect(0f, h / 2f - 200f, w, 400f), Mathf.Max(1, Mathf.CeilToInt(phaseTimer)).ToString(), Popping(phaseTimer, 190));
