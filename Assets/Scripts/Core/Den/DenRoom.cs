@@ -257,7 +257,7 @@ namespace Den
         public bool Shown
         {
             get => here;
-            set { if (here != value) { here = value; root.SetActive(here && !covered); placed = false; Through(-1); if (!here) street.Drop(); } }
+            set { if (here != value) { here = value; if (here) DenLook.Relight(); root.SetActive(here && !covered); placed = false; Through(-1); if (!here) street.Drop(); } }
         }
 
         /// <summary>The cups on the board: what this player has won.</summary>

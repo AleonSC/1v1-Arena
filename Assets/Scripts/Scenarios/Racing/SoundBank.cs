@@ -33,6 +33,13 @@ namespace Racing
 
         public static void Prepare()
         {
+            // Unity can throw the clips away and still leave the list of them, when Play is pressed again without a reload of the scripts.
+            if (started && left == 0 && Array.Exists(clips, c => !(c is null) && c == null))
+            {
+                Array.Clear(clips, 0, clips.Length);
+                next = 0;
+                started = false;
+            }
             if (started) return;
             started = true;
             left = (int)Noise.Count;
