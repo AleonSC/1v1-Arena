@@ -17,11 +17,15 @@ namespace Hushed
         /// <summary>The shots are framed for a screen this wide, and cropped to a wider one still.</summary>
         const float Framed = 16f / 9f, Cinema = 2.39f;
         const float Loud = 0.75f;
+        /// <summary>Seconds each picture takes: a passing train is smeared by as far as it gets in that. As in Tools/HushIntro/finish.py.</summary>
+        const float Shutter = 0.01f;
         /// <summary>Bodies made in a frame while there is still time.</summary>
         const int AtOnce = 8;
 
         static readonly int cut = Shader.PropertyToID("_HushCut"), closer = Shader.PropertyToID("_HushCloser"), calm = Shader.PropertyToID("_HushCalm"), matte = Shader.PropertyToID("_HushMatte"),
-            both = Shader.PropertyToID("_HushBoth"), keyAt = Shader.PropertyToID("_HushKeyAt"), key = Shader.PropertyToID("_HushKey"), sharp = Shader.PropertyToID("_Sharp");
+            both = Shader.PropertyToID("_HushBoth"), keyAt = Shader.PropertyToID("_HushKeyAt"), key = Shader.PropertyToID("_HushKey"), sharp = Shader.PropertyToID("_Sharp"),
+            smearBy = Shader.PropertyToID("_Smear"), eye = Shader.PropertyToID("_Eye"), forward = Shader.PropertyToID("_Ahead"), across = Shader.PropertyToID("_Right"), upward = Shader.PropertyToID("_Up"),
+            trains = Shader.PropertyToID("_Trains"), above = Shader.PropertyToID("_Above");
 
         sealed class Body
         {
@@ -42,7 +46,7 @@ namespace Hushed
         readonly HushFx fx;
         readonly Dictionary<string, Wardrobe> bodies = new Dictionary<string, Wardrobe>();
         readonly HushFilm film;
-        readonly Material soften;
+        readonly Material soften, smear;
         readonly AudioSource music, sounds;
         AudioClip musicClip, soundsClip;
         volatile HushFilmSound mixed;
@@ -67,11 +71,17 @@ namespace Hushed
                 foreach (var a in place) here[a.Model] = here.TryGetValue(a.Model, out int n) ? n + 1 : 1;
                 foreach (var pair in here) bodies[pair.Key].Wanted = Mathf.Max(bodies[pair.Key].Wanted, pair.Value);
             }
-            var shader = Resources.Load<Shader>("Hush/HushBlur");
-            if (shader != null && shader.isSupported) soften = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+            soften = Effect("Hush/HushBlur");
+            smear = Effect("Hush/HushSmear");
             music = Source(); sounds = Source();
             if (Application.platform == RuntimePlatform.WebGLPlayer) Mix(); // has no threads
             else new Thread(Mix) { IsBackground = true, Name = "Hush opening", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
+        }
+
+        static Material Effect(string name)
+        {
+            var shader = Resources.Load<Shader>(name);
+            return shader != null && shader.isSupported ? new Material(shader) { hideFlags = HideFlags.HideAndDontSave } : null;
         }
 
         void Mix()
@@ -160,10 +170,28 @@ namespace Hushed
             post = through;
             post.Fringe = 0.04f;
             post.Occlusion = 0f;
-            post.Before = f.Soft > 0f ? soften : null;
-            if (post.Before != null) soften.SetVector(sharp, new Vector4(f.Sharp, f.Soft * cam.pixelHeight));
+            // No shot has both a soft background and a train going by.
+            post.Before = f.Soft > 0f ? soften : f.TrainA.x != 0f ? smear : null;
+            if (f.Soft > 0f && soften != null) soften.SetVector(sharp, new Vector4(f.Sharp, f.Soft * cam.pixelHeight));
+            else if (f.TrainA.x != 0f && smear != null) Smear(f, turn, fov, aspect);
 
             Hear(at);
+        }
+
+        /// <summary>What HushSmear.shader needs to know about the frame: see there.</summary>
+        void Smear(HushFilm.Frame f, Quaternion turn, float fov, float aspect)
+        {
+            float tall = Mathf.Tan(fov * Mathf.Deg2Rad * 0.5f), wide = tall * aspect;
+            bool down = f.Cut > 0f; // the shots from above are the ones that cut the station open
+            // How far off the side of a train that is in view.
+            float off = down ? f.Eye.y - HushStage.CarRoof : Mathf.Abs(f.Eye.x) - (HushStage.Track + HushStage.CarSide);
+            smear.SetFloat(smearBy, f.TrainSpeed * Shutter / (2f * off * wide));
+            smear.SetVector(eye, f.Eye);
+            smear.SetVector(forward, turn * Vector3.forward);
+            smear.SetVector(across, turn * Vector3.right * wide);
+            smear.SetVector(upward, turn * Vector3.up * tall);
+            smear.SetVector(trains, new Vector4(f.TrainA.x * HushStage.Track, f.TrainA.y, f.TrainB.x != 0f ? f.TrainB.x * HushStage.Track : 1e4f, f.TrainB.y));
+            smear.SetFloat(above, down ? 1f : 0f);
         }
 
         /// <summary>Puts bodies where the film has people, for whoever can be seen.</summary>
@@ -288,6 +316,7 @@ namespace Hushed
             if (musicClip != null) Object.Destroy(musicClip);
             if (soundsClip != null) Object.Destroy(soundsClip);
             if (soften != null) Object.Destroy(soften);
+            if (smear != null) Object.Destroy(smear);
             if (root != null) Object.Destroy(root.gameObject);
         }
     }

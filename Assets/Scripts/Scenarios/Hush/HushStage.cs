@@ -11,7 +11,10 @@ namespace Hushed
     public sealed class HushStage
     {
         /// <summary>How far a train's middle is from the platform's, and from one of its cars to the next.</summary>
-        const float Track = 8.04f, CarLong = 12.2f;
+        public const float Track = 8.04f;
+        const float CarLong = 12.2f;
+        /// <summary>A car from its middle out to its side, and from the floor up to its roof.</summary>
+        public const float CarSide = 1.4f, CarRoof = 2.36f;
         const int Cars = 4;
         const float LeafAt = 1.335f, LeafWide = 0.66f;
 
