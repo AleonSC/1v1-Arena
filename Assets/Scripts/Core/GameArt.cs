@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Double Time's (Art/Sector/menu.py), Say Cheese's (Art/Cosplay/see.html), Tin Bull's (Art/Bull/README.md), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py), Quiet Please's (Art/Quiet/menu.py), Small Wheels' (Tools/WheelsPress), Last Two Standing's (Art/Standing/menu.py), Floor Model's (Art/Showroom/menu.py), Hard Shoulder's (Art/Shoulder/README.md), Dress Code's (Art/Dress/menu.py), Half Light's (Art/HalfPipe/menu.py), Big Crunch's (Art/Crunch/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Double Time's (Art/Sector/menu.py), Say Cheese's (Art/Cosplay/see.html), Tin Bull's (Art/Bull/README.md), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py), Quiet Please's (Art/Quiet/menu.py), Small Wheels' (Tools/WheelsPress), Last Two Standing's (Art/Standing/menu.py), Floor Model's (Art/Showroom/menu.py), Hard Shoulder's (Art/Shoulder/README.md), Dress Code's (Art/Dress/menu.py), Half Light's (Art/HalfPipe/menu.py), Big Crunch's (Art/Crunch/menu.py), Split the Party's (Art/Split/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -131,6 +131,7 @@ public static class GameArt
         { typeof(DressCode), new Entry { Tagline = "Kung fu in light. Don't be there when it lands", Draw = Mannequins, Start = 0.5f } }, // drawn by its own shaders
         { typeof(HalfLight), new Entry { Tagline = "1,000 mph, and the roof is road too", Draw = Lights, Start = 0.2f } }, // moments of the game, by its own shaders
         { typeof(BigCrunch), new Entry { Tagline = "Move your galaxy. Feed theirs too much", Draw = Universe, Start = 0.2f } }, // moments of the game, by its own shaders
+        { typeof(SplitTheParty), new Entry { Tagline = "Three heroes each. One dragon. Mind the chests", Draw = Dungeon, Start = 0.9f } }, // moments of the game, by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1693,6 +1694,27 @@ public static class GameArt
         bool stands = since > walk;
         float jump = stands ? Mathf.Exp(-(since - walk) * 10f) : 0f;
         c.Image(furniture[stands ? 2 : (int)(since / 0.2f) % 2], new Shift(0f, -2.5f * jump, big + 0.02f * jump));
+    }
+
+    static readonly Texture2D[] dungeon = new Texture2D[6];
+
+    /// <summary>Split the Party: the dragon breathes in, and then out, six moments of it. Art/Split/menu.py took them.</summary>
+    static void Dungeon(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.03f, 0.02f, 0.02f));
+        for (int i = 0; i < dungeon.Length; i++) if (dungeon[i] == null) dungeon[i] = Resources.Load<Texture2D>("Split/Menu" + i);
+        float at = Mathf.Repeat(t, 2.6f), blow = at - 0.6f;
+        // It waits, the fire comes out and flickers for a while, and then it's gone
+        float n = blow < 0f ? 0f : blow < 0.6f ? blow / 0.6f * 5f : 4.5f + 0.5f * Sin(blow * 17f);
+        int now = Mathf.Min((int)n, 4);
+        float hot = Mathf.Clamp01(blow * 3f) * Mathf.Clamp01((2.6f - at) * 2.5f);
+        if (dungeon[now] == null || dungeon[now + 1] == null) return;
+        var shift = new Shift(1.6f * hot * Sin(t * 57f), 1.6f * hot * Sin(t * 49f + 1f), 1.05f);
+        c.Image(dungeon[0], shift);
+        if (blow <= 0f) return;
+        float there = Mathf.Clamp01((2.6f - at) * 2.5f);
+        c.Image(dungeon[now], shift, there);
+        c.Image(dungeon[now + 1], shift, (n - now) * there);
     }
 
     static readonly Texture2D[] universe = new Texture2D[6];
