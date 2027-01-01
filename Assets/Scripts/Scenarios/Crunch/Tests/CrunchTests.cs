@@ -71,18 +71,56 @@ namespace Crunch.Tests
         public void ThrownPlanetsGetThere()
         {
             Game thrown = new Game(4), not = new Game(4);
-            float aim = Mathf.Atan2(10f, 46f) * Mathf.Rad2Deg + 5f; // past the small one in the middle
-            int most = 0, hits = 0, stay = 0;
+            const float aim = 2f; // not quite at the middle
+            int most = 0, hits = 0, stay = 0; float struck = 0f;
             for (int i = 0; i < 260; i++)
             {
                 thrown.Step(new Stick { Aim = aim, Hold = i < 70 }, Still); not.Step(Still, Still);
-                most = Mathf.Max(most, thrown.Many(p => p.Mode == Mode.Fly && p.By == 0)); hits += thrown.S.Hits[1]; stay += thrown.S.Took[1];
+                most = Mathf.Max(most, thrown.Many(p => p.Mode == Mode.Fly && p.By == 0)); hits += thrown.S.Hits[1]; stay += thrown.S.Caught[1]; struck += thrown.S.Struck[1];
             }
             Assert.Greater(most, 900);
             Assert.Greater(hits, 40, "none goes into the hole");
             Assert.Greater(thrown.H.G[1].Mass, not.H.G[1].Mass + 0.7f);
+            Assert.Greater(struck, 0.7f, "what the throw did isn't told");
             Assert.Greater(stay, 200, "none stays with them");
             Assert.Less(thrown.H.G[0].Count, not.H.G[0].Count - 600);
+        }
+
+        /// <summary>The line of dots: most of what is thrown is close to it.</summary>
+        [Test]
+        public void TheyFlyWhereTheDotsSay([Values(0f, 20f, -30f)] float aim)
+        {
+            var g = new Game(14);
+            for (int i = 0; i < 72; i++) g.Step(new Stick { Aim = aim, Hold = true }, Still);
+            var way = new Vector2[20];
+            int n = Swarm.Foresee(g.H, 0, way, 0.05f, out int ends);
+            Assert.AreEqual(aim == 0f ? 1 : -1, ends, "into whose hole");
+            for (int i = 0; i < 36; i++) g.Step(new Stick { Aim = aim }, Still);
+            Assert.Greater(n, 12);
+            var flying = g.S.All.Where(p => p.Mode == Mode.Fly && p.By == 0).ToList();
+            float Middle(System.Func<Planet, float> of) => flying.Select(of).OrderBy(v => v).ElementAt(flying.Count / 2);
+            Assert.Less((new Vector2(Middle(p => p.X), Middle(p => p.Z)) - way[12]).magnitude, 2f);
+        }
+
+        /// <summary>Two gods can't sit in each other's galaxies, however hard they try.</summary>
+        [Test]
+        public void TheGodsGalaxiesStayApart()
+        {
+            var g = new Game(15);
+            for (int i = 0; i < 480; i++)
+            {
+                g.Step(new Stick { Move = Vector2.right }, new Stick { Move = Vector2.left });
+                Assert.Greater((g.H.G[0].At - g.H.G[1].At).magnitude, (g.H.G[0].Out + g.H.G[1].Out) * 0.75f);
+            }
+            for (int p = 0; p < 2; p++) Assert.Greater(g.H.G[p].Count, Rules.Each * 0.8f, "they lost their planets");
+        }
+
+        [Test]
+        public void ASmallHoleOnlyGrowsSoFar()
+        {
+            var h = new Heavens();
+            for (int i = 0; i < 9; i++) h.Feed(2, 5f, 0f, Rules.Stray);
+            Assert.AreEqual(Rules.StrayFull, h.G[2].Mass);
         }
 
         [Test]
@@ -92,8 +130,8 @@ namespace Crunch.Tests
             {
                 var g = new Game(5);
                 g.H.G[1].Wait[0] = 0f;
-                float aim = Mathf.Atan2(10f, 46f) * Mathf.Rad2Deg; int hits = 0;
-                for (int i = 0; i < 260; i++) { g.Step(new Stick { Aim = aim, Hold = i < 70 }, new Stick { Cast = halo && i == 75 ? 1 : 0 }); hits += g.S.Hits[1]; }
+                int hits = 0;
+                for (int i = 0; i < 260; i++) { g.Step(new Stick { Hold = i < 70 }, new Stick { Cast = halo && i == 75 ? 1 : 0 }); hits += g.S.Hits[1]; }
                 return hits;
             }
             Assert.Less(Hits(true), Hits(false) / 4);

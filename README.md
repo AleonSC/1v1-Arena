@@ -1055,9 +1055,10 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 | Halo, Swift Hands, White Hole | Q, E, R | X, Y, B |
 | Famine, Dead Weight, Quake | F, C, V | LB, LT, RB |
 
-- **Black hole:** grows with every planet it eats, most of all with thrown ones, and shrinks a little by itself during the first 70 seconds. At 100% it swallows everything, and you lose. Bigger is also slower.
+- **Black hole:** grows with every planet it eats, most of all with thrown ones, and shrinks a little by itself during the first 70 seconds. The ring around it shows how full it is: at 100% it swallows everything, and you lose. Bigger is also slower.
+- **Throwing:** the dots show where your planets will fly, pull of the black holes included. White dots: they'd go into your rival's. Afterwards it says what the throw did, and how many planets your rival got out of it.
 - **Planets:** what you throw comes out of your own galaxy. With fewer than 300 you are a rogue black hole, and lose.
-- **More planets:** brush past a galaxy, small ones too. Throws that miss your black hole stay with you.
+- **More planets:** brush past a small galaxy. Throws that miss your black hole but pass through your galaxy partly stay with you. Your rival's galaxy and yours push each other away.
 - **Small galaxies:** touch their black hole with yours, and you swallow it: 7% heavier.
 - **For you:** Halo throws back what flies in (3.5 seconds). Swift Hands winds up twice as fast and throws harder (6 seconds). White Hole makes your black hole 16% lighter and spits planets out.
 - **Against them:** Famine makes their black hole eat faster (5 seconds). Dead Weight leaves them hardly able to move (4 seconds). Quake shakes one in eight of their planets loose.
@@ -2925,6 +2926,8 @@ All in `Scenarios/Crunch/Sim/Rules.cs`:
 - `Feeds`, `Hot`, `HitWide` — how much a planet adds to a black hole, how much more if it was thrown, and how close it has to come
 - `Leak`, `LeakMore`, `LeakUntil` — how a black hole shrinks by itself, and until when. Longer matches: more of these
 - `Takes`, `TakesMore`, `TakesPart`, `Wind`, `Throw` — how many planets a throw takes, how fast it winds up, how fast they fly
+- `Brake`, `Catch` — how many of the planets that miss the hole stay in the galaxy they fly through
+- `W`, `H`, `Wide`, `Apart` — how big the arena and the galaxies are, and how hard two gods' galaxies push each other away
 - `Fewest` — with how few planets you have lost
 - `Lasts`, `Waits` — how long each power lasts, and how long until the next
 - `Each`, `Stray`, `Strays` — how many planets there are where at the start. More than 36,000 in all: raise `Planets` too

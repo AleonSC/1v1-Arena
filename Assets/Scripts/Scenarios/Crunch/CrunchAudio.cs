@@ -34,7 +34,7 @@ namespace Crunch
             s.Play();
         }
 
-        static float Side(float x) => Mathf.Clamp(x / 45f, -0.7f, 0.7f);
+        static float Side(float x) => Mathf.Clamp(x / 55f, -0.7f, 0.7f);
 
         public void Happen(Heavens h, in Moment m)
         {
