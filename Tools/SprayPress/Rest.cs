@@ -55,6 +55,6 @@ public static class Looks
 
 public static class UI { public static readonly List<object[]> Drawn = new List<object[]>(); }
 public static class Bot { public static float Skill = 0.6f; public static float BySkill(float a, float b) => a + (b - a) * Skill; }
-public struct FpsInput { public Vector2 Move, Look; public bool Fire, Jump, JumpHeld; }
+public struct FpsInput { public Vector2 Move, Look; public bool Fire, Jump, JumpHeld, Aim; }
 /// <summary>SprayPlayer without its picture.</summary>
 public static class SprayPlayer { public const float Range = 6.5f, EyeHeight = 1.55f; }
