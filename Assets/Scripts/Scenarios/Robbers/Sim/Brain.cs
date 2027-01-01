@@ -308,8 +308,7 @@ namespace Robbers.Sim
             float mine = (seenAt - me.Pos).magnitude;
             if (seenAgo < 0.3f && me.Throws > 0 && far < Rules.ThrowLoud && mine > 2.6f && mine < Rules.ThrowFar + 1f && me.Toss < 0f) { aimFor = By(0.75f, 0.35f); trouble = Any(By(12f, 5f), By(24f, 10f)); return; }
             if (!Chance(By(0.15f, 0.5f))) return;
-            s.Aim = seenAt;
-            if (me.Phones > 0 && far < Rules.RingLoud && far > 3f && mine > 5f) s.Phone = !me.Held.Phone;
+            if (me.Phones > 0 && House.RoomAt(seenAt) != Room.Vault && far < Rules.RingLoud && far > 3f && mine > 5f) s.Phone = !me.Held.Phone;
             else if (me.Lights > 0 && far < Rules.LitLoud) s.Light = !me.Held.Light;
             else if (me.Tips > 0 && (g.Left < 130f || g.Carried(foe.Who) > 2500)) s.Tip = !me.Held.Tip;
             if (s.Phone || s.Light || s.Tip) trouble = Any(By(14f, 7f), By(28f, 14f));

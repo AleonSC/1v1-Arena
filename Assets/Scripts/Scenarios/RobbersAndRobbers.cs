@@ -20,7 +20,7 @@ public class RobbersAndRobbers : Scenario
         {
             ("The car", "Only what's in it counts. Bring your sack back before it gets too heavy."),
             ("Guards", "Walking is silent, running isn't. Caught, you drop it all and get thrown out."),
-            ("Tricks", "Send guards after them: throw things, ring phones, turn on lights, or call in one tip-off."),
+            ("Tricks", "Send guards after them: throw things, or ring, light up or tip off the room they're in."),
             ("Each other", "Shove them and they drop their best piece. Pick their pocket from behind."),
             ("The vault", "Crack it in the hall for the diamond. Mind the beams!"),
         },
@@ -32,8 +32,8 @@ public class RobbersAndRobbers : Scenario
             new Briefing.Binding("Shove", "[E]", "[X]"),
             new Briefing.Binding("Point", "[Mouse]", "[Right stick]"),
             new Briefing.Binding("Throw", "Hold [Click]", "Hold [RT]"),
-            new Briefing.Binding("Ring a phone", "[1]", "[LB]"),
-            new Briefing.Binding("Turn on lights", "[2]", "[RB]"),
+            new Briefing.Binding("Ring their phone", "[1]", "[LB]"),
+            new Briefing.Binding("Light their room", "[2]", "[RB]"),
             new Briefing.Binding("Tip off guards", "[3]", "[Y]"),
         },
     };
