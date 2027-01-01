@@ -179,6 +179,22 @@ public struct HangInput
     public bool Swing, Kick, Yank, Dodge, Dive;
 }
 
+/// <summary>A guest who wants to get out, or the house that won't let them. See Controls.LocalManor.</summary>
+public struct ManorInput
+{
+    /// <summary>x = right, y = forward: of the guest, or of the house's pointer. Length ≤ 1.</summary>
+    public Vector2 Move;
+    /// <summary>The pointer, as in Controls.LocalPointer.</summary>
+    public Vector2 Mouse;
+    public bool HasMouse;
+    /// <summary>Held.</summary>
+    public bool Run, Aim, Fire;
+    /// <summary>Pressed in this frame. Go: use or fire, whichever makes sense, or to the room where the bell rings.</summary>
+    public bool Use, Go, Drink, About, Map, Toggle, Cancel;
+    /// <summary>0 to 7: this card, or -1. Step: the next (1) or the one before (-1). Turn: the same for the angle.</summary>
+    public int Card, Step, Turn;
+}
+
 /// <summary>Somebody who mustn't be heard. See Controls.LocalQuiet.</summary>
 public struct QuietInput
 {
@@ -445,6 +461,12 @@ public struct PointerEvent
 ///   W A S D, the mouse looks, Left Shift run, C sneak (on, off), Space hold your breath, E take and stamp,
 ///   left click (or F) held and let go throws, 1 2 3 or the wheel what
 ///   Gamepad:  left stick (a little: sneak), right stick looks, RB run, B sneak, LB (or LT) hold your breath, A (or X) take and stamp, RT throw, d-pad what
+///
+/// Guest of Horror uses Controls.LocalManor(), for two very different pairs of hands:
+///   The guest:  W S walk, A D turn, Left Shift run, E use, F (or right click) aim, Space (or left click) fire, Q turn around, H tonic, M map, T tank controls (on, off)
+///   Gamepad:    left stick, X run, A use and fire, LT aim, RT fire, B turn around, Y tonic, View map, right stick pressed: tank controls
+///   The house:  the mouse points, left click places and goes, right click puts a card back, 1 to 8 cards, Q E (or the wheel) angle, Space to the bell
+///   Gamepad:    left stick points, A (or RT) places and goes, B puts back, LB RB cards, d-pad angle, X to the bell
 ///
 /// Last Two Standing uses Controls.LocalStand():
 ///   W A S D, the mouse looks, Left Shift sprint, Space jump, C slide and crouch, V dive, left click fire, right click aim,
@@ -1171,6 +1193,38 @@ public static class Controls
         for (int i = 1; i <= 3; i++) if (FpsKeyHeld(Digits[i])) input.Pocket = i;
         float wheel = Wheel();
         if (wheel != 0f) input.Turn = wheel > 0f ? -1 : 1;
+        return input;
+    }
+
+    // ================================================================ manor API
+
+    /// <summary>Nothing while the game is paused.</summary>
+    /// <param name="guest">They are the guest, and not the house.</param>
+    public static ManorInput LocalManor(bool guest)
+    {
+        var input = new ManorInput { Card = -1 };
+        if (frozen) return input;
+        PadManor(ref input, guest);
+        input.Fire |= MouseHeld();
+        input.Go |= FpsKeyPressed(FpsJump);
+        if (guest)
+        {
+            input.Move = Vector2.ClampMagnitude(input.Move + KeyAxis(), 1f);
+            input.Run |= FpsKeyHeld(FpsSprint);
+            input.Aim |= FpsKeyHeld(FpsFire) || AimMouseHeld();
+            input.Use |= FpsKeyPressed(FpsAim);
+            input.Drink |= FpsKeyPressed(BikeSuper);
+            input.About |= FpsKeyPressed(HandBack);
+            input.Map |= FpsKeyPressed(Music);
+            input.Toggle |= FpsKeyPressed(DenEmote);
+            return input;
+        }
+        input.HasMouse = LocalPointer(out input.Mouse, unused);
+        input.Cancel |= CancelMousePressed();
+        for (int i = 1; i <= 8; i++) if (FpsKeyPressed(Digits[i])) input.Card = i - 1;
+        float wheel = Wheel();
+        if (FpsKeyPressed(HandNext) || wheel < 0f) input.Turn = 1;
+        if (FpsKeyPressed(HandBack) || wheel > 0f) input.Turn = -1;
         return input;
     }
 
@@ -1983,6 +2037,33 @@ public static class Controls
         input.Dodge |= p.buttonEast.isPressed || p.rightShoulder.isPressed;
     }
 
+    static void PadManor(ref ManorInput input, bool guest)
+    {
+        var p = Pad();
+        if (p == null) return;
+        input.Move += p.leftStick.ReadValue();
+        if (guest)
+        {
+            input.Move += p.dpad.ReadValue();
+            input.Run |= p.buttonWest.isPressed;
+            input.Aim |= p.leftTrigger.isPressed || p.rightShoulder.isPressed;
+            input.Fire |= p.rightTrigger.isPressed;
+            input.Go |= p.buttonSouth.wasPressedThisFrame;
+            input.Drink |= p.buttonNorth.wasPressedThisFrame;
+            input.About |= p.buttonEast.wasPressedThisFrame;
+            input.Map |= p.selectButton.wasPressedThisFrame;
+            input.Toggle |= p.rightStickButton.wasPressedThisFrame;
+            return;
+        }
+        input.Fire |= p.buttonSouth.isPressed || p.rightTrigger.isPressed;
+        input.Cancel |= p.buttonEast.wasPressedThisFrame;
+        input.Go |= p.buttonWest.wasPressedThisFrame;
+        if (p.rightShoulder.wasPressedThisFrame) input.Step = 1;
+        if (p.leftShoulder.wasPressedThisFrame) input.Step = -1;
+        if (p.dpad.right.wasPressedThisFrame) input.Turn = 1;
+        if (p.dpad.left.wasPressedThisFrame) input.Turn = -1;
+    }
+
     static void PadQuiet(ref QuietInput input)
     {
         var p = Pad();
@@ -2327,6 +2408,7 @@ public static class Controls
     static void PadShopper(ref ShopperInput input) { }
     static void PadHang(ref HangInput input) { }
     static void PadWheels(ref WheelsInput input) { }
+    static void PadManor(ref ManorInput input, bool guest) { }
     static void PadQuiet(ref QuietInput input) { }
     static void PadStand(ref StandInput input) { }
     static void PadDress(ref DressInput input) { }

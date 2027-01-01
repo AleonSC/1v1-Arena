@@ -1,0 +1,6 @@
+{
+    "name": "Manor.Sim",
+    "rootNamespace": "Manor.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}

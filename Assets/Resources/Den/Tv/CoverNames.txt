@@ -76,6 +76,7 @@ LooseBall
 ShortCircuit
 HangTime
 QuietPlease
+GuestOfHorror
 HardShoulder
 SmallWheels
 LastTwoStanding

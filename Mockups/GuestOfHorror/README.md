@@ -1,6 +1,6 @@
 # Guest of Horror
 
-A mockup for a new game, one against one, in the look of a horror game from 1996. One of you came for dinner and has to find three keys and get out. The other one is the house, and sets up the rooms while the guest walks through them. Nothing of it is in Unity yet, and the name is only a working title.
+A mockup for a new game, one against one, in the look of a horror game from 1996. One of you came for dinner and has to find three keys and get out. The other one is the house, and sets up the rooms while the guest walks through them. The game in Unity was made from it (`Assets/Scripts/Scenarios/Manor/`).
 
 Open `index.html` in a browser to play either side against a bot, or to watch two bots on both screens at once.
 
