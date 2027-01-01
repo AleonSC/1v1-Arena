@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sold Separately arms</title>
-<meta name="claude:search" content="Side by side 3D viewer of a cartoon kid dodging foam darts in Sold Separately, with the arms as they are now on the left and the proposed arms on the right. Pick a dodge, slow it down, step through it, drag to turn round it. Red rings mark joints bent further than an arm goes. Bright backyard look.">
+<meta name="claude:search" content="Side by side 3D viewer of a cartoon kid dodging foam darts in Sold Separately, with the old arms on the left and the new arms on the right. Pick a dodge, slow it down, step through it, drag to turn round it. Red rings mark joints bent further than an arm goes. Bright backyard look.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@500;700&display=swap">
 <style>
 *{box-sizing:border-box;min-width:0}
@@ -29,7 +29,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:#e8352c}
 @media(max-width:640px){button{padding:6px 11px}#stage b{font-size:18px}#stage{min-height:300px}}
 </style></head><body>
 <header><h1>Sold Separately: better arms</h1><div class="row" id="moves" role="group" aria-label="Dodge"></div></header>
-<div id="stage"><span id="wait">Loading the players…</span><i></i><b id="now">Now</b><b id="new">Proposed</b></div>
+<div id="stage"><span id="wait">Loading the players…</span><i></i><b id="now">Before</b><b id="new">Now</b></div>
 <footer>
 <p id="say"></p>
 <div class="play"><button id="play">Pause</button><button id="back" aria-label="One step back">−1</button><button id="on" aria-label="One step on">+1</button><input type="range" id="at" min="0" max="74" value="0" aria-label="Moment">
@@ -116,7 +116,7 @@ const sides = [world(BEFORE), world(AFTER)], eye = new T.PerspectiveCamera(30, 1
 let move = 'skid', time = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, speed = 0.25, yaw = 25, tip = 12, old = 0, spot = new T.Vector3(), dirty = true;
 const VIEWS = { Front: [20, 10], Side: [80, 8], Behind: [-160, 18] }, SPEEDS = { 'Full speed': 1, '¼': 0.25, '⅛': 0.125 };
 const group = (id, names, on, pick) => { $(id).innerHTML = names.map(([k, n]) => `<button data-k="${k}">${n}</button>`).join(''); const mark = k => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); mark(on); $(id).onclick = e => { const b = e.target.closest('button'); if (b) { mark(b.dataset.k); pick(b.dataset.k); dirty = true; } }; return mark; };
-const tell = () => { const [n, a, b] = SAY[move]; $('say').textContent = `Now: ${a}. Proposed: ${b}.`; };
+const tell = () => { const [n, a, b] = SAY[move]; $('say').textContent = `Before: ${a}. Now: ${b}.`; };
 const put = on => { playing = on; $('play').textContent = on ? 'Pause' : 'Play'; };
 group('moves', Object.entries(SAY).map(([k, v]) => [k, v[0]]), move, k => { move = k; time = 0; tell(); });
 group('speeds', Object.keys(SPEEDS).map(k => [k, k]), '¼', k => speed = SPEEDS[k]);

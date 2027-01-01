@@ -148,6 +148,8 @@ namespace Splash
         /// <summary>Where the dots start from: they go along with whoever they are on.</summary>
         public Vector2 From;
         public void Anchor(float x, float y) => From = At(new Vector2(x, y));
+        /// <summary>How close together the dots are: less than 1 for whatever is small and has to read as a shade.</summary>
+        public float Fine = 1f;
 
         /// <summary>How much of it is there still: less than 1 leaves only so many dots of everything.</summary>
         public float Left = 1f;
@@ -166,7 +168,7 @@ namespace Splash
 
         public void Clear()
         {
-            Left = 1f; edges = 0;
+            Left = Fine = 1f; edges = 0;
             Count = SolidCount = InsideCount = 0;
             z = top; shut = false; From = Vector2.zero;
             kept.Clear();
@@ -203,7 +205,8 @@ namespace Splash
             Verts[Count] = new Vector3(p.x, p.y, z);
             Cols[Count] = f.C;
             if (Left < 1f) Cols[Count].a = (byte)(254f * Mathf.Max(0f, Left));
-            Dots[Count] = new Vector3((p.x - From.x) / Grid, (p.y - From.y) / Grid, f.Dots);
+            float grid = Grid * Fine;
+            Dots[Count] = new Vector3((p.x - From.x) / grid, (p.y - From.y) / grid, f.Dots);
             return Count++;
         }
 
@@ -365,6 +368,15 @@ namespace Splash
             for (int i = 0; i < s.Tris.Length; i += 3) Tri(first + s.Tris[i], first + s.Tris[i + 1], first + s.Tris[i + 2], inside);
         }
 
+        /// <summary>The same, laid onto a limb: x is how far along it, y how far across (see Limb.At).</summary>
+        public void Fixed(Shape s, in Limb on, in Fill f, bool inside = true)
+        {
+            Lay(inside);
+            int first = Count;
+            foreach (var p in s.Ring) Vert(At(on.At(p)), f);
+            for (int i = 0; i < s.Tris.Length; i += 3) Tri(first + s.Tris[i], first + s.Tris[i + 1], first + s.Tris[i + 2], inside);
+        }
+
         /// <summary>From one side to the other, n points each.</summary>
         public void Band(Vector2[] a, Vector2[] b, int n, in Fill f, bool inside = false)
         {
@@ -459,6 +471,15 @@ namespace Splash
             int n = s.Ring.Length;
             Room(n);
             for (int i = 0; i < n; i++) w[i] = At(s.Swing != null ? s.Ring[i] - swing * s.Swing[i] : s.Ring[i]);
+            Part(n, s.Tris, s.Tris.Length, pair, ink, sx, sy, line);
+        }
+
+        /// <summary>A part laid onto a limb: x is how far along it, y how far across (see Limb.At).</summary>
+        public void Part(Shape s, in Limb on, in Pair pair, in Fill ink, float sx = 7f, float sy = 7f, float line = 2.6f)
+        {
+            int n = s.Ring.Length;
+            Room(n);
+            for (int i = 0; i < n; i++) w[i] = At(on.At(s.Ring[i]));
             Part(n, s.Tris, s.Tris.Length, pair, ink, sx, sy, line);
         }
 

@@ -49,7 +49,16 @@ float3 SunGlow(float3 d) { float s = max(dot(d, SunWay), 0.0); return RAIN ? 0.0
 float3 Around(float3 w, float3 d, float rough)
 {
     float3 c = d.y >= 0.0 ? Sky(d, rough) + SunGlow(d) * (1.0 - rough) : lerp(Horizon(d), RAIN ? 0.006 : float3(0.11, 0.092, 0.08), saturate(-d.y * 5.0));
-    if (!RAIN) return c;
+    if (!RAIN)
+    {
+        // The houses on both sides, those on the left in the sun: without them chrome is only another sky
+        float way = d.x < 0.0 ? -1.0 : 1.0, off = (way * 32.0 + _ShNow.z - w.x) / (abs(d.x) < 0.001 ? way * 0.001 : d.x); float3 q = w + d * off; float along = (q.z + _ShNow.y) / 19.0, soft = 0.04 + rough * 0.45;
+        float one = Hash(float2(floor(along), way)), two = Hash(float2(floor(along) + 1.0, way)), high = lerp(one, two, smoothstep(1.0 - soft, 1.0, frac(along))); high = way < 0.0 ? 6.0 + 30.0 * high * high : 2.0 + 6.0 * high;
+        float rows = lerp(0.72, 1.0, smoothstep(0.35, 0.65, abs(frac(q.y / 3.6) - 0.5) * 2.0)); rows = lerp(rows, 0.86, saturate(off / 90.0 + rough * 1.5));
+        float3 front = way < 0.0 ? float3(0.66, 0.40, 0.235) * (0.7 + 0.5 * one) : float3(0.15, 0.125, 0.125);
+        float seen = smoothstep(high + 0.5 + soft * 14.0, high - soft * 14.0, q.y) * smoothstep(-0.10 - rough * 0.3, 0.0, d.y) * exp(-off / 240.0);
+        return lerp(c, front * rows, seen);
+    }
     float side = d.x < 0.0 ? -1.0 : 1.0, t = (side * 16.0 + _ShNow.z - w.x) / (abs(d.x) < 0.001 ? side * 0.001 : d.x);
     float3 at = w + d * t;
     float high = saturate(at.y / 20.0), in_ = smoothstep(0.0, 0.05, high) * smoothstep(1.0, 0.9, high);

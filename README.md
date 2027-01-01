@@ -1098,17 +1098,19 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 | | Keyboard | Gamepad |
 |---|---|---|
 | Move, jump | A D, W | Left stick |
-| Guard (hold) | S | Down |
+| Guard (hold) | S | LT |
 | Hail: a flurry (hold for more) | J or F | X |
 | Crescent: a big kick | K or G | Y or RB |
 | Riser: throws them into the air | L or H | B |
-| Vanish: appears behind them | I or T | A or LB |
-| Splash: everything you have | Q | LT |
+| Vanish: appears behind them | I or T | A |
+| Splash: everything you have | Q | LB |
 | Dash (away from them: hop back) | Space or Left Shift | RT |
+| Recover (thrown into the air) | Any move, or Space | Any move, or RT |
 
 - **Combos:** a move that touches them can go straight on into another one. Each works once per combo, and every further blow does a little less.
 - **Guard:** holds off everything, but wears down. Once it breaks you stand there dizzy. Raised at the last moment it costs nothing and throws them off.
 - **In the air:** Hail or Crescent is a dive kick. Vanish and Splash work there too.
+- **Recovery:** thrown into the air, any button catches you: you turn over once and can act again. Hold a direction to choose where you come down. It works a moment after the blow (RECOVER shows over you), so whoever threw you has just enough time for one more.
 - **Meter:** three bars, filled by blows given and taken. Vanish takes one and goes round a guard, Splash takes all three.
 
 **Dress Code (fighting game):** kung fu between two chrome mannequins in robes of light, on a glass floor in a digital place. Every hand and foot draws one line of light behind it. Getting out of the way is what it's about. Before the fight each picks a robe, which only changes how they look and stand.
@@ -1815,9 +1817,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Blender/` — the models of Saber Duel, outside `Assets` so Unity leaves the `.blend` files alone. To change one by hand, edit `saber_dark.blend`, `saber_light.blend` or `saber_ring.blend`, then run
   `blender -b Art/Blender/saber_dark.blend -P Art/Blender/export.py`, which writes the FBX in `Assets/Resources/Saber/`. Keep the bone names. `build.py` makes all three from scratch and overwrites the `.blend` files.
 - `Scenarios/Wizard/` — Wizard Duel: `Spells.cs` (cooldowns, damage and every other number, and the hall's walls), `WizardSim.cs` (rules, no scene objects, 60 steps a second), `WizardBot.cs`, `CasterPose.cs` and `Caster.cs` (how a wizard moves),
-  `SpellLight.cs` + `Resources/WizardLit.*` (spells light up the hall), `SpellGlow.cs` (bolts, fire, sparks), `WizardView.cs` (cameras, effects, sound), `WizardHud.cs` (spell bar). Robes and bones come from `Scenarios/Saber/`
+  `SpellLight.cs` + `Resources/WizardLit.*` (spells light up the hall), `SpellGlow.cs` + `Resources/WizardGlow.shader` (bolts, fire, sparks, magic circles), `Resources/WizardMagic.shader` (barrier, ice, vortex), `Resources/WizardSign.cginc` (the signs and a circle for each spell), `WizardView.cs` (cameras, effects, sound), `WizardHud.cs` (spell bar). Robes and bones come from `Scenarios/Saber/`
 - `Art/Wizard/` — its models, made in Blender: `ember.blend`, `frost.blend` (the wizards), `props.blend` (barrier, ice, spell pictures), `hall.blend`. To change one by hand, edit it, then run
-  `blender -b Art/Wizard/ember.blend -P Art/Wizard/export.py`, which writes the FBX in `Assets/Resources/Wizard/`. `build.py` makes them from scratch, and says at the top how to bake the hall's light again.
+  `blender -b Art/Wizard/ember.blend -P Art/Wizard/export.py`, which writes the FBX in `Assets/Resources/Wizard/`. `build.py` makes them from scratch, and says at the top how to bake the hall's light again. `hud.py` paints the gold frames, stones and crosshair.
+- `Tools/WizardFrames/` — pictures of Wizard Duel without Unity: runs the game's own C# and shaders and draws them in a browser. `python3 models.py` once, then `sh go.sh 1280 720 fire_charge ward:22-86/16` (a scene, or a film of one). They land in `Art/Wizard/work/`; the scenes are in `Frames.cs`
 - `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number), `NightBodies.cs` (the ones that are alive: monster, survivor, hands), `NightFlesh.cs` (limbs, balls and boxes that melt into one skin) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
   `NightFilm.cs` + `Resources/NightFilm.*` turn the picture into an old film and print the words on it, and `NightHud.cs` says what they are: leader, title card, hearts, traps, the sign over a trap you can pick up, "The End". Old film hardly sees red, so everything there is in greys and every light is white
   The film before a round: `UntilSunriseFilm.cs` is the cutscene itself (when each shot begins, the camera, what the two do), `UntilSunriseFilmView.cs` puts it on screen with doubles of the two, on each machine for itself, and `UntilSunriseFilmSound.cs` makes its sound
@@ -2997,6 +3000,7 @@ All in `Scenarios/Splash/Sim/Rules.cs`, in steps of 1/60 s and in a page's units
 - `Weaker`, `Weakest` — how much less every further blow of a combo does
 - `Guard`, `GuardBack`, `BrokenFor`, `Sharp` — how much a guard holds, how fast it mends, how long you are dizzy, and how late it has to go up to cost nothing
 - `Gain`, `GainHurt`, `VanishCost`, `SplashCost` — the meter
+- `AfterRiser`, `AfterSlam`, `AfterBlow` — how long after a blow you can catch yourself in the air. `RecoverFor`, `RecoverSafe`, `RecoverUp`, `RecoverAlong`: how that goes
 - `Walk`, `JumpUp`, `DashBy`, `BackBy`, `BackSafe` — how they move
 
 How good the bot is, is in `Brain.cs`.

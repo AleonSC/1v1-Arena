@@ -171,18 +171,16 @@ namespace Den.Sim
             a.HeadTurn = most * Q.Euler(4f, 0f, 0f);
             a.FootL = V(-0.215f, Frame.Ankle, 0.04f); a.FootR = V(0.215f, Frame.Ankle, -0.04f); a.FootTurnL = Q.Euler(0f, -22f, 0f); a.FootTurnR = Q.Euler(0f, 26f, 0f);
             a.KneeL = V(-0.55f - 0.25f * Mathf.Max(0f, -x), 0.1f, 1f); a.KneeR = V(0.55f + 0.25f * Mathf.Max(0f, x), 0.1f, 1f);
-            // The arms keep the balance: the one on the near side goes down, the other flies up; both of them back in the limbo
-            Vector3 up = hips + tilt * V(0f, 0.30f, 0f), low = V(up.x + 0.22f * sign, 0.19f, 0.10f), high = up + V(-0.18f * sign, 0.31f, 0.04f);
-            Vector3 limboL = up + V(-0.36f, -0.05f, -0.10f), limboR = up + V(0.36f, 0.02f, -0.10f);
-            a.HandR = Vector3.Lerp(V(0.25f, 0.72f, 0.19f), x > 0f ? low : high, Mathf.Min(1f, side)); a.HandL = Vector3.Lerp(V(-0.25f, 0.72f, 0.19f), x > 0f ? high : low, Mathf.Min(1f, side));
-            float limbo = Mathf.Clamp01(back) * (1f - 0.6f * Mathf.Min(1f, side));
-            a.HandR = Vector3.Lerp(a.HandR, limboR, limbo); a.HandL = Vector3.Lerp(a.HandL, limboL, limbo);
-            // It isn't easy, standing like that
-            float rock = Mathf.Sin(d.T * 7.3f) * 0.022f * Mathf.Min(1f, much), other = Mathf.Sin(d.T * 5.9f + 1f) * 0.022f * Mathf.Min(1f, much);
-            a.HandR += V(0.3f * other, rock, other); a.HandL += V(0.3f * rock, -other, -rock);
-            a.ChestTurn = Q.Euler(0f, 0f, rock * 60f) * a.ChestTurn;
-            a.ElbowL = Vector3.Lerp(V(-1f, -0.4f, -0.3f), V(-0.2f, -1f, -0.5f), limbo); a.ElbowR = Vector3.Lerp(V(1f, -0.4f, -0.3f), V(0.2f, -1f, -0.5f), limbo);
-            a.HandTurnL = Q.Euler(0f, 20f, -70f); a.HandTurnR = Q.Euler(0f, -20f, 70f);
+            // The arms keep the balance: the one on the near side goes down, the other flies up; both of them wide in the limbo
+            float rock = Mathf.Sin(d.T * 7.3f) * Mathf.Min(1f, much), other = Mathf.Sin(d.T * 5.9f + 1f) * Mathf.Min(1f, much), limbo = Mathf.Clamp01(back) * (1f - 0.6f * Mathf.Min(1f, side));
+            a.ChestTurn = Q.Euler(0f, 0f, rock * 1.3f) * a.ChestTurn; // it isn't easy, standing like that
+            Aim aside = a, wide = a;
+            bool low = x > 0f; // which one is the lower one: the right one?
+            Bent(ref a, false, V(0.45f, -0.9f, 0.15f), -5f, 95f); Bent(ref a, true, V(0.45f, -0.9f, 0.10f), -5f, 90f);
+            Bent(ref aside, low, V(0.80f, -0.50f + 0.07f * rock, 0.42f), 5f, 30f + 6f * other, 35f, -14f);
+            Bent(ref aside, !low, V(0.85f, 0.48f + 0.08f * other, 0.16f), 42f, 42f + 7f * rock, 0f, 10f);
+            Bent(ref wide, false, V(0.92f, 0.08f + 0.08f * rock, -0.06f), 38f, 48f + 6f * other, 20f, -8f); Bent(ref wide, true, V(0.90f, -0.14f - 0.08f * other, 0.04f), 30f, 40f - 6f * rock, 20f, -8f);
+            for (int arm = 0; arm < 2; arm++) { Towards(ref a, aside, arm == 1, Mathf.Min(1f, side)); Towards(ref a, wide, arm == 1, limbo); }
             return a;
         }
 
@@ -204,9 +202,8 @@ namespace Den.Sim
             a.FootL = V(-wide, planted ? Frame.Ankle : from.FootL.y, 0.05f) + (planted ? Vector3.zero : stepL); a.FootR = V(wide + 0.02f, planted ? Frame.Ankle : from.FootR.y, 0f) + (planted ? Vector3.zero : stepR);
             a.FootTurnL = Q.Axis(-10f - Heading(d) * 0.5f, 0f, 1f, 0f) * from.FootTurnL; a.FootTurnR = Q.Axis(6f - Heading(d) * 0.5f, 0f, 1f, 0f) * from.FootTurnR;
             a.KneeL = V(-0.55f, 0.5f, 1f); a.KneeR = V(0.6f, 0.5f, 1f);
-            Vector3 waist = a.Hips + a.HipsTurn * V(0f, Frame.Waist, 0f), head = waist + a.ChestTurn * V(0f, Frame.Neck, 0f);
-            a.HandR = head + a.HeadTurn * V(0.115f, 0.300f, 0.075f); a.HandTurnR = a.HeadTurn * Palm(V(-0.75f, 0.35f, 0.25f), V(-0.35f, -1f, -0.2f), true); a.ElbowR = V(1f, 0.25f, 0.25f);
-            a.HandL = V(-0.36f + 0.10f * x, 0.20f + 0.10f * Mathf.Max(0f, x), 0.15f - 0.10f * back); a.HandTurnL = Q.Euler(-20f, 10f, -48f); a.ElbowL = V(-0.8f, 0.15f, -0.4f);
+            Bent(ref a, true, V(0.10f, 0.95f, 0.30f), 36f, 88f, 10f, 8f);
+            Bent(ref a, false, V(0.66f, -0.62f - 0.1f * x, 0.42f), -12f, 42f, 30f, -18f);
             return a;
         }
 
@@ -220,10 +217,9 @@ namespace Den.Sim
             a.HipsTurn = Q.Euler(-12f * arch + 30f * tuck, 0f, 0f); a.ChestTurn = Q.Euler(-26f * arch + 48f * tuck, 0f, 0f); a.HeadTurn = Q.Euler(-20f * arch + 40f * tuck, 0f, 0f);
             a.FootL = Vector3.Lerp(K(-0.13f, 0.12f, -0.18f * arch), K(-0.14f, 0.70f, 0.24f), tuck); a.FootR = Vector3.Lerp(K(0.13f, 0.20f, -0.30f * arch), K(0.14f, 0.66f, 0.26f), tuck);
             a.KneeL = V(-0.3f, 0.2f * tuck, 1f); a.KneeR = V(0.3f, 0.2f * tuck, 1f); a.FootTurnL = a.FootTurnR = Q.Euler(50f, 0f, 0f);
-            a.ElbowL = V(-1f, 0f, -0.2f); a.ElbowR = V(1f, 0f, -0.2f);
             Aim over = a, down = a;
-            over.HandL = K(-0.30f, 1.98f, 0.10f); over.HandR = K(0.30f, 1.98f, 0.10f); over.HandTurnL = Q.Euler(0f, 0f, -170f); over.HandTurnR = Q.Euler(0f, 0f, 170f);
-            down.HandL = K(-0.26f, 0.88f, 0.46f); down.HandR = K(0.26f, 0.88f, 0.46f); down.HandTurnL = Q.Euler(-60f, 20f, 0f); down.HandTurnR = Q.Euler(-60f, -20f, 0f);
+            Bent(ref over, false, V(0.42f, 0.88f, 0.22f), 62f, 30f, 10f, -8f); Bent(ref over, true, V(0.34f, 0.90f, 0.30f), 62f, 24f, 10f, -8f);
+            Bent(ref down, false, V(0.42f, -0.62f, 0.66f), -12f, 62f, 20f, 8f); Bent(ref down, true, V(0.42f, -0.62f, 0.66f), -12f, 62f, 20f, 8f);
             return Aim.Swing(over, down, arms);
         }
 
@@ -237,7 +233,9 @@ namespace Den.Sim
             // The leg they pushed off with is the last one to come along
             Vector3 late = K(0f, 0.10f, -0.30f) * kick, early = K(0f, 0.16f, 0.16f) * kick;
             a.FootL += way > 0f ? late : early; a.FootR += way > 0f ? early : late;
+            Quaternion was = a.ChestTurn;
             a.ChestTurn = a.ChestTurn * Q.Euler(0f, -way * 30f * (1f - tuck), 0f);
+            Along(ref a, was);
             return Whirled(a, Q.Euler(0f, 0f, -way * turned), K(0f, 0.95f, 0f), K(0f, y, 0f));
         }
 
@@ -248,9 +246,8 @@ namespace Den.Sim
             var a = Stand(t);
             a.Hips = K(-0.05f, 0.37f + 0.05f * brake + rough, -0.05f + 0.10f * brake); a.HipsTurn = Q.Euler(-19f - 7f * back + 16f * brake, 16f, 0f); a.ChestTurn = Q.Euler(-32f - 14f * back + 34f * brake, 10f - 12f * brake, 4f); a.HeadTurn = Q.Euler(-14f + 10f * brake, 0f, 0f);
             a.FootL = K(-0.24f, 0.13f, -0.32f); a.FootR = K(0.14f, 0.13f + 0.5f * rough, 0.70f + 0.05f * back - 0.12f * brake); a.FootTurnL = Q.Euler(70f, -20f, 0f); a.FootTurnR = Q.Euler(-28f + 14f * brake, 10f, 0f); a.KneeL = V(-0.5f, -0.35f, 1f); a.KneeR = V(0.35f, 0.9f, 0.3f);
-            a.HandL = K(-0.52f, 0.14f + rough, -0.36f - 0.14f * back + 0.18f * brake); a.HandR = Vector3.Lerp(K(0.42f, 0.84f, 0.16f), K(0.50f, 1.06f, -0.10f), back); a.HandR = Vector3.Lerp(a.HandR, K(0.36f, 0.86f, 0.42f), brake);
-            a.ElbowL = V(-0.8f, 0.4f, -0.6f); a.ElbowR = V(0.9f, -0.5f, -0.4f);
-            a.HandTurnL = Q.Euler(40f, 0f, -30f); a.HandTurnR = Q.Euler(-40f, 0f, 60f);
+            Bent(ref a, false, V(0.78f, -0.52f, -0.30f + 0.2f * brake), 8f, 26f, 40f, -24f);
+            Bent(ref a, true, V(0.72f, 0.05f + 0.25f * back - 0.35f * brake, 0.60f), 30f, 48f + 20f * brake, 15f, -6f);
             return a;
         }
 
@@ -267,8 +264,8 @@ namespace Den.Sim
             // The one ahead slides on its heel, the other one on its shin
             a.FootR = V(0.54f - 0.16f * brake, 0.075f + 0.5f * rough, 0.03f); a.FootTurnR = Q.Euler(0f, 66f, 0f) * Q.Euler(-40f + 26f * brake, 0f, 0f); a.KneeR = V(0.1f, 1f, 0.4f);
             a.FootL = V(0.13f - 0.20f * brake, 0.06f, -0.07f); a.FootTurnL = Q.Euler(0f, 70f, 0f) * Q.Euler(64f - 30f * brake, 0f, 0f); a.KneeL = V(-0.1f, 0.12f, 1f);
-            a.HandL = V(-0.50f + 0.08f * brake, 0.055f, 0.03f); a.HandTurnL = Q.Euler(20f, 0f, -64f); a.ElbowL = V(-0.5f, 0.35f, -0.8f);
-            a.HandR = Vector3.Lerp(V(0.24f, 0.33f, 0.17f), V(0.20f, 0.42f, 0.22f), brake); a.HandTurnR = Q.Euler(-20f, 0f, 50f); a.ElbowR = V(0.6f, 0.5f, -0.5f);
+            Bent(ref a, false, Vector3.Lerp(V(0.92f, 0.39f, 0.05f), V(0.80f, -0.50f, 0f), brake), -3f, 25f + 15f * brake, 40f, -20f);
+            Bent(ref a, true, V(0.72f, 0.10f - 0.25f * brake, 0.62f), 28f, 58f, 15f, -6f);
             return way < 0f ? Flipped(a) : a;
         }
 
@@ -296,7 +293,7 @@ namespace Den.Sim
             // Legs down to where the ground will be, and arms from the knees out to the sides
             a.FootL = Vector3.Lerp(a.FootL, K(-0.19f, 0.14f, 0.16f), open); a.FootR = Vector3.Lerp(a.FootR, K(0.20f, 0.14f, -0.06f), open); a.FootTurnL = a.FootTurnR = Q.Euler(50f - 30f * open, 0f, 0f);
             var wide = a;
-            wide.HandL = K(-0.60f, 1.28f, 0.20f); wide.HandR = K(0.60f, 1.28f, 0.20f); wide.HandTurnL = Q.Euler(0f, 20f, -80f); wide.HandTurnR = Q.Euler(0f, -20f, 80f);
+            Bent(ref wide, false, V(0.90f, -0.22f, 0.28f), 14f, 42f, 30f, -10f); Bent(ref wide, true, V(0.90f, -0.22f, 0.28f), 14f, 42f, 30f, -10f);
             return Whirled(Aim.Swing(a, wide, open), Q.Euler(way * 360f * go, 0f, 0f), K(0f, 1.02f, 0.02f), K(0f, 0.98f, 0f) + V(0f, high * Airborne(u), 0f));
         }
 
@@ -323,11 +320,13 @@ namespace Den.Sim
             a.Hips += V(-0.045f * side, -deep, dive ? -0.02f : -0.03f) * k;
             a.HipsTurn = Q.Euler(12f * k, 0f, 6f * side * k) * a.HipsTurn;
             a.ChestTurn = Q.Euler((dive ? 24f : 20f) * k, 0f, -9f * side * k) * a.ChestTurn;
-            Vector3 left = V(-0.36f, 0.52f, 0.14f), right = V(0.36f, 0.52f, 0.14f);
-            if (side < 0f) left = V(-0.33f, 0.10f, 0.17f); else if (side > 0f) right = V(0.33f, 0.10f, 0.17f);
-            a.HandL = Vector3.Lerp(a.HandL, left, k); a.HandR = Vector3.Lerp(a.HandR, right, k);
-            a.HandTurnL = Q.Mix(a.HandTurnL, side < 0f ? Q.Euler(-50f, 10f, -20f) : Q.Euler(0f, 20f, -60f), k); a.HandTurnR = Q.Mix(a.HandTurnR, side > 0f ? Q.Euler(-50f, -10f, 20f) : Q.Euler(0f, -20f, 60f), k);
-            a.ElbowL = Vector3.Lerp(a.ElbowL, V(-1f, 0.1f, -0.5f), k); a.ElbowR = Vector3.Lerp(a.ElbowR, V(1f, 0.1f, -0.5f), k);
+            var b = a;
+            for (int arm = 0; arm < 2; arm++)
+            {
+                if (side == (arm == 1 ? 1f : -1f)) Bent(ref b, arm == 1, V(0.38f, -0.80f, 0.50f), -6f, 20f, 35f, -20f);
+                else Bent(ref b, arm == 1, V(0.82f, -0.48f, 0.05f), 10f, 46f, 25f, -8f);
+                Towards(ref a, b, arm == 1, k);
+            }
             a.KneeL = Vector3.Lerp(a.KneeL, V(-0.5f, 0.1f, 1f), k); a.KneeR = Vector3.Lerp(a.KneeR, V(0.5f, 0.1f, 1f), k);
         }
 
@@ -485,6 +484,7 @@ namespace Den.Sim
         {
             PadShown = false;
             Angry = false;
+            loose = d.Holds <= 0f && d.Toss <= 0f && d.Flung <= 0f && d.Catch <= 0f;
             LongL = LongR = 1f;
             Laden = false;
             float t = d.T;
@@ -494,22 +494,22 @@ namespace Den.Sim
             {
                 a = Light(d);
                 // Whatever is left of a lean, once they have let go of it
-                if (d.Now != Dodge.Plant && d.Lean.sqrMagnitude > 1e-6f) a = Aim.Mix(a, Rooted(d), Ramp(0f, 0.35f, d.Lean.magnitude));
+                if (d.Now != Dodge.Plant && d.Lean.sqrMagnitude > 1e-6f) a = Aim.Swing(a, Rooted(d), Ramp(0f, 0.35f, d.Lean.magnitude));
                 float u = d.Lasts > 0f ? d.For / d.Lasts : 0f;
                 float push = d.Now == Dodge.Dive || d.Now == Dodge.Flip || d.Now == Dodge.Hop ? Mathf.Sin(Mathf.Clamp01(d.For / 0.11f) * Mathf.PI) : 0f;
                 switch (d.Now)
                 {
-                    case Dodge.Plant: a = Aim.Mix(a, Rooted(d), Ramp(0f, 0.09f, d.For)); break;
-                    case Dodge.Dive: a = Aim.Mix(a, Dive(t, u, d.Way.x < 0f ? -1f : 1f), Lands(d.For, d.Lasts)); break;
-                    case Dodge.Slide: a = Aim.Mix(a, Slid(t, u), Ramp(0f, 0.10f, d.For) * (1f - Ramp(d.Lasts - 0.17f, d.Lasts, d.For))); break;
-                    case Dodge.Skid: a = Aim.Mix(a, Skidded(t, u, d.Way.x < 0f ? -1f : 1f), Ramp(0f, 0.10f, d.For) * (1f - Ramp(d.Lasts - 0.17f, d.Lasts, d.For))); break;
-                    case Dodge.Flip: a = Aim.Mix(Raised(a, 0.52f * Airborne(u)), Round(t, u, -1f, 0.52f), Lands(d.For, d.Lasts)); break;
-                    case Dodge.Hop: a = Aim.Mix(Raised(a, 0.78f * Airborne(u)), Round(t, u, 1f, 0.78f), Lands(d.For, d.Lasts)); break;
+                    case Dodge.Plant: a = Aim.Swing(a, Rooted(d), Ramp(0f, 0.09f, d.For)); break;
+                    case Dodge.Dive: a = Aim.Swing(a, Dive(t, u, d.Way.x < 0f ? -1f : 1f), Lands(d.For, d.Lasts)); break;
+                    case Dodge.Slide: a = Aim.Swing(a, Slid(t, u), Ramp(0f, 0.10f, d.For) * (1f - Ramp(d.Lasts - 0.17f, d.Lasts, d.For))); break;
+                    case Dodge.Skid: a = Aim.Swing(a, Skidded(t, u, d.Way.x < 0f ? -1f : 1f), Ramp(0f, 0.10f, d.For) * (1f - Ramp(d.Lasts - 0.17f, d.Lasts, d.For))); break;
+                    case Dodge.Flip: a = Aim.Swing(Raised(a, 0.52f * Airborne(u)), Round(t, u, -1f, 0.52f), Lands(d.For, d.Lasts)); break;
+                    case Dodge.Hop: a = Aim.Swing(Raised(a, 0.78f * Airborne(u)), Round(t, u, 1f, 0.78f), Lands(d.For, d.Lasts)); break;
                 }
                 if (push > 0f) { a.Hips.y -= 0.075f * push; a.ChestTurn = Q.Euler(13f * push, 0f, 0f) * a.ChestTurn; } // nobody jumps with straight knees
                 float gives = Gives(d);
                 if (gives > 0f) Land(ref a, d, gives);
-                if (d.Low > 0f) a = Aim.Mix(a, Ducked(d, a), Mathf.Min(1f, d.Low));
+                if (d.Low > 0f) a = Aim.Swing(a, Ducked(d, a), Mathf.Min(1f, d.Low));
             }
 
             if (d.Toss > 0f) a = Aim.Mix(a, Throw(a, d.Toss), Ramp(0f, 0.3f, d.Toss));

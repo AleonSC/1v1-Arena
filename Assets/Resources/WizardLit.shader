@@ -31,11 +31,14 @@ Shader "Arena/Wizard Lit"
             #include "ArenaArt.cginc"
             #include "WizardLit.cginc"
 
+            float _WizTime;
+
             WizPoint vert(WizVertex v) { return WizPlace(v); }
 
             float4 frag(WizPoint i, fixed facing : VFACE) : SV_Target
             {
                 float3 light = WizSurface(i.world, _WorldSpaceCameraPos, i.normal, i.along, i.uv.xy, i.uv.zw, i.color, facing > 0.0 ? 1.0 : -1.0);
+                light += WizInlay(i.world, _WizTime);
                 return float4(ArtOut(WizAir(light, i.world, _WorldSpaceCameraPos, i.pos.xy)), 1.0);
             }
             ENDCG
