@@ -7,9 +7,10 @@ Three to pick from. Each stands where the yard's tree is now, in the corner past
 | ![](pictures/now-yard.jpg) | **Today:** the tree with the tire swing |
 | ![](pictures/fort-close.jpg) | **1. Clubhouse:** scrap boards and tin, rope ladder up, slide down, soda hatch, tire swing |
 | ![](pictures/ship-close.jpg) | **2. Pirate ship:** a hull in the branches, cargo net up, plank, two cannons, crow's nest, a lawn flamingo for a figurehead |
-| ![](pictures/cabin-close.jpg) | **3. Cabin:** spiral stairs round the trunk, porch with a telescope, wood stove, window seat, hammock underneath |
+| ![](pictures/cabin-close.jpg) | **3. Cabin:** spiral stairs round the trunk, porch with a telescope, wood stove, window seat. No posts: beams on the trunk and ropes from the branches carry it, so the lawn under it stays clear (1.9 m high, with the props close to the trunk) |
+| ![](pictures/cabin-under.jpg) | The cabin from underneath |
 
-`index.html` turns each of them round in 3D, lets you look about inside, and has four pictures of each. It also works when it's opened as a file.
+`index.html` turns each of them round in 3D, lets you look about inside, and has pictures of each. It also works when it's opened as a file.
 
 - `fort.py`, `ship.py` and `cabin.py` are the models, each in its own measures: the trunk at (0, 0), its front at -y. `parts.py` has what they share: boards, rope, lanterns, the oak and its leaves.
 - `treehouse.py` puts one into the yard (`Art/Den/yard.py`), with the game's materials and light, and takes the pictures. Everything else is the game's own. `./run.sh` makes it all again.

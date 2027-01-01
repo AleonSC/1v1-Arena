@@ -13,11 +13,11 @@ TX, TZ, _ = PLAN['outdoors']['Tree']; HOME = IT and standing(TX, TZ, 0, IT.FACIN
 VIEWS = {'yard': ((6.15, 1.50, -3.35), (9.75, 2.45, 2.2), 62), 'game': ((8.4, 5.6, -9.4), (8.7, 1.45, 1.0), 44)}  # game: over the fence like the game's camera (yard.py look), but higher, or the roof would be cut off
 OWN = {'fort': {'close': ((-2.55, -5.0, 1.0), (0.05, -1.0, 2.50), 62), 'inside': ((1.10, -0.72, 3.45), (-0.55, 0.55, 2.62), 78)},
        'ship': {'close': ((3.35, -4.9, 1.25), (0.05, -0.85, 3.05), 62), 'inside': ((0.34, -0.34, 3.78), (-0.10, -2.3, 2.85), 84)},
-       'cabin': {'close': ((-0.75, -5.35, 1.25), (1.0, -0.4, 2.55), 60), 'inside': ((X := 2.42, -0.86, 3.72), (1.0, 0.62, 2.68), 80)}}
+       'cabin': {'close': ((-0.75, -5.35, 1.25), (1.0, -0.4, 2.55), 60), 'inside': ((2.42, -0.86, 3.72), (1.0, 0.62, 2.68), 80), 'under': ((3.1, -4.3, 0.95), (0.85, 0.0, 1.55), 66)}}
 WHO = {  # looks and pose, where they stand (in the treehouse's measures) and which way they look: 0 is out over the front
     'fort': [(dict(Hat=1, Top=1, Skin=1), 'emote-wave.4', (0.10, -1.50, 2.10), 0), (dict(Hair=3, Dye=4, Top=2, Legs=4, Shoes=1, Skin=3), 'stand', (0.15, -3.2, 0), 170)],
     'ship': [(dict(Hat=10, Top=8, Skin=3, Legs=1), 'emote-flex.5', (0.0, -2.12, 2.595), 0), (dict(Hair=8, Dye=1, Top=11, Legs=0, Shoes=5, Skin=4), 'stand', (2.15, -1.9, 0), 100)],
-    'cabin': [(dict(Hair=4, Dye=3, Top=4, Legs=1, Skin=0), 'emote-wave.4', (1.66, -1.62, 2.24), 0), (dict(Hair=5, Dye=1, Top=8, Legs=6, Shoes=4, Skin=5), 'walk.1', (2.95, -1.35, 0), 160)]}
+    'cabin': [(dict(Hair=4, Dye=3, Top=4, Legs=1, Skin=0), 'emote-wave.4', (1.66, -1.62, 2.24), 0), (dict(Hair=5, Dye=1, Top=8, Legs=6, Shoes=4, Skin=5), 'walk.1', (1.50, -0.45, 0), 35)]}
 
 
 def place(m, extra=None): o = Model(m.name); o.merge(m, HOME @ (extra or Matrix.Identity(4))); return o
@@ -83,6 +83,17 @@ def shine(strong=1.0, plain=yard.shine):
 
 
 yard.shine = shine
+
+
+def behind(way, real=yard.behind):
+    """The neighbourhood as it was last painted whole. Since then the game builds its houses in 3D, and Outside.png has only the sky and what's far off."""
+    import subprocess
+    there = os.path.join(yard.WORK, 'Outside.png')
+    if not os.path.exists(there): open(there, 'wb').write(subprocess.run(['git', 'show', 'ae509409:Assets/Resources/Den/Outside.png'], cwd=HERE, check=True, capture_output=True).stdout)
+    keep, yard.OUT = yard.OUT, yard.WORK; out = real(way); yard.OUT = keep; return out
+
+
+yard.behind = behind
 
 if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if x[0] != '-' and x != WHICH]; small = '--small' in sys.argv; samples = int(a.pop()) if a and a[-1].isdigit() else 48; t = time.time(); yard.WORK = os.path.join(WORK, WHICH + ('-alone' if '--alone' in sys.argv else '')); os.makedirs(yard.WORK, exist_ok=True); yard.BLEND = os.path.join(yard.WORK, 'yard.blend')  # so that all three can run side by side

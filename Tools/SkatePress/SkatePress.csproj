@@ -11,7 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Press.cs;Stand.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs;$(Root)Assets/Scripts/Core/BakedLight.cs" />
-    <Compile Include="$(Skate)*.cs;$(Skate)Sim/*.cs" Exclude="$(Skate)ThinIce.cs;$(Skate)SkateAudio.cs;$(Skate)SkateSounds.cs" />
+    <Compile Include="$(Skate)*.cs;$(Skate)Sim/*.cs" Exclude="$(Skate)ThinIce.cs;$(Skate)SkateAudio.cs;$(Skate)SkateSounds.cs;$(Skate)SkateTune.cs" />
     <Compile Include="$(Root)Assets/Scripts/Scenarios/Hockey/Sim/Tape.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>

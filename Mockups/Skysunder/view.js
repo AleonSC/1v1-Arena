@@ -116,8 +116,8 @@ const View = (() => {
   }
 
   // ---- where everything is
-  function joints(name, at, face, t) {
-    const b = FIGHTERS[name], p = POSE[name].slice(), slow = Math.sin(t * 1.25 + (name === 'Tarn' ? 2 : 0)), late = Math.sin(t * 1.25 - .7 + (name === 'Tarn' ? 2 : 0));
+  function joints(name, at, face, t, pose) {
+    const b = FIGHTERS[name], p = (pose || POSE[name]).slice(), slow = Math.sin(t * 1.25 + (name === 'Tarn' ? 2 : 0)), late = Math.sin(t * 1.25 - .7 + (name === 'Tarn' ? 2 : 0));
     p[0] += slow * .05; p[4] += slow * 1.6; p[7] -= slow * 1.2; p[11] += late * 2.5; p[15] += late * 2.5; p[13] += late * 3; p[17] += late * 3; p[21] -= late * 3; p[25] += late * 4;
     const twist = k => chain(turn(p[k + 1], Y), turn(p[k], X), turn(p[k + 2], Z)), limb = (k, s) => chain(turn(-p[k], X), turn(p[k + 1] * s, Z), turn(-p[k + 2] * s, Y));
     const J = {}, root = chain(move(at[0], at[1] + 1.05 + p[0], at[2]), turn(face, Y), twist(1));
@@ -241,5 +241,6 @@ const View = (() => {
       copy(null, T.flat, 'final', { bloom: 1, cut: cutAt / w, now: [.62, .3, 1.08, .16], clean: [.26, .2, 1.06, .1] });
     }
   }
-  return { start, draw };
+  // storm.js builds on the same pieces
+  return { start, draw, kit: () => ({ gl, cv, vao, basin, models, targets, V, mul, hex, lin, compile, use, set, resize, joints, FIGHTERS, COLUMNS, SUN }) };
 })();
