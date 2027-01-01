@@ -140,7 +140,8 @@ const Storm = (() => {
       embers(); dark();
       const hitNow = landed && !st.calm && gone < .34; both(); light();
       if (beams) beamBefore(); else if (blocks) blockBefore(); else chargeBefore();
-      lens(); dark();
+      if (beams) lens(); // the others keep to what is close to the body
+      dark();
 
       // ---- the beam. Behind: the ring, the torn ink, the lines that are drawn in
       function beamBehind() {
@@ -157,9 +158,9 @@ const Storm = (() => {
         const p = around(a, r, rnd(z + 2) * 3 - .6), q = around(a + .1, Math.max(.3, out ? r + long : r - long), rnd(z + 2) * 2 - .4); streak(p, q, .012 + .03 * rnd(z + 3) ** 3, { full: Math.min(1, u * 5) * Math.min(1, (1 - u) * 4) * sat(charge * 1.6 - rnd(k + 70) * .6) * .85 });
       }
       }
-      function embers() { kind('Streak', { k: [1, 0, 0, 0] });
-      for (let k = 0; k < 150; k++) { // all over the place
-        const life = 1.3 + 1.8 * rnd(k + 9), c = t / life + rnd(k + 1), turn = Math.floor(c), u = c - turn, z = k * 3.7 + turn * 1.9, p0 = V.add(V.add(V.add(mouth, right, (rnd(z) - .5) * 13), up, (rnd(z + 1) - .5) * 8), look, (rnd(z + 2) - .35) * 9);
+      function embers() { const tight = beams ? 1 : .45; kind('Streak', { k: [1, 0, 0, 0] });
+      for (let k = 0; k < (beams ? 150 : 60); k++) { // all over the place, or round the body
+        const life = 1.3 + 1.8 * rnd(k + 9), c = t / life + rnd(k + 1), turn = Math.floor(c), u = c - turn, z = k * 3.7 + turn * 1.9, p0 = V.add(V.add(V.add(mouth, right, (rnd(z) - .5) * 13 * tight), up, (rnd(z + 1) - .5) * 8 * tight), look, (rnd(z + 2) - .35) * 9 * tight);
         const v = gathers ? V.unit([rnd(z + 4) - .5, 1.6, rnd(z + 5) - .5]) : V.unit(V.add(V.add(right, up, 1.2 * rnd(z + 4) - .2), look, rnd(z + 5) - .5)), drift = (rush ? 3.4 : 1.1) * u * life, p = V.add(p0, v, drift), long = (.03 + .11 * rnd(z + 6) ** 2) * (rush ? 2.2 : 1);
         streak(p, V.add(p, v, long), .010 + .014 * rnd(z + 7), { k: [rnd(z + 8) > .6 ? 1 : 0, 0, 0, 0], mid: rnd(z + 9) > .86 ? ink.bolt : rnd(z + 10) < struck * .6 ? INK2.mid : ink.mid, full: Math.sin(Math.PI * u) * (.45 + .55 * wash) });
       }
@@ -199,20 +200,18 @@ const Storm = (() => {
       function lens() {
       light(false); const near = (x, y, r, more) => put(V.add(V.add(V.add(eye, look, 2), right, x * ox * 2), up, y * oy * 2), s(right, r), s(up, r), more), reach = Math.max(ox, oy) * 2, sway = Math.sin(t * .8) * .05;
       kind('Ink');
-      const wet = beams ? sat(charge * 1.4) * dry : blocks ? .35 * sat(guard) + .6 * hold : gather * .8;
+      const wet = sat(charge * 1.4) * dry;
       near(tall ? .35 : .15, -.15, reach * 2.1, { k: [tall ? .72 : .62, 3.02 + sway, .72, .17 * wet + .001], seed: 11 + Math.floor(t * 3) * .1 });
       near(.1, .25, reach * 1.9, { k: [tall ? .88 : .60, 4.0 + sway * 1.4, .55, .11 * wet + .001], seed: 15 });
       kind('Streak', { k: [.6, 0, 0, 0], mid: ink.mid });
-      for (let k = 0; k < 7; k++) { const u = (t * (1.1 + .5 * rnd(k)) + rnd(k + 5)) % 1, x = -1.35 + 1.1 * u + .3 * rnd(k + 8), y = -.60 - .36 * rnd(k + 2) - .12 * u, at = (x, y) => V.add(V.add(V.add(eye, look, 2), right, x * ox * 2), up, y * oy * 2); streak(at(x + .5, y - .10), at(x, y), .012 * (1 + rnd(k)), { full: Math.sin(Math.PI * u) * (beams ? fade : heat) * .9 }); }
+      for (let k = 0; k < 7; k++) { const u = (t * (1.1 + .5 * rnd(k)) + rnd(k + 5)) % 1, x = -1.35 + 1.1 * u + .3 * rnd(k + 8), y = -.60 - .36 * rnd(k + 2) - .12 * u, at = (x, y) => V.add(V.add(V.add(eye, look, 2), right, x * ox * 2), up, y * oy * 2); streak(at(x + .5, y - .10), at(x, y), .012 * (1 + rnd(k)), { full: Math.sin(Math.PI * u) * fade * .9 }); }
       }
 
       // ---- the guard. Behind it, from the side it is shot at: what comes, and how that bursts on it
       function blockBehind() {
         const g = sat(guard), theirs_ = { ...INK2 };
-        kind('Ring'); facing(V.add(pane, right, .1), 2.9 * (.5 + .5 * g) * (1 + .15 * hold), { k: [.74, 2.6 + Math.sin(t * .7) * .3, 1.5 + .9 * hold, .07], seed: 3 + Math.floor(t * 8) * .37, full: g * (.35 + .65 * struck) }, .25, .1);
-        kind('Ink'); for (const [r, at, span_, thick, sp, sd] of [[2.3, 2.2, .9, .22, .5, 1], [2.7, 4.0, .8, .2, -.4, 2], [2.5, .7, .6, .16, .6, 3]]) facing(pane, r * 1.5 * (.75 + .25 * g + .25 * struck), { k: [.66, at + Math.sin(t * sp + sd) * .25, span_, thick * (.3 * g + .7 * struck) + .001], seed: sd + Math.floor(t * 5) * .13 }, .15, -.12);
         kind('Streak', { k: [1, 0, 0, 0], ...theirs_ }); // the air that is torn along
-        for (let k = 0; k < 34; k++) { const life = .22 + .2 * rnd(k), c = t / life + rnd(k + 4), n = Math.floor(c), u = c - n, z = k * 5.1 + n * 2.7, a = rnd(z) * 6.283, r = 1 + 2.4 * rnd(z + 1), p = V.add(V.add(V.add(pane, beam, 9 * (1 - u) - 1), s1, Math.cos(a) * r), s2, Math.sin(a) * r); streak(p, V.add(p, beam, -.8 - 1.6 * rnd(z + 2)), .012 + .03 * rnd(z + 3) ** 3, { full: Math.sin(Math.PI * u) * sat(struck * 1.3) * .9 }); }
+        for (let k = 0; k < 34; k++) { const life = .22 + .2 * rnd(k), c = t / life + rnd(k + 4), n = Math.floor(c), u = c - n, z = k * 5.1 + n * 2.7, a = rnd(z) * 6.283, r = .8 + 1.1 * rnd(z + 1), p = V.add(V.add(V.add(pane, beam, 9 * (1 - u) - 1), s1, Math.cos(a) * r), s2, Math.sin(a) * r); streak(p, V.add(p, beam, -.8 - 1.6 * rnd(z + 2)), .012 + .03 * rnd(z + 3) ** 3, { full: Math.sin(Math.PI * u) * sat(struck * 1.3) * .9 }); }
         BOLTS.forEach((b, i) => { const u = (T - b + .32) / .32; if (u <= 0 || u >= 1) return; const p = V.add(theirMouth, coming, span * u); kind('Jet', theirs_); streak(V.add(p, coming, .55), V.add(p, coming, -3.4), .42, { k: [5, 0, 0, 0], seed: i }); kind('Core', theirs_); facing(p, 1.25, { k: [.17, 1, .7, t * 3] }); });
         if (T > 2 && T < STOP + .2) { const c = T < shot ? ease((T - 2) / .6) : 1 - sat((T - STOP) / .2); kind('Core', theirs_); facing(theirMouth, (.14 + .32 * c) / .17, { k: [.17, 1, c, t * 1.4], full: sat(c * 3) }); }
         if (T > shot && T < STOP + .2) {
@@ -226,34 +225,33 @@ const Storm = (() => {
       function blockBefore() {
         const g = sat(guard), last = T - Math.max(-9, ...BOLTS.filter(b => T >= b)), wave = hold > 0 ? (t * 2.2) % 1 : last * 3.2, size = 1.62 * Math.max(0, guard) * (1 + .07 * struck);
         const jets = (n, r, long, wide, seed, full, age) => { kind('Jet', { ...INK2 }); for (let k = 0; k < n; k++) { const z = k * 3.1 + seed * 17, a = (k + .7 * rnd(z)) / n * 6.283, o = V.add(s(s1, Math.cos(a)), s2, Math.sin(a)), v = V.unit(V.add(o, beam, -.35 - .55 * rnd(z + 1))), p = V.add(V.add(pane, o, r + age * 3), beam, .1), l = long * (.45 + .9 * rnd(z + 2)) * (V.dot(v, right) < -.5 ? .4 : 1); streak(p, V.add(p, v, l), wide * (.6 + .6 * rnd(z + 3)), { k: [l / wide, 0, 0, 0], seed: rnd(z + 4) * 5, full }); } };
-        if (hold > 0) jets(15, .85, 3.4, .42, Math.floor(step12 / 2), 1, 0);
-        BOLTS.forEach((b, i) => { const age = T - b; if (age >= 0 && age < .26) jets(9, .9, 1.9 * (1 - age * 2), .26 * (1 - age / .26), i + 40, 1, age * 2); });
+        if (hold > 0) jets(15, .85, 1.7, .32, Math.floor(step12 / 2), 1, 0);
+        BOLTS.forEach((b, i) => { const age = T - b; if (age >= 0 && age < .26) jets(9, .9, 1.2 * (1 - age * 2), .26 * (1 - age / .26), i + 40, 1, age * 2); });
         if (g > .01) {
           kind('Shield'); put(pane, s(s1, size), s(s2, size), { k: [.25 * tap + .8 * hold, wave, 0, 0], full: g });
           kind('Cut'); for (const [at, sp, span_] of [[0, 2.1, .8], [2.3, 2.1, .5], [4.1, -1.6, .7]]) put(V.add(pane, beam, .12), s(s1, size * 1.22), s(s2, size * 1.22), { k: [.80, at + t * sp, span_, .030 + .03 * struck], full: g });
           kind('Arc'); put(pane, s(s1, size * 1.5), s(s2, size * 1.5), { k: [.72, .16, .012, .25 + .6 * struck], seed: 1, full: g * (.4 + .6 * struck) });
         }
         kind('Streak', { k: [1, 0, 0, 0] });
-        for (let k = 0; k < 22; k++) { const z = Math.floor(step12 / 2) * 7 + k, a = rnd(z) * 6.283, r = .9 + 1.6 * rnd(z + 1), o = V.add(s(s1, Math.cos(a)), s2, Math.sin(a)), p = V.add(pane, o, r); if (rnd(z + 2) < struck) streak(p, V.add(V.add(p, o, .5 + .9 * rnd(z + 3)), beam, -.7), .025, rnd(z + 4) > .5 ? { mid: ink.mid } : { mid: INK2.mid }); }
+        for (let k = 0; k < 22; k++) { const z = Math.floor(step12 / 2) * 7 + k, a = rnd(z) * 6.283, r = .9 + .8 * rnd(z + 1), o = V.add(s(s1, Math.cos(a)), s2, Math.sin(a)), p = V.add(pane, o, r); if (rnd(z + 2) < struck) streak(p, V.add(V.add(p, o, .5 + .9 * rnd(z + 3)), beam, -.7), .025, rnd(z + 4) > .5 ? { mid: ink.mid } : { mid: INK2.mid }); }
       }
 
       // ---- gathering. Behind: the fire that stands round the body, what the water does, splinters that rise
       function chargeBehind() {
         const g = gather, kick = 1 - beat, water = st.front === 'Tarn' ? 1 : 0, foot = [me[0], .05, me[2]], flat = (r, more, y = 0) => put(V.add(foot, [0, 1, 0], y), [r, 0, 0], [0, 0, r], more), late = full > 0 ? 1 + 1.1 * (1 - Math.exp(-full * 7)) : 1;
         if (g < .005) return;
-        kind('Ring'); flat(3.1 * (.5 + .5 * g) * late, { k: [.74, t * .9, 2.9, .10], seed: 3 + Math.floor(t * 8) * .37, full: g });
-        kind('Arc'); flat(2.5 * (.6 + .4 * g), { k: [.76, .2, .016, .8], seed: 4, full: g }, .02);
-        kind('Cut'); flat(1.4 + 5.2 * (1 - (1 - beat) ** 2), { k: [.86, t, 3.1, .05], full: g * kick }, .03); if (full > 0) flat(1.5 + 20 * full, { k: [.9, 0, 3.1, .04], full: sat(1 - full * 1.4) }, .04);
-        kind('Jet', water ? {} : { hot: ink.hot }); for (let k = 0; k < 20; k++) { const z = k * 3.1 + Math.floor(t / BEAT - .5 / BEAT) * 7, a = (k + rnd(z)) / 20 * 6.283, r = 1.7 + 1.5 * beat + .7 * rnd(z + 1), l = (.8 + 1.9 * rnd(z + 2)) * Math.sin(Math.PI * Math.min(1, beat * 1.3 + .12)) * g, p = V.add(foot, [Math.cos(a) * r, 0, Math.sin(a) * r]); if (l > .05) streak(p, V.add(p, [Math.cos(a) * l * .35, l, Math.sin(a) * l * .35]), .26, { k: [l / .26, 0, 0, 0], seed: rnd(z + 3) * 5 }); }
-        kind('Ink'); for (const [r, at, span_, thick, sp, sd] of [[2.7, 2.5, .8, .2, .3, 1], [2.9, .5, .8, .2, -.3, 2], [3.2, 1.5, .5, .15, .25, 3]]) facing(V.add(me, [0, .5, 0]), r * 1.5 * (.8 + .2 * g) * late, { k: [.66, at + Math.sin(t * sp * 3 + sd) * .2, span_ * g, thick * g + .001], seed: sd + Math.floor(t * 4) * .13 }, .2, 0);
+        kind('Ring'); flat(2.3 * (.5 + .5 * g) * late, { k: [.74, t * .9, 2.9, .10], seed: 3 + Math.floor(t * 8) * .37, full: g });
+        kind('Arc'); flat(1.9 * (.6 + .4 * g), { k: [.76, .2, .016, .8], seed: 4, full: g }, .02);
+        kind('Cut'); flat(1.2 + 1.8 * (1 - (1 - beat) ** 2), { k: [.86, t, 3.1, .05], full: g * kick }, .03); if (full > 0) flat(1.5 + 6 * full, { k: [.9, 0, 3.1, .04], full: sat(1 - full * 1.4) }, .04);
+        kind('Jet', water ? {} : { hot: ink.hot }); for (let k = 0; k < 20; k++) { const z = k * 3.1 + Math.floor(t / BEAT - .5 / BEAT) * 7, a = (k + rnd(z)) / 20 * 6.283, r = 1 + .6 * beat + .3 * rnd(z + 1), l = (.5 + .8 * rnd(z + 2)) * Math.sin(Math.PI * Math.min(1, beat * 1.3 + .12)) * g, p = V.add(foot, [Math.cos(a) * r, 0, Math.sin(a) * r]); if (l > .05) streak(p, V.add(p, [Math.cos(a) * l * .35, l, Math.sin(a) * l * .35]), .17, { k: [l / .17, 0, 0, 0], seed: rnd(z + 3) * 5 }); }
         const tall_ = 2.05 * (.45 + .55 * g) * (1 + .10 * kick + (full > 0 ? .5 * Math.exp(-full * 4) : 0)), wide = 1.75 * (.6 + .4 * g) * (1 + .06 * kick), stand = V.unit(V.add([0, 1, 0], up, .15)), root = V.add(V.add(me, [0, -1.45, 0]), look, .55);
-        if (full > 0 && full < .5) { kind('Burst'); facing(V.add(me, look, .8), 1.5 + 5 * sat(full * 5), { k: [1 - full, 0, 0, 0], seed: 2, full: sat((.5 - full) * 5) }); }
+        if (full > 0 && full < .5) { kind('Burst'); facing(V.add(me, look, .8), 1.2 + 2.3 * sat(full * 5), { k: [1 - full, 0, 0, 0], seed: 2, full: sat((.5 - full) * 5) }); }
         kind('Aura'); put(V.add(root, stand, tall_ * 1.12), s(right, wide * 1.35), s(stand, tall_ * 1.12), { k: [water, 1, 0, 0], seed: 5, full: g * .9 }); put(V.add(V.add(root, look, -.15), stand, tall_ * .86), s(right, wide), s(stand, tall_ * .86), { k: [water, .7, 0, 0], seed: 1, full: g });
-        kind('Streak', { k: [1, 0, 0, 0] }); for (let k = 0; k < 44; k++) { const life = .25 + .3 * rnd(k), c = t / life + rnd(k + 4), n = Math.floor(c), u = c - n, z = k * 5.1 + n * 2.7, a = rnd(z) * 6.283, r = .9 + 2.6 * rnd(z + 1), p = V.add(foot, [Math.cos(a) * r, .2 + 5 * u, Math.sin(a) * r]), l = .4 + 1.5 * rnd(z + 2); streak(p, V.add(p, [0, l, 0]), .010 + .025 * rnd(z + 3) ** 3, { full: Math.sin(Math.PI * u) * g * .85 }); }
+        kind('Streak', { k: [1, 0, 0, 0] }); for (let k = 0; k < 44; k++) { const life = .25 + .3 * rnd(k), c = t / life + rnd(k + 4), n = Math.floor(c), u = c - n, z = k * 5.1 + n * 2.7, a = rnd(z) * 6.283, r = .7 + 1.1 * rnd(z + 1), p = V.add(foot, [Math.cos(a) * r, .2 + 5 * u, Math.sin(a) * r]), l = .4 + 1.5 * rnd(z + 2); streak(p, V.add(p, [0, l, 0]), .010 + .025 * rnd(z + 3) ** 3, { full: Math.sin(Math.PI * u) * g * .85 }); }
         chips(false);
       }
       function chips(front) { // the near ones are drawn after the fighter
-        kind('Chip'); for (let k = 0; k < 34; k++) { const life = 1.6 + 1.6 * rnd(k), c = t / life + rnd(k + 4), n = Math.floor(c), u = c - n, z = k * 5.3 + n * 2.3, a = rnd(z) * 6.283, r = 1.5 + 3.2 * rnd(z + 1), p = V.add([me[0], 0, me[2]], [Math.cos(a) * r, 4.2 * u * (.5 + .7 * rnd(z + 2)), Math.sin(a) * r]); if (V.dot(V.sub(p, me), look) < 0 !== front || V.len(V.sub(p, eye)) < 2.6) continue;
+        kind('Chip'); for (let k = 0; k < 34; k++) { const life = 1.6 + 1.6 * rnd(k), c = t / life + rnd(k + 4), n = Math.floor(c), u = c - n, z = k * 5.3 + n * 2.3, a = rnd(z) * 6.283, r = 1.1 + 1.1 * rnd(z + 1), p = V.add([me[0], 0, me[2]], [Math.cos(a) * r, 4.2 * u * (.5 + .7 * rnd(z + 2)), Math.sin(a) * r]); if (V.dot(V.sub(p, me), look) < 0 !== front || V.len(V.sub(p, eye)) < 2.6) continue;
           const size = (.05 + .19 * rnd(z + 3) ** 2) * Math.min(1, u * 8) * Math.min(1, (1 - u) * 5) * gather, turn = t * (rnd(z + 4) - .5) * 5 + z, co = Math.cos(turn), si = Math.sin(turn), to = V.sub(V.add(me, [0, -1, 0]), p); if (size > .004) put(p, s(V.add(s(right, co), up, si), size), s(V.add(s(up, co), right, -si), size), { k: [Math.atan2(V.dot(to, up), V.dot(to, right)) - turn, 0, 0, 0], seed: Math.floor(rnd(z + 5) * 50) }); }
       }
       // before: strokes that fly round the body, lightning on it
