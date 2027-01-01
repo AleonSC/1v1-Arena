@@ -75,7 +75,7 @@ static class Pictures
         Paper.Shoot(view.Eye.World, name, about, GameObject.All.SelectMany(o => o.Parts).OfType<BeachPage>().First());
     }
 
-    /// <summary>Scenes that are put up. "stage" is the menu's picture; "pose-Pot-run" shows both of them with that, doing one of walk, run, fill, pour, swing, hit, told, won.</summary>
+    /// <summary>Scenes that are put up. "stage" is the menu's picture; "pose-Pot-run" shows both of them with that, doing one of walk, run, sprint, fill, pour, swing, poke, nap, wake, near, told.</summary>
     static void Stage(string name, BeachView view, BeachHud hud)
     {
         var g = new Game(5);
@@ -105,6 +105,11 @@ static class Pictures
                 case "fill": red.Pos = new Vector2(-2f, Shore.Edge(-2f) + 0.7f); red.Yaw = 60f; red.Fills = true; g.Items[(int)what].Water *= 0.5f; blue.Pos = new Vector2(2f, Shore.Edge(2f) + 0.7f); break;
                 case "pour": red.Pos = Shore.Tanks[0] + new Vector2(1.4f, 0.1f); red.Yaw = 180f; red.Pours = true; g.Items[(int)what].Water *= 0.6f; break;
                 case "swing": red.Act = Act.Swing; red.T = 0.10f; blue.Act = Act.Stumble; blue.T = 0.2f; blue.Pos = new Vector2(-0.2f, -1.2f); blue.Yaw = 180f; break;
+                case "poke": red.Act = Act.Poke; red.T = 0.13f; red.Holds = Swimmer.Nothing; blue.Yaw = -90f; Give(blue, what, 0.9f); blue.Pos = new Vector2(-0.2f, -1.2f); for (int i = 0; i < g.Items.Length; i++) { g.Items[i].Holed = true; if (i != (int)what) g.Items[i].Water = Shore.Vessels[i].Litres * 0.6f; } red.Pokes = 2; break;
+                case "wake": red.Act = Act.Poke; red.T = 0.13f; red.Pos = Shore.Tower + new Vector2(-0.5f, -1.2f); red.Yaw = 67f; g.Woke = Rules.WokeFor - 0.13f; blue.Pos = new Vector2(3f, Shore.Edge(3f) + 0.7f); g.Gaze = 2f; break;
+                case "nap": while (!g.Pelican.Dozes(g.Time - 0.5f)) g.Step(default, default); red.Pos = Shore.Tower + new Vector2(-0.5f, -1.2f); red.Yaw = 67f; blue.Pos = new Vector2(3f, Shore.Edge(3f) + 0.7f); break;
+                case "near": red.Holds = Swimmer.Nothing; g.Items[(int)what].By = -1; g.Items[(int)what].Pos = red.Pos + new Vector2(0.8f, 0f); g.Items[(int)what].Water = 0f; break;
+                case "sprint": red.Vel = new Vector2(Rules.Run, 0f); blue.Vel = new Vector2(0.5f, -0.87f) * Rules.Run; break;
                 case "told": red.Act = blue.Act = Act.Told; red.T = blue.T = 0.5f; red.Yaw = -60f; break;
             }
         }

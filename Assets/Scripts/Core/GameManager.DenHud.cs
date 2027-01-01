@@ -263,6 +263,7 @@ public partial class GameManager
                 else if (ToyNear(p) is var toy && toy >= 0) Prompt(x, up - 60f, ActKey, ToyDoes(toy), p);
                 if (Arranges(p, g) && den.Own) Prompt(x, up - 120f, onPad ? "Y" : "Q", "Arrange the room", p);
                 if (Pictured(p, g)) Prompt(x, up - 120f, onPad ? "Y" : "Q", "Look at the pictures", p);
+                if (Folds(p, g)) Prompt(x, up - 120f, onPad ? "Y" : "Q", "Fold the stairs up", p);
             }
         }
 

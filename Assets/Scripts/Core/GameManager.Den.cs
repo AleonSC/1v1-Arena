@@ -381,7 +381,7 @@ public partial class GameManager
         if (dimming >= 0 && !MayDim) dimming = -1;
         int seer = Seer();
         bool free = over == Over.None && phase != Phase.Connecting;
-        if (shot == DenRoom.Shot.Room && seer < 0 && ArcadePlayer < 0 && free && dimming < 0) den.Swing(Controls.LocalSwing(!Arranges(Me, party.Guests[Me]) && !Pictured(Me, party.Guests[Me])));
+        if (shot == DenRoom.Shot.Room && seer < 0 && ArcadePlayer < 0 && free && dimming < 0) den.Swing(Controls.LocalSwing(!Arranges(Me, party.Guests[Me]) && !Pictured(Me, party.Guests[Me]) && !Folds(Me, party.Guests[Me]) && (party.Ladder.Open || party.Ladder.Down <= 0f))); // nor while the stairs fold up: it's still down from that
         if (free && den.Seer == Me) den.Look(Me, Controls.LocalGlance(!wheel[Me]));
         den.Me = Me;
         den.PoolAbove = poolFromAbove;
@@ -488,6 +488,7 @@ public partial class GameManager
             if (g.Lens != Lens.None) { CameraKeys(p, g); continue; }
             if (Pictured(p, g) && Controls.InfoPressed()) { OpenDoor(p); return; }
             if (Arranges(p, g) && Controls.InfoPressed()) { OpenArrange(p); return; }
+            if (Folds(p, g) && Controls.InfoPressed()) { party.Ladder.Push(p, false); return; }
             if (g.Now == Doing.Reading) { if (g.Clock > 0.3f && Controls.LocalPressed(Controls.Action)) g.StandUp(); continue; } // not yet, or not any more
             if (g.Now == Doing.Arcade) { if (Controls.LocalAway()) g.Set(Doing.Free); continue; } // see StepArcade
             if (g.Now == Doing.Pool) { if (p == Me && shot == DenRoom.Shot.Pool) PoolKeys(g); continue; } // see StepPool
@@ -514,6 +515,9 @@ public partial class GameManager
 
     /// <summary>They stand at the fridge, and there's something on it.</summary>
     bool Pictured(int p, Guest g) => album.Door.Count > 0 && shot == DenRoom.Shot.Room && g.Now == Doing.Free && g.Near(party, out _) == Use.Fridge;
+
+    /// <summary>They stand at the stairs to the attic, below or above, and could fold them up.</summary>
+    bool Folds(int p, Guest g) => shot == DenRoom.Shot.Room && !homeward[p] && g.Folds(party);
 
     /// <summary>They're in our bedroom, and could move things about.</summary>
     bool Arranges(int p, Guest g) => OurBedroom && Mine(p) && shot == DenRoom.Shot.Room && g.Now == Doing.Free && Floor.InBedroom(g.At) && !homeward[p];
