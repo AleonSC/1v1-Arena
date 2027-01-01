@@ -361,11 +361,12 @@ public struct PointerEvent
 ///
 /// Point-and-click scenarios use Controls.Pointer(player).
 ///
-/// Building games, and Floor War, use Controls.LocalHand():
+/// Building games, Floor War and Split the Party use Controls.LocalHand():
 ///   The mouse, right click cancel, Q / E tools, 1 to 0 and Z X C V B pick a tool, F next weapon,
 ///   W A S D (or drag with the middle button) and the wheel move the view, Space switches it
 ///   Gamepad:  left stick cursor, A click, B cancel, LB / RB tools, X next weapon, right stick and triggers view, Y switch it
 ///   Castle Siege has its tools on tabs: Q / E (LB / RB) open the next one, 1 to 4 (d-pad left / right) pick a tool on it
+///   In Split the Party Q / E turn the view, and Space (Y) ends the turn or, held down, hurries the others: HandHurries()
 ///
 /// Tightrope uses Controls.LocalStaff():
 ///   W S walk, A D lean, left click (or Z) swing left, right click (or C) swing right, Q block left, E block right

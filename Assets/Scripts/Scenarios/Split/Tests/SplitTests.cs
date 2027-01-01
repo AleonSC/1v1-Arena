@@ -324,6 +324,23 @@ namespace Split.Tests
             Assert.AreEqual(host.Game.Turns, mine.Game.Turns); Assert.AreEqual(host.Game.Units.Count, mine.Game.Units.Count);
         }
 
+        /// <summary>Against the bot too, and not before everybody has seen how it ended.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void TheListAtTheEndGoesAway(bool timed)
+        {
+            var m = new Match(3, timed);
+            m.Fill(0); m.Fill(1);
+            m.Step(0.1f, true, true);
+            while (!m.Game.Over) m.Game.End();
+            m.Step(0.1f, true, true);
+            Assert.AreEqual(Phase.Over, m.Phase); Assert.AreEqual(Rules.Sheet, m.Clock);
+            m.Step(30f, false, true);
+            Assert.AreEqual(Rules.Sheet, m.Clock);
+            m.Step(Rules.Sheet + 1f, true, true);
+            Assert.Less(m.Clock, 0f);
+        }
+
         [Test]
         public void ABotOnEasySlips()
         {

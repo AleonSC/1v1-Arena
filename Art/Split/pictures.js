@@ -8,7 +8,7 @@ const fs = require('fs'), path = require('path'), { chromium } = require('playwr
   const save = (name, url) => fs.writeFileSync(path.join(OUT, name + '.png'), Buffer.from(url.split(',')[1], 'base64')), jobs = [];
   for (const k of ['fighter', 'rogue', 'wizard', 'cleric', 'ranger']) jobs.push([k, 0], [k, 1]); for (const k of ['goblin', 'skeleton', 'archer', 'mimic', 'cube', 'dragon']) jobs.push([k, 2]);
   for (const [k, side] of jobs) save(`Faces/${k}${side}`, await page.evaluate(async ([k, side]) => { const i = new Image(); i.src = mock.view.portrait(k, side, 192); await i.decode(); const c = document.createElement('canvas'); c.width = 160; c.height = 184; c.getContext('2d').drawImage(i, 12.5, 0, 167, 192, 0, 0, 160, 184); return c.toDataURL('image/png'); }, [k, side]));
-  const icons = [...fs.readFileSync(path.join(ROOT, 'Mockups/SplitTheParty/icons.js'), 'utf8').matchAll(/^(\w+):'/gm)].map(m => m[1]);
+  const icons = [...fs.readFileSync(path.join(ROOT, 'Mockups/SplitTheParty/icons.js'), 'utf8').matchAll(/^(\w+):'/gm)].map(m => m[1]).filter(k => k !== 'coin' && k !== 'end');
   for (const k of icons) save('Icons/' + k, await page.evaluate(async k => { const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(Icon(k).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" fill="#fff"')); await i.decode(); const c = document.createElement('canvas'); c.width = c.height = 128; c.getContext('2d').drawImage(i, 0, 0, 128, 128); return c.toDataURL('image/png'); }, k));
   await browser.close(); console.log(jobs.length, 'faces,', icons.length, 'icons');
 })();

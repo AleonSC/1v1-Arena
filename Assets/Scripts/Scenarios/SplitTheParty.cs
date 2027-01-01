@@ -25,9 +25,9 @@ public class SplitTheParty : Scenario
         {
             ("Turns", "Everybody gets a walk, an action and a bonus action."),
             ("Loot", "Walk over it. What you carry only counts once the room is over."),
-            ("Falling", "Whoever falls drops everything. So does whoever goes down a hole."),
-            ("Rooms", "Four of them, a few rounds each. Nobody gets left behind."),
-            ("Dice", "The chance stands next to the cursor. Height, backs and sleep all help."),
+            ("Falling", "Whoever falls drops half of theirs, and is back in the next room."),
+            ("Rooms", "Four of them, three or four rounds each. What is still there stays there."),
+            ("Dice", "The chance stands next to the cursor. High ground helps. So does hitting somebody who's asleep."),
         },
         Controls = new[]
         {
