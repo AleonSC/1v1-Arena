@@ -3,7 +3,7 @@ name: Tests
 # The rules of the games, without Unity: see "Tests" in README.md.
 on:
   push:
-    paths: ['Assets/Scripts/**', 'Assets/Resources/Dump/**', 'Assets/Resources/Buzz/**.bytes', 'Assets/Resources/Spy/*.bytes', 'Assets/Resources/Cosplay/*.bytes', 'Assets/Resources/Belt/*.bytes', 'Assets/Resources/Quiz/Questions.txt', 'Assets/Resources/Den/*.txt', 'Assets/Resources/Den/Den.cginc', 'Art/**.json', 'Art/Den/base.py', 'Art/Den/room.py', 'Art/Ends/plan.py', 'Art/Ends/slots.txt', 'Art/Ends/labels.py', 'Art/Mart/plan.py', 'Art/Mart/goods.py', 'Tools/Tests/**', '.github/workflows/tests.yml']
+    paths: ['Assets/Scripts/**', 'Assets/Resources/Dump/**', 'Assets/Resources/Buzz/**.bytes', 'Assets/Resources/Spy/*.bytes', 'Assets/Resources/Cosplay/*.bytes', 'Assets/Resources/Belt/*.bytes', 'Assets/Resources/Quiz/Questions.txt', 'Assets/Resources/Den/*.txt', 'Assets/Resources/Den/Den.cginc', 'Art/**.json', 'Art/Den/base.py', 'Art/Den/room.py', 'Art/Ends/plan.py', 'Art/Ends/slots.txt', 'Art/Ends/labels.py', 'Art/Mart/plan.py', 'Art/Mart/goods.py', 'Art/Manor/source/house.js', 'Tools/Tests/**', '.github/workflows/tests.yml']
   workflow_dispatch:
 
 permissions:
@@ -41,6 +41,7 @@ jobs:
             /Art/Ends/labels.py
             /Art/Mart/plan.py
             /Art/Mart/goods.py
+            /Art/Manor/source/house.js
             /Tools/
       - uses: actions/setup-dotnet@v4
         with:
