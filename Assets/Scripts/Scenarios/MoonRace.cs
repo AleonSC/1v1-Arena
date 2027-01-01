@@ -21,10 +21,12 @@ public class MoonRace : Scenario
         {
             ("Landing", "Points for a soft touchdown, for fuel left over and for hitting the rings of your colour."),
             ("Samples", "Dig them up. Heavy ones are worth more, but they slow you down and need more fuel to lift."),
+            ("Storing", "Empty your bag at your lander, then go and get more."),
+            ("Fuel cans", "There are two on the moon. Each one you bring to your lander adds " + Mathf.RoundToInt(Rules.Can) + "% fuel, so it can lift more."),
             ("Take off", "Climb back in, then fly through your hoop with what you have. First one home gets " + Rules.First + " points, and the other has " + Rules.LastCall + " seconds left."),
             ("Flag", "The first flag on the hill in the middle is worth " + Rules.Flag + "."),
             ("Crashes", "Your lander can be taped up again, but that costs time and fuel."),
-            ("Bumping", "Hop into your rival and they drop a sample."),
+            ("Bumping", "Hop into your rival and they drop the last thing in their bag."),
         },
         Controls = new[]
         {
@@ -32,7 +34,7 @@ public class MoonRace : Scenario
             new Briefing.Binding("Look", "[Mouse]", "[Right stick]"),
             new Briefing.Binding("Burn (Hold), hop", "[Space]", "[A]"),
             new Briefing.Binding("Soft burn (Hold)", "[Left Shift]", "[LT]"),
-            new Briefing.Binding("Dig, climb in (Hold)", "[E]", "[X]"),
+            new Briefing.Binding("Dig, store, climb in (Hold)", "[E]", "[X]"),
             new Briefing.Binding("Drop sample", "[Q]", "[B]"),
         },
     };

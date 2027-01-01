@@ -5,9 +5,9 @@ namespace Lunar.Sim
 {
     /// <summary>
     /// How far somebody is. Land: on their way down. Tape: it fell to pieces, and is taped up again. Out: climbing down the ladder. Foot:
-    /// on the moon. Dig, Plant, In: busy with something there. Down: knocked over. Lift: on their way back up. Fell: that went wrong. Home.
+    /// on the moon. Dig, Plant, In, Stow: busy with something there. Down: knocked over. Lift: on their way back up. Fell: that went wrong. Home.
     /// </summary>
-    public enum Stage { Land, Tape, Out, Foot, Dig, Plant, In, Down, Lift, Fell, Home }
+    public enum Stage { Land, Tape, Out, Foot, Dig, Plant, In, Stow, Down, Lift, Fell, Home }
 
     /// <summary>What two hands ask for in one step.</summary>
     public struct Stick

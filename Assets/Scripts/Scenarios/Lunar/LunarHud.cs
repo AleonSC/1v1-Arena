@@ -8,9 +8,9 @@ namespace Lunar
     {
         readonly float[] pop = new float[2], shown = new float[2];
         string news = ""; float newsT = 9f, newsFor; Color newsHue;
-        float now, card = 99f, fuel, bag, ended;
+        float now, card = 99f, fuel, bag, cargo, ended;
 
-        public void Reset(Game g) { pop[0] = pop[1] = 0f; newsT = 9f; newsFor = 0f; card = 99f; ended = 0f; bag = 0f; fuel = 100f; for (int p = 0; p < 2; p++) shown[p] = g.Points(p); }
+        public void Reset(Game g) { pop[0] = pop[1] = 0f; newsT = 9f; newsFor = 0f; card = 99f; ended = 0f; bag = cargo = 0f; fuel = 100f; for (int p = 0; p < 2; p++) shown[p] = g.Points(p); }
 
         void News(string text, Color hue, float lasts = 2.6f) { news = text; newsHue = hue; newsT = 0f; newsFor = lasts; }
 
@@ -27,10 +27,12 @@ namespace Lunar
                 case Ev.Down: pop[e.Who] = 1f; if (mine) card = 0f; else News(who + " landed" + (e.N >= 85 ? " like a feather!" : e.N >= 50 ? "" : " with a bump"), Hue(e.Who)); break;
                 case Ev.Crash: pop[e.Who] = 1f; if (mine) { card = 0f; News("It fell to bits! Get the tape", Hue(e.Who), 3f); } else News(who + " crashed!", Hue(e.Who)); break;
                 case Ev.Dug: pop[e.Who] = 0.7f; break;
-                case Ev.Full: if (mine) News("Too heavy for your bag. " + Controls.Say("[Q]", "[B]").Trim('[', ']') + " drops the last sample", LunarPaper.Ink); break;
+                case Ev.Full: if (mine) News("Your bag is full. Empty it at your lander", LunarPaper.Ink); break;
+                case Ev.Stowed: if (mine) News("Stored! Get more, or take off", LunarPaper.Green); break;
+                case Ev.Fuel: News(mine ? "+" + e.N + " % fuel! You can lift more now" : who + " got more fuel", mine ? LunarPaper.Green : Hue(e.Who)); break;
                 case Ev.Flag: pop[e.Who] = 1f; News((mine ? "Your flag is" : who + "'s flag is") + " on the hill", Hue(e.Who)); break;
                 case Ev.Bump: News(mine ? "You knocked them over!" : me < 0 ? who + " knocked the other one over!" : "You got knocked over!", Hue(e.Who)); break;
-                case Ev.Lift: if (!mine) News(who + " took off!", Hue(e.Who)); break;
+                case Ev.Lift: if (!mine) News(who + " took off!", Hue(e.Who)); else if (Game.Needs(g.Cargo(me)) > g.Tank(me)) News("Too heavy for your fuel! " + Controls.Say("[Q]", "[B]").Trim('[', ']') + " drops a sample", LunarPaper.Red, 3.4f); else newsFor = 0f; break;
                 case Ev.Fell: News(mine ? "You fell back down and lost your heaviest sample" : who + " fell back down!", Hue(e.Who), 3f); break;
                 case Ev.Dry: if (mine) News("Out of fuel!", LunarPaper.Red); break;
                 case Ev.Home: pop[e.Who] = 1f; if (e.N == 1) News(mine ? "You're home first!" : who + " is home! " + Mathf.RoundToInt(Rules.LastCall) + " seconds left at most", Hue(e.Who), 3.4f); break;
@@ -45,7 +47,7 @@ namespace Lunar
             float k = 1f - Mathf.Exp(-10f * dt);
             for (int p = 0; p < 2; p++) { pop[p] = Mathf.MoveTowards(pop[p], 0f, dt * 2.2f); shown[p] = Mathf.Abs(shown[p] - g.Points(p)) < 0.6f ? g.Points(p) : Mathf.Lerp(shown[p], g.Points(p), k); }
             if (me < 0) return;
-            fuel = Mathf.Lerp(fuel, g.P[me].Landed ? g.Tank(me) : g.P[me].Fuel, k); bag = Mathf.Lerp(bag, g.Kilos(me), k);
+            fuel = Mathf.Lerp(fuel, g.P[me].Landed ? g.Tank(me) : g.P[me].Fuel, k); bag = Mathf.Lerp(bag, g.Kilos(me), k); cargo = Mathf.Lerp(cargo, g.Stored(me), k);
         }
 
         public void Draw(Game g, LunarView view, int me, bool open)
@@ -141,13 +143,15 @@ namespace Lunar
 
         static Color Fine(float v, float good, float bad) => v < good ? LunarPaper.Green : v < bad ? LunarPaper.Orange : LunarPaper.Red;
 
+        /// <summary>Kilos at which the lander's dials are full: about what a tank with both fuel cans lifts.</summary>
+        const float Full = 40f;
+
         void Dials(Game g, int me)
         {
             var self = g.P[me];
             const float r = 92f, y = 962f;
-            Vector2 a = new Vector2(138f, y), b = new Vector2(342f, y), c = new Vector2(546f, y);
+            Vector2 a = new Vector2(138f, y), b = new Vector2(342f, y), c = new Vector2(546f, y), d = new Vector2(750f, y);
             string left = Mathf.RoundToInt(fuel) + " %";
-            int kilos = g.Kilos(me);
             if (self.Stage == Stage.Land)
             {
                 float fall = Mathf.Max(0f, -self.Vel.y), slide = new Vector2(self.Vel.x, self.Vel.z).magnitude;
@@ -156,14 +160,22 @@ namespace Lunar
                 LunarPaper.Dial(c, r, fuel / 100f, fuel < 25f ? LunarPaper.Red : LunarPaper.Orange, "Fuel", left, LunarPaper.Ink);
                 return;
             }
-            bool short_ = !self.Split && Game.Needs(kilos) > g.Tank(me);
-            if (self.Flies)
+            // Everything is in the lander by then
+            if (self.Split)
             {
                 float climb = self.Vel.y;
                 LunarPaper.Dial(a, r, Mathf.Abs(climb) / 13f, climb < -0.5f ? LunarPaper.Red : LunarPaper.Green, climb < -0.5f ? "Falling" : "Climbing", Mathf.Abs(climb).ToString("0.0") + " m/s", climb < -0.5f ? LunarPaper.Red : LunarPaper.Ink);
+                LunarPaper.Dial(b, r, cargo / Full, LunarPaper.Pink, "Samples", g.Stored(me) + " kg", LunarPaper.Ink);
+                LunarPaper.Dial(c, r, fuel / 100f, fuel < 15f ? LunarPaper.Red : LunarPaper.Orange, "Fuel", left, LunarPaper.Ink);
+                return;
             }
-            else LunarPaper.Dial(a, r, Game.Lifts(g.Tank(me)) / (float)Rules.Bag, short_ ? LunarPaper.Red : LunarPaper.Green, "Can lift", Game.Lifts(g.Tank(me)) + " kg", short_ ? LunarPaper.Red : LunarPaper.Ink);
-            LunarPaper.Dial(b, r, bag / Rules.Bag, short_ ? LunarPaper.Red : LunarPaper.Pink, "Bag", kilos + " kg", short_ ? LunarPaper.Red : LunarPaper.Ink);
+            // Red: with what they have in the bag as well it's more than the tank lifts
+            int lifts = Game.Lifts(g.Tank(me));
+            bool heavy = g.Cargo(me) > lifts;
+            Color warn = heavy ? LunarPaper.Red : LunarPaper.Ink;
+            LunarPaper.Dial(a, r, lifts / Full, heavy ? LunarPaper.Red : LunarPaper.Green, "Can lift", lifts + " kg", warn);
+            LunarPaper.Dial(b, r, cargo / Full, heavy ? LunarPaper.Red : LunarPaper.Pink, "Stored", g.Stored(me) + " kg", warn);
+            LunarPaper.Dial(d, r, bag / Rules.Bag, LunarPaper.Pink, "Bag", g.Kilos(me) + " / " + Rules.Bag + " kg", LunarPaper.Ink);
             LunarPaper.Dial(c, r, fuel / 100f, fuel < 15f ? LunarPaper.Red : LunarPaper.Orange, "Fuel", left, LunarPaper.Ink);
         }
 
@@ -184,7 +196,7 @@ namespace Lunar
             else
             {
                 says[n++] = Controls.Say("[Q]", "[B]") + " Drop sample";
-                says[n++] = "Hold " + Controls.Say("[E]", "[X]") + " Dig, climb in";
+                says[n++] = "Hold " + Controls.Say("[E]", "[X]") + " Dig, store, climb in";
                 says[n++] = Controls.Say("[Space]", "[A]") + " Hop";
             }
             for (int i = 0; i < n; i++)
@@ -272,7 +284,7 @@ namespace Lunar
                     break;
                 }
                 case Stage.Lift: Way(view, g.Hoops[me] + Vector3.up * 0.3f, "Hoop", (g.Hoops[me] - self.Pos).magnitude); break;
-                case Stage.Foot: case Stage.Dig: case Stage.Plant: Near(g, view, me, open); break;
+                case Stage.Foot: case Stage.Dig: case Stage.Plant: case Stage.Stow: Near(g, view, me, open); break;
             }
         }
 
@@ -299,8 +311,8 @@ namespace Lunar
                 var s = view.Eye.Spot(LunarView.On(g.Samples[i].Pos, 1.05f));
                 if (s.z < 0.6f || s.x < 0f || s.x > UI.W || s.y < 250f || s.y > 1000f) continue;
                 var what = Luna.Stuffs[(int)g.Samples[i].Kind];
-                string say = "+" + what.Points + "  " + what.Kilos + " kg";
-                if (i == near && open) say = fits ? use + what.Name + " " + say : what.Name + " " + what.Kilos + " kg: too heavy";
+                string say = (g.Samples[i].Kind == Kind.Fuel ? "+" + Mathf.RoundToInt(Rules.Can) + " % fuel  " : "+" + what.Points + "  ") + what.Kilos + " kg";
+                if (i == near && open) say = fits ? use + what.Name + " " + say : what.Name + " " + what.Kilos + " kg: bag too full";
                 Tag(say, s, i == near ? 28 : Mathf.RoundToInt(Mathf.Lerp(25f, 17f, far / 15f)), i == near ? 1f : Mathf.Clamp01((15f - far) / 3f));
             }
             if (self.Stage != Stage.Foot) return;
@@ -311,7 +323,7 @@ namespace Lunar
                 if (s.z > 1f && s.x > 0f && s.x < UI.W && s.y > 250f) Tag("First flag +" + Rules.Flag, s, 22);
             }
             float home = (self.Flat - self.Site).magnitude;
-            if (ladder) { if (near < 0 && open && (g.Kilos(me) > 0 || g.Left < Rules.LastCall)) { var s = view.Eye.Spot(LunarView.On(self.Site + (self.Flat - self.Site).normalized * 2f, 3.6f)); Tag(use + "Climb in and take off", s.z > 0.5f ? new Vector2(s.x, Mathf.Clamp(s.y, 330f, 800f)) : new Vector2(UI.W * 0.5f, 700f), 28); } }
+            if (ladder) { if (!fits && open && (g.Many(me) > 0 || g.Cargo(me) > 0 || g.Left < Rules.LastCall)) { var s = view.Eye.Spot(LunarView.On(self.Site + (self.Flat - self.Site).normalized * 2f, 3.6f)); Tag(use + (g.Many(me) == 0 ? "Climb in and take off" : g.Cans(me) == 0 ? "Store samples" : g.Many(me) == g.Cans(me) ? "Fill your tank" : "Store samples and fuel"), s.z > 0.5f ? new Vector2(s.x, Mathf.Clamp(s.y, 330f, 800f)) : new Vector2(UI.W * 0.5f, 700f), 28); } }
             else Way(view, LunarView.On(self.Site, 7.2f), "Your lander", home);
         }
 
