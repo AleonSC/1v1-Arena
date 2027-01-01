@@ -302,7 +302,7 @@ public partial class GameManager
         nookButton = kitchenButton = closetButton = garageButton = cellarButton = default;
         if (den.AtKitchen && Mathf.Abs(den.Yaw) <= 50f && g.Now == Doing.Free && Way(ref garageButton, new Vector3(Floor.GarageWall, Floor.GarageWayTall, Floor.GarageWay), "GARAGE", 84f)) ToGarage(g);
         if (den.AtKitchen && Mathf.Abs(den.Yaw) <= 50f && g.Now == Doing.Free && Way(ref cellarButton, new Vector3(Floor.CellarDoor, 0.4f, -Floor.Deep + 0.6f), "BASEMENT", 0f)) ToCellar(g);
-        if (den.AtNook || den.AtYard || den.AtAttic || Mathf.Abs(den.Yaw) > 50f || g.At.y < -Floor.Deep || Floor.InKitchen(g.At) || Floor.Below(g.At) || g.Now != Doing.Free && g.Now != Doing.Greeting && g.Now != Doing.Walking || g.Now == Doing.Walking && (g.Goal == Use.Shelf || g.Goal == Use.Fridge || g.Goal == Use.Wardrobe)) return;
+        if (den.AtNook || den.AtYard || den.AtTree || den.AtAttic || Mathf.Abs(den.Yaw) > 50f || g.At.y < -Floor.Deep || Floor.InKitchen(g.At) || Floor.Below(g.At) || g.Now != Doing.Free && g.Now != Doing.Greeting && g.Now != Doing.Walking || g.Now == Doing.Walking && (g.Goal == Use.Shelf || g.Goal == Use.Fridge || g.Goal == Use.Wardrobe)) return;
         bool Way(ref Rect button, Vector3 to, string what, float up)
         {
             if (!den.Find(to, out var at)) return false;

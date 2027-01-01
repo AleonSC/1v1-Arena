@@ -115,7 +115,51 @@ SHADERS.fxBurst = fx(`
   float A = Hard(s, w), B = Hard(s1, w), C = Hard(s2, w); vec3 c = lerp(lerp(vec3(.05, .012, .04), lerp(low, mid, h), B), vec3(1.), C);
   o = vec4(c * A + lerp(mid, halo, .35) * pow(saturate(1. - d), 2.) * .8, A);`);
 
-// ---- the game's own glow, for the half that shows it as it is now (kinds 0, 1, 2 and 9 of SunderGlow.shader)
+// The guard: a pane of cells in a torn rim. k: how pressed it is, how far the last blow's wave has got
+SHADERS.fxShield = fx(`
+  vec2 p = q / sqrt(max(1.35 - d * d, .2)) * 5.5, r = vec2(1., 1.7320508), m = r * .5, a1 = mod(p, r) - m, b1 = mod(p - m, r) - m, g = dot(a1, a1) < dot(b1, b1) ? a1 : b1, ab = abs(g);
+  float e = .5 - max(dot(ab, vec2(.5, .8660254)), ab.x), h = Hash(floor((p - g) * 3. + .5) + floor(step12 / 2.)), in_ = Hard(.78 - d, w);
+  float wave = exp(-pow((d - k.y) * 7., 2.)) * (k.y < .95 ? 1. : 0.), press = k.x, lit = saturate(wave + press * (.95 - d) * .75);
+  float line = Hard(.045 + .035 * lit - e, .03), cell = step(1. - .75 * lit, h);
+  vec3 c = mid * (.10 + .35 * d * d) + mid * line * (.45 + .9 * lit) + lerp(mid, hot, .55) * cell * .55 * lit;
+  float x = (atan(q.y, q.x) / (2. * PI) + .5) * 26. + step12 * .22 - d * 6., f = frac(x), n = Hash(vec2(floor(mod(x, 26.)), 4.)), out_ = .80 + (.03 + .17 * n * (.35 + press)) * f * f;
+  float torn = Hard(out_ - d, w) * Hard(d - .755, w), rim = Hard(.016 + .012 * press - abs(d - .775), w);
+  c = lerp(c * in_, mid, torn); c = lerp(c, hot, rim);
+  float glow = exp(-abs(d - .78) * 16.) * .45 * smoothstep(1., .9, d);
+  o = vec4(c + mid * glow, max(max(torn, rim), in_ * (.16 + .5 * cell * lit + .4 * line)));`);
+// A splash torn off whatever is pushed aside: wide at its foot, its point at +y. k.x: length over width
+SHADERS.fxJet = fx(`
+  float y = q.y * .5 + .5, x = abs(q.x), side = q.x > 0. ? 1. : -1., u = (y * k.x - t * 13.) * .55 + x * 1.1 + side * 3.3 + seed * 7., f = frac(u), h = Hash(vec2(floor(u), side + seed));
+  float body = pow(saturate(1. - y), .8) * smoothstep(0., .10, y), e = w + .02;
+  float A = Hard((.52 + .48 * h * (1. - f)) * body - x, e), B = Hard((.36 + .36 * h * (1. - f)) * body - x, e), C = Hard(.24 * body * (1. - y * 1.3) - x, e);
+  vec3 c = lerp(lerp(vec3(.04, .012, .04), lerp(mid, low, smoothstep(.1, .8, y)), B), hot, C); o = vec4(c * A, A);`);
+// The fire round a body that gathers itself: ink outside, colour, a white-hot edge, and hollow within. k.x: 0 tongues of fire, 1 curling water. k.y: how wild. k.z: how much of it can be seen through: the ink and the inside go first
+SHADERS.fxAura = fx(`
+  float y = q.y * .5 + .5, sway = (Noise(vec2(y * 2.6 - t * 3.6, seed)) - .5) * .55 * y * y, x0 = q.x + sway, x = abs(x0), side = x0 > 0. ? 1. : -1.;
+  float wide = (.20 + .44 * sqrt(saturate(y * 3.4))) * pow(saturate(1. - y), .62) * 1.25 * smoothstep(0., .05, y);
+  float many = lerp(3.6, 2.8, k.x), lean = lerp(3.6, 3.4, k.x), u = y * many - x * lean - t * lerp(2.6, 1.9, k.x) + side * 2.7 + seed, f = frac(u), h = Hash(vec2(floor(u), side + seed));
+  float torn = ((.22 + .62 * h) * pow(f, 1.7) + .10 * Noise(vec2(y * 9. - t * 7., side * 4. + seed))) * (.5 + .6 * k.y) * smoothstep(.02, .25, y) * lerp(1., .5, smoothstep(.35, .95, y)), e = w * 1.5, s = wide * (.62 + torn) - x, near = .35 + .65 * smoothstep(0., .3, wide);
+  float ink = s + .075 * near, color = s, heat = s - .085 * near, hollow = s - .115 * near;
+  float A = Hard(ink, e), B = Hard(color, e), C = Hard(heat, e), D = Hard(hollow, e), wisp = smoothstep(.60, .78, Noise(vec2(x0 * 11. + seed, y * 2.2 - t * 5.)));
+  vec3 c = lerp(vec3(.035, .012, .035), lerp(low, mid, .35 + .65 * y), B); c = lerp(c, hot, C);
+  vec3 in_ = lerp(mid, halo, .35) * (.30 + .25 * (1. - y)) + mid * wisp * .45; float solid = A * lerp(1. - .85 * k.z, 1., B * (1. - .45 * k.z)), in2 = 1. - .75 * k.z, a = lerp(solid, (.22 + .25 * wisp) * in2, D);
+  o = vec4(lerp(c * solid, in_ * in2, D), a) * smoothstep(1., .96, y);`);
+// A splinter of rock, hot along the side that is turned to the light. k.x: where that is
+SHADERS.fxChip = fx(`
+  float s = 9., s2 = 9.; for (float j = 0.; j < 5.; j++) { float a = j * 1.2566 + Hash(vec2(j, seed)) * .9, r = .38 + .5 * Hash(vec2(j + 7., seed)), v = r - dot(q, vec2(cos(a), sin(a))); s = min(s, v); if (cos(a - k.x) > .1) s2 = min(s2, v); }
+  float A = Hard(s, w * 1.5), B = Hard(.13 - s2, w * 1.5); vec3 c = lerp(vec3(.05, .025, .055), lerp(mid, hot, Hard(.05 - s2, w * 1.5)), B); o = vec4(c * A, A);`);
+
+// An explosion as it is drawn: lumps of white heat that turn to colour, then to ink, and fall apart. k: radius, age (0 to 1)
+SHADERS.fxBoom = fx(`
+  vec2 n = q / max(d, .001); float u = k.y, lump = Clouds(n * 2.1 + seed * 3.7 + u * .5), y0 = (atan(q.y, q.x) / (2. * PI) + .5) * 13. + Noise(n * 3. + seed) * 1.6, b0 = frac(y0) * 2. - 1., puff = sqrt(saturate(1. - b0 * b0)), r = k.x * (.56 + .34 * lump + .13 * puff);
+  float x = (atan(q.y, q.x) / (2. * PI) + .5) * 19. + d * 2.4 + seed, f = frac(x), h = Hash(vec2(floor(mod(x, 19.)), seed)); r += k.x * .16 * h * f * f * (1. - u);
+  float in_ = r - d, v = in_ / k.x + (Clouds(q * 3.4 / k.x * .8 + seed * 5. - u) - .50) * .85, left = Clouds(q * 4.2 + seed * 2. + u) - lerp(.10, .84, u * u) + (1. - u) * .25, e = w * 2.;
+  float A = Hard(min(in_, left * .35), w), B = Hard(min(in_ - .035, left * .35 - .012), w), c1 = Hard(v + .08 - u * .55, e * 2.), c2 = Hard(v - .04 - u * .72, e * 2.), c3 = Hard(v - .17 - u * .95, e * 2.), c4 = Hard(v - .27 - u * 1.6, e * 2.);
+  vec3 c = vec3(.040, .014, .040); c = lerp(c, low * .55, c1 * B); c = lerp(c, mid, c2 * B); c = lerp(c, hot, c3 * B); c = lerp(c, vec3(1.), c4 * B);
+  float glow = exp(-max(d - r, 0.) * 7.) * smoothstep(1., .7, d) * .55 * (1. - u) * (1. - u);
+  o = vec4(c * A + lerp(mid, halo, .4) * glow * (1. - A), A);`);
+
+// ---- the game's own glow, for the half that shows it as it is now (SunderGlow.shader; 6 covers what is behind it, as bright as `bright`)
 SHADERS.fxNow = `in vec2 q; out vec4 col; uniform vec3 tint; uniform float bright, seed, age, longer; uniform int kind;
 void main() {
   vec2 p = q; float d = length(p), away = saturate(1. - d), t = sun.w, light, core = 0.;
@@ -125,6 +169,13 @@ void main() {
     core = smoothstep(e * .46, e * .12, x); light = smoothstep(1., e * .45, x) * (.45 + .75 * run) + core * .5;
     float end = saturate((1. - abs(p.y)) * longer * 1.8); light *= end; core *= end;
   } else if (kind == 2) { float r = (d - .86) * lerp(11., 30., age); light = exp(-r * r) * saturate((1. - d) * 14.); }
+  else if (kind == 4) { // the flame and the ribbons, for more than one body
+    float y = p.y * .5 + .5, lick = Clouds(vec2(p.x * 2.2 + seed * 13., y * 2.4 - t * 3.4)), tall = Noise(vec2(p.x * 5. + seed * 7., t * 5.));
+    float wide = (.30 + .62 * sqrt(saturate(y * 3.2))) * (1. - pow(saturate(y), 1.5) * (.62 + .35 * tall)), x = abs(p.x) + (lick - .5) * .42 * y, inside = saturate(x / max(wide, .02));
+    light = smoothstep(1., .72, inside) * pow(inside, 2.2) * smoothstep(0., .10, y) * smoothstep(1., .7, y) * (.55 + .9 * lick);
+  } else if (kind == 6) { float a = saturate(smoothstep(.15, .85, away * 1.35 + (Clouds(p * 1.7 + seed * 31. + age * .6) - .55) * 1.25)) * bright; col = vec4(Out(Lin(tint), 0.).rgb * a, a); return; }
+  else if (kind == 8) { float turn = atan(p.y, p.x), arm = sin(turn * 3. + 9. * sqrt(d) + t * 9. + seed * 6.); light = smoothstep(.2, 1., arm) * smoothstep(1., .75, d) * smoothstep(.05, .3, d) * (.5 + .8 * Clouds(p * 4. + t)); }
+  else if (kind == 7) light = pow(away, 1.5) * .25 + smoothstep(.75, .97, d) * smoothstep(1., .985, d) + .6 * pow(saturate(1. - abs(d - .8) * 5.), 2.) * Clouds(p * 3. + t);
   else { float star = saturate(1. - abs(p.x) * 22. * (abs(p.y) + .06)) * saturate(1. - abs(p.y)) + saturate(1. - abs(p.y) * 22. * (abs(p.x) + .06)) * saturate(1. - abs(p.x)); light = star * star + away * away * away * away * 1.5; }
   light *= bright; vec3 c = Lin(tint) * light * .6 + core * bright * .34; float top = max(c.r, max(c.g, c.b)); c /= 1. + top * .55;
   vec4 s = Out(c, 0.); s.rgb *= .45 + .55 * saturate(top); col = vec4(s.rgb, saturate(max(s.r, max(s.g, s.b)) * .7));

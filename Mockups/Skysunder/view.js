@@ -242,5 +242,5 @@ const View = (() => {
     }
   }
   // storm.js builds on the same pieces
-  return { start, draw, kit: () => ({ gl, cv, vao, basin, models, targets, V, mul, hex, lin, compile, use, set, resize, joints, FIGHTERS, COLUMNS, SUN }) };
+  return { start, draw, kit: () => ({ gl, cv, vao, basin, models, targets, V, mul, hex, lin, compile, use, set, resize, joints, move, turn, FIGHTERS, POSE, COLUMNS, SUN }) };
 })();

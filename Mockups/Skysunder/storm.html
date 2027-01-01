@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sunder Wars storm look</title>
-<meta name="claude:search" content="Interactive before and after of a beam attack in a 3D anime arena fighter: the game's current look on the left of a slider, a storm look on the right with black ink strokes, white-hot energy, lightning rings and a dark violet sky. Drag to turn the camera, pick one of two fighters, pause or play. A visual effects style mockup.">
+<meta name="claude:search" content="Interactive before and after of nine moves in a 3D anime arena fighter: ki blasts, melee hits, a dash, a beam attack, a beam clash, a block, charging energy, powering up into a new form and two finishers, plus an aura that grows with a ki bar. The game's current look is on the left of a slider, a storm look on the right with black ink strokes, white-hot energy, lightning and a dark violet sky. Drag to turn the camera, pick the move and one of two fighters, pause or play. A visual effects style mockup.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700&display=swap">
 <style>
@@ -23,11 +23,18 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #cut span{position:absolute;top:14px;padding:3px 11px 4px;border-radius:5px;background:var(--deep);color:var(--ink);font:700 18px/1.2 "Saira Condensed","Arial Narrow",system-ui,sans-serif;white-space:nowrap}
 #cut span:first-child{right:34px}#cut span:last-child{left:34px;background:var(--mine);color:var(--deep)}
 footer{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
-fieldset{display:flex;gap:4px;margin:0;padding:0;border:0}
+fieldset{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:0;padding:0;border:0}
+@media (max-width:560px){footer{gap:8px 14px;padding-inline:8px}#move{display:grid;grid-template-columns:repeat(5,1fr);width:100%}#move button{padding:0 2px}#play{width:72px}}
 legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-footer button{min-width:44px;min-height:44px;padding:0 16px;border:0;border-radius:6px;background:#3a1d3b;color:var(--ink);font:inherit;cursor:pointer}
+footer button{min-width:44px;min-height:44px;padding:0 15px;border:0;border-radius:6px;background:#3a1d3b;color:var(--ink);font:inherit;cursor:pointer}
 footer button[aria-pressed=true]{background:var(--mine);color:var(--deep);font-weight:700}
 #play{width:84px}
+#bar{flex:1 0 100%;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:700}
+#ki{-webkit-appearance:none;appearance:none;flex:0 1 460px;height:44px;margin:0;background:none;cursor:pointer;--full:linear-gradient(90deg,var(--mine) var(--ki),#3a1d3b var(--ki))}
+#ki::-webkit-slider-runnable-track{height:16px;border-radius:4px;background:var(--full)}
+#ki::-moz-range-track{height:16px;border-radius:4px;background:var(--full)}
+#ki::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:32px;margin-top:-8px;border-radius:4px;background:var(--ink)}
+#ki::-moz-range-thumb{width:14px;height:32px;border:0;border-radius:4px;background:var(--ink)}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 #wait{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;font-size:20px;padding:24px;background:var(--deep)}
 #wait progress{width:min(260px,70vw);height:8px;accent-color:var(--mine)}
@@ -36,38 +43,45 @@ footer button[aria-pressed=true]{background:var(--mine);color:var(--deep);font-w
 <body>
 <header><h1>Sunder Wars storm look</h1></header>
 <main>
-  <canvas aria-label="One fighter, seen from behind, winds up a beam and fires it at the other"></canvas>
+  <canvas aria-label="One fighter, seen from behind, doing the chosen move, with the other in the distance"></canvas>
   <button id="cut" role="slider" aria-label="Compare the current look with the storm look" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span>Now</span><span>Storm</span></button>
   <div id="wait"><span>Loading the fighters</span><progress max="5" value="0"></progress></div>
 </main>
 <footer>
-  <fieldset id="who"><legend>Who fires</legend><button id="kiln">Kiln</button><button id="tarn">Tarn</button></fieldset>
+  <label id="bar">Ki <input id="ki" type="range" min="0" max="100" value="40"></label>
+  <fieldset id="move"><legend>Move</legend><button id="aura">Ki aura</button><button id="blasts">Ki blasts</button><button id="hits">Hits</button><button id="dash">Dash</button><button id="beam">Beam</button><button id="clash">Clash</button><button id="block">Block</button><button id="charge">Charge</button><button id="power">Power up</button><button id="finisher">Finisher</button></fieldset>
+  <fieldset id="who"><legend>Fighter</legend><button id="kiln">Kiln</button><button id="tarn">Tarn</button></fieldset>
   <fieldset><legend>Playback</legend><button id="play">Pause</button></fieldset>
 </footer>
 <script src="shaders.js"></script>
 <script src="view.js"></script>
 <script src="storm-shaders.js"></script>
+<script src="storm-moves.js"></script>
 <script src="storm.js"></script>
 <script>
 {
   const $ = q => document.querySelector(q), main = $('main'), cv = $('canvas'), cut = $('#cut'), wait = $('#wait'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const st = { front: 'Kiln', cut: .28, yaw: 0, pitch: 0, time: 1.2, calm: calm.matches };
+  const st = { move: 'aura', ki: 0, front: 'Kiln', cut: .28, yaw: 0, pitch: 0, time: 0, calm: calm.matches };
+  const bar = $('#ki'); let held = false; // the bar fills by itself for the aura, until somebody takes hold of it
+  const fill = () => { if (!held) st.ki = st.move === 'aura' ? Storm.fill(st.time) : .4; bar.value = Math.round(st.ki * 100); bar.style.setProperty('--ki', st.ki * 100 + '%'); };
+  bar.oninput = () => { held = true; st.ki = bar.value / 100; };
   let toYaw = 0, toPitch = 0, playing = !calm.matches, sharp = Math.min(devicePixelRatio || 1, 2), slow = 0, last = 0;
-  if (!playing) st.time = 3.1;
-  const mark = () => {
+    const mark = () => {
     for (const b of $('#who').querySelectorAll('button')) b.setAttribute('aria-pressed', b.textContent === st.front);
+    for (const b of $('#move').querySelectorAll('button')) b.setAttribute('aria-pressed', b.id === st.move);
     $('#play').textContent = playing ? 'Pause' : 'Play';
     document.documentElement.style.setProperty('--mine', st.front === 'Kiln' ? '#ff3d62' : '#3dbcff');
   };
   const slide = x => { st.cut = Math.min(1, Math.max(0, x)); cut.style.left = st.cut * 100 + '%'; cut.setAttribute('aria-valuenow', Math.round(st.cut * 100)); };
   $('#who').onclick = e => { if (e.target.localName === 'button') { st.front = e.target.textContent; mark(); } };
+  $('#move').onclick = e => { if (e.target.localName === 'button') { st.move = e.target.id; if (st.move === 'aura') held = false; st.time = playing ? 0 : Storm.still(st.move); mark(); } }; // from its start
   $('#play').onclick = () => { playing = !playing; mark(); };
   cut.onpointerdown = e => { cut.setPointerCapture(e.pointerId); e.stopPropagation(); };
   cut.onpointermove = e => { if (cut.hasPointerCapture(e.pointerId)) { const r = main.getBoundingClientRect(); slide((e.clientX - r.left) / r.width); } };
   cut.onkeydown = e => { const d = { ArrowLeft: -.05, ArrowRight: .05 }[e.key]; if (d) { slide(st.cut + d); e.preventDefault(); } };
   let from = null;
   main.onpointerdown = e => { from = [e.clientX, e.clientY]; main.setPointerCapture(e.pointerId); };
-  main.onpointermove = e => { if (!from) return; toYaw = Math.min(1.1, Math.max(-1.1, toYaw + (e.clientX - from[0]) * .005)); toPitch = Math.min(.5, Math.max(-.2, toPitch + (e.clientY - from[1]) * .004)); from = [e.clientX, e.clientY]; };
+  main.onpointermove = e => { if (!from) return; toYaw += (e.clientX - from[0]) * .006; toPitch = Math.min(.5, Math.max(-.2, toPitch + (e.clientY - from[1]) * .004)); from = [e.clientX, e.clientY]; };
   main.onpointerup = main.onpointercancel = () => { from = null; };
 
   function frame(now) {
@@ -82,13 +96,14 @@ footer button[aria-pressed=true]{background:var(--mine);color:var(--deep);font-w
     const ease = calm.matches ? 1 : 1 - Math.exp(-dt * 9);
     st.yaw += (toYaw - st.yaw) * ease; st.pitch += (toPitch - st.pitch) * ease; st.calm = calm.matches;
     if (playing) st.time += dt;
+    fill();
     Storm.draw(st);
   }
   const bring = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(Error('A model did not load. Reload the page to try again.')); document.body.append(s); });
   mark(); slide(st.cut);
   let got = 0;
   Promise.all(['Basin', 'Kiln', 'Tarn', 'KilnClean', 'TarnClean'].map(n => bring('models/' + n + '.js').then(() => { $('progress').value = ++got; })))
-    .then(() => Storm.start(cv)).then(() => { wait.remove(); window.READY = true; if (location.hash !== '#still') requestAnimationFrame(frame); }, e => { wait.textContent = e.message; });
+    .then(() => Storm.start(cv)).then(() => { if (!playing) st.time = Storm.still(st.move); wait.remove(); window.READY = true; if (location.hash !== '#still') requestAnimationFrame(frame); }, e => { wait.textContent = e.message; });
 }
 </script>
 </body>

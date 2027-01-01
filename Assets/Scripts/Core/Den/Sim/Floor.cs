@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using UnityEngine;
 
@@ -428,7 +429,8 @@ namespace Den.Sim
         public static readonly Placed[] YardThings =
         {
             Put("PicnicTable", 6.55f, -1.45f, 90f, 0.90f, 0.72f), Put("Grill", 5.45f, 2.35f, 90f, 0.40f, 0.30f), Put("LawnChair1", 6.75f, 1.90f, 200f, 0.32f, 0.34f), Put("LawnChair2", 7.55f, 1.62f, 235f, 0.32f, 0.34f),
-            Put("Tree", 10.35f, 2.95f, 0f, 0.30f, 0.30f, true), Put("Swing", 9.05f, 2.70f, 0f, 0.36f, 0.36f, true), Put("Shed", 11.15f, -3.35f, 270f, 1.00f, 0.95f), Put("DogHouse", 8.95f, -3.75f, 10f, 0.42f, 0.50f), Put("Cooler", 5.22f, -0.95f, 90f, 0.30f, 0.18f),
+            Put("Tree", Treehouse.X, Treehouse.Z, 0f, 0.29f, 0.29f, true), Put("Shed", 11.15f, -3.35f, 270f, 1.00f, 0.95f), Put("DogHouse", 8.95f, -3.75f, 10f, 0.42f, 0.50f), Put("Cooler", 5.22f, -0.95f, 90f, 0.30f, 0.18f),
+            Put("Pool", 11.25f, -1.15f, 0f, 0.56f, 0.56f, true), Put("Planter", 11.45f, 4.87f, 180f, 0.60f, 0.26f), Put("TrashCans", 5.16f, -3.72f, 90f, 0.52f, 0.25f),
         };
 
         /// <summary>The middle of the wall between the house and the yard: what's to the right of this is out there.</summary>
@@ -536,13 +538,14 @@ namespace Den.Sim
         /// <summary>Either of them: past the door in the kitchen's near wall.</summary>
         public static bool Below(Vector2 p) => OnStairs(p) || InCellar(p);
 
-        /// <summary>From the plan to the room, and back: only the basement isn't where the plan has it.</summary>
-        public static Vector3 World(Vector2 p, float up = 0f) => new Vector3(InAttic(p) ? p.x - AtticOff : p.x, up, InCellar(p) ? p.y + Under : p.y);
+        /// <summary>From the plan to the room, and back: only the basement and the treehouse aren't where the plan has them. Back from the treehouse it's Treehouse.OnPlan.</summary>
+        public static Vector3 World(Vector2 p, float up = 0f) => new Vector3(InAttic(p) ? p.x - AtticOff : p.x, up, InCellar(p) ? p.y + Under : Treehouse.In(p) ? p.y - Treehouse.Over : p.y);
         public static Vector2 OnPlan(Vector3 p) => new Vector2(p.x, p.y < CellarRoof + 0.1f && p.z > CellarLine && p.x < GarageWall ? p.z - Under : p.z);
 
-        /// <summary>Where a step from one place to another ends on the plan: over the line at the foot of the stairs it goes on in the basement, or the other way round.</summary>
+        /// <summary>Where a step from one place to another ends on the plan: over the line at the foot of the stairs it goes on in the basement, or the other way round. So it does at the foot of the treehouse's.</summary>
         public static Vector2 Crossed(Vector2 from, Vector2 to)
         {
+            if (InYard(from)) return Treehouse.Crossed(from, to);
             if (InCellar(from)) { if (to.y < CellarLine - Under) to.y += Under; }
             else if (to.y > CellarLine && to.x < StairsFoot && OnStairs(from)) to.y -= Under;
             return to;
@@ -551,6 +554,7 @@ namespace Den.Sim
         /// <summary>A place, as whoever stands at the other one would get there in a straight line: across that line it's right next to them, whatever the plan says.</summary>
         public static Vector2 From(Vector2 at, Vector2 to)
         {
+            if (Treehouse.In(at) || Treehouse.In(to)) return Treehouse.From(at, to);
             if (InCellar(at) && OnStairs(to)) to.y -= Under;
             else if (OnStairs(at) && InCellar(to)) to.y += Under;
             return to;
@@ -597,7 +601,7 @@ namespace Den.Sim
         const float BenchX = 3.04f, BenchDeep = 0.52f, BenchZ = -Deep - NookDeep + BenchDeep / 2f;
 
         /// <summary>How high the floor of a room is, without what lies on it: only the nook's is a step up.</summary>
-        public static float Step(float x, float z) => InNook(new Vector2(x, z)) ? NookUp : Below(new Vector2(x, z)) ? Down(x, z) : 0f;
+        public static float Step(float x, float z) => InNook(new Vector2(x, z)) ? NookUp : Below(new Vector2(x, z)) ? Down(x, z) : x > YardWall ? Treehouse.High(new Vector2(x, z)) : 0f;
 
         public static bool InNook(Vector2 p, float more = 0f) => p.y < -Deep - more && p.x > NookLeft && p.x < NookRight;
         public static bool InKitchen(Vector2 p, float more = 0f) => p.x < -Wide - more && p.x > GarageWall && p.y > -Deep - 0.06f;
@@ -793,6 +797,7 @@ namespace Den.Sim
         public static float Ground(float x, float z, float edge = 0.02f)
         {
             if (x < StairsRight + 0.05f && z < CellarLine && Below(new Vector2(x, z))) return Down(x, z);
+            if (x > YardWall) return Treehouse.High(new Vector2(x, z));
             if (z < -Deep + edge * 2f && x > NookLeft && x < NookRight) return z < -Deep ? NookUp : x < NookWay ? NookUp * Mathf.Clamp01((-Deep - z) / (edge * 2f) + 1f) : 0f;
             x -= rug.x; z -= rug.y;
             float a = (x * rugCos - z * rugSin) / RugWide, b = (x * rugSin + z * rugCos) / RugDeep;
@@ -926,11 +931,20 @@ namespace Den.Sim
                 }
                 return p;
             }
+            if (Treehouse.In(p))
+            {
+                for (int round = 0; round < 4; round++)
+                {
+                    foreach (var t in Treehouse.Things) p = Out(p, t, body);
+                    p = Treehouse.Inside(p, body);
+                }
+                return p;
+            }
             for (int round = 0; round < 4; round++) // out of one thing can be into the next
             {
                 foreach (var t in stands) p = Out(p, t, body);
                 if (InBedroom(p)) foreach (var t in Furnished) p = Out(p, t, body);
-                if (yard) foreach (var t in YardThings) p = Out(p, t, body);
+                if (yard) { foreach (var t in YardThings) p = Out(p, t, body); p = Treehouse.Beside(p, body); }
                 if (InGarage(p)) foreach (var t in GarageThings) p = Out(p, t, body);
                 if (InAttic(p)) foreach (var t in AtticThings) p = Out(p, t, body);
                 p = Inside(p, body, outdoors, yard);
@@ -1000,6 +1014,11 @@ namespace Den.Sim
         /// <summary>Somebody there would be in a wall or in something that stands around.</summary>
         public static bool Blocked(Vector2 p, float body = Body)
         {
+            if (Treehouse.In(p))
+            {
+                foreach (var t in Treehouse.Things) if (Hits(p, t, body - 0.003f)) return true;
+                return (Treehouse.Inside(p, body) - p).sqrMagnitude > 1e-5f;
+            }
             if ((Inside(p, body, false, InYard(p)) - p).sqrMagnitude > 1e-5f) return true;
             if (Below(p))
             {
@@ -1008,7 +1027,7 @@ namespace Den.Sim
             }
             foreach (var t in stands) if (Hits(p, t, body - 0.003f)) return true;
             if (InBedroom(p)) foreach (var t in Furnished) if (Hits(p, t, body - 0.003f)) return true;
-            if (InYard(p)) foreach (var t in YardThings) if (Hits(p, t, body - 0.003f)) return true;
+            if (InYard(p)) { foreach (var t in YardThings) if (Hits(p, t, body - 0.003f)) return true; if ((Treehouse.Beside(p, body - 0.003f) - p).sqrMagnitude > 1e-5f) return true; }
             if (InGarage(p)) foreach (var t in GarageThings) if (Hits(p, t, body - 0.003f)) return true;
             if (InAttic(p)) foreach (var t in AtticThings) if (Hits(p, t, body - 0.003f)) return true;
             return false;
@@ -1024,7 +1043,7 @@ namespace Den.Sim
         // ------------------------------------------------------------------ the way from one place to another
 
         /// <summary>Corners to turn at: with these, there's a way from everywhere to everywhere that's made of straight lines.</summary>
-        static readonly Vector2[] corners =
+        static readonly Vector2[] corners = Treehouse.Corners.Concat(new[]
         {
             // Along behind the couch and the long table, from the front door to the hallway.
             new Vector2(-1.98f, 0.60f), new Vector2(-2.10f, 1.10f), new Vector2(-1.40f, -1.40f), new Vector2(-0.58f, -1.45f), new Vector2(-0.62f, 1.35f), new Vector2(-1.40f, 1.50f), new Vector2(-1.90f, -2.10f),
@@ -1032,9 +1051,9 @@ namespace Den.Sim
             new Vector2(0.67f, -1.60f), new Vector2(1.24f, -1.55f), new Vector2(1.24f, -0.70f), new Vector2(1.52f, -0.53f), new Vector2(1.24f, 0.55f), new Vector2(1.30f, 1.45f), new Vector2(0.30f, 1.50f),
             // Round the loveseat, past the bookshelf, and on to the sliding door. In front of the fireplace and the TV.
             new Vector2(1.24f, -2.00f), new Vector2(2.40f, -2.05f), new Vector2(3.45f, -1.60f), new Vector2(3.80f, -1.40f), new Vector2(3.40f, -0.92f), new Vector2(3.07f, -0.58f), new Vector2(4.24f, -0.60f), YardIn, new Vector2(4.16f, 0.30f), new Vector2(3.30f, 0.15f), new Vector2(2.60f, -0.45f), new Vector2(2.40f, 0.60f), new Vector2(1.90f, 1.55f), new Vector2(2.60f, 1.20f), new Vector2(3.70f, 0.60f),
-            // In the yard: round the picnic table, the lawn chairs, the tree and its swing.
+            // In the yard: round the picnic table, the lawn chairs and the wading pool. Round the tree and up into it: see Treehouse.
             YardOut, new Vector2(5.40f, YardZ), new Vector2(5.50f, -1.40f), new Vector2(5.55f, -2.65f), new Vector2(7.60f, -2.65f), new Vector2(7.60f, -0.20f), new Vector2(6.10f, 1.60f), new Vector2(6.40f, 2.70f), new Vector2(7.90f, 2.40f), new Vector2(8.20f, 1.20f), new Vector2(8.40f, 3.30f),
-            new Vector2(9.70f, 2.10f), new Vector2(9.75f, 3.60f), new Vector2(11.00f, 2.40f), new Vector2(11.00f, 3.60f), new Vector2(9.80f, -2.40f), new Vector2(8.20f, -3.20f), new Vector2(10.40f, -1.90f), new Vector2(9.70f, -3.00f),
+            new Vector2(9.70f, 2.10f), new Vector2(11.30f, -0.10f), new Vector2(10.30f, -0.60f), new Vector2(9.80f, -2.40f), new Vector2(8.20f, -3.20f), new Vector2(10.40f, -1.90f), new Vector2(9.70f, -3.00f),
             // Through the doorway, and along between the bar and the stove.
             new Vector2(-2.86f, 0.99f), new Vector2(-3.50f, 0.99f), new Vector2(-3.98f, 0.62f), new Vector2(-4.23f, 0.30f), new Vector2(-4.23f, -1.00f), new Vector2(-4.20f, -1.89f), new Vector2(-4.10f, -2.20f),
             // Through the door into the garage, and round the pool table.
@@ -1047,7 +1066,7 @@ namespace Den.Sim
             new Vector2(-1.40f, -2.12f), new Vector2(-1.40f, Doormat.y), Doormat,
             // Through the kitchen's near wall, down the stairs, and round in the basement: along the shelves, which are always there, and out of the way of what's piled up next to them.
             CellarIn, new Vector2(CellarDoor, -3.05f), CellarOut, new Vector2(-8.22f, -3.05f), new Vector2(-8.22f, -2.30f - Under), new Vector2(-8.22f, -1.50f - Under), new Vector2(-6.60f, -1.40f - Under), new Vector2(-6.40f, -0.60f - Under), new Vector2(-6.40f, 1.20f - Under), new Vector2(-7.70f, 1.55f - Under), new Vector2(-8.85f, 1.20f - Under), new Vector2(-8.85f, -0.60f - Under),
-        };
+        }).ToArray();
         /// <summary>Just inside the bedroom: nothing may ever stand there.</summary>
         public static Vector2 Doormat => new Vector2(-2.40f, (BedWayNear + BedWayFar) / 2f);
         static float[][,] apart; // how far it is from one corner to another, on foot: with the attic's stairs folded up, and with them in the way
@@ -1058,16 +1077,17 @@ namespace Den.Sim
         {
             Vector2 way = From(a, b) - a;
             float far = way.magnitude;
-            bool low = Below(a) || Below(b);
-            if (far > 12f && low) return false; // it isn't even on the same part of the plan
+            bool low = Below(a) || Below(b), tree = Treehouse.In(a) || Treehouse.In(b);
+            if (far > 12f && (low || tree)) return false; // it isn't even on the same part of the plan
             Vector2 at = a;
             for (float d = 0.12f; d < far - 0.1f; d += 0.06f)
             {
                 Vector2 p = a + way / far * d;
                 if (low) p = at = InCellar(at) == InCellar(a) ? Crossed(at, p) : InCellar(a) ? p + new Vector2(0f, Under) : p - new Vector2(0f, Under);
+                if (tree) p = at = Crossed(at, Treehouse.In(at) == Treehouse.In(a) ? p : p + new Vector2(0f, Treehouse.In(a) ? -Treehouse.Over : Treehouse.Over));
                 if (Blocked(p, body) || low && InCellar(p) && !Below(b)) return false; // under the garage isn't in it
             }
-            return true;
+            return !tree || Treehouse.In(at) == Treehouse.In(b);
         }
 
         static void Measure()
@@ -1094,8 +1114,10 @@ namespace Den.Sim
             if (Furnished.Length > 0 && InBedroom(to)) to = Doormat; // and the rest from there
             // Once things have been moved about up here, the corners below only do for the basement, where nothing ever is: to its door, and on from there.
             bool low = Below(from), under = Below(to);
+            bool high = Treehouse.In(from), over = Treehouse.In(to);
             if (arranged && low && !under) to = CellarIn;
-            if (arranged && !low && !InAttic(from) && !(stairs && InGarage(from) && InGarage(to)) && !(under && from.y < CellarIn.y + 0.25f && Mathf.Abs(from.x - CellarDoor) < 0.3f)) return Trail.House.Toward(from, under ? CellarIn : to);
+            if (arranged && high && !over) to = Treehouse.Below;
+            if (arranged && !high && !(over && (from - Treehouse.Below).magnitude < 0.3f) && !low && !InAttic(from) && !(stairs && InGarage(from) && InGarage(to)) && !(under && from.y < CellarIn.y + 0.25f && Mathf.Abs(from.x - CellarDoor) < 0.3f)) return Trail.House.Toward(from, under ? CellarIn : over ? Treehouse.Below : to);
             float[] rest;
             lock (ends) // the tests ask from several threads
             {
@@ -1155,6 +1177,8 @@ namespace Den.Sim
             s.Append(",\n \"fire\": [").Append(string.Join(", ", N(Fire.x), N(Fire.y), N(Fire.z))).Append(']');
             s.Append(",\n \"fan\": [").Append(string.Join(", ", N(Fan.x), N(Fan.z), N(Fan.y))).Append(']');
             s.Append(",\n \"outdoors\": {").Append(string.Join(",", Array.ConvertAll(YardThings, t => $"\n  \"{t.Name}\": [{N(t.At.x)}, {N(t.At.y)}, {N(t.Turn)}]"))).Append("\n }");
+            s.Append(",\n \"treehouse\": [").Append(string.Join(", ", N(Treehouse.X), N(Treehouse.Z), N(Treehouse.Up), N(Treehouse.Left), N(Treehouse.Right), N(Treehouse.Near), N(Treehouse.Far), N(Treehouse.DoorNear), N(Treehouse.DoorFar), N(Treehouse.PorchLeft), N(Treehouse.PorchNear), N(Treehouse.PorchFar), N(Treehouse.Eave), N(Treehouse.Ridge), N(Treehouse.First), N(Treehouse.Round), N(Treehouse.Steps), N(Treehouse.Out))).Append(']');
+            s.Append(",\n \"treethings\": {").Append(string.Join(",", Array.ConvertAll(Treehouse.Things, t => $"\n  \"{t.Name}\": [{N(t.At.x)}, {N(t.At.y - Treehouse.Over)}, {N(t.Turn)}]"))).Append("\n }");
             s.Append(",\n \"phone\": [").Append(string.Join(", ", N(spots0[2].At.x), N(spots0[2].At.y))).Append(']');
             foreach (var tv in Tvs)
                 s.Append(tv.Screen == Tvs[0].Screen ? ",\n \"screen\": [" : ",\n \"screen2\": [").Append(string.Join(", ", N(tv.Screen.x), N(tv.Screen.y), N(tv.Screen.z), N(tv.Wide), N(tv.Tall), N(tv.Turn), N(tv.Console.x), N(tv.Console.y), N(tv.Console.z))).Append(']');

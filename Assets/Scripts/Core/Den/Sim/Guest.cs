@@ -245,7 +245,7 @@ namespace Den.Sim
         {
             Goal = what;
             waited = 0f;
-            patience = Floor.Below(At) ? 24f : Floor.InYard(At) || Floor.InAttic(At) || Floor.InGarage(At) || what == Use.Pool || what == Use.Seat && Floor.InGarage(Floor.Seats[seat].At) ? 17f : 9f;
+            patience = Floor.Below(At) || Treehouse.In(At) ? 24f : Floor.InYard(At) || Floor.InAttic(At) || Floor.InGarage(At) || what == Use.Pool || what == Use.Seat && Floor.InGarage(Floor.Seats[seat].At) ? 17f : 9f;
             Seat = what == Use.Seat ? seat : -1;
             if (what == Use.Arcade && !Floor.HasArcade) what = Goal = Use.None;
             Set(what == Use.Mail ? Worm ? Doing.Wormhole : Doing.Mailing : what == Use.Parcel ? Doing.Fetching : Doing.Walking);
