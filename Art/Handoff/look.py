@@ -19,7 +19,7 @@ from PIL import Image
 RES = os.path.join(kit.ROOT, 'Assets', 'Resources')
 CG = os.environ.get('UNITY_CG', '')
 SIZE = (1280, 720)
-LINEAR = '--linear' in sys.argv  # the game runs in gamma: there, light that's drawn on top of light adds up a good deal faster
+LINEAR = '--linear' in sys.argv  # a project can be set to either, and it has to look right in both. In gamma, light that's drawn on top of light adds up a good deal faster
 
 
 # ---------------------------------------------------------------- shaders
@@ -236,7 +236,7 @@ class Stage:
         """PostFx.cs, with the numbers from BridgeView.cs."""
         gl = self.gl; tri = gl.buffer(np.array([[-1, -1, 0, 0, 0], [3, -1, 0, 2, 0], [-1, 3, 0, 0, 2]], np.float32).tobytes())
         srgb = lambda c: [*c, 1.0] if not LINEAR else [*np.where(np.array(c) < 0.04045, np.array(c) / 12.92, ((np.array(c) + 0.055) / 1.055) ** 2.4), 1.0]
-        base = {'unity_MatrixVP': np.eye(4), 'unity_ObjectToWorld': np.eye(4), '_Threshold': 0.62 if LINEAR else 0.86, '_Bloom': 0.75 if LINEAR else 0.34, '_Vignette': 0.45, '_Saturation': 1.08, '_Contrast': 0.22, '_Rush': 0.0, '_Occlusion': 0.0, '_Dark': srgb((0.90, 0.98, 1.06)), '_Light': srgb((1.04, 1.0, 0.95)), '_Grain': 0.12 * 0.075, '_Fringe': 0.25, '_Time': [1, 20, 40, 60], '_ScreenParams': [*size, 1 + 1 / size[0], 1 + 1 / size[1]]}
+        base = {'unity_MatrixVP': np.eye(4), 'unity_ObjectToWorld': np.eye(4), '_Threshold': 1.0 if LINEAR else 0.86, '_Bloom': 0.40 if LINEAR else 0.34, '_Vignette': 0.45, '_Saturation': 1.08, '_Contrast': 0.22, '_Rush': 0.0, '_Occlusion': 0.0, '_Dark': srgb((0.90, 0.98, 1.06)), '_Light': srgb((1.04, 1.0, 0.95)), '_Grain': (0.02 if LINEAR else 0.12) * 0.075, '_Fringe': 0.25, '_Time': [1, 20, 40, 60], '_ScreenParams': [*size, 1 + 1 / size[0], 1 + 1 / size[1]]}
         def blit(shader, src, dst, extra={}, add=False):
             sh = self.post[shader]; fbo = gl.framebuffer([dst]); fbo.use(); sh.use(dict(base, _MainTex_TexelSize=[1 / src.width, 1 / src.height, src.width, src.height]), dict(self.pictures, _MainTex=src, _ShaftTex=self.pictures['black'], _OccludeTex=self.pictures['white'], **extra))
             if add: gl.enable(moderngl.BLEND); gl.blend_func = moderngl.ONE, moderngl.ONE
