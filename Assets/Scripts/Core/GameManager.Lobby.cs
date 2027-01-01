@@ -193,7 +193,7 @@ public partial class GameManager
         float clock = Next();
         farWaits[p] = clock <= 0f;
         if (now != g.Now || Mathf.Abs(clock - g.Clock) > 0.25f) { g.Set(now); g.Clock = clock; }
-        farAt[p] = new Vector2(Mathf.Clamp(Next(), Floor.GarageLeft + Floor.AtticOff, Floor.YardRight), Mathf.Clamp(Next(), Floor.StairsNear - Floor.Under, Floor.YardFar)); farTurn[p] = Next(); g.Pace = Mathf.Clamp(Next(), 0f, 5f); farSteps[p] = Next();
+        farAt[p] = new Vector2(Mathf.Clamp(Next(), Floor.GarageLeft + Floor.AtticOff, Floor.YardRight), Mathf.Clamp(Next(), Floor.StairsNear - Floor.Under, Floor.YardFar + Treehouse.Over)); farTurn[p] = Next(); g.Pace = Mathf.Clamp(Next(), 0f, 5f); farSteps[p] = Next();
         g.Seat = Whole(-1, Floor.Seats.Length - 1);
         if (g.Seat < 0 && (g.Down || g.Now == Doing.Rising)) g.Seat = 0;
         g.Goal = (Use)Whole(0, (int)Use.Cellar); g.Mood = Next(); g.Spin = Next(); g.Sold = Next() != 0f;

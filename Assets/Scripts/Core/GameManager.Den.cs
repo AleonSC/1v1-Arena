@@ -770,7 +770,7 @@ public partial class GameManager
         MailHeard(p, Passed);
         if (g.Climbs && g.Now == was && StairAt(g.Clock) != StairAt(clock)) Sfx.PlayLocal(Sound.Land, 0.22f * ByHatch, 1.15f + 0.1f * (StairAt(g.Clock) % 2));
         const float stride = 0.51f;
-        if (g.Pace > 0.3f && (int)(g.Steps / stride) != (int)(steps / stride)) Sfx.PlayLocal(Sound.Land, 0.10f, 1.5f + 0.2f * ((int)(g.Steps / stride) % 2));
+        if (g.Pace > 0.3f && (int)(g.Steps / stride) != (int)(steps / stride)) Sfx.PlayLocal(Sound.Land, Treehouse.In(g.At) ? 0.16f : 0.10f, (Treehouse.In(g.At) ? 1.1f : 1.5f) + 0.2f * ((int)(g.Steps / stride) % 2)); // hollow, on its boards
     }
 
     /// <summary>Which of the stairs to the attic they're on by then.</summary>

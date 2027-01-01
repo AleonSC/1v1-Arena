@@ -236,8 +236,8 @@ namespace Den.Sim
         {
             const float mid = (Floor.YardLeft + Floor.YardRight) / 2f;
             float x = who.x - mid, z = Mathf.Clamp(who.y, -3f, 3f);
-            at = new Vector3(mid + x * 0.14f, 4.3f, Floor.YardNear - 4.2f + z * 0.10f);
-            look = new Vector3(mid + x * 0.24f, 0.35f, 0.7f + z * 0.14f);
+            at = new Vector3(mid + x * 0.14f, 5.6f, Floor.YardNear - 5.0f + z * 0.10f);
+            look = new Vector3(mid + x * 0.24f, 1.45f, 1.0f + z * 0.14f); // with the treehouse, up to its roof
             fov = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(35.7f * Mathf.Deg2Rad) / aspect) * Mathf.Rad2Deg, 36f, 66f);
         }
 
