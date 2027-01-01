@@ -61,7 +61,8 @@ Shader "Arena/Shoulder Film"
             float4 frag(v2f_img i) : SV_Target
             {
                 float2 uv = i.uv, m = uv - 0.5;
-                float4 g = Noise0(uv * float2(1.0 / _Sun.w, 1.0) * (_MainTex_TexelSize.w / 256.0) + float2(frac(_ShNow.x * 7.31), frac(_ShNow.x * 3.77)));
+                // Grain: as fine as the picture, never the same twice
+                float2 dot_ = floor(uv * _MainTex_TexelSize.zw) + floor(frac(_ShNow.x * 0.37) * 977.0) * float2(1.0, 3.0); float grain = (Hash(dot_ + 0.5) + Hash(dot_.yx + 31.5)) * 0.5 - 0.5;
                 float3 c;
                 float split = (RAIN ? 0.0011 : 0.0006) * dot(m, m) * 4.0;
                 c.r = tex2Dlod(_MainTex, float4(uv + m * split * 2.0, 0.0, 0.0)).r; c.g = tex2Dlod(_MainTex, float4(uv, 0.0, 0.0)).g; c.b = tex2Dlod(_MainTex, float4(uv - m * split * 2.0, 0.0, 0.0)).b;
@@ -74,7 +75,7 @@ Shader "Arena/Shoulder Film"
                     c = lerp(l, c, 1.16); c += float3(-0.010, 0.010, 0.016) * (1.0 - l) * (1.0 - l); // teal in the dark
                     c = saturate(c); c = LinearToGammaSpace(c);
                     c = c * 0.955 + float3(0.020, 0.028, 0.036);
-                    c += (g.a - 0.5) * 0.060 * (1.0 - 0.55 * l);
+                    c += grain * 0.060 * (1.0 - 0.55 * l);
                     c *= 1.0 - dot(m, m) * 0.95;
                 }
                 else
@@ -94,7 +95,7 @@ Shader "Arena/Shoulder Film"
                     float l = dot(c, float3(0.3, 0.56, 0.14));
                     c = lerp(l, c, 1.10); c = lerp(c * float3(0.90, 1.0, 1.10), c * float3(1.05, 1.0, 0.92), smoothstep(0.05, 0.55, l)); // orange over teal
                     c = LinearToGammaSpace(saturate(c)); c = lerp(c, c * c * (3.0 - 2.0 * c), 0.28);
-                    c += (g.a - 0.5) * 0.020;
+                    c += grain * 0.026 * (1.0 - 0.5 * l);
                     c *= 1.0 - dot(m, m) * 0.55;
                 }
                 c = lerp(c, float3(0.42, 0.0, 0.01) * (0.4 + dot(c, 0.33)), saturate(_Film.y * smoothstep(0.12, 0.62, dot(m, m) * 1.7)));
