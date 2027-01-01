@@ -12,7 +12,7 @@ namespace HalfPipe
         public readonly HalfEye Eye;
         /// <summary>Who the camera follows, and is blue.</summary>
         public int Me { get; private set; }
-        /// <summary>Between two steps of the race: how far along, how far round, how fast.</summary>
+        /// <summary>Between two steps of the race: how far along, how far round, how fast, with a dash.</summary>
         public readonly float[] S = new float[2], A = new float[2], V = new float[2];
         /// <summary>No arrows on the floor: the pictures it all goes back to have none (Tools/HalfPress).</summary>
         public bool Bare;
@@ -26,7 +26,7 @@ namespace HalfPipe
         readonly HalfHeap heap = new HalfHeap();
         Mesh light, pieces;
         readonly List<Bit> bits = new List<Bit>();
-        readonly float[] lean = new float[2], beforeS = new float[2], beforeA = new float[2], beforeV = new float[2], beforeW = new float[2], pads = new float[Track.Pads.Length];
+        readonly float[] lean = new float[2], round = new float[2], heat = new float[2], beforeS = new float[2], beforeA = new float[2], beforeV = new float[2], beforeW = new float[2], pads = new float[Track.Pads.Length];
         readonly Foresight.Slip[] slip = new Foresight.Slip[2];
         readonly Vector4[] b4 = new Vector4[2], way = new Vector4[32], arrows = new Vector4[6];
         readonly System.Random luck = new System.Random(7);
@@ -65,7 +65,7 @@ namespace HalfPipe
         public void Reset() { placed = false; bits.Clear(); ring = 9f; for (int i = 0; i < pads.Length; i++) pads[i] = 0f; }
 
         /// <summary>Before every step.</summary>
-        public void Before(Race g) { for (int p = 0; p < 2; p++) { var b = g.Riders[p]; beforeS[p] = b.S; beforeA[p] = b.A; beforeV[p] = b.V; beforeW[p] = b.W; } }
+        public void Before(Race g) { for (int p = 0; p < 2; p++) { var b = g.Riders[p]; beforeS[p] = b.S; beforeA[p] = b.A; beforeV[p] = b.Speed; beforeW[p] = b.W; } }
 
         // ---- When the host knows better. Slip is for places, so here the first number is along, the second and third the way round
 
@@ -100,17 +100,15 @@ namespace HalfPipe
                     Track.At(gate.S, out var p, out var t, out var u, out var n);
                     for (int i = 0; i < 70; i++)
                     {
-                        float a = b.A + Luck(-50f, 50f), r = Luck(3.6f, 9.6f);
+                        float a = b.A + Luck(-50f, 50f), r = Luck(0.36f, 0.96f) * Track.R;
                         if (!gate.Hits(a, g.Time, 0f)) continue;
-                        Vector3 at = Track.Point(gate.S, a, r), away = at - Track.Point(gate.S, b.A, 8.5f);
+                        Vector3 at = Track.Point(gate.S, a, r), away = at - Track.Point(gate.S, b.A, Track.R - 1.5f);
                         Throw(at, t * (b.V * Rules.Mph * Luck(0.5f, 1.15f)) + away.normalized * Luck(6f, 26f) + u * Luck(-4f, 10f), Luck(0.35f, 1.15f), Luck(0.7f, 1.3f), HalfLook.Yellow);
                     }
                     if (mine) Eye.Shake(0.9f);
                     break;
                 case Ev.Touch:
-                    var c = HalfLook.Light[1 - Slot(m.Who)];
-                    Track.At(b.S, out _, out var on, out _, out _);
-                    for (int i = 0; i < 26; i++) Throw(Track.Point(b.S + Luck(-2f, 2f), b.A, Luck(7.6f, 9.8f)), on * (b.V * Rules.Mph * Luck(0.55f, 1f)) + new Vector3(Luck(-1f, 1f), Luck(-1f, 1f), Luck(-1f, 1f)) * 14f, Luck(0.12f, 0.4f), Luck(0.3f, 0.7f), new Color32((byte)(c.x * 255f), (byte)(c.y * 255f), (byte)(c.z * 255f), 0));
+                    Sparks(b, 1 - Slot(m.Who), 26, 0.55f, 1f, 14f);
                     if (mine) Eye.Shake(0.7f);
                     break;
                 case Ev.Boom:
@@ -118,7 +116,20 @@ namespace HalfPipe
                     if (mine) { Eye.Shake(1f); Eye.Picture.White = 0.3f; }
                     break;
                 case Ev.Top: if (mine) Eye.Shake(0.6f); break;
+                case Ev.Dash: Sparks(b, Slot(m.Who), 16, 0.35f, 0.75f, 8f); if (mine) Eye.Shake(0.5f); break;
+                case Ev.Knock:
+                    Sparks(b, 0, 16, 0.7f, 1.05f, 22f); Sparks(b, 1, 16, 0.7f, 1.05f, 22f);
+                    Eye.Shake(mine ? 1f : 0.6f);
+                    break;
             }
+        }
+
+        /// <summary>Splinters of light from a bike. slow, fast: how fast they go along, as parts of its own speed. wild: how far they fly apart.</summary>
+        void Sparks(Rider b, int slot, int many, float slow, float fast, float wild)
+        {
+            var c = HalfLook.Light[slot];
+            Track.At(b.S, out _, out var on, out _, out _);
+            for (int i = 0; i < many; i++) Throw(Track.Point(b.S + Luck(-3f, 2f), b.A + Luck(-3f, 3f), Track.R - Luck(0.2f, 2.4f)), on * (b.V * Rules.Mph * Luck(slow, fast)) + new Vector3(Luck(-1f, 1f), Luck(-1f, 1f), Luck(-1f, 1f)) * wild, Luck(0.12f, 0.4f), Luck(0.3f, 0.7f), new Color32((byte)(c.x * 255f), (byte)(c.y * 255f), (byte)(c.z * 255f), 0));
         }
 
         void Throw(Vector3 at, Vector3 speed, float size, float lasts, Color32 color)
@@ -134,11 +145,13 @@ namespace HalfPipe
             for (int p = 0; p < 2; p++)
             {
                 var b = g.Riders[p];
-                if (!placed) { beforeS[p] = b.S; beforeA[p] = b.A; beforeV[p] = b.V; beforeW[p] = b.W; slip[p].Fade(0f); }
+                if (!placed) { beforeS[p] = b.S; beforeA[p] = b.A; beforeV[p] = b.Speed; beforeW[p] = b.W; slip[p].Fade(0f); }
                 S[p] = Mathf.Lerp(beforeS[p], b.S, blend) + slip[p].By.x;
                 A[p] = Track.Wrap(Mathf.LerpAngle(beforeA[p], b.A, blend) + slip[p].By.y);
-                V[p] = Mathf.Lerp(beforeV[p], b.V, blend);
-                lean[p] = Mathf.Clamp(Mathf.Lerp(beforeW[p], b.W, blend) * 0.14f, -30f, 30f);
+                V[p] = Mathf.Lerp(beforeV[p], b.Speed, blend);
+                round[p] = Mathf.Lerp(beforeW[p], b.W, blend);
+                lean[p] = Mathf.Clamp(round[p] * 0.14f, -30f, 30f);
+                heat[p] = Mathf.MoveTowards(heat[p], b.Dashing ? 1f : 0f, dt * (b.Dashing ? 12f : 3f));
             }
             if (watching)
             {
@@ -177,10 +190,13 @@ namespace HalfPipe
             Track.At(S[p], out _, out var t, out _, out _);
             Vector3 up = Track.Inward(S[p], A[p]), right = Vector3.Cross(up, t).normalized;
             float l = lean[p] * Mathf.Deg2Rad;
+            // It points where it goes, so that its light comes straight out of the back of it
+            t = (t + right * Mathf.Clamp(round[p] * Mathf.Deg2Rad * Track.R / Mathf.Max(40f, V[p] * Rules.Mph), -0.4f, 0.4f)).normalized;
             var go = bikes[p];
             go.transform.localPosition = Track.Point(S[p], A[p], Track.R - 0.05f) - zero;
             go.transform.localRotation = Quaternion.LookRotation(t, up * Mathf.Cos(l) + right * Mathf.Sin(l));
             go.GetComponent<MeshRenderer>().sharedMaterial = coats[Slot(p)];
+            coats[Slot(p)].SetFloat("_Heat", heat[p]);
         }
 
         /// <summary>Tells the shaders where the light of one of them stands.</summary>
@@ -188,12 +204,14 @@ namespace HalfPipe
         {
             int slot = Slot(p);
             var b = g.Riders[p];
-            b4[slot] = new Vector4(S[p], A[p], Rules.Trail(V[p]), Mathf.Clamp01((S[p] - Rules.Start - 3f) / 20f));
-            int last = Mathf.FloorToInt(S[p] / Rider.Every);
+            b4[slot] = new Vector4(S[p], A[p], b.Trail, Mathf.Clamp01((S[p] - Rules.Start - 3f) / 20f));
+            // While it is being put right (online) a bike may be shown ahead of where its light has got to
+            int last = Mathf.FloorToInt(S[p] / Rider.Every), there = Mathf.FloorToInt(b.S / Rider.Every);
             float a = A[p];
             for (int i = 0; i < 64; i++)
             {
-                a += Track.Wrap(b.Way(Mathf.Max(0, last - Mathf.Min(i, 62))) - a);
+                int k = last - Mathf.Min(i, 62);
+                if (k <= there) a += Track.Wrap(b.Way(Mathf.Max(0, k)) - a);
                 int at = slot * 16 + i / 4;
                 var four = way[at];
                 four[i % 4] = a;
@@ -230,13 +248,18 @@ namespace HalfPipe
             {
                 const float step = 2.5f;
                 float s0 = b4[slot].x, far = b4[slot].z;
-                int last = -1;
-                for (float d = 3f; d < far; d += step)
+                int last = -1, p = Slot(0) == slot ? 0 : 1;
+                float l = lean[p] * Mathf.Deg2Rad;
+                for (float d = 1.2f; d < far; d += d < 12f ? 0.6f : step)
                 {
                     float s = s0 - d, a = Way(slot, s);
                     if (s < Rules.Start) break;
                     int low = heap.Corner(Track.Point(s, a, Track.R) - zero, Vector3.up, new Vector4(0f, d, slot, 1f));
-                    heap.Corner(Track.Point(s, a, Track.R - Rules.High) - zero, Vector3.up, new Vector4(1f, d, slot, 1f));
+                    // Close to the bike it leans as the bike does, and is no higher than the middle of its wheel
+                    float with = l * (1f - Track.Ease((d - 2f) / 14f));
+                    Track.At(s, out _, out var t, out _, out _);
+                    Vector3 up = Track.Inward(s, a), right = Vector3.Cross(up, t).normalized;
+                    heap.Corner(Track.Point(s, a, Track.R) + (up * Mathf.Cos(with) + right * Mathf.Sin(with)) * (Rules.High * Mathf.Lerp(0.45f, 1f, Track.Ease((d - 1.2f) / 8f))) - zero, Vector3.up, new Vector4(1f, d, slot, 1f));
                     if (last >= 0) heap.Four(last, low, low + 1, last + 1);
                     last = low;
                 }
