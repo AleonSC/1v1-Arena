@@ -69,6 +69,9 @@ namespace Den.Sim
 
         static bool Under(Vector2 p, float body) => p.x > Left - body && p.x < Right + body && p.y > Near - body && p.y < Far + body;
 
+        /// <summary>In the gap between the stairs and the pool table, which is for folding them up: the table can be played from its other sides.</summary>
+        public bool Beside(Vector2 p) => Open && p.x > Left - Floor.Body && p.x < Right + Floor.Body && p.y > Far && p.y < Floor.PoolZ - Floor.PoolDeep;
+
         /// <summary>Out from under it, or out of the stairs, a step at a time: to the foot of them or towards the table, whichever is nearer.</summary>
         public Vector2 Aside(Vector2 p, float dt)
         {
