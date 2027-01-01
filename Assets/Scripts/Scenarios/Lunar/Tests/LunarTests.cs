@@ -30,6 +30,9 @@ namespace Lunar.Tests
             return g.P[p];
         }
         static void Give(Game g, int p, params int[] samples) { int n = 0; foreach (int i in samples) { g.Samples[i].By = p; g.Samples[i].Nth = ++n; } }
+        static Stick use = new Stick { Use = true };
+        /// <summary>At the ladder: what's in the bag goes into the lander, and then they climb in.</summary>
+        static void Leave(Game g) { if (g.Many(0) > 0) { Run(g, Rules.Stow + 0.1f, () => use); Run(g, 0.05f); } Run(g, Rules.In + 0.1f, () => use); }
         static int First(Game g, Kind kind) => Array.FindIndex(g.Samples, s => s.Kind == kind && s.By < 0);
 
         [Test]
@@ -99,7 +102,7 @@ namespace Lunar.Tests
             var me = Out(g, 0, Luna.Pads[0] + new Vector2(3.5f, 0f));
             Give(g, 0, First(g, Kind.Crystal));
             int before = g.Points(0);
-            Run(g, Rules.In + 0.1f, () => new Stick { Use = true });
+            Leave(g);
             Assert.AreEqual(Stage.Lift, me.Stage);
             Assert.AreEqual(before, g.Points(0));
             var hoop = g.Hoops[0];
@@ -115,6 +118,68 @@ namespace Lunar.Tests
             Assert.AreEqual(0, g.Winner);
         }
 
+        [Test]
+        public void WhatIsStoredMakesRoomForMore()
+        {
+            var g = new Game(3);
+            var me = Out(g, 0, Luna.Pads[0] + new Vector2(3.5f, 0f));
+            var crystals = Enumerable.Range(0, Luna.Samples).Where(i => g.Samples[i].Kind == Kind.Crystal).ToArray();
+            Give(g, 0, crystals[0], crystals[1], crystals[2]);
+            Assert.IsFalse(g.Fits(0, crystals[3]));
+            Run(g, Rules.Stow + 1f, () => use);
+            Assert.AreEqual(Stage.Foot, me.Stage, "nobody takes off by holding on for too long");
+            Assert.AreEqual((0, 18, 18, 135), (g.Kilos(0), g.Stored(0), g.Cargo(0), g.Worth(0)));
+            Assert.AreEqual(1, Many(g, Ev.Stowed));
+            Assert.IsTrue(g.Fits(0, crystals[3]));
+            // Nobody can take it away any more, by Q or by bumping
+            Run(g, 0.05f, () => new Stick { Drop = true });
+            Assert.AreEqual(18, g.Stored(0));
+            Assert.AreEqual(-1, g.Last(0));
+            Give(g, 0, crystals[3]);
+            Leave(g);
+            Assert.AreEqual(Stage.Lift, me.Stage);
+            Assert.AreEqual(24, g.Cargo(0));
+            // Up there it can still go overboard
+            Run(g, 0.05f, () => new Stick { Drop = true });
+            Assert.AreEqual(18, g.Cargo(0));
+        }
+
+        [Test]
+        public void EachFuelCanAddsAQuarterOfATank()
+        {
+            var g = new Game(3);
+            var cans = Enumerable.Range(0, Luna.Samples).Where(i => g.Samples[i].Kind == Kind.Fuel).ToArray();
+            Assert.AreEqual(2, cans.Length);
+            var me = Out(g, 0, Luna.Pads[0] + new Vector2(3.5f, 0f));
+            int points = g.Points(0), lifts = Game.Lifts(me.Fuel);
+            Give(g, 0, cans[0]);
+            Assert.AreEqual(60f, me.Fuel, 0.01f, "not before it's at the lander");
+            Run(g, Rules.Stow + 0.1f, () => use); Run(g, 0.05f);
+            Assert.AreEqual(85f, me.Fuel, 0.01f);
+            Assert.Greater(Game.Lifts(me.Fuel), lifts + 8);
+            Give(g, 0, cans[1]);
+            Leave(g);
+            Assert.AreEqual(Stage.Lift, me.Stage);
+            Assert.AreEqual(110f, me.Fuel, 0.01f);
+            Assert.AreEqual((0, 0, points), (g.Cargo(0), g.Worth(0), g.Points(0)), "it weighs nothing any more, and isn't worth any points");
+            Assert.AreEqual(-1, g.Last(0));
+            // An empty tank has the reserve, and this comes on top
+            g = new Game(3); me = Out(g, 0, Luna.Pads[0] + new Vector2(3.5f, 0f)); me.Fuel = 0f;
+            Give(g, 0, cans[0]);
+            Run(g, Rules.Stow + 0.1f, () => use);
+            Assert.AreEqual(Rules.Reserve + 25f, me.Fuel, 0.01f);
+        }
+
+        [Test]
+        public void WhatIsStoredGoesOverTheLine()
+        {
+            Game a = new Game(3), b = new Game(3);
+            for (int i = 0; i < Luna.Samples; i++) { ref var it = ref a.Samples[i]; it.By = i % 3 - 1; if (it.By >= 0) { it.Nth = i; it.Stowed = i % 4 == 0; } it.Moved = i % 5 == 0; }
+            var t = new Foresight.Tape();
+            a.Sync(t.Start(true)); b.Sync(t.Start(false));
+            for (int i = 0; i < Luna.Samples; i++) Assert.AreEqual((a.Samples[i].By, a.Samples[i].Nth, a.Samples[i].Stowed, a.Samples[i].Moved), (b.Samples[i].By, b.Samples[i].Nth, b.Samples[i].Stowed, b.Samples[i].Moved));
+        }
+
         /// <summary>However badly it went, everybody can get home.</summary>
         [Test]
         public void ThereIsAlwaysEnoughForTheWayHome()
@@ -122,7 +187,7 @@ namespace Lunar.Tests
             var g = new Game(3);
             var me = Touch(g, 7f, 0f, 0f, 0f);
             Run(g, Rules.TapeUp + Rules.Out + 0.2f);
-            Run(g, Rules.In + 0.1f, () => new Stick { Use = true });
+            Leave(g);
             Assert.AreEqual(Stage.Lift, me.Stage);
             Assert.AreEqual(Rules.Reserve, me.Fuel, 0.01f);
             Assert.GreaterOrEqual(Game.Lifts(Rules.Reserve), 1);
@@ -132,19 +197,19 @@ namespace Lunar.Tests
 
         /// <summary>What the dial says is true, for somebody who flies well.</summary>
         [Test]
-        public void TheTankLiftsWhatItSays([Values(0, 6, 13, 20)] int kilos)
+        public void TheTankLiftsWhatItSays([Values(0, 6, 13, 20, 30, 40)] int kilos)
         {
             for (int seed = 1; seed < 6; seed++)
             {
                 var g = new Game(seed); var me = Out(g, 0, Luna.Pads[0] + new Vector2(3.5f, 0f));
                 int left = kilos;
-                for (int i = 23; i >= 0; i--) { int k = Luna.Stuffs[(int)g.Samples[i].Kind].Kilos; if (k <= left) { g.Samples[i].By = 0; left -= k; } }
-                Run(g, Rules.In + 0.1f, () => new Stick { Use = true });
+                for (int i = Luna.Samples - 1; i >= 0; i--) { if (g.Samples[i].Kind == Kind.Fuel) continue; int k = Luna.Stuffs[(int)g.Samples[i].Kind].Kilos; if (k <= left) { g.Samples[i].By = 0; left -= k; } }
+                Leave(g);
                 me.Fuel = Game.Needs(kilos);
                 var bot = new Brain(1f, 1);
                 Run(g, 25f, () => bot.Think(g, 0));
                 Assert.AreEqual(Stage.Home, me.Stage, $"with {kilos} kilos, {me.Fuel} left");
-                Assert.AreEqual(kilos, g.Kilos(0));
+                Assert.AreEqual(kilos, g.Cargo(0));
             }
         }
 
@@ -154,7 +219,7 @@ namespace Lunar.Tests
             var g = new Game(3);
             var me = Out(g, 0, Luna.Pads[0] + new Vector2(3.5f, 0f));
             Give(g, 0, First(g, Kind.Crystal), First(g, Kind.Dust));
-            Run(g, Rules.In + 0.1f, () => new Stick { Use = true });
+            Leave(g);
             Run(g, 1.5f, () => new Stick { Burn = true });
             me.Fuel = 0f;
             Run(g, 12f);
@@ -171,9 +236,10 @@ namespace Lunar.Tests
             var g = new Game(3);
             Out(g, 0, Luna.Pads[0] + new Vector2(3.5f, 0f));
             Give(g, 0, Enumerable.Range(0, Luna.Samples).Where(i => g.Samples[i].Kind == Kind.Crystal).Take(3).ToArray());
+            Leave(g);
             Run(g, 25f, () => new Stick { Use = true, Gentle = true });
             Assert.GreaterOrEqual(Many(g, Ev.Fell), 1);
-            Assert.Less(g.Kilos(0), 18);
+            Assert.Less(g.Cargo(0), 18);
         }
 
         [Test]
@@ -231,7 +297,7 @@ namespace Lunar.Tests
         public void BotsGetThereAndBack(float skill)
         {
             const int games = 24;
-            int home = 0, wrecks = 0, fell = 0, bumps = 0, flags = 0; float gas = 0f, soft = 0f, ring = 0f, worth = 0f, all = 0f, time = 0f;
+            int home = 0, wrecks = 0, fell = 0, bumps = 0, flags = 0, trips = 0, cans = 0; float gas = 0f, soft = 0f, ring = 0f, worth = 0f, all = 0f, time = 0f;
             for (int seed = 1; seed <= games; seed++)
             {
                 var g = Whole(skill, skill, seed);
@@ -242,11 +308,11 @@ namespace Lunar.Tests
                     if (me.Stage == Stage.Home) { home++; worth += g.Worth(p); }
                     if (me.Wreck) wrecks++;
                     gas += me.Gas; soft += me.Smooth; ring += me.Ring; all += g.Points(p);
-                    fell += Many(g, Ev.Fell, p); bumps += Many(g, Ev.Bump, p); flags += Many(g, Ev.Flag, p);
+                    fell += Many(g, Ev.Fell, p); bumps += Many(g, Ev.Bump, p); flags += Many(g, Ev.Flag, p); trips += Many(g, Ev.Stowed, p); cans += Many(g, Ev.Fuel, p);
                 }
             }
             const float n = games * 2f;
-            TestContext.WriteLine($"skill {skill}: home {home / n:P0}, wrecks {wrecks}, fell {fell}, bumps {bumps}, flags {flags}; soft {soft / n:0}, gas {gas / n:0}, ring {ring / n:0}, samples {worth / n:0}, all {all / n:0}; {time / games:0} s");
+            TestContext.WriteLine($"skill {skill}: home {home / n:P0}, wrecks {wrecks}, fell {fell}, bumps {bumps}, flags {flags}, stored {trips}, cans {cans}; soft {soft / n:0}, gas {gas / n:0}, ring {ring / n:0}, samples {worth / n:0}, all {all / n:0}; {time / games:0} s");
             Assert.Greater(home / n, skill < 0.3f ? 0.7f : 0.9f);
             Assert.Less(wrecks / n, skill < 0.3f ? 0.35f : 0.1f);
         }
