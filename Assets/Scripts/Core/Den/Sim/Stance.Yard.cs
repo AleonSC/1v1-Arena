@@ -58,11 +58,11 @@ namespace Den.Sim
         public Vector3 Gun;
         public Quaternion GunTurn = Quaternion.identity;
 
-        /// <summary>How much larger it is than it was drawn, and where on it things are: the muzzle, the grip in the right hand and what the left one holds.</summary>
+        /// <summary>How much larger it is than it was drawn, and where on it things are: the muzzle, the grip in the right hand and what the left one holds: the middle of its palm.</summary>
         public const float GunSize = 1.24f;
-        public static readonly Vector3 GunMuzzle = new Vector3(0f, 0.088f, 0.47f), GunGrip = new Vector3(0f, -0.045f, -0.02f), GunFore = new Vector3(0f, 0.012f, 0.315f);
+        public static readonly Vector3 GunMuzzle = new Vector3(0f, 0.088f, 0.47f), GunGrip = new Vector3(0f, -0.045f, -0.02f), GunUnder = new Vector3(-0.012f, -0.008f, 0.135f);
         /// <summary>Where they hold it while there is nothing to aim at, where it leaves their hands and where it lands in them.</summary>
-        public static readonly Vector3 GunCarried = new Vector3(0.105f, 0.660f, 0.150f), GunThrown = new Vector3(0f, 1.06f, 0.29f), GunCaught = new Vector3(0f, 0.93f, 0.27f);
+        public static readonly Vector3 GunCarried = new Vector3(0.105f, 0.660f, 0.150f), GunThrown = new Vector3(0f, 1.03f, 0.235f), GunCaught = new Vector3(0f, 0.93f, 0.27f);
         public static readonly Quaternion CarriedTurn = Q.Euler(-26f, -30f, 0f), ThrownTurn = Q.Euler(-40f, 0f, 0f);
 
         /// <summary>From grown-ups' metres to a kid's.</summary>
@@ -352,7 +352,7 @@ namespace Den.Sim
             a.Hips = V(0.012f * Mathf.Clamp(yaw / 8f, -1f, 1f), 0.548f + 0.030f * high - 0.05f * Mathf.Max(0f, -high) - 0.018f * squeeze + 0.003f * breath, -0.02f - 0.028f * d.Kick);
             a.HipsTurn = half * Q.Euler(4f - 4f * high, 14f, 0f);
             a.HipsTurn = a.HipsTurn * Q.Euler(-3f * d.Rock, 0f, 0f);
-            a.ChestTurn = half * Q.Euler(11f - 9f * high + 5f * squeeze - 6f * d.Kick - 7f * d.Rock + breath, 26f - 5f * d.Kick, -4f * squeeze);
+            a.ChestTurn = half * Q.Euler(11f - 7f * high + 5f * squeeze - 6f * d.Kick - 7f * d.Rock + breath, 33f - 3f * d.Kick, -4f * squeeze);
             a.HeadTurn = round * Q.Euler(3f - up * 0.8f, 3f, -9f - 4f * squeeze);
             a.FootL = V(-0.13f, Frame.Ankle, 0.17f); a.FootR = V(0.16f, Frame.Ankle, -0.17f); a.FootTurnL = Q.Euler(0f, -4f, 0f); a.FootTurnR = Q.Euler(0f, 32f, 0f);
             a.KneeL = V(-0.25f, 0.1f, 1f); a.KneeR = V(0.35f, 0.1f, 1f);
@@ -364,10 +364,14 @@ namespace Den.Sim
                 Legs(d, ref walk);
                 a.FootL = Vector3.Lerp(a.FootL, walk.FootL, fast); a.FootR = Vector3.Lerp(a.FootR, walk.FootR, fast); a.FootTurnL = Q.Mix(a.FootTurnL, walk.FootTurnL, fast); a.FootTurnR = Q.Mix(a.FootTurnR, walk.FootTurnR, fast);
             }
-            Vector3 middle = V(a.Hips.x, 0f, -0.02f), grip = middle + round * V(0.085f, a.Hips.y + 0.315f + 0.012f * high - 0.006f * squeeze, 0.265f - 0.034f * d.Kick);
+            Vector3 middle = V(a.Hips.x, 0f, -0.02f), grip = middle + round * V(0.085f, a.Hips.y + 0.315f + 0.012f * high - 0.006f * squeeze, 0.262f - 0.034f * d.Kick - 0.012f * d.Rock);
             Gun = grip;
             GunTurn = point * Q.Axis(-7f * d.Kick, 1f, 0f, 0f);
-            Clasp(ref a, 1f);
+            Clasp(ref a);
+            // Thrown back by a burst, they take it along rather than let go of it
+            Vector3 reach = a.HandL - a.Shoulder(false);
+            float over = reach.magnitude - (Frame.Arm + Frame.Fore) * 0.97f;
+            if (over > 0f) { Gun -= reach.normalized * over; Clasp(ref a); }
             // Down at the hip while there is nothing to aim at
             if (d.Aiming >= 1f) return a;
             var b = a;
@@ -377,24 +381,22 @@ namespace Den.Sim
             float gone = 1f - d.Load, give = d.Load > 0f ? Mathf.Sin(Mathf.PI * Mathf.Sqrt(gone)) : 0f, away = Mathf.Sin(Mathf.PI * d.Load);
             Gun = GunCarried + V(0.006f, -0.016f, 0f) * give; GunTurn = CarriedTurn * Q.Euler(3f * give, 0f, -5f * give);
             b.ChestTurn = b.ChestTurn * Q.Euler(1.5f * give + 7f * d.Fill, 0f, 0f); b.HeadTurn = Q.Euler(16f * d.Fill, 10f * d.Fill, 0f);
-            float held = 1f;
             if (d.Caught > 0f)
             {
                 // It comes with a swing: arms and knees take that, and a foot goes back
                 float u = 1f - d.Caught, down = 1f - d.Caught * d.Caught * d.Caught, dip = Mathf.Sin(Mathf.PI * Mathf.Sqrt(u));
-                held = Ramp(0.15f, 0.75f, u);
                 Gun = Vector3.Lerp(GunCaught, Gun, down) + V(0f, -0.055f, -0.02f) * dip; GunTurn = Q.Mix(ThrownTurn, GunTurn, down) * Q.Euler(13f * dip, 0f, 0f);
                 b.Hips += V(0f, -0.075f, -0.035f) * dip; b.HipsTurn = Q.Euler(9f * dip, 0f, 0f) * b.HipsTurn; b.ChestTurn = Q.Euler(11f * dip, 0f, 0f) * b.ChestTurn; b.HeadTurn = Q.Euler(12f * dip, 0f, 0f) * b.HeadTurn;
                 Shuffle(ref b, Q.Ease(u));
             }
-            Under(ref b);
-            Clasp(ref b, held);
+            Clasp(ref b);
             Vector3 drum = Gun + GunTurn * ((V(-0.075f, 0.02f, 0.215f) + V(-0.040f, -0.035f, -0.01f) * away) * GunSize);
-            if (d.Fill > 0f) { b.HandL = Vector3.Lerp(b.HandL, drum, d.Fill); b.HandTurnL = Q.Mix(b.HandTurnL, GunTurn * Palm(V(0.2f, 0.5f, 0.85f), V(1f, 0f, 0f), false), d.Fill); }
+            Quaternion slap = GunTurn * Palm(V(0.2f, 0.5f, 0.85f), V(1f, 0f, 0f), false);
             float k = Q.Ease(d.Aiming);
             Gun = Vector3.Lerp(Gun, aimed, k); GunTurn = Q.Mix(GunTurn, turned, k);
             a = Aim.Mix(b, a, k);
-            Clasp(ref a, Mathf.Min(held, 1f - d.Fill));
+            Clasp(ref a);
+            if (d.Fill > 0f) { a.HandL = Vector3.Lerp(a.HandL, drum, d.Fill); a.HandTurnL = Q.Mix(a.HandTurnL, slap, d.Fill); }
             return a;
         }
 
@@ -407,38 +409,27 @@ namespace Den.Sim
             a.FootTurnL = Q.Euler(0f, -9f + 5f * k, 0f); a.FootTurnR = Q.Euler(0f, 24f + 8f * k, 0f);
         }
 
-        /// <summary>The left hand under the middle of it, where short arms get to while it's out in front of them.</summary>
-        void Under(ref Aim a)
-        {
-            a.HandL = Gun + GunTurn * V(-0.075f, -0.015f, 0.10f);
-            a.HandTurnL = GunTurn * Palm(V(0.15f, 0.55f, 0.80f), V(1f, 0.35f, 0f), false); a.ElbowL = V(-0.7f, -0.8f, -0.2f);
-        }
-
         /// <summary>Low, then up and over it goes. go: 0 to 1, when it leaves their hands. The blaster goes along from wherever it was.</summary>
         Aim Throw(in Aim from, float go)
         {
             var a = from;
             float wind = Ramp(0f, 0.48f, go), swing = Mathf.Pow(Mathf.Clamp01((go - 0.42f) / 0.58f), 1.7f), heel = 34f * swing;
             Gun = Vector3.Lerp(Vector3.Lerp(Gun, V(0.05f, 0.475f, 0.165f), wind), GunThrown, swing); GunTurn = Q.Mix(Q.Mix(GunTurn, Q.Euler(20f, -14f, 0f), wind), ThrownTurn, swing);
-            a.Hips = V(0.01f * wind, 0.574f - 0.115f * wind + 0.145f * swing, -0.035f * wind + 0.085f * swing); a.HipsTurn = Q.Euler(13f * wind - 19f * swing, 6f, 0f); a.ChestTurn = Q.Euler(5f + 27f * wind - 43f * swing, 8f + 10f * wind - 18f * swing, 0f); a.HeadTurn = Q.Euler(5f * wind - 15f * swing, 0f, 0f);
+            a.Hips = V(0.01f * wind, 0.574f - 0.115f * wind + 0.145f * swing, -0.035f * wind + 0.085f * swing); a.HipsTurn = Q.Euler(13f * wind - 19f * swing, 6f, 0f); a.ChestTurn = Q.Euler(5f + 27f * wind - 43f * swing, 8f + 10f * wind + 4f * swing, 0f); a.HeadTurn = Q.Euler(5f * wind - 15f * swing, 0f, 0f);
             a.FootR.y = Frame.Ankle + Tipped(heel); a.FootTurnR = Q.Euler(heel, 24f, 0f);
             a.KneeL = V(-0.35f, 0.1f, 1f); a.KneeR = V(0.4f, 0.1f, 1f);
-            Vector3 fore = a.HandL; Quaternion turn = a.HandTurnL;
-            Under(ref a);
-            float k = Ramp(0.1f, 0.5f, go);
-            a.HandL = Vector3.Lerp(fore, a.HandL, k); a.HandTurnL = Q.Mix(turn, a.HandTurnL, k);
-            Clasp(ref a, 0f);
+            Clasp(ref a);
             return a;
         }
 
-        /// <summary>Hands on the blaster, wherever that is. left: how much the left one is on it.</summary>
-        void Clasp(ref Aim a, float left)
+        /// <summary>Both hands on the blaster, wherever that is: the right one on its grip, the left one under it, behind the drum. Short arms don't get any further, not with an elbow that still bends.</summary>
+        void Clasp(ref Aim a)
         {
-            Vector3 f = GunTurn * Vector3.forward, up = GunTurn * Vector3.up, right = GunTurn * Vector3.right, way = (f * 0.75f + right * 0.55f + up * 0.25f).normalized;
+            Vector3 f = GunTurn * Vector3.forward, up = GunTurn * Vector3.up, right = GunTurn * Vector3.right, grasp = f * 0.9f - up * 0.35f, under = (f * 0.68f + right * 0.55f + up * 0.35f).normalized;
             a.HandR = Gun + GunTurn * (GunGrip * GunSize) - f * 0.055f + right * 0.026f + up * 0.01f;
-            a.HandTurnR = Q.Look(Off(up + f * 0.5f, f * 0.85f - up * 0.5f), -(f * 0.85f - up * 0.5f)); a.ElbowR = V(0.75f, -0.65f, -0.2f);
-            a.HandL = Vector3.Lerp(a.HandL, Gun + GunTurn * (GunFore * GunSize) - way * 0.055f - up * 0.038f, left);
-            a.HandTurnL = Q.Mix(a.HandTurnL, Q.Look(Off(Vector3.Cross(up, -way), way), -way), left); a.ElbowL = Vector3.Lerp(a.ElbowL, V(-0.45f, -1f, 0.1f), left);
+            a.HandTurnR = Q.Look(Off(up + f * 0.5f, grasp), grasp * -1f); a.ElbowR = a.ChestTurn * V(1f, -0.55f, -0.35f);
+            a.HandL = Gun + GunTurn * (GunUnder * GunSize) - under * 0.055f;
+            a.HandTurnL = Palm(under, up * 0.8f + right * 0.6f, false); a.ElbowL = a.ChestTurn * V(-0.55f, -1f, -0.1f);
         }
 
         /// <summary>v, without what of it runs along `along`.</summary>
@@ -484,7 +475,7 @@ namespace Den.Sim
         {
             PadShown = false;
             Angry = false;
-            loose = d.Holds <= 0f && d.Toss <= 0f && d.Flung <= 0f && d.Catch <= 0f;
+            eases = true; loose = d.Holds <= 0f && d.Toss <= 0f && d.Flung <= 0f && d.Catch <= 0f;
             LongL = LongR = 1f;
             Laden = false;
             float t = d.T;
@@ -512,7 +503,7 @@ namespace Den.Sim
                 if (d.Low > 0f) a = Aim.Swing(a, Ducked(d, a), Mathf.Min(1f, d.Low));
             }
 
-            if (d.Toss > 0f) a = Aim.Mix(a, Throw(a, d.Toss), Ramp(0f, 0.3f, d.Toss));
+            if (d.Toss > 0f) { a = Aim.Mix(a, Throw(a, d.Toss), Ramp(0f, 0.3f, d.Toss)); Clasp(ref a); }
             else if (d.Flung > 0f)
             {
                 // Their hands go after it for a bit, and come down again
@@ -532,9 +523,9 @@ namespace Den.Sim
                 var b = a;
                 float close = Ramp(0.55f, 1f, d.Catch), heel = 16f * d.Catch;
                 Gun = GunCaught; GunTurn = ThrownTurn;
-                Under(ref b); Clasp(ref b, 0f);
-                b.HandL += V(-0.10f, 0.03f, 0.01f) * (1f - close); b.HandR += V(0.12f, 0.09f, 0.05f) * (1f - close);
                 b.Hips += V(0f, 0.016f, 0.015f); b.HipsTurn = Q.Euler(-3f, 0f, 0f); b.ChestTurn = Q.Euler(-5f, 0f, 0f);
+                Clasp(ref b);
+                b.HandL += V(-0.10f, 0.03f, 0.01f) * (1f - close); b.HandR += V(0.12f, 0.09f, 0.05f) * (1f - close);
                 b.FootR.y = Mathf.Max(b.FootR.y, Frame.Ankle + Tipped(heel)); b.FootTurnR = b.FootTurnR * Q.Euler(heel, 0f, 0f);
                 a = Aim.Mix(a, b, Q.Ease(d.Catch));
             }
