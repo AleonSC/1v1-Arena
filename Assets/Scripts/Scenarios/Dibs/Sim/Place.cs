@@ -57,23 +57,28 @@ namespace Dibs.Sim
         /// <summary>Where Mom pays.</summary>
         public static readonly Vector2 Mom = new Vector2(3.55f, -2.9f);
 
-        /// <summary>Places on the shelves, on the right. There is one just like it on the left, with the same thing on it.</summary>
-        static readonly Vector2[] sides = { new Vector2(2.9f, -7.1f), new Vector2(2.9f, -9.4f), new Vector2(2.9f, -11.7f), new Vector2(6.4f, -7.1f), new Vector2(6.4f, -9.4f), new Vector2(6.4f, -11.7f), new Vector2(4.65f, -15.2f), new Vector2(9.1f, -9.4f) };
-        /// <summary>And two in the middle, for what there is only one of.</summary>
-        static readonly Vector2[] middle = { new Vector2(0f, -9.4f), new Vector2(0f, -15.2f) };
+        /// <summary>Where things can lie, on the right: five places on each shelf, and the boxes. There is one just like it on the left. The last is the middle: its two are the table and the box behind it.</summary>
+        static readonly Vector2[] spots =
+        {
+            new Vector2(2.9f, -6.9f), new Vector2(2.9f, -8.15f), new Vector2(2.9f, -9.4f), new Vector2(2.9f, -10.65f), new Vector2(2.9f, -11.9f),
+            new Vector2(6.4f, -6.9f), new Vector2(6.4f, -8.15f), new Vector2(6.4f, -9.4f), new Vector2(6.4f, -10.65f), new Vector2(6.4f, -11.9f),
+            new Vector2(4.65f, -15.2f), new Vector2(9.1f, -9.4f), new Vector2(0f, -9.4f),
+        };
         public const int Things = 18;
 
+        /// <summary>One of the two places of a pair.</summary>
+        static Vector2 Half(Vector2 spot, int k) => spot.x > 0f ? new Vector2(k == 0 ? -spot.x : spot.x, spot.y) : k == 0 ? spot : new Vector2(0f, -15.2f);
+
+        /// <summary>Puts everything somewhere else every time. Both have it equally far: what lies on one side lies on the other, too, and only the key and the aerial, of which there is one each, face each other.</summary>
         public static void Stock(Dice dice, Item[] items)
         {
-            var kinds = new[] { Good.Melon, Good.Melon, Good.Milk, Good.Drink, Good.Umbrella, Good.Bread, Good.Balloons, Good.Drink };
-            // The eighth is another one of anything
-            kinds[7] = (Good)dice.Next(6);
-            kinds[1] = (Good)(1 + dice.Next(5));
-            for (int i = kinds.Length - 1; i > 0; i--) { int k = dice.Next(i + 1); var t = kinds[i]; kinds[i] = kinds[k]; kinds[k] = t; }
-            for (int i = 0; i < sides.Length; i++)
-                for (int k = 0; k < 2; k++) items[i * 2 + k] = new Item { Kind = kinds[i], By = -1, Pos = new Vector2(k == 0 ? -sides[i].x : sides[i].x, sides[i].y) };
+            // All six at least once, and another one of two of them
+            var kinds = new[] { Good.Melon, (Good)(1 + dice.Next(5)), Good.Milk, Good.Drink, Good.Umbrella, Good.Bread, Good.Balloons, (Good)dice.Next(6) };
+            var free = (Vector2[])spots.Clone();
+            for (int i = free.Length - 1; i > 0; i--) { int k = dice.Next(i + 1); var t = free[i]; free[i] = free[k]; free[k] = t; }
             int first = dice.Next(2);
-            for (int k = 0; k < 2; k++) items[16 + k] = new Item { Kind = k == first ? Good.Key : Good.Aerial, By = -1, Pos = middle[k] };
+            for (int i = 0; i * 2 < Things; i++)
+                for (int k = 0; k < 2; k++) items[i * 2 + k] = new Item { Kind = i < kinds.Length ? kinds[i] : k == first ? Good.Key : Good.Aerial, By = -1, Pos = Half(free[i], k) };
         }
 
         // ---------------------------------------------------------------- the lot

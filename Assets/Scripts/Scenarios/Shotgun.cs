@@ -19,7 +19,7 @@ public class Shotgun : Scenario
         TimeUp = "The one closer to the car wins",
         Rules = new[]
         {
-            ("In the store", "Fill your bag before Mom has paid. Four things fit in. The best ones are in the middle."),
+            ("In the store", "Fill your bag before Mom has paid. Four things fit in. They lie somewhere else every round."),
             ("The sprint", "When Mom's checked out, the doors open. Now you can use what's in your bag."),
             ("Storm", "Glowing ground means lightning or a falling car. Get off it."),
             ("Parking lot", "Jump over potholes, crates and carts. Look both ways at the road."),
