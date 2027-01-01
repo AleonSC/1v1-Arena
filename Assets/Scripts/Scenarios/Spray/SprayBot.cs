@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// The computer's Player 2 in Spray Rush. Legs and eyes work separately: it runs a route to somewhere with
 /// plenty left to paint, and sprays whatever it can see on the way. That can be a wall below the roofs: it jumps off, and lets
-/// the net throw it back up. It doesn't ride what moves, but gets out of the way of trains and off whatever else has picked it up.
+/// the net throw it back up. It fetches paint bombs and throws them where that's worth it. It doesn't ride what moves, but gets out of the way of trains and off whatever else has picked it up.
 /// </summary>
 public class SprayBot
 {
@@ -12,6 +12,7 @@ public class SprayBot
     readonly VoxelGrid grid;
     readonly SprayNav nav;
     readonly SprayRunner me;
+    readonly SprayBombs bombs;
     readonly int player;
     readonly System.Random rng;
 
@@ -28,10 +29,11 @@ public class SprayBot
     Vector3 dive;        // which way to jump off once we've arrived, zero = not
     Vector3 home;        // where to come down after the net has thrown us
     bool homing;
+    float ponder, carried; // until we think about throwing again, and how long we've had a bomb
 
-    public SprayBot(SprayMap map, SprayRunner runner, int player, int seed)
+    public SprayBot(SprayMap map, SprayRunner runner, SprayBombs bombs, int player, int seed)
     {
-        this.map = map; grid = map.Grid; nav = map.Nav; me = runner; this.player = player;
+        this.map = map; grid = map.Grid; nav = map.Nav; me = runner; this.bombs = bombs; this.player = player;
         rng = new System.Random(seed);
         wary = rng.NextDouble() < Bot.BySkill(0.3f, 1f);
         for (int i = 0; i < nav.Spots.Count; i++)
@@ -53,7 +55,21 @@ public class SprayBot
         float s = Mathf.Sin(yaw * Mathf.Deg2Rad), c = Mathf.Cos(yaw * Mathf.Deg2Rad);
         input.Move = Vector2.ClampMagnitude(new Vector2(c * wish.x - s * wish.z, s * wish.x + c * wish.z), 1f);
         Eyes(ref input, eye, yaw, pitch, wish, dt);
+        input.Aim = Throws(eye, Forward(yaw + input.Look.x, pitch + input.Look.y), dt);
         return input;
+    }
+
+    /// <summary>Is this the moment for a bomb? The longer we've had it, the less we ask of it.</summary>
+    bool Throws(Vector3 eye, Vector3 facing, float dt)
+    {
+        if (bombs.Held[player] == 0) { carried = 0f; ponder = Bot.BySkill(0.8f, 0.3f); return false; }
+        carried += dt;
+        ponder -= dt;
+        if (ponder > 0f) return false;
+        ponder = Bot.BySkill(0.5f, 0.2f);
+        if (bombs.Worth(player, eye, facing) < Mathf.Max(8f, Bot.BySkill(16f, 34f) - carried * 3f)) return false;
+        ponder = Rand(0.8f, 1.6f);
+        return true;
     }
 
     // ---------------------------------------------------------------- legs
@@ -200,6 +216,15 @@ public class SprayBot
             float score = WorthBelow(nav.Spots[spot] + way * 2f) / (time[spot] + DiveTime);
             if (score > bestScore) { bestScore = score; best = spot; off = way; }
         }
+        // Or a paint bomb, if we can carry another.
+        if (bombs.Held[player] < SprayBombs.Most)
+            foreach (var bomb in bombs.Places)
+            {
+                int spot = bomb.There ? nav.SpotUnder(bomb.At) : -1;
+                if (spot < 0 || spot == here || float.IsInfinity(time[spot])) continue;
+                float score = (WorthAt(bomb.At) + Bot.BySkill(5f, 50f)) / (time[spot] + 2f);
+                if (score > bestScore) { bestScore = score; best = spot; off = Vector3.zero; }
+            }
         for (int at = best; at >= 0; at = cameFrom[at]) route.Insert(0, at);
         leg = 1;
         dive = off;
