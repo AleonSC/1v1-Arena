@@ -582,6 +582,7 @@ namespace Den.Sim
             if (Mask != null && !Own) // whoever looks out of it has no need of it
                 Bring(ref a, Clear(false, neck, a.HeadTurn, left, ref a.HandL, a.HandTurnL, ref a.ElbowL, ref longL), Clear(true, neck, a.HeadTurn, right, ref a.HandR, a.HandTurnR, ref a.ElbowR, ref longR));
             ArmL = longL; ArmR = longR;
+            if (loose) { Ease(left, ref a.HandL, a.ElbowL, ref a.HandTurnL); Ease(right, ref a.HandR, a.ElbowR, ref a.HandTurnR); }
             Reach(left, a.HandL, Steady(0, a.ChestTurn, a.HandL - left, a.ElbowL), Frame.Arm * longL, Frame.Fore * longL, -1f, Limb.ArmL, Limb.ForeL, Limb.HandL, a.HandTurnL);
             Reach(right, a.HandR, Steady(1, a.ChestTurn, a.HandR - right, a.ElbowR), Frame.Arm * longR, Frame.Fore * longR, -1f, Limb.ArmR, Limb.ForeR, Limb.HandR, a.HandTurnR);
             for (int side = 0; side < 2; side++) Turn[(int)Limb.HandL + side] = Eased(side, Turn[(int)Limb.ForeL + side], Turn[(int)Limb.HandL + side]);
