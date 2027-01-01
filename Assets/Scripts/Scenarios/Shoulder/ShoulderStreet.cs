@@ -21,7 +21,8 @@ namespace Shoulder
         static readonly int[] Signs = { 3, 3, 2, 2, 2, 2, 2, 3, 2, 2 };
         static readonly Color[] Neons = { new Color32(0xff, 0x20, 0x50, 255), new Color32(0x0f, 0xd8, 0xb8, 255), new Color32(0xff, 0x30, 0x10, 255), new Color32(0x2a, 0x8c, 0xff, 255), new Color32(0xff, 0xb8, 0x1a, 255), new Color32(0xff, 0x2a, 0xd0, 255) };
         static readonly Color[] walls = { new Color32(0x8a, 0x7a, 0x68, 255), new Color32(0x6d, 0x76, 0x80, 255), new Color32(0xa5, 0x8f, 0x78, 255), new Color32(0x54, 0x58, 0x5e, 255), new Color32(0x8c, 0x5b, 0x48, 255), new Color32(0x2b, 0x36, 0x40, 255) };
-        static readonly string[] kinds = { "Saloon", "Saloon", "Taxi", "Van", "Saloon", "Saloon", "Police", "Saloon", "Van", "Taxi", "Saloon", "Saloon" };
+        static readonly string[] bills = { "billB", null, "billC", "billA", null, "billB" };
+        static readonly string[] kinds = { "Saloon", "Coupe", "Taxi", "Van", "Wagon", "Pickup", "Police", "Coupe", "Van", "Taxi", "Saloon", "Wagon" };
         static readonly Color[] paints = { new Color(0.80f, 0.79f, 0.75f), new Color(0.46f, 0.022f, 0.018f), new Color(0.86f, 0.42f, 0.01f), new Color(0.75f, 0.75f, 0.72f), new Color(0.02f, 0.075f, 0.21f), new Color(0.36f, 0.24f, 0.09f), new Color(0.80f, 0.80f, 0.80f), new Color(0.03f, 0.032f, 0.036f), new Color(0.07f, 0.16f, 0.15f), new Color(0.86f, 0.42f, 0.01f), new Color(0.22f, 0.24f, 0.26f), new Color(0.42f, 0.03f, 0.02f) };
 
         sealed class Wreck
@@ -39,8 +40,8 @@ namespace Shoulder
         readonly bool rain;
         readonly Material world, city, skyline, road, neon;
         readonly List<Mesh> made = new List<Mesh>();
-        readonly Mesh[] houses = new Mesh[Sorts], signs = new Mesh[2];
-        readonly MeshRenderer[] houseAt = new MeshRenderer[Ahead + Behind], signAt = new MeshRenderer[Ahead + Behind], rails = new MeshRenderer[Ahead + Behind];
+        readonly Mesh[] houses = new Mesh[Sorts], yards = new Mesh[Sorts], signs = new Mesh[2], hangers = new Mesh[2];
+        readonly MeshRenderer[] houseAt = new MeshRenderer[Ahead + Behind], signAt = new MeshRenderer[Ahead + Behind], hangerAt = new MeshRenderer[Ahead + Behind], yardAt = new MeshRenderer[Ahead + Behind], rails = new MeshRenderer[Ahead + Behind];
         readonly Transform before, behind;
         readonly Dictionary<string, List<MeshRenderer>> things = new Dictionary<string, List<MeshRenderer>>();
         readonly Dictionary<string, int> used = new Dictionary<string, int>();
@@ -65,7 +66,7 @@ namespace Shoulder
             city = ShoulderLook.Paint("ShoulderCity"); skyline = ShoulderLook.Paint("ShoulderCity"); skyline.SetFloat(far, 1f);
             road = ShoulderLook.Paint("ShoulderRoad"); neon = ShoulderLook.Paint("ShoulderNeon");
 
-            for (int i = 0; i < Sorts; i++) houses[i] = Keep(Houses(random, i < Sorts / 2));
+            for (int i = 0; i < Sorts; i++) { houses[i] = Keep(Houses(random, i, out var yard)); yards[i] = Keep(yard); }
             if (rain) Neon(random); else { wall = Picture(4, 4); wall.SetPixels32(new Color32[16]); wall.Apply(false, true); }
             Shader.SetGlobalTexture("_ShWall", wall);
 
@@ -85,6 +86,8 @@ namespace Shoulder
             {
                 houseAt[i] = ShoulderLook.Put(root, "Houses", houses[0], city, false);
                 rails[i] = ShoulderLook.Put(root, "Rails", rail, world, i < 6);
+                yardAt[i] = ShoulderLook.Put(root, "Yards", yards[0], world, i < 6);
+                if (rain) hangerAt[i] = ShoulderLook.Put(root, "Hangers", hangers[i % 2], world, false);
                 if (rain) signAt[i] = ShoulderLook.Put(root, "Neon", signs[i % 2], neon, false);
             }
 
@@ -116,14 +119,15 @@ namespace Shoulder
 
         static float Any(System.Random r, float a, float b) => a + (b - a) * (float)r.NextDouble();
 
-        static void House(ShoulderHeap heap, float x0, float x1, float z0, float z1, float low, float high, Color wall, float lit, float window, float floor, float seed)
+        /// <summary>A box with windows. style: 0 windows in a wall, 1 bands of glass, 2 flats of brick.</summary>
+        static void House(ShoulderHeap heap, float x0, float x1, float z0, float z1, float low, float high, Color wall, float lit, float window, float floor, float seed, int style = 0)
         {
             Color32 c = wall; c.a = (byte)(lit * 255f);
             float f0 = 0f, f1 = Mathf.Max(1f, Mathf.Round((high - low) / floor));
             void Side(Vector3 a, Vector3 b, Vector3 n)
             {
-                float w = Mathf.Max(1f, Mathf.Round((b - a).magnitude / window)); var up = Vector3.up * (high - low);
-                heap.Quad(a, a + up, b + up, b, n, c, new Vector4(0f, f0, seed, 0f), new Vector4(0f, f1, seed, 0f), new Vector4(w, f1, seed, 0f), new Vector4(w, f0, seed, 0f));
+                float w = Mathf.Max(1f, Mathf.Round((b - a).magnitude / window)), how = style * 10f + Mathf.Min((b - a).magnitude / w, 9f); var up = Vector3.up * (high - low);
+                heap.Quad(a, a + up, b + up, b, n, c, new Vector4(0f, f0, seed, how), new Vector4(0f, f1, seed, how), new Vector4(w, f1, seed, how), new Vector4(w, f0, seed, how));
             }
             Vector3 P(float x, float z) => new Vector3(x, low, z);
             Side(P(x0, z0), P(x1, z0), Vector3.back); Side(P(x1, z0), P(x1, z1), Vector3.right); Side(P(x1, z1), P(x0, z1), Vector3.forward); Side(P(x0, z1), P(x0, z0), Vector3.left);
@@ -131,10 +135,23 @@ namespace Shoulder
             heap.Quad(new Vector3(x0, high, z0), new Vector3(x0, high, z1), new Vector3(x1, high, z1), new Vector3(x1, high, z0), Vector3.up, c, roof, roof, roof, roof);
         }
 
-        /// <summary>One stretch. The road is higher than the ground they stand on.</summary>
-        Mesh Houses(System.Random r, bool tall)
+        /// <summary>A plain box: ledges, piers, what sticks out of walls.</summary>
+        static void Box(ShoulderHeap heap, float x0, float x1, float y0, float y1, float z0, float z1, Color color, float seed = 0f)
         {
-            var heap = new ShoulderHeap();
+            Color32 c = color; c.a = 0; var u = new Vector4(3f, -5f, seed, 0f);
+            void Q(Vector3 a, Vector3 b, Vector3 d, Vector3 e, Vector3 n) => heap.Quad(a, b, d, e, n, c, u, u, u, u);
+            Vector3 P(float x, float y, float z) => new Vector3(x, y, z);
+            Q(P(x0, y0, z0), P(x0, y1, z0), P(x1, y1, z0), P(x1, y0, z0), Vector3.back); Q(P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1), P(x0, y0, z1), Vector3.forward);
+            Q(P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1), Vector3.right); Q(P(x0, y0, z1), P(x0, y1, z1), P(x0, y1, z0), P(x0, y0, z0), Vector3.left);
+            Q(P(x0, y1, z0), P(x0, y1, z1), P(x1, y1, z1), P(x1, y1, z0), Vector3.up); Q(P(x0, y0, z1), P(x0, y0, z0), P(x1, y0, z0), P(x1, y0, z1), Vector3.down);
+        }
+
+        /// <summary>One stretch. The road is higher than the ground they stand on. yard: what stands on the roofs and beside the road.</summary>
+        Mesh Houses(System.Random r, int sort, out Mesh yard)
+        {
+            bool tall = sort < Sorts / 2;
+            var heap = new ShoulderHeap(); var on = new ShoulderHeap();
+            Quaternion Any4() => Quaternion.Euler(0f, 90f * r.Next(4), 0f);
             for (int s = -1; s <= 1; s += 2)
             {
                 float z = 0f;
@@ -144,14 +161,70 @@ namespace Shoulder
                     if (!tall) high *= 0.5f;
                     if (!rain && s > 0) high = Any(r, 2f, 9f); // the sun has to get through
                     var wall = walls[r.Next(walls.Length)];
-                    float window = new[] { 1.4f, 1.9f, 2.6f }[r.Next(3)], floor = new[] { 3.2f, 3.6f, 4f }[r.Next(3)], lit = rain ? Any(r, 0.10f, 0.28f) : 0f, seed = r.Next(90);
-                    House(heap, x - wide / 2f, x + wide / 2f, z, z + deep, -14f, high, wall, lit, window, floor, seed);
-                    float k = Any(r, 0.12f, 0.3f);
-                    House(heap, x - wide * k, x + wide * k * 0.4f, z + deep * 0.3f, z + deep * 0.6f, high, high + Any(r, 1.2f, 3f), wall * 0.8f, 0f, 40f, 40f, seed);
+                    int style = high > 34f ? r.Next(2) : r.Next(3);
+                    float window = style == 1 ? Any(r, 1.6f, 2f) : new[] { 1.6f, 2.1f, 2.6f }[r.Next(3)], floor = new[] { 3.2f, 3.6f, 4f }[r.Next(3)], lit = rain ? Any(r, 0.12f, 0.30f) : 0f, seed = r.Next(90);
+                    float x0 = x - wide / 2f, x1 = x + wide / 2f, z0 = z, z1 = z + deep, road_ = s < 0 ? x1 : x0;
+                    Color trim = wall * (style == 2 ? 1.25f : 0.8f);
+                    // The tall ones get narrower further up
+                    float main = high > 24f && r.Next(3) > 0 ? high * Any(r, 0.55f, 0.8f) : high;
+                    House(heap, x0, x1, z0, z1, -14f, main, wall, lit, window, floor, seed, style);
+                    if (main < high) { Ledge(heap, x0, x1, z0, z1, main, trim, seed); x0 += 2.2f; x1 -= 2.2f; z0 += 1.6f; z1 -= 1.6f; House(heap, x0, x1, z0, z1, main, high, wall, lit, window, floor, seed + 1f, style); }
+                    Ledge(heap, x0, x1, z0, z1, high, trim, seed);
+                    if (style == 0 && r.Next(3) > 0)
+                    {
+                        // Piers up the wall
+                        int n = Mathf.Max(2, Mathf.RoundToInt(deep / window / 2f)), m = Mathf.Max(2, Mathf.RoundToInt(wide / window / 2f));
+                        for (int i = 0; i <= n; i++) { float at = z + deep * i / n; Box(heap, road_ - 0.35f, road_ + 0.35f, -14f, main, at - 0.16f, at + 0.16f, trim, seed); }
+                        for (int i = 1; i < m; i++) { float at = x - wide / 2f + wide * i / m; Box(heap, at - 0.16f, at + 0.16f, -14f, main, z - 0.35f, z + 0.1f, trim, seed); }
+                    }
+                    if (style == 2)
+                    {
+                        // Balconies or what cools the rooms
+                        int floors = Mathf.RoundToInt((main + 14f) / floor); float tier = (main + 14f) / floors;
+                        for (int f = 3; f < floors; f++)
+                            for (int i = 0; i < 4; i++)
+                            {
+                                float y = -14f + f * tier, at = z + deep * (i + 0.5f) / 4f, over = x - wide / 2f + wide * (i + 0.5f) / 4f;
+                                if (rain || r.Next(3) == 0)
+                                {
+                                    if (r.Next(3) > 0) Box(heap, road_ - 0.5f, road_ + 0.5f, y + 0.15f, y + 0.72f, at - 0.45f, at + 0.45f, new Color(0.52f, 0.53f, 0.52f), 7f);
+                                    if (r.Next(3) > 0) Box(heap, over - 0.45f, over + 0.45f, y + 0.15f, y + 0.72f, z - 0.5f, z + 0.1f, new Color(0.52f, 0.53f, 0.52f), 7f);
+                                }
+                                else if (i % 2 == seed % 2) { Box(heap, road_ - 1f, road_ + 1f, y - 0.1f, y + 0.1f, at - 1.5f, at + 1.5f, trim, seed); Box(heap, road_ - s * 1f - 0.05f, road_ - s * 1f + 0.05f, y + 0.1f, y + 0.95f, at - 1.5f, at + 1.5f, trim * 0.7f, seed); }
+                            }
+                    }
+                    // On the roof
+                    float mid = (x0 + x1) / 2f, far_ = (z0 + z1) / 2f, w = (x1 - x0) * 0.28f, d = (z1 - z0) * 0.25f;
+                    on.Add(ShoulderLook.Piece("vents"), new Vector3(mid - w * s, high, far_ + d), Any4());
+                    on.Add(ShoulderLook.Piece("cooler"), new Vector3(mid + w * s * 0.5f, high, far_ - d), Any4());
+                    if (high < 34f && r.Next(2) == 0) on.Add(ShoulderLook.Piece("tank"), new Vector3(mid - w * s * 0.9f, high, far_ - d), Any4(), Any(r, 0.9f, 1.25f));
+                    else if (high > 26f) on.Add(ShoulderLook.Piece("mast"), new Vector3(mid, high, far_), Any4(), Any(r, 0.8f, 1.3f));
                     z += deep + Any(r, 1f, 9f);
                 }
+                if (!rain)
+                    for (float at = 4f; at < Stretch; at += 12f)
+                    {
+                        // Palms along the street below, whose heads are up here
+                        float size = Any(r, 0.86f, 1.08f);
+                        on.Add(ShoulderLook.Piece(r.Next(2) == 0 ? "palmA" : "palmB"), new Vector3(s * Any(r, 14f, 17f), -14f, at + Any(r, -2.5f, 2.5f)), Quaternion.Euler(0f, Any(r, 0f, 360f), 0f), size);
+                    }
             }
+            // A billboard in some of the stretches, turned a little towards the road
+            if (bills[sort] != null)
+            {
+                int s = sort % 2 == 0 ? 1 : -1;
+                on.Add(ShoulderLook.Piece(bills[sort]), new Vector3(s * 18.5f, 0f, 41f), Quaternion.Euler(0f, s * 14f, 0f));
+            }
+            yard = on.Mesh("Yards");
             return heap.Mesh("Houses");
+        }
+
+        /// <summary>The edge of a roof.</summary>
+        static void Ledge(ShoulderHeap heap, float x0, float x1, float z0, float z1, float high, Color color, float seed)
+        {
+            const float o = 0.38f, i = 0.25f;
+            Box(heap, x0 - o, x1 + o, high - 0.55f, high + 0.65f, z0 - o, z0 + i, color, seed); Box(heap, x0 - o, x1 + o, high - 0.55f, high + 0.65f, z1 - i, z1 + o, color, seed);
+            Box(heap, x0 - o, x0 + i, high - 0.55f, high + 0.65f, z0 + i, z1 - i, color, seed); Box(heap, x1 - i, x1 + o, high - 0.55f, high + 0.65f, z0 + i, z1 - i, color, seed);
         }
 
         /// <summary>Towers on the horizon. way: 1 ahead, -1 downtown, which they leave.</summary>
@@ -164,7 +237,7 @@ namespace Shoulder
                 float high = 40f + 190f * Mathf.Exp(-x * x / 14400f) * Any(r, 0.45f, 1.1f), wide = Any(r, 22f, 44f), angle = Mathf.Atan2(x, z) * Mathf.Rad2Deg;
                 if (way > 0) { high *= 0.75f; if (!rain && angle > -3f && angle < 48f) high = new Vector2(x, z).magnitude * Any(r, 0.03f, 0.08f); }
                 if (Mathf.Abs(x) < 30f && Mathf.Abs(z) < 420f) continue;
-                House(heap, x - wide / 2f, x + wide / 2f, z - 14f, z + 14f, -14f, high, walls[r.Next(walls.Length)], rain ? Any(r, 0.1f, 0.35f) : 0f, 3f, 4f, r.Next(90));
+                House(heap, x - wide / 2f, x + wide / 2f, z - 14f, z + 14f, -14f, high, walls[r.Next(walls.Length)], rain ? Any(r, 0.1f, 0.35f) : 0f, 3f, 4f, r.Next(90), r.Next(2));
                 if (high > 80f && r.Next(2) == 0) House(heap, x - wide * 0.3f, x + wide * 0.3f, z - 9f, z + 9f, high, high * 1.2f, walls[3], rain ? 0.2f : 0f, 3f, 4f, r.Next(90));
             }
             return heap.Mesh("Skyline");
@@ -179,7 +252,7 @@ namespace Shoulder
             var light = new Vector3[wide * high];
             for (int half = 0; half < 2; half++)
             {
-                var heap = new ShoulderHeap();
+                var heap = new ShoulderHeap(); var hang = new ShoulderHeap(); var iron = new Vector4(0.5f, 0.4f, 0.1f, 0.4f);
                 for (float z = 2f; z < Stretch - 2f; z += 6.2f)
                     for (int s = -1; s <= 1; s += 2)
                     {
@@ -190,6 +263,18 @@ namespace Shoulder
                         float u0 = (sign % 5 * 204 + 11f) / 1024f, u1 = (sign % 5 * 204 + 193f) / 1024f, v1 = 1f - (sign / 5 * 512 + 8f) / 1024f, v0 = 1f - (sign / 5 * 512 + tall * 73f + 2f) / 1024f;
                         Vector4 U(float u, float v) => new Vector4(u, v, hue, flicker);
                         Vector3 P(float a, float b, float d) => new Vector3(x + a, low + b, at + d);
+                        // A box for its tubes, and two arms to a wall
+                        void Bar(float x0, float x1, float y0, float y1, float z0, float z1)
+                        {
+                            Color32 dark = new Color32(34, 36, 42, 255);
+                            void Q(Vector3 a, Vector3 b, Vector3 c_, Vector3 d, Vector3 n) => hang.Quad(a, b, c_, d, n, dark, iron, iron, iron, iron);
+                            Vector3 A(float a, float b, float d) => new Vector3(a, b, d);
+                            Q(A(x0, y0, z0), A(x0, y1, z0), A(x1, y1, z0), A(x1, y0, z0), Vector3.back); Q(A(x1, y0, z1), A(x1, y1, z1), A(x0, y1, z1), A(x0, y0, z1), Vector3.forward);
+                            Q(A(x1, y0, z0), A(x1, y1, z0), A(x1, y1, z1), A(x1, y0, z1), Vector3.right); Q(A(x0, y0, z1), A(x0, y1, z1), A(x0, y1, z0), A(x0, y0, z0), Vector3.left);
+                            Q(A(x0, y1, z0), A(x0, y1, z1), A(x1, y1, z1), A(x1, y1, z0), Vector3.up); Q(A(x0, y0, z1), A(x0, y0, z0), A(x1, y0, z0), A(x1, y0, z1), Vector3.down);
+                        }
+                        Bar(x - 1.32f, x + 1.32f, low - 0.08f, low + tall + 0.08f, at + 0.03f, at + 0.17f);
+                        foreach (float y in new[] { low + 0.5f, low + tall - 0.5f }) Bar(s < 0 ? -25f : x + 1.3f, s < 0 ? x - 1.3f : 25f, y - 0.06f, y + 0.06f, at + 0.05f, at + 0.15f);
                         // Both ways, so that the mirrors can be read too
                         heap.Quad(P(-1.25f, 0f, 0f), P(-1.25f, tall, 0f), P(1.25f, tall, 0f), P(1.25f, 0f, 0f), Vector3.back, c, U(u0, v0), U(u0, v1), U(u1, v1), U(u1, v0));
                         heap.Quad(P(1.25f, 0f, 0.2f), P(1.25f, tall, 0.2f), P(-1.25f, tall, 0.2f), P(-1.25f, 0f, 0.2f), Vector3.forward, c, U(u0, v0), U(u0, v1), U(u1, v1), U(u1, v0));
@@ -197,7 +282,7 @@ namespace Shoulder
                         int y0 = Mathf.Max(1, Mathf.RoundToInt(low / 20f * 64f)), y1 = Mathf.Min(62, Mathf.RoundToInt((low + tall) / 20f * 64f)), x0 = Mathf.RoundToInt((half * Stretch + at - 1.25f) / 144f * wide), x1 = Mathf.RoundToInt((half * Stretch + at + 1.25f) / 144f * wide);
                         for (int v = y0; v <= y1; v++) for (int u = x0; u <= x1; u++) light[(v + (s > 0 ? 64 : 0)) * wide + (u % wide + wide) % wide] = glow * (0.6f + 0.4f * ((u + v) % 2));
                     }
-                signs[half] = Keep(heap.Mesh("Neon"));
+                signs[half] = Keep(heap.Mesh("Neon")); hangers[half] = Keep(hang.Mesh("Hangers"));
             }
             // Between the signs: windows
             var px = new Color32[wide * high];
@@ -328,10 +413,12 @@ namespace Shoulder
                 var at = new Vector3(0f, 0f, n * Stretch - dist);
                 int sort = (n * 7 % (Sorts / 2) + Sorts / 2) % (Sorts / 2) + (n > 14 ? Sorts / 2 : 0); // the city gets lower
                 houseAt[i].GetComponent<MeshFilter>().sharedMesh = houses[sort];
+                yardAt[i].GetComponent<MeshFilter>().sharedMesh = yards[sort]; yardAt[i].transform.localPosition = at;
                 houseAt[i].transform.localPosition = at; rails[i].transform.localPosition = at;
                 if (!rain) continue;
                 signAt[i].GetComponent<MeshFilter>().sharedMesh = signs[n & 1];
                 signAt[i].transform.localPosition = at;
+                hangerAt[i].GetComponent<MeshFilter>().sharedMesh = hangers[n & 1]; hangerAt[i].transform.localPosition = at;
             }
             before.localPosition = new Vector3(0f, -dist * 0.02f, 0f);
             behind.localPosition = new Vector3(0f, -dist * 0.006f, -dist * 0.3f);
@@ -342,6 +429,14 @@ namespace Shoulder
                 float z = k * 432f + 130f, low = 1e4f;
                 for (int r = 0; r < Road.Rows; r++) if (g.Road.In(r).Length > 0 && g.Road.In(r)[0].Kind == Sim.Thing.Sign) low = Mathf.Min(low, Mathf.Abs(g.Road.Row(r) - z));
                 if (low > 22f && z - dist > -150f) Set(k % 2 == 0 ? "gantryA" : "gantryB", new Vector3(0f, 0f, z - dist), Quaternion.identity, default);
+            }
+
+            // Now and then another road crosses over this one
+            for (int k = Mathf.Max(0, Mathf.FloorToInt((dist - 200f) / 864f)); k * 864f + 346f - dist < 560f; k++)
+            {
+                float z = k * 864f + 346f, low = 1e4f;
+                for (int r = 0; r < Road.Rows; r++) if (g.Road.In(r).Length > 0 && g.Road.In(r)[0].Kind == Sim.Thing.Sign) low = Mathf.Min(low, Mathf.Abs(g.Road.Row(r) - z));
+                if (low > 34f && z - dist > -190f) Set("overpass", new Vector3(0f, 0f, z - dist), Quaternion.identity, default);
             }
 
             // Where it will come to stand, others already do. Whoever still drives there, drives on
