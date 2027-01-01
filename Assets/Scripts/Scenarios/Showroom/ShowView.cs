@@ -26,6 +26,7 @@ namespace Showroom
 
         readonly Transform world;
         readonly Material wood;
+        readonly Texture2D grain; // kept here, or Unity takes it for unused and unloads it
         readonly ShowShade shade;
         readonly List<Mesh> made = new List<Mesh>(); // of this store
         readonly List<GameObject> things = new List<GameObject>();
@@ -58,7 +59,9 @@ namespace Showroom
             wood = ShowLook.Paint("ShowInlay");
             woods = ShowWoods.Table();
             wood.SetTexture("_Woods", woods);
-            wood.SetTexture("_Grain", Resources.Load<Texture2D>("Showroom/Grain"));
+            grain = Resources.Load<Texture2D>("Showroom/Grain");
+            if (grain == null) Debug.LogError("Missing picture: Resources/Showroom/Grain");
+            wood.SetTexture("_Grain", grain);
             shade = new ShowShade(world);
         }
 

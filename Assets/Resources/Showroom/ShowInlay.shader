@@ -2,6 +2,8 @@
 // Colour: what it is made of (ShowWoods.cs), which part of the thing, which thing. uv0: where it is on the thing, uv1: which way it faces there, and in both w where the thing stands.
 Shader "Arena/Show Inlay"
 {
+    // Without this Unity doesn't know that the material uses these pictures, and the clean-up between two games unloads the grain
+    Properties { _Woods ("", 2D) = "white" {} _Grain ("", 2D) = "gray" {} }
     SubShader
     {
         Tags { "RenderType" = "Opaque" "Queue" = "Geometry" }
