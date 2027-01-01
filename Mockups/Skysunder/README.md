@@ -12,10 +12,10 @@ What the game would need for it: `clean.py` moved to `Art/Sunder`, two more pass
 
 # Skysunder, storm look: a second mockup
 
-A beam from wind-up to hit, with the game's present effects on the left of the slider and a storm of ink and light on the right. Open `storm.html`. Nothing in the game uses this yet.
+A beam from wind-up to hit, a guard that is shot at, and gathering energy, with the game's present effects on the left of the slider and a storm of ink and light on the right. Open `storm.html`. Nothing in the game uses this yet.
 
-- `storm-shaders.js`: the dark sky and light (`stormCommon`, `stormSky`), the fighter lit by what it holds (`hero`, `line`), and one hard-edged shape per effect (`fxInk`, `fxCut`, `fxRing`, `fxArc`, `fxCore`, `fxStreak`, `fxBeam`, `fxBurst`). No textures.
+- `storm-shaders.js`: the dark sky and light (`stormCommon`, `stormSky`), the fighter lit by what it holds (`hero`, `line`), and one hard-edged shape per effect (`fxInk`, `fxCut`, `fxRing`, `fxArc`, `fxCore`, `fxStreak`, `fxBeam`, `fxBurst`, `fxShield`, `fxJet`, `fxAura`, `fxChip`). No textures.
 - `storm.js`: the scene, the colours (`INK`), and when everything comes and goes. It uses the models and fighters of `view.js`.
 - `storm-shot.js`: pictures of it, for checking.
 
-What the game would need for it: the clean fighters above, the `fx` shapes as new kinds in `SunderGlow.shader`, the storm's colours in `Sunder.cginc` and `SunderSky.shader`, `DrawBlast` and `Ray` in `SunderView.cs` drawn with them, and a tipped camera for a big beam in `SunderCamera.cs`.
+What the game would need for it: the clean fighters above, the `fx` shapes as new kinds in `SunderGlow.shader`, the storm's colours in `Sunder.cginc` and `SunderSky.shader`, `DrawBlast`, `Ray` and `DrawAura` in `SunderView.cs` drawn with them, and a tipped camera for a big beam in `SunderCamera.cs`.
