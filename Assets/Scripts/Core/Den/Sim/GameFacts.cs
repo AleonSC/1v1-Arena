@@ -3,8 +3,8 @@ using System.Collections.Generic;
 
 namespace Den.Sim
 {
-    /// <summary>What the list of games on the TV can be narrowed down to. Any: all of them.</summary>
-    public enum Genre { Any, Fighting, Shooter, Racing, Platformer, Sports, Party, Puzzle, Strategy, Stealth, Hiding, Horror }
+    /// <summary>What the list of games on the TV can be narrowed down to. Any: all of them. Stealth has hide and seek in it too.</summary>
+    public enum Genre { Any, Fighting, Shooter, Racing, Platformer, Sports, Party, Puzzle, Strategy, Stealth, Horror }
 
     /// <summary>
     /// What kind of game each one is, and how much there is to it, by the name of its class. The menu shows the second as one, two or
@@ -13,7 +13,7 @@ namespace Den.Sim
     public static class GameFacts
     {
         /// <summary>What it says on the button for each genre.</summary>
-        public static readonly string[] Genres = { "ALL GENRES", "FIGHTING", "SHOOTERS", "RACING", "PLATFORMERS", "SPORTS", "PARTY", "PUZZLES", "STRATEGY", "STEALTH", "HIDE AND SEEK", "HORROR" };
+        public static readonly string[] Genres = { "ALL GENRES", "FIGHTING", "SHOOTERS", "RACING", "PLATFORMERS", "SPORTS", "PARTY", "PUZZLES", "STRATEGY", "HIDE & SNEAK", "HORROR" };
         public static readonly string[] Tiers = { "SIMPLE", "BUSY", "PACKED" };
         /// <summary>With this many points a game is busy, and packed.</summary>
         const int Busy = 8, Packed = 13;
@@ -56,8 +56,8 @@ namespace Den.Sim
             { "Blockfall", (Genre.Platformer, 12) },
             { "Monologue", (Genre.Platformer, 11) },
             { "LastTrain", (Genre.Shooter, 7) },
-            { "Taken", (Genre.Hiding, 18) },
-            { "SmallTown", (Genre.Hiding, 13) },
+            { "Taken", (Genre.Stealth, 18) },
+            { "SmallTown", (Genre.Stealth, 13) },
             { "Hush", (Genre.Stealth, 17) },
             { "Moonshadow", (Genre.Stealth, 25) },
             { "FleshWound", (Genre.Fighting, 10) },
@@ -94,7 +94,7 @@ namespace Den.Sim
             { "SayCheese", (Genre.Puzzle, 7) },
             { "MoonRace", (Genre.Party, 15) },
             { "SplashPage", (Genre.Fighting, 12) },
-            { "PointedOut", (Genre.Hiding, 11) },
+            { "PointedOut", (Genre.Stealth, 11) },
             { "TinBull", (Genre.Party, 10) },
             { "Shotgun", (Genre.Racing, 10) },
             { "LooseBall", (Genre.Party, 4) },
@@ -103,7 +103,7 @@ namespace Den.Sim
             { "SmallWheels", (Genre.Sports, 13) },
             { "LastTwoStanding", (Genre.Shooter, 15) },
             { "DoubleTime", (Genre.Shooter, 7) },
-            { "FloorModel", (Genre.Hiding, 9) },
+            { "FloorModel", (Genre.Stealth, 9) },
             { "DressCode", (Genre.Fighting, 15) },
             { "HalfLight", (Genre.Racing, 6) },
             { "HardShoulder", (Genre.Shooter, 17) },

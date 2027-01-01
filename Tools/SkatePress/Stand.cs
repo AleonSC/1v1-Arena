@@ -140,7 +140,7 @@ namespace UnityEngine
     public class Texture : Object { public FilterMode filterMode; public int width, height; }
     public sealed class Texture2D : Texture { public string Path; public static readonly Texture2D whiteTexture = new Texture2D { name = "white" }, blackTexture = new Texture2D { name = "black" }; }
     public enum FilterMode { Point, Bilinear }
-    public enum RenderTextureFormat { ARGB32, R8, Default, DefaultHDR }
+    public enum RenderTextureFormat { ARGB32, R8, Default, DefaultHDR, ARGBHalf }
     public enum RenderTextureReadWrite { Default, Linear, sRGB }
     public sealed class RenderTexture : Texture
     {
