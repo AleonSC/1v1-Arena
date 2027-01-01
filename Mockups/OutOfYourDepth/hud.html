@@ -1,0 +1,27 @@
+<!doctype html><meta charset=utf-8><title>Out of Your Depth: what's on the screen</title>
+<style>
+@font-face{font-family:Over;src:url(fonts/Overpass-Black.ttf)}@font-face{font-family:Fell;src:url(fonts/FellItalic.ttf)}@font-face{font-family:FellSC;src:url(fonts/FellSC.ttf)}@font-face{font-family:Mono;src:url(fonts/ShareTechMono-Regular.ttf)}
+*{box-sizing:border-box;margin:0}body{width:1920px;height:1080px;overflow:hidden;position:relative;background:#000}body>*{position:absolute}#pic{inset:0;width:1920px;height:1080px}
+/* the pool's own signs */
+.pool{font-family:Over;color:#0d2230}.sign{background:#f2f5ee;border-radius:10px;padding:18px 24px 12px;box-shadow:0 0 0 3px #f2f5ee,0 0 0 6px #0d2230}
+.lane{display:flex;align-items:center;gap:16px;font-size:30px;line-height:44px;height:42px}.lane b{width:38px;height:38px;border-radius:50%;color:#fff;text-align:center;line-height:43px;font-size:26px}.lane span{width:104px}.lane i{width:22px;height:22px;border-radius:50%;background:#0d2230;margin-right:-4px}.lane i.o{background:none;box-shadow:inset 0 0 0 4px #0d223055}
+.key{display:flex;align-items:center;gap:14px;font-size:28px;height:44px;line-height:50px}.key kbd{font:inherit;font-size:22px;background:#0d2230;color:#f2f5ee;border-radius:6px;padding:0 12px;height:36px;line-height:41px;min-width:38px;text-align:center}
+/* the engraving */
+.fell{font-family:Fell;color:#1d1a1c;white-space:nowrap}.tag{transform:translate(-50%,-50%);font-size:30px;text-align:center;line-height:30px;padding:5px 15px 7px;background:#efe3c6;box-shadow:0 0 0 1.5px #1d1a1c,0 0 0 5px #efe3c6,0 0 0 6.5px #1d1a1c}
+/* the sounder */
+.mono{font-family:Mono;color:#9ff5e2;white-space:nowrap}.box{border:2px solid;transform:translate(-50%,-50%);clip-path:none}.box:before{content:'';position:absolute;inset:-3px 22px;background:#03060a;}.box:after{content:'';position:absolute;inset:22px -3px;background:#03060a}
+</style><body><script>
+const q=new URLSearchParams(location.search),look=q.get('look'),work=q.get('work'),B=document.body;const add=(h,c='',s='')=>{const d=document.createElement('div');d.className=c;d.style.cssText=s;d.innerHTML=h;B.append(d);return d};
+(async()=>{const im=new Image();im.id='pic';im.src=`${work}/${look}_done.png`;B.append(im);await im.decode();let P={};try{P=await(await fetch(`${work}/${look}.json`)).json()}catch(e){}
+if(look=='deepend'){const lane=(n,c,t,k)=>`<div class=lane><b style="background:${c}">${n}</b><span>${t}</span>${[0,1,2].map(i=>`<i class="${i<k?'':'o'}"></i>`).join('')}</div>`;
+add(lane(1,'#2f7fe6','YOU',2)+lane(2,'#e23c30','RIVAL',2),'pool sign','right:44px;top:42px');
+add('<div class=key><kbd>Space</kbd>Ping</div><div class=key><kbd>Click</kbd>Torpedo × 2</div>','pool sign','right:44px;bottom:42px');
+add('Air 1:42','pool sign','left:44px;bottom:42px;font-size:36px;line-height:52px;padding-bottom:6px')}
+if(look=='engraving'){const t=(k,h,dx=0,dy=0)=>add(h,'fell tag',`left:${P[k][0]+dx}px;top:${P[k][1]+dy}px`);t('you','Fig. 1. You.',-185,-112);t('rival','Fig. 2. Your rival.',-10,-112);t('lure','Fig. 3. Not your rival.',330,-150);
+add('Out of Your Depth','fell','left:0;width:1920px;text-align:center;top:978px;font-size:54px;line-height:54px;font-family:FellSC');add('Hull, two of three.&ensp;Air, 1 min. 42.','fell','left:78px;top:984px;font-size:34px');add('Two torpedoes.&ensp;One ping will wake it.','fell','right:78px;top:984px;font-size:34px')}
+if(look=='soundings'){const b=(k,w,h,c,l,dx=0,dy=0,r=1)=>{const x=P[k][0]+dx,y=P[k][1]+dy;const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('width',1920);s.setAttribute('height',1080);s.style.cssText='left:0;top:0';const a=x-w/2,e=y-h/2,f=x+w/2,g=y+h/2,m=26;s.innerHTML=`<path d="M${a} ${e+m}V${e}H${a+m}M${f-m} ${e}H${f}V${e+m}M${f} ${g-m}V${g}H${f-m}M${a+m} ${g}H${a}V${g-m}" fill=none stroke="${c}" stroke-width=3 />`;B.append(s);add(l,'mono',`${r?`left:${f+16}px`:`right:${1920-a+16}px;text-align:right`};top:${e-5}px;font-size:28px;line-height:33px;color:${c}`)};
+b('lure',300,250,'#ff7a6c','sub<br>14 m',0,20);b('rival',290,270,'#ff7a6c','sub<br>14 m',20,110);
+add('unknown<br>13 m wide','mono',`right:${1920-570}px;top:${P.thing[1]-10}px;text-align:right;font-size:28px;line-height:33px;color:#ffe6b4`);
+add('hull&nbsp; 2 of 3<br>air&nbsp;&nbsp; 1:42<br>depth 212 m','mono','left:52px;top:44px;font-size:32px;line-height:42px');add('rival&nbsp; 2 of 3','mono','right:52px;top:44px;font-size:32px;line-height:42px;color:#ff7a6c');add('space&nbsp; ping<br>click&nbsp; torpedo, 2 left','mono','right:36px;bottom:34px;background:#03060add;padding:8px 16px;font-size:32px;line-height:42px')}
+B.dataset.ready=1})();
+</script>
