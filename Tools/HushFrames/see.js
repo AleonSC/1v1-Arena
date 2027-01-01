@@ -87,8 +87,8 @@ void main() {
   c = Night(c / (1. + max(c.r, max(c.g, c.b)) * 0.18), lit, far, how, body ? 1. : 0.);
   if (body) {
     vec3 seen = mat3(turned) * n;
-    float edge = smoothstep(0.2, 0.7, 1. - facing) * saturate((seen.y - seen.x) * 1.4) * clamp(1.3 - far / 16., 0.2, 1.) * how * (1. - calm);
-    c = GammaToLinearSpace(saturate(LinearToGammaSpace(c) + vec3(0.26, 0.5, 0.66) * edge));
+    float edge = smoothstep(0.45, 0.95, 1. - facing) * saturate((seen.y - seen.x) * 1.4) * clamp(1.3 - far / 16., 0.2, 1.) * how * (1. - calm);
+    c = GammaToLinearSpace(saturate(LinearToGammaSpace(c) + vec3(0.18, 0.35, 0.46) * edge));
     vec3 own = GammaToLinearSpace(LinearToGammaSpace(worn) * (0.55 + 0.45 * saturate(lit)));
     c = lerp(c, own * 1.2, scarf);
   }
