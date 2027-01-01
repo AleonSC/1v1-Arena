@@ -1097,17 +1097,19 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 | | Keyboard | Gamepad |
 |---|---|---|
 | Move, jump | A D, W | Left stick |
-| Guard (hold) | S | Down |
+| Guard (hold) | S | LT |
 | Hail: a flurry (hold for more) | J or F | X |
 | Crescent: a big kick | K or G | Y or RB |
 | Riser: throws them into the air | L or H | B |
-| Vanish: appears behind them | I or T | A or LB |
-| Splash: everything you have | Q | LT |
+| Vanish: appears behind them | I or T | A |
+| Splash: everything you have | Q | LB |
 | Dash (away from them: hop back) | Space or Left Shift | RT |
+| Recover (thrown into the air) | Any move, or Space | Any move, or RT |
 
 - **Combos:** a move that touches them can go straight on into another one. Each works once per combo, and every further blow does a little less.
 - **Guard:** holds off everything, but wears down. Once it breaks you stand there dizzy. Raised at the last moment it costs nothing and throws them off.
 - **In the air:** Hail or Crescent is a dive kick. Vanish and Splash work there too.
+- **Recovery:** thrown into the air, any button catches you: you turn over once and can act again. Hold a direction to choose where you come down. It works a moment after the blow (RECOVER shows over you), so whoever threw you has just enough time for one more.
 - **Meter:** three bars, filled by blows given and taken. Vanish takes one and goes round a guard, Splash takes all three.
 
 **Dress Code (fighting game):** kung fu between two chrome mannequins in robes of light, on a glass floor in a digital place. Every hand and foot draws one line of light behind it. Getting out of the way is what it's about. Before the fight each picks a robe, which only changes how they look and stand.
@@ -2995,6 +2997,7 @@ All in `Scenarios/Splash/Sim/Rules.cs`, in steps of 1/60 s and in a page's units
 - `Weaker`, `Weakest` — how much less every further blow of a combo does
 - `Guard`, `GuardBack`, `BrokenFor`, `Sharp` — how much a guard holds, how fast it mends, how long you are dizzy, and how late it has to go up to cost nothing
 - `Gain`, `GainHurt`, `VanishCost`, `SplashCost` — the meter
+- `AfterRiser`, `AfterSlam`, `AfterBlow` — how long after a blow you can catch yourself in the air. `RecoverFor`, `RecoverSafe`, `RecoverUp`, `RecoverAlong`: how that goes
 - `Walk`, `JumpUp`, `DashBy`, `BackBy`, `BackSafe` — how they move
 
 How good the bot is, is in `Brain.cs`.

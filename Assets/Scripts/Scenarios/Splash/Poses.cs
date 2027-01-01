@@ -16,6 +16,8 @@ namespace Splash
         public Face Face;
         /// <summary>The near leg goes over the body, not behind it.</summary>
         public bool Over;
+        /// <summary>A hand that is open, not a fist.</summary>
+        public bool OpenN, OpenF;
 
         public Pose() { for (int i = BigN; i < Many; i++) V[i] = 1f; }
 
@@ -30,12 +32,13 @@ namespace Splash
         public Pose Arm(float big, float longer = 1f) => With(BigN, big).With(LongN, longer);
         public Pose Far(float big, float longer = 1f) => With(BigF, big).With(LongF, longer);
         public Pose Leg(float big, float longer = 1f) => With(BigLegN, big).With(LongLegN, longer);
+        public Pose Open(bool near = true, bool far = true) { OpenN = near; OpenF = far; return this; }
         public Pose Front() { Over = true; return this; }
 
         public void Mix(Pose a, Pose b, float t)
         {
             for (int i = 0; i < Many; i++) V[i] = Mathf.LerpUnclamped(a.V[i], b.V[i], t);
-            Face = b.Face; Over = b.Over;
+            Face = b.Face; Over = b.Over; OpenN = b.OpenN; OpenF = b.OpenF;
         }
 
         public void Take(Pose p) => Mix(p, p, 0f);
@@ -47,7 +50,7 @@ namespace Splash
         public static readonly Pose[][] Idle =
         {
             new[] { new Pose(S, 10, 12, 4, .7f, 128, -42, 66, -38, 122, 116, 6, 44, 102, 0), new Pose(S, 13, 14, 5, .7f, 132, -36, 70, -34, 126, 113, 6, 39, 106, 0) },
-            new[] { new Pose(S, 20, 16, -4, .72f, 124, 66, 52, 6, 126, 108, 0, 40, 104, 0), new Pose(S, 24, 18, -4, .72f, 120, 72, 56, 12, 130, 105, 0, 35, 108, 0) },
+            new[] { new Pose(S, 20, 16, -4, .72f, 124, 66, 52, 6, 126, 108, 0, 40, 104, 0).Open(), new Pose(S, 24, 18, -4, .72f, 120, 72, 56, 12, 130, 105, 0, 35, 108, 0).Open() },
         };
         public static readonly Pose
             // Walking: the near leg ahead, then the far one, and in between
@@ -55,29 +58,31 @@ namespace Splash
             Step3 = new Pose(S, 14, 10, 2, .72f, 120, -44, 74, -30, 128, 142, 34, 54, 94, 0), Step4 = new Pose(S, 10, 10, 3, .7f, 126, -40, 66, -36, 78, 100, 0, 90, 124, 14),
             Guard = new Pose(G, 4, 20, 14, .3f, 62, -70, 40, -92, 124, 110, 4, 40, 108, 0), GuardHit = new Pose(G, -8, 20, 18, .2f, 70, -84, 50, -104, 116, 104, 2, 48, 112, 0),
             Dash = new Pose(G, 46, 8, 22, .5f, 172, 196, 160, 184, 140, 172, 70, 28, 118, 20),
-            HopBack = new Pose(G, -22, 12, 18, .6f, 60, -20, 30, -30, 58, 84, -20, 96, 128, 30),
+            HopBack = new Pose(G, -22, 12, 18, .6f, 60, -20, 30, -30, 58, 84, -20, 96, 128, 30).Open(),
             KickWind = new Pose(G, 24, 14, 4, -.2f, 40, -60, 150, 60, 150, 196, 100, 62, 112, 0),
             Kick = new Pose(X, -34, -14, -4, .7f, 172, 196, 92, -40, -10, -16, -52, 84, 104, 0).Leg(1.5f, 1.18f).Front(),
-            KickEnd = new Pose(G, -8, 6, 8, -.6f, 60, 120, 170, 130, 58, 84, 20, 108, 104, 4).Leg(1.15f),
+            KickEnd = new Pose(G, -8, 6, 8, -.6f, 60, 120, 170, 130, 58, 84, 20, 108, 104, 4).Leg(1.15f).Open(false),
             JabWind = new Pose(G, 6, 6, 6, .9f, 160, -10, 70, -40, 118, 122, 8, 46, 100, 0),
             JabN = new Pose(X, 26, 14, 2, -.85f, -2, -4, 120, -50, 146, 136, 34, 34, 100, 0).Arm(1.55f, 1.16f),
             JabF = new Pose(X, 20, 10, 4, .95f, 140, -40, 4, -6, 138, 128, 24, 34, 104, 0).Far(1.4f, 1.16f),
             UpWind = new Pose(G, 44, 22, -4, .2f, 118, 92, 40, -20, 92, 158, 40, 12, 122, 0),
             Up = new Pose(X, -10, -20, -24, -.6f, -74, -86, 122, 96, 104, 128, 66, 24, 122, 50).Arm(1.7f, 1.1f),
-            Jump = new Pose(S, 8, 6, -6, .6f, 150, 110, 30, -20, 96, 150, 50, 20, 118, 30),
-            Fall = new Pose(S, 12, 10, 6, .6f, 200, 230, -20, -50, 84, 130, 40, 40, 112, 30),
+            Jump = new Pose(S, 8, 6, -6, .6f, 150, 110, 30, -20, 96, 150, 50, 20, 118, 30).Open(false),
+            Fall = new Pose(S, 12, 10, 6, .6f, 200, 230, -20, -50, 84, 130, 40, 40, 112, 30).Open(),
             AxeWind = new Pose(G, -14, -10, 22, .5f, 170, 210, 20, -30, -66, -84, -120, 100, 150, 60).Leg(1.2f, 1.05f).Front(),
-            Axe = new Pose(X, 22, 20, 20, .4f, 206, 226, 186, 214, 52, 62, 40, 128, 196, 96).Leg(1.55f, 1.15f).Front(),
-            Land = new Pose(S, 40, 20, -10, .5f, 196, 214, 60, 84, 96, 168, 50, 8, 120, 0),
+            Axe = new Pose(X, 22, 20, 20, .4f, 206, 226, 186, 214, 52, 62, 40, 128, 196, 96).Leg(1.55f, 1.15f).Front().Open(),
+            Land = new Pose(S, 40, 20, -10, .5f, 196, 214, 60, 84, 96, 168, 50, 8, 120, 0).Open(false),
             Charge = new Pose(G, 6, 14, 10, 1f, 170, 14, 36, -24, 138, 112, 4, 34, 100, 0),
             BigPunch = new Pose(X, 40, 14, -8, -1f, 2, 0, 196, 216, 152, 150, 40, 18, 96, 0).Arm(2.6f, 1.24f),
             Proud = new Pose(S, 0, -4, -4, .8f, 104, 86, 78, 66, 104, 98, 0, 74, 92, 0),
             Won = new Pose(X, -8, -8, -4, .5f, -118, -76, 118, 62, 108, 100, 0, 70, 92, 0).Arm(1.15f),
+            // Over once in the air, all rolled up
+            Tuck = new Pose(G, 34, 40, 62, .5f, 44, 120, 30, 110, 4, 142, 60, -14, 128, 50),
             // What a blow does to them
-            Head = new Pose(H, -26, -18, -34, .4f, 60, 26, -6, -34, 118, 106, 0, 58, 84, -18), Gut = new Pose(H, 40, 34, 30, .3f, 40, 60, 20, 40, 104, 128, 20, 30, 96, -10),
-            Air = new Pose(H, -74, -22, -100, .3f, 30, 60, -20, 10, 44, 78, 40, 10, 58, 20), Fly = new Pose(H, 52, 26, 40, .3f, -6, 10, -20, -6, 16, 40, 10, -6, 14, -20),
-            Down = new Pose(H, -86, -4, -84, .3f, 150, 178, 60, 20, -24, 60, 10, 6, 24, -40),
-            Dizzy1 = new Pose(H, 16, 16, 26, .4f, 100, 84, 84, 70, 120, 104, 0, 56, 100, 0), Dizzy2 = new Pose(H, -8, 4, -20, .4f, 96, 100, 80, 88, 112, 104, 0, 62, 96, 0);
+            Head = new Pose(H, -26, -18, -34, .4f, 60, 26, -6, -34, 118, 106, 0, 58, 84, -18).Open(), Gut = new Pose(H, 40, 34, 30, .3f, 40, 60, 20, 40, 104, 128, 20, 30, 96, -10),
+            Air = new Pose(H, -74, -22, -100, .3f, 30, 60, -20, 10, 44, 78, 40, 10, 58, 20).Open(), Fly = new Pose(H, 52, 26, 40, .3f, -6, 10, -20, -6, 16, 40, 10, -6, 14, -20).Open(),
+            Down = new Pose(H, -86, -4, -84, .3f, 150, 178, 60, 20, -24, 60, 10, 6, 24, -40).Open(),
+            Dizzy1 = new Pose(H, 16, 16, 26, .4f, 100, 84, 84, 70, 120, 104, 0, 56, 100, 0).Open(), Dizzy2 = new Pose(H, -8, 4, -20, .4f, 96, 100, 80, 88, 112, 104, 0, 62, 96, 0).Open();
     }
 
     /// <summary>How a fighter is built: how large, the lengths of their bones, the width of their shoulders, and how much muscle.</summary>

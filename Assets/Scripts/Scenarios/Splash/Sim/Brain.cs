@@ -11,10 +11,10 @@ namespace Splash.Sim
         readonly System.Random dice;
         readonly float skill;
         readonly int late, idle;
-        readonly float guards, sharp, follows, punishes;
+        readonly float guards, sharp, follows, punishes, catches;
         readonly Queue<int> plan = new Queue<int>();
         readonly Queue<Look> seen = new Queue<Look>();
-        int decided = -1, answered = -1;
+        int decided = -1, answered = -1, flight; // flight: what it does about being in the air. 0 nothing yet, below: it lets itself fall, above: so many steps to go
 
         /// <param name="skill">0 to 1.</param>
         public Brain(float skill, int seed)
@@ -27,6 +27,7 @@ namespace Splash.Sim
             sharp = Mathf.Lerp(0f, 0.3f, skill);
             follows = Mathf.Lerp(0.25f, 0.95f, skill);
             punishes = Mathf.Lerp(0.2f, 0.92f, skill);
+            catches = Mathf.Lerp(0.15f, 0.8f, skill);
         }
 
         bool Yes(float p) => dice.NextDouble() < p;
@@ -45,7 +46,15 @@ namespace Splash.Sim
             // The panels give them all the time in the world to get their guard up
             if (g.Cut > 0 && g.CutBy != i) { plan.Clear(); return g.Cut < 30 && decided != -7 && Yes(guards * 0.2f) || decided == -7 ? Block() : 0; }
             if (decided == -7 && g.Cut == 0) decided = -1;
-            if (me.Helpless || me.Act == Act.Down) { plan.Clear(); return 0; }
+            if (me.Catches)
+            {
+                // Now or a little later, so that nobody can count on it. Mostly away from them, sometimes over their head
+                if (flight == 0) { plan.Clear(); flight = Yes(catches) ? 1 + dice.Next(1, 9) : -1; }
+                else if (flight > 1 && --flight == 1) Tap(Keys.Dash, Yes(0.7f) ? away : Yes(0.5f) ? to : 0);
+                return Now();
+            }
+            flight = 0;
+            if (me.Helpless || me.Act == Act.Down || me.Act == Act.Recover) { plan.Clear(); return 0; }
 
             // A blow has landed: what next? Decided once for each.
             if (me.Act == Act.Attack && me.Touch > 0)

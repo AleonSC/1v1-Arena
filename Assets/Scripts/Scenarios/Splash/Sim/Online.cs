@@ -21,7 +21,7 @@ namespace Splash.Sim
         {
             switch (e.Kind)
             {
-                case Ev.Swing: case Ev.Dash: case Ev.Jump: case Ev.Gone: case Ev.Back: case Ev.Short: return e.Who == Mine;
+                case Ev.Swing: case Ev.Dash: case Ev.Jump: case Ev.Gone: case Ev.Back: case Ev.Short: case Ev.Recover: return e.Who == Mine;
                 case Ev.Land: return true;
                 case Ev.Hit: return e.Who != Mine && Sim.P[0].Combo > 1; // from the second on: the other one might still have got their guard up before the first
                 default: return false;
