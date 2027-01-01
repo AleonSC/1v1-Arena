@@ -46,17 +46,31 @@ namespace Dibs.Tests
             for (int i = 0; i < 16; i += 2)
             {
                 Assert.AreEqual(g.Items[i].Kind, g.Items[i + 1].Kind);
-                Assert.AreEqual(-g.Items[i].Pos.x, g.Items[i + 1].Pos.x, 1e-4f); Assert.AreEqual(g.Items[i].Pos.y, g.Items[i + 1].Pos.y, 1e-4f);
             }
+            for (int i = 0; i < 18; i += 2)
+            {
+                // Equally far for both: across from each other, or both in the middle
+                Assert.AreEqual(-g.Items[i].Pos.x, g.Items[i + 1].Pos.x, 1e-4f);
+                if (g.Items[i].Pos.x != 0f) Assert.AreEqual(g.Items[i].Pos.y, g.Items[i + 1].Pos.y, 1e-4f);
+            }
+            Assert.AreEqual(18, g.Items.Select(i => i.Pos).Distinct().Count());
             Assert.AreEqual(1, g.Items.Count(i => i.Kind == Good.Key)); Assert.AreEqual(1, g.Items.Count(i => i.Kind == Good.Aerial));
+        }
+
+        /// <summary>Everything turns up everywhere, the key and the aerial too.</summary>
+        [Test]
+        public void ThingsLieSomewhereElseEveryTime()
+        {
+            var seen = new HashSet<(Good, Vector2)>(); var places = new HashSet<Vector2>();
+            for (int seed = 1; seed <= 2000; seed++) foreach (var it in new Game(seed).Items) { seen.Add((it.Kind, it.Pos)); places.Add(it.Pos); }
+            Assert.AreEqual(26, places.Count); Assert.AreEqual(places.Count * Goods.Kinds, seen.Count);
         }
 
         /// <summary>Somebody can get to everything, and reach it.</summary>
         [Test]
         public void EverythingIsWithinReach()
         {
-            var g = new Game(2);
-            foreach (var it in g.Items)
+            foreach (var it in Enumerable.Range(1, 60).SelectMany(seed => new Game(seed).Items))
             {
                 bool any = false;
                 for (int k = 0; k < 16; k++)
@@ -294,18 +308,23 @@ namespace Dibs.Tests
             Assert.Less(late, games / 10); Assert.That(won[1], Is.InRange(games * 0.3f, games * 0.7f)); Assert.IsTrue(used.All(n => n > 0)); Assert.Greater(items, games * 2 * 3);
         }
 
+        /// <summary>A good one fills its bag better. Out in the storm luck counts for a lot: it wins about 55 of 100, so 40 games only show that it does no worse.</summary>
         [Test]
         public void AGoodBotBeatsABadOne()
         {
-            int good = 0;
+            int good = 0, more = 0, less = 0;
             for (int seed = 1; seed <= 40; seed++)
             {
                 var g = new Game(seed); int who = seed & 1; var a = new Brain(who == 0 ? 0.95f : 0.1f, seed * 2); var b = new Brain(who == 1 ? 0.95f : 0.1f, seed * 2 + 1);
-                while (!g.Over) g.Step(a.Think(g, 0), b.Think(g, 1));
+                while (!g.Over)
+                {
+                    g.Step(a.Think(g, 0), b.Think(g, 1));
+                    if (g.Tick == ShopSteps) { more += g.P[who].Bag.Count(k => k >= 0); less += g.P[1 - who].Bag.Count(k => k >= 0); }
+                }
                 if (g.Winner == who) good++;
             }
-            TestContext.WriteLine($"{good} of 40");
-            Assert.Greater(good, 28);
+            TestContext.WriteLine($"{good} of 40; {more} things against {less}");
+            Assert.GreaterOrEqual(good, 20); Assert.Greater(more, less + 10);
         }
     }
 }
