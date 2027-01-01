@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// Two light cycles in a white half pipe under a blue sky, up to 1,000 miles an hour. Now and then the pipe closes to a tunnel, and they can
-/// ride over the roof. Each leaves a wall of light: beside it the other one gets faster, touching it costs. The rules are in HalfPipe/Sim
+/// ride over the roof. Each leaves a wall of light: beside it the other one gets faster, touching it costs. A dash makes them faster, or knocks the other one aside. The rules are in HalfPipe/Sim
 /// (numbers in Rules.cs, the track in Track.cs), how it looks in HalfPipe/HalfView.cs. This fits it into the arena.
 ///
 /// Online the whole race is sent, and the joiner's machine runs its own a little ahead of it: see HalfPipe/Sim/Online.cs.
@@ -23,12 +23,14 @@ public class HalfLight : Scenario
             ("Arrows", "Each gives you 32 mph."),
             ("Yellow gates", "Go around them. A crash costs a lot of speed."),
             ("Walls of light", "Ride beside your rival's for a slipstream. Touch it, and you slow down."),
+            ("Dash", "A burst of speed. Steer into your rival with it to knock them aside."),
             ("Tunnels", "Ride over the roof. Get down before it ends."),
         },
         Controls = new[]
         {
             new Briefing.Binding("Steer", "[A] [D]", "[Left stick]"),
             new Briefing.Binding("Brake (Hold)", "[S]", "[LT]"),
+            new Briefing.Binding("Dash", "[Space]", "[A]"),
         },
     };
     public override float TimeLimit => Rules.Seconds;
@@ -76,7 +78,7 @@ public class HalfLight : Scenario
         base.Update();
 
         float dt = Mathf.Min(0.1f, Time.deltaTime);
-        if (Here >= 0 && Time.timeScale > 0f) { var d = Controls.LocalDrive(); hand = open ? new Stick { Steer = d.Steer, Brake = d.Brake } : default; }
+        if (Here >= 0 && Time.timeScale > 0f) { var d = Controls.LocalDrive(); hand = open ? new Stick { Steer = d.Steer, Brake = d.Brake, Dash = d.Drift || d.Boost } : default; }
         if (NetSession.Mode == NetSession.Role.Client) { Follow(dt); return; }
         if (Mathf.Abs(dt - Rules.Dt) < 0.0012f) dt = Rules.Dt; // lock to 60 Hz displays: no dropped or doubled steps
         acc += dt;

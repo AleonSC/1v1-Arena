@@ -20,22 +20,29 @@ namespace HalfPipe.Sim
         /// <summary>Whoever is this far behind begins to catch up, and does so most this much further back.</summary>
         public const float Behind = 60f, Far = 400f, Catch = 0.6f;
 
-        public const float Pad = 32f, PadWait = 0.7f, PadWide = 14f, PadLong = 6f;
+        public const float Pad = 32f, PadWait = 0.7f, PadWide = 12f, PadLong = 6f;
         public const float Crash = 0.58f, CrashSafe = 1f, Edge = 2f;
-        public const float Touch = 0.9f, TouchSafe = 1.6f, TouchNear = 2f;
-        public const float Draft = 32f, DraftNear = 15f;
+        public const float Touch = 0.9f, TouchSafe = 1.6f, TouchNear = 1.5f;
+        public const float Draft = 32f, DraftNear = 11f;
         public const float StartSafe = 1.2f;
 
         /// <summary>Degrees a second, and how many more for every mile an hour.</summary>
-        public const float Turn = 120f, TurnFast = 0.07f;
+        public const float Turn = 104f, TurnFast = 0.06f;
         /// <summary>How hard it is pulled to the bottom where the pipe is open.</summary>
         public const float Falls = 26f;
         public const float Lip = 4f, LipCosts = 24f;
         /// <summary>Two bikes this close push each other aside.</summary>
-        public const float SideLong = 8f, SideWide = 13f;
+        public const float SideLong = 8f, SideWide = 8.5f;
 
-        /// <summary>How high the light behind a bike is, and how far it reaches back.</summary>
-        public const float High = 2.3f;
+        /// <summary>A dash: how long it lasts, how much faster it goes meanwhile, what of that stays, how hard it throws them to the side they steer to, how long until the next, and until the first.</summary>
+        public const float DashLong = 0.45f, DashPush = 220f, DashGain = 25f, DashSide = 130f, DashWait = 5f, DashFirst = 3f;
+        /// <summary>Whoever dashes goes through the light, and for this long after it.</summary>
+        public const float DashThrough = 0.25f;
+        /// <summary>A dash this close to the other bike knocks it: how hard to the side, what speed is left, and how long its handlebars hardly answer.</summary>
+        public const float KnockLong = 9f, KnockWide = 13f, Knock = 380f, KnockCosts = 0.85f, KnockLasts = 0.6f, KnockGrip = 0.25f;
+
+        /// <summary>How high the light behind a bike is, and how far it reaches back. Only this much of that is bright, and only there it counts: see HalfPipe.cginc.</summary>
+        public const float High = 2.3f, Solid = 0.85f;
         public static float Trail(float v) => 160f + v * 0.32f;
     }
 }

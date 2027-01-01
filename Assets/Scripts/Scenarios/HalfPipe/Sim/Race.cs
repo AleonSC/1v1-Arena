@@ -4,8 +4,8 @@ using UnityEngine;
 
 namespace HalfPipe.Sim
 {
-    /// <summary>What can happen: an arrow, a gate goes to pieces, somebody touches the light, breaks the sound barrier, is at the top, goes by the other, is home.</summary>
-    public enum Ev { Pad, Smash, Touch, Boom, Top, Pass, Finish }
+    /// <summary>What can happen: an arrow, a gate goes to pieces, somebody touches the light, breaks the sound barrier, is at the top, goes by the other, dashes, is knocked aside by a dash, is home.</summary>
+    public enum Ev { Pad, Smash, Touch, Boom, Top, Pass, Dash, Knock, Finish }
 
     /// <summary>Something that has happened. N: which gate.</summary>
     public struct Moment : IMoment
@@ -64,6 +64,7 @@ namespace HalfPipe.Sim
             float ps = p.S, qs = q.S;
             Go(p, a, qs); Go(q, b, ps);
             Apart(p, q);
+            Knock(p, q);
             Meet(p, q, ps); Meet(q, p, qs);
             if (!Over)
             {
@@ -81,8 +82,17 @@ namespace HalfPipe.Sim
         void Go(Rider b, Stick stick, float other)
         {
             const float dt = Rules.Dt;
+            bool dash = stick.Dash && !b.Held.Dash;
             b.Held = stick;
             if (b.Done) { stick.Brake = 0f; stick.Steer *= 0.5f; }
+            if (b.Knocked > 0f) stick.Steer *= Rules.KnockGrip;
+            if (dash && b.Wait <= 0f && !b.Done)
+            {
+                b.Dash = Rules.DashLong; b.Wait = Rules.DashWait;
+                b.V = Mathf.Min(Rules.Top, b.V + Rules.DashGain);
+                b.W += stick.Steer * Rules.DashSide;
+                Tell(Ev.Dash, b.Who);
+            }
             b.Steer += (stick.Steer - b.Steer) * Mathf.Min(1f, dt * 14f);
 
             // Faster: a lot off the line, less and less towards the top. Whoever is far behind gets a little more
@@ -96,7 +106,7 @@ namespace HalfPipe.Sim
             b.V = Mathf.Clamp(b.V, 0f, Rules.Top);
 
             float s = b.S, a = b.A;
-            b.S = Mathf.Min(b.S + b.V * Rules.Mph * dt, Track.Long + 700f);
+            b.S = Mathf.Min(b.S + b.Speed * Rules.Mph * dt, Track.Long + 700f);
             // Round the pipe: the handlebars, the ground where there is any, and out of every bend
             float grip = Mathf.Clamp(b.V / 160f, 0.15f, 1f), open = 1f - Track.Tunnel(b.S);
             b.W += (b.Steer * (Rules.Turn + b.V * Rules.TurnFast) * grip - b.W) * Mathf.Min(1f, dt * 9f);
@@ -107,6 +117,7 @@ namespace HalfPipe.Sim
             b.A = Track.Wrap(b.A);
             b.Mark(s, a);
             b.Safe = Mathf.Max(0f, b.Safe - dt); b.Pad = Mathf.Max(0f, b.Pad - dt); b.Hurt = Mathf.Max(0f, b.Hurt - dt);
+            b.Dash = Mathf.Max(-Rules.DashThrough, b.Dash - dt); b.Wait = Mathf.Max(0f, b.Wait - dt); b.Knocked = Mathf.Max(0f, b.Knocked - dt);
         }
 
         /// <summary>Shoulder to shoulder.</summary>
@@ -117,6 +128,29 @@ namespace HalfPipe.Sim
             float by = (side < 0f ? -1f : 1f) * (Rules.SideWide - Mathf.Abs(side)) * Rules.Dt;
             p.A = Track.Wrap(p.A + by * 9f); q.A = Track.Wrap(q.A - by * 9f);
             p.W += by * 40f; q.W -= by * 40f;
+        }
+
+        /// <summary>Whoever dashes into the other one throws them aside. If both do, both fly, and neither gets slower.</summary>
+        void Knock(Rider p, Rider q)
+        {
+            float side = Track.Wrap(p.A - q.A);
+            if (!p.Dashing && !q.Dashing || p.Done || q.Done || Mathf.Abs(p.S - q.S) >= Rules.KnockLong || Mathf.Abs(side) >= Rules.KnockWide) return;
+            bool both = p.Dashing && q.Dashing, hit = p.Dashing, hurt = q.Dashing;
+            // Right behind them: to the side whoever dashes steers to
+            float way = Mathf.Abs(side) > 1f ? Mathf.Sign(side) : hit && Mathf.Abs(p.Steer) > 0.1f ? -Mathf.Sign(p.Steer) : hurt && Mathf.Abs(q.Steer) > 0.1f ? Mathf.Sign(q.Steer) : Mathf.Sign(p.Who - q.Who);
+            if (hurt) Fly(p, way, both);
+            if (hit) Fly(q, -way, both);
+            // The one who did it stays where they are, and is done with it
+            if (hit) { p.Dash = 0f; if (!both) p.W = 0f; }
+            if (hurt) { q.Dash = 0f; if (!both) q.W = 0f; }
+        }
+
+        void Fly(Rider b, float way, bool both)
+        {
+            b.W = way * Rules.Knock;
+            b.Knocked = Rules.KnockLasts; b.Hurt = 0.5f;
+            if (!both) b.V *= Rules.KnockCosts;
+            Tell(Ev.Knock, b.Who);
         }
 
         /// <summary>Everything it can run into or over, between where it was and where it is.</summary>
@@ -140,7 +174,10 @@ namespace HalfPipe.Sim
             float d = there ? Track.Wrap(b.A - wall) : 0f;
             if (there && b.Safe <= 0f && !b.Done)
             {
-                if (Mathf.Abs(d) < Rules.TouchNear || b.Beside && b.Near * d < 0f && Mathf.Abs(d - b.Near) < 60f) { b.V *= Rules.Touch; b.Safe = Rules.TouchSafe; b.Hurt = 0.5f; Tell(Ev.Touch, b.Who); }
+                if (Mathf.Abs(d) < Rules.TouchNear || b.Beside && b.Near * d < 0f && Mathf.Abs(d - b.Near) < 20f)
+                {
+                    if (b.Dash <= -Rules.DashThrough) { b.V *= Rules.Touch; b.Safe = Rules.TouchSafe; b.Hurt = 0.5f; Tell(Ev.Touch, b.Who); }
+                }
                 else b.Draft = Mathf.Abs(d) < Rules.DraftNear;
             }
             b.Near = d; b.Beside = there;

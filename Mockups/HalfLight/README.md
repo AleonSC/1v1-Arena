@@ -7,6 +7,7 @@ Open `index.html` in a browser to play it against a simple bot. A / D steer, S b
 Rules it plays by, all open to change:
 
 - The bike speeds up by itself. Green arrows add 32 mph, a red gate costs 42% of your speed.
+- (Since then the game in Unity has got a dash, and bikes of its own. The track is still the same in both.)
 - Riding close along the rival's wall of light pulls you on, touching it costs 10%.
 - The light under the track shows your speed: blue, violet, pink, white. From about 860 mph the pixels fade and only the light is left.
 - First over the line wins, after about a minute to a minute and a half. There is one loop and five tunnels.

@@ -31,18 +31,18 @@ namespace HalfPipe.Sim
     /// </summary>
     public static class Track
     {
-        public const float R = 10f, Long = 15600f, Step = 5f;
+        public const float R = 16f, Long = 15600f, Step = 5f;
         /// <summary>How far up the walls reach where it is open, and how long they take to close.</summary>
         public const float Half = 92f, Curl = 240f;
 
         /// <summary>From and to.</summary>
         public static readonly Vector2[] Tunnels = { new Vector2(1500f, 2400f), new Vector2(3700f, 4900f), new Vector2(6500f, 7300f), new Vector2(9300f, 11000f), new Vector2(12400f, 13500f) };
 
-        // From where, for how long, how far to the right and up in degrees. The 360 is a loop
+        // From where, for how long, how far to the right and up in degrees. The 360 is a loop. It leans to the side on its way up, so that it comes down beside itself
         static readonly float[] turns =
         {
             250, 700, 38, 0,   900, 600, -30, -14,   1500, 800, -40, 10,   2300, 500, 0, 16,   2700, 800, 62, -14,   3500, 700, -30, -12,
-            4100, 800, -55, 20,   5000, 1500, 14, 360,   6500, 700, 60, -8,   7200, 600, -45, 14,   7800, 700, 50, -20,   8500, 800, -70, 6,
+            4100, 800, -55, 20,   5000, 1500, 0, 360,   5000, 700, 30, 0,   5800, 700, -16, 0,   6500, 700, 60, -8,   7200, 600, -45, 14,   7800, 700, 50, -20,   8500, 800, -70, 6,
             9400, 800, 50, 16,   10200, 800, -30, -24,   11000, 700, 56, 10,   11700, 700, -60, 8,   12500, 900, 40, -16,   13500, 800, -30, 12,   14300, 700, 25, -4,
         };
 
