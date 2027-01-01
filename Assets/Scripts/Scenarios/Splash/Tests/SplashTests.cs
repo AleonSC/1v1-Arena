@@ -153,6 +153,77 @@ namespace Splash.Tests
             Assert.That(Rules.Health - g.P[1].Hp, Is.InRange(200f, 420f));
         }
 
+        /// <summary>A riser, and nothing after it. What the one in the air presses in which step after the blow.</summary>
+        static Game Thrown(int after, int key, int steps, out int recovered)
+        {
+            var g = At(200f);
+            int since = -1; recovered = -1;
+            for (int n = 0; n < steps; n++)
+            {
+                if (g.P[1].Act == Act.Air) since++;
+                bool now = since >= after && since < after + 2;
+                g.Step(n < 2 ? Keys.Riser : 0, now ? key : 0);
+                if (recovered < 0 && g.P[1].Act == Act.Recover) recovered = since;
+            }
+            return g;
+        }
+
+        [Test]
+        public void AnyButtonCatchesThemInTheAir([Values(Keys.Hail, Keys.Crescent, Keys.Riser, Keys.Vanish, Keys.Splash, Keys.Dash)] int key)
+        {
+            var g = Thrown(Rules.AfterRiser + 14, key, 160, out int at);
+            Assert.Greater(at, 0);
+            Assert.AreEqual(1, Count(g, Ev.Recover));
+            Assert.Zero(Count(g, Ev.Fall), "they land on their feet");
+            Assert.AreEqual(Act.Free, g.P[1].Act);
+            Assert.Zero(g.P[1].Combo);
+        }
+
+        [Test]
+        public void WhoDoesNothingFalls()
+        {
+            var g = Thrown(0, 0, 160, out int at);
+            Assert.Less(at, 0);
+            Assert.AreEqual(1, Count(g, Ev.Fall));
+        }
+
+        [Test]
+        public void TheyCatchThemselvesWhereTheyPush()
+        {
+            Game Push(int way) => Thrown(Rules.AfterRiser + 14, Keys.Dash | way, 95, out _);
+            float left = Push(Keys.Left).P[1].X, none = Push(0).P[1].X, right = Push(Keys.Right).P[1].X;
+            Assert.Less(left, none - 8f);
+            Assert.Greater(right, none + 8f);
+        }
+
+        /// <summary>However much they hammer, a move that goes straight on from the one before still lands. A moment later it's too late for it.</summary>
+        [Test]
+        public void NobodyGetsOutOfAStringInTheMiddle([Values(Keys.Vanish, Keys.Splash)] int next)
+        {
+            var g = At(200f, 300f);
+            bool pressed = false;
+            for (int n = 0; n < 240; n++)
+            {
+                bool go = g.P[0].Act == Act.Attack && g.P[0].Move == Move.Riser && g.P[0].Touch == 2;
+                g.Step(n < 2 ? Keys.Riser : go ? next : 0, n % 4 < 2 ? Keys.Dash : 0);
+                pressed |= go;
+                if (g.P[1].Combo >= 2) Assert.Pass();
+                Assert.AreNotEqual(Act.Recover, g.P[1].Act, "out of it in step " + n);
+            }
+            Assert.Fail(pressed ? "the second one never landed" : "the first one never landed");
+        }
+
+        [Test]
+        public void TheLastBlowIsTheLast()
+        {
+            var g = At(200f);
+            g.P[1].Hp = 10f;
+            Run(g, 200, Tap(Keys.Riser), n => n % 4 < 2 ? Keys.Dash : 0);
+            Assert.IsTrue(g.Over);
+            Assert.Zero(Count(g, Ev.Recover));
+            Assert.AreEqual(Act.Down, g.P[1].Act);
+        }
+
         [Test]
         public void NoStringGoesOnForever()
         {

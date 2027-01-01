@@ -39,6 +39,12 @@ namespace Splash.Sim
         public const float Weaker = 0.93f, Weakest = 0.4f; // every further blow of a combo does less
         public const int DownFor = 34, RiseFor = 16;
 
+        // Recovery: whoever is thrown into the air catches themselves with any button, once this long has passed since the blow. That
+        // leaves just enough time for the move that goes on from it, and no more
+        public const int AfterRiser = 36, AfterSlam = 20, AfterBlow = 26;
+        public const int RecoverFor = 16, RecoverSafe = 13; // how long they turn over, and how long nothing touches them
+        public const float RecoverUp = 11f, RecoverAlong = 9f;
+
         // Hail: a flurry for as long as the button is pressed, and a straight to end it
         public const int HailFirst = 8, HailEvery = 5, HailLeast = 3, HailMost = 8, HailRest = 15, HailLast = 11, HailEnd = 30;
         public const float HailReach = 345f, HailNear = 285f, HailRun = 170f, HailHurts = 13f, HailLastHurts = 62f;

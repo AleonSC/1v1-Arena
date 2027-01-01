@@ -9,6 +9,8 @@ namespace Splash
         /// <summary>Whose machine this is: their meter is the large one, and the list of moves is theirs.</summary>
         public int Me;
         public readonly string[] Names = { "", "" };
+        /// <summary>What to press to get up in the air again: any button does, but one is easier to say.</summary>
+        public string Catch = "Space";
         /// <summary>What to press: Hail, Crescent, Riser, Vanish, Splash.</summary>
         public readonly string[] Keys = { "J", "K", "L", "I", "Q" };
         public bool Bare;
@@ -152,6 +154,7 @@ namespace Splash
             Meter(g.P[o], who[o], 24f, 147f, .36f, Look.Own[o], false);
             s.Restore();
             List(g.P[Me]);
+            Caught(g.P[Me]);
             if (g.Over && over > 6) End(g);
         }
 
@@ -209,6 +212,24 @@ namespace Splash
                 s.Text(Moves[i], x + Wide / 2f, y + 50f, 14.5f, 0, ink);
                 for (int k = 0; k < cost; k++) { float q = x + Wide - 17f - k * 10f; s.Quad(V(q + 2f, y + 6f), V(q + 9f, y + 6f), V(q + 7f, y + 12f), V(q, y + 12f), on ? (Fill)Look.White : Look.Own[Me]); }
             }
+        }
+
+        /// <summary>Over whoever sits here, while they are in the air and a button would catch them.</summary>
+        void Caught(Fighter p)
+        {
+            if (p.Act != Act.Air || p.Hp <= 0f || p.Stun > Rules.Early) return;
+            var s = Sheet;
+            View(1f, out var at, out float size, out _);
+            const string what = "Recover";
+            float key = Mathf.Max(44f, Glyph.Wide(Catch) * 26f + 26f), wide = key + 12f + Glyph.Wide(what) * 30f, pop = ticks / 5 % 2 == 0 ? 1.08f : 1f;
+            s.Save();
+            s.Move(Mathf.Clamp(at.x + who[Me].At.x * size, wide / 2f + 30f, W - wide / 2f - 30f), Mathf.Clamp(at.y + (who[Me].At.y - 330f) * size, 210f, 560f));
+            s.Size(pop, pop); s.Turn(-3f); s.Move(-wide / 2f, 0f);
+            Vector2 a = V(6f, -25f), b = V(key, -25f), c = V(key - 6f, 17f), d = V(0f, 17f);
+            Frame(a, b, c, d, 8f, Look.White); Frame(a, b, c, d, 4f, Look.K); s.Quad(a, b, c, d, Look.Own[Me]);
+            s.Text(Catch, key / 2f, 5f, 26f, 0, Look.White);
+            s.Text(what, key + 12f, 7f, 30f, -1, Look.White, 6f, Look.K);
+            s.Restore();
         }
 
         void End(Game g)
