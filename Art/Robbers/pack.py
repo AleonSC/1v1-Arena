@@ -2,7 +2,7 @@
 
     python3 pack.py            all of it (about half a minute)
 
-The workbench and the look of most things come from the mock-up (Mockups/RobbersAndRobbers). Where walls, doors and furniture go is what the
+The workbench and the look of most things come from the mock-up (Art/Robbers/source). Where walls, doors and furniture go is what the
 game says: Assets/Scripts/Scenarios/Robbers/Sim/House.cs. Its doors are read from there; the furniture below stands where its blocks are.
 
 House.bytes, little-endian: how many colours; for each a letter count, its name, red, green, blue, and how much of a torch's yellow it takes (all
@@ -11,7 +11,7 @@ that box), normals (3 sbyte and a 0), colours (which one, what it belongs to as 
 """
 import os, re, struct, sys
 import numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../..'); sys.path.insert(0, os.path.join(ROOT, 'Mockups/RobbersAndRobbers'))
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../..'); sys.path.insert(0, os.path.join(ROOT, 'Art/Robbers/source'))
 import house, kit
 from kit import *
 from house import Vector, Matrix
@@ -43,8 +43,8 @@ for n in 'rug chair armchair sofa palm lamp_ table_lamp plinth vase clock window
 
 # --- colours: the picture's (caper.py). A second one after ':2' is what a pattern alternates with; the shader knows which has one.
 
-exec(re.search(r"^PAL = .*?\n(?=PEOPLE)", open(os.path.join(ROOT, 'Mockups/RobbersAndRobbers/draw.py')).read().replace("RED, BLUE = ", "RED, BLUE = "), re.S | re.M).group(0), dict(RED='#ec3b2b', BLUE='#2a6bf0'), globals())
-exec(re.search(r"^P1 = .*?\}\n", open(os.path.join(ROOT, 'Mockups/RobbersAndRobbers/caper.py')).read(), re.S | re.M).group(0), globals())
+exec(re.search(r"^PAL = .*?\n(?=PEOPLE)", open(os.path.join(ROOT, 'Art/Robbers/source/draw.py')).read().replace("RED, BLUE = ", "RED, BLUE = "), re.S | re.M).group(0), dict(RED='#ec3b2b', BLUE='#2a6bf0'), globals())
+exec(re.search(r"^P1 = .*?\}\n", open(os.path.join(ROOT, 'Art/Robbers/source/caper.py')).read(), re.S | re.M).group(0), globals())
 PAL.update(P1); PAL.update({'window': '#a8d8e8', 'glove': '#fff8ea', 'paper': '#f7e9c6', 'amber': '#f2b544', 'beam': '#ff3f6e', 'cash': '#a9d08a', 'cashband': '#f7e9c6', 'mark': '#ffe14d', 'floor:vault': '#a8c4bc', 'violin': '#c8642c', 'ruby': '#ff7a9a'})
 PAL.pop('tile'); PATTERNS = {'floor:hall': '#f2b544', 'floor:kitchen': '#fbf5e6'}
 dark = lambda h, k: '#%02x%02x%02x' % tuple(int(int(h[i:i + 2], 16) * k) for i in (1, 3, 5))

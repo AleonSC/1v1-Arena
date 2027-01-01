@@ -1,4 +1,4 @@
-"""The scoreboard of Kick the Can: every number, word and button of it, out of the mockup's clay (clay() in Mockups/KickTheCan/kids.py) and photographed.
+"""The scoreboard of Kick the Can: every number, word and button of it, out of the mockup's clay (clay() in Art/Tin/source/kids.py) and photographed.
 
     python3 signs.py [samples]   ->  Assets/Resources/Tin/Signs.png, and SignsList.txt with where on it each one is
 
@@ -6,7 +6,7 @@ A line of that list: name, x, y (from the top), width and height, all in points 
 Needs shapely.
 """
 import math, os, random, sys
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..', 'Mockups', 'KickTheCan')); SAMPLES = int(sys.argv[1]) if len(sys.argv) > 1 else 64; sys.argv = sys.argv[:1]
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..', 'Art', 'Tin', 'source')); SAMPLES = int(sys.argv[1]) if len(sys.argv) > 1 else 64; sys.argv = sys.argv[:1]
 import numpy as np
 from PIL import Image, ImageFilter
 from kids import *

@@ -92,7 +92,7 @@ namespace Wheels.Sim
 
     /// <summary>
     /// The course: from the top of a bookcase over the furniture of a bedroom down to the rug. Tops of things with gaps in between, and
-    /// rails. What it all looks like comes from Art/Wheels, which reads the same numbers in Mockups/SmallWheels/sim.js: change both.
+    /// rails. What it all looks like comes from Art/Wheels, which reads the same numbers in Art/Wheels/source/sim.js: change both.
     /// </summary>
     public static class Park
     {

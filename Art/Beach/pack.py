@@ -3,7 +3,7 @@ MODEL_STORAGE set to a checkout of the Model-Storage repository; README.md says 
 
     python3 pack.py            all of it (about a minute)
 
-The workbench, the figures and where things stand come from the mock-up (Mockups/BeachWater). The water's edge, the tanks and what is in the way are
+The workbench, the figures and where things stand come from the mock-up (Art/Beach/source). The water's edge, the tanks and what is in the way are
 what the game says: Assets/Scripts/Scenarios/Beach/Sim/Shore.cs.
 
 Beach.bytes, little-endian: how many meshes; for each a letter count, its name, points, corners, 6 floats (the box it fits in), then all points (3
@@ -13,7 +13,7 @@ and corners (ushort, or int from 65536 points on). Grain.bytes: 256 x 256 dots, 
 import math, os, struct, sys
 import bpy, numpy as np
 from mathutils import Matrix, Vector
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../..'); sys.path.insert(0, os.path.join(ROOT, 'Mockups/BeachWater'))
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../..'); sys.path.insert(0, os.path.join(ROOT, 'Art/Beach/source'))
 import people, scene, store
 from people import A, cone, egg, smin, step, grid, SKIN, HAIR, INK, CREAM
 from scene import T, R, BLUE, RED
@@ -178,7 +178,7 @@ def vessels():
 # --- the beach
 
 def words(text, size, m, mat):
-    c = bpy.data.curves.new('t', 'FONT'); c.body = text; c.font = bpy.data.fonts.load(os.path.join(ROOT, 'Mockups/BeachWater/fonts/Limelight-Regular.ttf')); c.size = size; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.extrude = .002; c.resolution_u = 4
+    c = bpy.data.curves.new('t', 'FONT'); c.body = text; c.font = bpy.data.fonts.load(os.path.join(ROOT, 'Art/Beach/source/fonts/Limelight-Regular.ttf')); c.size = size; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.extrude = .002; c.resolution_u = 4
     o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); o.matrix_world = m; bpy.context.view_layer.update()
     me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); me.materials.clear(); me.materials.append(mat); o = bpy.data.objects.new('w', me); bpy.context.scene.collection.objects.link(o); o.matrix_world = m
 

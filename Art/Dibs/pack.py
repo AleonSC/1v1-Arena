@@ -16,7 +16,7 @@ Icons.bytes: 8 pictures of 128 x 128, red, green, blue and alpha, from the botto
 """
 import math, os, random, re, struct, sys
 import numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../..'); sys.path.insert(0, os.path.join(ROOT, 'Mockups/Shotgun'))
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../..'); sys.path.insert(0, os.path.join(ROOT, 'Art/Dibs/source'))
 from PIL import Image
 from folk import thing, index
 from borrow import *

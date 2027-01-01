@@ -1,11 +1,11 @@
 """The street of Kick the Can, and the light on it. python3 street.py [samples]  ->  Assets/Resources/Tin/Street.bytes
 
-All of it is clay, with round edges; the houses, trees and bins are those of the mockup (Mockups/KickTheCan/kids.py). Nothing on it ever moves, so Cycles works out once
+All of it is clay, with round edges; the houses, trees and bins are those of the mockup (Art/Tin/source/kids.py). Nothing on it ever moves, so Cycles works out once
 how much of the lamps gets to each point, and the game only has to draw it. What the two of them can run into is also in Scenarios/Tin/Sim/Street.cs: move something in both.
 """
 import os, sys
 from shapes import *
-sys.path.insert(0, os.path.join(HERE, '..', '..', 'Mockups', 'KickTheCan'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'Art', 'Tin', 'source'))
 _argv, sys.argv = sys.argv, sys.argv[:1]
 import kids
 from kids import *

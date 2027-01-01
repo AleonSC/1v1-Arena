@@ -1,5 +1,5 @@
 // What all of Half Light's shaders share: the sky, the air, the two walls of light and what they throw onto the pipe. The numbers are those
-// of the Daylight pictures in Mockups/HalfLight (stills.js, STYLES.day): change them there and here, or not at all.
+// of the Daylight pictures in Art/HalfPipe/source (stills.js, STYLES.day): change them there and here, or not at all.
 // Colours are worked out as they look on a screen, whatever the project's colour space: the film they go to only keeps numbers (HalfEye.cs).
 #ifndef HALFPIPE
 #define HALFPIPE

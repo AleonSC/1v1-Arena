@@ -2,7 +2,7 @@
 
     python3 pack.py            all of it (about a minute)
 
-The workbench, the paint and most shapes come from the mock-up (Mockups/TinBull). Whatever moves in the game is a model of its own here, at 0 where it
+The workbench, the paint and most shapes come from the mock-up (Art/Bull/source). Whatever moves in the game is a model of its own here, at 0 where it
 turns; how the pieces go together is in Assets/Scripts/Scenarios/Bull/BullBeast.cs, BullRider.cs and BullView.cs.
 
 Bull.bytes, little-endian: how many meshes; for each a letter count, its name, points, corners, 6 floats (the box it fits in), then all points (3 ushort
@@ -14,7 +14,7 @@ import bpy, numpy as np
 from mathutils import Matrix, Vector as V
 from mathutils.bvhtree import BVHTree
 from scipy.ndimage import gaussian_filter
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../..'); sys.path.insert(0, os.path.join(ROOT, 'Mockups/TinBull'))
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../..'); sys.path.insert(0, os.path.join(ROOT, 'Art/Bull/source'))
 import scene as S
 from kit import *
 OUT = os.path.join(ROOT, 'Assets/Resources/Bull')

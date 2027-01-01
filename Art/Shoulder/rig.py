@@ -1,4 +1,4 @@
-"""What the game's truck has on top of the mockup's (Mockups/HardShoulder/truck.py): a hood that is round, fenders, lamps, tyres with a
+"""What the game's truck has on top of the mockup's (Art/Shoulder/source/truck.py): a hood that is round, fenders, lamps, tyres with a
 tread, a cab somebody lives in, and a trailer with a roof worth climbing over. It drives towards +y, like there. What stands out where
 somebody climbs (the trailer's top and sides, the cab's roof) is no thicker than a finger."""
 from kit import *

@@ -6,7 +6,7 @@ namespace HalfPipe
 {
     /// <summary>
     /// A light cycle and whoever lies on it, all worked out here: a skin over a row of rounded ribs, wheels without hubs turned on a lathe,
-    /// and ribbons of light laid along them. The front is -z in here, until the end. About as large as that of Mockups/HalfLight/bike.js, but much finer.
+    /// and ribbons of light laid along them. The front is -z in here, until the end. About as large as that of Art/HalfPipe/source/bike.js, but much finer.
     /// </summary>
     public sealed class HalfBike
     {

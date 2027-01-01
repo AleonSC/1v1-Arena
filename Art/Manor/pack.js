@@ -1,4 +1,4 @@
-// Packs what Guest of Horror is drawn with into Assets/Resources/Manor, from its mockup (Mockups/GuestOfHorror), in a browser without a window.
+// Packs what Guest of Horror is drawn with into Assets/Resources/Manor, from its mockup (Art/Manor/source), in a browser without a window.
 //   node Art/Manor/pack.js [part of a room's name]     needs Playwright with Chromium
 //
 //   <room><camera>.png  what a locked camera sees, 427 x 240, five of them from the top down. Light is added up by ManorRoom.shader, so each
@@ -13,7 +13,7 @@
 // The browser's world is a mirror of Unity's: z is the other way round here already.
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), { chromium } = require('playwright');
-const root = path.join(__dirname, '../..'), mock = path.join(root, 'Mockups/GuestOfHorror'), out = path.join(root, 'Assets/Resources/Manor'), only = process.argv[2] || '';
+const root = path.join(__dirname, '../..'), mock = path.join(root, 'Art/Manor/source'), out = path.join(root, 'Assets/Resources/Manor'), only = process.argv[2] || '';
 const W = 427, H = 240;
 
 /** A PNG without anything between our numbers and the file. */

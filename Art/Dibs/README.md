@@ -1,6 +1,6 @@
 # Shotgun: what it looks like
 
-- **The store, the lot, cars, people:** made by script, and packed into `Resources/Dibs/*.bytes`; what is in there is at the top of `pack.py`. `borrow.py` gets models out of the other games, `motor.py` makes cars of them, and `things.py` is what only Shotgun has. People are the mock-up's (`Mockups/Shotgun/folk.py`). A model can have a picture on it (clothes, labels): it's loaded from `Resources` by the name packed with it. It needs a copy of the Model-Storage repository, and `Icons.bytes` a folder for its work:
+- **The store, the lot, cars, people:** made by script, and packed into `Resources/Dibs/*.bytes`; what is in there is at the top of `pack.py`. `borrow.py` gets models out of the other games, `motor.py` makes cars of them, and `things.py` is what only Shotgun has. People are the mock-up's (`Art/Dibs/source/folk.py`). A model can have a picture on it (clothes, labels): it's loaded from `Resources` by the name packed with it. It needs a copy of the Model-Storage repository, and `Icons.bytes` a folder for its work:
 
 ```bash
 pip install bpy==5.3.1 numpy scipy pillow

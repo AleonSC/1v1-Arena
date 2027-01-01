@@ -8,7 +8,7 @@ using UnityEngine;
 ///
 /// The game itself is in Sim/ (no scene objects, 600 steps a second); everything on screen is in FleshView. Between them goes a
 /// FleshState, which is also what online play sends, so the joiner draws the fight itself. A playable mockup of the same rules, for
-/// a browser, is in Mockups/SwordDuel.
+/// a browser, is in Art/FleshWound/source.
 /// </summary>
 public class FleshWound : Scenario
 {

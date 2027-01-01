@@ -55,9 +55,9 @@ namespace Manor.Tests
         public void ItIsTheHouseInThePictures()
         {
             string root = TestContext.CurrentContext.TestDirectory;
-            while (root != null && !Directory.Exists(Path.Combine(root, "Mockups"))) root = Path.GetDirectoryName(root);
-            if (root == null) Assert.Ignore("no mockups here");
-            string js = File.ReadAllText(Path.Combine(root, "Mockups/GuestOfHorror/house.js")).Replace(" ", "");
+            while (root != null && !Directory.Exists(Path.Combine(root, "Art"))) root = Path.GetDirectoryName(root);
+            if (root == null) Assert.Ignore("no Art folder here");
+            string js = File.ReadAllText(Path.Combine(root, "Art/Manor/source/house.js")).Replace(" ", "");
             string N(float f) { string s = f.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture); return s.StartsWith("0.") ? s.Substring(1) : s.StartsWith("-0.") ? "-" + s.Substring(2) : s; }
             foreach (var s in House.Shots.SelectMany(c => c))
             {

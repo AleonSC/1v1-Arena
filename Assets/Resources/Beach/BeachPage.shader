@@ -1,5 +1,5 @@
 // Prints what BeachPoster has painted: puts the evening sky behind it, a sun in rings with rays round it, and all of that onto rough paper. The
-// numbers are those of the picture it is modelled on, Mockups/BeachWater/finish.py.
+// numbers are those of the picture it is modelled on, which is gone by now.
 Shader "Arena/Beach Page"
 {
     Properties { _MainTex ("", 2D) = "white" {} _Grain ("", 2D) = "gray" {} }

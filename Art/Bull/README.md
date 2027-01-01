@@ -1,6 +1,6 @@
 # Tin Bull: what it looks like
 
-- **Bull, cowboys, stage, moon, crowd:** made by script from the models of the mock-up (`Mockups/TinBull/`), and packed into `Resources/Bull/*.bytes`. What is in there is at the top of `pack.py`:
+- **Bull, cowboys, stage, moon, crowd:** made by script from the models of the mock-up (`Art/Bull/source/`), and packed into `Resources/Bull/*.bytes`. What is in there is at the top of `pack.py`:
 
 ```bash
 pip install bpy==5.3.1 numpy scipy pillow

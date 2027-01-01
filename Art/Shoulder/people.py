@@ -1,4 +1,4 @@
-"""The two of them as the game shows them: the mockup's hero and villain (Mockups/HardShoulder/cast.py) with better hair, hands, boots and
+"""The two of them as the game shows them: the mockup's hero and villain (Art/Shoulder/source/cast.py) with better hair, hands, boots and
 clothes. Built y up and facing +z, like there. paint() colours what one material alone can't: beard, cheeks, dirt and blood."""
 import os, pickle
 import numpy as np

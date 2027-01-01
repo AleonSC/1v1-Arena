@@ -2,7 +2,7 @@
 import os, sys, math, random
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.environ['SHOTGUN_WORK'] = os.environ.get('DEPTH_WORK', '/tmp/depth')  # folk.py and stage.py are the ones from Shotgun's mockup, tube() and ball() from Quiet Please's
-sys.path.insert(0, os.path.join(HERE, '../Shotgun')); sys.path.insert(0, os.path.join(HERE, '../QuietPlease'))
+sys.path.insert(0, os.path.join(HERE, '../../Art/Dibs/source')); sys.path.insert(0, os.path.join(HERE, '../../Art/Quiet/source'))
 os.environ.setdefault('QUIET_WORK', os.environ['SHOTGUN_WORK'])
 from library import *
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = folk.WORK
@@ -59,7 +59,7 @@ def sub(col=BLUE, trim='#f2ead8', who=None, lamp=1.0, inside='#ffd58a', number=N
 
 def digits(n, hull, c):
     """The number on both flanks, bent to the hull."""
-    bpy.context.scene if bpy.context.scene else None; cu = bpy.data.curves.new('n', 'FONT'); cu.body = str(n); cu.font = bpy.data.fonts.load(os.path.join(HERE, '../QuietPlease/fonts/BowlbyOne-Regular.ttf'), check_existing=True); cu.size = .62; cu.align_x = cu.align_y = 'CENTER'; ob = bpy.data.objects.new('n', cu); bpy.context.scene.collection.objects.link(ob); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get())); me.calc_loop_triangles(); V = np.array([v.co for v in me.vertices]); F = np.array([t.vertices for t in me.loop_triangles]); bpy.data.objects.remove(ob); out = []
+    bpy.context.scene if bpy.context.scene else None; cu = bpy.data.curves.new('n', 'FONT'); cu.body = str(n); cu.font = bpy.data.fonts.load(os.path.join(HERE, '../../Art/Quiet/source/fonts/BowlbyOne-Regular.ttf'), check_existing=True); cu.size = .62; cu.align_x = cu.align_y = 'CENTER'; ob = bpy.data.objects.new('n', cu); bpy.context.scene.collection.objects.link(ob); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get())); me.calc_loop_triangles(); V = np.array([v.co for v in me.vertices]); F = np.array([t.vertices for t in me.loop_triangles]); bpy.data.objects.remove(ob); out = []
     for k in (-1, 1): y = .62 + V[:, 0] * k * .8; a = V[:, 1] * 1.05 + .12; R = np.interp(y, [h[0] for h in hull], [h[1] for h in hull]) + .006; out.append(Part(np.stack([k * R * np.cos(a), y, R * np.sin(a)], 1), F, rgb(c), (.5, 0, 0, 0)))
     return out
 

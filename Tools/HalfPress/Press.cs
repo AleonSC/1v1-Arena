@@ -86,7 +86,7 @@ static class Pictures
         System.Threading.Tasks.Parallel.For(0, (int)Snd.Count, k => Write(((Snd)k).ToString(), HalfSounds.Make((Snd)k)));
     }
 
-    /// <summary>The very moments of the pictures in Mockups/HalfLight (stills.js, SHOTS): the same places, speeds and bends, seen by the game.</summary>
+    /// <summary>The very moments of the pictures in Art/HalfPipe/source (stills.js, SHOTS): the same places, speeds and bends, seen by the game.</summary>
     static void Shot(string which, Race g, HalfView view, float on = 0f, string name = null)
     {
         bool pipe = which == "pipe";

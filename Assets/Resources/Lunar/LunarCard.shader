@@ -1,6 +1,6 @@
 // Everything on the moon of Moon Race: two children's moon, of cardboard, kitchen foil and a bedsheet, lit by one lamp. What something is made of is
 // in its corners' alpha: 0 matt, 1 cardboard, 2 foil, 3 tape, 4 the sheet, 5 a fairy light, 6 the blankets round it, 8 shiny plastic, 9 cotton wool.
-// The models come from Art/Lunar/pack.py. The numbers are those of the picture they are modelled on, Mockups/MoonRace/set_card.py.
+// The models come from Art/Lunar/pack.py. The numbers are those of the picture they are modelled on, which is gone by now.
 Shader "Arena/Lunar Card"
 {
     Properties { _Own ("Its own colour", Vector) = (0, 0, 0, 0) }

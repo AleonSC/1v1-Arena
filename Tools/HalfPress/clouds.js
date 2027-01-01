@@ -1,13 +1,13 @@
 // Works out the clouds of Half Light: Assets/Resources/HalfPipe/Clouds.bytes, six sheets of chance on one plate of 854 x 571 bytes.
 //   node Tools/HalfPress/clouds.js [another file]
-// The sky of Mockups/HalfLight gets its chance from a sine that every graphics driver works out in its own way: with another one there would be other
+// The sky of Art/HalfPipe/source gets its chance from a sine that every graphics driver works out in its own way: with another one there would be other
 // clouds. So they are read once from the mock-up's own shader, and the game looks them up. Needs what draw.js of ApexPress says.
 'use strict';
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const WIDE = 854, HIGH = 571, PLACES = { 22: [824, 283], 38: [786, 283], 73: [713, 283], 142: [571, 283], 283: [571, 0], 571: [0, 0] };
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files'] }), page = await browser.newPage();
-  await page.goto('file://' + path.resolve(__dirname, '../../Mockups/HalfLight/index.html'));
+  await page.goto('file://' + path.resolve(__dirname, '../../Art/HalfPipe/source/index.html'));
   await page.waitForFunction(() => window.mock);
   const sheets = await page.evaluate(() => {
     const gl = new THREE.WebGLRenderer(), out = [], lo = [-4.2, -7.2], hi = [12.2, 9.2]; // as much of the first sheet as the sky ever shows
