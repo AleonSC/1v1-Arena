@@ -54,7 +54,16 @@ public sealed class SprayMover
         if (turn != null) Turned = turn(time);
     }
 
+    /// <summary>Is it ever in this box, in the first so many seconds?</summary>
+    public bool Passes(Vector3 min, Vector3 max, float seconds)
+    {
+        for (float t = 0f; t < seconds; t += 0.05f) if (Near(way(t), min, max)) return true;
+        return false;
+    }
+
     /// <summary>Whether it could be of any interest to something in this box.</summary>
-    public bool Near(Vector3 min, Vector3 max) =>
-        max.x > At.x && max.y > At.y && max.z > At.z && min.x < At.x + Grid.W && min.y < At.y + Grid.H && min.z < At.z + Grid.D;
+    public bool Near(Vector3 min, Vector3 max) => Near(At, min, max);
+
+    bool Near(Vector3 at, Vector3 min, Vector3 max) =>
+        max.x > at.x && max.y > at.y && max.z > at.z && min.x < at.x + Grid.W && min.y < at.y + Grid.H && min.z < at.z + Grid.D;
 }
