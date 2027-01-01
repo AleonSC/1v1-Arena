@@ -24,6 +24,7 @@ Tools/**/[Bb]in/
 *.blend1
 __pycache__/
 Art/Heist/work/
+Art/Wizard/work/
 Art/Hockey/work/
 Art/CrashTest/work/
 Art/Sunder/work/

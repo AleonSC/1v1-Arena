@@ -1055,9 +1055,10 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 | Halo, Swift Hands, White Hole | Q, E, R | X, Y, B |
 | Famine, Dead Weight, Quake | F, C, V | LB, LT, RB |
 
-- **Black hole:** grows with every planet it eats, most of all with thrown ones, and shrinks a little by itself during the first 70 seconds. At 100% it swallows everything, and you lose. Bigger is also slower.
+- **Black hole:** grows with every planet it eats, most of all with thrown ones, and shrinks a little by itself during the first 70 seconds. The ring around it shows how full it is: at 100% it swallows everything, and you lose. Bigger is also slower.
+- **Throwing:** the dots show where your planets will fly, pull of the black holes included. White dots: they'd go into your rival's. Afterwards it says what the throw did, and how many planets your rival got out of it.
 - **Planets:** what you throw comes out of your own galaxy. With fewer than 300 you are a rogue black hole, and lose.
-- **More planets:** brush past a galaxy, small ones too. Throws that miss your black hole stay with you.
+- **More planets:** brush past a small galaxy. Throws that miss your black hole but pass through your galaxy partly stay with you. Your rival's galaxy and yours push each other away.
 - **Small galaxies:** touch their black hole with yours, and you swallow it: 7% heavier.
 - **For you:** Halo throws back what flies in (3.5 seconds). Swift Hands winds up twice as fast and throws harder (6 seconds). White Hole makes your black hole 16% lighter and spits planets out.
 - **Against them:** Famine makes their black hole eat faster (5 seconds). Dead Weight leaves them hardly able to move (4 seconds). Quake shakes one in eight of their planets loose.
@@ -1816,9 +1817,10 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Blender/` — the models of Saber Duel, outside `Assets` so Unity leaves the `.blend` files alone. To change one by hand, edit `saber_dark.blend`, `saber_light.blend` or `saber_ring.blend`, then run
   `blender -b Art/Blender/saber_dark.blend -P Art/Blender/export.py`, which writes the FBX in `Assets/Resources/Saber/`. Keep the bone names. `build.py` makes all three from scratch and overwrites the `.blend` files.
 - `Scenarios/Wizard/` — Wizard Duel: `Spells.cs` (cooldowns, damage and every other number, and the hall's walls), `WizardSim.cs` (rules, no scene objects, 60 steps a second), `WizardBot.cs`, `CasterPose.cs` and `Caster.cs` (how a wizard moves),
-  `SpellLight.cs` + `Resources/WizardLit.*` (spells light up the hall), `SpellGlow.cs` (bolts, fire, sparks), `WizardView.cs` (cameras, effects, sound), `WizardHud.cs` (spell bar). Robes and bones come from `Scenarios/Saber/`
+  `SpellLight.cs` + `Resources/WizardLit.*` (spells light up the hall), `SpellGlow.cs` + `Resources/WizardGlow.shader` (bolts, fire, sparks, magic circles), `Resources/WizardMagic.shader` (barrier, ice, vortex), `Resources/WizardSign.cginc` (the signs and a circle for each spell), `WizardView.cs` (cameras, effects, sound), `WizardHud.cs` (spell bar). Robes and bones come from `Scenarios/Saber/`
 - `Art/Wizard/` — its models, made in Blender: `ember.blend`, `frost.blend` (the wizards), `props.blend` (barrier, ice, spell pictures), `hall.blend`. To change one by hand, edit it, then run
-  `blender -b Art/Wizard/ember.blend -P Art/Wizard/export.py`, which writes the FBX in `Assets/Resources/Wizard/`. `build.py` makes them from scratch, and says at the top how to bake the hall's light again.
+  `blender -b Art/Wizard/ember.blend -P Art/Wizard/export.py`, which writes the FBX in `Assets/Resources/Wizard/`. `build.py` makes them from scratch, and says at the top how to bake the hall's light again. `hud.py` paints the gold frames, stones and crosshair.
+- `Tools/WizardFrames/` — pictures of Wizard Duel without Unity: runs the game's own C# and shaders and draws them in a browser. `python3 models.py` once, then `sh go.sh 1280 720 fire_charge ward:22-86/16` (a scene, or a film of one). They land in `Art/Wizard/work/`; the scenes are in `Frames.cs`
 - `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number), `NightBodies.cs` (the ones that are alive: monster, survivor, hands), `NightFlesh.cs` (limbs, balls and boxes that melt into one skin) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
   `NightFilm.cs` + `Resources/NightFilm.*` turn the picture into an old film and print the words on it, and `NightHud.cs` says what they are: leader, title card, hearts, traps, the sign over a trap you can pick up, "The End". Old film hardly sees red, so everything there is in greys and every light is white
   The film before a round: `UntilSunriseFilm.cs` is the cutscene itself (when each shot begins, the camera, what the two do), `UntilSunriseFilmView.cs` puts it on screen with doubles of the two, on each machine for itself, and `UntilSunriseFilmSound.cs` makes its sound
@@ -2924,6 +2926,8 @@ All in `Scenarios/Crunch/Sim/Rules.cs`:
 - `Feeds`, `Hot`, `HitWide` — how much a planet adds to a black hole, how much more if it was thrown, and how close it has to come
 - `Leak`, `LeakMore`, `LeakUntil` — how a black hole shrinks by itself, and until when. Longer matches: more of these
 - `Takes`, `TakesMore`, `TakesPart`, `Wind`, `Throw` — how many planets a throw takes, how fast it winds up, how fast they fly
+- `Brake`, `Catch` — how many of the planets that miss the hole stay in the galaxy they fly through
+- `W`, `H`, `Wide`, `Apart` — how big the arena and the galaxies are, and how hard two gods' galaxies push each other away
 - `Fewest` — with how few planets you have lost
 - `Lasts`, `Waits` — how long each power lasts, and how long until the next
 - `Each`, `Stray`, `Strays` — how many planets there are where at the start. More than 36,000 in all: raise `Planets` too

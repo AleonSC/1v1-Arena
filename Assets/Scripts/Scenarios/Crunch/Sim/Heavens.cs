@@ -67,7 +67,7 @@ namespace Crunch.Sim
             var g = G[who];
             g.Count = count;
             if (!g.Alive || Fate == Fate.Crunch) return;
-            g.Mass = Mathf.Max(Rules.Least, g.Mass + mass);
+            g.Mass = Mathf.Max(Rules.Least, g.God ? g.Mass + mass : Mathf.Min(Rules.StrayFull, g.Mass + mass));
             g.Pulse = Mathf.Min(1f, g.Pulse + pulse);
         }
 
@@ -125,14 +125,14 @@ namespace Crunch.Sim
                 top = (Rules.Top - g.Mass * Rules.TopLess) * lead; push = Rules.Push * lead;
                 way = Vector2.ClampMagnitude(g.Held.Move, 1f);
             }
-            else if (!g.God) { float a = g.Id * 1.7f + Time * 0.13f; way = new Vector2(Mathf.Cos(a), -Mathf.Sin(a * 1.3f)) * 0.32f; }
+            else if (!g.God) { float a = g.Id * 1.7f + Time * 0.13f; way = Vector2.ClampMagnitude(new Vector2(Mathf.Cos(a), -Mathf.Sin(a * 1.3f)) * 0.32f + (Rules.Starts[g.Id] - g.At) * Rules.Home, 1f); }
             g.V += (way * top - g.V) * (1f - Mathf.Exp(-dt * push / top));
-            foreach (var o in G) // the holes keep a distance: into a small one you have to steer, and two gods never meet
+            foreach (var o in G) // the holes keep a distance: into a small one you have to steer, and two gods' galaxies hardly touch
             {
                 if (o == g || !o.Alive) continue;
                 var by = g.At - o.At;
-                float d = by.magnitude + 0.01f, near = g.R + o.R + (g.God && o.God ? 5f : 2.5f);
-                if (d < near) g.V += by * ((near - d) * (g.God && o.God ? 36f : g.God == o.God ? 56f : 9f) * dt / d);
+                float d = by.magnitude + 0.01f, near = g.God && o.God && !Over ? g.Out + o.Out : g.R + o.R + (g.God && o.God ? 5f : 2.5f);
+                if (d < near) g.V += by * ((near - d) * (g.God && o.God ? Over ? 36f : Rules.Apart : g.God == o.God ? 56f : 9f) * dt / d);
                 if (Fate == Fate.Crunch || !g.God || o.God || d >= g.R + o.R + 0.2f) continue;
                 o.Into = g.Id;
                 g.Mass += o.Mass; g.Pulse = 1f;

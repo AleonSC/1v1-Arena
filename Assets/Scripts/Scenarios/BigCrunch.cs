@@ -20,10 +20,11 @@ public class BigCrunch : Scenario
         TimeUp = "The smaller black hole wins",
         Rules = new[]
         {
-            ("Black hole", "It grows with every planet it eats. At 100% you lose."),
+            ("Black hole", "The ring around it fills up with every planet it eats. Full: you lose."),
             ("Planets", "They are your ammo. Without any you become a rogue black hole, and lose."),
-            ("Steal planets", "Brush past any galaxy. Throws that miss your black hole are yours too."),
+            ("Steal planets", "Brush past a small galaxy. Throws that miss your black hole are yours too."),
             ("Small galaxies", "Full of planets. But swallow their black hole, and yours grows."),
+            ("Aim", "The dots show where your throw will fly. White: it hits."),
             ("Powers", "Three help you, three hurt your rival."),
         },
         Controls = new[]
@@ -144,7 +145,7 @@ public class BigCrunch : Scenario
         float pace = open ? dt * follower.Pace : 0f;
         acc += pace;
         int n = 0;
-        while (acc >= Rules.Dt - 0.00001f && n++ < 4) { acc -= Rules.Dt; swarm.Step(sim); swarm.Match(sim); sound?.Hear(swarm); }
+        while (acc >= Rules.Dt - 0.00001f && n++ < 4) { acc -= Rules.Dt; swarm.Step(sim); swarm.Match(sim); sound?.Hear(swarm); hud.Hear(swarm); }
         if (n >= 4) acc = 0f;
         Show(open ? pace : dt);
     }
@@ -160,6 +161,7 @@ public class BigCrunch : Scenario
         swarm.Step(sim);
         swarm.Tell(sim);
         sound?.Hear(swarm);
+        hud.Hear(swarm);
     }
 
     void Happen(in Moment m) { view.Happen(sim, m); hud.Happen(sim, m); sound?.Happen(sim, m); }

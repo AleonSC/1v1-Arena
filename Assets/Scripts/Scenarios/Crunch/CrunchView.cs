@@ -9,7 +9,7 @@ namespace Crunch
     /// <summary>What you see: thirty-six thousand planets round seven black holes, two gods above them, and the light of all that. How it looks is in the shaders (Resources/Crunch).</summary>
     public sealed class CrunchView : Foresight.IPicture<Heavens>
     {
-        const int N = Rules.Planets, Across = 256, Down = (N + Across - 1) / Across, Tails = 1600, Dots = 14;
+        const int N = Rules.Planets, Across = 256, Down = (N + Across - 1) / Across, Tails = 1600, Dots = 30;
 
         sealed class Place
         {
@@ -43,6 +43,7 @@ namespace Crunch
 
         readonly GameObject[] waves = new GameObject[8], aims = new GameObject[Dots];
         readonly Material[] waveLight = new Material[8], aimLight = new Material[Dots];
+        readonly Vector2[] way = new Vector2[Dots + 1];
         readonly List<Ripple> ripples = new List<Ripple>();
         readonly Material dark;
         readonly Vector2[] before = new Vector2[Rules.Galaxies];
@@ -196,15 +197,19 @@ namespace Crunch
                 waveLight[i].SetVector("_Team", w.Color); waveLight[i].SetVector("_Power", new Vector4(0f, w.Left, 0f, 0f));
             }
 
+            // The way that what they hold would fly if they let go now. White: into the rival's hole
             bool aiming = who >= 0 && h.G[who].Held.Hold && !h.Over;
+            int ends = -1, points = aiming ? Crunch.Sim.Swarm.Foresee(h, who, way, 0.06f, out ends) : 0;
             for (int i = 0; i < Dots; i++)
             {
-                if (aims[i].activeSelf != aiming) aims[i].SetActive(aiming);
-                if (!aiming) continue;
-                var g = h.G[who];
-                float d = g.Out + 5f + i * 2.6f + clock * 6f % 2.6f;
-                Set(aims[i], On(who, 0.3f) + new Vector3(g.Aim.x, 0f, g.Aim.y) * d, 0.42f - i * 0.018f);
-                aimLight[i].SetVector("_Power", new Vector4(0f, (1f - i / (float)Dots) * (0.4f + 0.6f * g.Wind), 0f, 0f));
+                bool on = i + 1 < points;
+                if (aims[i].activeSelf != on) aims[i].SetActive(on);
+                if (!on) continue;
+                float slide = clock * 2.4f % 1f, far = (i + slide) / Dots;
+                var at = Vector2.Lerp(way[i], way[i + 1], slide) + At[who] - h.G[who].At;
+                Set(aims[i], new Vector3(at.x, 0.6f, at.y), 0.62f - far * 0.2f);
+                aimLight[i].SetVector("_Team", ends == 1 - who ? CrunchLook.White : CrunchLook.Team[who]);
+                aimLight[i].SetVector("_Power", new Vector4(0f, 1.5f * Mathf.Min(1f, (i + slide) * 0.5f) * (1f - far * 0.5f) * (0.8f + 0.2f * h.G[who].Wind), 0f, 0f));
             }
 
             for (int i = 0; i < 2; i++) God(h, i, dt, still);

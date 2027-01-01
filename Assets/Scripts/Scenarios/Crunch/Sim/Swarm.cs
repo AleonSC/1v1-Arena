@@ -33,15 +33,15 @@ namespace Crunch.Sim
         const int N = Rules.Planets, Parts = 8, Part = N / Parts;
         public readonly Planet[] All = new Planet[N];
 
-        /// <summary>What has come out of the latest step, for each galaxy: how much its hole has eaten, how that felt, how many planets it has now, how many were thrown into its hole, how many it took from others, how many bounced off its halo.</summary>
-        public readonly float[] Ate = new float[Rules.Galaxies], Felt = new float[Rules.Galaxies];
-        public readonly int[] Count = new int[Rules.Galaxies], Hits = new int[Rules.Galaxies], Took = new int[Rules.Galaxies], Bounced = new int[Rules.Galaxies];
+        /// <summary>What has come out of the latest step, for each galaxy: how much its hole has eaten, how that felt, how many planets it has now, how many were thrown into its hole, how many it took from others, how many bounced off its halo. And of what the other god threw: how much heavier that made it, and how many it caught.</summary>
+        public readonly float[] Ate = new float[Rules.Galaxies], Felt = new float[Rules.Galaxies], Struck = new float[Rules.Galaxies];
+        public readonly int[] Count = new int[Rules.Galaxies], Hits = new int[Rules.Galaxies], Took = new int[Rules.Galaxies], Bounced = new int[Rules.Galaxies], Caught = new int[Rules.Galaxies];
 
         sealed class Tally
         {
-            public readonly float[] Ate = new float[Rules.Galaxies], Felt = new float[Rules.Galaxies];
-            public readonly int[] Count = new int[Rules.Galaxies], Hits = new int[Rules.Galaxies], Took = new int[Rules.Galaxies], Bounced = new int[Rules.Galaxies];
-            public void Clear() { foreach (var a in new Array[] { Ate, Felt, Count, Hits, Took, Bounced }) Array.Clear(a, 0, a.Length); }
+            public readonly float[] Ate = new float[Rules.Galaxies], Felt = new float[Rules.Galaxies], Struck = new float[Rules.Galaxies];
+            public readonly int[] Count = new int[Rules.Galaxies], Hits = new int[Rules.Galaxies], Took = new int[Rules.Galaxies], Bounced = new int[Rules.Galaxies], Caught = new int[Rules.Galaxies];
+            public void Clear() { foreach (var a in new Array[] { Ate, Felt, Struck, Count, Hits, Took, Bounced, Caught }) Array.Clear(a, 0, a.Length); }
         }
         readonly Tally[] tallies = new Tally[Parts];
 
@@ -107,7 +107,7 @@ namespace Crunch.Sim
                 var g = h.G[i];
                 holes[i] = new Hole
                 {
-                    Alive = g.Alive, God = g.God, Halo = g.Has(Power.Halo), X = g.At.x, Z = g.At.y, VX = g.V.x, VZ = g.V.y, R = g.R, Out = g.Out, Scale = g.Scale, Grip = g.Grip, Pull = 13f * (g.Mass + 12f),
+                    Alive = g.Alive, God = g.God, Halo = g.Has(Power.Halo), X = g.At.x, Z = g.At.y, VX = g.V.x, VZ = g.V.y, R = g.R, Out = g.Out, Scale = g.Scale, Grip = g.Grip, Pull = g.Pull,
                     Spin = g.Spin, Speed = 13.5f * (g.Has(Power.Swift) ? Rules.SwiftSpin : 1f), AimX = g.Aim.x, AimZ = g.Aim.y, Wind = g.Wind, Into = g.Into,
                 };
             }
@@ -141,6 +141,41 @@ namespace Crunch.Sim
                 p.X += p.VX * late; p.Z += p.VZ * late; p.Age = late;
             }
             held[g.Id] = 0;
+        }
+
+        /// <summary>
+        /// Where what a god holds would fly if they let go now, in steps of this many seconds: the way of its middle, with the same pull and
+        /// brakes as every planet's in Step. It ends in a hole. Returns how many points there are, and which galaxy's hole it ends in, or -1.
+        /// </summary>
+        public static int Foresee(Heavens h, int who, Vector2[] into, float each, out int ends)
+        {
+            const float dt = 1f / 120f;
+            var g = h.G[who];
+            Vector2 p = g.At + g.Aim * (g.Out + 2.4f), v = g.Aim * (g.Speed * 0.97f);
+            ends = -1;
+            float age = 0f;
+            for (int n = 0; n < into.Length; n++)
+            {
+                into[n] = p;
+                for (float left = each; left > 0.0001f; left -= dt)
+                {
+                    age += dt;
+                    foreach (var o in h.G)
+                    {
+                        bool mine = o == g;
+                        if (!o.Alive || mine && age < 0.5f) continue;
+                        var to = p - o.At;
+                        float d = to.magnitude + 1e-4f;
+                        if (d < (mine ? o.R : o.R * Rules.HitWide + Rules.HitMore)) { ends = o.Id; into[n] = o.At; return n + 1; }
+                        v -= to * (o.Pull / (d * d + 6f) * dt / d);
+                        if (d >= o.Out + 1.2f) continue;
+                        if (o.Has(Power.Halo) && !mine) { float toward = Vector2.Dot(v, to) / d; if (toward < 0f) v -= to * (1.9f * toward / d); }
+                        else v *= 1f - dt * Rules.Brake;
+                    }
+                    p += v * dt;
+                }
+            }
+            return into.Length;
         }
 
         static void Fling(ref Planet p, int by, float x, float y, float z) { p.Mode = Mode.Fly; p.By = (sbyte)by; p.Age = 0f; p.Falls = false; p.VX = x; p.VY = y; p.VZ = z; }
@@ -210,8 +245,8 @@ namespace Crunch.Sim
             Parallel.For(0, Parts, part);
             for (int k = 0; k < Rules.Galaxies; k++)
             {
-                Ate[k] = Felt[k] = 0f; Count[k] = Hits[k] = Took[k] = Bounced[k] = 0;
-                foreach (var t in tallies) { Ate[k] += t.Ate[k]; Felt[k] += t.Felt[k]; Count[k] += t.Count[k]; Hits[k] += t.Hits[k]; Took[k] += t.Took[k]; Bounced[k] += t.Bounced[k]; }
+                Ate[k] = Felt[k] = Struck[k] = 0f; Count[k] = Hits[k] = Took[k] = Bounced[k] = Caught[k] = 0;
+                foreach (var t in tallies) { Ate[k] += t.Ate[k]; Felt[k] += t.Felt[k]; Struck[k] += t.Struck[k]; Count[k] += t.Count[k]; Hits[k] += t.Hits[k]; Took[k] += t.Took[k]; Bounced[k] += t.Bounced[k]; Caught[k] += t.Caught[k]; }
             }
         }
 
@@ -292,7 +327,7 @@ namespace Crunch.Sim
                         bool mine = p.By == o;
                         if (!g.Alive || mine && p.Age < 0.5f) continue;
                         float dx = x - g.X, dz = z - g.Z, d2 = dx * dx + dz * dz, d = (float)Math.Sqrt(d2) + 1e-4f;
-                        if (d < (mine ? g.R : g.R * Rules.HitWide + Rules.HitMore) && !ending) { Eat(ref p, tally, o, !mine); break; }
+                        if (d < (mine ? g.R : g.R * Rules.HitWide + Rules.HitMore) && !ending) { if (p.By == 1 - o) tally.Struck[o] += p.Size * Rules.Feeds * Rules.Hot; Eat(ref p, tally, o, !mine); break; }
                         float f = g.Pull / (d2 + 6f) * dt / d;
                         p.VX -= dx * f; p.VZ -= dz * f;
                         if (d >= g.Out + 1.2f) continue;
@@ -302,12 +337,13 @@ namespace Crunch.Sim
                             if (into < 0f) { p.VX -= 1.9f * into * dx / d; p.VZ -= 1.9f * into * dz / d; p.By = (sbyte)o; p.Age = 0f; tally.Bounced[o]++; }
                             continue;
                         }
-                        float s = 1f - dt * 1.15f;
+                        float s = 1f - dt * Rules.Brake;
                         p.VX *= s; p.VZ *= s;
                         float rx = p.VX - g.VX, rz = p.VZ - g.VZ;
-                        if (rx * rx + rz * rz >= 130f && p.Age <= 5f) continue;
+                        if (rx * rx + rz * rz >= Rules.Catch * Rules.Catch && p.Age <= 5f) continue;
                         Join(ref p, o, d);
                         if (!mine) tally.Took[o]++;
+                        if (p.By == 1 - o) tally.Caught[o]++;
                         tally.Count[o]++;
                         there = true;
                         break;
