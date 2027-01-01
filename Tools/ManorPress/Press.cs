@@ -28,7 +28,8 @@ static class Pictures
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var g = new Match(seed, first);
         var brains = new[] { new Brain(0.7f, seed), new Brain(0.7f, seed + 7) };
-        var view = new ManorView(world, 0);
+        bool watches = Environment.GetEnvironmentVariable("MANOR_WATCH") != null;
+        var view = new ManorView(world, watches ? -1 : 0);
         var huds = new[] { new ManorHud(false, 0), new ManorHud(true, 0) };
         var hands = new Hands(0, huds[1]);
         view.Reset(g); hands.Reset(g);
@@ -73,6 +74,7 @@ static class Pictures
                 hands.Over(place);
                 var s = House.Shots[(int)g.Host.Room][g.Host.Cam];
                 int card = held != null ? (int)Enum.Parse<Card>(held) : -1;
+                if (card >= 0) { g.Host.Dread = Mathf.Max(g.Host.Dread, Rules.Deck[card].Cost + 0.5f); g.Host.Back[card] = 0f; }
                 var best = new Vector2(0.1f, -0.25f);
                 if (held == "Lock") { float least = 99f; for (float y = 0.6f; y > -0.5f; y -= 0.05f) for (float x = -0.8f; x < 0.8f; x += 0.05f) { var p = s.Point(g.Host.Room, new Vector2(x, y)); var d = g.DoorNear(g.Host.Room, p); if (d != null && (d.At - p).magnitude < least) { least = (d.At - p).magnitude; best = new Vector2(x, y); } } }
                 else if (card >= 0) { float least = 99f; for (float y = 0.2f; y > -0.5f; y -= 0.05f) for (float x = -0.7f; x < 0.7f; x += 0.05f) if (g.Why((Card)card, s.Point(g.Host.Room, new Vector2(x, y))) == null && Mathf.Abs(x) + Mathf.Abs(y + 0.1f) < least) { least = Mathf.Abs(x) + Mathf.Abs(y + 0.1f); best = new Vector2(x, y); } }
@@ -83,6 +85,18 @@ static class Pictures
                 Controls.Now = new ManorInput { Card = card, HasMouse = true, Mouse = new Vector2(best.x * wide * 0.5f, best.y * high * 0.5f) / UI.H };
                 hands.Read(g, 0.01f);
                 ghost = hands.Ghost;
+            }
+            if (watches)
+            {
+                // Two films: the guest's is shot first, and then the house's with what becomes of both
+                view.Draw(g, 1f, 0f);
+                var one = typeof(ManorView).GetMethod("Draw", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                one.Invoke(view, new object[] { g, view.Eye(0), ghost });
+                Paper.Shoot(view.Eye(0).Camera, name + "-guest", "the guest's film");
+                one.Invoke(view, new object[] { g, view.Eye(1), ghost });
+                for (int i = 0; i < 2; i++) huds[i].Draw(g, ManorPicture.Place(i, 2), null);
+                Paper.Shoot(view.Eye(1).Camera, name, "both sides", view.Picture);
+                return;
             }
             view.Draw(g, 1f, 0f, ghost);
             huds[Side()].Draw(g, place, hands);

@@ -126,6 +126,7 @@ namespace Manor
                     for (int i = 0; i < corners; i++) places[i] = Point();
                     for (int i = 0; i < corners; i++) normals[i] = Point();
                     for (int i = 0; i < corners; i++) uv.Add(new Vector2(Number(), Number()));
+                    if (k == (int)Kind.Floor) for (int i = 0; i < corners; i++) uv[i] = new Vector2(places[i].x + 0.5f, places[i].z + 0.5f); // it has a texture to itself: see Hatch
                     var triangles = new int[indices];
                     for (int i = 0; i < indices; i++) { triangles[i] = System.BitConverter.ToUInt16(data, at); at += 2; }
                     o.Mesh = new Mesh { name = "Manor " + Kinds[k] + " " + o.Name, hideFlags = HideFlags.DontSave };

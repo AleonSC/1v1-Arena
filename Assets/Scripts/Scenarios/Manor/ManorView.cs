@@ -146,7 +146,7 @@ namespace Manor
             return r;
         }
 
-        void Shadow(Vector2 p, float size) { var r = Take(Kind.Blob); r.Put(ManorLook.Place(p, 0.035f), Quaternion.identity, new Vector3(size, 1f, size)); r.Tint(0f, 0f, 0f, 0.5f); }
+        void Shadow(Vector2 p, float size, float there = 1f) { var r = Take(Kind.Blob); r.Put(ManorLook.Place(p, 0.035f), Quaternion.identity, new Vector3(size, 1f, size)); r.Tint(0f, 0f, 0f, 0.5f * there); }
 
         /// <param name="blend">How far it is from the last step to this one.</param>
         /// <param name="dt">Seconds since the last picture: 0 while the game is stopped.</param>
@@ -231,7 +231,7 @@ namespace Manor
                 rig.Pose(new Stance { Step = f.Stride, Speed = f.Speed, Time = clock + f.Id, Mood = f.Mood, Windup = f.Mood == Mood.Windup ? 1f - f.Left / b.Windup : 0f, Hurt = f.Hurt > 0f, Since = dead ? 2.2f - f.Left : 0f });
                 float there = dead ? Mathf.Min(1f, f.Left / 0.8f) : 1f;
                 if (f.Hurt > 0.2f) rig.Tint(2f, 1f, 0.8f, there); else rig.Tint(1.25f, 1.25f, 1.25f, there);
-                Shadow(fp, (f.Kind == Card.Butler ? 0.85f : 1.25f) * (0.4f + up * 0.6f));
+                Shadow(fp, (f.Kind == Card.Butler ? 0.85f : 1.25f) * (0.4f + up * 0.6f), there);
             }
 
             // ---- and what
