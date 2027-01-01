@@ -58,10 +58,13 @@ namespace Bridge
             camera.farClipPlane = 60f;
             eyes = camera.gameObject.AddComponent<BridgeEyes>();
             var post = camera.GetComponent<PostFx>();
-            post.Set(0.75f, 0.62f, 0.45f, 1.08f, 0.22f);
+            // Only the lamps and the gold may glow, and the grain is to stay out of the dark: in linear colour both show up far more.
+            bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
+            if (linear) post.Set(0.40f, 1.0f, 0.45f, 1.08f, 0.22f);
+            else post.Set(0.34f, 0.86f, 0.45f, 1.08f, 0.22f);
             post.Dark = new Color(0.90f, 0.98f, 1.06f);
             post.Light = new Color(1.04f, 1.0f, 0.95f);
-            post.Grain = 0.12f;
+            post.Grain = linear ? 0.02f : 0.12f;
             post.Fringe = 0.25f;
         }
 

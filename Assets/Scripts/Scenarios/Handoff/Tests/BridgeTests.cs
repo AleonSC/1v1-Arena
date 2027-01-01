@@ -152,7 +152,7 @@ namespace Bridge.Tests
             var dice = new System.Random(5);
             float was = -1f;
             Stage stage = Stage.Walk;
-            for (int i = 0; i < 60 * 31; i++)
+            for (int i = 0; i < 60 * (Rules.Seconds + 0.5f); i++)
             {
                 d.Step(Dt);
                 if (i == 400) d.Do(1, Press.Doubt);
@@ -263,7 +263,7 @@ namespace Bridge.Tests
         [Test]
         public void TheCasesAreInTheirHandsAndChangeThem()
         {
-            foreach (float s in new[] { 0.1f, 0.6f, 1.0f, 1.5f, 1.6f, 1.9f, 2.3f })
+            foreach (float s in new[] { 0.1f, 0.6f, Rules.MeetAt, Rules.MeetAt + 0.3f, Rules.MeetAt + 0.6f, Rules.TradeAt - 0.02f, Rules.TradeAt + 0.02f, Rules.LeaveAt, Rules.LeaveAt + 0.4f })
             {
                 var d = To(Stage.Swap, s);
                 for (int whose = 0; whose < 2; whose++)
@@ -298,9 +298,51 @@ namespace Bridge.Tests
         }
 
         [Test]
+        public void NobodyLetsGoBeforeTheTrade()
+        {
+            float left = 0f, right = 0f;
+            for (float s = Rules.MeetAt + 0.1f; s < Rules.TradeAt; s += Dt)
+            {
+                var d = To(Stage.Swap, s);
+                for (int who = 0; who < 2; who++)
+                {
+                    var body = new Stance();
+                    body.Take(Scene.Act(d, who, s, 1f, 0f));
+                    foreach (var (limb, whose) in new[] { (Limb.HandR, who), (Limb.HandL, 1 - who) })
+                    {
+                        var c = Scene.Case(d, whose, s, 1f, 0f);
+                        Assert.Less(Off(Scene.World(d, who, body.At[(int)limb]), c.At + c.Turn * new Vector3(0f, Stance.CaseDrop, 0f)), 0.09f, $"player {who + 1}'s {limb} at {s:0.00}");
+                    }
+                }
+                float x = Scene.Case(d, 0, s, 1f, 0f).At.x;
+                left = Mathf.Min(left, x); right = Mathf.Max(right, x);
+            }
+            Assert.Less(left, -0.02f, "red pulls"); Assert.Greater(right, 0.02f, "and so does blue");
+        }
+
+        [Test]
+        public void EveryJumpAndStampIsHeardOnce()
+        {
+            foreach (bool blue in new[] { true, false })
+            {
+                int was = 0, heard = 0; float high = 0f;
+                for (float s = Rules.OpenAt; s < Rules.SwapTime; s += Dt)
+                {
+                    var d = To(Stage.Swap, s, true, blue);
+                    var c = Scene.Act(d, 0, s, 1f, 0f);
+                    int now = Scene.Thuds(d, 0);
+                    float up = blue ? c.Hop : c.Stomp;
+                    if (now != was) { heard++; Assert.AreEqual(was + 1, now); Assert.Less(up, 0.35f * high, $"the foot is down at {s:0.00}"); high = 0f; }
+                    high = Mathf.Max(high, up); was = now;
+                }
+                Assert.AreEqual(blue ? 5 : 2, heard);
+            }
+        }
+
+        [Test]
         public void HeadsStayApartAndArmsAreNearlyLongEnough()
         {
-            for (int i = 0; i < 60 * 8; i++)
+            for (int i = 0; i < 60 * Rules.SwapTime; i++)
             {
                 var d = To(Stage.Swap, i * Dt, i % 2 == 0, i % 4 < 2);
                 var a = new Stance(); var b = new Stance();
