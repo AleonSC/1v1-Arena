@@ -8,13 +8,13 @@ const wrap = d => ((d + 180) % 360 + 360) % 360 - 180;
 const dice = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 const Track = (() => {
-  const R = 10, L = 15600, STEP = 5, HALF = 92, CURL = 240;   // CURL: how long the walls take to close over you
+  const R = 16, L = 15600, STEP = 5, HALF = 92, CURL = 240;   // CURL: how long the walls take to close over you
   const MPH = .3;                                             // one mph in units a second
   const tunnels = [[1500, 2400], [3700, 4900], [6500, 7300], [9300, 11000], [12400, 13500]];
-  // Turns, in degrees: [from, length, yaw, pitch]. The 360 is a loop.
+  // Turns, in degrees: [from, length, yaw, pitch]. The 360 is a loop. It leans to the side on its way up, so that it comes down beside itself.
   const turns = [
     [250, 700, 38, 0], [900, 600, -30, -14], [1500, 800, -40, 10], [2300, 500, 0, 16], [2700, 800, 62, -14], [3500, 700, -30, -12],
-    [4100, 800, -55, 20], [5000, 1500, 14, 360], [6500, 700, 60, -8], [7200, 600, -45, 14], [7800, 700, 50, -20], [8500, 800, -70, 6],
+    [4100, 800, -55, 20], [5000, 1500, 0, 360], [5000, 700, 30, 0], [5800, 700, -16, 0], [6500, 700, 60, -8], [7200, 600, -45, 14], [7800, 700, 50, -20], [8500, 800, -70, 6],
     [9400, 800, 50, 16], [10200, 800, -30, -24], [11000, 700, 56, 10], [11700, 700, -60, 8], [12500, 900, 40, -16], [13500, 800, -30, 12], [14300, 700, 25, -4],
   ];
   const n = Math.ceil(L / STEP) + 260, P = [], T = [], U = [], N = [];
