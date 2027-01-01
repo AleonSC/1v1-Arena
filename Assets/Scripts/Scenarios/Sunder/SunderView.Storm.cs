@@ -5,7 +5,7 @@ namespace Sunder
 {
     /// <summary>
     /// What a fighter's energy looks like: ink and light, drawn with SunderStorm. What burns round a body depends only on the state of
-    /// the fight; a Bang is something that went off and is over in a moment. It all stays close to the fighters, so that both can be seen.
+    /// the fight, and tilts and turns with that body; a Bang is something that went off and is over in a moment. It all stays close to the fighters, so that both can be seen.
     /// </summary>
     public sealed partial class SunderView
     {
@@ -57,7 +57,7 @@ namespace Sunder
                 pressed[i] = Mathf.Max(0f, pressed[i] - pressed[i] * 0.10f - 0.004f);
 
                 float want = 0.06f + 0.5f * ki[i];
-                energyAt[i] = f.Heart - Vector3.up * 0.9f;
+                energyAt[i] = f.Heart - Figures[i].Up * 0.9f;
                 if (gather[i] > 0.1f) want = Mathf.Max(want, 0.85f * gather[i]);
                 if (rush[i] > 0.1f) { want = Mathf.Max(want, 0.7f * rush[i]); energyAt[i] = f.Heart + f.Vel.normalized * 0.9f; }
                 if (guard[i] > 0.1f) { want = Mathf.Max(want, 0.3f * guard[i] + 0.7f * pressed[i]); energyAt[i] = f.Heart + f.Face * 1.05f; }
@@ -225,7 +225,7 @@ namespace Sunder
             var f = d.P[i];
             float k = ki[i] * (1f - Sat(gather[i] * 2f)) * (1f - Sat(rush[i] * 1.2f)) * (f.St == St.Ascend || f.Helpless ? 0.35f : 1f);
             if (k < 0.02f) return;
-            Vector3 h = Figures[i].Heart, up = (Vector3.up * 16f - Figures[i].Pace).normalized; // it streams out behind
+            Vector3 h = Figures[i].Heart, up = Figures[i].Up; var body = Figures[i].Body; // it leans with the body, whichever way that flies
             float beat = 0.5f + 0.5f * Mathf.Sin(time * (3f + 8f * ki[i])), faint = k < 0.3f ? 0.45f + 0.55f * Rnd(Step(12f) + 3f) * (1f - k) + k : 1f;
             float high = (0.98f + 1.0f * k) * (1f + 0.05f * k * beat), wide = (0.90f + 0.54f * k) * (1f + 0.05f * k * beat), more = Sat((k - 0.40f) / 0.35f), glass = 1f - Ease((k - 0.15f) / 0.7f), solid = 0.22f + 0.78f * Ease(k / 0.85f);
             var root = h - up * (1.38f + 0.12f * k);
@@ -234,26 +234,26 @@ namespace Sunder
             for (int j = 0, n = Mathf.RoundToInt(4f + 34f * k); j < n; j++)
             {
                 float z = Again(j, 0.35f + 0.35f * Rnd(j), out float u), a = Rnd(z) * 6.283f, r = 0.35f + 0.75f * Rnd(z + 1f) * (0.6f + 0.6f * k);
-                var p = h + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r) + up * (-1.3f + (1.6f + 2f * k) * u);
+                var p = h + body * new Vector3(Mathf.Cos(a) * r, -1.3f + (1.6f + 2f * k) * u, Mathf.Sin(a) * r);
                 storm.Along(SunderStorm.Streak, i, p, p + up * ((0.12f + 0.6f * Rnd(z + 2f)) * (0.4f + k)), 0.008f + 0.02f * Mathf.Pow(Rnd(z + 3f), 3f), K(1f), 0f, Mathf.Sin(Mathf.PI * u) * (0.4f + 0.6f * k));
             }
             float bolts = Sat((k - 0.45f) / 0.3f), blaze = Sat((k - 0.72f) / 0.2f), brim = Sat((k - 0.93f) / 0.06f);
             if (bolts > 0f) storm.Facing(SunderStorm.Arc, i, h, 1.25f + 0.25f * k, K(0.70f, 0.40f, 0.010f, 0.12f + 0.34f * bolts), 2f, bolts, -0.4f);
             if (brim > 0f)
             {
-                storm.Facing(SunderStorm.Arc, i, h + Vector3.up * 0.15f, 2f, K(0.72f, 0.26f, 0.010f, 0.62f), 5f, brim);
+                storm.Facing(SunderStorm.Arc, i, h + up * 0.15f, 2f, K(0.72f, 0.26f, 0.010f, 0.62f), 5f, brim);
                 float u = Mathf.Repeat(time * 0.9f, 1f); storm.Facing(SunderStorm.Cut, i, h, 0.9f + 1.3f * u, K(0.84f, time * 2f, 2.6f, 0.05f * (1f - u)), 0f, brim * (1f - u));
             }
             if (blaze > 0f) { Orbit(i, h, -0.55f, 1.05f, 0.36f, 0f, 5f, 1, 1.1f * blaze, 0.11f * blaze, 0.045f * blaze + 0.001f, 1f); Orbit(i, h, 0.35f, 1f, -0.44f, 2.5f, -4.4f, 2, 1.1f * blaze, 0.11f * blaze, 0.045f * blaze + 0.001f, 1f); }
         }
 
-        /// <summary>A stroke of ink and a cut of light that fly round the body, flat in the air, so that half of each goes behind it.</summary>
-        void Orbit(int ink, Vector3 h, float y, float r, float tip, float at, float speed, int seed, float span, float thick, float cut, float full)
+        /// <summary>A stroke of ink and a cut of light that fly round the body and tilt with it, so that half of each goes behind it.</summary>
+        void Orbit(int i, Vector3 h, float y, float r, float tip, float at, float speed, int seed, float span, float thick, float cut, float full)
         {
-            Vector3 x = new Vector3(r * 1.4f, tip * r, 0f), z = new Vector3(0f, Mathf.Abs(tip) * r, r * 1.4f), m = h + Vector3.up * y;
+            var body = Figures[i].Body; Vector3 x = body * new Vector3(r * 1.4f, tip * r, 0f), z = body * new Vector3(0f, Mathf.Abs(tip) * r, r * 1.4f), up = body * Vector3.up, m = h + up * y;
             float a = at + time * speed;
-            storm.Card(SunderStorm.Ink, ink, m, x, z, K(0.70f, a, span, thick), seed + Step(5f) * 0.1f, full);
-            storm.Card(SunderStorm.Cut, ink, m + Vector3.up * 0.04f, x, z, K(0.66f, a + 0.15f * Mathf.Sign(speed), span * 1.05f, cut), 0f, full);
+            storm.Card(SunderStorm.Ink, i, m, x, z, K(0.70f, a, span, thick), seed + Step(5f) * 0.1f, full);
+            storm.Card(SunderStorm.Cut, i, m + up * 0.04f, x, z, K(0.66f, a + 0.15f * Mathf.Sign(speed), span * 1.05f, cut), 0f, full);
         }
 
         void DrawGather(Duel d, int i)
@@ -263,9 +263,10 @@ namespace Sunder
             if (f.St == St.Ascend) g = Mathf.Max(g, f.F < Rules.AscendAt ? 0.42f * Ease(f.F / 30f) : 1f - Ease((f.F - Rules.AscendLast + 30f) / 30f));
             if (g < 0.03f) return;
             const float often = 0.97f;
-            Vector3 me = Figures[i].Heart; float under = d.Under(f.Pos, 6f); bool low = under < 6f; var foot = low ? new Vector3(me.x, f.Pos.y - under + 0.05f, me.z) : me - Vector3.up * 1.25f;
+            Vector3 me = Figures[i].Heart, up = Figures[i].Up; var body = Figures[i].Body; float under = d.Under(f.Pos, 6f); bool low = under < 6f; var foot = low ? new Vector3(me.x, f.Pos.y - under + 0.05f, me.z) : me - up * 1.25f;
+            var lies = low ? Quaternion.identity : body; // on the stone below, or hanging under its feet
             float beat = Mathf.Repeat(time, often) / often, kick = 1f - beat, near = low ? 1f - Sat((under - 1f) / 5f) * 0.6f : 0.6f;
-            void Flat(int kind, float r, Vector4 k, float seed, float full, float y) => storm.Card(kind, i, foot + Vector3.up * y, Vector3.right * r, Vector3.forward * r, k, seed, full);
+            void Flat(int kind, float r, Vector4 k, float seed, float full, float y) => storm.Card(kind, i, foot + lies * new Vector3(0f, y, 0f), lies * new Vector3(r, 0f, 0f), lies * new Vector3(0f, 0f, r), k, seed, full);
             Flat(SunderStorm.Ring, 2.3f * (0.5f + 0.5f * g), K(0.74f, time * 0.9f, 2.9f, 0.10f), 3f + Step(8f) * 0.37f, g * near, 0f);
             Flat(SunderStorm.Arc, 1.9f * (0.6f + 0.4f * g), K(0.76f, 0.2f, 0.016f, 0.8f), 4f, g * near, 0.02f);
             Flat(SunderStorm.Cut, 1.2f + 1.8f * (1f - kick * kick), K(0.86f, time, 3.1f, 0.05f), 0f, g * kick * near, 0.03f);
@@ -277,19 +278,19 @@ namespace Sunder
                     if (l > 0.05f) storm.Along(SunderStorm.Jet, i, p, p + o * (l * 0.35f) + Vector3.up * l, 0.17f, K(l / 0.17f), Rnd(z + 3f) * 5f);
                 }
             float tall = 2.05f * (0.45f + 0.55f * g) * (1f + 0.10f * kick), wide = 1.75f * (0.6f + 0.4f * g) * (1f + 0.06f * kick);
-            var root = me - Vector3.up * 1.45f;
-            storm.Along(SunderStorm.Aura, i, root, root + Vector3.up * (tall * 2.24f), wide * 1.35f, K(i, 1f), 5f, g * 0.9f, 0.9f);
-            storm.Along(SunderStorm.Aura, i, root, root + Vector3.up * (tall * 1.72f), wide, K(i, 0.7f), 1f, g, 0.8f);
+            var root = me - up * 1.45f;
+            storm.Along(SunderStorm.Aura, i, root, root + up * (tall * 2.24f), wide * 1.35f, K(i, 1f), 5f, g * 0.9f, 0.9f);
+            storm.Along(SunderStorm.Aura, i, root, root + up * (tall * 1.72f), wide, K(i, 0.7f), 1f, g, 0.8f);
             for (int k = 0; k < 36; k++)
             {
                 float z = Again(k, 0.25f + 0.3f * Rnd(k), out float u), a = Rnd(z) * 6.283f, r = 0.7f + 1.1f * Rnd(z + 1f);
-                var p = root + new Vector3(Mathf.Cos(a) * r, 0.2f + 4.2f * u, Mathf.Sin(a) * r);
-                storm.Along(SunderStorm.Streak, i, p, p + Vector3.up * (0.4f + 1.5f * Rnd(z + 2f)), 0.010f + 0.025f * Mathf.Pow(Rnd(z + 3f), 3f), K(1f), 0f, Mathf.Sin(Mathf.PI * u) * g * 0.85f);
+                var p = root + body * new Vector3(Mathf.Cos(a) * r, 0.2f + 4.2f * u, Mathf.Sin(a) * r);
+                storm.Along(SunderStorm.Streak, i, p, p + up * (0.4f + 1.5f * Rnd(z + 2f)), 0.010f + 0.025f * Mathf.Pow(Rnd(z + 3f), 3f), K(1f), 0f, Mathf.Sin(Mathf.PI * u) * g * 0.85f);
             }
             for (int k = 0; k < 26; k++) // splinters that rise
             {
                 float z = Again(k + 50, 1.6f + 1.6f * Rnd(k), out float u), a = Rnd(z) * 6.283f, r = 1.1f + 1.1f * Rnd(z + 1f), size = (0.05f + 0.19f * Mathf.Pow(Rnd(z + 3f), 2f)) * Mathf.Min(1f, u * 8f) * Mathf.Min(1f, (1f - u) * 5f) * g, turn = time * (Rnd(z + 4f) - 0.5f) * 5f + z;
-                storm.Facing(SunderStorm.Chip, i, foot + new Vector3(Mathf.Cos(a) * r, 4.2f * u * (0.5f + 0.7f * Rnd(z + 2f)), Mathf.Sin(a) * r), size, K(-1.57f - turn), Mathf.Floor(Rnd(z + 5f) * 50f), 1f, 0f, 0f, 0f, turn);
+                storm.Facing(SunderStorm.Chip, i, foot + lies * new Vector3(Mathf.Cos(a) * r, 4.2f * u * (0.5f + 0.7f * Rnd(z + 2f)), Mathf.Sin(a) * r), size, K(-1.57f - turn), Mathf.Floor(Rnd(z + 5f) * 50f), 1f, 0f, 0f, 0f, turn);
             }
             float s = 1.3f - 0.3f * g, t2 = Mathf.Sin(time * 2f) * 0.12f;
             Orbit(i, me, -0.8f + t2, 1.5f * s, 0.38f, 0f, 5.2f, 1, 1.2f, i == 1 ? 0.12f : 0.16f, 0.05f, Sat(g * 2f));
@@ -366,7 +367,7 @@ namespace Sunder
             Vector3 h = Figures[i].Heart, front = Figures[i].Front;
             if (g > 0.03f)
             {
-                Vector3 pane = h + front * 1.05f + Vector3.up * 0.1f; Sides(front, out var x, out var y);
+                Vector3 y = Figures[i].Up, x = Vector3.Cross(front, y), pane = h + front * 1.05f + y * 0.1f;
                 float size = 1.62f * g * (1f + 0.07f * hit);
                 if (hit > 0.05f) { storm.Facing(SunderStorm.Burst, 1 - i, pane + front * 0.25f, 2.3f * hit * (0.88f + 0.24f * Rnd(Step(12f))), K(1f), 2f, 1f, 0.1f); Jets(pane, -front, 12, 0.85f, 1.5f * hit, 0.30f * hit + 0.01f, Step(6f), 1 - i, 0.9f, g); }
                 storm.Card(SunderStorm.Shield, i, pane, x * size, y * size, K(0.9f * hit, Mathf.Repeat(time * 2.2f, 1f)), 0f, g * 0.9f);
@@ -415,7 +416,7 @@ namespace Sunder
             if (f.Form != Rules.Top || f.St == St.Ko) return;
             var h = Figures[i].Heart;
             if (i == 0)
-                for (int k = 0; k < f.Shell; k++) { float a = time * 1.7f + k * 2.094f; var p = h + new Vector3(Mathf.Cos(a), 0.25f * Mathf.Sin(a * 1.3f), Mathf.Sin(a)) * 0.95f; storm.Facing(SunderStorm.Core, 0, p, 0.42f, K(0.17f, 1f, 0.5f, time * 2f + k), k, 0.9f); }
+                for (int k = 0; k < f.Shell; k++) { float a = time * 1.7f + k * 2.094f; var p = h + Figures[0].Body * new Vector3(Mathf.Cos(a), 0.25f * Mathf.Sin(a * 1.3f), Mathf.Sin(a)) * 0.95f; storm.Facing(SunderStorm.Core, 0, p, 0.42f, K(0.17f, 1f, 0.5f, time * 2f + k), k, 0.9f); }
             else if (f.MirrorOn > 0) { storm.Facing(SunderStorm.Shield, 1, h, 1.9f, K(0.6f, Mathf.Repeat(time * 2f, 1f)), 0f, 0.8f, -0.5f); storm.Facing(SunderStorm.Arc, 1, h, 2.2f, K(0.72f, 0.2f, 0.01f, 0.6f), 4f); }
             else if (f.MirrorIn == 0) for (int k = 0; k < 2; k++) storm.Facing(SunderStorm.Cut, 1, h, 1.55f, K(0.84f, k * 3.14f + time * 1.2f, 0.9f, 0.035f), 0f, 0.7f);
         }
