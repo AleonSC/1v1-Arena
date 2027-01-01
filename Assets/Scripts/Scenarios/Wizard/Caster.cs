@@ -366,8 +366,11 @@ namespace Wizardry
 
         // ---------------------------------------------------------------- drawing
 
-        /// <summary>t: how far from the last tick but one to the last one. tint: laid over everything they wear (a: how much).</summary>
-        public void Draw(float t, Color tint)
+        /// <summary>
+        /// t: how far from the last tick but one to the last one. tint: laid over everything they wear (a: how much).
+        /// magic: what the gold on them glows in (a: how much).
+        /// </summary>
+        public void Draw(float t, Color tint, Color magic)
         {
             var s = now;
             s.Pose = Pose.Mix(before.Pose, now.Pose, t);
@@ -403,6 +406,8 @@ namespace Wizardry
             beard?.Draw(head.position, head.rotation, t);
 
             paint.SetVector("_Tint", tint);
+            paint.SetVector("_Magic", magic);
+            paint.SetVector("_Trim", Player == 0 ? new Vector4(0.43f, 0.30f, 0.10f) : new Vector4(0.34f, 0.41f, 0.50f)); // as the models have it
             paint.SetFloat("_Gone", Mathf.Lerp(before.Gone, now.Gone, t));
             foreach (var r in skins) r.SetPropertyBlock(paint);
             Way = b.Turn * b.Way;

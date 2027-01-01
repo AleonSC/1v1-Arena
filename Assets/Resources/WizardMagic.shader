@@ -8,6 +8,7 @@ Shader "Arena/Wizard Magic"
         _Color ("Colour", Color) = (1, 1, 1, 1)
         _State ("Age in seconds, how much is left of it, extra light, random", Vector) = (1, 1, 0, 0)
         _Struck ("Where something hit it, and how long ago", Vector) = (0, 0, 0, 99)
+        _Stand ("Where it stands, and which way it faces, in radians", Vector) = (0, 0, 0, 0)
         _Cull ("Cull", Float) = 0
         _Depth ("Write depth", Float) = 0
     }
@@ -31,9 +32,10 @@ Shader "Arena/Wizard Magic"
             #endif
             #include "ArenaArt.cginc"
             #include "WizardLit.cginc"
+            #include "WizardSign.cginc"
 
             float _Kind, _WizTime;
-            float4 _Color, _State, _Struck;
+            float4 _Color, _State, _Struck, _Stand;
 
             struct Vertex { float4 vertex : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; float4 color : COLOR; };
             struct Point { float4 pos : SV_POSITION; float3 world : TEXCOORD0; float3 normal : TEXCOORD1; float2 uv : TEXCOORD2; float3 local : TEXCOORD3; float4 color : COLOR; };
@@ -42,13 +44,14 @@ Shader "Arena/Wizard Magic"
             {
                 Point o;
                 float3 p = v.vertex.xyz;
+                float fall = 0.0;
                 if (_Kind < 0.5)
                 {
                     // Tiles fly in as it goes up, bulge where they are hit, and out when it breaks.
                     float in_ = saturate((_State.x - v.color.g * 0.13) * 9.0), gone = 1.0 - _State.y;
                     float far = distance(mul(unity_ObjectToWorld, float4(p, 1.0)).xyz, _Struck.xyz), wave = (far - _Struck.w * 5.0) * 4.0;
                     p += v.normal * ((1.0 - in_) * 0.35 - exp(-wave * wave - _Struck.w * 5.0) * 0.10 + gone * (0.2 + v.color.r * 1.1));
-                    p.y -= gone * gone * (0.3 + v.color.r);
+                    fall = gone * gone * (0.3 + v.color.r);
                 }
                 else if (_Kind < 1.5)
                 {
@@ -57,6 +60,7 @@ Shader "Arena/Wizard Magic"
                     p *= lerp(0.55, 1.0, 1.0 - (1.0 - up) * (1.0 - up));
                 }
                 o.world = mul(unity_ObjectToWorld, float4(p, 1.0)).xyz;
+                o.world.y -= fall;      // here, as the models lie on their backs in their own measures
                 o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1.0));
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 o.uv = v.uv;
@@ -81,48 +85,17 @@ Shader "Arena/Wizard Magic"
                 return light;
             }
 
-            float Line(float d, float wide) { float soft = max(fwidth(d), 0.0005); return smoothstep(wide + soft, wide - soft * 0.5, abs(d)); }
-
-            /// One sign out of a few strokes, no two the same. p: -1..1
-            float Sign(float2 p, float tag, float px)
-            {
-                float a = ArtHash(float2(tag, 3.7)), b = ArtHash(float2(tag, 9.1)), c = ArtHash(float2(tag, 17.3)), d = 9.0;
-                float2 q = abs(p);
-                if (a < 0.75) d = max(abs(p.x - (b - 0.5) * 0.7), q.y - 0.75);
-                if (b < 0.6) d = min(d, max(abs(p.y - p.x * (a * 1.6 - 0.8) - 0.2), q.x - 0.5));
-                if (c < 0.55) d = min(d, abs(length(p - float2(0.0, c - 0.25)) - 0.3 - a * 0.15));
-                else d = min(d, max(abs(p.y + p.x * (c * 2.4 - 1.6) + 0.25), q.x - 0.55));
-                if (a > 0.6) d = min(d, length(p - float2(0.42, -0.5)) - 0.05);
-                return smoothstep(0.1 + px, 0.1 - px * 0.5, d);
-            }
-
-            /// The circle: two rings with signs between them, a star with seven points, and a small ring in the middle.
+            /// The circle that lifts whoever steps into it.
             float3 Circle(float2 p)
             {
-                float r = length(p), a = atan2(p.x, p.y), drawn = saturate(_State.x / 0.5), left = saturate(_State.y), t = _WizTime;
-                float far = max(fwidth(p.x) + fwidth(p.y), 0.0005);
-                // Drawn from the middle outward, sweeping round.
-                float sweep = saturate((drawn * 1.35 - frac(a / 6.2831853 + 0.5) - 0.15 * r) * 5.0);
-                float light = Line(r - 0.965, 0.011) + Line(r - 0.795, 0.007) + Line(r - 0.33, 0.008) + 0.6 * Line(r - 0.27, 0.004);
-
-                float turn = a / 6.2831853 + t * 0.018, n = 26.0, cell = floor(turn * n), at = frac(turn * n) * 2.0 - 1.0;
-                if (abs(r - 0.88) < 0.075) light += Sign(float2(at * 0.85, (r - 0.88) / 0.062), cell - n * floor(cell / n) + _State.w * 50.0, far * 16.0);
-
-                float star = 9.0, spin = -t * 0.11;
-                for (int k = 0; k < 7; k++)
-                {
-                    float g = spin + k * 0.8975979;
-                    star = min(star, abs(dot(p, float2(sin(g), cos(g))) - 0.795 * 0.2225209));
-                }
-                if (r < 0.795 && r > 0.33) light += Line(star, 0.0065) * 0.9;
-                turn = a / 6.2831853 - t * 0.05; cell = floor(turn * 5.0); at = frac(turn * 5.0) * 2.0 - 1.0;
-                if (abs(r - 0.16) < 0.09) light += Sign(float2(at * 1.1, (r - 0.16) / 0.075), cell - 5.0 * floor(cell / 5.0) + 31.0 + _State.w * 50.0, far * 13.0);
-
-                float haze = exp(-abs(r - 0.88) * 14.0) * 0.30 + exp(-star * 26.0) * 0.12 * step(r, 0.795) + 0.05;
-                float ready = saturate((_State.x - 0.45) * 12.0);
-                float wave = exp(-pow(abs(r - frac(t * 0.7)) * 9.0, 2.0)) * 0.22 * ready;
-                float all = (light * 1.25 + haze + wave) * sweep * (0.35 + 0.65 * ready) * left * (1.0 + _State.z * 3.0) * saturate((1.0 - r) * 40.0);
-                return lerp(_Color.rgb, float3(1.0, 1.0, 1.0), saturate(light) * 0.35) * all;
+                float r = length(p), left = saturate(_State.y), ready = saturate((_State.x - 0.45) * 12.0);
+                float px = max(length(fwidth(p)) * 0.75, 0.0008);
+                float2 m = MagicCircle(p, 5.0, _State.x / 0.5, _WizTime + _State.w * 50.0, px);
+                float wave = exp(-pow(abs(r - frac(_WizTime * 0.7)) * 9.0, 2.0)) * 0.30 * ready;
+                float2 q = p * 2.2; float mist = ArtFbm3(q + float2(_WizTime * 0.25, -_WizTime * 0.18)) * ArtFbm3(q * 1.7 - _WizTime * 0.2);
+                float all = left * (0.45 + 0.55 * ready) * (1.0 + _State.z * 2.5);
+                float3 c = lerp(_Color.rgb, float3(1.0, 1.0, 1.0), saturate(m.x) * 0.45) * m.x * 1.1;
+                return (c + _Color.rgb * (m.y * 0.38 + (wave + mist * 0.5 * ready) * saturate((1.0 - r) * 5.0))) * all;
             }
 
             float4 frag(Point i, fixed facing : VFACE) : SV_Target
@@ -137,14 +110,27 @@ Shader "Arena/Wizard Magic"
                     float flash = saturate(1.0 - _State.x * 2.6);
                     float ripple = (distance(i.world, _Struck.xyz) - _Struck.w * 5.0) * 3.2, hit = exp(-ripple * ripple) * exp(-_Struck.w * 3.6) * 2.6;
                     float edge = i.color.b * i.color.b, own = ArtNoise(float2(i.color.r * 57.0, _WizTime * 1.4 + i.color.r * 9.0));
-                    float flow = 0.5 + 0.5 * sin(i.uv.y * 5.0 - _WizTime * 2.6 + i.uv.x * 2.0);
-                    float all = 0.05 + 0.55 * edge * (0.45 + 0.55 * flow) + own * own * own * 0.42 + (1.0 - nv) * (1.0 - nv) * 0.30;
-                    all = all * (1.0 - 0.45 * smoothstep(0.75, 1.0, i.color.g)) + hit * (0.35 + edge) + flash * (0.5 + edge);
+                    // Where on it this is: metres round to the side, and up.
+                    float2 off = i.world.xz - _Stand.xz, at; float sy = sin(_Stand.w), cy = cos(_Stand.w);
+                    at = float2(atan2(off.x * cy - off.y * sy, off.x * sy + off.y * cy) * 1.45, i.world.y);
+                    float px = max(length(fwidth(at)) * 0.75, 0.0008);
+                    // Light runs over it like over a soap bubble, a sign glows up in a tile here and there, and a magic circle
+                    // turns in all of it.
+                    float flow = ArtFbm3(at * 2.3 + float2(_WizTime * 0.35, -_WizTime * 0.5)), bands = 0.5 + 0.5 * sin(flow * 16.0 + at.y * 3.0 - _WizTime * 1.8);
+                    float2 tile = float2(0.3290897, 0.285), cell = at - float2(0.0, 0.14); float row = floor(cell.y / tile.y + 0.5), odd = abs(fmod(row, 2.0));
+                    cell = float2(cell.x - (floor(cell.x / tile.x - 0.5 * odd + 0.5) + 0.5 * odd) * tile.x, cell.y - row * tile.y);
+                    float sign_ = Sign(cell / 0.082, floor(i.color.r * 977.0), px / 0.082) * smoothstep(0.52, 0.8, own + hit * 0.4 + flash);
+                    float2 m = MagicCircle((at - float2(0.0, 1.2)) / 1.32, 3.0, _State.x * 3.0, _WizTime, px / 1.32);
+                    float all = 0.035 + 0.50 * edge * (0.35 + 0.65 * bands) + bands * bands * 0.07 + sign_ * 0.6 + (1.0 - nv) * (1.0 - nv) * 0.30;
+                    all += (m.x * 0.5 + m.y * 0.12) * (0.55 + 0.6 * hit);
+                    all = all * (1.0 - 0.35 * smoothstep(0.75, 1.0, i.color.g)) + hit * (0.35 + edge) + flash * (0.35 + edge);
                     // Worn out, tiles go dark here and there.
                     all *= lerp(1.0, step(i.color.r, 1.0 - _State.z * 0.65) * 0.8 + 0.2, step(0.01, _State.z));
                     all *= in_ * left * (gone > 0.0 ? step(gone, i.color.r * 0.7 + 0.4) : 1.0);
-                    light = lerp(_Color.rgb, float3(1.0, 1.0, 1.0), saturate(hit * 0.5 + edge * 0.22 + flash * 0.4)) * all;
-                    cover = 0.07 * in_ * left;
+                    // The colour shifts a little with the angle, as on glass.
+                    float3 hue = lerp(_Color.rgb, _Color.gbr, 0.22 * bands * (1.0 - nv) + 0.10 * flow);
+                    light = lerp(hue, float3(1.0, 1.0, 1.0), saturate(hit * 0.4 + edge * 0.15 + (sign_ + m.x) * 0.25 + flash * 0.3)) * all;
+                    cover = (0.05 + 0.25 * saturate(all)) * in_ * left;
                 }
                 else if (_Kind < 1.5)
                 {
@@ -154,27 +140,31 @@ Shader "Arena/Wizard Magic"
                     float3 lit = Lamps(i.world, n, v, 0.16, 0.45), room = tex2D(_WizAir, float2(i.world.x / (WizWall * 2.0) + 0.5, i.world.z / 23.2 + 0.5)).rgb;
                     room.rg *= room.rg * 4.0;
                     lit += _WizMoon.rgb * (room.r * 0.8 + WizMoonlit(i.world) * 0.8) + _WizCandle.rgb * room.g * 0.7 + float3(0.02, 0.035, 0.06);
-                    lit /= 1.0 + 0.45 * max(lit.r, max(lit.g, lit.b));     // or it's all white next to a lamp
+                    lit /= 1.0 + 1.3 * max(lit.r, max(lit.g, lit.b));      // or it's all white next to a lamp
                     float3 ice = lerp(float3(0.16, 0.36, 0.52), float3(0.62, 0.82, 0.95), milk + rim * 0.5);
                     light = ice * lit * (0.35 + milk * 0.6 + rim * 0.9) + _Color.rgb * (0.05 + 0.26 * rim + 0.30 * vein + _State.z) * (0.6 + 0.4 * i.color.g);
                     cover = saturate(0.20 + milk * 0.5 + rim * 0.4 + vein * 0.2);
-                    light *= left; cover *= left;
+                    light *= 0.62 * left; cover = lerp(0.3, 1.0, cover) * left;
                 }
                 else if (_Kind < 2.5) light = Circle(i.uv);
                 else if (_Kind < 3.5)
                 {
-                    // What falls in, faster the closer it gets.
-                    float r = length(i.local.xz), a = atan2(i.local.x, i.local.z) + _WizTime * 2.2 + 1.7 / max(r, 0.2);
-                    float2 q = float2(sin(a), cos(a)) * r;
-                    float arms = ArtFbm3(q * 3.2 + 7.0) * 0.65 + ArtNoise(q * 11.0) * 0.35, band = pow(saturate(1.0 - (r - 0.32) / 0.68), 1.6);
-                    float all = saturate(arms * 1.9 - 0.55) * band * 2.2 + exp(-(r - 0.32) * 22.0) * 1.2;
-                    light = lerp(_Color.rgb, float3(1.0, 0.82, 1.0), saturate(all - 0.7) * 0.8) * all * left * saturate(_State.x * 4.0);
-                    cover = saturate(all) * 0.35 * left;
+                    // What falls in: round and round, faster the closer it gets, and brighter on the side that comes this way.
+                    float r = 0.32 + 0.68 * i.uv.y, a = i.uv.x * 6.2831853, wind = a + 2.6 * log(r) + _WizTime * 2.6;
+                    float arms = 0.5 + 0.5 * sin(wind * 3.0 + 5.0 * ArtNoise(float2(r * 7.0, _WizTime * 0.7)));
+                    float2 q = float2(sin(wind), cos(wind)) * (1.5 + r * 3.0);
+                    float dust = ArtFbm3(q * 1.3 + r * 5.0), rings = 0.5 + 0.5 * sin(r * 62.0 - _WizTime * 3.0 + dust * 6.0);
+                    float band = pow(saturate(1.0 - i.uv.y), 1.3) * saturate((1.0 - i.uv.y) * 5.0);
+                    float side = 0.65 + 0.6 * saturate(dot(normalize(cross(float3(0.0, 1.0, 0.0), i.world - _Struck.xyz)), v) * 0.5 + 0.5);
+                    float all = (pow(arms, 3.0) * 0.9 + dust * 0.7 + rings * 0.22 - 0.28) * band * 1.5 * side + exp(-i.uv.y * 24.0) * 1.1;
+                    all = max(all, 0.0);
+                    light = lerp(lerp(_Color.rgb * float3(0.45, 0.5, 0.9), _Color.rgb, saturate(all * 1.6)), float3(1.0, 0.86, 1.0), smoothstep(0.75, 1.6, all)) * all * left * saturate(_State.x * 4.0);
+                    cover = saturate(all) * 0.8 * left;
                 }
                 else
                 {
                     float rim = pow(1.0 - nv, 3.0);
-                    light = _Color.rgb * rim * 2.4 + float3(1.0, 0.9, 1.0) * pow(1.0 - nv, 9.0) * 1.5;
+                    light = _Color.rgb * rim * 1.1 + float3(1.0, 0.85, 1.0) * pow(1.0 - nv, 9.0) * 0.9;
                     cover = 1.0;
                 }
                 // Ice is lit like everything else; the rest is light itself, in screen colours.

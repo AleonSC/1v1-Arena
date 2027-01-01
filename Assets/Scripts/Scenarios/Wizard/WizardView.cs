@@ -11,10 +11,10 @@ namespace Wizardry
     public class View
     {
         /// <summary>The colour of every spell. Sparks and barriers take their owner's.</summary>
-        static readonly Color Flame = new Color(1f, 0.42f, 0.11f), Frost = new Color(0.36f, 0.74f, 1f), Bolt = new Color(0.55f, 0.62f, 1f),
-            Lift = new Color(0.3f, 1f, 0.56f), Dark = new Color(0.72f, 0.26f, 1f), Step = new Color(0.45f, 0.6f, 1f);
+        static readonly Color Flame = new Color(1f, 0.42f, 0.11f), Frost = new Color(0.20f, 0.62f, 1f), Bolt = new Color(0.42f, 0.44f, 1f),
+            Lift = new Color(0.3f, 1f, 0.56f), Dark = new Color(0.72f, 0.26f, 1f), Step = new Color(0.46f, 0.36f, 1f);
         static readonly Color[] Own = { new Color(1f, 0.52f, 0.16f), new Color(0.24f, 0.62f, 1f) };
-        static readonly Color Ice = new Color(0.62f, 0.86f, 1f), Ash = new Color(0.05f, 0.045f, 0.045f), Steam = new Color(0.42f, 0.46f, 0.52f);
+        static readonly Color Ice = new Color(0.45f, 0.78f, 1f), Ash = new Color(0.05f, 0.045f, 0.045f), Steam = new Color(0.42f, 0.46f, 0.52f);
 
         public static Color ColorOf(Spell s, int owner)
         {
@@ -41,9 +41,11 @@ namespace Wizardry
             public Color Color;
             public float Age, Life, Size, Grow, Drag, Fall, Light, Seed, Turn;
         }
-        /// <summary>Things that spread and fade: 0 flare, 1 ring on the floor, 2 hoop.</summary>
-        struct Wave { public int Kind; public Vector3 At, Way; public Color Color; public float Age, Life, Size, Light; }
+        /// <summary>Things that spread and fade: 0 flare, 1 ring on the floor, 2 hoop, 3 magic circle, 4 magic circle on the floor.</summary>
+        struct Wave { public int Kind, Whose; public Vector3 At, Way; public Color Color; public float Age, Life, Size, Light; }
         struct Flash { public Vector3 At; public Color Color; public float Age, Life, Power, Size; }
+        /// <summary>A thread of light that hangs in the air for a moment.</summary>
+        struct Thread { public Vector3 A, B; public Color Color; public float Age, Life, Wide, Wind, Seed; }
         struct Strike { public Vector3 A, B; public Color Color; public float Age, Life, Wide; public int Seed; }
 
         /// <summary>A model made of magic, with numbers of its own.</summary>
@@ -70,6 +72,8 @@ namespace Wizardry
             }
             public void Show(bool on) { if (Go.activeSelf != on) Go.SetActive(on); }
             public void State(float age, float left, float extra = 0f, float tag = 0f) => mat.SetVector("_State", new Vector4(age, left, extra, tag));
+            /// <summary>For barriers, which are drawn on by where on them something is.</summary>
+            public void Stand(Vector3 at, float yaw) => mat.SetVector("_Stand", new Vector4(at.x, at.y, at.z, yaw * Mathf.Deg2Rad));
             public void Struck(Vector3 at, float ago) => mat.SetVector("_Struck", new Vector4(at.x, at.y, at.z, ago));
         }
 
@@ -91,10 +95,21 @@ namespace Wizardry
         readonly AudioSource drone;
 
         readonly Mote[] motes = new Mote[900];
-        readonly Wave[] waves = new Wave[32];
+        readonly Wave[] waves = new Wave[40];
         readonly Flash[] flashes = new Flash[10];
-        readonly Strike[] strikes = new Strike[8];
-        int nextMote, nextWave, nextShard, nextStrike;
+        readonly Strike[] strikes = new Strike[16];
+        readonly Thread[] threads = new Thread[16];
+        int nextMote, nextWave, nextShard, nextStrike, nextThread;
+
+        // Where every missile has been, the latest first.
+        const int Past = 20;
+        readonly Vector3[,] past = new Vector3[16, Past];
+        readonly int[] pastLong = new int[16];
+        readonly Vector3[] way = new Vector3[40];
+
+        // What the brass circle in the floor glows in.
+        Color inlay = new Color(0.45f, 0.55f, 1f);
+        float inlayLight, inlayWave = 9f;
 
         // What is still to be seen of things that are gone by the rules.
         readonly Ward[] lastWard = new Ward[2];
@@ -102,6 +117,9 @@ namespace Wizardry
         readonly Rune[] lastRune = new Rune[2];
         readonly float[] wardGone = { 9f, 9f }, runeGone = { 9f, 9f }, holeGone = { 9f, 9f }, runeLit = new float[2], iced = new float[2], cold = new float[2], struck = { 9f, 9f };
         readonly Vector3[] struckAt = new Vector3[2];
+        // What the gold on their robes glows in.
+        readonly float[] glow = new float[2];
+        readonly Color[] glowIn = { Own[0], Own[1] };
         readonly bool[] wardBroke = new bool[2];
 
         // Cameras.
@@ -178,7 +196,7 @@ namespace Wizardry
                 cam.cullingMask = ~(1 << Make.PrivateLayer(1 - p));
                 cam.gameObject.AddComponent<PlayerView>().Player = p;
                 posts[p] = cam.GetComponent<PostFx>();
-                posts[p].Set(0.8f, 0.72f, 0.4f, 1.08f, 0.14f);
+                posts[p].Set(0.66f, 0.80f, 0.4f, 1.12f, 0.16f);
                 glows[p] = new SpellGlow(root, p);
             }
             drone = root.gameObject.AddComponent<AudioSource>();
@@ -222,6 +240,9 @@ namespace Wizardry
             for (int i = 0; i < waves.Length; i++) waves[i].Life = 0f;
             for (int i = 0; i < flashes.Length; i++) flashes[i].Life = 0f;
             for (int i = 0; i < strikes.Length; i++) strikes[i].Life = 0f;
+            for (int i = 0; i < threads.Length; i++) threads[i].Life = 0f;
+            for (int i = 0; i < pastLong.Length; i++) pastLong[i] = 0;
+            inlayLight = 0f; inlayWave = 9f;
             foreach (var s in shards) { s.Life = 0f; s.Piece.Show(false); }
             over = 0f;
         }
@@ -234,7 +255,7 @@ namespace Wizardry
         public void Tick(Sim sim)
         {
             for (int p = 0; p < 2; p++) C[p].Tick(sim);
-            for (int i = 0; i < sim.Air.Length; i++) Trail(sim.Air[i]);
+            for (int i = 0; i < sim.Air.Length; i++) { Remember(i, sim.Air[i]); Trail(sim.Air[i]); }
             for (int p = 0; p < 2; p++)
             {
                 var m = sim.P[p];
@@ -244,19 +265,30 @@ namespace Wizardry
                 if (m.Burning > 0 && sim.Tick % 2 == 0)
                 {
                     var at = m.Feet + new Vector3(R(-0.25f, 0.25f), R(0.3f, 1.5f), R(-0.25f, 0.25f));
-                    Put(new Mote { Look = Look.Fire, At = at, Way = Vector3.up * R(0.6f, 1.4f), Color = Color.white, Life = R(0.3f, 0.55f), Size = R(0.10f, 0.2f), Grow = 0.6f, Light = 0.8f });
+                    Put(new Mote { Look = Look.Fire, At = at, Way = Vector3.up * R(0.6f, 1.4f), Color = Flame, Life = R(0.3f, 0.55f), Size = R(0.10f, 0.2f), Grow = 0.6f, Light = 0.8f });
                 }
                 if (m.Casting >= 0) Charge(sim, p, m);
+                // The winner's magic goes up like a fountain, and what was left in the loser leaves them.
+                if (sim.Over && sim.Winner == p && !m.Down)
+                {
+                    float a = R(0f, 6.283f);
+                    if (sim.Tick % 4 == 0) Put(new Mote { Look = Look.Sign, At = Floor(m.Pos + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * R(0.5f, 1.3f), 0.05f), Way = Vector3.up * R(0.7f, 1.5f), Color = Own[p], Life = R(1f, 1.9f), Size = R(0.06f, 0.11f), Light = 1f });
+                    Spray(C[p].Tip, Vector3.up * 3.2f, 2, 1.6f, 1f, Own[p], 1.3f);
+                }
+                if (m.Down && sim.Tick % 3 == 0)
+                    Put(new Mote { Look = Look.Soft, At = m.Feet + new Vector3(R(-0.7f, 0.7f), R(0.05f, 0.3f), R(-0.7f, 0.7f)), Way = Vector3.up * R(0.3f, 0.9f), Color = Own[p], Life = R(1f, 2.2f), Size = R(0.02f, 0.045f), Light = 1f });
                 if (m.Lifted > 0 && sim.Tick % 3 == 0)
                 {
                     var off = Random.insideUnitCircle * 0.6f;
-                    Put(new Mote { Look = Look.Glint, At = Floor(m.Pos + off, R(0f, 1f)), Way = Vector3.up * R(1.2f, 2.4f), Color = Lift, Life = R(0.6f, 1.1f), Size = R(0.03f, 0.07f), Light = 1.3f });
+                    bool sign = R(0f, 1f) < 0.3f;
+                    Put(new Mote { Look = sign ? Look.Sign : Look.Glint, At = Floor(m.Pos + off, R(0f, 1f)), Way = Vector3.up * R(1.2f, 2.4f), Color = Lift, Life = R(0.6f, 1.1f), Size = sign ? R(0.07f, 0.11f) : R(0.03f, 0.07f), Light = 1.2f });
                 }
                 var rune = sim.Runes[p];
                 if (rune.Armed && sim.Tick % 5 == 0)
                 {
                     float a = R(0f, 6.283f), r = Rules.RuneRadius * Mathf.Sqrt(R(0.1f, 1f));
                     Put(new Mote { Look = Look.Soft, At = Floor(rune.At + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * r, 0.03f), Way = Vector3.up * R(0.3f, 0.9f), Color = Lift, Life = R(0.8f, 1.6f), Size = R(0.02f, 0.04f), Light = 1.4f });
+                    if (sim.Tick % 15 == 0) Put(new Mote { Look = Look.Sign, At = Floor(rune.At + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * 1.27f, 0.05f), Way = Vector3.up * 0.55f, Color = Lift, Life = 1.7f, Size = 0.1f, Light = 0.9f });
                 }
                 var hole = sim.Holes[p];
                 if (hole.Up)
@@ -271,12 +303,13 @@ namespace Wizardry
                 // Snow comes off someone frozen.
                 if (m.Frozen > 0 && sim.Tick % 4 == 0)
                     Put(new Mote { Look = Look.Smoke, At = m.Feet + new Vector3(R(-0.5f, 0.5f), R(0.1f, 1.4f), R(-0.5f, 0.5f)), Way = new Vector3(R(-0.2f, 0.2f), -0.25f, R(-0.2f, 0.2f)), Color = Steam * 0.5f, Life = R(0.9f, 1.5f), Size = R(0.2f, 0.35f), Grow = 0.5f, Light = 0.25f });
+                if (m.Frozen > 0 && sim.Tick % 5 == 0) Snow(m.Heart, 1, 1.1f, Vector3.down * 0.35f);
             }
             if (sim.Locked && sim.LockT % 2 == 0)
             {
                 var at = Meeting(sim);
                 Spray(at, Vector3.up * 0.6f, 4, 5f, 0.4f, R(0f, 1f) < 0.5f ? Own[0] : Own[1]);
-                if (sim.LockT % 10 == 0) Spread(0, at, default, Bolt, 0.14f, R(0.5f, 0.9f), 0.9f);
+                if (sim.LockT % 10 == 0) Spread(0, at, default, Bolt, 0.14f, R(0.5f, 0.9f), 0.4f);
             }
         }
 
@@ -290,14 +323,14 @@ namespace Wizardry
             switch (m.Kind)
             {
                 case Shot.Fire:
-                    for (int k = 0; k < 3; k++)
-                        Put(new Mote { Look = Look.Fire, At = m.At + back * (k / 3f) + Random.insideUnitSphere * 0.09f, Way = m.Vel * 0.10f + Random.insideUnitSphere * 0.7f + Vector3.up * 0.5f, Color = Color.white, Life = R(0.22f, 0.5f), Size = R(0.16f, 0.28f), Grow = 0.4f, Drag = 2f, Light = 0.9f });
+                    Put(new Mote { Look = Look.Fire, At = m.At + back * R(0f, 1f) + Random.insideUnitSphere * 0.12f, Way = m.Vel * 0.12f + Random.insideUnitSphere * 0.8f + Vector3.up * 0.6f, Color = Flame, Life = R(0.25f, 0.5f), Size = R(0.14f, 0.24f), Grow = 0.4f, Drag = 2f, Light = 0.9f });
                     if (m.Age % 2 == 0) Spray(m.At, m.Vel * 0.15f, 1, 2.2f, 0.7f, Flame);
                     if (m.Age % 5 == 0) Put(new Mote { Look = Look.Smoke, At = m.At + back * 3f, Way = Vector3.up * 0.5f, Color = Ash, Life = R(0.7f, 1.2f), Size = R(0.2f, 0.3f), Grow = 0.9f, Light = 0.35f });
                     break;
                 case Shot.Frost:
                     if (m.Age % 2 == 0) Put(new Mote { Look = Look.Smoke, At = m.At + back, Way = Random.insideUnitSphere * 0.3f + Vector3.down * 0.1f, Color = Steam * 0.7f, Life = R(0.5f, 0.9f), Size = R(0.1f, 0.18f), Grow = 1f, Light = 0.35f });
                     Put(new Mote { Look = Look.Glint, At = m.At + back * R(0f, 1f) + Random.insideUnitSphere * 0.12f, Way = Random.insideUnitSphere * 0.4f + Vector3.down * 0.3f, Color = Ice, Life = R(0.3f, 0.8f), Size = R(0.025f, 0.06f), Light = 1.4f });
+                    if (m.Age % 2 == 0) Snow(m.At + back * R(0f, 1f), 1, 0.14f, m.Vel * 0.04f);
                     break;
                 case Shot.Orb:
                     for (int k = 0; k < 2; k++)
@@ -312,6 +345,17 @@ namespace Wizardry
             }
         }
 
+        /// <summary>Keeps where a missile has been, for what it trails behind it.</summary>
+        void Remember(int i, in Missile m)
+        {
+            if (m.Kind == Shot.None || m.Age < 1 || i >= pastLong.Length) { if (i < pastLong.Length) pastLong[i] = 0; return; }
+            var at = Place(m, 1f);
+            if (pastLong[i] > 0 && (past[i, 0] - at).sqrMagnitude > 4f) pastLong[i] = 0;    // another one in its place
+            for (int k = Mathf.Min(pastLong[i], Past - 1); k > 0; k--) past[i, k] = past[i, k - 1];
+            past[i, 0] = at;
+            pastLong[i] = Mathf.Min(pastLong[i] + 1, Past);
+        }
+
         /// <summary>The wand gathers what it's about to throw.</summary>
         void Charge(Sim sim, int p, Mage m)
         {
@@ -322,7 +366,9 @@ namespace Wizardry
             if (s == Spell.Spark || s == Spell.Blink) return;
             var off = Random.onUnitSphere * R(0.25f, 0.55f);
             Put(new Mote { Look = Look.Soft, Streak = true, At = tip + off, Way = -off * 5f, Color = Color.Lerp(c, Color.white, 0.2f), Life = 0.18f, Size = R(0.004f, 0.009f), Light = 0.5f + t });
-            if (s == Spell.Fireball) Put(new Mote { Look = Look.Fire, At = tip + Random.insideUnitSphere * 0.05f, Way = Vector3.up * 0.8f, Color = Color.white, Life = R(0.15f, 0.3f), Size = 0.06f + 0.16f * t, Light = 0.9f });
+            if (m.F % 5 == 0) Signs(Floor(m.Pos, 0.05f), 1, c, 0.9f, 0.2f, Vector3.up * 1.1f, 0.9f);
+            if (s == Spell.Fireball) Put(new Mote { Look = Look.Fire, At = tip + Random.insideUnitSphere * 0.08f, Way = Vector3.up * 0.9f, Color = Flame, Life = R(0.15f, 0.3f), Size = 0.05f + 0.11f * t, Light = 0.9f });
+            if (s == Spell.Freeze && m.F % 3 == 0) Snow(tip, 1, 0.3f, Vector3.down * 0.2f);
             if (s == Spell.Freeze) Put(new Mote { Look = Look.Glint, At = tip + Random.insideUnitSphere * 0.12f, Way = Vector3.down * 0.4f, Color = Ice, Life = R(0.2f, 0.45f), Size = R(0.03f, 0.07f), Light = 1.2f });
             if (s == Spell.Levitation && m.F % 2 == 0) Put(new Mote { Look = Look.Glint, At = tip + Random.insideUnitSphere * 0.15f, Way = Vector3.up * 1.5f, Color = Lift, Life = R(0.3f, 0.6f), Size = R(0.03f, 0.06f), Light = 1.2f });
         }
@@ -347,6 +393,37 @@ namespace Wizardry
             for (int i = 0; i < n; i++)
                 Put(new Mote { Look = Look.Smoke, At = at + Random.insideUnitSphere * spread * 0.4f, Way = Random.insideUnitSphere * spread * 1.6f + Vector3.up * 0.5f, Color = c, Life = life * R(0.6f, 1.2f), Size = size * R(0.7f, 1.3f), Grow = 1.1f, Drag = 2.4f, Light = thick });
         }
+
+        /// <summary>Snowflakes. at: around here, this wide.</summary>
+        void Snow(Vector3 at, int n, float wide, Vector3 way, float speed = 0.4f)
+        {
+            for (int i = 0; i < n; i++)
+                Put(new Mote { Look = Look.Flake, At = at + Random.insideUnitSphere * wide, Way = way + Random.onUnitSphere * speed * R(0.3f, 1f), Color = Ice, Life = R(0.6f, 1.3f), Size = R(0.035f, 0.085f), Drag = 1.6f, Fall = 0.5f, Light = 0.95f });
+        }
+
+        /// <summary>Signs that fly off, or up, and go out.</summary>
+        void Signs(Vector3 at, int n, Color c, float wide, float speed, Vector3 way = default, float life = 0.7f, float size = 0.09f)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                var off = Random.onUnitSphere;
+                if (way != default) { off.y = 0f; off = off.normalized; }
+                Put(new Mote { Look = Look.Sign, At = at + off * wide, Way = way + off * speed * R(0.6f, 1.2f), Color = c, Life = life * R(0.7f, 1.2f), Size = size * R(0.7f, 1.2f), Drag = 1.5f, Light = 1f });
+            }
+        }
+
+        /// <summary>A magic circle that opens and fades. A way straight up puts it on the floor.</summary>
+        void Cast(Spell s, Vector3 at, Vector3 way, Color c, float life, float size, float light) => Cast((int)s, at, way, c, life, size, light);
+        void Cast(int whose, Vector3 at, Vector3 way, Color c, float life, float size, float light) =>
+            waves[nextWave++ % waves.Length] = new Wave { Kind = way == Vector3.up ? 4 : 3, Whose = whose, At = at, Way = way, Color = c, Life = life, Size = size, Light = light };
+
+        void Weave(Vector3 a, Vector3 b, Color c, int n, float life, float wide, float wind)
+        {
+            for (int i = 0; i < n; i++) threads[nextThread++ % threads.Length] = new Thread { A = a, B = b, Color = c, Life = life * R(0.8f, 1.2f), Wide = wide, Wind = wind, Seed = (i + R(0.2f, 0.8f)) / n };
+        }
+
+        /// <summary>The brass in the floor takes up the colour of a spell.</summary>
+        void Ring(Color c, float light) { inlay = Color.Lerp(inlay, c, 0.85f); inlayLight = Mathf.Max(inlayLight, light); inlayWave = 0f; }
 
         void Spread(int kind, Vector3 at, Vector3 way, Color c, float life, float size, float light) =>
             waves[nextWave++ % waves.Length] = new Wave { Kind = kind, At = at, Way = way, Color = c, Life = life, Size = size, Light = light };
@@ -396,8 +473,15 @@ namespace Wizardry
                 case Ev.Cast:
                     C[who].Jolt(e.What == Spell.Spark ? 0.25f : e.What == Spell.Lightning ? 1.1f : 0.8f);
                     if (e.What == Spell.Blink) break;
-                    Spread(2, tip, m.Way, c, 0.22f, e.What == Spell.Spark ? 0.22f : 0.55f, 0.9f);
-                    Spread(0, tip, default, Color.Lerp(c, Color.white, 0.4f), 0.14f, e.What == Spell.Spark ? 0.25f : 0.55f, 1f);
+                    if (e.What == Spell.Spark) Cast(e.What, tip + m.Way * 0.1f, m.Way, c, 0.26f, 0.3f, 0.95f);
+                    else
+                    {
+                        Cast(e.What, tip + m.Way * 0.25f, m.Way, c, 0.4f, 0.85f, 0.95f);
+                        Cast(e.What, Floor(m.Pos), Vector3.up, c, 0.7f, 1.5f, 1f);
+                        Signs(tip + m.Way * 0.25f, 9, c, 0.5f, 1.4f, m.Way * 1.5f);
+                        Ring(c, 0.9f);
+                    }
+                    Spread(0, tip, default, Color.Lerp(c, Color.white, 0.25f), 0.14f, e.What == Spell.Spark ? 0.22f : 0.4f, 0.8f);
                     Shine(tip, c, e.What == Spell.Spark ? 2f : 4.5f, 0.2f);
                     Spray(tip, m.Way * 2f, e.What == Spell.Spark ? 4 : 14, 2.6f, 0.4f, c);
                     Shake(who, e.What == Spell.Spark ? 0.04f : 0.14f);
@@ -409,11 +493,13 @@ namespace Wizardry
                 case Ev.Hit: Wound(sim, e, who, other, Play); break;
                 case Ev.Burst:
                     Play(Sound.SpellBurst, 0.95f);
-                    Shine(e.At, Flame, 15f, 0.55f, 0.6f);
-                    Spread(0, e.At, default, new Color(1f, 0.8f, 0.5f), 0.2f, 1.6f, 1.6f);
+                    Shine(e.At, Flame, 13f, 0.6f, 0.6f);
+                    Spread(0, e.At, default, Flame, 0.22f, 1.5f, 1.1f);
+                    Cast(Spell.Fireball, Floor(new Vector2(e.At.x, e.At.z)), Vector3.up, Flame, 1.1f, Rules.Splash * 0.8f, 1.1f);
+                    Signs(e.At, 12, Flame, 0.5f, 2.6f, default, 0.9f, 0.13f); Ring(Flame, 1.6f);
                     Spread(1, e.At, default, Flame, 0.45f, Rules.Splash, 0.7f);
-                    for (int i = 0; i < 34; i++)
-                        Put(new Mote { Look = Look.Fire, At = e.At + Random.insideUnitSphere * 0.25f, Way = Random.onUnitSphere * R(1f, 5f) + Vector3.up, Color = Color.white, Life = R(0.3f, 0.75f), Size = R(0.3f, 0.6f), Grow = 0.8f, Drag = 4f, Light = 1f });
+                    for (int i = 0; i < 30; i++)
+                        Put(new Mote { Look = Look.Fire, At = e.At + Random.insideUnitSphere * 0.25f, Way = Random.onUnitSphere * R(1f, 6.5f) + Vector3.up * 1.2f, Color = Flame, Life = R(0.35f, 0.95f), Size = R(0.35f, 0.8f), Grow = 0.9f, Drag = 4f, Light = 1f });
                     Smoke(e.At, 7, 1f, 0.6f, 1.5f, Ash, 0.5f);
                     Spray(e.At, Vector3.up * 2f, 40, 8f, 0.8f, Flame, 1.3f);
                     for (int p = 0; p < 2; p++) Shake(p, 0.55f * Mathf.Clamp01(1.3f - (sim.P[p].Heart - e.At).magnitude / 7f));
@@ -427,7 +513,8 @@ namespace Wizardry
                     break;
                 case Ev.Clash:
                     Play(Sound.SpellSpark, 0.6f, 0.7f);
-                    Spray(e.At, default, 24, 4.5f, 0.5f, c); Spread(0, e.At, default, Color.white, 0.18f, 0.8f, 1.2f); Shine(e.At, Color.Lerp(c, Color.white, 0.5f), 4.5f, 0.25f);
+                    Spray(e.At, default, 24, 4.5f, 0.5f, c); Spread(0, e.At, default, Color.Lerp(c, Color.white, 0.4f), 0.18f, 0.8f, 1f); Shine(e.At, Color.Lerp(c, Color.white, 0.5f), 4.5f, 0.25f);
+                    Cast(e.What, e.At, (cams[0].transform.position - e.At).normalized, c, 0.35f, 0.6f, 1f);
                     break;
                 case Ev.Steam:
                     Play(Sound.Sizzle, 0.9f, 0.8f);
@@ -437,6 +524,7 @@ namespace Wizardry
                     Play(Sound.WardUp, 0.8f, who == 0 ? 0.94f : 1.06f);
                     struck[who] = 9f;
                     Shine(e.At + Vector3.up * 0.2f, Own[who], 4.5f, 0.35f, 0.5f);
+                    Signs(Floor(m.Pos, 0.1f), 10, Own[who], 1.3f, 0.2f, Vector3.up * 1.8f, 0.9f, 0.1f);
                     break;
                 case Ev.Ward:
                     Play(Sound.WardHit, e.What == Spell.Spark ? 0.4f : 0.85f, e.What == Spell.Spark ? 1.25f : 0.9f);
@@ -447,18 +535,20 @@ namespace Wizardry
                 case Ev.WardDown:
                     wardBroke[who] = sim.Wards[who].Hp <= 0f;
                     Play(wardBroke[who] ? Sound.WardBreak : Sound.WardHit, wardBroke[who] ? 0.9f : 0.3f, wardBroke[who] ? 1f : 0.7f);
-                    if (wardBroke[who]) { Spray(e.At, default, 46, 5f, 0.7f, Own[who]); Shine(e.At, Own[who], 6.5f, 0.35f, 0.5f); Shake(who, 0.25f); }
+                    if (wardBroke[who]) { Signs(e.At, 16, Own[who], 0.9f, 2.2f, default, 1f, 0.13f); Spray(e.At, default, 46, 5f, 0.7f, Own[who]); Shine(e.At, Own[who], 6.5f, 0.35f, 0.5f); Shake(who, 0.25f); }
                     break;
                 case Ev.Reflect:
                     Play(Sound.WardReflect, 0.9f);
                     struck[who] = 0f; struckAt[who] = e.At;
-                    Spread(0, e.At, default, Color.white, 0.2f, 1.1f, 1.6f); Spray(e.At, default, 30, 5f, 0.5f, Own[who]); Shine(e.At, Color.Lerp(Own[who], Color.white, 0.5f), 7.5f, 0.35f, 0.3f);
+                    Cast(Spell.Barrier, e.At, sim.P[who].Way, Color.Lerp(Own[who], Color.white, 0.3f), 0.5f, 1.3f, 1.5f); Signs(e.At, 12, Own[who], 0.4f, 3f);
+                    Spread(0, e.At, default, Color.Lerp(Own[who], Color.white, 0.4f), 0.2f, 1.1f, 1.1f); Spray(e.At, default, 30, 5f, 0.5f, Own[who]); Shine(e.At, Color.Lerp(Own[who], Color.white, 0.5f), 7.5f, 0.35f, 0.3f);
                     Say(who, "REFLECTED");
                     break;
                 case Ev.Rune: Play(Sound.RuneDraw, 0.75f); runeLit[who] = 1f; Spread(1, e.At, default, Lift, 0.5f, Rules.RuneRadius * 1.15f, 0.9f); break;
                 case Ev.Lift:
                     Play(Sound.LiftOff, 0.9f);
                     Spread(1, Floor(m.Pos), default, Lift, 0.6f, 2.2f, 1.1f);
+                    Signs(Floor(m.Pos, 0.1f), 14, Lift, 1f, 0.1f, Vector3.up * 2.4f, 1.1f, 0.12f); Ring(Lift, 1.3f);
                     Shine(m.Feet + Vector3.up * 0.4f, Lift, 6f, 0.6f, 0.5f);
                     for (int p = 0; p < 2; p++) if (sim.Runes[p].Up && (sim.Runes[p].At - m.Pos).magnitude < Rules.RuneRadius + 0.2f) runeLit[p] = 1f;
                     for (int i = 0; i < 26; i++) { var off = Random.insideUnitCircle * 1.2f; Put(new Mote { Look = Look.Glint, At = Floor(m.Pos + off, 0.05f), Way = Vector3.up * R(1.5f, 4f), Color = Lift, Life = R(0.5f, 1.2f), Size = R(0.03f, 0.08f), Drag = 1f, Light = 1.4f }); }
@@ -472,7 +562,8 @@ namespace Wizardry
                     Play(Sound.FreezeHit, 1f);
                     iced[who] = 0.001f;
                     Shine(m.Heart, Frost, 6f, 0.5f, 0.5f);
-                    Spread(0, m.Heart, default, Ice, 0.25f, 1.5f, 1.3f); Spread(1, Floor(m.Pos), default, Frost, 0.5f, 1.9f, 0.9f);
+                    Spread(0, m.Heart, default, Frost, 0.25f, 1.4f, 0.9f); Spread(1, Floor(m.Pos), default, Frost, 0.5f, 2.3f, 0.9f);
+                    Snow(m.Heart, 26, 0.6f, Vector3.up * 0.4f, 2.8f); Ring(Frost, 1.3f);
                     Smoke(m.Heart, 10, 1f, 0.5f, 1.2f, Steam, 0.55f);
                     for (int i = 0; i < 30; i++) Put(new Mote { Look = Look.Glint, At = m.Heart + Random.insideUnitSphere * 0.7f, Way = Random.onUnitSphere * R(0.5f, 2.6f), Color = Ice, Life = R(0.4f, 1.1f), Size = R(0.03f, 0.08f), Drag = 2f, Fall = 2f, Light = 1.5f });
                     Shake(who, 0.4f);
@@ -483,15 +574,17 @@ namespace Wizardry
                     Play(Sound.IceShatter, hard ? 1f : 0.55f, hard ? 0.95f : 1.2f);
                     iced[who] = 0f;
                     Break(m.Heart, hard ? 20 : 10, hard ? 5f : 2.4f, hard ? 0.3f : 0.22f); Smoke(m.Heart, 6, 1f, 0.45f, 1f, Steam, 0.5f);
+                    Snow(m.Heart, hard ? 30 : 12, 0.5f, Vector3.up * 0.5f, hard ? 4f : 2f);
                     if (hard) { Spray(m.Heart, default, 34, 6f, 0.6f, Ice); Spread(0, m.Heart, default, Ice, 0.2f, 1.4f, 1.4f); Shine(m.Heart, Frost, 7f, 0.35f, 0.4f); if (sim.Tick > 0) Say(other, "SHATTERED"); }
                     break;
                 case Ev.Orb: Play(Sound.SpellCharge, 0.8f, 0.55f); break;
-                case Ev.Hole: Play(Sound.HoleOpen, 1f); Shine(e.At, Dark, 7f, 0.5f, 0.4f); Spread(0, e.At, default, Dark, 0.3f, 1.8f, 1.2f); for (int p = 0; p < 2; p++) Shake(p, 0.2f); break;
+                case Ev.Hole: Play(Sound.HoleOpen, 1f); Shine(e.At, Dark, 7f, 0.5f, 0.4f); Spread(0, e.At, default, Dark, 0.3f, 1.8f, 0.9f); Signs(e.At, 14, Dark, 0.4f, 3f, default, 0.9f, 0.13f); Ring(Dark, 1.5f); for (int p = 0; p < 2; p++) Shake(p, 0.2f); break;
                 case Ev.Swallow: Play(Sound.HoleSwallow, 0.7f); Spread(0, lastHole[who].At, default, c, 0.25f, 1f, 1.3f); Shine(lastHole[who].At, c, 4f, 0.25f, 0.3f); break;
                 case Ev.Implode:
                     Play(Sound.HoleBurst, 1f);
                     Shine(e.At, Dark, 15f, 0.6f, 0.6f);
-                    Spread(0, e.At, default, new Color(0.95f, 0.8f, 1f), 0.24f, 2.2f, 1.8f); Spread(1, Floor(new Vector2(e.At.x, e.At.z)), default, Dark, 0.55f, 3.2f, 1f);
+                    Spread(0, e.At, default, Color.Lerp(Dark, Color.white, 0.35f), 0.24f, 2.2f, 1.2f); Cast(Spell.Vortex, Floor(new Vector2(e.At.x, e.At.z)), Vector3.up, Dark, 1f, 3f, 1.2f); Signs(e.At, 22, Dark, 0.4f, 5f, default, 1f, 0.15f); Ring(Dark, 2f);
+                    Spread(1, Floor(new Vector2(e.At.x, e.At.z)), default, Dark, 0.55f, 3.2f, 1f);
                     for (int k = 0; k < 3; k++) Spread(2, e.At, Random.onUnitSphere, Dark, 0.4f, 2.4f + k * 0.4f, 0.8f);
                     Spray(e.At, default, 70, 9f, 0.7f, Dark, 1.4f);
                     for (int p = 0; p < 2; p++) Shake(p, 0.6f * Mathf.Clamp01(1.3f - (sim.P[p].Heart - e.At).magnitude / 8f));
@@ -513,12 +606,14 @@ namespace Wizardry
                     break;
                 case Ev.Blink:
                     Play(Sound.Blink, 0.8f);
-                    Vector3 a = e.At, b = e.To;
+                    Vector3 a = e.At, b = e.To, over = (b - a).normalized;
+                    Cast(Spell.Blink, a, over, Step, 0.55f, 1.05f, 1.1f); Cast(Spell.Blink, b, -over, Step, 0.7f, 1.05f, 1.2f);
+                    Weave(a, b, Step, 4, 0.5f, 0.34f, 0.45f); Signs(a, 8, Step, 0.5f, 1.2f); Ring(Step, 0.8f);
                     for (int k = 0; k < 2; k++)
                     {
                         var at = k == 0 ? a : b;
                         for (int i = 0; i < 22; i++) { var off = Random.onUnitSphere; off.y *= 1.6f; Put(new Mote { Look = Look.Glint, At = at + off * R(0.1f, 0.6f), Way = off * (k == 0 ? -0.6f : 1.6f) + (b - a) * (k == 0 ? 1.2f : 0f), Color = Step, Life = R(0.25f, 0.7f), Size = R(0.03f, 0.08f), Drag = 2f, Light = 1.4f }); }
-                        Spread(0, at, default, Step, 0.22f, 1.2f, 1f); Shine(at, Step, 5f, 0.3f, 0.4f);
+                        Spread(0, at, default, Step, 0.22f, 1.0f, 0.5f); Shine(at, Step, 5f, 0.3f, 0.4f);
                     }
                     for (int i = 0; i < 26; i++) { float t = i / 25f; Put(new Mote { Streak = true, At = Vector3.Lerp(a, b, t) + new Vector3(R(-0.25f, 0.25f), R(-0.8f, 0.6f), R(-0.25f, 0.25f)), Way = (b - a) * 1.6f, Color = Step, Life = R(0.15f, 0.4f), Size = R(0.005f, 0.011f), Drag = 3f, Light = 1f }); }
                     lens[who] = 9f;
@@ -526,6 +621,8 @@ namespace Wizardry
                 case Ev.Down:
                     Play(Sound.PlayerDie, 0.7f, 0.8f);
                     Shine(m.Heart, Own[other], 9f, 0.7f, 0.5f);
+                    Signs(m.Heart, 26, Own[who], 0.4f, 3.4f, default, 1.5f, 0.14f); Ring(Own[other], 2f);
+                    Cast(SpellGlow.Hall, Floor(sim.P[other].Pos), Vector3.up, Own[other], 1.2f, 2.6f, 1.2f);
                     Mark[other] = 2f; Marked[other] = 0f;
                     break;
             }
@@ -533,10 +630,14 @@ namespace Wizardry
 
         void Bang(Vector3 a, Vector3 b)
         {
-            for (int k = 0; k < 2; k++) strikes[nextStrike++ % strikes.Length] = new Strike { A = a, B = b, Color = Bolt, Life = k == 0 ? 0.34f : 0.2f, Wide = k == 0 ? 0.03f : 0.014f, Seed = Random.Range(1, 100000) };
-            Shine(Vector3.Lerp(a, b, 0.25f), Bolt, 11f, 0.34f, 0.3f); Shine(Vector3.Lerp(a, b, 0.85f), Bolt, 12f, 0.4f, 0.3f);
+            for (int k = 0; k < 2; k++) strikes[nextStrike++ % strikes.Length] = new Strike { A = a, B = b, Color = Bolt, Life = k == 0 ? 0.34f : 0.2f, Wide = k == 0 ? 0.022f : 0.011f, Seed = Random.Range(1, 100000) };
+            Shine(Vector3.Lerp(a, b, 0.25f), Bolt, 9f, 0.34f, 0.3f); Shine(Vector3.Lerp(a, b, 0.85f), Bolt, 12f, 0.4f, 0.3f);
             Spray(b, (a - b).normalized * 1.5f, 30, 6f, 0.5f, Bolt);
-            Spread(0, b, default, Bolt, 0.18f, 0.75f, 0.7f);
+            Spread(0, b, default, Bolt, 0.18f, 0.75f, 0.6f);
+            var flat = new Vector2(b.x, b.z);
+            Cast(Spell.Lightning, Floor(flat), Vector3.up, Bolt, 0.9f, 1.7f, 1.2f); Signs(b, 10, Bolt, 0.3f, 2.6f, default, 0.8f, 0.11f); Ring(Bolt, 1.8f);
+            // It runs off over the floor.
+            for (int k = 0; k < 4; k++) { float g = R(0f, 6.283f); strikes[nextStrike++ % strikes.Length] = new Strike { A = Floor(flat, 0.06f), B = Floor(flat + new Vector2(Mathf.Sin(g), Mathf.Cos(g)) * R(1f, 1.9f), 0.04f), Color = Bolt, Life = R(0.3f, 0.55f), Wide = 0.008f, Seed = Random.Range(1, 100000) }; }
         }
 
         void Wound(Sim sim, Event e, int who, int other, System.Action<Sound, float, float> play)
@@ -567,7 +668,13 @@ namespace Wizardry
             for (int p = 0; p < 2; p++)
             {
                 cold[p] = Mathf.MoveTowards(cold[p], sim.P[p].Frozen > 0 ? 1f : 0f, dt * (sim.P[p].Frozen > 0 ? 6f : 1.3f));
-                C[p].Draw(part, new Vector4(0.62f, 0.8f, 0.95f, cold[p] * 0.72f));
+                var c = Own[p];
+                float magic = sim.P[p].Down ? 0f : 0.10f;
+                if (sim.P[p].Casting >= 0) { float k = Mathf.Clamp01((sim.P[p].F + part) / SpellBook.Of((Spell)sim.P[p].Casting).Windup); c = Color.Lerp(c, ColorOf((Spell)sim.P[p].Casting, p), k); magic += (sim.P[p].Casting == (int)Spell.Spark ? 0.15f : 1.1f) * k; }
+                if (sim.Over && sim.Winner == p) magic = 0.8f;
+                glow[p] = Mathf.Lerp(glow[p], magic, 1f - Mathf.Exp(-dt * (magic > glow[p] ? 20f : 5f)));
+                glowIn[p] = Color.Lerp(glowIn[p], c, 1f - Mathf.Exp(-dt * 14f));
+                C[p].Draw(part, new Vector4(0.62f, 0.8f, 0.95f, cold[p] * 0.72f), new Vector4(glowIn[p].r, glowIn[p].g, glowIn[p].b, glow[p]));
                 SpellLight.Body(p, C[p].Limbs);
             }
             Move(dt);
@@ -603,6 +710,9 @@ namespace Wizardry
             }
             for (int i = 0; i < waves.Length; i++) if (waves[i].Life > 0f && (waves[i].Age += dt) >= waves[i].Life) waves[i].Life = 0f;
             for (int i = 0; i < flashes.Length; i++) if (flashes[i].Life > 0f && (flashes[i].Age += dt) >= flashes[i].Life) flashes[i].Life = 0f;
+            for (int i = 0; i < threads.Length; i++) if (threads[i].Life > 0f && (threads[i].Age += dt) >= threads[i].Life) threads[i].Life = 0f;
+            inlayLight = Mathf.Lerp(inlayLight, 0f, 1f - Mathf.Exp(-dt * 1.1f)); inlayWave += dt * 4.5f;
+            inlay = Color.Lerp(inlay, new Color(0.45f, 0.55f, 1f), 1f - Mathf.Exp(-dt * 0.5f));
             for (int i = 0; i < strikes.Length; i++) if (strikes[i].Life > 0f && (strikes[i].Age += dt) >= strikes[i].Life) strikes[i].Life = 0f;
             foreach (var s in shards)
             {
@@ -681,6 +791,7 @@ namespace Wizardry
                 float left = 1f - f.Age / f.Life;
                 SpellLight.Add(f.At, f.Color, f.Power * left * left, f.Size);
             }
+            SpellLight.Inlay(inlay, 0.07f + 0.32f * inlayLight, inlayWave);
             SpellLight.Send();
         }
 
@@ -697,6 +808,7 @@ namespace Wizardry
                 {
                     var w = lastWard[p];
                     wards[p].At.SetPositionAndRotation(Floor(w.At), Quaternion.Euler(0f, w.Yaw, 0f));
+                    wards[p].Stand(Floor(w.At), w.Yaw);
                     bool up = sim.Wards[p].Up;
                     wards[p].State(w.Age / 60f, up ? Mathf.Min(1f, 0.35f + w.Life / 40f) : 1f - wardGone[p] / fade, 1f - Mathf.Clamp01(w.Hp / Rules.WardHealth));
                     wards[p].Struck(struckAt[p], struck[p]);
@@ -743,6 +855,7 @@ namespace Wizardry
                         discs[p, k].At.SetPositionAndRotation(h.At, Quaternion.Euler(k == 0 ? 18f : 62f, Time.time * (k == 0 ? 25f : -40f), k == 0 ? 9f : 0f));
                         discs[p, k].At.localScale = Vector3.one * ((k == 0 ? 1.45f : 0.95f) * size);
                         discs[p, k].State(age, 1f);
+                        discs[p, k].Struck(h.At, 0f);
                     }
                 }
             }
@@ -772,38 +885,52 @@ namespace Wizardry
             foreach (var m in motes) if (m.Life > 0f && m.Look == Look.Smoke && !m.Streak) g.Puff(Look.Smoke, m.At, m.Size * (1f + m.Grow * m.Age), Lit(m.At, m.Color), m.Light, m.Age / m.Life, m.Seed, m.Turn);
             for (int i = 0; i < wicks.Length; i++) g.Flame(adrift[i] ? wicks[i].position : wickAt[i], i * 0.618f % 1f, 1f);
             float t = Time.time;
+            Dust(g, t);
             foreach (var m in motes)
             {
                 if (m.Life <= 0f || m.Look == Look.Smoke && !m.Streak) continue;
                 float left = 1f - m.Age / m.Life;
                 if (m.Streak) g.Spark(m.At, m.At - m.Way * 0.024f, m.Size, m.Color, m.Light * left);
                 else if (m.Look == Look.Fire) g.Puff(Look.Fire, m.At, m.Size * (0.7f + m.Grow * m.Age / m.Life), m.Color, m.Light, m.Age / m.Life, m.Seed, m.Turn);
+                else if (m.Look == Look.Sign) g.Sign((int)(m.Seed * 16f), m.At, m.Size * Mathf.Min(1f, m.Age * 9f), m.Color, m.Light * Mathf.Min(1f, left * 2.2f), Mathf.Sin(m.Age * 2f + m.Seed * 6f) * 12f);
+                else if (m.Look == Look.Flake) g.Puff(Look.Flake, m.At, m.Size * Mathf.Min(1f, m.Age * 8f), m.Color, m.Light * Mathf.Min(1f, left * 2f), 0f, m.Seed, m.Turn + m.Age * (m.Seed - 0.5f) * 260f);
                 else g.Puff(m.Look, m.At, m.Size * (m.Look == Look.Glint ? 0.7f + 0.5f * Mathf.Sin(m.Age * 20f + m.Seed * 9f) : 1f), m.Color, m.Light * Mathf.Min(1f, left * 2f), 0f, 0f, m.Look == Look.Glint ? m.Seed * 40f : 0f);
             }
-            foreach (var m in sim.Air)
+            for (int i = 0; i < sim.Air.Length; i++)
             {
+                var m = sim.Air[i];
                 if (m.Kind == Shot.None) continue;
                 var at = Place(m, part);
                 var c = ColorOf(m.Spell, m.Owner);
-                var tail = at - m.Vel.normalized * Mathf.Min(m.Kind == Shot.Spark ? 0.75f : 0.4f, m.Age * 0.15f);
+                var ahead = m.Vel.normalized;
+                var tail = at - ahead * Mathf.Min(m.Kind == Shot.Spark ? 0.75f : 0.4f, m.Age * 0.15f);
                 if (m.Kind == Shot.Fire)
                 {
-                    g.Puff(Look.Soft, at, 1.1f, c, 0.5f);
-                    g.Puff(Look.Fire, at, 0.36f, Color.white, 1.25f, 0.05f, 0.31f, t * 200f); g.Puff(Look.Fire, at, 0.28f, Color.white, 1.3f, 0f, 0.77f, -t * 260f);
-                    g.Puff(Look.Soft, at, 0.24f, new Color(1f, 0.8f, 0.45f), 1.5f);
+                    g.Puff(Look.Soft, at, 1.25f, c, 0.34f);
+                    g.Stream(way, Behind(i, at, 9, ahead * 0.18f), 0.36f, c, 0f, 1f, 0.3f, 0.35f);
+                    for (int k = 0; k < 2; k++) g.Stream(way, Screw(i, at, 16, 0.15f, 0.34f, k * Mathf.PI, t * 14f), 0.10f, Color.Lerp(c, new Color(1f, 0.75f, 0.3f), 0.5f), 1f, 1f, 0.2f + k * 0.4f);
+                    g.Puff(Look.Ball, at, 0.40f, c, 1f, 0.6f, 0.31f, t * 90f);
                 }
-                else if (m.Kind == Shot.Frost) { g.Puff(Look.Soft, at, 0.8f, c, 0.55f); g.Beam(at, tail, 0.16f, 0.05f, Look.Soft, c, 0.9f, 0f); }
+                else if (m.Kind == Shot.Frost)
+                {
+                    g.Puff(Look.Soft, at, 0.9f, c, 0.34f); g.Beam(at, tail, 0.14f, 0.05f, Look.Soft, c, 0.6f, 0f);
+                    for (int k = 0; k < 3; k++) g.Stream(way, Screw(i, at, 14, 0.06f, 0.30f, k * 2.094f, t * 16f), 0.12f, Color.Lerp(c, Ice, k * 0.4f), 1f, 0.95f, 0.1f + k * 0.3f);
+                    g.Circle((int)Spell.Freeze, at - ahead * 0.25f, ahead, 0.30f, c, 0.8f, 1f, t * 260f);
+                }
                 else if (m.Kind == Shot.Orb)
                 {
-                    float beat = 1f + 0.08f * Mathf.Sin(t * 30f);
-                    g.Puff(Look.Soft, at, 0.95f * beat, c, 0.8f); g.Puff(Look.Soft, at, 0.3f * beat, new Color(0.95f, 0.75f, 1f), 1.4f);
-                    for (int k = 0; k < 3; k++) g.Hoop(at, Quaternion.Euler(t * 300f + k * 60f, t * 170f + k * 120f, 0f) * Vector3.forward, 0.34f, c, 0.8f);
+                    float beat = 1f + 0.06f * Mathf.Sin(t * 30f);
+                    g.Puff(Look.Soft, at, 1.1f * beat, c, 0.36f);
+                    for (int k = 0; k < 3; k++) g.Stream(way, Screw(i, at, 18, 0.25f, 0.06f, k * 2.094f, -t * 9f), 0.16f, Color.Lerp(c, Color.white, k * 0.15f), 1f, 0.9f, 0.1f + k * 0.3f, 0.2f);
+                    g.Puff(Look.Ball, at, 0.42f * beat, c, 0.95f, 0.2f, 0.77f, -t * 120f); g.Puff(Look.Soft, at, 0.17f, new Color(0.10f, 0.02f, 0.16f), 1f);
+                    for (int k = 0; k < 2; k++) g.Circle((int)Spell.Vortex, at, Quaternion.Euler(t * 140f + k * 90f, t * 90f + k * 120f, 0f) * Vector3.forward, 0.46f, c, 0.75f);
                 }
                 else
                 {
-                    g.Beam(at, tail, 0.17f, 0.03f, Look.Soft, c, 0.9f, 0f);
-                    g.Beam(at, Vector3.Lerp(at, tail, 0.6f), 0.034f, 0.008f, Look.Core, Color.Lerp(c, Color.white, 0.8f), 1.7f, 0.7f);
-                    g.Puff(Look.Soft, at, 0.34f, c, 0.7f); g.Puff(Look.Glint, at, 0.26f, Color.Lerp(c, Color.white, 0.5f), 1.2f, 0f, 0f, 20f);
+                    g.Stream(way, Behind(i, at, 7, ahead * 0.1f), 0.11f, c, 1f, 1f, m.Owner * 0.37f + 0.1f, 0.4f);
+                    g.Beam(at, tail, 0.15f, 0.03f, Look.Soft, c, 0.7f, 0f);
+                    g.Beam(at, Vector3.Lerp(at, tail, 0.45f), 0.028f, 0.006f, Look.Core, Color.Lerp(c, Color.white, 0.75f), 1.4f, 0.5f);
+                    g.Puff(Look.Soft, at, 0.36f, c, 0.45f); g.Puff(Look.Glint, at, 0.28f, Color.Lerp(c, Color.white, 0.4f), 1.1f, 0f, 0f, t * 300f);
                 }
             }
             for (int p = 0; p < 2; p++) Wand(g, sim, p, part);
@@ -814,9 +941,45 @@ namespace Wizardry
                 if (holeGone[p] < 0.12f)
                 {
                     float left = lastHole[p].Life / (float)Rules.HoleLife, open = Mathf.Clamp01((1f - left) * 8f);
-                    g.Puff(Look.Soft, lastHole[p].At, 2.6f, Dark, 0.42f * open); g.Puff(Look.Soft, lastHole[p].At, 1.0f, Color.Lerp(Dark, Color.white, 0.25f), 0.5f * open);
+                    var h = lastHole[p].At;
+                    float size = holes[p].At.localScale.x;
+                    g.Puff(Look.Soft, h, 2.6f, Dark, 0.20f * open); g.Puff(Look.Ring, h, size * 1.28f, Color.Lerp(Dark, Color.white, 0.45f), 0.9f * open);
+                    g.FloorCircle((int)Spell.Vortex, Floor(new Vector2(h.x, h.z), 0.03f), Rules.HoleEdge, Dark, 0.55f * open * Mathf.Min(1f, left * 5f), (1f - left) * 9f, t * -40f);
+                    // Threads of light wind down into it.
+                    for (int k = 0; k < 6; k++)
+                    {
+                        float a = k * 1.047f - t * 3.2f, tilt = (k % 3 - 1) * 0.5f;
+                        for (int i = 0; i < 20; i++)
+                        {
+                            float q = i / 19f, far = Mathf.Lerp(size * 1.1f, 2.5f, q * q), b = a + 4.2f * (1f - Mathf.Exp(-q * 1.6f));
+                            way[i] = h + new Vector3(Mathf.Sin(b) * far, (Mathf.Sin(b) * tilt + 0.12f * Mathf.Sin(b * 2f + k)) * far * 0.45f, Mathf.Cos(b) * far);
+                        }
+                        g.Stream(way, 20, 0.22f, Color.Lerp(Dark, k % 2 == 0 ? Color.white : new Color(0.3f, 0.3f, 1f), 0.25f), 1f, 0.95f * open, k * 0.16f, 1.5f);
+                    }
                 }
-                if (sim.P[p].Lifted > 0) g.Puff(Look.Soft, sim.P[p].Feet + Vector3.up * 0.1f, 1.3f, Lift, 0.4f);
+                var mage = sim.P[p];
+                if (mage.Lifted > 0)
+                {
+                    g.Puff(Look.Soft, mage.Feet + Vector3.up * 0.1f, 1.3f, Lift, 0.22f);
+                    float held = Mathf.Min(1f, Mathf.Min(mage.Lifted / 15f, (Rules.LiftFor - mage.Lifted) / 12f));
+                    g.Circle((int)Spell.Levitation, mage.Feet + Vector3.down * 0.05f, Vector3.up, 0.85f, Lift, 0.8f * held, 1f, t * 70f);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        for (int i = 0; i < 24; i++) { float q = i / 23f, b = k * 2.094f - t * 3.4f + q * 7f; way[i] = mage.Feet + new Vector3(Mathf.Sin(b), 0f, Mathf.Cos(b)) * (0.72f - 0.25f * q) + Vector3.up * (1.7f - 2.1f * q); }
+                        g.Stream(way, 24, 0.11f, Lift, 1f, 0.8f * held, k * 0.3f, 1f);
+                    }
+                }
+                if (mage.Frozen > 0) g.FloorCircle((int)Spell.Freeze, mage.Feet, 1.5f, Frost, 0.7f, iced[p] * 4f);
+                if (sim.Over && sim.Winner == p)
+                {
+                    g.FloorCircle(SpellGlow.Hall, mage.Feet, 1.9f, Own[p], 0.9f, over * 2.4f, t * 14f);
+                    for (int k = 0; k < 4; k++)
+                    {
+                        float up = Mathf.Min(1f, over * 1.5f);
+                        for (int i = 0; i < 40; i++) { float q = i / 39f, b = k * 1.571f - t * 1.9f + q * 6.5f; way[i] = mage.Feet + new Vector3(Mathf.Sin(b), 0f, Mathf.Cos(b)) * (0.80f + 0.06f * k - 0.15f * q) + Vector3.up * (2.7f * up * (1f - q)); }
+                        g.Stream(way, 40, 0.11f, Color.Lerp(Own[p], new Color(1f, 0.9f, 0.6f), k % 2 * 0.5f), 1f, 0.9f * up, k * 0.23f, 1.2f);
+                    }
+                }
             }
             if (sim.Locked)
             {
@@ -827,7 +990,14 @@ namespace Wizardry
                     g.Bolt(C[p].Tip, x, now * 7 + p, 0.55f, 0.022f, Own[p], 0.62f); g.Bolt(C[p].Tip, x, now * 5 + p + 91, 1.1f, 0.010f, Own[p], 0.55f, 2);
                 }
                 float beat = 1f + 0.18f * Mathf.Sin(t * 53f);
-                g.Puff(Look.Soft, x, 1.2f * beat, Bolt, 0.5f); g.Puff(Look.Soft, x, 0.36f * beat, Color.white, 1.5f); g.Puff(Look.Glint, x, 1.3f * beat, Color.white, 1.4f, 0f, 0f, t * 90f);
+                g.Puff(Look.Soft, x, 1.3f * beat, Bolt, 0.25f); g.Puff(Look.Ball, x, 0.42f * beat, Color.Lerp(Bolt, sim.LockV > 0f ? Own[0] : Own[1], 0.5f * Mathf.Abs(sim.LockV)), 1.05f, 0.9f, 0.5f, t * 300f); g.Puff(Look.Glint, x, 1.1f * beat, Color.Lerp(Bolt, Color.white, 0.3f), 0.5f, 0f, 0f, t * 90f);
+                var across = (C[1].Tip - C[0].Tip).normalized;
+                for (int p = 0; p < 2; p++)
+                {
+                    g.Circle((int)Spell.Lightning, x + across * (p == 0 ? -0.12f : 0.12f), across, 0.95f + 0.12f * p, Own[p], 0.8f, 1f, t * (p == 0 ? 160f : -160f));
+                    g.Circle((int)Spell.Lightning, C[p].Tip + across * (p == 0 ? 0.3f : -0.3f), across, 0.5f, Own[p], 0.8f, 1f, t * 120f);
+                }
+                g.FloorCircle((int)Spell.Lightning, Floor(new Vector2(x.x, x.z)), 2.3f, Bolt, 0.75f, sim.LockT / 30f, t * 40f);
                 for (int k = 0; k < 4; k++) g.Bolt(x, x + Quaternion.Euler(now * 97 % 360, (now * 61 + k * 90) % 360, 0f) * Vector3.forward * 0.8f, now + k * 13, 1.4f, 0.008f, Bolt, 0.5f, 0);
             }
             foreach (var s in strikes)
@@ -837,13 +1007,68 @@ namespace Wizardry
                 // It jumps a few times before it goes out.
                 g.Bolt(s.A, s.B, s.Seed + (int)(s.Age * 26f), 0.75f, s.Wide * (0.5f + 0.5f * left), s.Color, 0.75f * Mathf.Sqrt(left), 5);
             }
+            foreach (var h in threads)
+            {
+                if (h.Life <= 0f) continue;
+                float left = 1f - h.Age / h.Life;
+                var along = h.B - h.A;
+                Vector3 side = Vector3.Cross(Vector3.up, along).normalized, up = Vector3.Cross(along, side).normalized;
+                for (int i = 0; i < 18; i++)
+                {
+                    float q = i / 17f, a = h.Seed * 6.283f + q * 5f - h.Age * 4f;
+                    way[i] = h.B - along * q + (side * Mathf.Sin(a) + up * Mathf.Cos(a) * 1.6f) * (h.Wind * (0.35f + 0.65f * Mathf.Sin(q * 3.14f)) * (1f + h.Age));
+                }
+                g.Stream(way, 18, h.Wide * (0.5f + 0.5f * left), h.Color, 1f, 1.1f * left, h.Seed, 1f);
+            }
             foreach (var w in waves)
             {
                 if (w.Life <= 0f) continue;
                 float left = 1f - w.Age / w.Life, grown = 1f - left * left;
                 if (w.Kind == 0) g.Puff(Look.Soft, w.At, w.Size * (0.45f + 0.55f * grown), w.Color, w.Light * left * left * 0.8f);
+                else if (w.Kind == 3) g.Circle(w.Whose, w.At + w.Way * (0.3f * grown), w.Way, w.Size * (0.6f + 0.4f * grown), w.Color, w.Light * Mathf.Min(1f, left * 1.6f), 1f, w.Age * 200f);
+                else if (w.Kind == 4) g.FloorCircle(w.Whose, w.At + Vector3.up * 0.01f, w.Size * (0.75f + 0.25f * grown), w.Color, w.Light * Mathf.Min(1f, left * 1.5f), 0.5f + w.Age * 6f, w.Age * 40f);
                 else if (w.Kind == 1) g.FloorRing(w.At, w.Size * grown, w.Color, w.Light * left);
                 else g.Hoop(w.At + w.Way * (0.25f * grown), w.Way, w.Size * (0.25f + 0.75f * grown), w.Color, w.Light * left);
+            }
+        }
+
+        /// <summary>A missile and where it came from, into way. Returns how many places that is. ahead: how far before it the line starts.</summary>
+        int Behind(int i, Vector3 at, int most, Vector3 ahead)
+        {
+            if (i >= pastLong.Length) return 0;
+            int n = Mathf.Min(most, pastLong[i]);
+            way[0] = at + ahead;
+            for (int k = 1; k < n; k++) way[k] = past[i, k];
+            return n;
+        }
+
+        /// <summary>The same, wound round its way like a screw: from so far off it to so far.</summary>
+        int Screw(int i, Vector3 at, int most, float from, float to, float turn, float spin)
+        {
+            int n = Behind(i, at, most, default);
+            if (n < 3) return 0;
+            var along = (way[0] - way[n - 1]).normalized;
+            Vector3 side = Vector3.Cross(Mathf.Abs(along.y) < 0.9f ? Vector3.up : Vector3.right, along).normalized, up = Vector3.Cross(along, side);
+            for (int k = 0; k < n; k++)
+            {
+                float q = k / (n - 1f), a = turn + spin - q * 7f;
+                way[k] += (side * Mathf.Sin(a) + up * Mathf.Cos(a)) * Mathf.Lerp(from, to, q);
+            }
+            return n;
+        }
+
+        /// <summary>There's magic in the air of this hall: specks that drift in the light, and a sign now and then. Needs no memory.</summary>
+        void Dust(SpellGlow g, float t)
+        {
+            for (int i = 0; i < 90; i++)
+            {
+                float a = i * 0.618034f % 1f, b = i * 0.754878f % 1f, c = i * 0.569840f % 1f, speed = 0.06f + 0.10f * c;
+                float life = Mathf.Repeat(t * speed * 0.35f + a, 1f), show = Mathf.Sin(life * 3.1416f);
+                var at = new Vector3((a - 0.5f) * 13f + 0.5f * Mathf.Sin(t * 0.21f + i), 0.1f + life * (2.5f + 4f * b), (b - 0.5f) * 21f + 0.5f * Mathf.Cos(t * 0.17f + i * 2f));
+                float twinkle = 0.55f + 0.45f * Mathf.Sin(t * (1.5f + 2f * c) + i * 1.7f);
+                var hue = i % 3 == 0 ? new Color(1f, 0.72f, 0.35f) : i % 3 == 1 ? new Color(0.5f, 0.68f, 1f) : new Color(0.75f, 0.5f, 1f);
+                if (i % 9 == 4) g.Sign(i, at, 0.07f, Color.Lerp(hue, inlay, 0.5f), 0.30f * show, 10f * Mathf.Sin(t * 0.6f + i));
+                else { g.Puff(Look.Soft, at, 0.014f + 0.010f * c, hue, 1.1f * show * twinkle); g.Puff(Look.Soft, at, 0.07f, hue, 0.16f * show * twinkle); }
             }
         }
 
@@ -854,22 +1079,39 @@ namespace Wizardry
             var c = Own[p];
             if (m.Ghost > 0) return;
             float t = Time.time, power = m.Down ? 0.25f : 0.75f + 0.08f * Mathf.Sin(t * 7f + p);
-            g.Puff(Look.Soft, tip, 0.17f, c, power); g.Puff(Look.Soft, tip, 0.032f, Color.Lerp(c, Color.white, 0.7f), power * 1.9f);
-            if (sim.Over && sim.Winner == p) { g.Puff(Look.Soft, tip, 0.9f, c, 0.4f); g.Puff(Look.Glint, tip, 0.45f + 0.06f * Mathf.Sin(t * 5f), Color.Lerp(c, Color.white, 0.4f), 0.9f, 0f, 0f, t * 25f); }
+            g.Puff(Look.Soft, tip, 0.18f, c, power * 0.8f); g.Puff(Look.Soft, tip, 0.032f, Color.Lerp(c, Color.white, 0.6f), power * 1.7f);
+            g.Puff(Look.Glint, tip, 0.10f + 0.02f * Mathf.Sin(t * 5f + p), Color.Lerp(c, Color.white, 0.3f), power * 0.8f, 0f, 0f, t * 20f);
+            if (sim.Over && sim.Winner == p) { g.Puff(Look.Soft, tip, 0.9f, c, 0.3f); g.Puff(Look.Glint, tip, 0.5f + 0.06f * Mathf.Sin(t * 5f), Color.Lerp(c, Color.white, 0.4f), 0.9f, 0f, 0f, t * 25f); }
             if (m.Casting < 0) return;
             var s = (Spell)m.Casting;
-            float k = Mathf.Clamp01((m.F + part) / SpellBook.Of(s).Windup);
+            float k = Mathf.Clamp01((m.F + part) / SpellBook.Of(s).Windup), ease = 1f - (1f - k) * (1f - k);
             c = ColorOf(s, p);
-            g.Puff(Look.Soft, tip, 0.25f + 0.45f * k, c, 0.4f + 0.35f * k);
+            g.Puff(Look.Soft, tip, 0.25f + 0.45f * k, c, 0.25f + 0.2f * k);
             if (s == Spell.Spark || s == Spell.Blink) return;
-            g.Puff(Look.Glint, tip, 0.15f + 0.3f * k, Color.Lerp(c, Color.white, 0.5f), k * 1.3f, 0f, 0f, t * 140f);
-            for (int i = 0; i < 2; i++) g.Hoop(tip, Quaternion.Euler(t * 260f, t * 190f + i * 90f, 0f) * Vector3.forward, 0.32f * (1.1f - 0.7f * k), c, 0.5f * k);
-            if (s == Spell.Vortex) g.Puff(Look.Soft, tip, 0.12f + 0.12f * k, new Color(0.95f, 0.75f, 1f), 1.2f * k);
+            // Its circle writes itself before the wand, another one under their feet, and signs go round between them.
+            bool great = s == Spell.Lightning || s == Spell.Vortex;
+            g.Circle((int)s, tip + m.Way * 0.25f, m.Way, 0.35f + 0.45f * ease, c, 0.95f, k * 1.25f, t * 60f);
+            g.Circle((int)s, tip + m.Way * (0.25f + 0.35f * ease), m.Way, 0.20f + 0.18f * ease, c, 0.9f * k, k * 1.25f, -t * 110f);
+            if (great) g.Circle((int)s, tip + m.Way * (0.25f + 0.65f * ease), m.Way, 0.12f + 0.10f * ease, c, 0.9f * k, k * 1.25f, t * 160f);
+            g.FloorCircle((int)s, Floor(m.Pos, 0.02f) + Vector3.up * m.Feet.y, great ? 1.5f : 1.2f, c, 0.8f, k * 1.3f, t * -30f);
+            Vector3 side = Vector3.Cross(Vector3.up, m.Way).normalized, above = Vector3.Cross(m.Way, side);
+            for (int i = 0; i < 7; i++) { float a = i * 0.8976f + t * 2.6f; g.Sign(i * 5 + (int)s, tip + m.Way * 0.1f + (side * Mathf.Sin(a) + above * Mathf.Cos(a)) * (0.5f + 0.5f * ease), 0.075f, c, 1.1f * k); }
+            for (int i = 0; i < 2; i++)
+            {
+                for (int j = 0; j < 14; j++) { float q = j / 13f, a = t * 9f + i * 3.14f + q * 5f; way[j] = tip + (side * Mathf.Sin(a) + above * Mathf.Cos(a)) * (q * 0.55f * k) - m.Way * (q * 0.25f); }
+                g.Stream(way, 14, 0.07f, c, 1f, k, i * 0.4f + 0.1f, 1f);
+            }
+            if (s == Spell.Fireball) g.Puff(Look.Ball, tip + m.Way * 0.1f, 0.05f + 0.22f * k, c, 1f, 0.5f, 0.31f, t * 90f);
+            else if (s == Spell.Vortex) g.Puff(Look.Ball, tip + m.Way * 0.1f, 0.05f + 0.20f * k, c, 0.95f, 0.2f, 0.77f, -t * 120f);
+            else if (s == Spell.Lightning) g.Puff(Look.Ball, tip, 0.04f + 0.17f * k, c, 1f, 0.9f, 0.5f, t * 300f);
+            else g.Puff(Look.Glint, tip, 0.15f + 0.25f * k, Color.Lerp(c, Color.white, 0.4f), k, 0f, 0f, t * 140f);
             if (s != Spell.Lightning) return;
-            // Called down out of the air above.
+            // Called down out of a circle in the air above.
+            var sky = tip + Vector3.up * 1.5f;
+            g.Circle((int)s, sky, Vector3.up, 0.5f + 0.7f * ease, c, 0.9f, k * 1.4f, t * 90f);
             int now = Mathf.FloorToInt(t * 24f);
             for (int i = 0; i < 4; i++)
-                if ((now * 31 + i * 17) % 10 < 3 + 7 * k) g.Bolt(tip + Quaternion.Euler(-R3(now, i, 20f, 80f), R3(now, i + 7, 0f, 360f), 0f) * Vector3.forward * (0.4f + 1.1f * k), tip, now * 3 + i, 1.2f, 0.007f + 0.006f * k, Bolt, 0.4f + 0.3f * k, 1);
+                if ((now * 31 + i * 17) % 10 < 3 + 7 * k) g.Bolt(sky + Quaternion.Euler(0f, R3(now, i + 7, 0f, 360f), 0f) * Vector3.forward * (R3(now, i, 0.3f, 1f) * (0.5f + 0.7f * ease)), tip, now * 3 + i, 1.1f, 0.006f + 0.005f * k, Bolt, 0.4f + 0.3f * k, 1);
         }
 
         /// <summary>A number that stays the same for one step of time.</summary>
@@ -926,7 +1168,7 @@ namespace Wizardry
             float sore = Mathf.Exp(-Hurt[p] * 4f);
             post.Fringe = 0.08f + 0.6f * sore + (sim.Locked ? 0.25f : 0f);
             post.Vignette = 0.4f + 0.25f * cold[p];
-            post.Saturation = m.Down ? 0.45f : 1.08f - 0.25f * cold[p];
+            post.Saturation = m.Down ? 0.45f : 1.12f - 0.25f * cold[p];
             post.Rush = m.Ghost > 0 ? 0.7f : Mathf.MoveTowards(post.Rush, 0f, dt * 3f);
         }
 
