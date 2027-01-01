@@ -67,7 +67,7 @@ namespace Sunder
                 if (f.St == St.Unleash) want = 0.9f;
                 power[i] = Mathf.Lerp(power[i], gone ? 0f : want, 0.25f);
 
-                if (rush[i] > 0.6f && f.Pos.y < 2.6f && d.Tick % 2 == 0) Set(Act.Wake, new Vector3(f.Pos.x, 0.03f, f.Pos.z), f.Vel.normalized, SunderStorm.Pale, 1f, 0f, 0.7f);
+                if (rush[i] > 0.6f && d.Tick % 2 == 0 && d.Under(f.Pos, 2.6f) is float under && under < 2.6f) Set(Act.Wake, f.Pos + Vector3.down * (under - 0.03f), f.Vel.normalized, SunderStorm.Pale, 1f, 0f, 0.7f);
             }
         }
 
@@ -204,7 +204,7 @@ namespace Sunder
                         storm.Facing(SunderStorm.Cut, b.Ink, b.At, size, K(0.66f, at, 0.95f * (1f - u * 0.5f), 0.15f * (1f - u)), 0f, 1f, -0.3f, 0.2f * way, 0.2f);
                         break;
                     }
-                    case Act.Wake: // the water, cut open
+                    case Act.Wake: // dust, cut open
                         var side = new Vector3(b.Way.z, 0f, -b.Way.x).normalized;
                         for (int s = -1; s <= 1; s += 2)
                         {
@@ -263,8 +263,8 @@ namespace Sunder
             if (f.St == St.Ascend) g = Mathf.Max(g, f.F < Rules.AscendAt ? 0.42f * Ease(f.F / 30f) : 1f - Ease((f.F - Rules.AscendLast + 30f) / 30f));
             if (g < 0.03f) return;
             const float often = 0.97f;
-            Vector3 me = Figures[i].Heart; bool low = me.y < 7f; var foot = low ? new Vector3(me.x, 0.05f, me.z) : me - Vector3.up * 1.25f;
-            float beat = Mathf.Repeat(time, often) / often, kick = 1f - beat, near = low ? 1f - Sat((me.y - 2f) / 5f) * 0.6f : 0.6f;
+            Vector3 me = Figures[i].Heart; float under = d.Under(f.Pos, 6f); bool low = under < 6f; var foot = low ? new Vector3(me.x, f.Pos.y - under + 0.05f, me.z) : me - Vector3.up * 1.25f;
+            float beat = Mathf.Repeat(time, often) / often, kick = 1f - beat, near = low ? 1f - Sat((under - 1f) / 5f) * 0.6f : 0.6f;
             void Flat(int kind, float r, Vector4 k, float seed, float full, float y) => storm.Card(kind, i, foot + Vector3.up * y, Vector3.right * r, Vector3.forward * r, k, seed, full);
             Flat(SunderStorm.Ring, 2.3f * (0.5f + 0.5f * g), K(0.74f, time * 0.9f, 2.9f, 0.10f), 3f + Step(8f) * 0.37f, g * near, 0f);
             Flat(SunderStorm.Arc, 1.9f * (0.6f + 0.4f * g), K(0.76f, 0.2f, 0.016f, 0.8f), 4f, g * near, 0.02f);
@@ -318,7 +318,7 @@ namespace Sunder
             {
                 float z = Again(k, 0.16f + 0.16f * Rnd(k), out float u), a = Rnd(z) * 6.283f, r = 0.9f + 1.5f * Rnd(z + 1f);
                 var p = h + way * (4.5f - 10f * u) + (x * Mathf.Cos(a) + y * Mathf.Sin(a)) * r;
-                if (p.y > 0.05f) storm.Along(SunderStorm.Streak, i, p, p - way * (0.8f + 2f * Rnd(z + 2f)), 0.010f + 0.026f * Mathf.Pow(Rnd(z + 3f), 3f), K(1f), 0f, Mathf.Sin(Mathf.PI * u) * v * 0.85f);
+                storm.Along(SunderStorm.Streak, i, p, p - way * (0.8f + 2f * Rnd(z + 2f)), 0.010f + 0.026f * Mathf.Pow(Rnd(z + 3f), 3f), K(1f), 0f, Mathf.Sin(Mathf.PI * u) * v * 0.85f);
             }
             for (int k = 0; k < 4; k++) { float u = Mathf.Repeat(time * 2.3f + k * 0.25f, 1f); storm.Across(SunderStorm.Cut, i, h + way * (1.7f - 4.4f * u), way, 0.35f + 1.35f * Mathf.Sqrt(u), K(0.82f, k * 2.1f + time * 7f, 1.5f, 0.09f * (1f - u)), 0f, v * (1f - u)); } // the air it pushes aside
             for (int k = 0; k < 2; k++) storm.Across(SunderStorm.Cut, i, h + way * 1.25f, way, 0.95f, K(0.74f, k * 3.1f + time * 9f, 0.9f, 0.10f), 0f, v);
@@ -442,8 +442,18 @@ namespace Sunder
             for (int i = 0; i < 2; i++)
             {
                 var f = d.P[i];
-                if (d.Beaming(i) && f.Beam > 0.3f) Pour(d.Mouth(i), f.Way, f.Beam, d.Width(i), i, 1f, !d.Locked);
-                else if (rests[i].Age < 0.22f) { var w = rests[i].B - rests[i].A; Pour(rests[i].A, w.normalized, w.magnitude, rests[i].Wide, i, 1f - rests[i].Age / 0.22f, false); }
+                if (d.Beaming(i) && f.Beam > 0.3f)
+                {
+                    bool bent = d.Bend(i, out var turn, out var on, out float leg);
+                    Pour(d.Mouth(i), f.Way, bent ? leg : f.Beam, d.Width(i), i, 1f, !d.Locked && !bent);
+                    if (bent) Pour(turn, on, f.Beam - leg, d.Width(i), i, 1f, true, false);
+                }
+                else if (rests[i].Age < 0.22f) 
+                {
+                    var r = rests[i]; float open = 1f - r.Age / 0.22f;
+                    Pour(r.A, (r.B - r.A).normalized, (r.B - r.A).magnitude, r.Wide, i, open, false);
+                    if (r.Bent) Pour(r.B, (r.C - r.B).normalized, (r.C - r.B).magnitude, r.Wide, i, open, false, false);
+                }
             }
             if (!d.Locked) return;
             // Where they meet.
@@ -466,8 +476,8 @@ namespace Sunder
             }
         }
 
-        /// <summary>A beam. ends: it strikes something, and doesn't just meet the other one.</summary>
-        void Pour(Vector3 from, Vector3 way, float far, float wide, int i, float open, bool ends)
+        /// <summary>A beam. ends: it strikes something, and doesn't just meet the other one. starts: somebody fires it here, and it hasn't bounced.</summary>
+        void Pour(Vector3 from, Vector3 way, float far, float wide, int i, float open, bool ends, bool starts = true)
         {
             Vector3 end = from + way * far; float card = wide * 2.4f;
             if (ends)
@@ -479,6 +489,7 @@ namespace Sunder
             storm.Along(SunderStorm.Beam, i, from, end + way * 0.15f, card, K(far / (wide * 1.65f), 1f, 0.72f * open), 4f, Sat(open * 1.4f));
             for (int k = 0; k < 4; k++) { float u = Mathf.Repeat(time * 1.9f + k * 0.25f, 1f); if (u * 13f < far) storm.Across(SunderStorm.Arc, i, from + way * (0.6f + u * 13f), way, wide * (1.2f + 2.4f * u), K(0.82f, 0.10f, 0.016f, 0.8f), k, (1f - u) * open); }
             for (int k = 0; k < 5; k++) { float u = Mathf.Repeat(time * 2.6f + k * 0.2f, 1f); if (u * 14f < far) storm.Across(SunderStorm.Cut, i, from + way * (u * 14f), way, wide * (1.1f + 1.8f * u), K(0.8f, k * 2.4f + time * 9f, 1.25f, 0.05f), 0f, (1f - u) * open); }
+            if (!starts) { storm.Facing(SunderStorm.Core, i, from, (0.2f + 0.1f * wide) * open / 0.17f, K(0.17f, 1f, 0.8f, time * 1.4f), 0f, open); storm.Facing(SunderStorm.Burst, i, from, wide * 2.6f * (0.85f + 0.3f * Rnd(Step(12f) + 3f)), K(1f), 5f, open); return; }
             float held = (0.24f + 0.16f * wide) * open * (ends ? 1f : 0.7f);
             storm.Across(SunderStorm.Ring, i, from, way, 1.7f, K(0.74f, time, 2.15f, 0.085f), 3f + Step(8f) * 0.37f, open);
             for (int k = 0; k < 3; k++) storm.Facing(SunderStorm.Ink, i, from, 1.75f + 0.2f * k, K(0.66f, 2.05f * k + 0.4f + Mathf.Sin(time * 0.6f + k) * 0.3f, 0.85f * open, 0.22f * open), k + Step(4f) * 0.13f, 1f, 1.6f);
@@ -488,12 +499,12 @@ namespace Sunder
 
         // ---------------------------------------------------------------- the finales
 
-        /// <summary>A ring on the water, and then all that is under it.</summary>
+        /// <summary>A ring under the other one, and then a pillar of fire out of it.</summary>
         void Fire(Duel d, float t)
         {
             const float R = Rules.EruptRadius * 0.92f;
             float T = d.ZoneT + t, off = (T - Rules.EruptAt) / 60f, near = Sat(T / Rules.EruptAt), fade = 1f - Sat((T - Rules.EruptEnd + 20f) / 20f), ring = off > 0f ? fade : Sat(T / 12f), wide = off > 0f ? 1f + 0.5f * (1f - Mathf.Exp(-off * 5f)) : 1f;
-            var foot = new Vector3(d.ZoneAt.x, 0.05f, d.ZoneAt.z);
+            var foot = d.ZoneAt + Vector3.up * 0.05f; float floor = d.Under(d.ZoneAt, 1f) < 1f ? 0f : -9f;
             void Flat(int kind, float r, Vector4 k, float seed, float full, float y) => storm.Card(kind, 0, foot + Vector3.up * y, Vector3.right * r, Vector3.forward * r, k, seed, full);
             if (ring <= 0.01f) return;
             Flat(SunderStorm.Ring, R / 0.74f * wide, K(0.74f, time * 0.8f, 3.1f, 0.07f), 3f + Step(8f) * 0.37f, ring, 0f);
@@ -524,7 +535,7 @@ namespace Sunder
                 float z = k * 5.3f, a = Rnd(z) * 6.283f, age = off - 0.25f * Rnd(z + 2f);
                 if (age < 0f) continue;
                 float y = (9f + 12f * Rnd(z + 1f)) * age - 6f * age * age, r = 1.5f + (2f + 3f * Rnd(z + 3f)) * age, turn = time * (Rnd(z + 5f) - 0.5f) * 8f + z;
-                if (y > 0f) storm.Facing(SunderStorm.Chip, 0, foot + new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r), 0.14f + 0.34f * Mathf.Pow(Rnd(z + 4f), 2f), K(-1.57f - turn), k, 1f, 0f, 0f, 0f, turn);
+                if (y > floor) storm.Facing(SunderStorm.Chip, 0, foot + new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r), 0.14f + 0.34f * Mathf.Pow(Rnd(z + 4f), 2f), K(-1.57f - turn), k, 1f, 0f, 0f, 0f, turn);
             }
         }
 

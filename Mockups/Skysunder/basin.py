@@ -1,8 +1,8 @@
-"""The arena: bundles of basalt columns standing in shallow water, and a wall of them all round, far off.
+"""The arena that the game had until January 2027, for the first two mockups: bundles of basalt columns standing in shallow water, and a wall of them all round, far off.
 Here the vertex colours are real colours. Alpha is how wet and shiny it is."""
 from base import *
 
-# x, z, radius, height, as in Basin.cs. Change both.
+# x, z, radius, height.
 COLUMNS = [(24, 10, 3.2, 19), (-22, 14, 3.6, 24), (6, 31, 2.8, 14), (-10, -29, 3.4, 21), (30, -21, 3.0, 27), (-34, -14, 3.2, 16), (45, 22, 4.0, 31),
            (-30, 41, 3.8, 28), (16, -47, 3.6, 18), (-51, 20, 3.4, 22), (53, -10, 3.0, 15), (-43, -41, 4.2, 33), (23, 55, 3.4, 23), (41, -46, 3.2, 20)]
 BASALT, WARM, MOSS, PALE = (0.215, 0.205, 0.255), (0.30, 0.235, 0.245), (0.20, 0.33, 0.29), (0.42, 0.38, 0.40)

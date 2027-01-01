@@ -22,9 +22,13 @@ namespace Sunder.Sim
         public bool Led;
         /// <summary>Time is up: from now on nobody's buttons do anything.</summary>
         public bool Done;
-        /// <summary>Which columns still stand, one bit each, and how worn each is by beams.</summary>
-        public int Standing = Basin.All;
-        public readonly int[] Worn = new int[Basin.Count];
+        /// <summary>Where it is fought. Which one is known from the start, so it isn't sent.</summary>
+        public readonly Stage Stage;
+        /// <summary>No stage has more pieces that can break than this.</summary>
+        public const int Breakable = 24;
+        /// <summary>Which of those still stand, one bit each, and how worn each is by beams.</summary>
+        public int Standing;
+        public readonly int[] Worn = new int[Breakable];
         int tick;
         public int Tick => tick;
         /// <summary>Who has the stage to themselves (going up a form, or starting a finale) while everything else waits, or -1.</summary>
@@ -43,13 +47,13 @@ namespace Sunder.Sim
         /// <summary>How many times running the two have slipped behind each other.</summary>
         public int Volley;
 
-        public Duel()
+        /// <param name="stage">One of Stages, or Stages.Open: nothing but the two of them.</param>
+        public Duel(int stage = Stages.Open)
         {
-            for (int i = 0; i < 2; i++)
-            {
-                P[i].Pos = new Vector3(i == 0 ? -9f : 9f, 7f, -4f);
-                P[i].Face = P[i].Way = new Vector3(i == 0 ? 1f : -1f, 0f, 0f);
-            }
+            Stage = Stages.Of(stage);
+            Standing = Stage.All;
+            for (int i = 0; i < 2; i++) P[i].Pos = Stages.Start(i);
+            for (int i = 0; i < 2; i++) P[i].Face = P[i].Way = Unit(P[1 - i].Pos - P[i].Pos, Vector3.forward);
         }
 
         public float Gap => (P[1].Pos - P[0].Pos).magnitude;
@@ -573,56 +577,21 @@ namespace Sunder.Sim
                     break;
                 case St.Aim: case St.Cast: Push(f, Wish(i) * Rules.FlySpeed * (f.F > Rules.TapTime ? 0.3f : 0.7f), Rules.FlyPush); break;
                 case St.Stagger: f.Vel *= 0.86f; break;
-                case St.Flung: f.Vel *= f.F < 14 ? 0.985f : 0.95f; f.Vel.y -= 0.16f; break;
-                case St.Ko: f.Vel *= 0.975f; f.Vel.y -= 0.35f; break;
+                case St.Flung:
+                    f.Vel *= f.F < 14 ? 0.985f : 0.95f; f.Vel.y -= 0.16f;
+                    if (Stage.Twist == Twist.Hole) f.Vel += Stage.Way * (Rules.HolePull * Mathf.Clamp01(1.5f * Vector3.Dot(Unit(f.Vel, Vector3.up), Stage.Way)));
+                    break;
+                case St.Ko: f.Vel *= 0.975f; f.Vel.y -= 0.12f; break;
                 case St.Down: f.Vel = Vector3.zero; break;
                 default: Push(f, Vector3.zero, 0.2f); break;
             }
             if (f.Hidden || f.St == St.Down) return;
 
-            float speed = f.Vel.magnitude;
+            var was = f.Pos;
             f.Pos += f.Vel * Rules.Frame;
-            bool thrown = f.St == St.Flung || f.St == St.Ko;
-
-            int c = Basin.At(Standing, f.Pos, Rules.BodyRadius);
-            if (c >= 0)
-            {
-                if (thrown && speed > Rules.Smashing) // straight through it
-                {
-                    Fell(c, f.Heart);
-                    if (f.St == St.Flung) Hurt(i, Rules.ColumnDamage, 1 - i, false);
-                    f.Vel *= 0.72f;
-                    Stop = Mathf.Max(Stop, 5);
-                }
-                else
-                {
-                    var col = Basin.Columns[c];
-                    Vector3 axis = new Vector3(col.X, f.Pos.y, col.Z), outward = Unit(Flat(f.Pos - axis), -f.Face);
-                    if (f.Pos.y > col.High - 0.6f) { f.Pos.y = col.High; f.Vel.y = Mathf.Max(0f, f.Vel.y); }
-                    else
-                    {
-                        float y = f.Pos.y;
-                        f.Pos = axis + outward * (col.Radius + Rules.BodyRadius); f.Pos.y = y;
-                        float into = Vector3.Dot(f.Vel, outward);
-                        if (into < 0f) f.Vel -= outward * into;
-                    }
-                }
-            }
-            if (f.Pos.y <= 0f)
-            {
-                bool hard = f.Vel.y < -9f;
-                f.Pos.y = 0f;
-                if (f.St == St.Flung && hard)
-                {
-                    Hurt(i, Rules.GroundDamage, 1 - i, false);
-                    f.Go(St.Down); f.Safe = Rules.DownTime + Rules.DownSafe;
-                    Say(Ev.Crash, i, f.Pos);
-                    Stop = Mathf.Max(Stop, 5);
-                }
-                else if (f.St == St.Ko && hard) Say(Ev.Crash, i, f.Pos);
-                f.Vel.y = f.St == St.Ko && hard ? -f.Vel.y * 0.25f : Mathf.Max(0f, f.Vel.y);
-            }
+            for (int k = 0; k < 3 && Bump(i); k++) { }
             var kept = Inside(f.Pos);
+            if (f.St == St.Ko) kept.y = Mathf.Min(kept.y, f.Pos.y); // nothing holds them up any more
             if ((kept - f.Pos).sqrMagnitude > 1e-6f)
             {
                 var outward = Unit(f.Pos - kept, Vector3.up);
@@ -630,8 +599,74 @@ namespace Sunder.Sim
                 if (into > 0f) f.Vel -= outward * into;
                 f.Pos = kept;
             }
-            // Skimming the water.
-            if (f.Pos.y < 1.6f && speed > 20f && tick % 4 == 0) Say(Ev.Splash, i, new Vector3(f.Pos.x, 0f, f.Pos.z));
+            if (Stage.Twist == Twist.Gate) Through(i, was);
+            else if (Stage.Twist == Twist.Star) Warm(i);
+        }
+
+        /// <summary>Runs into whatever stone is there, feet or head first. Whether there was any.</summary>
+        bool Bump(int i)
+        {
+            var f = P[i];
+            int c = Stage.Touch(Standing, f.Pos + Vector3.up * Rules.BodyRadius, Rules.BodyRadius, out var way, out float gap);
+            int c2 = Stage.Touch(Standing, f.Pos + Vector3.up * Rules.BodyTop, Rules.BodyRadius, out var way2, out float gap2);
+            if (c < 0 && c2 < 0) return false;
+            if (c < 0 || c2 >= 0 && gap2 < gap) { c = c2; way = way2; gap = gap2; }
+            bool thrown = f.St == St.Flung || f.St == St.Ko;
+            if (thrown && c < Stage.Breaks && f.Vel.magnitude > Rules.Smashing) // straight through it
+            {
+                Fell(c, f.Heart);
+                if (f.St == St.Flung) Hurt(i, Rules.StoneDamage, 1 - i, false);
+                f.Vel *= 0.72f;
+                Stop = Mathf.Max(Stop, 5);
+                return true;
+            }
+            f.Pos += way * (Rules.BodyRadius - gap + 0.001f);
+            float into = -Vector3.Dot(f.Vel, way);
+            if (into <= 0f) return true;
+            f.Vel += way * into;
+            if (!thrown || into < Rules.Hard) return true;
+            Say(Ev.Crash, i, f.Pos + way * -Rules.BodyRadius);
+            Stop = Mathf.Max(Stop, 5);
+            if (f.St == St.Ko) { f.Vel += way * (into * 0.25f); return true; }
+            Hurt(i, Rules.GroundDamage, 1 - i, false);
+            if (way.y > 0.6f) { f.Go(St.Down); f.Safe = Rules.DownTime + Rules.DownSafe; f.Vel = Vector3.zero; } // flat on top of it
+            else { f.Vel += way * (into * 0.45f); f.Way = Unit(f.Vel, f.Way); } // and off it again
+            return true;
+        }
+
+        /// <summary>How far below a spot the nearest stone is, or `far` if it is further than that.</summary>
+        public float Under(Vector3 p, float far) => Stage.Along(Standing, p + Vector3.up * 0.3f, Vector3.down, far + 0.3f, 0f) - 0.3f;
+
+        // ---------------------------------------------------------------- what is special about each stage
+
+        /// <summary>Into the gate on one side, and out of thin air behind the other one.</summary>
+        void Through(int i, Vector3 was)
+        {
+            Fighter f = P[i], o = P[1 - i];
+            float a = was.z - Stage.At.z, b = f.Pos.z - Stage.At.z;
+            if (a * b > 0f || a == b || f.St == St.Ko || o.Hidden) return;
+            Vector3 at = Vector3.Lerp(was, f.Pos, a / (a - b)) + Vector3.up * Rules.Middle - Stage.At;
+            if (at.x * at.x + at.y * at.y > Stage.Radius * Stage.Radius) return;
+            Say(Ev.Gate, i, f.Heart);
+            bool flung = f.St == St.Flung;
+            f.Pos = Inside(o.Pos - o.Face * Rules.GateBehind); f.Leaps++;
+            f.Face = Unit(Flat(o.Pos - f.Pos), f.Face);
+            f.Vel = f.Face * (flung ? -0.7f * f.Vel.magnitude : Mathf.Min(f.Vel.magnitude, Rules.FlySpeed));
+            f.Way = Unit(f.Vel, f.Face);
+            for (int k = 0; k < 4 && Bump(i); k++) { }
+            Say(Ev.Gate, i, f.Heart);
+        }
+
+        /// <summary>Near the star energy comes by itself. Nearer still it burns.</summary>
+        void Warm(int i)
+        {
+            var f = P[i];
+            float gap = (f.Heart - Stage.At).magnitude - Stage.Radius;
+            if (gap > Rules.StarWarm || f.Hidden || f.St == St.Ko) return;
+            f.Energy = Mathf.Min(Rules.Full, f.Energy + Rules.StarKi * (1f - gap / Rules.StarWarm));
+            if (gap > Rules.StarHot) return;
+            f.Burning = Mathf.Max(f.Burning, 20);
+            f.Hp = Mathf.Max(1f, f.Hp - Rules.StarBurn);
         }
 
         static void Push(Fighter f, Vector3 to, float how) => f.Vel += (to - f.Vel) * how;
@@ -648,9 +683,10 @@ namespace Sunder.Sim
             a.Pos = Inside(a.Pos - way); b.Pos = Inside(b.Pos + way);
         }
 
+        /// <summary>That piece of the stage is gone.</summary>
         void Fell(int c, Vector3 at)
         {
-            if ((Standing & 1 << c) == 0) return;
+            if (c >= Stage.Breaks || (Standing & 1 << c) == 0) return;
             Standing &= ~(1 << c);
             Say(Ev.Column, c, at);
         }
@@ -663,7 +699,7 @@ namespace Sunder.Sim
             t.Do(ref tick);
             foreach (var f in P) f.Sync(t);
             for (int i = 0; i < Bolts; i++) Bolt[i].Sync(t);
-            for (int i = 0; i < Worn.Length; i++) t.Do(ref Worn[i]);
+            for (int i = 0; i < Stage.Breaks; i++) t.Do(ref Worn[i]);
             t.Do(ref Standing); t.Do(ref Star); t.Do(ref Locked); t.Do(ref LockT); t.Do(ref LockV);
             t.Do(ref Zone); t.Do(ref ZoneT); t.Do(ref ZoneAt); t.Do(ref Winner); t.Do(ref Done); t.Do(ref Stop); t.Do(ref Volley);
             Moments.Sync(t);

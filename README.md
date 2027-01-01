@@ -1348,7 +1348,16 @@ Hold jump to go higher, jump off walls (each wall once per airtime), stomp on yo
   - Left arm: no Force or saber throw, and your guard wears down faster. Right arm: slower, weaker swings. A leg: you crawl, and can't dodge, lunge or leap. Both arms: you lose.
   - A stump bleeds for six seconds, which can't kill you. A slash that finishes you takes your head.
 
-**Skysunder (3D arena fighter):** Player 1 is Kiln, a walking furnace. Player 2 is Tarn, a knight of ice and deep water. Both fly, and always face each other.
+**Skysunder (3D arena fighter):** Player 1 is Kiln, a walking furnace. Player 2 is Tarn, a knight of ice and deep water. Both fly, and always face each other. Every fight is on one of six stages out in the void, picked at random:
+
+| Stage | |
+|---|---|
+| Event Horizon | A black hole drags whoever is sent towards it even further |
+| Shattered Moon | Plates to hide behind, or to send somebody through |
+| Star-Eater | Inside a ribcage; every rib can be snapped |
+| Chained Star | Near the star your ki fills by itself. Touch it and you burn |
+| Prism Reef | Beams and ki blasts bounce off the crystals |
+| World Gate | Fly into the gate and you come out behind your rival |
 
 The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 
@@ -1383,7 +1392,7 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 - **Flying ahead** takes you straight to your rival, however high up they are.
 - **Gamepad:** the further you push the stick, the faster you fly.
 - **Beams** that meet head on lock: hammer Melee, Ki Blast or Perception to push yours through.
-- Smash someone into a basalt column and they go through it. M turns the music off.
+- Smash someone into a stone: a small one breaks and hurts them, a big one stops them. Fly round the whole void, but there's an edge to it. M turns the music off.
 
 **Masquerade (seen from above):** a masked ball with thirty guests. Two of them are you and your rival, and nobody is marked, not even you.
 - **Find yourself:** move a little and see which guest does the same. Then stroll, linger and bow like the others do.
@@ -1870,7 +1879,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Wizard/` — its models, made in Blender: `ember.blend`, `frost.blend` (the wizards), `props.blend` (barrier, ice, spell pictures), `hall.blend`. To change one by hand, edit it, then run
   `blender -b Art/Wizard/ember.blend -P Art/Wizard/export.py`, which writes the FBX in `Assets/Resources/Wizard/`. `build.py` makes them from scratch, and says at the top how to bake the hall's light again. `hud.py` paints the gold frames, stones and crosshair.
 - `Tools/WizardFrames/` — pictures of Wizard Duel without Unity: runs the game's own C# and shaders and draws them in a browser. `python3 models.py` once, then `sh go.sh 1280 720 fire_charge ward:22-86/16` (a scene, or a film of one). They land in `Art/Wizard/work/`; the scenes are in `Frames.cs`
-- `Tools/SunderFrames/` — the same for Skysunder: `sh go.sh 1600 900 beam erupt:0-22/7`, into `Art/Sunder/work/`. `WHO=1` looks through Tarn's eyes, `PART=half` gives them half of the screen
+- `Tools/SunderFrames/` — the same for Skysunder: `sh go.sh 1600 900 beam erupt:0-22/7`, into `Art/Sunder/work/`. `WHO=1` looks through Tarn's eyes, `STAGE=0` to `5` picks the stage, `PART=half` gives them half of the screen
 - `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number), `NightBodies.cs` (the ones that are alive: monster, survivor, hands), `NightFlesh.cs` (limbs, balls and boxes that melt into one skin) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
   `NightFilm.cs` + `Resources/NightFilm.*` turn the picture into an old film and print the words on it, and `NightHud.cs` says what they are: leader, title card, hearts, traps, the sign over a trap you can pick up, "The End". Old film hardly sees red, so everything there is in greys and every light is white
   The film before a round: `UntilSunriseFilm.cs` is the cutscene itself (when each shot begins, the camera, what the two do), `UntilSunriseFilmView.cs` puts it on screen with doubles of the two, on each machine for itself, and `UntilSunriseFilmSound.cs` makes its sound
@@ -1896,9 +1905,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/Hockey/` — Air Hockey. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rink.cs` (puck, mallets, power-ups, twists), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead), `Tape.cs` (the game as numbers).
   `AirHockey.cs` ties it to the match; `HockeyView.cs`, `HockeyFx.cs`, `HockeyBoard.cs`, `HockeyHud.cs`, `HockeySounds.cs` and `HockeyAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Hockey/` + `Resources/Hockey/` — its arcade, table and pieces, made in Blender by script. [How to change them](Art/Hockey/README.md)
-- `Scenarios/Sunder/` — Skysunder. `Sim/` is the fight itself (no scene objects, 60 steps a second): `Duel.cs` (moving, the chase), `Duel.Blows.cs` (fists, bolts, beams, forms, finales), `Fighter.cs`, `Basin.cs` (the columns), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the joiner's fight, ahead of the host's).
-  `Skysunder.cs` ties it to the match; `SunderView.cs` (events, sounds), `SunderView.Storm.cs` (what energy looks like: the aura that grows with the ki bar, blows, beams, finales), `SunderStorm.cs` (the ink and light it is drawn with), `SunderGlow.cs` (smoke, spray, ribbons), `SunderFighter.cs` and `SunderPose.cs` (the figures and how each move looks), `SunderSpring.cs` (what makes figures and cameras move smoothly), `SunderLook.cs` (paints of every form, light), `SunderCamera.cs`, `SunderHud.cs` and `SunderMusic.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Sunder/` + `Resources/Sunder/` — its fighters and arena, made in Blender by script, and their shaders. [How to change them](Art/Sunder/README.md)
+- `Scenarios/Sunder/` — Skysunder. `Sim/` is the fight itself (no scene objects, 60 steps a second): `Duel.cs` (moving, the chase), `Duel.Blows.cs` (fists, bolts, beams, forms, finales), `Fighter.cs`, `Stages.cs` (the six stages: where every stone is, their colours and special rules), `Carve.cs` (cuts the stones, for the eye and to run into), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the joiner's fight, ahead of the host's).
+  `Skysunder.cs` ties it to the match; `SunderView.cs` (events, sounds), `SunderView.Storm.cs` (what energy looks like: the aura that grows with the ki bar, blows, beams, finales), `SunderStorm.cs` (the ink and light it is drawn with), `SunderStage.cs` (the stones, and how they break), `SunderGlow.cs` (smoke, dust, ribbons), `SunderFighter.cs` and `SunderPose.cs` (the figures and how each move looks), `SunderSpring.cs` (what makes figures and cameras move smoothly), `SunderLook.cs` (paints of every form, light), `SunderCamera.cs`, `SunderHud.cs` and `SunderMusic.cs` turn it into picture and sound. Tested in `Tests/`.
+- `Art/Sunder/` + `Resources/Sunder/` — its fighters, made in Blender by script, and all its shaders. [How to change them](Art/Sunder/README.md)
 - `Scenarios/Masquerade/` — Masquerade. `Sim/` is the game itself (no scene objects, 60 steps a second): `BallSim.cs` (rules), `Mingler.cs` (how a guest moves; this is the disguise), `Ballroom.cs` (floor and errands), `Rules.cs` (every number to tune), `Brain.cs` (bot; it only goes by what can be seen and heard).
   `BallState.cs` is one moment of it, from the simulation or the network, and leaves out who the players are; `BallView.cs` (camera, marks, effects), `BallGuest.cs` (how a guest moves), `BallLook.cs` (models, materials) and `BallHud.cs` draw it. Tested in `Tests/`.
 - `Art/Masquerade/` + `Resources/Masquerade/` — its ballroom, guests and baked light, made in Blender by script, and their shaders. [How to change them](Art/Masquerade/README.md)
@@ -2216,6 +2225,10 @@ All in `Scenarios/Sunder/Sim/Rules.cs`. Times are in frames, 60 a second:
 - `SenseDrain`, `SenseBlow`, `SenseBeam`, `RevengeCost` — what Perception and a Revenge Counter cost
 - `EruptDamage`, `SwirlDamage`, `SwirlBurst`, `ClashDamage` — finales and beam locks
 - `ClashReady`, `ClashTime`, `ClashPush` — locked beams: when hammering starts to count, how long it can last, and what a press is worth
+- `HolePull`, `StarKi`, `StarBurn`, `GateBehind`, `BounceCost` — what is special about some stages
+- `StoneDamage`, `GroundDamage` — through a stone, or against one that holds
+
+A stage is one function in `Stages.cs`; to add one, write another, raise `Count` and give it a line in `Of`.
 
 ## Tune Masquerade
 In `Scenarios/Masquerade/Sim/Rules.cs`:

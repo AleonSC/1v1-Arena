@@ -162,7 +162,6 @@ namespace Sunder
             Vector3 way = to - ruled, slip = pace - way;
             new Spring(0.55f, 0.95f, 1f).Step(ref off, ref slip, Vector3.zero);
             ruled = to; pace = way + slip;
-            if (ruled.y + off.y < 0f) { off.y = -ruled.y; pace.y = Mathf.Max(0f, pace.y); } // not into the ground
             drift = Vector3.Lerp(drift, pace, 0.13f);
         }
 

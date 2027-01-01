@@ -73,7 +73,6 @@ Shader "Arena/Sunder Storm"
             }
 
             static const float3 BLACK = float3(0.04, 0.012, 0.04), WHITE = float3(1, 1, 1);
-            float Hard(float x, float w) { return smoothstep(-w, w, x); }
             float Round(float a) { return a - 2 * PI * floor(a / (2 * PI)); }
 
             // How far inside a brush stroke bent round the middle: sharp at both ends, smooth on the inside, torn into feathers on the outside.
@@ -210,6 +209,28 @@ Shader "Arena/Sunder Storm"
                     }
                     float A = Hard(s, w * 1.5);
                     o = float4(lerp(float3(0.05, 0.025, 0.055), lerp(mid, hot, Hard(0.05 - s2, w * 1.5)), Hard(0.13 - s2, w * 1.5)) * A, A);
+                }
+                else if (kind > 13.5) // 14 what is on the other side of the gate: strokes that wind inwards to something too bright to see
+                {
+                    float wind = turn + 1.9 * log(max(d, 0.02)) + t * 0.22, n = Noise(float2(cos(wind), sin(wind)) * 2.6 + 9) * 0.55 + Noise(float2(cos(wind) * 7 + sin(wind) * 5, d * 7 - t * 0.5)) * 0.45, x = n + (1 - d) * 0.40 - 0.50;
+                    float A = Hard(1 - d - 0.05 * Noise(float2(turn * 6 + 20, t * 0.8)), w);
+                    float3 c = low * 0.30;
+                    c = lerp(c, low, Hard(x - 0.05, 0.015)); c = lerp(c, mid, Hard(x - 0.20, 0.015)); c = lerp(c, hot, Hard(x - 0.36, 0.015)); c = lerp(c, WHITE, Hard(x - 0.54, 0.015)) * 0.86;
+                    float2 s = q * 9 + float2(t * 0.1, 0), n2 = floor(s), f = s - n2 - 0.5 - (float2(Hash(n2 + 4), Hash(n2 + 8)) - 0.5) * 0.7;
+                    c += Hard(0.05 - abs(f.x) * abs(f.y) * 5 - 0.3 * dot(f, f), 0.02) * step(0.80, Hash(n2)) * step(0.35, d);
+                    o = float4(c * A, A);
+                }
+                else if (kind > 12.5) // 13 a small sun: white, licked by torn fire. It goes half way to the edge of the card
+                {
+                    const float R = 0.5;
+                    float fire = -1;
+                    for (int j = 0; j < 5; j++) fire = max(fire, Stroke(q, R * (1.02 + 0.10 * j), j * 1.37 + t * (0.10 + 0.03 * j) * (j % 2 == 0 ? 1 : -1), 1.1 - 0.1 * j, 0.19 - 0.02 * j, 7, 1.1, j * 5));
+                    float ball = R * (1 + 0.012 * sin(turn * 9 + t * 2)) - d, in_ = max(ball, fire), A = Hard(in_ + 0.018, w), boil = Clouds(q * 6 + float2(t * 0.10, t * 0.04)) + 0.45 * (1 - d * 2);
+                    float3 face = lerp(lerp(low, mid, 0.55), mid, Hard(boil - 0.50, 0.02));
+                    face = lerp(face, lerp(mid, hot, 0.6), Hard(boil - 0.68, 0.02)); face = lerp(face, hot, Hard(boil - 0.86, 0.02));
+                    float3 c = lerp(low * 0.25, mid, Hard(in_, w));
+                    c = lerp(c, face, Hard(ball - 0.012, w)); c = lerp(c, hot, Hard(fire - 0.035, w) * (1 - Hard(ball, w))); c = lerp(c, hot, Hard(0.010 - abs(ball - 0.006), w));
+                    o = float4(c * A + mid * (exp(-max(d - R, 0) * 6) * smoothstep(1, 0.72, d) * 0.75) * (1 - A), A);
                 }
                 else // 12 an explosion: lumps of white heat that turn to colour, then to ink, and fall apart. k: radius, age (0 to 1)
                 {
