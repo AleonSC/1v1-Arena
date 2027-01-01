@@ -105,7 +105,7 @@ public partial class GameManager
 
     Placement Chosen { get => den.Decor.Chosen; set => den.Decor.Chosen = value; }
 
-    bool DevReady => MayDev && !Online && !visiting && !(den != null && den.AtYard) && over == Over.None && shot == DenRoom.Shot.Room && Filming < 0 && phase != Phase.Connecting;
+    bool DevReady => MayDev && !Online && !visiting && !(den != null && (den.AtYard || den.AtTree)) && over == Over.None && shot == DenRoom.Shot.Room && Filming < 0 && phase != Phase.Connecting;
 
     void OpenDev()
     {

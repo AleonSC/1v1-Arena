@@ -16,7 +16,7 @@ namespace Den
         public bool Covered { set { if (covered != value) { covered = value; root.SetActive(here && !covered); } } }
         bool here = true, covered;
         /// <summary>What the room's own picture shows: one of the rooms, or all of it from further away.</summary>
-        enum View { Room, Nook, Kitchen, Garage, Hall, Bedroom, Yard, Attic, Cellar, Stairs, Both }
+        enum View { Room, Nook, Kitchen, Garage, Hall, Bedroom, Yard, Tree, Attic, Cellar, Stairs, Both }
 
         readonly GameObject root, house; // the house is everything indoors but the people
         readonly DenModel room;
@@ -100,6 +100,8 @@ namespace Den
         public bool AtBedroom => view == View.Bedroom;
         /// <summary>It's of the yard.</summary>
         public bool AtYard => view == View.Yard;
+        /// <summary>Up in the treehouse, or on its stairs.</summary>
+        public bool AtTree => view == View.Tree;
         /// <summary>It's of the garage, or of the kitchen.</summary>
         public bool AtGarage => view == View.Garage;
         public bool AtKitchen => view == View.Kitchen;
@@ -492,7 +494,7 @@ namespace Den
                     return new Vector3(g.At.x, 0f, g.At.y) + (g.Clock < Guest.OpenedAt - 0.2f ? to * 0.38f + Vector3.up * 0.15f : to * 3f + Vector3.up * 1.2f);
                 default:
                     Vector3 ahead = Quaternion.Euler(0f, g.Turn, 0f) * Vector3.forward;
-                    return friend && other.Aloft == g.Aloft && Floor.Below(other.At) == Floor.Below(g.At) && (face - new Vector3(feet.x, face.y, feet.z)).magnitude < 1.6f ? face : feet + new Vector3(0f, 1.05f, 0f) + ahead * 3f;
+                    return friend && other.Aloft == g.Aloft && Floor.Below(other.At) == Floor.Below(g.At) && Treehouse.In(other.At) == Treehouse.In(g.At) && (face - new Vector3(feet.x, face.y, feet.z)).magnitude < 1.6f ? face : feet + new Vector3(0f, 1.05f, 0f) + ahead * 3f;
             }
         }
 
@@ -631,6 +633,7 @@ namespace Den
             if (Floor.InCellar(at)) return was == View.Stairs && at.y < Floor.CellarLine - Floor.Under + 0.15f ? View.Stairs : View.Cellar;
             if (Floor.OnStairs(at)) return was == View.Cellar && at.y > Floor.CellarLine - 0.15f ? View.Cellar : View.Stairs;
             if (was == View.Stairs && at.y < Floor.CellarLine + 0.15f && Mathf.Abs(at.x - Floor.CellarDoor) < 0.5f) return View.Stairs;
+            if (Floor.InYard(at) && Treehouse.Shows(at, was == View.Tree)) return View.Tree;
             if (Floor.InYard(at, was == View.Yard ? -0.15f : 0.15f)) return View.Yard;
             if (Floor.InGarage(at, was == View.Garage ? -0.15f : 0.15f)) return View.Garage;
             if (Floor.InGarage(at)) return View.Kitchen; // in the doorway, on the way in
@@ -909,7 +912,9 @@ namespace Den
                 // Over the near fence, leaning after you. The same picture as Art/Den/yard.py look.
                 Lookout.Yard(aspect, party.Guests[Me].At, out toAt, out toLook, out toFov);
                 if (Yaw != 0f || rise != 0f) Lookout.Turn(ref toAt, ref toLook, ref toFov, aspect, 0f, mates, Mates(party, View.Yard), Yaw, rise, Lookout.InYard);
+                if (Yaw != 0f || rise != 0f) toAt = Treehouse.Duck(toAt);
             }
+            else if (AtTree) Treehouse.Seen(aspect, party.Guests[Me].Feet, Yaw, rise, out toAt, out toLook, out toFov); // without its roof, like a doll's house
             else
             {
                 // From where the fourth wall would be, leaning after whoever walks about.
@@ -1065,7 +1070,7 @@ namespace Den
         {
             Basement.For(c, of == View.Cellar ? DenBasement.Of.Cellar : of == View.Stairs ? DenBasement.Of.Stairs : DenBasement.Of.House, party, walled);
             if (house.activeSelf == Basement.Alone) house.SetActive(!Basement.Alone);
-            Yard.For(c, Basement.Alone);
+            Yard.For(c, Basement.Alone, of == View.Tree, !Treehouse.Aloft(party.Guests[Me].At));
             // From the top of the basement's stairs, with the door open, the garage's own door may be in sight.
             Vector3 eye = c.transform.position;
             bool never = of == View.Cellar || of == View.Stairs || Basement.Alone || DenBasement.Holds(eye) && eye.y < 0.1f;
@@ -1254,6 +1259,7 @@ namespace Den
                 if (Mathf.Abs(Vector3.Dot(on, set.Right)) < set.Wide * 0.5f + 0.13f && Mathf.Abs(on.y) < set.Tall * 0.5f + 0.13f && Sees(set.Screen + set.Out * 0.1f)) tv = i;
             }
             if (AtCellar || AtStairs) return Basement.Under(ray, out floor);
+            if ((AtTree || AtYard) && Treehouse.Clicked(ray.origin, ray.direction, AtTree && !Own, out floor)) return true;
             if (ray.direction.y > -0.01f) return tv >= 0;
             bool up = side == View.Attic;
             Vector3 p = ray.GetPoint((ray.origin.y - (up ? Floor.AtticUp : 0f)) / -ray.direction.y);
