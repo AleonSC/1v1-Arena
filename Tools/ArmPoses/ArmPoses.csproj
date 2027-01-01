@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- How the arms bend in Sold Separately, as they are and as proposed in Mockups/Arms. In this folder: dotnet run -->
+  <!-- How the arms bend in Sold Separately, for Mockups/Arms to show next to how they were. In this folder: dotnet run -->
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
