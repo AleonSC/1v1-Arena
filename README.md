@@ -61,7 +61,7 @@ There is no main menu: you come home through the front door into a 90s living ro
   - On a gamepad the left stick aims, the right one tilts, hold A (or RT) and let go to shoot, LT with the left stick is spin, press the right stick to look from above, B steps away.
   - **Foosball** is first to 5, and your goal is always on the left. A man goes wherever the mouse is, on every one of your rods (or W S, or the left stick, slide them). **Hold** left click (Space, A or RT) to draw back and **let go** to kick: a tap is a pass, longer is a shot. **Hold right click** (Shift, LT) to keep the ball under a foot and take it along, for four seconds at most. Your men in front of the ball lift their feet by themselves. **V** (press the right stick) looks from above.
   - Alone it's practice. **Q** (Y) calls a bot over, who plays as well as the difficulty in the settings. Online whoever steps up to the table plays, and everybody else in the garage watches.
-- **The attic** is over the garage. Pull the cord that hangs from the ceiling there and the stairs unfold; pull it again to fold them up. Up there are places for nine **trophies**, for matches won **online**: after 1, 5, 10, 25, 50, 75, 100, 150 and 250 of them. Matches against bots don't count.
+- **The attic** is over the garage. Pull the cord that hangs from the ceiling there and the stairs unfold. To fold them up again press **Q** (Y) at either end of them, or use them from the side. Up there are places for nine **trophies**, for matches won **online**: after 1, 5, 10, 25, 50, 75, 100, 150 and 250 of them. Matches against bots don't count.
   - What you haven't won yet is under a dust sheet. Once you have, the hatch glows, and the sheet comes off when you get up there. The last one is you, in gold, wearing whatever you wear.
   - Use a trophy to pick it up, then another place to put it there: the two change places. Friends who visit see yours, where you put them.
 - **The instant camera** is on the little ledge by the TV, next to the **photo album**. Take it and you see through its finder: look around as in first person, walk slowly, and take the picture with Space (Enter, A) or a click. **V** (gamepad: Y) turns it round for a **selfie**, at arm's length, with room for a friend next to you. Esc (B) puts it back. There's one camera, so whoever has it has it.
@@ -905,14 +905,16 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 | | Keyboard, mouse | Gamepad |
 |---|---|---|
 | Move | W A S D | Left stick |
-| Run (spills) | Left Shift | LT |
-| Take, put down, or swap a container; fill and pour (hold) | Space | A |
+| Sprint (spills) | Left Shift | LT |
+| Take, put down, or swap a container; fill and pour (hold); wake the pelican | Space | A |
 | Paddle | E, click or F | X or RT |
+| Puncture (3 times) | Q | Y |
 
 - **Containers:** eleven of them lie about, somewhere else every time, from a teapot (5 litres) to a bathtub (38). The more one holds, the slower you are.
-- **Spilling:** walking hardly spills anything, running does. A watering can, a cool box and a teapot spill least.
-- **The lifeguard:** a pelican watches a strip of the sea, which is lit up. Take water there for more than a moment and all you carry is gone. Now and then it nods off.
+- **Spilling:** walking hardly spills anything, sprinting does. A watering can, a cool box and a teapot spill least.
+- **The lifeguard:** a pelican watches a strip of the sea, which is lit up. Take water there for more than a moment and all you carry is gone. Now and then it nods off. Go right up to it then and wake it: for 4 seconds it looks for your rival.
 - **The paddle:** knocks half of the water out of what your rival carries. Your hands are full with a wheelbarrow or a bathtub.
+- **Holes:** each of you can puncture three containers, lying about or in your rival's hands. They leak for the rest of the game, so sprint home with them.
 
 **Shotgun (race):** Mom is paying, and there is one front seat. You both fill a bag in the store, and when "Mom's checked out" you run for the car, across a parking lot in the worst storm in years. First into the front passenger seat wins the round; best of three.
 
@@ -2824,6 +2826,8 @@ All in `Scenarios/Beach/Sim/Rules.cs`:
 - `Walk`, `Run`, `Heavy`, `Wade` — how fast they are, and what a full container and the sea do to that
 - `SpillWalk`, `SpillRun` — what part of the water they spill a second
 - `Knock`, `KnockOwn`, `SwingReach`, `SwingAgain`, `Safe` — the paddle
+- `Pokes`, `Leak` — how many containers each can puncture, and what part of the water runs out a second
+- `WakeNear`, `WokeFor`, `WokeSpeed` — waking the pelican: from how near, and how long and how fast it then follows the other one
 - `GazeHalf`, `GazeSpeed`, `Sure`, `Doze…`, `ToldFor` — the pelican. Easier: a larger `Sure`, or a smaller `GazeHalf`
 
 What every container holds, how fast it fills, how slow it makes you and how much it spills is in `Vessels` in `Shore.cs`. How good the bot is, is in `Brain.cs`; the tests let it play itself.

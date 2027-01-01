@@ -13,7 +13,7 @@ namespace Beach.Sim
         readonly System.Random dice;
         readonly float[] taste = new float[Shore.Vessels.Length];
         int target = -1;
-        float think, dawdle, late, slow = 0.3f, stuck, wander, mood, hunt, spot, enough = 1f;
+        float think, dawdle, late, slow = 0.3f, stuck, wander, mood, hunt, spot, enough = 1f, spite, prank;
         Vector2 was, aside;
         bool scared, pressed;
 
@@ -24,6 +24,7 @@ namespace Beach.Sim
             for (int i = 0; i < taste.Length; i++) taste[i] = 1f + Any(-1f, 1f) * By(0.5f, 0.08f);
             mood = Any(4f, 9f);
             dawdle = Any(0.2f, 0.5f) * By(2.5f, 1f);
+            spite = Any(8f, 20f);
         }
 
         float Any(float a, float b) => a + (float)dice.NextDouble() * (b - a);
@@ -35,7 +36,7 @@ namespace Beach.Sim
             const float dt = Rules.Frame;
             var me = g.P[who]; var foe = g.P[1 - who];
             var s = new Stick();
-            think -= dt; mood -= dt;
+            think -= dt; mood -= dt; spite -= dt; prank -= dt;
             if (g.Over || me.Act != Act.Free) { pressed = false; return s; }
 
             // The other one, with something to lose
@@ -62,8 +63,20 @@ namespace Beach.Sim
             }
             if ((dawdle -= dt) > 0f) return s;
 
+            // A hole in what the other one has there, or in something large that it doesn't want itself
+            int hole = spite <= 0f ? g.Target(who) : -1;
+            if (hole >= 0 && hole != target && Shore.Vessels[hole].Litres >= (hole == foe.Holds ? 10f : By(8f, 20f)) && !me.Held.Poke) { s.Poke = true; spite = Any(12f, 25f) * By(1.6f, 0.8f); return s; }
+            // The pelican sleeps, and the other one helps itself
+            if (prank <= 0f && g.Dozes && Shore.Wet(foe.Pos) && !g.CanFill(who) && !g.CanPour(who) && (me.Pos - Shore.Tower).magnitude < By(2.4f, 3.6f))
+            {
+                if (g.CanWake(who)) { prank = Any(10f, 20f) * By(2f, 1f); return Press(me, s); }
+                Walk(me, Shore.Tower + new Vector2((me.Pos.x < 0f ? -1f : 1f) * 0.5f, -1.2f), ref s, dt);
+                s.Run = true;
+                return s;
+            }
+
             float water = me.Holds < 0 ? 0f : g.Items[me.Holds].Water;
-            bool watched = Mathf.Abs(me.Pos.x - g.Pelican.At(g.Time)) < Rules.GazeHalf + By(-0.1f, 0.35f) && !g.Pelican.Dozes(g.Time);
+            bool watched = Mathf.Abs(me.Pos.x - g.Gaze) < Rules.GazeHalf + By(-0.1f, 0.35f) && !g.Dozes;
 
             // Pour
             if (g.CanPour(who)) { late = 0f; return Press(me, s); }
@@ -71,8 +84,8 @@ namespace Beach.Sim
             if (water > 0f && (scared || g.Fullness(who) >= enough || !Shore.Wet(me.Pos) && g.Fullness(who) > 0.3f || g.Left < 7f))
             {
                 Walk(me, Shore.Tanks[who], ref s, dt);
-                // Whoever runs spills. It is worth it with somebody behind you, with a lid on it, or with no time left
-                s.Run = me.Holds >= 0 && Shore.Vessels[me.Holds].Slosh < 0.5f || g.Left < 9f || far < 2f && foe.Safe <= 0f || skill < 0.4f && mood > 3f;
+                // Whoever runs spills. It is worth it with a hole in it, with somebody behind you, with a lid on it, or with no time left
+                s.Run = me.Holds >= 0 && (Shore.Vessels[me.Holds].Slosh < 0.5f || g.Items[me.Holds].Holed) || g.Left < 9f || far < 2f && foe.Safe <= 0f || skill < 0.4f && mood > 3f;
                 if (!Shore.Wet(me.Pos)) scared = false;
                 return s;
             }
@@ -101,7 +114,7 @@ namespace Beach.Sim
                 if ((late += dt) > slow)
                 {
                     if (g.Fullness(who) > 0.6f) scared = true;
-                    else s.Move = new Vector2(Mathf.Sign(me.Pos.x - g.Pelican.At(g.Time)), 0f);
+                    else s.Move = new Vector2(Mathf.Sign(me.Pos.x - g.Gaze), 0f);
                     return s;
                 }
             }
@@ -116,11 +129,11 @@ namespace Beach.Sim
         /// <summary>Where along the shore to fill it.</summary>
         float Stretch(Game g, Swimmer me, int who)
         {
-            float home = Mathf.Sign(Shore.Tanks[who].x), best = home * 3f, least = 99f, look = g.Pelican.At(g.Time);
+            float home = Mathf.Sign(Shore.Tanks[who].x), best = home * 3f, least = 99f, look = g.Gaze;
             for (float x = 1.4f; x < 7.2f; x += 0.4f)
                 foreach (float side in new[] { home, -home })
                 {
-                    float cost = Mathf.Abs(x * side - me.Pos.x) + 0.7f * Mathf.Abs(x * side - Shore.Tanks[who].x) + (Mathf.Abs(x * side - look) < Rules.GazeHalf + 0.6f && !g.Pelican.Dozes(g.Time) ? By(1f, 5f) : 0f) + Any(0f, By(3f, 0.6f));
+                    float cost = Mathf.Abs(x * side - me.Pos.x) + 0.7f * Mathf.Abs(x * side - Shore.Tanks[who].x) + (Mathf.Abs(x * side - look) < Rules.GazeHalf + 0.6f && !g.Dozes ? By(1f, 5f) : 0f) + Any(0f, By(3f, 0.6f));
                     if (cost < least) { least = cost; best = x * side; }
                 }
             return best;
@@ -142,8 +155,9 @@ namespace Beach.Sim
                 const float road = 5f;
                 float there = mine ? 0f : (from - me.Pos).magnitude / Rules.Run;
                 float trip = road / (Rules.Run * v.Pace) + v.Litres / v.Fill + road / (Rules.Walk * v.Pace * (1f - Rules.Heavy)) + v.Litres / Rules.Pour + 1f;
+                float keeps = g.Items[i].Holed ? Mathf.Exp(-Rules.Leak * road / (Rules.Run * v.Pace * (1f - Rules.Heavy))) * 0.9f : 1f;
                 float trips = Mathf.Max(0f, g.Left - there) / trip;
-                float worth = v.Litres * (trips < 3f ? Mathf.Floor(trips + 0.15f) : trips) * taste[i] * (mine ? 1.25f : i == had ? 1.1f : 1f) + (mine ? 0f : g.Items[i].Water * 0.8f);
+                float worth = v.Litres * keeps * (trips < 3f ? Mathf.Floor(trips + 0.15f) : trips) * taste[i] * (mine ? 1.25f : i == had ? 1.1f : 1f) + (mine ? 0f : g.Items[i].Water * 0.8f);
                 if (v.Big) worth *= By(0.8f, 0.78f); // slow, and an easy mark
                 if (worth > most) { most = worth; target = i; }
             }
