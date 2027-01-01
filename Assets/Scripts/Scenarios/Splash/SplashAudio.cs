@@ -50,6 +50,7 @@ namespace Splash
                 case Ev.Break: Here(Noise.Crash, 1f, 1f); break;
                 case Ev.Dash: Here(Noise.Dash, 0.6f, own); break;
                 case Ev.Jump: Here(Noise.Jump, 0.45f, own); break;
+                case Ev.Recover: Here(Noise.Jump, 0.7f, own * 1.25f); Here(Noise.Swish, 0.6f, own * 0.9f); break;
                 case Ev.Land: Here(Noise.Step, 0.5f, own); break;
                 case Ev.Fall: Here(Noise.Fall, 0.85f, own); break;
                 case Ev.Gone: Here(Noise.Gone, 0.75f, own); break;

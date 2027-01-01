@@ -452,6 +452,7 @@ public struct PointerEvent
 /// The fighting game uses Controls.Fight(player):
 ///   W A S D, F light, G heavy, H special, T throw (or J K L I), Left Shift (or Space) dash, Q weave
 ///   Gamepad:  X light, Y (or RB) heavy, B special, A (or LB) throw, RT dash, LT weave
+///   In Splash Page LT guards (down on the stick doesn't) and LB is weave, its Splash: see TriggerGuard
 ///   In Saber Duel RT is special and B dash, and the right stick uses the Force: see TriggerSpecial and ForceStick
 ///   Skysunder has a layout of its own (see Flying), after the standard one of Dragon Ball: Sparking! Zero:
 ///   W A S D, Space up, Left Ctrl (or C) down, left click strike (or G, J), right click blast (or H, K), Q sense (or L), E guard, F dash,
@@ -1383,6 +1384,11 @@ public static class Controls
     /// left one only walks. On the keys they are those of walking, while Special is down.
     /// </summary>
     public static bool ForceStick;
+    /// <summary>
+    /// Gamepad: the left trigger is down, and nothing else is, so that a guard held with it never goes up by accident. LB is Weave then.
+    /// For games that guard with down. On the keys nothing changes.
+    /// </summary>
+    public static bool TriggerGuard;
     /// <summary>Another layout for everything (SkyMap), with buttons to rise and sink. For games fought in the air.</summary>
     public static bool Flying;
 
@@ -1613,7 +1619,7 @@ public static class Controls
         var pad = Pad();
         if (pad == null) return;
         FightButton(pad.dpad.up, FightPad.U, ref held, ref pressed);
-        FightButton(pad.dpad.down, FightPad.D, ref held, ref pressed);
+        if (!TriggerGuard) FightButton(pad.dpad.down, FightPad.D, ref held, ref pressed);
         FightButton(pad.dpad.left, FightPad.L, ref held, ref pressed);
         FightButton(pad.dpad.right, FightPad.R, ref held, ref pressed);
         FightButton(pad.buttonWest, FightPad.Light, ref held, ref pressed);
@@ -1621,12 +1627,14 @@ public static class Controls
         FightButton(pad.rightShoulder, FightPad.Heavy, ref held, ref pressed);
         FightButton(pad.buttonEast, TriggerSpecial ? FightPad.Dash : FightPad.Special, ref held, ref pressed);
         FightButton(pad.buttonSouth, FightPad.Throw, ref held, ref pressed);
-        FightButton(pad.leftShoulder, FightPad.Throw, ref held, ref pressed);
+        FightButton(pad.leftShoulder, TriggerGuard ? FightPad.Weave : FightPad.Throw, ref held, ref pressed);
         int flick = ForceStick ? Flick(pad.rightStick.ReadValue()) : 0;
         held |= flick;
         if (flick == 0) FightButton(pad.rightTrigger, TriggerSpecial ? FightPad.Special : FightPad.Dash, ref held, ref pressed); // a flick is the same with or without it
-        FightButton(pad.leftTrigger, FightPad.Weave, ref held, ref pressed);
-        FightStick(pad.leftStick.ReadValue(), ref held);
+        FightButton(pad.leftTrigger, TriggerGuard ? FightPad.D : FightPad.Weave, ref held, ref pressed);
+        int stick = 0;
+        FightStick(pad.leftStick.ReadValue(), ref stick);
+        held |= TriggerGuard ? stick & ~FightPad.D : stick;
     }
 
     /// <summary>The one way the right stick is pushed furthest, if it's far enough.</summary>
