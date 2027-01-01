@@ -5,6 +5,7 @@
 //     dotnet run -c Release --project Tools/SplashFrames -- out film 300 600 2   every 2nd step of a fight between two bots
 //     ... poses                                                                  every key drawing of both
 //     ... menu                                                                   the game's pictures for the menu, see Art/Splash/menu.py
+//     ... close                                                                  both of them and their faces, large
 //     ... time                                                                   how much there is to draw, and how long it takes to
 using System;
 using System.Collections.Generic;
@@ -37,6 +38,7 @@ static class Frames
         string what = args.Length > 1 ? args[1] : "moves";
         if (what == "film") Film(int.Parse(args[2]), int.Parse(args[3]), int.Parse(args[4]));
         else if (what == "poses") Poses();
+        else if (what == "close") Close();
         else if (what == "time") Time();
         else if (what == "menu") Menu();
         else Moves(args.Length > 2 ? args[2] : "");
@@ -75,6 +77,7 @@ static class Frames
         Run("asplash", 1, 600, t => Tap(t, 20, Keys.Splash), none, new[] { 28, 60, 90, 104, 110, 128 });
         Run("gozu", 1, 420, t => Tap(t, 20, Keys.Crescent) | Tap(t, 40, Keys.Riser), none, new[] { 10, 30, 37, 60, 70, 84 });
         Run("drop", 0, 330, t => Tap(t, 10, Keys.Up | Keys.Right) | Tap(t, 26, Keys.Crescent), none, new[] { 14, 28, 36, 44, 56 });
+        Run("recover", 1, 360, t => Tap(t, 20, Keys.Riser), t => Tap(t, 84, Keys.Dash | Keys.Left), new[] { 44, 78, 84, 87, 89, 91, 93, 95, 98, 102, 110, 125 });
         Run("block", 0, 420, t => Tap(t, 40, Keys.Crescent), t => t > 20 && t < 90 ? Keys.Down : 0, new[] { 36, 56, 60, 70 });
         Run("sharp", 0, 420, t => Tap(t, 40, Keys.Crescent), t => t > 50 && t < 90 ? Keys.Down : 0, new[] { 56, 60, 70 });
         Run("walk", 0, 900, t => Keys.Right, t => t > 20 ? Keys.Left : 0, new[] { 8, 16, 24, 32, 40, 48 });
@@ -143,6 +146,21 @@ static class Frames
                 s.Text(called[n], x, y + 22, 16, 0, Look.K); n++;
             }
             Png($"poses-{who}", new Scene(s, 2560, 1440), 2560, 1440);
+        }
+    }
+
+    static void Close()
+    {
+        for (int who = 0; who < 2; who++)
+        {
+            var s = new Sheet(60f, 50f, 9000); var figure = new Figure();
+            s.Box(0, 0, 2560, 1440, Look.P);
+            var some = new[] { Pose.Idle[who][0], Pose.JabN, Pose.Guard };
+            for (int i = 0; i < some.Length; i++) { s.Save(); s.Move(330 + i * 620, 900); s.Size(1.9f, 1.9f); figure.Draw(s, Look.Page, who, some[i], 0, 0, 1, Vector2.zero); s.Restore(); }
+            for (int i = 0; i < 4; i++) { s.Save(); s.Move(260 + i * 480, 1390); s.Size(3f, 3f); figure.Head(s, Look.Page, who, (Face)i, 1.8f); s.Restore(); }
+            for (int i = 0; i < 2; i++) { s.Save(); s.Move(2250, 1090 + i * 220); figure.Fist(s, Look.Page, i == 0 ? who : 1 - who, 6f); s.Restore(); }
+            figure.Draw(s, Look.Flash, who, Pose.Kick, 2150, 900, 1, Vector2.zero);
+            Png($"close-{who}", new Scene(s, 2560, 1440), 2560, 1440);
         }
     }
 

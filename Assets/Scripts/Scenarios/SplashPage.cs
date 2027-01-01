@@ -23,26 +23,29 @@ public class SplashPage : Scenario
         Rules = new[]
         {
             ("One button, one move", "Any move that lands flows into another. Each works once per combo."),
-            ("Guard", "Hold down. Raise it just in time and it costs nothing. Block too much and it breaks."),
+            ("Guard", "Hold it against anything. Raise it just in time and it costs nothing. Block too much and it breaks."),
+            ("Recover", "Thrown into the air? Press any button to catch yourself. Hold a direction to choose where."),
             ("Vanish", "Puts you behind them, past their guard."),
             ("Meter", "Fills with every blow. Vanish takes a third of it, Splash all of it."),
         },
         Controls = new[]
         {
-            new Briefing.Binding("Move, jump, guard", "[W] [A] [S] [D]", "[Left stick]"),
+            new Briefing.Binding("Move, jump", "[A] [D], [W]", "[Left stick]"),
+            new Briefing.Binding("Guard (hold)", "[S]", "[LT]"),
             new Briefing.Binding("Hail (hold)", "[J]", "[X]"),
             new Briefing.Binding("Crescent", "[K]", "[Y]"),
             new Briefing.Binding("Riser", "[L]", "[B]"),
             new Briefing.Binding("Vanish", "[I]", "[A]"),
-            new Briefing.Binding("Splash", "[Q]", "[LT]"),
+            new Briefing.Binding("Splash", "[Q]", "[LB]"),
             new Briefing.Binding("Dash", "[Space]", "[RT]"),
         },
         Moves = new[]
         {
             new Briefing.Binding("Long combo", "[J] then [K] then [L] then [I]", "[X] then [Y] then [B] then [A]"),
-            new Briefing.Binding("Big finish", "[J] then [K] then [Q]", "[X] then [Y] then [LT]"),
+            new Briefing.Binding("Big finish", "[J] then [K] then [Q]", "[X] then [Y] then [LB]"),
             new Briefing.Binding("Dive kick", "[W] then [K]", "[Left stick] up then [Y]"),
             new Briefing.Binding("Hop back", "Away + [Space]", "Away + [RT]"),
+            new Briefing.Binding("Recover in the air", "[Space]", "[RT]"),
         },
     };
     public override int WinsNeeded => 2;
@@ -55,7 +58,7 @@ public class SplashPage : Scenario
     const int Joined = 1;
 
     /// <summary>What each move is on, in the order of the list on the page.</summary>
-    static readonly (string Keys, string Pad)[] buttons = { ("J", "X"), ("K", "Y"), ("L", "B"), ("I", "A"), ("Q", "LT") };
+    static readonly (string Keys, string Pad)[] buttons = { ("J", "X"), ("K", "Y"), ("L", "B"), ("I", "A"), ("Q", "LB") };
 
     Game sim;
     Board board;
@@ -88,7 +91,11 @@ public class SplashPage : Scenario
         happened = follower != null ? follower.EventCount : 0;
     }
 
-    void OnDestroy() => board?.Dispose();
+    void OnDestroy()
+    {
+        board?.Dispose();
+        Controls.TriggerGuard = false;
+    }
 
     public override void StartRound()
     {
@@ -103,6 +110,7 @@ public class SplashPage : Scenario
     protected override void Update()
     {
         if (board == null) return;
+        Controls.TriggerGuard = true; // every frame: the round before this one switches it off as it goes
         base.Update();
 
         float dt = Mathf.Min(0.1f, Time.deltaTime);
@@ -164,6 +172,7 @@ public class SplashPage : Scenario
     {
         var page = board.Page;
         for (int i = 0; i < buttons.Length; i++) page.Keys[i] = Controls.Say(buttons[i].Keys, buttons[i].Pad);
+        page.Catch = Controls.Say("Space", "RT");
         for (int p = 0; p < 2; p++) page.Names[p] = Make.PlayerName(p);
         board.Draw(sim, open ? Mathf.Clamp01(follower != null && follower.Ready ? follower.Blend : acc / Frame) : 1f, dt);
         sound.Draw(sim, open, dt);

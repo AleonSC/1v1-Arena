@@ -12,7 +12,7 @@ namespace Splash.Sim
         public const long Taps = Moves | Dash | Up | Down;
     }
 
-    public enum Act { Free, Dash, Back, Jump, Guard, Attack, Hurt, Air, Down, Rise, Broken }
+    public enum Act { Free, Dash, Back, Jump, Guard, Attack, Hurt, Air, Down, Rise, Broken, Recover }
     public enum Move { None, Hail, Crescent, Riser, Vanish, Splash, Drop }
 
     /// <summary>What has just happened.</summary>
@@ -35,6 +35,8 @@ namespace Splash.Sim
         Short,
         /// <summary>That was the last blow. Who won, or -1.</summary>
         Won,
+        /// <summary>Thrown into the air, and caught themselves there.</summary>
+        Recover,
     }
 
     public struct Event : IMoment
@@ -70,7 +72,7 @@ namespace Splash.Sim
         /// <summary>Steps of a run up to them, and how far with each.</summary>
         public int RunFor;
         public float RunBy;
-        /// <summary>Hurt or guarding: how long for.</summary>
+        /// <summary>Hurt or guarding: how long for. In the air: how long until they can catch themselves.</summary>
         public int Stun;
         public float Hp = Rules.Health, Guard = Rules.Guard, Meter = Rules.Bar * Rules.FirstBars;
         /// <summary>Steps until the guard starts to mend, and until the next dash.</summary>
@@ -95,6 +97,7 @@ namespace Splash.Sim
                 {
                     case Act.Down: case Act.Rise: return true;
                     case Act.Back: return F <= Rules.BackSafe;
+                    case Act.Recover: return F <= Rules.RecoverSafe;
                     case Act.Attack:
                         return Move == Move.Riser && Part == 0 && F <= Rules.RiserSafe || Move == Move.Splash && F <= Rules.SplashAt + Rules.SplashFor
                             || Move == Move.Vanish && F >= Rules.VanishGone && F < Rules.VanishAt;
@@ -102,6 +105,8 @@ namespace Splash.Sim
                 }
             }
         }
+        /// <summary>Any button catches them now.</summary>
+        public bool Catches => Act == Act.Air && Stun <= 0 && Hp > 0f;
         public bool Helpless => Act == Act.Hurt || Act == Act.Air || Act == Act.Broken;
         public bool Has(int key) => (Held & key) != 0;
 
@@ -249,6 +254,13 @@ namespace Splash.Sim
                     p.VX *= 0.86f;
                     if (--p.Stun <= 0) Be(p, Act.Free);
                     return;
+                case Act.Air:
+                    if (p.Stun > 0) p.Stun--;
+                    if (p.Catches && p.NextFor > 0 && !Over) Recover(i, to);
+                    return;
+                case Act.Recover:
+                    if (p.F >= Rules.RecoverFor) Be(p, Act.Jump);
+                    return;
                 case Act.Broken:
                     p.VX *= 0.86f;
                     if (p.F >= Rules.BrokenFor) { Be(p, Act.Free); p.Guard = Rules.Guard * 0.6f; }
@@ -263,6 +275,19 @@ namespace Splash.Sim
                     return;
                 case Act.Attack: Attack(i, p, o, to); return;
             }
+        }
+
+        /// <summary>Thrown about no longer: over once in the air, towards where they push, and from there on it's a jump.</summary>
+        void Recover(int i, int to)
+        {
+            var p = P[i];
+            int way = (p.Has(Keys.Right) ? 1 : 0) - (p.Has(Keys.Left) ? 1 : 0);
+            Be(p, Act.Recover);
+            p.Face = to; p.NextFor = 0;
+            p.Combo = 0; p.ComboHurt = 0f;
+            p.VX = way * Rules.RecoverAlong;
+            p.VY = -Rules.RecoverUp;
+            Say(Ev.Recover, i, p.X, p.Y);
         }
 
         // ---------------------------------------------------------------- moves
@@ -423,7 +448,7 @@ namespace Splash.Sim
                     else
                     {
                         Say(Ev.Land, who, p.X, 0f);
-                        if (p.Act == Act.Jump) { Be(p, Act.Free); p.VX *= 0.3f; }
+                        if (p.Act == Act.Jump || p.Act == Act.Recover) { Be(p, Act.Free); p.VX *= 0.3f; }
                         else if (p.Act == Act.Attack && p.Move != Move.Splash) { p.Part = 1; p.F = 0; p.VX = 0f; }
                     }
                 }
@@ -555,6 +580,7 @@ namespace Splash.Sim
                 if (o.Y >= 0f) { o.Y = -0.01f; if (up < 0f) up = 8f; } // knocked down from standing: they bounce
                 o.VY = -up;
                 if (move == Move.Riser && !last) o.VX = way * 2.4f;
+                o.Stun = move == Move.Riser ? Rules.AfterRiser : move == Move.Vanish ? Rules.AfterSlam : Rules.AfterBlow;
             }
             else if (move == Move.Hail && n == 0 && still) p.VX = way * 3f;
             Stop = Mathf.Max(Stop, last ? 26 : stop);

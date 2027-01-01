@@ -33,6 +33,8 @@ namespace Splash
             public int Combo; public float ComboHurt; public int ComboAge = 999;
             public int Short = 999;
             public bool Ran, Charged;
+            /// <summary>How far they have turned over, in degrees.</summary>
+            public float Over;
             public Slip Slip;
             public Vector2[][] Tail, Pull;
         }
@@ -203,6 +205,7 @@ namespace Splash
             Pose to = a.To; float takes = 4f;
             void Be(Pose pose, float b) { to = pose; takes = b; }
             void Stand(float b) => Be(Pose.Idle[i][(int)((clock + i * 12f) / 34f) & 1], a.To == Pose.Idle[i][0] || a.To == Pose.Idle[i][1] ? 28f : b);
+            a.Over = p.Act == Act.Recover ? -360f * Mathf.SmoothStep(0f, 1f, (p.F / 2 * 2 + 1f) / (Rules.RecoverFor - 2f)) : 0f;
             switch (p.Act)
             {
                 case Act.Free:
@@ -216,6 +219,7 @@ namespace Splash
                 case Act.Guard: if (p.Stun > 0) Be(Pose.GuardHit, 1f); else Be(Pose.Guard, 2f); break;
                 case Act.Hurt: if (p.Stun > 7) Be(a.Hurt, 1f); else Stand(8f); break;
                 case Act.Air: Be(a.Hurt == Pose.Fly ? Pose.Fly : Pose.Air, 1f); break;
+                case Act.Recover: if (p.F < 11) Be(Pose.Tuck, 3f); else Be(Pose.Fall, 5f); break;
                 case Act.Down: Be(Pose.Down, 2f); break;
                 case Act.Rise: Be(Pose.Land, 7f); break;
                 case Act.Broken: Be(((int)clock / 17 & 1) == 0 ? Pose.Dizzy1 : Pose.Dizzy2, 14f); break;
@@ -400,6 +404,12 @@ namespace Splash
                 case Ev.Jump: Dust(x, 60f, 22f); break;
                 case Ev.Land: Dust(x, 55f, 20f); break;
                 case Ev.Fall: Dust(x, 120f, 30f); Rock(x, 0.5f, 9); shake = Mathf.Max(shake, 12f); break;
+                case Ev.Recover:
+                    front = i; int r = ++seed;
+                    Add(22f, On.Back, (sheet, q, age) => Marks.Ring(sheet, x, y - 190f, 250f, 210f, Ink, Look.Own[i], q, r));
+                    Add(14f, On.Back, (sheet, q, age) => { sheet.Left = 1f - q; Marks.Focus(sheet, x, y - 190f, 210f, Ink, r, 34, 0.9f, 620f); sheet.Left = 1f; });
+                    Word("バッ", x - 150f * d, y - 400f, 96f, -8f, Look.Own[i], 32f);
+                    break;
                 case Ev.Gone: Ghost(i, x, y, d); Word("シュン", x - 120f * d, y - 430f, 74f, -6f, Look.White, 34f); break;
                 case Ev.Back:
                     int s = ++seed;
@@ -518,7 +528,7 @@ namespace Splash
                 if (p.Gone) continue;
                 s.Anchor(a.At.x, a.At.y);
                 if (a.Tail != null) for (int t = 1; t >= 0; t--) figure.Ribbon(s, look, i, a.Tail[t], a.Tail[t].Length, t == 0 ? 20f : 16f);
-                figure.Draw(s, look, i, a.Now, a.At.x, a.At.y, p.Face, new Vector2(Mathf.Clamp(a.Speed.x * 0.9f, -26f, 26f), Mathf.Clamp(a.Speed.y * 0.9f, -20f, 20f)));
+                figure.Draw(s, look, i, a.Now, a.At.x, a.At.y, p.Face, new Vector2(Mathf.Clamp(a.Speed.x * 0.9f, -26f, 26f), Mathf.Clamp(a.Speed.y * 0.9f, -20f, 20f)), a.Over);
             }
             Layer(On.Front); Layer(On.Top);
             s.Restore();

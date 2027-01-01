@@ -2,16 +2,17 @@ using UnityEngine;
 
 namespace Splash
 {
-    /// <summary>What a fighter is coloured with. Rai has a jacket and a scarf; Gozu a mask, horns, beads and a sash.</summary>
+    /// <summary>What a fighter is coloured with. Rai has a jacket and a scarf; Gozu a mask, horns, a pelt, beads and a sash.</summary>
     public sealed class Cloth
     {
-        public Pair Skin, Hair, Jacket, Trim, Pants, Scarf, Wrap, Shoe, Mask, Beads, Horn;
-        public Fill Sheen, Iris, White;
+        public Pair Skin, Hair, Under, Jacket, Trim, Pants, Scarf, Wrap, Shoe, Mask, Beads, Horn, Fur, Iron, Claw;
+        /// <summary>Sheen and Gleam: light on what is black. Fold: where cloth is darkest. Mark and Paint: what an oni has on his skin and on his mask.</summary>
+        public Fill Sheen, Gleam, Fold, Mark, Paint, Iris, White;
 
         public Cloth All(Fill f)
         {
             var p = new Pair(f);
-            return new Cloth { Skin = p, Hair = p, Jacket = p, Trim = p, Pants = p, Scarf = p, Wrap = p, Shoe = p, Mask = p, Beads = p, Horn = p, Sheen = f, Iris = f, White = f };
+            return new Cloth { Skin = p, Hair = p, Jacket = p, Trim = p, Pants = p, Scarf = p, Wrap = p, Shoe = p, Mask = p, Beads = p, Horn = p, Under = p, Fur = p, Iron = p, Claw = p, Sheen = f, Gleam = f, Fold = f, Mark = f, Paint = f, Iris = f, White = f };
         }
     }
 
@@ -23,7 +24,7 @@ namespace Splash
     {
         public static readonly Color32 K = Fill.Hex(0x0e0d10), P = Fill.Hex(0xf7f7f4), White = Fill.Hex(0xffffff), Black = Fill.Hex(0x000000);
         public static readonly Color32 Red = Fill.Hex(0xe3211b), Blue = Fill.Hex(0x2f55e8);
-        public static readonly Fill T1 = new Fill(P, 0.136f), T2 = new Fill(P, 0.214f), T3 = new Fill(P, 0.293f), Dark = new Fill(K, 0.107f);
+        public static readonly Fill T1 = new Fill(P, 0.136f), T2 = new Fill(P, 0.214f), T3 = new Fill(P, 0.293f), Coal = Fill.Hex(0x2b2a30);
         /// <summary>Whose colour: 0 red, 1 blue.</summary>
         public static readonly Color32[] Own = { Red, Blue };
         /// <summary>A blow, from its brightest to its darkest.</summary>
@@ -42,13 +43,15 @@ namespace Splash
             {
                 new Cloth
                 {
-                    Skin = new Pair(P, T1), Hair = new Pair(P, T1), Jacket = new Pair(K), Trim = new Pair(P), Pants = new Pair(P, T1), Scarf = new Pair(Red, Fill.Hex(0x8f0d10)),
-                    Wrap = new Pair(P, T1), Shoe = new Pair(K), Mask = new Pair(P), Beads = new Pair(P), Horn = new Pair(P), Sheen = Fill.Hex(0x8d8d92), Iris = Red, White = White,
+                    Skin = new Pair(P, T2), Hair = new Pair(White, T1), Under = new Pair(T2, T3), Jacket = new Pair(K), Trim = new Pair(P), Pants = new Pair(P, T3), Scarf = new Pair(Red, Fill.Hex(0x8f0d10)),
+                    Wrap = new Pair(P, T2), Shoe = new Pair(K), Mask = new Pair(P), Beads = new Pair(P), Horn = new Pair(P), Fur = new Pair(P), Iron = new Pair(K), Claw = new Pair(P),
+                    Sheen = Fill.Hex(0x6c6c73), Gleam = Fill.Hex(0x6c6c73), Fold = K, Mark = K, Paint = K, Iris = Red, White = White,
                 },
                 new Cloth
                 {
-                    Skin = new Pair(T1, T3), Hair = new Pair(K), Jacket = new Pair(K), Trim = new Pair(P), Pants = new Pair(Dark, K), Scarf = new Pair(Blue, Fill.Hex(0x16247a)),
-                    Wrap = new Pair(P, T2), Shoe = new Pair(K), Mask = new Pair(P, T1), Beads = new Pair(P, T2), Horn = new Pair(P, T2), Sheen = Fill.Hex(0x77777d), Iris = Fill.Hex(0x2f6bff), White = White,
+                    Skin = new Pair(P, T3), Hair = new Pair(K), Under = new Pair(K), Jacket = new Pair(K), Trim = new Pair(P), Pants = new Pair(Coal, K), Scarf = new Pair(Blue, Fill.Hex(0x16247a)),
+                    Wrap = new Pair(P, T2), Shoe = new Pair(K), Mask = new Pair(White, T2), Beads = new Pair(Blue, Fill.Hex(0x16247a)), Horn = new Pair(P, T3), Fur = new Pair(White, T2), Iron = new Pair(Coal, K), Claw = new Pair(Coal, K),
+                    Sheen = Fill.Hex(0x77777d), Gleam = Fill.Hex(0x6c6c73), Fold = K, Mark = K, Paint = Blue, Iris = Fill.Hex(0x58a0ff), White = White,
                 },
             },
         };
@@ -64,8 +67,8 @@ namespace Splash
             for (int i = 0; i < 2; i++)
             {
                 var c = Page.Of[i].All(White);
-                c.Jacket = new Pair(Black); c.Sheen = White; c.Iris = Black; c.Scarf = Page.Of[i].Scarf;
-                if (i == 1) c.Pants = new Pair(Black);
+                c.Jacket = new Pair(Black); c.Iris = Black; c.Fold = c.Mark = Black; c.Scarf = Page.Of[i].Scarf;
+                if (i == 1) { c.Pants = c.Iron = c.Hair = new Pair(Black); c.Paint = Black; }
                 l.Of[i] = c;
             }
             return l;
