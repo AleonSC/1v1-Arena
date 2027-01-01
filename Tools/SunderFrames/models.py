@@ -30,7 +30,7 @@ def outward(at, normal, tris):
     return np.where((l > 1e-5)[:, None], out / np.maximum(l, 1e-9)[:, None], 0)[spot].astype(np.float32)
 
 
-for file in ('Basin', 'Rubble', 'Kiln', 'Tarn'):
+for file in ('Kiln', 'Tarn'):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=os.path.join(ROOT, 'Assets', 'Resources', 'Sunder', file + '.fbx'), colors_type='SRGB')
     nodes, bones = [], {}
@@ -56,7 +56,7 @@ for file in ('Basin', 'Rubble', 'Kiln', 'Tarn'):
         v, nor = get(me.vertices, 'co', 3, len(me.vertices)), get(me.corner_normals, 'vector', 3, n)
         v, nor = v @ F, nor @ F
         tris = np.zeros(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('loops', tris); tris = tris.reshape(-1, 3)
-        tan = outward(v[corner], nor, tris) if file in ('Kiln', 'Tarn') else np.zeros((n, 3), np.float32)
+        tan = outward(v[corner], nor, tris)
         c = me.color_attributes[0]; col = get(c.data, 'color_srgb', 4, len(c.data)); col = col[corner] if c.domain == 'POINT' else col
         row = [v[corner], nor, tan, np.ones((n, 1), np.float32), np.zeros((n, 4), np.float32), col]
         data = np.hstack(row).astype(np.float32)

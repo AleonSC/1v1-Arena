@@ -10,28 +10,31 @@ namespace Sunder
     public sealed class SunderStorm
     {
         /// <summary>The shapes the shader knows. What each wants in k is written there.</summary>
-        public const int Ink = 0, Cut = 1, Ring = 2, Arc = 3, Core = 4, Streak = 5, Beam = 6, Burst = 7, Shield = 8, Jet = 9, Aura = 10, Chip = 11, Boom = 12;
+        public const int Ink = 0, Cut = 1, Ring = 2, Arc = 3, Core = 4, Streak = 5, Beam = 6, Burst = 7, Shield = 8, Jet = 9, Aura = 10, Chip = 11, Boom = 12, Sun = 13, Gate = 14;
 
-        /// <summary>Whose inks: a fighter's (0, 1), bone and spray, and the same fighter's sparks in their other colour (Bolt + who).</summary>
-        public const int Pale = 2, Bolt = 3, White = 5, Sets = 8;
+        /// <summary>Whose inks: a fighter's (0, 1), bone and spray, and the same fighter's sparks in their other colour (Bolt + who), and the stage's own.</summary>
+        public const int Pale = 2, Bolt = 3, White = 5, Stage = 6, Sets = 8;
 
-        const int Max = 4000;
+        readonly int Max;
 
         readonly Mesh mesh;
-        readonly Vector3[] at = new Vector3[Max * 4];
-        readonly Vector4[] uv = new Vector4[Max * 4], x = new Vector4[Max * 4], y = new Vector4[Max * 4], rest = new Vector4[Max * 4];
-        readonly Vector2[] more = new Vector2[Max * 4];
-        readonly int[] tris = new int[Max * 6];
+        readonly Vector3[] at;
+        readonly Vector4[] uv, x, y, rest;
+        readonly Vector2[] more;
+        readonly int[] tris;
         int n;
 
-        public SunderStorm(Transform parent)
+        /// <param name="most">How many cards there may be at once.</param>
+        public SunderStorm(Transform parent, Material material, int most)
         {
+            Max = most;
+            at = new Vector3[Max * 4]; uv = new Vector4[Max * 4]; x = new Vector4[Max * 4]; y = new Vector4[Max * 4]; rest = new Vector4[Max * 4]; more = new Vector2[Max * 4]; tris = new int[Max * 6];
             var go = new GameObject("Storm");
             go.transform.SetParent(parent, false);
             mesh = new Mesh { name = "Sunder storm", hideFlags = HideFlags.DontSave };
             mesh.MarkDynamic();
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            SunderLook.Plain(go.AddComponent<MeshRenderer>(), SunderLook.Storm());
+            SunderLook.Plain(go.AddComponent<MeshRenderer>(), material);
             for (int q = 0; q < Max; q++)
             {
                 int v = q * 4, i = q * 6;

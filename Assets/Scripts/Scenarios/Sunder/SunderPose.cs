@@ -231,7 +231,7 @@ namespace Sunder
                     feel.Quick = f.F < 6 ? 0.95f : 0.5f; feel.Damp = 0.7f;
                     break;
                 case St.Flung: case St.Ko:
-                    if (f.St == St.Ko && f.Pos.y < 0.15f && f.F > 8) { Copy(s.Lying, p); turn = Flat(look); feel.Quick = 0.45f; break; }
+                    if (f.St == St.Ko && f.F > 8 && d.Under(f.Pos, 0.5f) < 0.15f) { Copy(s.Lying, p); turn = Flat(look); feel.Quick = 0.45f; break; }
                     Copy(s.Thrown, p);
                     turn = Along(Quaternion.LookRotation(Away(f, look)), f.Way, 0.52f);
                     // Head over heels, slower and slower.
@@ -248,16 +248,15 @@ namespace Sunder
                     turn = Facing(look, to, 0.8f);
                     Blow(p, s.Hunt, s.HuntHit, s.Idle, f.F, Rules.ChaseHit, Rules.ChaseEnd, ref feel);
                     break;
-                default: Hover(s, f, i, p, now, ref turn); feel.Sway = 1f; break;
+                default: Hover(s, f, i, p, now, Mathf.Clamp01(1f - d.Under(f.Pos, 0.8f) / 0.8f), ref turn); feel.Sway = 1f; break;
             }
             if (d.Over && i == d.Winner) { Copy(s.Won, p); turn = look; p[Lift] += 0.03f * Mathf.Sin(now * 2f); feel = new Feel { Quick = 0.17f, Legs = 0.9f, Damp = 0.95f }; }
             return feel;
         }
 
-        /// <summary>Hanging in the air, or standing where it's shallow: leans into the way it is going.</summary>
-        static void Hover(Style s, Fighter f, int i, float[] p, float now, ref Quaternion turn)
+        /// <summary>Hanging in the air, or standing on a stone: leans into the way it is going.</summary>
+        static void Hover(Style s, Fighter f, int i, float[] p, float now, float ground, ref Quaternion turn)
         {
-            float ground = Mathf.Clamp01(1f - f.Pos.y / 0.8f);
             Mix(s.Idle, s.Stand, ground, p);
             float breath = Mathf.Sin(now * 2.1f + i * 1.7f);
             p[Lift] += 0.05f * breath * (1f - ground);

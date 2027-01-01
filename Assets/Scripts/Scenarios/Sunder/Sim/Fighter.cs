@@ -14,7 +14,7 @@ namespace Sunder.Sim
     public enum Ev
     {
         Swing, Hit, BigHit, Block, Parry, Break, Rush, Dash, Step, Vanish, Appear, Counter, Bolt, BoltHit, Return, BeamStart, BeamHit, BeamEnd,
-        Clash, ClashPush, ClashWon, Gather, Ready, Ascend, Ascended, Unleash, Erupt, Swirl, Burst, Crash, Splash, Column, Shell, Mirror, Tired, Ko, Smash, Recover, Revenge,
+        Clash, ClashPush, ClashWon, Gather, Ready, Ascend, Ascended, Unleash, Erupt, Swirl, Burst, Crash, Splash, Column, Shell, Mirror, Tired, Ko, Smash, Recover, Revenge, Bounce, Gate,
     }
 
     public struct Event : IMoment

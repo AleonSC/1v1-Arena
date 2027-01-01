@@ -26,7 +26,7 @@ namespace UnityEngine
         public static bool operator !=(Color a, Color b) => !(a == b);
         public static implicit operator Vector4(Color c) => new Vector4(c.r, c.g, c.b, c.a);
     }
-    public struct Bounds { public Bounds(Vector3 at, Vector3 size) { } }
+    public struct Bounds { public Vector3 center, size; public Bounds(Vector3 at, Vector3 size) { center = at; this.size = size; } }
 
     public enum HideFlags { None, DontSave, HideAndDontSave, DontUnloadUnusedAsset }
     public class Object

@@ -8,11 +8,16 @@ using UnityEngine;
 namespace Sunder.Tests
 {
     /// <summary>The host's fight and the joiner's, with a line in between. How to run these: README, "Tests".</summary>
+    [TestFixture(1), TestFixture(4), TestFixture(5)] // much to break, much to bounce off, and somebody who is elsewhere all of a sudden
     public class OnlineSunderTests : OnlineTests<Duel, Sunder.Sim.Event>
     {
+        readonly int stage;
+        public OnlineSunderTests(int stage) { this.stage = stage; }
+
         protected override float Dt => Rules.Frame;
         protected override long Taps => Hold.Taps;
-        protected override Duel New(int seed) => new Duel();
+        protected override Duel New(int seed) => new Duel(stage);
+        protected override int About => stage;
         protected override Follower<Duel, Sunder.Sim.Event> Follower(bool watching) => new SunderFollower(watching);
         protected override Func<Duel, long> Bot(int who, int seed) { var b = new Brain(0.5f, seed); return d => new Hold(b.Think(d, who)).Pack(); }
         protected override void Step(Duel d, long a, long b) { d.Step(Hold.Unpack(a), Hold.Unpack(b)); d.Events.Clear(); }

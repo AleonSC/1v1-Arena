@@ -24,8 +24,18 @@ namespace Sunder.Sim
     {
         public const float Frame = 1f / 60f;
 
-        // ---- the basin
-        public const float Radius = 75f, Roof = 46f, BodyRadius = 0.62f, Middle = 1.05f;
+        // ---- the void: no further out, up or down than this from its middle and its lowest spot
+        public const float Radius = 75f, Roof = 46f, BodyRadius = 0.62f, BodyTop = 1.5f, Middle = 1.05f;
+
+        // ---- what is special about the stages
+        /// <summary>How much whoever flies at the black hole is sped up with every step.</summary>
+        public const float HolePull = 1.15f;
+        /// <summary>How near the star has to be to warm, and to burn; and what that gives and takes with every step.</summary>
+        public const float StarWarm = 16f, StarHot = 3.2f, StarKi = 0.55f, StarBurn = 1.1f;
+        /// <summary>How far behind the other one the gate lets go of somebody.</summary>
+        public const float GateBehind = 4.5f;
+        /// <summary>What bouncing off a crystal takes off the life of a bolt.</summary>
+        public const int BounceCost = 15;
 
         // ---- the fighters
         public const float Health = 1900f, Full = 100f;
@@ -90,7 +100,7 @@ namespace Sunder.Sim
 
         // ---- blasts
         public const int TapTime = 13, AimTime = 48, BallTime = 34, CastTime = 15, CastNext = 9, BoltLife = 100, BeamAt = 9, BeamTime = 52, BeamMore = 24;
-        public const float BoltSpeed = 58f, BoltFan = 0.1f, BoltCost = 4f, BoltRadius = 0.35f, BallCost = 9f, BallCostMore = 7f, BallDamage = 28f, BallDamageMore = 26f, BallRadius = 0.35f, BallRadiusMore = 0.45f, BeamSpeed = 120f, BeamCost = 24f, BeamCostMore = 18f, BeamRadius = 0.8f, BeamRadiusMore = 1f, BeamDamage = 2.3f, BeamDamageMore = 1.1f, BeamTurn = 0.0065f;
+        public const float BoltSpeed = 58f, BoltFan = 0.1f, BoltCost = 4f, BoltRadius = 0.35f, BallCost = 9f, BallCostMore = 7f, BallDamage = 28f, BallDamageMore = 26f, BallRadius = 0.35f, BallRadiusMore = 0.45f, BeamSpeed = 120f, BeamLong = 150f, BeamCost = 24f, BeamCostMore = 18f, BeamRadius = 0.8f, BeamRadiusMore = 1f, BeamDamage = 2.3f, BeamDamageMore = 1.1f, BeamTurn = 0.0065f;
         public const int ClashTime = 305, ClashReady = 45; // hammering counts from ClashReady on: first both have to see what's going on
         public const float ClashPush = 0.06f, ClashDamage = 170f;
 
@@ -99,7 +109,7 @@ namespace Sunder.Sim
         public const float AscendHeals = 70f, AscendReach = 12f;
         public const int UnleashShow = 48;
         public const int EruptFollow = 104, EruptAt = 130, EruptEnd = 160;
-        public const float EruptRadius = 6.5f, EruptSpeed = 15f, EruptDamage = 210f;
+        public const float EruptRadius = 6.5f, EruptSpeed = 15f, EruptUnder = 3f, EruptDamage = 210f;
         public const int SwirlAt = 62, SwirlEnd = 172;
         public const float SwirlRadius = 11f, SwirlCore = 3.4f, SwirlPull = 24f, SwirlDamage = 1f, SwirlBurst = 170f, SwirlBurstRadius = 6.5f;
 
@@ -111,7 +121,7 @@ namespace Sunder.Sim
         public const int MirrorBack = 260, MirrorHold = 34;
 
         // ---- hitting things
-        public const float GuardLets = 0.12f, GuardStrike = 5f, GuardSmash = 24f, GuardBeam = 0.5f, GroundDamage = 26f, ColumnDamage = 22f, Smashing = 17f;
+        public const float GuardLets = 0.12f, GuardStrike = 5f, GuardSmash = 24f, GuardBeam = 0.5f, GroundDamage = 26f, StoneDamage = 22f, Smashing = 17f, Hard = 12f;
         public const int DownTime = 34, DownSafe = 18, FlungTime = 48, Recover = 24;
         public const float RecoverCost = 10f;
     }

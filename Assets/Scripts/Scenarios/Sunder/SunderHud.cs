@@ -13,16 +13,19 @@ namespace Sunder
         static readonly Color Gold = new Color(1f, 0.76f, 0.25f), Ink = new Color(0.045f, 0.02f, 0.055f), Empty = new Color(0.17f, 0.13f, 0.20f, 0.95f);
 
         readonly float[] shown = { Rules.Health, Rules.Health };
-        float stage;
+        float stage, since;
+        int place = Stages.Open;
         int star, starForm;
         bool unleash;
         /// <summary>Players who don't want to be told what they can press.</summary>
         public readonly bool[] Quiet = new bool[2];
 
-        public void Reset() { shown[0] = shown[1] = Rules.Health; stage = 0f; }
+        public void Reset() { shown[0] = shown[1] = Rules.Health; stage = since = 0f; }
 
         public void Tick(Duel d, float dt)
         {
+            if (place != d.Stage.Number) { place = d.Stage.Number; since = 0f; }
+            since += dt;
             // Health drains a moment after the blow.
             for (int p = 0; p < 2; p++) shown[p] = d.P[p].Helpless && shown[p] > d.P[p].Hp ? shown[p] : Mathf.MoveTowards(shown[p], d.P[p].Hp, dt * Rules.Health * 0.45f);
             stage = Mathf.MoveTowards(stage, d.Star >= 0 ? 1f : 0f, dt * 6f);
@@ -34,6 +37,7 @@ namespace Sunder
         public void Draw(Duel d, SunderView view, bool open)
         {
             float w = UI.W;
+            if (!open) since = Mathf.Min(since, 0.6f); // it stays up until the fight begins, and a few seconds more
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);
@@ -43,6 +47,7 @@ namespace Sunder
                 else if (open && !d.Over) DrawOwn(d, view, p, r);
             }
             for (int p = 0; p < 2; p++) DrawBars(d, view, p, w);
+            if (stage <= 0f && !d.Over) DrawPlace(d.Stage);
         }
 
         // ---------------------------------------------------------------- pieces
@@ -118,6 +123,19 @@ namespace Sunder
             Bar(last, p, 5f, f.Surge / Rules.Full, full ? Color.Lerp(Gold, Color.white, 0.6f * UI.Pulse(9f)) : new Color(0.86f, 0.58f, 0.14f), new Color(1f, 1f, 1f, 0.3f));
             Word(new Rect(p == 0 ? x : x + wide - 72f, 114f, 72f, 22f), "SURGE", 14, full ? Gold : new Color(0.86f, 0.66f, 0.32f), outer, 2f);
             if (full) Word(new Rect(last.x, 130f, last.width, 24f), "READY", 17, Color.Lerp(Gold, Color.white, 0.5f * UI.Pulse(9f)), inner, 2f);
+        }
+
+        /// <summary>Where they are, and what is special about it: for the first few seconds.</summary>
+        void DrawPlace(Stage s)
+        {
+            const float keep = 4.5f;
+            if (s.Number == Stages.Open || since > keep) return;
+            float a = Mathf.Clamp01(since * 3f) * Mathf.Clamp01((keep - since) * 2f), slide = (1f - Mathf.Clamp01(since * 3f)) * 60f, mid = UI.W / 2f;
+            float wide = Mathf.Max(UI.MeasureTitle(s.Name.ToUpperInvariant(), 54), UI.MeasureTitle(s.Says, 25)) + 130f;
+            UI.Slab(new Rect(mid - wide / 2f - slide, 176f, wide, 116f), UI.Alpha(Ink, 0.72f * a), 34f);
+            UI.Slab(new Rect(mid - wide / 2f - slide, 292f, wide, 5f), UI.Alpha(SunderLook.Paint(s.Mid), a), 1.5f);
+            Word(new Rect(mid - 900f - slide, 180f, 1800f, 66f), s.Name.ToUpperInvariant(), 54, UI.Alpha(SunderLook.Paint(s.Hot), a), TextAnchor.MiddleCenter, 4f);
+            Word(new Rect(mid - 900f - slide, 246f, 1800f, 38f), s.Says, 25, UI.Alpha(Color.white, a), TextAnchor.MiddleCenter, 2f);
         }
 
         // ---------------------------------------------------------------- each player's own part

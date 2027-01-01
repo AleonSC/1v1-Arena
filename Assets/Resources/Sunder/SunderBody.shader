@@ -87,7 +87,8 @@ Shader "Arena/Sunder Body"
                     c *= lerp(0.86, 1, smoothstep(-0.7, 0.5, s)) * lerp(0.72, 1, open);
                     half gleam = Edge(dot(n, normalize(view + key)), lerp(0.999, 0.974, polish)) * step(0.5, polish) * on;
                     c = lerp(c, base * 0.55 + 0.62, gleam * polish * 0.8);
-                    half rim = Edge(away + 0.16 * dot(n, _SunderSun.xyz) + 0.06 * n.y, 0.82) * Edge(dot(n, _SunderSun.xyz) * 0.5 + dot(n, UNITY_MATRIX_V[0].xyz) * 0.5 + 0.22 * n.y, 0.05);
+                    float3 sun = Key(i.world);
+                    half rim = Edge(away + 0.16 * dot(n, sun) + 0.06 * n.y, 0.82) * Edge(dot(n, sun) * 0.5 + dot(n, UNITY_MATRIX_V[0].xyz) * 0.5 + 0.22 * n.y, 0.05);
                     c = lerp(c, lerp(Lin(_Edge.rgb), base, 0.3), rim * 0.75 * saturate(0.45 + 0.55 * _Edge.a));
                     c *= half3(0.80, 0.68, 0.84);
                     // A hard patch of each fire's light on the side that is turned to it.
