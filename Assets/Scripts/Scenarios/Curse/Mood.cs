@@ -8,7 +8,7 @@ namespace Cursed
     {
         public const int Most = 16;
         public static readonly Vector4[] Lamps = new Vector4[Most], Rooms = new Vector4[Most], Windows = new Vector4[20];
-        public readonly Vector4[] Lights = new Vector4[Most], Doors = new Vector4[4], Carried = new Vector4[2], CarriedLights = new Vector4[2], Bodies = new Vector4[3];
+        public readonly Vector4[] Lights = new Vector4[Most], Doors = new Vector4[4], Carried = new Vector4[2], CarriedLights = new Vector4[2], Bodies = new Vector4[3], Pulses = new Vector4[2];
         public readonly Vector4[] Rays = new Vector4[Shade.Angles * 2];
         public Vector4 Moon, Clock;
         public static readonly Vector4 Air = new Vector4(0.004f, 0.004f, 0.009f, 0.05f);
@@ -85,9 +85,15 @@ namespace Cursed
                 // It goes out for a moment when the curse comes over, and comes back in the other colour.
                 if (s.Passes > 0 && s.Held < 0.8f) bright *= s.Held < 0.12f ? 2.2f : Mathf.Clamp01((s.Held - 0.05f) * 1.6f);
                 if (cursed) bright *= Picture(t, 7f);
+                // The flash that freezes it.
+                if (cursed && s.Frozen > 0f) bright *= 1f + 9f * Mathf.Exp(-(Rules.FreezeTime - s.Frozen) * 9f);
                 var p = (cursed ? Cold : Warm) * bright;
                 CarriedLights[i] = new Vector4(p.x, p.y, p.z, bright);
                 Shade.Look(at, s.Shut, Rays, i);
+                // Their pulse: a ring of light that runs through the whole house. Both of them see it.
+                var b = s.Bodies[i];
+                float reach = (Rules.PulseTime - b.Pulse) * Rules.PulseSpeed;
+                Pulses[i] = new Vector4(b.PulseFrom.x, b.PulseFrom.y, reach, b.Pulse > 0f && s.Outcome == 0 ? Mathf.Clamp01(1.15f - reach / 40f) : 0f);
                 Bodies[i] = new Vector4(s.Bodies[i].At.x, s.Bodies[i].At.y, 0.21f, 1.78f);
             }
             Bodies[2] = new Vector4(s.It.x, s.It.y, 0.2f, there > 0f ? 2.3f : 0f);
