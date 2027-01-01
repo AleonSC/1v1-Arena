@@ -2,6 +2,8 @@
 
     dotnet run --project ../../Tools/HandoffPoses      where everything is, first
     python3 look.py talk sold ...                      pictures of those moments, in the work folder (all: every one)
+    python3 look.py film [name]                        work/film-name.mp4 of everything, after HandoffPoses -- film
+    python3 look.py --linear talk ...                  the same, for a project that's set to linear colour
 
 The shaders are taken from their files: Unity's own includes, glslang and spirv-cross turn them into something that Mesa can run.
 UNITY_CG: the folder with UnityCG.cginc (Editor/Data/CGIncludes). Also needed: glslang-tools, spirv-cross, moderngl.
@@ -17,6 +19,7 @@ from PIL import Image
 RES = os.path.join(kit.ROOT, 'Assets', 'Resources')
 CG = os.environ.get('UNITY_CG', '')
 SIZE = (1280, 720)
+LINEAR = '--linear' in sys.argv  # the game runs in gamma: there, light that's drawn on top of light adds up a good deal faster
 
 
 # ---------------------------------------------------------------- shaders
@@ -37,7 +40,7 @@ def translate(path, number=0):
     with tempfile.TemporaryDirectory() as tmp:
         for stage, short in (('vertex', 'vert'), ('fragment', 'frag')):
             f = os.path.join(tmp, 'x.hlsl'); open(f, 'w').write(re.sub(r'#pragma.*', '', body))
-            code = run('cpp', '-P', '-undef', '-nostdinc', '-w', '-x', 'c', '-DSHADER_API_D3D11', '-DSHADER_TARGET=50', '-DUNITY_VERSION=60000030', '-DSHADER_STAGE_' + stage.upper(), '-DUNITY_ENABLE_REFLECTION_BUFFERS',
+            code = run('cpp', '-P', '-undef', '-nostdinc', '-w', '-x', 'c', '-DSHADER_API_D3D11', '-DSHADER_TARGET=50', '-DUNITY_VERSION=60000030', '-DSHADER_STAGE_' + stage.upper(), *([] if LINEAR else ['-DUNITY_COLORSPACE_GAMMA=1']), '-DUNITY_ENABLE_REFLECTION_BUFFERS',
                        '-I', os.path.dirname(os.path.join(RES, path)), '-I', CG, f)
             # Textures the old way, which glslang has forgotten.
             samplers = set(re.findall(r'\bsampler2D(?:_float|_half)?\s+([\w\s,]+);', code)); samplers = {n.strip() for s in samplers for n in s.split(',')}
@@ -86,7 +89,7 @@ class Shader:
                 v = np.asarray(values[n], np.float32)
                 if m['type'] == 'mat4': v = v.T
                 data = v.astype(np.float32).tobytes(); raw[m['offset']:m['offset'] + len(data)] = data
-            b.write(bytes(raw)); b.bind_to_uniform_block(i)
+            b.orphan(); b.write(bytes(raw)); b.bind_to_uniform_block(i)  # a new one each time: nothing has to wait for what was drawn with the last
         for i, n in self.textures: pictures.get(n, pictures['black']).use(i)
 
 
@@ -166,7 +169,9 @@ DEN = {'Leather': ('Leather', 0.45, 0), 'Steel': ('Metal', 0.6, 0.85), 'Gloss': 
 
 
 def lin(c):
-    c = np.array(rgb(c)); return [*np.where(c < 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4), 1.0]
+    c = np.array(rgb(c))
+    if not LINEAR: return [*c, 1.0]
+    return [*np.where(c < 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4), 1.0]
 
 
 class Stage:
@@ -181,7 +186,7 @@ class Stage:
     def load(self, name, srgb, repeat, bumps=False):
         if name in self.pictures: return self.pictures[name]
         im = Image.open(os.path.join(RES, name + '.png')); im = im.convert('RGBA').transpose(Image.FLIP_TOP_BOTTOM)
-        t = self.gl.texture(im.size, 4, im.tobytes(), internal_format=0x8C43 if srgb else None); t.build_mipmaps(); t.filter = (moderngl.LINEAR_MIPMAP_LINEAR, moderngl.LINEAR); t.anisotropy = 8; t.repeat_x = t.repeat_y = repeat
+        t = self.gl.texture(im.size, 4, im.tobytes(), internal_format=0x8C43 if srgb and LINEAR else None); t.build_mipmaps(); t.filter = (moderngl.LINEAR_MIPMAP_LINEAR, moderngl.LINEAR); t.anisotropy = 8; t.repeat_x = t.repeat_y = repeat
         self.pictures[name] = t; return t
 
     def mesh(self, a): return self.gl.buffer(a.tobytes()), len(a)
@@ -204,8 +209,8 @@ class Stage:
         n, fa, t = 0.1, 60, 1 / math.tan(math.radians(fov) / 2); proj = np.array([[t * h / w, 0, 0, 0], [0, t, 0, 0], [0, 0, -(fa + n) / (fa - n), -2 * fa * n / (fa - n)], [0, 0, -1, 0]])
         base = {'unity_MatrixVP': proj @ view, 'unity_ObjectToWorld': np.eye(4), 'unity_WorldToObject': np.eye(4), '_WorldSpaceCameraPos': [x, y, z],
                 '_BridgeBalls': balls, '_BridgeGold': gold, '_BridgeNow': [S['time'][0], 1, 0, 0], '_DenStage': [1, 0, 0, 1], '_DenKey': [0.62 * 0.52, 0.78 * 0.52, 0.52, 0], '_DenLeft': [0.58, 0.62 * 0.58, 0.30 * 0.58, 0], '_DenRight': [0.58, 0.62 * 0.58, 0.30 * 0.58, 0],
-                '_DenFire': [(*g[:3], g[3] * 0.09) for g in gold], '_Cell': [1, 1, 0, 0], '_Still': 0.0, '_Glow': [0, 0, 0, 2.6]}
-        ms = gl.framebuffer([gl.renderbuffer(size, 4, samples=4, dtype='f2')], gl.depth_renderbuffer(size, samples=4)); ms.use(); ms.clear(0.013, 0.022, 0.030, 1)
+                '_DenFire': [(*g[:3], g[3] * 0.055) for g in gold], '_Cell': [1, 1, 0, 0], '_Still': 0.0, '_Glow': [0, 0, 0, 2.6]}
+        ms = gl.framebuffer([gl.renderbuffer(size, 4, samples=4, dtype='f2')], gl.depth_renderbuffer(size, samples=4)); ms.use(); ms.clear(*((0.013, 0.022, 0.030) if LINEAR else (0.12, 0.16, 0.19)), 1)
         gl.enable(moderngl.DEPTH_TEST); gl.disable(moderngl.BLEND); gl.disable(moderngl.CULL_FACE)
         quad = lambda c, w_, h_: self.mesh(np.array([[c[0] + sx * w_ / 2, c[1] + sy * h_ / 2, c[2], 0, 0, -1, 1, 1, 1, 1, sx / 2 + 0.5, sy / 2 + 0.5, 0, 0] for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, -1), (1, 1), (-1, 1))], np.float32))
         both = {'_MainTex': self.far, '_Fog': self.fog}
@@ -224,13 +229,14 @@ class Stage:
         tex = gl.texture(size, 4, dtype='f2'); gl.copy_framebuffer(gl.framebuffer([tex]), ms); tex.repeat_x = tex.repeat_y = False
         if post: tex = self.finish(tex, size)
         a = np.frombuffer(tex.read(), np.float16).reshape(h, w, 4)[::-1, :, :3].astype(np.float32); a = np.nan_to_num(np.clip(a, 0, 1))
-        a = np.where(a < 0.0031308, a * 12.92, 1.055 * np.maximum(a, 1e-9) ** (1 / 2.4) - 0.055); Image.fromarray((a * 255 + 0.5).astype(np.uint8)).save(path)
+        if LINEAR: a = np.where(a < 0.0031308, a * 12.92, 1.055 * np.maximum(a, 1e-9) ** (1 / 2.4) - 0.055)
+        Image.fromarray((a * 255 + 0.5).astype(np.uint8)).save(path)
 
     def finish(self, source, size):
         """PostFx.cs, with the numbers from BridgeView.cs."""
         gl = self.gl; tri = gl.buffer(np.array([[-1, -1, 0, 0, 0], [3, -1, 0, 2, 0], [-1, 3, 0, 0, 2]], np.float32).tobytes())
-        srgb = lambda c: [*np.where(np.array(c) < 0.04045, np.array(c) / 12.92, ((np.array(c) + 0.055) / 1.055) ** 2.4), 1.0]
-        base = {'unity_MatrixVP': np.eye(4), 'unity_ObjectToWorld': np.eye(4), '_Threshold': 0.62, '_Bloom': 0.75, '_Vignette': 0.45, '_Saturation': 1.08, '_Contrast': 0.22, '_Rush': 0.0, '_Occlusion': 0.0, '_Dark': srgb((0.90, 0.98, 1.06)), '_Light': srgb((1.04, 1.0, 0.95)), '_Grain': 0.12 * 0.075, '_Fringe': 0.25, '_Time': [1, 20, 40, 60], '_ScreenParams': [*size, 1 + 1 / size[0], 1 + 1 / size[1]]}
+        srgb = lambda c: [*c, 1.0] if not LINEAR else [*np.where(np.array(c) < 0.04045, np.array(c) / 12.92, ((np.array(c) + 0.055) / 1.055) ** 2.4), 1.0]
+        base = {'unity_MatrixVP': np.eye(4), 'unity_ObjectToWorld': np.eye(4), '_Threshold': 0.62 if LINEAR else 0.86, '_Bloom': 0.75 if LINEAR else 0.34, '_Vignette': 0.45, '_Saturation': 1.08, '_Contrast': 0.22, '_Rush': 0.0, '_Occlusion': 0.0, '_Dark': srgb((0.90, 0.98, 1.06)), '_Light': srgb((1.04, 1.0, 0.95)), '_Grain': 0.12 * 0.075, '_Fringe': 0.25, '_Time': [1, 20, 40, 60], '_ScreenParams': [*size, 1 + 1 / size[0], 1 + 1 / size[1]]}
         def blit(shader, src, dst, extra={}, add=False):
             sh = self.post[shader]; fbo = gl.framebuffer([dst]); fbo.use(); sh.use(dict(base, _MainTex_TexelSize=[1 / src.width, 1 / src.height, src.width, src.height]), dict(self.pictures, _MainTex=src, _ShaftTex=self.pictures['black'], _OccludeTex=self.pictures['white'], **extra))
             if add: gl.enable(moderngl.BLEND); gl.blend_func = moderngl.ONE, moderngl.ONE
@@ -242,6 +248,24 @@ class Stage:
         out = gl.texture(size, 4, dtype='f2'); blit(3, source, out, {'_BloomTex': chain[0]}); return out
 
 
+def film(only):
+    """Draws the films with as many at work as there are processors, and puts the pictures together."""
+    many = os.cpu_count() or 1; films = json.load(open(os.path.join(WORK, 'film.json'))); rate = films.pop('rate')[0]; names = [n for n in films if not only or n in only]
+    for f in os.listdir(WORK):
+        if re.fullmatch(r'film-(%s)-\d{4}\.png' % '|'.join(names), f): os.remove(os.path.join(WORK, f))
+    work = [subprocess.Popen([sys.executable, __file__, 'reel', str(i), str(many), *names] + ['--linear'] * LINEAR, stdout=subprocess.DEVNULL) for i in range(many)]
+    if any([w.wait() for w in work]): sys.exit('Some of the pictures went wrong')
+    for name in names:
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(rate), '-i', os.path.join(WORK, f'film-{name}-%04d.png'), '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', os.path.join(WORK, f'film-{name}.mp4')], check=True); print(name, flush=True)
+
+
+def reel(first, many, *names):
+    films = json.load(open(os.path.join(WORK, 'film.json'))); kit.clear(); stage = Stage()
+    for name, i in [(n, i) for n in names for i in range(len(films[n]))][int(first)::int(many)]: stage.picture(films[name][i], os.path.join(WORK, f'film-{name}-{i:04d}.png'), (640, 360))
+
+
 if __name__ == '__main__':
+    words = [a for a in sys.argv[1:] if a[0] != '-']
+    if words[:1] in (['film'], ['reel']): {'film': lambda *a: film(a), 'reel': reel}[words[0]](*words[1:]); sys.exit()
     all_ = json.load(open(os.path.join(WORK, 'scenes.json'))); kit.clear(); stage = Stage()
-    for name in (all_ if 'all' in sys.argv else sys.argv[1:]): stage.picture(all_[name], os.path.join(WORK, name + '.png')); print(name, flush=True)
+    for name in (all_ if 'all' in sys.argv else words): stage.picture(all_[name], os.path.join(WORK, name + '.png')); print(name, flush=True)
