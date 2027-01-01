@@ -65,6 +65,20 @@ namespace Manor.Sim
         /// <summary>The picture is 16 : 9 on every screen, so that everybody is seen from the same places.</summary>
         public const float Wide = 16f / 9f;
 
+        /// <summary>What a pointer is on: the floor there, or the foot of the wall. at: -1 to 1, from the left and from below.</summary>
+        public Vector2 Point(Room r, Vector2 at)
+        {
+            var d = ahead + right * (at.x * tall * Wide) + up * (at.y * tall);
+            var q = House.Of(r);
+            float t = d.y < -0.01f ? -At.y / d.y : 99f;
+            if (d.x > 0f) t = Mathf.Min(t, (q.At.x + q.Size.x - At.x) / d.x); else if (d.x < 0f) t = Mathf.Min(t, (q.At.x - At.x) / d.x);
+            if (d.z > 0f) t = Mathf.Min(t, (q.At.y + q.Size.y - At.z) / d.z); else if (d.z < 0f) t = Mathf.Min(t, (q.At.y - At.z) / d.z);
+            return new Vector2(At.x + d.x * t, At.z + d.z * t);
+        }
+
+        /// <summary>How far to the left (-1) or the right (1) that is in the picture.</summary>
+        public float Side(Vector2 p) { var d = new Vector3(p.x - At.x, 0f, p.y - At.z); return Mathf.Clamp(Vector3.Dot(d, right) / (Mathf.Max(0.5f, Vector3.Dot(d, ahead)) * tall * Wide), -1f, 1f); }
+
         /// <summary>Which way on the floor is up, or to the right, in this picture.</summary>
         public Vector2 Floor(Vector2 stick) { var f = new Vector2(ahead.x, ahead.z).normalized; return f * stick.y + new Vector2(-f.y, f.x) * stick.x; }
     }

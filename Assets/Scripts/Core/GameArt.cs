@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Double Time's (Art/Sector/menu.py), Say Cheese's (Art/Cosplay/see.html), Tin Bull's (Art/Bull/README.md), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py), Quiet Please's (Art/Quiet/menu.py), Small Wheels' (Tools/WheelsPress), Last Two Standing's (Art/Standing/menu.py), Floor Model's (Art/Showroom/menu.py), Hard Shoulder's (Art/Shoulder/README.md), Dress Code's (Art/Dress/menu.py), Half Light's (Art/HalfPipe/menu.py), Big Crunch's (Art/Crunch/menu.py), Split the Party's (Art/Split/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Double Time's (Art/Sector/menu.py), Say Cheese's (Art/Cosplay/see.html), Tin Bull's (Art/Bull/README.md), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py), Quiet Please's (Art/Quiet/menu.py), Guest of Horror's (Art/Manor/menu.py), Small Wheels' (Tools/WheelsPress), Last Two Standing's (Art/Standing/menu.py), Floor Model's (Art/Showroom/menu.py), Hard Shoulder's (Art/Shoulder/README.md), Dress Code's (Art/Dress/menu.py), Half Light's (Art/HalfPipe/menu.py), Big Crunch's (Art/Crunch/menu.py), Split the Party's (Art/Split/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -123,6 +123,7 @@ public static class GameArt
         { typeof(ShortCircuit), new Entry { Tagline = "Small cars. Large egos. Mind the cat", Draw = RemoteRacers, Start = 0.4f } }, // a moment of a real race
         { typeof(HangTime), new Entry { Tagline = "Keep swinging. It's a long way down", Draw = Swingers, Start = 0.4f } }, // drawn by its own shaders
         { typeof(QuietPlease), new Entry { Tagline = "She can't see you. She can hear you", Draw = Shushed, Start = 0.4f } }, // drawn by its own shaders
+        { typeof(GuestOfHorror), new Entry { Tagline = "Dinner is served. Don't stay for it", Draw = Guests, Start = 0.4f } }, // moments of the game, by its own shaders
         { typeof(HardShoulder), new Entry { Tagline = "Don't slow down. Don't look up", Draw = Trucker, Start = 0.4f } }, // both of its films
         { typeof(SmallWheels), new Entry { Tagline = "The floor is off limits", Draw = Fingerboards, Start = 0.4f } }, // a moment of a real race
         { typeof(LastTwoStanding), new Entry { Tagline = "Two walked in. The street keeps one", Draw = Survivors, Start = 0.4f } }, // a scene in its own street
@@ -1661,6 +1662,21 @@ public static class GameArt
         c.Image(shushed[0], new Shift(2f * Sin(t * turn), 0f, 1.06f + 0.02f * Sin(t * turn + 1f)));
         c.Image(shushed[1], new Shift(4f * Sin(t * turn + 2f), 2f * Sin(t * turn * 2f), 1.06f + 0.025f * Sin(t * turn + 2f)));
         c.Image(shushed[2], new Shift(-3f * Sin(t * turn + 0.6f), 1.5f * Sin(t * turn * 2f + 1f), 1.08f));
+    }
+
+    static readonly Texture2D[] guests = new Texture2D[4];
+
+    /// <summary>Guest of Horror: somebody alone in a passage, until the house looks in and its candles go green. Art/Manor/menu.py took the pictures.</summary>
+    static void Guests(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.02f, 0.012f, 0.014f));
+        for (int i = 0; i < guests.Length; i++) if (guests[i] == null) guests[i] = Resources.Load<Texture2D>("Manor/Menu" + i);
+        foreach (var g in guests) if (g == null) return;
+        float beat = Mathf.Repeat(t, 2.4f);
+        bool seen = beat > 1.2f;
+        c.Image(guests[(seen ? 2 : 0) + (int)(beat / 0.3f) % 2], new Shift(0f, 0f, 1.09f));
+        float snow = 1f - Mathf.Min(Mathf.Abs(beat - 1.2f), Mathf.Min(beat, 2.4f - beat)) / 0.1f; // where one turns into the other
+        for (int i = 0; snow > 0f && i < 40; i++) c.Box(-170f + 340f * Odd(i, beat), -125f + i * 6.4f, 30f + 90f * Odd(i, 3f), 3f, new Color(0.75f, 0.9f, 0.8f, 0.5f * snow * Odd(i, 5f + beat)));
     }
 
     static Texture2D fingerboards;
