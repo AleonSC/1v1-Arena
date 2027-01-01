@@ -16,13 +16,13 @@ namespace Beach.Sim
 
         // The two
         public const float Body = 0.32f;
-        /// <summary>Walking spills next to nothing. Running does.</summary>
-        public const float Walk = 2.7f, Run = 4.5f;
+        /// <summary>Walking spills next to nothing. Sprinting does.</summary>
+        public const float Walk = 2.7f, Run = 6.2f;
         public const float Push = 30f;
         /// <summary>How much slower something full makes you than the same thing empty, and wading makes anybody.</summary>
         public const float Heavy = 0.22f, Wade = 0.82f;
         /// <summary>How much of what's in it goes over the edge in a second, for something that sloshes as much as a bucket.</summary>
-        public const float SpillWalk = 0.012f, SpillRun = 0.11f;
+        public const float SpillWalk = 0.012f, SpillRun = 0.15f;
         /// <summary>From how far you can pick something up, and how near the tank you have to come to pour.</summary>
         public const float Reach = 1.15f, TankNear = 1.95f;
         /// <summary>Litres a second into the tank.</summary>
@@ -40,6 +40,14 @@ namespace Beach.Sim
         /// <summary>Whoever was hit or told off can't be hit again for so long.</summary>
         public const float Safe = 3f;
 
+        // Holes
+        /// <summary>How many things each of the two can puncture in a game. A hole stays for good.</summary>
+        public const int Pokes = 3;
+        /// <summary>What part of what's in it runs out of a hole in a second, except while it is held in the sea or poured out.</summary>
+        public const float Leak = 0.16f;
+        /// <summary>How long it takes to jab at something, or at the pelican, and how long until the next time.</summary>
+        public const float PokeFor = 0.32f, PokeAgain = 0.5f;
+
         // The pelican
         /// <summary>Half of how much of the shore it sees at a time, and how fast its look moves along it.</summary>
         public const float GazeHalf = 1.8f, GazeSpeed = 3.4f;
@@ -47,6 +55,8 @@ namespace Beach.Sim
         public const float RestLeast = 1.1f, RestMost = 2.8f, DozeLeast = 3.5f, DozeMost = 6f;
         /// <summary>One look in so many is a nap.</summary>
         public const int DozeOne = 5;
+        /// <summary>From how far somebody can wake it (the foot of its tower is 1.17 away from whoever leans against it), and how long it then looks for the other one, and how fast.</summary>
+        public const float WakeNear = 1.55f, WokeFor = 4f, WokeSpeed = 4.2f;
         /// <summary>It has to look twice: so long until it is sure of what it sees, and how fast it forgets.</summary>
         public const float Sure = 0.6f, Forget = 0.8f;
         /// <summary>How long you stand there and are told off. All of the water is gone.</summary>
