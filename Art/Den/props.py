@@ -476,21 +476,23 @@ def Sneakers(m, c, a, col, trim):
         m.place = keep
 
 
-def cushion(m, c, rot, col, trim, s=0.36):
-    keep, m.place = m.place, m.place @ at(c, rot); n = 12; bm = bmesh.new(); sides = []
+def cushion(m, c, rot, col, trim, s=0.36, rest=None):
+    """It lies flat, its face up: turned by 90 and a bit round x it stands and leans back. rest: where a spot of it ends up that would be inside what it leans on."""
+    put = at(c, rot); back = put.inverted(); soft = (lambda p: back @ rest(put @ Vector(p))) if rest else Vector
+    keep, m.place = m.place, m.place @ put; n = 12; bm = bmesh.new(); sides = []
     for side in (1, -1):
         g = []
         for j in range(n + 1):
             for i in range(n + 1):
                 u, v = i / n * 2 - 1, j / n * 2 - 1; p = (1 - u ** 4) * (1 - v ** 4)
-                g.append(bm.verts.new((u * s / 2 * (1 - 0.09 * (1 - v * v)), v * s / 2 * (1 - 0.09 * (1 - u * u)), side * 0.075 * p ** 0.6)))
+                g.append(bm.verts.new(soft((u * s / 2 * (1 - 0.09 * (1 - v * v)), v * s / 2 * (1 - 0.09 * (1 - u * u)), side * 0.075 * p ** 0.6))))
         for j in range(n):
             for i in range(n): q = [g[j * (n + 1) + i], g[j * (n + 1) + i + 1], g[(j + 1) * (n + 1) + i + 1], g[(j + 1) * (n + 1) + i]]; bm.faces.new(q if side > 0 else q[::-1])
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
     m.add(bm, 'Cloth', col, smooth=80)
     e = [(-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1)]
     for (x0, y0), (x1, y1) in zip(e, e[1:]):
-        pts = [(x0 + (x1 - x0) * t / 6, y0 + (y1 - y0) * t / 6) for t in range(7)]; m.tube([(u * s / 2 * (1 - 0.09 * (1 - v * v)), v * s / 2 * (1 - 0.09 * (1 - u * u)), 0) for u, v in pts], 0.005, 'Cloth', trim, seg=6)
+        pts = [(x0 + (x1 - x0) * t / 6, y0 + (y1 - y0) * t / 6) for t in range(7)]; m.tube([soft((u * s / 2 * (1 - 0.09 * (1 - v * v)), v * s / 2 * (1 - 0.09 * (1 - u * u)), 0)) for u, v in pts], 0.005, 'Cloth', trim, seg=6)
     m.place = keep
 
 
@@ -516,7 +518,9 @@ def Couch():
             q = [a[i], a[i + 1], b[i + 1], b[i]]; f = bm.faces.new([v for v, _ in q])
             for l, (_, uv) in zip(f.loops, q): l[lay].uv = uv
     m.add(bm, 'Quilt', (1, 1, 1), smooth=80, uv='own')
-    cushion(m, (-0.74, 0.08, 0.64), (-72, 0, 14), '#a8432f', '#e0a93a'); cushion(m, (0.80, 0.06, 0.63), (-70, 0, -22), '#c98f2c', '#7a2f2a', 0.33)
+    # They stand on the seat in its two corners, lean against its back and give where they touch. quilt: how thick what hangs over the back is there.
+    def rest(quilt): return lambda p: Vector((max(-0.812, min(0.812, p.x)), min(p.y, 0.201 + 0.143 * (p.z - 0.60) - quilt), max(p.z, 0.574)))
+    cushion(m, (-0.645, 0.140, 0.735), (70, 0, 16), '#a8432f', '#e0a93a', rest=rest(0.004)); cushion(m, (0.645, 0.105, 0.722), (68, 0, -18), '#c98f2c', '#7a2f2a', 0.33, rest(0.044))
     return m
 
 
