@@ -49,9 +49,14 @@ def words():
 raw = lambda s, t: np.frombuffer(base64.b64decode(s), t)
 
 
-def thing(d):
+Turned = ['desk', 'clock', 'alarm']  # the browser's world is a mirror of Unity's, and these have something to read on them
+
+
+def thing(d, mirror=False):
     """Flat sides: corners are shared only where the light falls on them the same."""
-    v = raw(d['v'], '<i2').reshape(-1, 3).astype(int); c = raw(d['c'], np.uint8).astype(int); t = v.reshape(-1, 3, 3).astype(float)
+    v = raw(d['v'], '<i2').reshape(-1, 3).astype(int); c = raw(d['c'], np.uint8).astype(int)
+    if mirror: v = (v * [-1, 1, 1]).reshape(-1, 3, 3)[:, [0, 2, 1]].reshape(-1, 3); c = c.reshape(-1, 3)[:, [0, 2, 1]].ravel()
+    t = v.reshape(-1, 3, 3).astype(float)
     n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; n = np.repeat(np.rint(n * 127).astype(int), 3, axis=0)
     q, i = np.unique(np.c_[v, n, c], axis=0, return_inverse=True); i = i.ravel(); assert len(q) < 65536
     return struct.pack('<ii', len(q), len(i)) + q[:, :3].astype('<i2').tobytes() + q[:, 3:6].astype(np.int8).tobytes() + q[:, 6].astype(np.uint8).tobytes() + i.astype('<u2').tobytes()
@@ -89,6 +94,6 @@ def her(P, i):
 if __name__ == '__main__':
     text = (root / 'Mockups/QuietPlease/models.js').read_text(); models = json.loads(text[text.index('{'):text.rindex('}') + 1])
     page('PageFine.png', 40, 1); page('PageBold.png', 56, 2); wide = words()
-    o = b''.join(thing(models[k]) for k in Things) + b''.join(person(k, models[k]) for k in People) + struct.pack(f'<{len(wide)}f', *wide)
+    o = b''.join(thing(models[k], k in Turned) for k in Things) + b''.join(person(k, models[k]) for k in People) + struct.pack(f'<{len(wide)}f', *wide)
     (out_ / 'Models.bytes').write_bytes(o)
     for f in sorted(out_.glob('*')): print(f.name, f.stat().st_size // 1024, 'KB')

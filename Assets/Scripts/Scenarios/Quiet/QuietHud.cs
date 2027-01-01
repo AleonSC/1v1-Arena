@@ -177,11 +177,11 @@ namespace Quiet
             string head = g.Winner < 0 ? "nobody got out." : g.Winner == who ? $"{{{who}you got out.}}" : who < 0 ? $"{Name(g.Winner)} got out." : $"{{{g.Winner}they got out.}}";
             if (g.Midnight) head = g.Winner < 0 ? "nobody won." : g.Winner == who ? $"{{{who}you win.}}" : who < 0 ? $"{Name(g.Winner)} wins." : $"{{{g.Winner}they win.}}";
             int n = (int)(over * Letters);
-            Say(head, w * 0.5f, h * 0.60f, 0.5f, n, 92);
+            Say(head, w * 0.5f, h * 0.07f, 0.5f, n, 92);
             for (int i = 0; i < 2; i++)
             {
                 int p = i == 0 ? Mathf.Max(0, who) : 1 - Mathf.Max(0, who);
-                Say($"{Name(p)} had {Books(g.Got(p))}, {Times(g.P[p].Shushes)}.", w * 0.5f, h * 0.60f + 138f + i * (High + 6f), 0.5f, n - 14 - i * 30);
+                Say($"{Name(p)} had {Books(g.Got(p))}, {Times(g.P[p].Shushes)}.", w * 0.5f, h * 0.07f + 138f + i * (High + 6f), 0.5f, n - 14 - i * 30);
             }
         }
     }

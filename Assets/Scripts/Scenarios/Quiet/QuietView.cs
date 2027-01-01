@@ -206,6 +206,7 @@ namespace Quiet
             if (e.Kind == Ev.Noise) Hear(g, e);
             if (e.Kind == Ev.Shush && e.Who == who) shake = 1f;
             if (e.Kind == Ev.Over && e.N == 1) { strikes = 3; strike = 0f; }
+            else if (e.Kind == Ev.Over && e.Who >= 0) { Spread(e.At, 40f, 1.6f, QuietLook.Own[e.Who]); Light(new Vector3(e.At.x, 2.4f, e.At.y), 60f, Color.Lerp(QuietLook.Own[e.Who], Color.white, 0.3f)); }
         }
 
         void Hear(Match g, in Quiet.Sim.Event e)
