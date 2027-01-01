@@ -55,10 +55,10 @@ namespace Sunder
         public Vector3 Heart => root.position;
         public Vector3 HeadAt => head.position + head.up * 0.12f;
         public Vector3 ChestAt => chest.TransformPoint(new Vector3(0f, 0.17f, 0.2f));
-        public Vector3 Up => chest.up;
+        /// <summary>How the whole body is turned and tilted, and which way its head points.</summary>
+        public Quaternion Body => root.rotation;
+        public Vector3 Up => root.up;
         public Vector3 Front => root.forward;
-        /// <summary>How fast it is seen to move, in metres a second.</summary>
-        public Vector3 Pace => drift * 60f;
         /// <summary>0 right, 1 left.</summary>
         public Vector3 Hand(int side) => fore[side].TransformPoint(new Vector3(0f, -b.Fore, 0f));
         public Vector3 Foot(int side) => foot[side].TransformPoint(new Vector3(0f, -0.04f, 0.08f));
