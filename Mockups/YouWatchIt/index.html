@@ -1,0 +1,28 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width"><title>You Watch It</title>
+<meta name="claude:search" content="You Watch It: a playable mockup of a one-on-one horror game in a dark tailor's workshop. Hold Space to look down and pick a padlock while a tailor's dummy creeps closer whenever nobody is looking, like red light green light or Weeping Angels. Stare it down to send it after your rival.">
+<style>
+@font-face{font-family:Elite;src:url(fonts/Elite.ttf)}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#050403;color:#2a1d12;font-family:Elite,'Courier New',monospace;user-select:none;-webkit-user-select:none}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;left:0;top:0;transform-origin:0 0}#hud>*{position:absolute}
+.tag{background:#dcc79c;padding:18px 26px 16px 62px;border-radius:6px;clip-path:polygon(34px 0,100% 0,100% 100%,34px 100%,0 72%,0 28%);font-size:30px;line-height:36px;display:flex;gap:20px;align-items:center;min-height:80px;white-space:nowrap}.tag:before{content:'';position:absolute;left:22px;top:calc(50% - 10px);width:20px;height:20px;border-radius:50%;background:#1a110a}
+.pins{display:flex;gap:8px}.pins i{width:16px;height:34px;border-radius:3px;box-shadow:inset 0 0 0 4px #2a1d1240;position:relative;overflow:hidden}.pins i b{position:absolute;inset:auto 0 0 0;background:currentColor}
+.slide{transition:translate .22s ease-in,opacity .22s}.away{translate:0 -260px;opacity:0}
+#you{left:44px;top:44px;rotate:-1.5deg;color:#1f5cae}#rival{left:44px;top:146px;rotate:1deg;color:#b3281f}.tag .n{width:92px;padding-top:6px}
+#tape{left:546px;top:60px;rotate:.6deg}#mark{transition:transform .12s}#bulb{right:44px;top:44px;rotate:1.2deg;padding-right:22px}
+#say{right:44px;bottom:44px;rotate:-1.5deg}#say kbd{font:inherit;background:#2a1d12;color:#dcc79c;border-radius:5px;padding:6px 14px 2px;margin-right:4px}
+#lock{right:64px;top:40px;rotate:-.6deg}#lock.away{translate:0 -330px}
+#eye{width:150px;height:150px;margin:-75px;pointer-events:none}
+#card{inset:0;display:none;align-items:center;justify-content:center}#card.on{display:flex}
+.paper{width:900px;background:#dcc79c;border-radius:10px;padding:64px 76px 56px;rotate:-.7deg;box-shadow:0 26px 90px #000c;text-align:left;position:relative}.paper:before{content:'';position:absolute;left:50%;top:22px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#120c07}
+.paper h1{font-size:84px;line-height:88px;font-weight:400;letter-spacing:-2px;text-align:center;text-wrap:balance}.paper p{font-size:31px;line-height:42px;margin-top:10px;text-align:center}
+.paper ul{list-style:none;padding:0;margin:34px 0 0}.paper li{font-size:30px;line-height:39px;display:grid;grid-template-columns:86px 1fr;align-items:center;min-height:86px;border-top:3px dashed #2a1d1238}.paper li svg{display:block}
+.paper button{font:inherit;font-size:36px;line-height:40px;display:block;margin:34px auto 0;background:#2a1d12;color:#f2e2bd;border:0;border-radius:8px;padding:20px 44px 14px;cursor:pointer}.paper button:hover{background:#45301e}.paper button:focus-visible{outline:5px solid #1f5cae;outline-offset:4px}
+#tally{display:flex;justify-content:center;gap:54px;margin-top:26px;font-size:34px}#tally span:first-child{color:#1f5cae}#tally span:last-child{color:#b3281f}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#dcc79c;font-size:24px;background:#050403}
+</style>
+<canvas id=c></canvas>
+<div id=hud hidden>
+<div id=you class=tag></div><div id=rival class="tag slide"></div><div id=tape class=slide></div><div id=bulb class="tag slide"></div><div id=lock class="slide away"></div><div id=say class=tag></div><div id=eye hidden></div>
+<div id=card></div></div>
+<div id=load>Turning the lights on</div>
+<script src=pictures.js></script><script src=sim.js></script><script src=sound.js></script><script src=view.js></script><script src=main.js></script></html>

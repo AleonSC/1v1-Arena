@@ -83,11 +83,11 @@ OPEN = ((.06, .10, .06), (.02, .12, .08), (-.02, .14, .10), (.03, .10, .08))  # 
 LOOSE = ((.35, .35, .2), (.28, .32, .2), (.2, .28, .18), (.1, .2, .15))
 
 
-def padlock(body='#c9962f', shackle='#cfd6da', k=1.0, hole='#120d08'):
+def padlock(body='#c9962f', shackle='#cfd6da', k=1.0, hole='#120d08', opened=False):
     """Faces -y, its middle in the origin, 9 cm wide."""
     br, st = (.24, .95, 0, 0), (.16, .95, 0, 0); c = Clay((-.06, -.03, -.055), (.06, .03, .045), .0011); q = np.abs(c.P) - np.array([.037, .010, .031]); c.d = np.linalg.norm(np.maximum(q, 0), axis=-1) + np.minimum(q.max(-1), 0) - .008
     for z in (-.020, .024): r = np.abs(c.P[..., 2] - z); c.d = smax(c.d, -(np.hypot(r, np.minimum(c.d, 0)) - .0016), .001)
-    o = [c.skin(body, br), tube([(-.026, 0, .03), (-.026, 0, .062), (-.019, 0, .082), (0, 0, .091), (.019, 0, .082), (.026, 0, .062), (.026, 0, .03)], [.0072] * 7, shackle, 16, 7, st)]
+    o = [c.skin(body, br), tube([(-.026, 0, .03), (-.026, 0, .062), (-.019, 0, .082), (0, 0, .091), (.019, 0, .082), (.026, 0, .062), (.026, 0, .03)], [.0072] * 7, shackle, 16, 7, st).at(move(.026, 0, .030) @ rot('z', -38) @ move(-.026, 0, 0) if opened else np.eye(4))]
     o += [lathe([(0, 0), (0, .0165), (.003, .0165), (.0045, .0145), (.0045, 0)], '#e2b552', 36, br).at(move(0, -.0185, -.002) @ rot('x', 90)), ball((0, -.0222, .003), (.0052, .0024, .0052), hole, (.9, 0, 0, 0), 16), B(-.0022, .0022, -.0242, -.0205, -.0115, .002, hole, (.9, 0, 0, 0))]
     return join(o).at(size(k))
 
@@ -99,16 +99,20 @@ def chain(path, k=1.0, c='#aab2b6'):
     return join(o)
 
 
-def yours(at=(-.035, .50, 1.412), skin='#e0ad88', sleeve='#2f78d6', cuff='#2561b4', lock=None, big=.98, m=(.5, 0, 0, 0), nails='#efc4a8', wool=.8, step=.0016):
-    """Your own hands, as you see them: the left one holds the padlock, the right one works the pick."""
-    x, y, z = at; o = [(lock or padlock(k=big)).at(move(*at) @ rot('z', -7) @ rot('x', -16))]
+def yours(at=(-.035, .50, 1.412), skin='#e0ad88', sleeve='#2f78d6', cuff='#2561b4', lock=None, big=.98, m=(.5, 0, 0, 0), nails='#efc4a8', wool=.8, step=.0016, turn=(0, 0, 0), opened=False, arms_=True):
+    """Your own hands, as you see them: the left one holds the padlock, the right one works the pick. turn: that hand and the pick turned round the keyhole, in degrees. Without arms they float, in a pair of cuffs."""
+    x, y, z = at; o = [(lock or padlock(k=big, opened=opened)).at(move(*at) @ rot('z', -7) @ rot('x', -16))]
     ld, rd = V3(.50, .66, .56), V3(-.60, .55, .42); lw, rw = V3(x - .116, y - .068, z - .108), V3(x + .165, y - .130, z - .090)
     o.append(hand(lw, ld, (-.84, .46, .10), True, ((.34, .5, .35), (.32, .5, .35), (.30, .5, .35), (.28, .45, .3)), (.24, .50, .22), .05, .98, skin, m, step=step, nails=nails))
-    rh = hand(rw, rd, (.50, -.30, .80), False, ((.66, .75, .45), (.60, .75, .45), (.46, .72, .42), (.55, .50, .30)), (.20, .70, .10), .02, .98, skin, m, step=step, nails=nails); g = V3(x + .062, y - .074, z - .026); go = g - hand.grip; rw = rw + go; o.append(rh.at(move(*go)))  # its thumb and finger have the pick
-    st = (.14, .95, 0, 0); tip = V3(x + .002, y - .028, z - .006); e = (g - tip) * 1.0; e = e / np.linalg.norm(e); l = np.linalg.norm(g - tip); q = tip + e * (l + .085); a = tip + e * (l - .034); o += [tube([tip, tip + e * .03, a], [.0016, .0024, .0030], '#e4eaee', 10, 5, st), tube([a, a + e * .006, q - e * .006, q], [.0042, .0060, .0066, .0042], '#b3282c', 14, 4, (.25, 0, 0, 0))]
+    rh = hand(rw, rd, (.50, -.30, .80), False, ((.66, .75, .45), (.60, .75, .45), (.46, .72, .42), (.55, .50, .30)), (.20, .70, .10), .02, .98, skin, m, step=step, nails=nails); g = V3(x + .062, y - .074, z - .026); go = g - hand.grip; rw = rw + go; right = [rh.at(move(*go))]  # its thumb and finger have the pick
+    st = (.14, .95, 0, 0); tip = V3(x + .002, y - .028, z - .006); e = (g - tip) * 1.0; e = e / np.linalg.norm(e); l = np.linalg.norm(g - tip); q = tip + e * (l + .085); a = tip + e * (l - .034); right += [tube([tip, tip + e * .03, a], [.0016, .0024, .0030], '#e4eaee', 10, 5, st), tube([a, a + e * .006, q - e * .006, q], [.0042, .0060, .0066, .0042], '#b3282c', 14, 4, (.25, 0, 0, 0))]
     top = V3(x, y + .012, z + .083 * big); o.append(chain([(x - .20, y + .17, 1.245), (x - .11, y + .12, 1.285), (x - .045, y + .055, z + .030), top, (x + .045, y + .055, z + .030), (x + .11, y + .12, 1.285), (x + .20, y + .17, 1.245)]))
-    def arm(w, d, e): d = np.array(d, float); d /= np.linalg.norm(d); cu = Clay(np.minimum(w, e) - .12, np.maximum(w, e) + .12, .0035); cu.cone(w - d * .018, e, .041, .058, 0); cu.cone(w + d * .004, w - d * .024, .035, .036, .006); cuff_ = lambda p: np.where((((p - w) @ d) > -.030)[:, None], rgb(cuff), rgb(sleeve)) * (1 + .05 * np.sin(((p - w) @ np.cross(d, V3(0, 0, 1))) * 900))[:, None]; return cu.skin(cuff_, (wool, 0, 0, 0), lambda p: wob(p, 26, 5) * .0045)
-    o += [arm(lw, ld, lw + V3(-.25, -.12, -.10)), arm(rw, rd, rw + V3(.18, -.15, -.12))]; return join(o)
+    def arm(w, d, e):
+        d = np.array(d, float); d /= np.linalg.norm(d)
+        if not arms_:
+            c = lathe([(.006, .0285), (.009, .0325), (.005, .0365), (-.045, .0385), (-.060, .0400), (-.066, .0385), (-.066, .0330), (-.050, .0320), (-.050, 0)], [cuff] * 2 + [sleeve] + [cuff] * 2 + ['#173f78'] * 3, 120, (wool, 0, 0, 0)); a = np.arctan2(c.v[:, 1], c.v[:, 0]); c.v = c.v * (1 + .012 * np.sin(a * 30))[:, None] ** V3(1, 1, 0); M = np.eye(4); M[:3, :3] = np.stack([*frame((0, 0, 0), np.cross(d, V3(0, 0, 1)), d)[0].T], 1); return c.at(np.array(move(*w)) @ M)
+        cu = Clay(np.minimum(w, e) - .12, np.maximum(w, e) + .12, .0035); cu.cone(w - d * .018, e, .041, .058, 0); cu.cone(w + d * .004, w - d * .024, .035, .036, .006); cuff_ = lambda p: np.where((((p - w) @ d) > -.030)[:, None], rgb(cuff), rgb(sleeve)) * (1 + .05 * np.sin(((p - w) @ np.cross(d, V3(0, 0, 1))) * 900))[:, None]; return cu.skin(cuff_, (wool, 0, 0, 0), lambda p: wob(p, 26, 5) * .0045)
+    o.append(arm(lw, ld, lw + V3(-.25, -.12, -.10))); right.append(arm(rw, rd, rw + V3(.18, -.15, -.12))); T = np.array(move(*tip)) @ rot('x', turn[0]) @ rot('y', turn[1]) @ rot('z', turn[2]) @ move(*-tip); return join(o + [join(right).at(T)])
 
 
 def head(kind='egg', skin='#e9b896', m=(.28, 0, 0, 0), step=.0016, seam=None):
@@ -193,9 +197,9 @@ def mom(skin='#eab596', dress='#f2c230', apron='#fbf7ec', shine=.26):
     return join(o)
 
 
-def dummy(linen='#cdbb98', wood='#8a5630', shine=.38, glow=0):
+def dummy(linen='#cdbb98', wood='#8a5630', shine=.38, pose=None):
     """A tailor's dummy that somebody has given arms. It has no legs, only a stand."""
-    J = {**LUNGE, 'head': ((-.02, -.165, 1.70), 10, 17, 6)}; ln, wd, ir = (.9, 0, 0, 0), (shine, 0, 0, 0), (.45, .8, 0, 0); o = []
+    J = {**LUNGE, 'head': ((-.02, -.165, 1.70), 10, 17, 6), **(pose or {})}; cr, cl_ = J.get('curl', (OPEN, OPEN)); ln, wd, ir = (.9, 0, 0, 0), (shine, 0, 0, 0), (.45, .8, 0, 0); o = []
     weave = lambda p: 1 + .05 * np.sin(p[:, 2] * 1500)[:, None] * np.sin(p[:, 0] * 1500)[:, None] + .07 * wob(p, 9, 3)[:, None]
     def body(p):
         x, z = p[:, 0] + .01, p[:, 2]; c = rgb(linen) * weave(p); s = (np.abs(np.abs(x) - .070 - .25 * np.abs(z - 1.14) ** 1.4) < .0016) | (np.abs(x) < .0014) | (np.abs(z - 1.135) < .0016) | (np.abs(z - 1.36 - .2 * x * x) < .0014); c = np.where(s[:, None], rgb('#5d4a36'), c)
@@ -209,7 +213,7 @@ def dummy(linen='#cdbb98', wood='#8a5630', shine=.38, glow=0):
         if coat: c = Clay(np.minimum(S, E) - .1, np.maximum(S, E) + .1, .003); c.cone(S - d * .01, E - d * .03, .066, .060, 0); o.append(c.skin(lambda p: rgb('#39415a') * (1 + .1 * wob(p, 14, 4)[:, None]), ln, lambda p: wob(p, 24, 8) * .006))
         else: o.append(limb(S + d * .045, E - d * .035, .034, .026, grain, wd, .038))
         o.append(limb(E + g * .035, Wr - g * .024, .029, .017, grain, wd, .032))
-    o += [hand(J['wr'], J['rout'], J['rback'], False, OPEN, (.62, .18, .15), .17, 1.06, grain, wd, .80, 1.16, .0015), hand(J['wl'], J['lout'], J['lback'], True, OPEN, (.60, .2, .2), .15, 1.06, grain, wd, .80, 1.16, .0015)]
+    o += [hand(J['wr'], J['rout'], J['rback'], False, cr, (.62, .18, .15), .17, 1.06, grain, wd, .80, 1.16, .0015), hand(J['wl'], J['lout'], J['lback'], True, cl_, (.60, .2, .2), .15, 1.06, grain, wd, .80, 1.16, .0015)]
     n = np.array(J['neck']); tp = [(-.075, -.17, 1.13), (-.072, -.215, 1.30), (-.060, -.165, 1.50), (-.02, .0, 1.56), (.055, -.05, 1.545), (.064, -.19, 1.42), (.074, -.215, 1.28), (.082, -.19, 1.05)]; o.append(tube(tp, [(.011, .0012)] * 8, '#f0cf3c', 8, 9, (.5, 0, 0, 0)))
     o += [lathe([(.02, .0), (.02, .135), (.05, .15), (.07, .10), (.09, .022), (.70, .020), (.74, .030), (.80, .028), (.90, .03)], '#3a2a1e', 28, wd).at(move(hp[0], hp[1], 0)), lathe([(.80, .11), (.84, .135), (.88, .132)], wood, 36, wd).at(move(hp[0], hp[1], 0))]
     for a in (100, 220, 340): t = math.radians(a); o += [tube([(hp[0], hp[1], .20), (hp[0] + .14 * math.cos(t), hp[1] + .14 * math.sin(t), .14), (hp[0] + .27 * math.cos(t), hp[1] + .27 * math.sin(t), .055)], [.018, .016, .014], '#2b2a2c', 10, 5, ir), ball((hp[0] + .27 * math.cos(t), hp[1] + .27 * math.sin(t), .030), .030, '#c79a48', (.3, .9, 0, 0), 14)]
