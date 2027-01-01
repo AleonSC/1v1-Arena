@@ -18,7 +18,7 @@ namespace Cursed
         public static readonly Hands[] Hands = new Hands[2];
         static readonly Mesh[] skins = new Mesh[5]; // it, both visitors, both players' own hands
         static Texture2D shade, rays;
-        static Shader shader;
+        static Shader shader, echo;
 
         /// <summary>What they wear: their own colour, but as old velvet.</summary>
         static Color Coat(int player)
@@ -32,6 +32,7 @@ namespace Cursed
         {
             if (shader == null) shader = Resources.Load<Shader>("CurseLit");
             if (shader == null) { Debug.LogError("Missing shader: Resources/CurseLit"); shader = Make.LitBase.shader; }
+            if (echo == null) echo = Resources.Load<Shader>("CurseEcho");
             if (Leaf == null) Build();
             Shader.SetGlobalTexture("_CurseShade", shade);
             Shader.SetGlobalTexture("_CurseRay", rays);
@@ -106,6 +107,7 @@ namespace Cursed
             Shader.SetGlobalVectorArray("_CurseCarry", m.Carried);
             Shader.SetGlobalVectorArray("_CurseCarryLight", m.CarriedLights);
             Shader.SetGlobalVectorArray("_CurseBody", m.Bodies);
+            Shader.SetGlobalVectorArray("_CursePulse", m.Pulses);
             Shader.SetGlobalVector("_CurseMoon", m.Moon);
             Shader.SetGlobalVector("_CurseTime", m.Clock);
         }
@@ -143,6 +145,8 @@ namespace Cursed
             public readonly Transform Root;
             public readonly Material Paint;
             readonly GameObject skin;
+            GameObject ghost;
+            Material glow;
             readonly Rig rig;
             readonly Transform[] bones;
 
@@ -157,16 +161,35 @@ namespace Cursed
                     bones[i] = new GameObject("Bone").transform;
                     bones[i].SetParent(Root, false);
                 }
-                skin = new GameObject("Skin");
-                skin.transform.SetParent(Root, false);
-                var r = skin.AddComponent<SkinnedMeshRenderer>();
-                Plain(r, Paint = CurseModels.Paint(haunt));
+                skin = Dress("Skin", mesh, Paint = CurseModels.Paint(haunt));
+            }
+
+            GameObject Dress(string name, Mesh mesh, Material paint)
+            {
+                var go = new GameObject(name);
+                go.transform.SetParent(Root, false);
+                var r = go.AddComponent<SkinnedMeshRenderer>();
+                Plain(r, paint);
                 r.sharedMesh = mesh;
                 r.bones = bones;
                 r.quality = SkinQuality.Bone4;
                 r.updateWhenOffscreen = false;
                 r.localBounds = new Bounds(new Vector3(0f, 1f, 0f), Vector3.one * 5f);
+                return go;
             }
+
+            /// <summary>Glows through walls, on this layer. How much: rgb its light, a from 0 (not at all) to 1.</summary>
+            public void Echo(Vector4 light, int layer)
+            {
+                bool on = light.w > 0.003f && echo != null;
+                if (on && ghost == null) ghost = Dress("Echo", skin.GetComponent<SkinnedMeshRenderer>().sharedMesh, glow = new Material(echo));
+                if (ghost == null) return;
+                if (ghost.activeSelf != on) ghost.SetActive(on);
+                if (!on) return;
+                ghost.layer = layer;
+                glow.SetVector(echoes, light);
+            }
+            static readonly int echoes = Shader.PropertyToID("_Echo");
 
             public static Puppet Figure(Transform parent) => new Puppet(It, skins[0], parent, new Vector4(0f, 0f, 1f, 0f));
             public static Puppet Visitor(int who, Transform parent) => new Puppet(Visitors[who], skins[1 + who], parent, default);

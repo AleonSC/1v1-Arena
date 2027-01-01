@@ -18,11 +18,14 @@ namespace Cursed
             public float Yaw, Pitch, Lunge, LungeWait, Miss, Shock, Safe, Rush, Push;
             /// <summary>The door they're up against, and the open one they could slam, or -1.</summary>
             public int Door = -1, Slam = -1;
+            /// <summary>See Guest.</summary>
+            public float Pulse, PulseWait, Sprint, TrickWait;
+            public Vector2 PulseFrom;
         }
 
         /// <summary>Seconds played, and how fast they go by (0 while nothing moves).</summary>
         public float Time, Pace;
-        public float Clock, Flash, Held, Pause, ItYaw;
+        public float Clock, Flash, Held, Pause, Frozen, ItYaw;
         public int Holder, Passes, Outcome;
         public Vector2 It, ItGoing;
         public readonly Body[] Bodies = { new Body(), new Body() };
@@ -36,9 +39,12 @@ namespace Cursed
         /// <summary>How close it is to whoever it's after.</summary>
         public float Gap => (Cursed.At - It).magnitude;
 
+        /// <summary>How well a player's pulse shows them something at this place, 0 to 1.</summary>
+        public float Shows(int who, Vector2 at) => Outcome != 0 ? 0f : CurseSim.Shows(Bodies[who].Pulse, Bodies[who].PulseFrom, at);
+
         public void Take(CurseSim s, float pace)
         {
-            Time = s.Time; Pace = pace; Clock = s.Clock; Flash = s.Flash; Held = s.Held; Pause = s.Pause; ItYaw = s.ItYaw;
+            Time = s.Time; Pace = pace; Clock = s.Clock; Flash = s.Flash; Held = s.Held; Pause = s.Pause; Frozen = s.Frozen; ItYaw = s.ItYaw;
             Holder = s.Holder; Passes = s.Passes; Outcome = s.Outcome; It = s.It; ItGoing = s.ItGoing;
             for (int i = 0; i < 2; i++)
             {
@@ -46,6 +52,7 @@ namespace Cursed
                 var b = Bodies[i];
                 b.At = g.At; b.Going = g.Going; b.Yaw = g.Yaw; b.Pitch = g.Pitch; b.Lunge = g.Lunge; b.LungeWait = g.LungeWait; b.Miss = g.Miss;
                 b.Shock = g.Shock; b.Safe = g.Safe; b.Rush = g.Rush; b.Push = g.Push; b.Door = g.Door; b.Slam = s.DoorInReach(g.At);
+                b.Pulse = g.Pulse; b.PulseWait = g.PulseWait; b.Sprint = g.Sprint; b.TrickWait = g.TrickWait; b.PulseFrom = g.PulseFrom;
             }
             s.Shut.CopyTo(Shut, 0); s.Moments.CopyTo(Moments, 0);
             MomentCount = s.MomentCount;
@@ -62,6 +69,7 @@ namespace Cursed
             {
                 Body p = a.Bodies[i], q = b.Bodies[i], mine = Bodies[i];
                 mine.At = Slip(p.At, q.At, t); mine.Yaw = Mathf.LerpAngle(p.Yaw, q.Yaw, t); mine.Pitch = Mathf.Lerp(p.Pitch, q.Pitch, t);
+                if (p.Pulse > q.Pulse) mine.Pulse = Mathf.Lerp(p.Pulse, q.Pulse, t); // the wave glides
             }
             for (int i = 0; i < Doors; i++) Shut[i] = Mathf.Lerp(a.Shut[i], b.Shut[i], t);
         }
@@ -104,12 +112,13 @@ namespace Cursed
 
         void Walk()
         {
-            Pass(ref Time); Pass(ref Pace); Pass(ref Clock); Pass(ref Flash); Pass(ref Held); Pass(ref Pause); Pass(ref ItYaw);
+            Pass(ref Time); Pass(ref Pace); Pass(ref Clock); Pass(ref Flash); Pass(ref Held); Pass(ref Pause); Pass(ref Frozen); Pass(ref ItYaw);
             Pass(ref Holder); Pass(ref Passes); Pass(ref Outcome); Pass(ref It); Pass(ref ItGoing);
             foreach (var b in Bodies)
             {
                 Pass(ref b.At); Pass(ref b.Going); Pass(ref b.Yaw); Pass(ref b.Pitch); Pass(ref b.Lunge); Pass(ref b.LungeWait); Pass(ref b.Miss);
                 Pass(ref b.Shock); Pass(ref b.Safe); Pass(ref b.Rush); Pass(ref b.Push); Pass(ref b.Door); Pass(ref b.Slam);
+                Pass(ref b.Pulse); Pass(ref b.PulseWait); Pass(ref b.Sprint); Pass(ref b.TrickWait); Pass(ref b.PulseFrom);
             }
             for (int i = 0; i < Shut.Length; i++) Pass(ref Shut[i]);
             Pass(ref MomentCount);

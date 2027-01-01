@@ -20,6 +20,7 @@ float4 _CurseDoor[4];           // how open each door is, four to a row
 float4 _CurseCarry[2];          // the players' lights. xyz: where, w: how far it reaches
 float4 _CurseCarryLight[2];     // the same
 float4 _CurseBody[3];           // whoever walks about. xy: where, z: how wide, w: how tall
+float4 _CursePulse[2];         // the players' pulses. xy: where from, z: how far it has got, w: how bright it is (0: there is none)
 float _CurseSelf;               // whose eyes this is seen through: they don't see their own shadow. -1: nobody's
 float4 _CurseMoon;              // rgb: what comes in at the windows, w: lightning
 float4 _CurseWindow[20];        // x: which wall, y: where along it, z: 1 if there is one
@@ -367,9 +368,26 @@ float3 CurseSurface(float3 p, float3 eye, float3 normal, float4 uv, float4 paint
     light += m.albedo * bounce * (0.75 + 0.25 * n.y) * (1.0 - m.metal * 0.5);
     light *= corner;
     light += m.glow * (1.0 - corner);
+    // A pulse runs over everything, with a wake behind it. No wall stops it.
+    for (int k = 0; k < 2; k++)
+    {
+        float4 pulse = _CursePulse[k];
+        if (pulse.w <= 0.0) continue;
+        float behind = pulse.z - length(p.xz - pulse.xy);
+        float ring = exp(-behind * behind * 5.0) + (behind > 0.0 ? 0.22 * exp(-behind * 0.55) : 0.0);
+        light += float3(0.34, 0.72, 1.5) * (m.albedo + 0.06) * ring * pulse.w * 1.5;
+    }
     // At the edges, a trace of cold light, so that it can be made out in the dark.
     light += float3(0.42, 0.62, 1.0) * m.albedo * min(_Haunt.z, 1.0) * 0.35 * pow(1.0 - saturate(dot(n, v)), 3.0);
     return lerp(_CurseAir.rgb, light, exp(-length(eye - p) * _CurseAir.w)) * max(_Haunt.z, 1.0);
+}
+
+/// Somebody shown by a pulse, through walls: brightest round the edges. echo: its light, and how much of it there is.
+float3 CurseGhost(float3 p, float3 eye, float3 normal, float4 echo)
+{
+    float rim = pow(1.0 - abs(dot(normalize(normal), normalize(eye - p))), 1.7);
+    float lines = 0.75 + 0.25 * sin(p.y * 70.0 - _CurseTime.x * 9.0);
+    return echo.rgb * (0.07 + 0.62 * rim) * lines * echo.w;
 }
 
 #endif

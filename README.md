@@ -235,7 +235,10 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 - Cameras, lasers, cut glass and running feet all give the thief away. No power means no cameras, lasers or grilles for seven seconds.
 
 **The Curse (first-person):** something walks towards whoever is cursed. It never stops, and only they can see it. Don't let it catch you, and don't be the cursed one at midnight (2 minutes).
-W A S D move, Mouse look, Click lunge, Space slam a door. Gamepad: RT lunge, A slam. M: music on/off.
+W A S D move, Mouse look, Click lunge, Space slam a door, Q pulse, E (or right click) freeze it or sprint. Gamepad: RT lunge, A slam, Y pulse, LT freeze or sprint. M: music on/off.
+- **Pulse** (both, every 15 seconds): a wave runs through the house. For 4 seconds you see your rival in blue and it in red, through walls. Your rival sees the wave, and hears where it came from.
+- **Freeze it** (cursed, every 16 seconds): a flash that stops it for 2.5 seconds, from up to 8 metres away.
+- **Sprint** (not cursed, every 14 seconds): faster than your rival for 1.8 seconds.
 - **Cursed:** touch your rival to pass it on. They can't give it back for 4 seconds. You run faster. The blue arrow on your camera shows where they are, the red one where it is.
 - **The televisions and night-lights** go dim when it comes near, whoever it's after. Lightning shows it to both of you.
 - **Doors:** slam one behind you. Your rival has to break through; it just opens them.
