@@ -398,8 +398,8 @@ namespace Sunder
             var heart = f.Heart;
             if (Random.value < aura[i] * 0.9f)
             {
-                var at = heart + new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(-1f, 0.6f), Random.Range(-0.6f, 0.6f));
-                Add(at, Vector3.up * (i == 0 ? Random.Range(1.5f, 4f) : Random.Range(0.6f, 2f)) + Any() * 0.6f, Random.value < 0.4f ? SunderStorm.Bolt + i : i, Random.Range(0.015f, 0.035f), Random.Range(0.5f, 1.1f), -1.5f);
+                var at = heart + Figures[i].Body * new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(-1f, 0.6f), Random.Range(-0.6f, 0.6f));
+                Add(at, Figures[i].Up * (i == 0 ? Random.Range(1.5f, 4f) : Random.Range(0.6f, 2f)) + Any() * 0.6f, Random.value < 0.4f ? SunderStorm.Bolt + i : i, Random.Range(0.015f, 0.035f), Random.Range(0.5f, 1.1f), -1.5f);
             }
             if (f.St == St.Gather && f.F >= Rules.GatherStart)
             {
