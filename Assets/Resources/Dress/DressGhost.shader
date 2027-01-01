@@ -15,7 +15,8 @@ Shader "Arena/Dress Ghost"
             #pragma vertex vert
             #pragma fragment frag
             #include "Dress.cginc"
-            float4 _Bones[57], _Glow;
+            #include "DressBones.cginc"
+            float4 _Glow;
             float _Fade;
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float4 uv : TEXCOORD0; float4 bones : TEXCOORD1; float4 hangs : TEXCOORD2; };
             struct v2f { float4 pos : SV_POSITION; float3 world : TEXCOORD0; float3 normal : TEXCOORD1; };
@@ -23,13 +24,8 @@ Shader "Arena/Dress Ghost"
             v2f vert(appdata v)
             {
                 v2f o;
-                int4 i = (int4)(v.bones + 0.5) * 3;
-                float4 a = _Bones[i.x] * v.hangs.x + _Bones[i.y] * v.hangs.y + _Bones[i.z] * v.hangs.z + _Bones[i.w] * v.hangs.w;
-                float4 b = _Bones[i.x + 1] * v.hangs.x + _Bones[i.y + 1] * v.hangs.y + _Bones[i.z + 1] * v.hangs.z + _Bones[i.w + 1] * v.hangs.w;
-                float4 c = _Bones[i.x + 2] * v.hangs.x + _Bones[i.y + 2] * v.hangs.y + _Bones[i.z + 2] * v.hangs.z + _Bones[i.w + 2] * v.hangs.w;
-                float4 p = float4(v.vertex.xyz, 1.0);
-                o.world = float3(dot(a, p), dot(b, p), dot(c, p));
-                o.normal = float3(dot(a.xyz, v.normal), dot(b.xyz, v.normal), dot(c.xyz, v.normal));
+                o.world = v.vertex.xyz; o.normal = v.normal;
+                Posed(o.world, o.normal, v.uv, v.bones, v.hangs);
                 o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1.0));
                 return o;
             }

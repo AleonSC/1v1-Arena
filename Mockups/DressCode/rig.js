@@ -7,8 +7,14 @@ const hash=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.fl
 const noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);return lerp(lerp(hash(i,j),hash(i+1,j),u),lerp(hash(i,j+1),hash(i+1,j+1),u),v)};
 // a smooth curve through [x,y] points
 const curve=pts=>x=>{let i=0;while(i<pts.length-2&&x>pts[i+1][0])i++;const[a,b]=[pts[i],pts[i+1]],k=cl01((x-a[0])/(b[0]-a[0])),p=pts[Math.max(0,i-1)],n=pts[Math.min(pts.length-1,i+2)],h=b[0]-a[0],m0=(b[1]-p[1])/((b[0]-p[0])||1)*h,m1=(n[1]-a[1])/((n[0]-a[0])||1)*h,k2=k*k,k3=k2*k;return(2*k3-3*k2+1)*a[1]+(k3-2*k2+k)*m0+(-2*k3+3*k2)*b[1]+(k3-k2)*m1};
-const B={pel:0,spi:1,che:2,nec:3,hea:4,uaL:5,faL:6,haL:7,uaR:8,faR:9,haR:10,thL:11,shL:12,foL:13,thR:14,shR:15,foR:16,swL:17,swR:18},NB=19;
+const B={pel:0,spi:1,che:2,nec:3,hea:4,uaL:5,faL:6,haL:7,uaR:8,faR:9,haR:10,thL:11,shL:12,foL:13,thR:14,shR:15,foR:16,swL:17,swR:18,
+ // halfway in each joint, so that cloth keeps its width there; and the wide ends of trousers
+ elL:19,elR:20,knL:21,knR:22,hpL:23,hpR:24,sdL:25,sdR:26,hmL:27,hmR:28},NB=29;
 const UA=.285,FA=.265,TH=.42,SH=.42;
+// half of the shortest turn from a to b
+const halfway=(a,b)=>{const h=a.clone().add(b);if(h.lengthSq()<1e-6)return QN();return QN().setFromUnitVectors(a,h.normalize().add(a).normalize())};
+// how much each side of a joint, and the bone in the middle of it, holds: x from 0 to 1 across it
+const joint=(x,a,m,b)=>[[a,Math.max(0,1-2*x)],[m,1-Math.abs(2*x-1)],[b,Math.max(0,2*x-1)]];
 // ---------- skeleton: a pose becomes a matrix per bone
 class Skel{
  constructor(){this.m=Array.from({length:NB},()=>new T3.Matrix4());this.j={};this.sw=[V(0,-1,0),V(0,-1,0)];this.sv=[V(),V()]}
@@ -22,18 +28,20 @@ class Skel{
   for(let n=0;n<3;n++)feet.forEach((F,i)=>{if(!F.down)return;const h=hip(i?-1:1),d=F.p.clone().sub(h),L=d.length(),m=(TH+SH)*S*.985;if(L>m)pel.addScaledVector(d,(L-m)/L*.8)});
   const up=(p,q,x,y,z)=>V(x,y,z).multiplyScalar(S).applyQuaternion(q).add(p),spi=up(pel,qp,0,.10,0),che=up(spi,qs,0,.17,0),nec=up(che,qc,0,.28,-.01),qn=qc.clone().slerp(qh,.5),hea=up(nec,qn,0,.07,.005);
   Skel.one.setScalar(S);this.set(B.pel,pel,qp);this.set(B.spi,spi,qs);this.set(B.che,che,qc);this.set(B.nec,nec,qn);this.set(B.hea,hea,qh);J.pel=pel;J.che=che;J.hea=hea;J.qp=qp;J.qc=qc;J.head=up(hea,qh,0,.12,.02);
-  for(const i of[0,1]){const s=i?-1:1,k=i?'R':'L',H=w(P[k]),sh=up(che,qc,s*.185,.20,0),r=H.clone().sub(sh),L=r.length()/S;sh.addScaledVector(r,cl01((L-.42)/.16)*.055/L);
+  for(const i of[0,1]){const s=i?-1:1,k=i?'R':'L',H=w(P[k]),sh=up(che,qc,s*.185,.20,0),r=H.clone().sub(sh),L=r.length()/S;if(!P.straight)sh.addScaledVector(r,cl01((L-.42)/.16)*.055/L);
    const a=this.ik(sh,H,UA*S,FA*S,dirw(P[i?'re':'le'])),up1=a.e.clone().sub(sh).normalize(),fo=a.t.clone().sub(a.e).normalize(),fr=a.p.clone().negate(),q1=this.frame(up1,fr),q2=this.frame(fo,fr);
-   this.set(B['ua'+k],sh,q1);this.set(B['fa'+k],a.e,q2);const[be,tw]=P[i?'rw':'lw'];const qw=q2.clone().multiply(QN().setFromAxisAngle(AY,tw*D2R)).multiply(QN().setFromAxisAngle(AX,be*D2R));this.set(B['ha'+k],a.t,qw);J['sh'+k]=sh;J['el'+k]=a.e;J['ha'+k]=up(a.t,qw,0,-.075,0);J['wr'+k]=a.t;
+   this.set(B['ua'+k],sh,q1);this.set(B['fa'+k],a.e,q2);this.set(B['el'+k],a.e,q1.clone().slerp(q2,.5));this.set(B['sd'+k],sh,qc.clone().multiply(halfway(V(s*.7071,-.7071,0),up1.clone().applyQuaternion(qc.clone().invert()))));const[be,tw]=P[i?'rw':'lw'];const qw=q2.clone().multiply(QN().setFromAxisAngle(AY,tw*D2R)).multiply(QN().setFromAxisAngle(AX,be*D2R));this.set(B['ha'+k],a.t,qw);J['sh'+k]=sh;J['el'+k]=a.e;J['ha'+k]=up(a.t,qw,0,-.075,0);J['wr'+k]=a.t;
    // the hanging part of a wide sleeve swings on its own
    const sw=this.sw[i],sv=this.sv[i],mid=a.e.clone().lerp(a.t,.75);if(this.lm&&dt>0){const vel=mid.clone().sub(this.lm[i]).divideScalar(dt);sv.addScaledVector(V(0,-1,0).sub(sw),dt*95).addScaledVector(vel.clampLength(0,9),-dt*5.5).multiplyScalar(Math.exp(-7*dt));sw.addScaledVector(sv,dt);sw.normalize()}(this.nm=this.nm||[])[i]=mid;
    const dr=sw.clone().addScaledVector(fo,-sw.dot(fo));if(dr.lengthSq()<.02)dr.addScaledVector(fr,-.2);dr.normalize();this.set(B['sw'+k],a.e,this.frame(fo,dr.clone().negate()));
-   const h=hip(s),F=feet[i],g=this.ik(h,F.p,TH*S,SH*S,dirw(P[i?'rk':'lk'])),q3=this.frame(g.e.clone().sub(h).normalize(),g.p),q4=this.frame(g.t.clone().sub(g.e).normalize(),g.p);this.set(B['th'+k],h,q3);this.set(B['sh'+k],g.e,q4);this.set(B['fo'+k],g.t,F.q);J['hi'+k]=h;J['kn'+k]=g.e;J['an'+k]=g.t;J['fo'+k]=V(0,-.03*S,.09*S).applyQuaternion(F.q).add(g.t)}
+   const h=hip(s),F=feet[i],g=this.ik(h,F.p,TH*S,SH*S,dirw(P[i?'rk':'lk'])),q3=this.frame(g.e.clone().sub(h).normalize(),g.p),q4=this.frame(g.t.clone().sub(g.e).normalize(),g.p);this.set(B['th'+k],h,q3);this.set(B['sh'+k],g.e,q4);this.set(B['fo'+k],g.t,F.q);this.set(B['kn'+k],g.e,q3.clone().slerp(q4,.5));
+   {const td=g.e.clone().sub(h).normalize(),sd=g.t.clone().sub(g.e).normalize(),dn=V(0,-1,0);this.set(B['hp'+k],h,qp.clone().multiply(halfway(V(0,-1,0),td.applyQuaternion(qp.clone().invert()))));this.set(B['hm'+k],g.e,this.frame(sd.clone().addScaledVector(dn.addScaledVector(sd,-dn.dot(sd)),.25).normalize(),g.p))}
+   J['hi'+k]=h;J['kn'+k]=g.e;J['an'+k]=g.t;J['fo'+k]=V(0,-.03*S,.09*S).applyQuaternion(F.q).add(g.t)}
   this.lm=[this.nm[0].clone(),this.nm[1].clone()]}
 }
 Skel.one=V(1,1,1);
-// the pose the shapes are made in: arms at 45 degrees, legs straight
-const BIND=(()=>{const s=new Skel(),p=full({}),a=.7071;Object.assign(p,{h:[0,.95,0],hr:[0,0,0],c:[0,0,0],d:[0,0,0],L:[.185+a*.548,1.42-a*.548,0],R:[-.185-a*.548,1.42-a*.548,0],le:[0,0,-1],re:[0,0,-1],lk:[0,0,1],rk:[0,0,1],lw:[0,0],rw:[0,0]});const feet=[1,-1].map(k=>({p:V(k*.095,.0915,0),q:QN(),down:false}));s.solve(p,V(),0,1,feet,0);
+// the pose the shapes are made in: arms at 45 degrees, arms and legs straight (the shoulders where they are at rest: reaching pulls them out)
+const BIND=(()=>{const s=new Skel(),p=full({}),a=.7071;Object.assign(p,{h:[0,.95,0],hr:[0,0,0],c:[0,0,0],d:[0,0,0],L:[.185+a*.56,1.42-a*.56,0],R:[-.185-a*.56,1.42-a*.56,0],le:[0,0,-1],re:[0,0,-1],lk:[0,0,1],rk:[0,0,1],lw:[0,0],rw:[0,0],straight:true});const feet=[1,-1].map(k=>({p:V(k*.095,.0915,0),q:QN(),down:false}));s.solve(p,V(),0,1,feet,0);
  // the sleeve bones hang toward the body in this pose
  for(const i of[0,1]){const k=i?-1:1,d=V(k*a,-a,0),e=s.j[i?'elR':'elL'],dr=V(-k*a,-a,0);s.set(i?B.swR:B.swL,e,s.frame(d,dr.negate()))}return s})();
 const INV=BIND.m.map(m=>m.clone().invert());
@@ -45,26 +53,40 @@ function sheet(nu,nv,fn,o={}){const pos=[],uv=[],si=[],sw=[],ix=[];for(let j=0;j
  if(o.closed){const n=g.attributes.normal;for(let j=0;j<=nv;j++){const a=j*N,b=a+nu,x=n.getX(a)+n.getX(b),y=n.getY(a)+n.getY(b),z=n.getZ(a)+n.getZ(b),l=Math.hypot(x,y,z)||1;n.setXYZ(a,x/l,y/l,z/l);n.setXYZ(b,x/l,y/l,z/l)}}return g}
 function merge(gs){const g=new T3.BufferGeometry(),ix=[];let n=0;for(const k of['position','normal','uv','skinIndex','skinWeight']){const s=gs[0].attributes[k].itemSize,A=k==='skinIndex'?Uint16Array:Float32Array,a=new A(gs.reduce((q,h)=>q+h.attributes[k].array.length,0));let o=0;for(const h of gs){a.set(h.attributes[k].array,o);o+=h.attributes[k].array.length}g.setAttribute(k,new T3.BufferAttribute(a,s))}for(const h of gs){for(const i of h.index.array)ix.push(i+n);n+=h.attributes.position.count}g.setIndex(ix);return g}
 const one=b=>()=>[[b,1]];
+// noise that closes round a tube, and folds in cloth: soft puffs with sharp creases between them, slanting, some deep and some hardly there
+const round=(u,q,fu,fq,s)=>{const a=u*2*Math.PI;return noise(40+s*7+fu*Math.cos(a),60+s*13+fu*Math.sin(a)+q*fq)};
+const folds=(u,q,many,s)=>{const a=u*2*Math.PI,ph=q*many+1.5*Math.sin(a+s*2.1)+.6*Math.sin(2*a+s)+4.5*(round(u,q,1.1,many*.11,s)-.5),deep=round(u,q,.9,many*.17,s+3);return(Math.abs(Math.sin(ph))**.7-.62)*(.25+1.7*deep*deep)};
 // tube along a line of [centre, half width, half depth], axes x and z
 function tube(nu,rings,w,o={}){const n=rings.length-1;return sheet(nu,n*(o.sub||3),(u,v)=>{const q=k=>curve(rings.map((r,i)=>[i/n,r[k]]))(v),a=u*2*Math.PI,s=Math.sin(a),c=Math.cos(a),e=o.sq||1,S=Math.sign(s)*Math.abs(s)**e,C=Math.sign(c)*Math.abs(c)**e;return{p:[q(0)+S*q(3),q(1),q(2)+C*(C>0?q(4):(rings[0].length>5?q(5):q(4)))],w:w(v,[q(0),q(1),q(2)])}},{closed:true,flip:!!o.flip})}
 const xf=(g,m)=>{g.applyMatrix4(m);return g};
 const capsule=(a,b,r,r2,bone)=>{const d=V(...b).sub(V(...a)),L=d.length(),rs=[];for(let i=0;i<=4;i++){const t=i/4*Math.PI/2;rs.push([0,-r*Math.cos(t),0,Math.max(.0005,r*Math.sin(t)),Math.max(.0005,r*Math.sin(t))])}for(let i=0;i<=4;i++){const t=i/4*Math.PI/2;rs.push([0,L+r2*Math.sin(t),0,Math.max(.0005,r2*Math.cos(t)),Math.max(.0005,r2*Math.cos(t))])}return xf(tube(10,rs,one(bone),{sub:1,flip:false}),new T3.Matrix4().compose(V(...a),QN().setFromUnitVectors(AY,d.normalize()),V(1,1,1)))};
 function chromeParts(lite){const g=[],a=.7071;
- // head: an egg with a chin and no face. rings [x,y,z,half width,front,back]
- g.push(tube(lite?14:32,[[0,1.555,.030,.002,.002,.002],[0,1.558,.030,.026,.030,.028],[0,1.575,.026,.043,.050,.046],[0,1.605,.020,.057,.069,.066],[0,1.645,.014,.067,.081,.085],[0,1.690,.008,.074,.086,.098],[0,1.735,.004,.076,.084,.102],[0,1.780,0,.070,.074,.094],[0,1.815,-.004,.052,.054,.068],[0,1.834,-.006,.028,.030,.036],[0,1.838,-.006,.002,.002,.002]],one(B.hea),{sub:lite?1:3}));
- g.push(tube(lite?8:20,[[0,1.44,-.02,.066,.052],[0,1.50,-.012,.052,.050],[0,1.55,-.002,.047,.048],[0,1.60,.004,.046,.046]],v=>[[B.che,1-sm(.1,.45,v)],[B.nec,sm(.1,.45,v)*(1-sm(.6,1,v))],[B.hea,sm(.6,1,v)]]));
+ // head: an egg with a chin and no face: they are to stay without one. rings [x,y,z,half width,front,back]
+ g.push(tube(lite?14:48,[[0,1.555,.030,.002,.002,.002],[0,1.558,.030,.026,.030,.028],[0,1.575,.026,.043,.050,.046],[0,1.605,.020,.057,.069,.066],[0,1.645,.014,.067,.081,.085],[0,1.690,.008,.074,.086,.098],[0,1.735,.004,.076,.084,.102],[0,1.780,0,.070,.074,.094],[0,1.815,-.004,.052,.054,.068],[0,1.834,-.006,.028,.030,.036],[0,1.838,-.006,.002,.002,.002]],one(B.hea),{sub:lite?1:5}));
+ g.push(tube(lite?8:28,[[0,1.42,-.022,.092,.070],[0,1.465,-.018,.069,.060],[0,1.51,-.010,.057,.054],[0,1.55,-.002,.053,.052],[0,1.60,.003,.051,.052]],v=>[[B.che,1-sm(.15,.5,v)],[B.nec,sm(.15,.5,v)*(1-sm(.65,1,v))],[B.hea,sm(.65,1,v)]]));
  for(const s of[1,-1]){const k=s>0?'L':'R',fa=B['fa'+k],ha=B['ha'+k],fo=B['fo'+k],sh=B['sh'+k];
   // forearm and hand are made hanging straight down from the wrist, then turned to 45 degrees
   const wr=BIND.j['wr'+k],M=BIND.m[ha].clone();
-  g.push(xf(tube(lite?7:16,[[0,.255,0,.040,.040],[0,.18,0,.041,.038],[0,.08,0,.030,.028],[0,0,0,.023,.027],[0,-.02,0,.024,.030]],one(fa),{sub:lite?1:2}),BIND.m[fa].clone().setPosition(wr)));
+  if(lite)g.push(xf(tube(7,[[0,.255,0,.040,.040],[0,.18,0,.041,.038],[0,.08,0,.030,.028],[0,0,0,.023,.027],[0,-.02,0,.024,.030]],one(fa),{sub:1}),BIND.m[fa].clone().setPosition(wr)));
+  // the whole arm, so that nothing ends in the open where the sleeve is short or the elbow bends
+  else g.push(xf(tube(20,[[0,.475,0,.002,.002],[0,.470,0,.026,.026],[0,.44,0,.037,.038],[0,.37,0,.037,.039],[0,.30,0,.033,.033],[0,.265,0,.033,.034],[0,.23,0,.036,.035],[0,.18,0,.040,.037],[0,.08,0,.030,.028],[0,0,0,.022,.027],[0,-.02,0,.0225,.029]],(v,c)=>joint(sm(.265+.05,.265-.05,c[1]),B['ua'+k],B['el'+k],fa),{sub:3}),BIND.m[fa].clone().setPosition(wr)));
   // foot
-  const X=s*.095;g.push(tube(lite?7:18,[[X,.42,-.004,.047,.048],[X,.34,-.012,.052,.056],[X,.24,-.008,.043,.046],[X,.14,0,.030,.034],[X,.09,.002,.031,.038],[X,.06,0,.033,.046],[X,.03,0,.034,.050],[X,.012,0,.030,.046]],v=>[[sh,1-sm(.55,.72,v)],[fo,sm(.55,.72,v)]],{sub:lite?1:2}));
+  const X=s*.095;g.push(tube(lite?7:18,lite?[[X,.42,-.004,.047,.048],[X,.34,-.012,.052,.056],[X,.24,-.008,.043,.046],[X,.14,0,.030,.034],[X,.09,.002,.031,.038],[X,.06,0,.033,.046],[X,.03,0,.034,.050],[X,.012,0,.030,.046]]:[[X,.375,-.008,.002,.002],[X,.37,-.008,.030,.032],[X,.34,-.012,.050,.054],[X,.24,-.008,.043,.046],[X,.14,0,.030,.034],[X,.09,.002,.031,.038],[X,.06,0,.033,.046],[X,.03,0,.034,.050],[X,.012,0,.030,.046]],v=>[[sh,1-sm(.55,.72,v)],[fo,sm(.55,.72,v)]],{sub:lite?1:2}));
   const toe=(z,w,h,y)=>[X,z,-y,w,h];const ft=tube(lite?8:20,[toe(-.062,.003,.003,.035),toe(-.055,.024,.024,.034),toe(-.02,.032,.040,.046),toe(.04,.036,.040,.044),toe(.10,.043,.026,.032),toe(.145,.045,.019,.024),toe(.178,.036,.014,.018),toe(.19,.004,.003,.016)],one(fo),{sub:lite?1:2,sq:.85});ft.applyMatrix4(new T3.Matrix4().makeRotationX(Math.PI/2));ft.computeVertexNormals();g.push(ft);
  }return g}
-// two hands per side, a fist and an open one; the one that is not in use has no size
-function hand(k,open){const s=k==='L'?1:-1,b=B['ha'+k],g=[],pal=tube(16,[[0,.005,0,.022,.026],[0,-.02,0,.024,.034],[0,-.055,0,.021,.042],[0,-.085,0,.018,.041],[0,-.097,0,.006,.030]],one(b),{sub:2,sq:.75,flip:true});g.push(pal);
- for(let i=0;i<4;i++){const z=.032-i*.0205,r=.0098-(i===3?.0015:0),L=[.036,.041,.038,.030][i];if(open){const p0=[0,-.088,z],p1=[s*-.004,-.088-L,z*1.12],p2=[s*-.012,-.088-L*1.65,z*1.14],p3=[s*-.024,-.088-L*2.2,z*1.12];g.push(capsule(p0,p1,r,r,b),capsule(p1,p2,r,r*.92,b),capsule(p2,p3,r*.92,r*.8,b))}else{const x=-s,p0=[0,-.085,z],p1=[x*.012,-.112,z],p2=[x*.042,-.100,z],p3=[x*.038,-.068,z];g.push(capsule(p0,p1,r,r*1.12,b),capsule(p1,p2,r*1.12,r,b),capsule(p2,p3,r,r*.9,b))}}
- const x=-s;if(open)g.push(capsule([0,-.03,.036],[x*.012,-.064,.064],.013,.011,b),capsule([x*.012,-.064,.064],[x*.016,-.094,.076],.011,.009,b));else g.push(capsule([x*.004,-.034,.036],[x*.040,-.066,.044],.013,.011,b),capsule([x*.040,-.066,.044],[x*.054,-.088,.018],.011,.0095,b));
+// a tube along points, with a round end. radii: at both ends. knots: where it is thicker, 0 to 1 along
+function along(ps,r0,r1,knots,bone,nu=10){const n=ps.length-1,T=ps.map((p,i)=>ps[Math.min(n,i+1)].clone().sub(ps[Math.max(0,i-1)]).normalize());let L=[0];for(let i=1;i<=n;i++)L.push(L[i-1]+ps[i].distanceTo(ps[i-1]));
+ return sheet(nu,n,(u,v)=>{const i=Math.round(v*n),t=L[i]/L[n],left=L[n]-L[i],a=u*2*Math.PI;let r=lerp(r0,r1,t);for(const k of knots)r*=1+.09*Math.exp(-(((t-k)/.07)**2));if(left<r)r=Math.max(.0004,Math.sqrt(Math.max(0,r*r-(r-left)**2)));const N=T[i].clone().cross(AZ).normalize(),Z=N.clone().cross(T[i]);return{p:ps[i].clone().addScaledVector(Z,Math.cos(a)*r).addScaledVector(N,Math.sin(a)*r).toArray(),w:[[bone,1]]}},{closed:true})}
+// how far each finger is bent at its three joints: a fist, a claw, open. One shape for each, all with the same corners, so that a hand can go from one to the next
+const CURL=[[76,176,246],[30,88,128],[3,11,19]];
+function hand(k,open){const s=k==='L'?1:-1,x=-s,b=B['ha'+k],g=[],mix=t=>open<.5?t[0]+(t[1]-t[0])*open*2:t[1]+(t[2]-t[1])*(open*2-1);
+ g.push(tube(20,[[0,.005,0,.0215,.026],[0,-.02,0,.0225,.032],[x*.001,-.045,.001,.0215,.040],[0,-.068,0,.0185,.0425],[0,-.086,0,.0155,.0415],[0,-.097,0,.0095,.036],[0,-.100,0,.001,.02]],one(b),{sub:3,sq:.8,flip:true}));
+ for(let i=0;i<4;i++){const z=.0315-i*.0208,l=[.93,1,.95,.78][i],r=[.0101,.0104,.0099,.0088][i],Ls=[.043*l,.027*l,.0235*l],turn=[0,1,2].map(j=>mix(CURL.map(c=>c[j]))*(1+(i-1.5)*.03)*D2R),ps=[V(0,-.078,z)];
+  // the way turns gently round each joint
+  const all=Ls[0]+Ls[1]+Ls[2],N=22,way=q=>{let t=turn[0]*sm(-.010,.006,q);t+=(turn[1]-turn[0])*sm(Ls[0]-.008,Ls[0]+.008,q);return t+(turn[2]-turn[1])*sm(Ls[0]+Ls[1]-.007,Ls[0]+Ls[1]+.007,q)};
+  let p=V(0,-.088,z);for(let j=0;j<=N;j++){ps.push(p.clone());const q=(j+.5)/N*all,t=way(q),d=all/N;p=p.clone().add(V(x*Math.sin(t)*d,-Math.cos(t)*d,(open*.16*z/.03-.012*(1-open)*Math.sign(z))*d))}
+  g.push(along(ps,r*1.06,r*.80,[(.010+Ls[0])/(all+.010),(.010+Ls[0]+Ls[1])/(all+.010)],b))}
+ {const q=[[[x*.002,-.022,.024],[x*.022,-.046,.044],[x*.042,-.069,.043],[x*.054,-.087,.013]],[[x*.002,-.020,.024],[x*.018,-.042,.048],[x*.032,-.066,.061],[x*.046,-.094,.055]],[[0,-.018,.024],[x*.008,-.038,.050],[x*.013,-.064,.069],[x*.015,-.098,.080]]],P=[0,1,2,3].map(i=>V(...[0,1,2].map(c=>mix(q.map(o=>o[i][c]))))),c=new T3.CatmullRomCurve3(P);g.push(along(c.getSpacedPoints(16),.0150,.0098,[.42,.72],b))}
  return xf(merge(g),BIND.m[b])}
 // the robe's body, as a surface other pieces are laid on
 const TW=curve([[.88,.178],[.98,.168],[1.08,.160],[1.2,.178],[1.32,.200],[1.40,.198],[1.45,.165],[1.49,.108],[1.52,.078]]),TD=curve([[.88,.142],[.98,.132],[1.08,.126],[1.2,.140],[1.32,.146],[1.40,.128],[1.45,.105],[1.49,.080],[1.52,.070]]);
@@ -73,20 +95,26 @@ const torsW=y=>[[B.pel,1-sm(.96,1.08,y)],[B.spi,sm(.96,1.08,y)*(1-sm(1.12,1.28,y
 // where the lapels run: across the front, from the neck to the other hip
 const LAP=t=>({u:s=>.5+s*(.23*(1-sm(0,.28,t))+.115*(1-t)*sm(0,.2,t)-.13*sm(.35,1,t)),y:1.525-.02*t-.50*t**1.12});
 const TY0=.90,TY1=1.52;
-function robeParts(R){const P={};const wr=(y,u)=>.0045*Math.sin(u*31+y*37+3*noise(u*9,y*8))*(1-sm(1.3,1.45,y))*(1+sm(1.2,1.05,y));
- P.torso=[sheet(64,40,(u,v)=>{const y=lerp(TY0,TY1,v);return{p:tors(u,y,wr(y,u)),w:torsW(y)}},{closed:true,flip:false})];
+function robeParts(R){const P={};const wr=(y,u)=>.0075*folds(u,y*1.0+.16*Math.sin(u*2*Math.PI),34,2.3)*(1-.75*sm(1.3,1.46,y))*(1+.7*sm(1.24,1.10,y));
+ P.torso=[sheet(88,56,(u,v)=>{const y=lerp(TY0,TY1,v);return{p:tors(u,y,wr(y,u)),w:torsW(y)}},{closed:true,flip:false})];
  const strip=(fn,hw,o,n=40,tu=1)=>sheet(4,n,(a,t)=>{const c=fn(t),e=fn(Math.min(1,t+.01)),e0=fn(Math.max(0,t-.01));const d=[(e.u-e0.u)*1.0,(e.y-e0.y)],l=Math.hypot(...d)||1,k=(a-.5)*2*hw(t),u=c.u-d[1]/l*k,y=Math.min(TY1+.004,c.y+d[0]/l*k),rim=1-Math.abs(a-.5)*2;return{p:tors(u,y,o+.007*Math.min(1,rim*2.4)),w:torsW(y),t:[a,t*tu]}},{});
  P.trim=[];for(const s of[-1,1]){const f=LAP;P.trim.push(strip(t=>{const q=f(t);return{u:q.u(s),y:q.y}},t=>.030+.006*t,s>0?.013:.009))}
+ // a collar that stands round the neck, from one lapel to the other
+ P.trim.push(sheet(6,56,(a,t)=>{const u=(.725+t*.55)%1,up=Math.sin(Math.PI*Math.min(1,Math.max(0,t*1.0))),y=1.488+a*(.030+.026*up**.6),o=.010+.012*(1-a)+.004*Math.sin(a*Math.PI)-.006*a;return{p:tors(u,Math.min(y,1.52),o).map((v,i)=>i===1?y+.004:v),w:[[B.che,1-.45*a],[B.nec,.45*a]],t:[a,t]}},{}));
  // sash: a broad band round the waist, a cord over it
  const band=(y0,y1,o,n)=>sheet(56,6,(u,v)=>{const y=lerp(y0,y1,v)+.004*Math.sin(u*40+v*9);return{p:tors(u,y,o+.010*Math.sin(v*Math.PI)**.5+.002*Math.sin(v*22+u*6)),w:torsW(y),t:[u*n,v]}},{closed:true});
  P.sash=[band(1.00,1.125,.012,4)];P.cord=[band(1.045,1.080,.024,6)];
  // shoulder pieces: from the front of the waist, over the shoulder, down the back, wider than the shoulders at the top
- const W=R.wing;for(const s of[1,-1])(P.vest=P.vest||[]).push(sheet(10,40,(a,t)=>{const h=Math.sin(Math.PI*t),fr=Math.cos(Math.PI*t),y=1.0+.475*Math.min(1,h*1.18)**.8*1.0,in_=lerp(.055,.082,h),out=lerp(.135,W,sm(.45,.98,h)),x=lerp(in_,out,a),q=Math.min(1,x/(TW(Math.min(y,1.44))+.015)),D=(TD(Math.min(1.44,y))+.026)*Math.sqrt(Math.max(.18,1-q*q*.72)),z=Math.sign(fr)*Math.min(1,Math.abs(fr)*1.75)**.8*D-.008,yy=y+(h>.8?(-.045*a*a+.012*Math.sin(a*Math.PI))*sm(.8,1,h)+.016:0)+.012*sm(.5,1,h);const k=.34*a*sm(.7,1,h);return{p:[s*x,yy,z],w:[...torsW(y).map(([b,w])=>[b,w*(1-k)]),[s>0?B.uaL:B.uaR,k]],t:[s>0?a:a,t]}},{flip:s<0}));
+ const W=R.wing;for(const s of[1,-1])(P.vest=P.vest||[]).push(sheet(10,40,(a,t)=>{const h=Math.sin(Math.PI*t),fr=Math.cos(Math.PI*t),y=1.0+.475*Math.min(1,h*1.18)**.8*1.0,in_=lerp(.055,.082,h),out=lerp(.135,W,sm(.45,.98,h)),x=lerp(in_,out,a),q=Math.min(1,x/(TW(Math.min(y,1.44))+.015)),D=(TD(Math.min(1.44,y))+.026)*Math.sqrt(Math.max(.18,1-q*q*.72)),z=Math.sign(fr)*Math.min(1,Math.abs(fr)*1.75)**.8*D-.008,yy=y+(h>.8?(-.045*a*a+.012*Math.sin(a*Math.PI))*sm(.8,1,h)+.016:0)+.012*sm(.5,1,h);const k=.72*a*sm(.7,1,h);return{p:[s*x,yy,z],w:[...torsW(y).map(([b,w])=>[b,w*(1-k)]),[s>0?B.sdL:B.sdR,k]],t:[s>0?a:a,t]}},{flip:s<0}));
  for(const s of[1,-1]){const k=s>0?'L':'R',a=.7071,sh=BIND.j['sh'+k],d=V(s*a,-a,0),dn=V(-s*a,-a,0),ua=B['ua'+k],fa=B['fa'+k],sw=B['sw'+k],S=R.sleeve,rr=curve(S.r),dl=S.droop?curve(S.droop):()=>0,L0=-.05,L1=S.len,sx=V(0,0,1);
-  (P.sleeve=P.sleeve||[]).push(sheet(28,44,(u,v)=>{const q=lerp(L0,L1,v),an=u*2*Math.PI,c=Math.cos(an),z=Math.sin(an),r=rr(q)*(1+.045*Math.sin(q*95+3*noise(u*6,q*16)+u*6)*(q>.02&&!(S.hard&&q>S.hard)?1:0)*(1+1.2*Math.exp(-(((q-UA)/.07)**2)))),D=dl(q)*sm(-.15,1,c);const p=sh.clone().addScaledVector(d,q).addScaledVector(dn,c*r+D).addScaledVector(sx,z*r*(1-.45*cl01(dl(q)*6)*sm(-.2,.8,c)));
-   const e=sm(UA-.05,UA+.05,q),t=sm(-.045,.075,q),b=S.droop?cl01(D/.05)*e:0;return{p:p.toArray(),w:[[B.che,1-t],[ua,t*(1-e)],[fa,t*e*(1-b)],[sw,t*e*b]],t:[u,v]}},{closed:true,flip:s>0}));
+  // inside: how far in from the cloth itself, for the turned edge
+  const sleeve=(u,q,inside)=>{const an=u*2*Math.PI,c=Math.cos(an),z=Math.sin(an),loose=q>.02&&!(S.hard&&q>S.hard)?1:0,at=Math.exp(-(((q-UA)/.07)**2)),r=rr(q)*(1+(S.droop?.065+.05*at:.095+.075*at)*folds(u,q,S.droop?25:44,s>0?1.2:4.4)*loose*sm(.02,.07,q)*(S.droop?1-.55*sm(.36,.46,q):1))-inside,D=dl(q)*sm(-.15,1,c);const p=sh.clone().addScaledVector(d,q).addScaledVector(dn,c*r+D).addScaledVector(sx,z*r*(1-.45*cl01(dl(q)*6)*sm(-.2,.8,c)));
+   const e=joint(sm(UA-.075,UA+.075,q),ua,B['el'+k],fa),t=joint(sm(-.05,.095,q),B.che,B['sd'+k],ua),b=S.droop?cl01(D/.05):0;return{p:p.toArray(),w:q<.12?t:[e[0],[e[1][0],e[1][1]*(1-b)],[fa,e[2][1]*(1-b)],[sw,(e[1][1]+e[2][1])*b]]}};
+  (P.sleeve=P.sleeve||[]).push(sheet(40,64,(u,v)=>({...sleeve(u,lerp(L0,L1,v),0),t:[u,v]}),{closed:true,flip:s>0}),sheet(40,3,(u,v)=>({...sleeve(u,L1-.035*v*v,.006*Math.min(1,v*3)),t:[u,1-.05*v]}),{closed:true,flip:s>0}));
   const G=R.leg,lr=curve(G.r),X=s*.095,th=B['th'+k],sn=B['sh'+k];
-  (P.leg=P.leg||[]).push(sheet(36,40,(u,v)=>{const y=lerp(.95,G.end,v),an=u*2*Math.PI,pl=G.pleat?Math.cos(an*G.pleat)*.07*sm(.95,.5,y):0,wk=G.pleat?0:.05*Math.sin(y*60+4*noise(u*7,y*10)+u*6)*(y>(G.wrap||0)?1:0),r=lr(y)*(1+pl+wk),ox=X*(1+(G.out||0)*sm(.9,.1,y));return{p:[ox+Math.sin(an)*r,y,Math.cos(an)*r-.004],w:[[B.pel,1-sm(.95,.84,y)],[th,sm(.95,.84,y)*(1-sm(.56,.46,y))],[sn,sm(.56,.46,y)]],t:[u,v]}},{closed:true,flip:true}))}
+  const leg=(u,y,inside)=>{const an=u*2*Math.PI,pl=G.pleat?Math.cos(an*G.pleat+.5*Math.sin(y*9))*.07*sm(.95,.5,y):0,at=Math.exp(-(((y-.51)/.07)**2)),wk=(G.pleat?.045+.05*at:.085+.05*at)*folds(u,y,G.pleat?26:34,s>0?2.7:5.9)*(y>(G.wrap||0)?1:0)*sm(.955,.90,y)*(G.pleat?1:sm(G.wrap,G.wrap+.05,y)),r=lr(y)*(1+pl+wk)-inside,ox=X*(1+(G.out||0)*sm(.9,.1,y));
+   const h=joint(sm(.955,.79,y),B.pel,B['hp'+k],th),n=joint(sm(.61,.41,y),th,B['kn'+k],sn),m=G.pleat?sm(.40,.22,y):0;return{p:[ox+Math.sin(an)*r,y,Math.cos(an)*r-.004],w:y>.7?h:[n[0],n[1],[sn,n[2][1]*(1-m)],[B['hm'+k],n[2][1]*m]]}};
+  (P.leg=P.leg||[]).push(sheet(48,64,(u,v)=>({...leg(u,lerp(.95,G.end,v),0),t:[u,v]}),{closed:true,flip:true}),sheet(48,3,(u,v)=>({...leg(u,G.end+.04*v*v,.007*Math.min(1,v*3)),t:[u,1-.05*v]}),{closed:true,flip:true}))}
  const out={};for(const k in P)out[k]=merge(P[k]);return out}
 // ---------- loose cloth: panels of points on strings, pinned along their top row
 class Cloth{
