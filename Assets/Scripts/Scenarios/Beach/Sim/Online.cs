@@ -4,7 +4,7 @@ namespace Beach.Sim
 {
     /// <summary>
     /// The game on the joiner's machine, a little ahead of the host's: see Foresight. What they do is the same on both, and the pelican looks
-    /// the same way. Who was hit, and who has won, the host has to say.
+    /// the same way. Who was hit, what has a hole, and who has won, the host has to say.
     /// </summary>
     public sealed class BeachFollower : Follower<Game, Event>
     {
@@ -26,7 +26,7 @@ namespace Beach.Sim
         {
             switch (e.Kind)
             {
-                case Ev.Take: case Ev.Put: case Ev.Full: case Ev.Pour: case Ev.Miss: case Ev.Seen: case Ev.No: return e.Who == Mine;
+                case Ev.Take: case Ev.Put: case Ev.Full: case Ev.Pour: case Ev.Miss: case Ev.Seen: case Ev.No: case Ev.Wake: return e.Who == Mine;
                 case Ev.Hurry: return true;
                 default: return false;
             }

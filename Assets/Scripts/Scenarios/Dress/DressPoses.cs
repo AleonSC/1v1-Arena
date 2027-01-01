@@ -57,14 +57,32 @@ namespace Robed
             Done();
         }
 
-        public static float Ease(char how, float t) => how == 'i' ? t * t * (t + 1f) * 0.5f : how == 'o' ? 1f - (1f - t) * (1f - t) * (1f - t) : t * t * (3f - 2f * t);
-
-        public static void Mix(float[] a, float[] b, float k, float[] into) { for (int i = 0; i < Many; i++) into[i] = a[i] + (b[i] - a[i]) * k; }
-
-        /// <summary>Full turns are taken out of a pose, so that nobody spins back to get into the next one.</summary>
-        public static void Unwind(float[] p, float[] to)
+        static readonly int[] turns = { HipTurn + 1, Chest + 1, Head + 1, FootL + 3, FootR + 3 };
+        /// <summary>Full turns are taken out of a pose, so that nobody spins back to get into the next one. too: another pose that goes with it.</summary>
+        public static void Unwind(float[] p, float[] to, float[] too = null)
         {
-            foreach (int i in new[] { HipTurn + 1, Chest + 1, Head + 1, FootL + 3, FootR + 3 }) p[i] += Mathf.Round((to[i] - p[i]) / 360f) * 360f;
+            foreach (int i in turns) { float by = Mathf.Round((to[i] - p[i]) / 360f) * 360f; p[i] += by; if (too != null) too[i] += Mathf.Round((p[i] - too[i]) / 360f) * 360f; }
+        }
+
+        /// <summary>Hands as the chest has them before it, feet as the hips do, instead of as the fighter does. FromBody undoes it.</summary>
+        public static void ToBody(float[] p)
+        {
+            foreach (int i in placed) { p[i] -= p[Hips]; p[i + 2] -= p[Hips + 2]; }
+            Round(p, -1f);
+        }
+        public static void FromBody(float[] p)
+        {
+            Round(p, 1f);
+            foreach (int i in placed) { p[i] += p[Hips]; p[i + 2] += p[Hips + 2]; }
+        }
+        static readonly int[] placed = { HandL, HandR, FootL, FootR }, upper = { HandL, HandR, ElbowL, ElbowR }, lower = { FootL, FootR, KneeL, KneeR };
+        static void Round(float[] p, float way)
+        {
+            foreach (var (list, by) in new[] { (upper, p[Chest + 1]), (lower, p[HipTurn + 1]) })
+            {
+                float s = Mathf.Sin(by * Mathf.Deg2Rad) * way, c = Mathf.Cos(by * Mathf.Deg2Rad);
+                foreach (int i in list) { float x = p[i], z = p[i + 2]; p[i] = x * c + z * s; p[i + 2] = z * c - x * s; }
+            }
         }
     }
 }
