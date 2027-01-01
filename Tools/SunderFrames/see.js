@@ -126,10 +126,10 @@ async function page_(shaders, W_, H, HUD) {
   }
 
   // Meshes: where each of a shader's inputs is, in numbers from the start of a corner.
-  const places = { kept: { POSITION: [0, 3], NORMAL: [3, 3], TANGENT: [6, 4], TEXCOORD0: [10, 2], TEXCOORD1: [12, 2], COLOR: [14, 4] }, made: { POSITION: [0, 3], COLOR: [3, 4], TEXCOORD0: [7, 4], TEXCOORD1: [11, 4], TEXCOORD2: [15, 4], TEXCOORD3: [19, 4], TEXCOORD4: [23, 4] } }, buffers = {};
+  const places = { kept: { POSITION: [0, 3], NORMAL: [3, 3], TANGENT: [6, 4], TEXCOORD0: [10, 2], TEXCOORD1: [12, 2], COLOR: [14, 4] }, made: { POSITION: [0, 3], COLOR: [3, 4], TEXCOORD0: [7, 4], TEXCOORD1: [11, 4], TEXCOORD2: [15, 4], TEXCOORD3: [19, 4], TEXCOORD4: [23, 4], NORMAL: [27, 3] } }, buffers = {};
   function mesh(o) {
     const d = o.data, key = d.made ? null : d.points; let b = key === null ? null : buffers[key];
-    const bin = d.made ? made : kept, n = d.made ? 27 : d.wide, corners = d.parts.reduce((a, c) => a + c, 0);
+    const bin = d.made ? made : kept, n = d.made ? 30 : d.wide, corners = d.parts.reduce((a, c) => a + c, 0);
     if (!b) { b = { v: gl.createBuffer(), i: gl.createBuffer(), n, place: places[d.made ? 'made' : 'kept'] }; gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, b.v); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(bin, d.points, d.count * n * 4), gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(bin, d.index, corners * 4), gl.STATIC_DRAW); if (key !== null) buffers[key] = b; }
     return b;
   }
@@ -202,7 +202,7 @@ async function page_(shaders, W_, H, HUD) {
 }
 
 (async () => {
-  const shaders = {}; for (const n of ['SunderBody', 'SunderLine', 'SunderRock', 'SunderSky', 'SunderWater', 'SunderGlow', 'SunderStorm', 'SunderFrame', 'ArenaPost']) shaders[n] = shader(n);
+  const shaders = {}; for (const n of ['SunderBody', 'SunderLine', 'SunderStone', 'SunderSky', 'SunderGlow', 'SunderStorm', 'SunderFrame', 'ArenaPost']) shaders[n] = shader(n);
   if (only[0] === 'compile') return console.log('every shader compiles');
   const html = `<link rel=icon href=data:,><canvas width=${W} height=${H}></canvas><canvas width=${W} height=${H}></canvas>`;
   const server = http.createServer((q, a) => { const u = decodeURIComponent(q.url.split('?')[0]), f = u.startsWith('/work/') ? path.join(work, path.basename(u)) : u.startsWith('/res/') ? path.join(assets, path.normalize(u.slice(5))) : null; if (!f) { a.setHeader('content-type', 'text/html'); return a.end(html); } fs.readFile(f, (e, d) => { if (e) a.statusCode = 404; a.end(d); }); }).listen(0, '127.0.0.1');

@@ -1,19 +1,30 @@
-// Shared by Skysunder's shaders: the storm, its light, and the haze. No Unity lights: a pale low sun, the sky, and four lamps
-// that the fight carries round with it (SunderLook.cs sets them all). All sums here are in linear light.
+// Shared by Skysunder's shaders: the void, its light, and the haze. No Unity lights: the stage's own light from one side, and four
+// lamps that the fight carries round with it (SunderLook.cs sets them all). All sums here are in linear light.
 #ifndef SUNDER_INCLUDED
 #define SUNDER_INCLUDED
 #include "UnityCG.cginc"
 
-#define COLUMNS 14
 #define LAMPS 4
 
-float4 _SunderSun;                  // which way the sun is, and the time
-float4 _SunderColumn[COLUMNS];      // x, z, radius, height; height 0: it has fallen
+float4 _SunderSun;                  // which way the light is, and the time
+float4 _SunderStar;                 // w 1: there is a star here instead, which lights everything from where it is
+float4 _SunderVoid[8];              // the stage's colours, see below. Already linear
+float4 _SunderLand;                 // the great thing in its sky: which way, and how big
+float4 _SunderStage;                // which thing that is, a number of the stage's own, and whether its stones are glass
 float4 _SunderLampAt[LAMPS];        // where, and one over its reach
 float4 _SunderLamp[LAMPS];          // its light
 float4 _SunderBlast[2];             // where each fighter's energy is, and how strong
 float4 _SunderFlare[2];             // its light
 float4 _SunderDim;                  // rgb: tint of everything but the fighters while someone has the stage. w: how much
+
+#define DEEP _SunderVoid[0].rgb
+#define CLOUD _SunderVoid[1].rgb
+#define RIM _SunderVoid[2].rgb
+#define KEY _SunderVoid[3].rgb
+#define SHADE _SunderVoid[4].rgb
+#define HOT _SunderVoid[5].rgb
+#define MID _SunderVoid[6].rgb
+#define LOW _SunderVoid[7].rgb
 
 half3 Lin(half3 c)
 {
@@ -45,35 +56,20 @@ float Noise(float2 p)
 }
 float Clouds(float2 p) { return Noise(p) * 0.5 + Noise(p * 2.13 + 7.1) * 0.27 + Noise(p * 4.31 + 3.7) * 0.15 + Noise(p * 8.9) * 0.08; }
 
-// The sky without its clouds: what the haze and the water take their colour from. A storm, so there is hardly any light in it but
-// what the fighters make.
-half3 Dusk(float3 way)
+float Hard(float x, float w) { return smoothstep(-w, w, x); }
+float H3(float3 p) { p = frac(p * 0.1031); p += dot(p, p.zyx + 31.32); return frac((p.x + p.y) * p.z); }
+float N3(float3 p)
 {
-    half3 c = lerp(half3(0.105, 0.082, 0.125), half3(0.022, 0.018, 0.040), smoothstep(-0.05, 0.75, way.y));
-    for (int i = 0; i < 2; i++)
-    {
-        float near = saturate(dot(way, normalize(_SunderBlast[i].xyz - _WorldSpaceCameraPos)));
-        c += _SunderFlare[i].rgb * (_SunderBlast[i].w * (pow(near, 5) * 0.07 + pow(near, 40) * 0.10));
-    }
-    return c;
+    float3 i = floor(p), f = p - i;
+    f = f * f * (3 - 2 * f);
+    float2 e = float2(0, 1);
+    return lerp(lerp(lerp(H3(i), H3(i + e.yxx), f.x), lerp(H3(i + e.xyx), H3(i + e.yyx), f.x), f.y),
+                lerp(lerp(H3(i + e.xxy), H3(i + e.yxy), f.x), lerp(H3(i + e.xyy), H3(i + e.yyy), f.x), f.y), f.z);
 }
+float F3(float3 p) { return N3(p) * 0.5 + N3(p * 2.1 + 5) * 0.27 + N3(p * 4.3 + 9) * 0.15 + N3(p * 9.1 + 2) * 0.08; }
 
-// How much of the sun gets past the columns.
-half Sunlit(float3 p)
-{
-    float3 d = _SunderSun.xyz;
-    float a = max(dot(d.xz, d.xz), 1e-4);
-    half lit = 1;
-    for (int i = 0; i < COLUMNS; i++)
-    {
-        float4 c = _SunderColumn[i];
-        float2 o = p.xz - c.xy;
-        float t = -dot(o, d.xz) / a;
-        if (t < 0.4 || p.y + d.y * t > c.w) continue;
-        lit *= smoothstep(-0.25, 0.25, length(o + d.xz * t) - c.z * 0.94);
-    }
-    return lit;
-}
+// Which way the light is from here.
+float3 Key(float3 p) { return _SunderStar.w > 0.5 ? normalize(_SunderStar.xyz - p) : _SunderSun.xyz; }
 
 half3 Lamps(float3 p, half3 n)
 {
@@ -87,17 +83,9 @@ half3 Lamps(float3 p, half3 n)
     return c;
 }
 
-// Light from everywhere: cool from above, a little warmer off the water. And what gets through the clouds.
-half3 Around(half3 n) { return lerp(half3(0.10, 0.06, 0.10), half3(0.20, 0.17, 0.27), n.y * 0.5 + 0.5); }
-static const half3 SUNLIGHT = half3(0.34, 0.28, 0.42);
-
 half3 Haze(half3 c, float3 p)
 {
-    float3 way = p - _WorldSpaceCameraPos;
-    float far = length(way);
-    way /= max(far, 1e-3);
-    half thick = 1 - exp(-far * 0.0042 * lerp(1.25, 0.45, saturate(p.y / 60)));
-    return lerp(c, Dusk(float3(way.x, max(way.y, 0) * 0.5, way.z)), thick);
+    return lerp(c, lerp(DEEP, CLOUD, 0.55), 1 - exp(-max(length(p - _WorldSpaceCameraPos) - 25, 0) * 0.0058));
 }
 
 // A fighter's outline: moved out by so many times the ink's width, which is the same on the screen however far off it is, but never more than `most` metres.

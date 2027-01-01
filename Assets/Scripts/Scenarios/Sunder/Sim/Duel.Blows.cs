@@ -222,9 +222,15 @@ namespace Sunder.Sim
                 float gap = to.magnitude;
                 if (!o.Hidden && Vector3.Dot(way, to) > 0f) way = Unit(way + to / Mathf.Max(gap, 0.1f) * (Rules.Natures[b.Owner].Homing * Rules.Frame * 2f), way);
                 b.Vel = way * Rules.BoltSpeed;
-                b.Pos += b.Vel * Rules.Frame;
-                if (b.Pos.y <= 0f) { Say(Ev.Splash, b.Owner, new Vector3(b.Pos.x, 0f, b.Pos.z)); b.Left = 0; }
-                else if (Basin.At(Standing, b.Pos, 0f) >= 0) { Say(Ev.BoltHit, b.Owner, b.Pos); b.Left = 0; }
+                float run = Rules.BoltSpeed * Rules.Frame, clear = Stage.Along(Standing, b.Pos, way, run, 0f, out int stone, out var off);
+                b.Pos += way * clear;
+                if (stone >= 0 && Stage.Twist == Twist.Mirrors)
+                {
+                    b.Vel = Vector3.Reflect(b.Vel, off); b.Pos += off * 0.05f;
+                    b.Left -= Rules.BounceCost;
+                    Say(Ev.Bounce, b.Owner, b.Pos);
+                }
+                else if (stone >= 0) { Say(Ev.BoltHit, b.Owner, b.Pos); b.Left = 0; }
                 else if ((o.Heart - b.Pos).magnitude < Rules.BoltRadius + b.Big + 0.95f && !Safe(i))
                 {
                     bool senses = Sensing(i) && o.Energy >= Rules.SenseBolt;
@@ -281,14 +287,15 @@ namespace Sunder.Sim
                 Vector3 from = Mouth(i), to = o.Heart - from;
                 f.Way = Unit(f.Way + Unit(to, f.Way) * Rules.BeamTurn, f.Way);
                 f.Face = Unit(Vector3.Lerp(f.Face, Flat(f.Way), 0.2f), f.Face);
-                float far = Mathf.Min(f.Beam + Rules.BeamSpeed * Rules.Frame, 150f);
-                if (f.Way.y < -0.01f) far = Mathf.Min(far, from.y / -f.Way.y);
-                far = Basin.Along(Standing, from, f.Way, far, 0f, out int c);
-                if (c >= 0 && ++Worn[c] > 9) Fell(c, from + f.Way * far);
+                f.Beam = Mathf.Min(f.Beam + Rules.BeamSpeed * Rules.Frame, Rules.BeamLong);
+                float far = Stage.Along(Standing, from, f.Way, f.Beam, 0f, out int c, out _);
+                if (c < 0) continue;
+                if (Bend(i, out var at, out var way, out _)) { f.Beam = far + Stage.Along(Standing, at, way, f.Beam - far, 0f); continue; }
+                if (c < Stage.Breaks && ++Worn[c] > 9) Fell(c, from + f.Way * far);
                 f.Beam = far;
             }
             // Head on, they lock.
-            if (Beaming(0) && Beaming(1) && Vector3.Dot(P[0].Way, P[1].Way) < -0.85f && P[0].Beam + P[1].Beam >= (Mouth(1) - Mouth(0)).magnitude)
+            if (Beaming(0) && Beaming(1) && Vector3.Dot(P[0].Way, P[1].Way) < -0.85f && Straight(0) + Straight(1) >= (Mouth(1) - Mouth(0)).magnitude)
             {
                 Locked = true; LockT = 0;
                 LockV = Mathf.Clamp((P[0].Charge * Rules.FormHurts[P[0].Form] - P[1].Charge * Rules.FormHurts[P[1].Form]) * 0.25f, -0.4f, 0.4f);
@@ -301,9 +308,14 @@ namespace Sunder.Sim
                 if (!Beaming(i)) continue;
                 Fighter f = P[i], o = P[1 - i];
                 Vector3 from = Mouth(i), to = o.Heart - from;
-                float along = Vector3.Dot(to, f.Way), wide = Width(i);
-                if (along < 0f || along > f.Beam + 1f || (to - f.Way * along).magnitude > wide + 0.65f || Safe(1 - i)) continue;
-                f.Beam = Mathf.Min(f.Beam, along + 0.6f); // stops at whoever it hits
+                if (Safe(1 - i)) continue;
+                float wide = Width(i) + 0.65f, first = 0f;
+                var way = f.Way;
+                if (!On(to, way, Straight(i), wide, out float along))
+                {
+                    if (!Bend(i, out var at, out way, out first) || !On(o.Heart - at, way, f.Beam - first, wide, out along)) continue;
+                }
+                f.Beam = Mathf.Min(f.Beam, first + along + 0.6f); // stops at whoever it hits
                 if (Mirrors(1 - i, true)) continue;
                 if (Sensing(1 - i) && o.Energy > Rules.SenseBeam) // turned aside for as long as the energy lasts
                 {
@@ -317,8 +329,8 @@ namespace Sunder.Sim
                 {
                     o.Energy -= Rules.GuardBeam; o.Rest = 40;
                     o.Hp = Mathf.Max(1f, o.Hp - damage * Rules.GuardLets);
-                    o.Vel = f.Way * 7f;
-                    if (o.Energy <= 0f) { o.Energy = 0f; Shatter(1 - i, f.Way, o.Heart); }
+                    o.Vel = way * 7f;
+                    if (o.Energy <= 0f) { o.Energy = 0f; Shatter(1 - i, way, o.Heart); }
                     else if (f.F % 6 == 0) Say(Ev.Block, 1 - i, o.Heart);
                     continue;
                 }
@@ -328,9 +340,31 @@ namespace Sunder.Sim
                 Hurt(1 - i, damage, i, false);
                 o.Chain = chain;
                 if (Over) return;
-                if (ends) { o.Chain += 3; Fling(1 - i, (f.Way + Vector3.up * 0.15f).normalized, 34f); Say(Ev.BigHit, 1 - i, o.Heart); }
-                else { if (o.St != St.Stagger) Stun(1 - i, 12, Vector3.zero); o.F = 0; o.Dur = 12; o.Vel = f.Way * 11f; if (f.F % 5 == 0) Say(Ev.BeamHit, 1 - i, o.Heart); }
+                if (ends) { o.Chain += 3; Fling(1 - i, (way + Vector3.up * 0.15f).normalized, 34f); Say(Ev.BigHit, 1 - i, o.Heart); }
+                else { if (o.St != St.Stagger) Stun(1 - i, 12, Vector3.zero); o.F = 0; o.Dur = 12; o.Vel = way * 11f; if (f.F % 5 == 0) Say(Ev.BeamHit, 1 - i, o.Heart); }
             }
+        }
+
+        /// <summary>Whether someone over there is on a line that long.</summary>
+        static bool On(Vector3 to, Vector3 way, float far, float wide, out float along)
+        {
+            along = Vector3.Dot(to, way);
+            return along >= 0f && along <= far + 1f && (to - way * along).magnitude <= wide;
+        }
+
+        /// <summary>How far a beam goes before it bounces off anything.</summary>
+        float Straight(int i) => Bend(i, out _, out _, out float first) ? first : P[i].Beam;
+
+        /// <summary>Crystals turn a beam aside, once: where, which way it goes on, and how much of it is before that. P.Beam is all of it.</summary>
+        public bool Bend(int i, out Vector3 at, out Vector3 way, out float first)
+        {
+            var f = P[i];
+            at = way = Vector3.zero; first = f.Beam;
+            if (Stage.Twist != Twist.Mirrors || f.St != St.Beam || f.F < Rules.BeamAt) return false;
+            first = Stage.Along(Standing, Mouth(i), f.Way, f.Beam, 0f, out int c, out var off);
+            if (c < 0) return false;
+            at = Mouth(i) + f.Way * first + off * 0.05f; way = Vector3.Reflect(f.Way, off);
+            return true;
         }
 
         /// <summary>Where two locked beams meet.</summary>
@@ -371,7 +405,7 @@ namespace Sunder.Sim
             {
                 if (f.F < Rules.UnleashShow) return;
                 Star = -1; Zone = i; ZoneT = f.F;
-                ZoneAt = new Vector3(o.Pos.x, i == 0 ? 0f : o.Pos.y, o.Pos.z);
+                ZoneAt = o.Pos + Vector3.down * (i == 0 ? Under(o.Pos, Rules.EruptUnder) : 0f);
                 return;
             }
             if (f.F == Rules.AscendAt)
@@ -397,17 +431,18 @@ namespace Sunder.Sim
             int i = Zone;
             Fighter f = P[i], o = P[1 - i];
             ZoneT++;
-            if (i == 0) // Eruption: a ring under the other one that follows, stops, and goes off
+            if (i == 0) // Eruption: a ring under the other one that follows, stops, and goes off, however high they are by then
             {
                 if (ZoneT <= Rules.EruptFollow)
                 {
                     Vector3 to = new Vector3(o.Pos.x - ZoneAt.x, 0f, o.Pos.z - ZoneAt.z);
                     ZoneAt += Vector3.ClampMagnitude(to, Rules.EruptSpeed * Rules.Frame);
+                    ZoneAt.y = Mathf.Lerp(ZoneAt.y, o.Pos.y - Under(o.Pos, Rules.EruptUnder), 0.2f);
                 }
                 if (ZoneT == Rules.EruptAt)
                 {
                     Say(Ev.Erupt, i, ZoneAt);
-                    for (int c = 0; c < Basin.Count; c++) if (new Vector2(Basin.Columns[c].X - ZoneAt.x, Basin.Columns[c].Z - ZoneAt.z).magnitude < Rules.EruptRadius) Fell(c, ZoneAt + Vector3.up * 4f);
+                    for (int c = 0; c < Stage.Breaks; c++) if (Stage.Pierced(c, ZoneAt, Rules.EruptRadius * 0.6f)) Fell(c, ZoneAt + Vector3.up * 2f);
                 }
                 if (ZoneT >= Rules.EruptAt && ZoneT < Rules.EruptAt + 8 && Flat(o.Pos - ZoneAt).magnitude < Rules.EruptRadius && !Safe(1 - i))
                 {
@@ -417,7 +452,7 @@ namespace Sunder.Sim
                 if (ZoneT >= Rules.EruptEnd) Zone = -1;
                 return;
             }
-            // Maelstrom: water that drags everything in, then shuts.
+            // Maelstrom: cold that drags everything in, then shuts.
             if (ZoneT == Rules.SwirlAt) Say(Ev.Swirl, i, ZoneAt);
             if (ZoneT < Rules.SwirlAt) { ZoneAt = Vector3.Lerp(ZoneAt, o.Pos, 0.12f); return; }
             Vector3 pull = ZoneAt - o.Pos;

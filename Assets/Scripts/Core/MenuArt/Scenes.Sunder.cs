@@ -4,40 +4,52 @@ namespace MenuArt
 {
     public static partial class Scenes
     {
-        /// <summary>A furnace and a lake knight in the air over a drowned valley, each throwing a beam at the other. Layers: Tarn, Kiln. Marks: Tarn's hands, Kiln's hands.</summary>
+        /// <summary>A furnace and a lake knight out in the void, each throwing a beam at the other. Layers: Tarn, Kiln. Marks: Tarn's hands, Kiln's hands.</summary>
         public static Scene Sunder()
         {
-            Color ember = Rgb(1f, 0.42f, 0.12f), ice = Rgb(0.3f, 0.85f, 1f), haze = Hex(0x8a4a5c);
+            Color ember = Rgb(1f, 0.42f, 0.12f), ice = Rgb(0.3f, 0.85f, 1f), haze = Hex(0x2a1a4a);
             var s = new Scene
             {
                 Eye = V(0, 0.3f, -9f), Target = V(0, 0.55f, 0), Fov = 27f, Loose = true,
                 KeyFrom = V(0.1f, 0.6f, -0.8f), Key = Rgb(1f, 0.9f, 0.85f), KeyPower = 1.15f,
-                Above = Rgb(0.36f, 0.36f, 0.66f), Below = Rgb(0.42f, 0.24f, 0.28f),
+                Above = Rgb(0.34f, 0.32f, 0.62f), Below = Rgb(0.34f, 0.2f, 0.36f),
                 RimFrom = V(0.75f, 0.3f, 0.45f), Rim = new Color(ice.r, ice.g, ice.b, 1.7f), Rim2From = V(-0.75f, 0.3f, 0.45f), Rim2 = new Color(ember.r, ember.g, ember.b, 1.9f),
-                Fog = haze, FogFrom = 11f, FogTo = 34f,
+                Fog = haze, FogFrom = 12f, FogTo = 44f,
                 Backdrop = (x, y) =>
                 {
-                    // Dusk: a low sun behind the furnace's shoulder, long clouds lit from below.
-                    float up = Mathf.Clamp01((y + 30f) / 190f), side = Mathf.Clamp01(0.5f - x / 330f);
-                    var c = Color.Lerp(Color.Lerp(Hex(0x35608a), Hex(0xf08a4c), side), Color.Lerp(Hex(0x1b1f55), Hex(0x5d2a63), side), Smooth(0f, 0.75f, up));
-                    float bank = Cloudy(x / 95f + 3f, y / 21f + 2f);
-                    c = Color.Lerp(c, Color.Lerp(Hex(0x3a3566), Hex(0xffa268), side), Smooth(0.46f, 0.72f, bank) * 0.75f * Mathf.Clamp01(1.3f - up));
-                    c = Halo(c, Far(x + 62f, y + 4f), 120f, Rgb(1f, 0.55f, 0.25f), 0.8f);
-                    c = Stars(c, x, y, Mathf.Clamp01(up * 2f - 0.9f));
-                    return Disc(c, Far(x + 62f, y + 4f), 17f, Rgb(1f, 0.93f, 0.74f));
+                    // Flat washes of cloud with torn edges, and a black hole in the middle, its disc of fire half behind it.
+                    float wash = Cloudy(x / 70f + 3f, y / 42f + 2f) + 0.10f * (1f - Mathf.Abs(y * 0.8f - x * 0.25f) / 90f), side = Mathf.Clamp01(0.5f - x / 300f);
+                    var c = Color.Lerp(Hex(0x0b0a24), Color.Lerp(Hex(0x1d2a66), Hex(0x431a4a), side), Smooth(0.42f, 0.44f, wash));
+                    c = Color.Lerp(c, Color.Lerp(Hex(0x2c4b96), Hex(0x7a2c5e), side), Smooth(0.56f, 0.58f, wash));
+                    c = Stars(c, x, y, 1f);
+                    float X = (x + 4f) * 0.96f + (y - 30f) * 0.28f, Y = (y - 30f) * 0.96f - (x + 4f) * 0.28f, far = Mathf.Sqrt(X * X + Y * Y), flat = Mathf.Sqrt(X * X + Y * Y * 20f), turn = Mathf.Atan2(Y * 4.5f, X);
+                    c = Halo(c, far, 110f, Rgb(1f, 0.5f, 0.2f), 0.55f);
+                    Color Fire(float r) // 0 at its inner edge, 1 at the outer one
+                    {
+                        float v = Noise(r * 9f + 3f, turn * 1.5f + 9f) * 0.6f + Noise(r * 30f, turn * 2f + 20f) * 0.4f + Mathf.Sin(Mathf.PI * Mathf.Clamp01(r)) * 0.7f - 0.55f;
+                        return v > 0.5f - 0.2f * (1f - r) ? Rgb(1f, 0.95f, 0.75f) : v > 0.28f ? Rgb(1f, 0.62f, 0.2f) : v > 0.08f ? Rgb(0.72f, 0.2f, 0.12f) : Hex(0x12081c);
+                    }
+                    float disc = (flat - 36f) / 62f, arch = (far - 27f) / 13f;
+                    bool lit = disc > 0f && disc < 1f;
+                    if (lit && Y > 0f) c = Fire(disc);
+                    if (arch > 0f && arch < 1f && Y > -6f) c = Fire(arch);
+                    c = Disc(c, far, 26.5f, Hex(0x030207));
+                    c = Disc(c, Mathf.Abs(far - 27f), 1.1f, Rgb(1f, 0.95f, 0.8f));
+                    return lit && Y <= 0f ? Fire(disc) : c;
                 },
             };
-            s.Ground(-2.1f, new Stuff(p => Shade(Color.Lerp(Hex(0x9a5a55), Hex(0x2f5a7a), Smooth(-3f, 3f, p.x)), 0.72f + 0.5f * Noise(p.x * 1.1f, p.z * 4f)), 0.85f) { Mirror = 0.35f });
-            // Six-sided columns standing in the water, and the wall of the valley behind them.
-            for (int i = 0; i < 26; i++)
+            // Flat-topped rocks adrift, near and far, and the crumbs between them.
+            for (int i = 0; i < 24; i++)
             {
-                bool wall = i >= 9;
-                float x = wall ? (i - 17f) * 1.55f + 0.5f * Hash(i, 9) : new[] { -4.6f, -3.9f, -3.3f, 2.9f, 3.6f, 4.3f, 4.9f, -5.3f, 0.6f }[i], z = wall ? 14f + 9f * Hash(i, 4) : 5.5f + 2.6f * Hash(i, 1), w = wall ? 0.95f : 0.42f;
-                float high = wall ? 1.7f + 3.2f * Hash(i, 2) + 0.12f * Mathf.Abs(i - 17f) : i == 8 ? 0.7f : 2.6f + 2.4f * Hash(i, 3);
-                var stone = Shade(Color.Lerp(Hex(0x7d5560), Hex(0x57506c), Hash(i, 5)), 0.75f + 0.4f * Hash(i, 6));
-                var column = new float[12];
-                for (int k = 0; k < 6; k++) { column[k * 2] = w * Mathf.Cos(k * Mathf.PI / 3f); column[k * 2 + 1] = w * Mathf.Sin(k * Mathf.PI / 3f); }
-                s.Slab(V(x, -2.4f + high / 2f, z), high, new Stuff(p => Shade(stone, 0.75f + 0.5f * Noise(p.x * 7f, p.y * 7f)), 0.3f), 0.03f, column).Turn(90f, 0, 0);
+                bool big = i < 7;
+                float x = big ? new[] { -3.2f, 3.3f, 0.1f, -5.2f, 5.8f, 1f, -1.9f }[i] : (Hash(i, 1) - 0.5f) * 15f, y = big ? new[] { -1.75f, -1.5f, -1.95f, 1.5f, 2.3f, -1.5f, 3.3f }[i] : -3.2f + 6.6f * Hash(i, 2), z = big ? new[] { 4f, 5f, 3f, 12f, 13f, 10f, 12f }[i] : 4f + 9f * Hash(i, 3), w = big ? 1.1f + 0.6f * Hash(i, 4) : 0.1f + 0.24f * Hash(i, 4);
+                var stone = Shade(Color.Lerp(Hex(0x6d4a78), Hex(0x4c5190), Hash(i, 5)), 0.75f + 0.4f * Hash(i, 6));
+                for (int part = 0; part < (big ? 2 : 1); part++) // the lower half tapers
+                {
+                    var edge = new float[14];
+                    for (int k = 0; k < 7; k++) { float a = k * 2f * Mathf.PI / 7f, r = w * (part == 0 ? 1f : 0.55f) * (0.78f + 0.4f * Hash(i, 10 + k)); edge[k * 2] = r * Mathf.Cos(a); edge[k * 2 + 1] = r * 0.8f * Mathf.Sin(a); }
+                    s.Slab(V(x, y - part * w * 0.42f, z), w * (part == 0 ? 0.34f : 0.55f), new Stuff(p => Shade(stone, (part == 0 ? 0.8f : 0.55f) + 0.4f * Noise(p.x * 3f, p.y * 3f + p.z)), 0.15f), 0.04f, edge).Turn(90f + (big ? 6f : 80f) * (Hash(i, 7) - 0.5f), 0, (big ? 10f : 90f) * (Hash(i, 8) - 0.5f));
+                }
             }
             s.Light(V(-1.1f, 0.6f, -1f), new Color(ember.r, ember.g, ember.b, 2.6f), 2.6f);
             s.Light(V(1.1f, 0.6f, -1f), new Color(ice.r, ice.g, ice.b, 2.4f), 2.6f);

@@ -15,6 +15,7 @@ namespace Sunder.Sim
         readonly Queue<int> plan = new Queue<int>();
         readonly System.Random luck;
         int wait, drift = Btn.R, driftLeft, answered = -1;
+        bool over;
 
         /// <summary>skill: 0 = easy, 1 = hard.</summary>
         public Brain(float skill, int seed)
@@ -152,13 +153,15 @@ namespace Sunder.Sim
             return plan.Dequeue();
         }
 
-        /// <summary>Never quite still: circles, keeps its distance, and stays off the floor.</summary>
+        /// <summary>Never quite still: circles, keeps its distance, and looks for a way round whatever is in between.</summary>
         int Roam(Duel d, Fighter me, float gap)
         {
             if (driftLeft-- <= 0) { drift = Side(); driftLeft = 30 + luck.Next(70); }
             int m = me.St == St.Fly ? drift : 0;
             if (gap > 26f) m |= Btn.U;
-            if (me.Pos.y < 3f) m |= Btn.Rise; else if (me.Pos.y > 24f) m |= Btn.Sink;
+            if (me.Pos.y < 9f) m |= Btn.Rise; else if (me.Pos.y > 37f) m |= Btn.Sink;
+            else if (driftLeft % 8 == 0) { Vector3 to = d.P[1 - Array.IndexOf(d.P, me)].Heart - me.Heart; over = d.Stage.Along(d.Standing, me.Heart, to / Mathf.Max(0.1f, gap), Mathf.Min(gap, 14f), 0.4f) < Mathf.Min(gap, 14f) - 0.1f; }
+            if (over && (m & (Btn.Rise | Btn.Sink)) == 0) m |= Btn.Rise; // there is a stone in between
             return m;
         }
     }

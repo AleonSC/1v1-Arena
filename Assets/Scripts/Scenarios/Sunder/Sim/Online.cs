@@ -20,7 +20,7 @@ namespace Sunder.Sim
         /// <param name="take">What the hands here do in the next step. Null: what Run is told.</param>
         public SunderFollower(bool watching = false, System.Func<Hold> take = null) : base(Rules.Frame, Hold.Taps, Duel.Kept, true, watching) { this.take = take; }
 
-        protected override Duel New(int id, int about) => new Duel { Led = true };
+        protected override Duel New(int id, int about) => new Duel(about) { Led = true };
 
         protected override long Press(long input) { on = true; return take != null ? take().Pack() : input; }
 
@@ -41,7 +41,7 @@ namespace Sunder.Sim
             {
                 case Ev.Ko: case Ev.Clash: case Ev.ClashWon: case Ev.Column: return false;
                 case Ev.BigHit: return e.Who == Mine || Sim.P[Mine].St != St.Chase; // whoever is being chased may slip away until the very end
-                case Ev.Hit: case Ev.BoltHit: case Ev.BeamHit: case Ev.Splash: case Ev.Block: case Ev.Break: return true;
+                case Ev.Hit: case Ev.BoltHit: case Ev.BeamHit: case Ev.Bounce: case Ev.Block: case Ev.Break: return true;
                 default: return e.Who == Mine;
             }
         }

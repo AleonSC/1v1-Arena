@@ -74,22 +74,19 @@ namespace Sunder
         /// <summary>A fighter's own colour: the light it throws, its blasts, and its side of the HUD.</summary>
         public static Color Aura(int who, int form) => inks[who][form].Flare;
 
-        /// <summary>Where the sun is: over the gap in the rim.</summary>
-        public static readonly Vector3 Sun = new Vector3(-0.267f, 0.21f, -0.963f).normalized;
-
-        static Shader body, line, rock, sky, water, glow, storm, frame;
+        static Shader body, line, stone, sky, glow, storm, frame;
         static readonly Dictionary<string, Material> made = new Dictionary<string, Material>();
         static readonly int
-            sun = Shader.PropertyToID("_SunderSun"), column = Shader.PropertyToID("_SunderColumn"), lampAt = Shader.PropertyToID("_SunderLampAt"), lamp = Shader.PropertyToID("_SunderLamp"), dim = Shader.PropertyToID("_SunderDim"),
+            sun = Shader.PropertyToID("_SunderSun"), star = Shader.PropertyToID("_SunderStar"), colours = Shader.PropertyToID("_SunderVoid"), land = Shader.PropertyToID("_SunderLand"), stage = Shader.PropertyToID("_SunderStage"), lampAt = Shader.PropertyToID("_SunderLampAt"), lamp = Shader.PropertyToID("_SunderLamp"), dim = Shader.PropertyToID("_SunderDim"),
             blast = Shader.PropertyToID("_SunderBlast"), flare = Shader.PropertyToID("_SunderFlare"), ink = Shader.PropertyToID("_SunderInk"), heart = Shader.PropertyToID("_SunderHeart");
         static readonly int[] paint = { Shader.PropertyToID("_Paint0"), Shader.PropertyToID("_Paint1"), Shader.PropertyToID("_Paint2"), Shader.PropertyToID("_Paint3") };
         static readonly int shine = Shader.PropertyToID("_Shine"), core = Shader.PropertyToID("_Core"), flash = Shader.PropertyToID("_Flash"), edge = Shader.PropertyToID("_Edge"), outline = Shader.PropertyToID("_Line"), halo = Shader.PropertyToID("_Halo"), toward = Shader.PropertyToID("_Toward");
 
         public const int Lamps = 4;
         public static readonly Vector4[] LampAt = new Vector4[Lamps], Lamp = new Vector4[Lamps];
-        static readonly Vector4[] columns = new Vector4[Basin.Count];
+        static readonly Vector4[] shades = new Vector4[8];
 
-        /// <summary>Where each fighter's energy is and how strong (w), and its light: the sky, the two of them and the water are lit by it. Filled in by SunderView.</summary>
+        /// <summary>Where each fighter's energy is and how strong (w), and its light: the sky, the two of them and the stones are lit by it. Filled in by SunderView.</summary>
         public static readonly Vector4[] Blast = new Vector4[2], Flare = new Vector4[2];
         /// <summary>Where the two of them are, for SunderStorm: w is 1 if nothing nearby may cover one that is further off.</summary>
         public static readonly Vector4[] Heart = new Vector4[2];
@@ -113,14 +110,15 @@ namespace Sunder
         /// <summary>A fighter's own, so that each keeps the line round the other one off itself.</summary>
         public static Material Body(int who) { var m = New("Sunder body " + who, ref body, "SunderBody"); m.SetFloat("_Who", who + 1f); return m; }
         public static Material Line(int who) { var m = New("Sunder line " + who, ref line, "SunderLine"); m.SetFloat("_Who", who + 1f); return m; }
-        public static Material Rock() => New("Sunder rock", ref rock, "SunderRock");
-        /// <summary>The same stone as it falls: it thins out right in front of an eye.</summary>
-        public static Material Falling() { var m = New("Sunder falling", ref rock, "SunderRock"); m.SetVector("_Thin", new Vector4(6.5f, 11f, 0f, 0f)); return m; }
-        public static Material Rubble() { var m = New("Sunder rubble", ref rock, "SunderRock"); m.SetVector("_Thin", new Vector4(2f, 3.6f, 0f, 0f)); return m; }
+        /// <summary>What stands, and what doesn't any more: bits thin out right in front of an eye.</summary>
+        public static Material Stone() => New("Sunder stone", ref stone, "SunderStone");
+        public static Material Broken() { var m = New("Sunder broken", ref stone, "SunderStone"); m.SetVector("_Thin", new Vector4(6.5f, 11f, 0f, 0f)); return m; }
+        public static Material Rubble() { var m = New("Sunder rubble", ref stone, "SunderStone"); m.SetVector("_Thin", new Vector4(2f, 3.6f, 0f, 0f)); return m; }
         public static Material Sky() => New("Sunder sky", ref sky, "SunderSky");
-        public static Material Water() => New("Sunder water", ref water, "SunderWater");
         public static Material Glow() => New("Sunder glow", ref glow, "SunderGlow");
         public static Material Storm() => New("Sunder storm", ref storm, "SunderStorm");
+        /// <summary>The same for what is part of the stage: behind all that the fight throws up.</summary>
+        public static Material Far() { var m = New("Sunder far", ref storm, "SunderStorm"); m.renderQueue = 2960; return m; }
         /// <summary>For PostFx.Before, or null if it can't be had.</summary>
         public static Material Frame() { var m = New("Sunder frame", ref frame, "SunderFrame"); return frame.isSupported && m.passCount >= 2 ? m : null; }
 
@@ -134,16 +132,26 @@ namespace Sunder
             Lamp[slot] = Linear(color, strength);
         }
 
-        /// <summary>Hands everything that changes to the shaders. darker: how far the world steps back for whoever has the stage.</summary>
-        public static void Set(float time, int standing, float darker, Color tint)
+        /// <summary>The light and the colours of a stage, and what is in its sky. Once for each fight.</summary>
+        public static void Go(Stage s)
         {
-            Shader.SetGlobalVector(sun, new Vector4(Sun.x, Sun.y, Sun.z, time));
-            for (int i = 0; i < Basin.Count; i++)
-            {
-                var c = Basin.Columns[i];
-                columns[i] = new Vector4(c.X, c.Z, c.Radius, (standing & 1 << i) != 0 ? c.High : 1f);
-            }
-            Shader.SetGlobalVectorArray(column, columns);
+            var all = new[] { s.Deep, s.Cloud, s.Edge, s.Key, s.Shade, s.Hot, s.Mid, s.Low };
+            for (int i = 0; i < all.Length; i++) shades[i] = Linear(Paint(all[i]), 1f);
+            lit = s.Sun;
+            Shader.SetGlobalVectorArray(colours, shades);
+            Shader.SetGlobalVector(star, new Vector4(s.At.x, s.At.y, s.At.z, s.Twist == Twist.Star ? 1f : 0f));
+            Shader.SetGlobalVector(land, new Vector4(s.Land.x, s.Land.y, s.Land.z, s.LandSize));
+            Shader.SetGlobalVector(stage, new Vector4(s.Kind, s.Number, s.Twist == Twist.Mirrors ? 1f : 0f, 0f));
+            Ink(SunderStorm.Stage, Paint(s.Hot), Paint(s.Mid), Paint(s.Low), Paint(s.Mid));
+        }
+        static Vector3 lit = Vector3.up;
+
+        public static Color Paint(Vector3 c) => new Color(c.x, c.y, c.z);
+
+        /// <summary>Hands everything that changes to the shaders. darker: how far the world steps back for whoever has the stage.</summary>
+        public static void Set(float time, float darker, Color tint)
+        {
+            Shader.SetGlobalVector(sun, new Vector4(lit.x, lit.y, lit.z, time));
             Shader.SetGlobalVectorArray(lampAt, LampAt);
             Shader.SetGlobalVectorArray(lamp, Lamp);
             Shader.SetGlobalVectorArray(blast, Blast);

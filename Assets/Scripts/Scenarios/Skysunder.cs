@@ -4,7 +4,7 @@ using UnityEngine;
 using InputQueue = Fighting.InputQueue;
 
 /// <summary>
-/// A duel in the air over a drowned valley: two rivals, five forms each, bought in the middle of the fight. The rules are in
+/// A duel out in the void, on one of six stages picked at random: two rivals, five forms each, bought in the middle of the fight. The rules are in
 /// Sunder/Sim (numbers in Rules.cs), how it looks in Sunder/SunderView.cs, and the models come from Art/Sunder. This fits it
 /// into the arena.
 ///
@@ -63,13 +63,18 @@ public class Skysunder : Scenario
     bool open;
     float acc;
     int happened, stride;
+    /// <summary>The stage of the fight before, which isn't picked again right away.</summary>
+    static int last = Stages.Open;
 
     // ---------------------------------------------------------------- flow
 
     public override void BuildWorld()
     {
-        sim = new Duel();
-        if (NetSession.Mode == NetSession.Role.Host) line = new Foresight.Hands(Random.Range(1, 1000000), Hold.Taps, wide: true);
+        // Nobody but whoever runs the fight picks a stage. The joiner hears of it with the first word, and sees only the void until then.
+        bool runs = NetSession.Mode != NetSession.Role.Client;
+        if (runs) { int next = Random.Range(0, last < 0 ? Stages.Count : Stages.Count - 1); last = last >= 0 && next >= last ? next + 1 : next; }
+        sim = new Duel(runs ? last : Stages.Open);
+        if (NetSession.Mode == NetSession.Role.Host) line = new Foresight.Hands(Random.Range(1, 1000000), Hold.Taps, last, wide: true);
         view = new SunderView(transform);
         view.Reset();
         hud = new SunderHud();

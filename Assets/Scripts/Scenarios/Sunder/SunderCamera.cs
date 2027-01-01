@@ -109,16 +109,9 @@ namespace Sunder
             rush = Mathf.Lerp(rush, fast, 1f - Mathf.Exp(-dt * 7f));
             placed = true;
 
-            if (at.y < 0.55f) at.y = 0.55f;
             // Out of the stone, if it was swept into some: at once, but not in a single jump.
-            int stone = Basin.At(d.Standing, at, 0.35f);
-            var away = Vector3.zero;
-            if (stone >= 0)
-            {
-                var c = Basin.Columns[stone];
-                var off = new Vector3(at.x - c.X, 0f, at.z - c.Z);
-                away = (off.sqrMagnitude > 1e-4f ? off.normalized : Vector3.right) * (c.Radius + 0.4f) - off;
-            }
+            int stone = d.Stage.Touch(d.Standing, at, 0.35f, out var off, out float gap2);
+            var away = stone >= 0 ? off * Mathf.Min(0.4f - gap2, 6f) : Vector3.zero;
             if (cut) { aside = away; asideSpeed = Vector3.zero; }
             else new Spring(stone >= 0 ? 38f : 14f, 1f, dt).Step(ref aside, ref asideSpeed, away);
             var eye = at + aside;
@@ -181,7 +174,7 @@ namespace Sunder
             ease.Step(ref far, ref farSpeed, back);
             var right = Vector3.Cross(Vector3.up, way).normalized;
             float over = 1.05f + 0.5f * close;
-            // A column in the way? Then over the other shoulder, if that is any better, and back again a good while later.
+            // A stone in the way? Then over the other shoulder, if that is any better, and back again a good while later.
             bool Blocked(int which) => Hides(d, focus - way * far + right * (home * which) + Vector3.up * over, focus, rival, gap);
             swap -= dt;
             if (swap <= 0f && Blocked(shoulder) && !Blocked(-shoulder)) { shoulder = -shoulder; swap = 0.6f; }
@@ -189,10 +182,10 @@ namespace Sunder
             ease.Step(ref flank, ref flankSpeed, fires ? shoulder * 1.7f : shoulder); // from further to the side a beam is a line, and not just a disc
             // Its back against the stone: up, and look down past its own head.
             Vector3 eye = focus - way * far + right * (home * flank) + Vector3.up * over, behind = eye - focus;
-            bool tight = Basin.Along(d.Standing, focus, behind.normalized, behind.magnitude, 0.45f, out _) < 3.4f;
+            bool tight = d.Stage.Along(d.Standing, focus, behind.normalized, behind.magnitude, 0.45f) < 3.4f;
             lift = Mathf.MoveTowards(lift, tight ? 1f : 0f, dt * (tight ? 5f : 1.4f));
             float up = Mathf.SmoothStep(0f, 1f, lift);
-            eye += way * (far * 0.62f * up) + Vector3.up * (far * 0.72f * up);
+            eye += way * (far * 0.45f * up) + Vector3.up * (far * 0.38f * up);
             // In quickly when there is stone behind it, and more slowly out again.
             float free = (Clear(d, focus, eye) - focus).magnitude / Mathf.Max(0.1f, (eye - focus).magnitude);
             new Spring(free < room ? 40f : 14f, 1f, dt).Step(ref room, ref roomSpeed, free);
@@ -207,13 +200,14 @@ namespace Sunder
             if (me.St != St.Chase && me.St != St.Flung) wide.x += Mathf.Clamp(Mathf.DeltaAngle(facing + straight.x + wide.x, ahead), -most, most) * Mathf.Clamp01(close * 1.7f) * steady;
             if (cut) { glance = wide; glanceSpeed = Vector3.zero; }
             else new Spring(12f, 1f, dt).Step(ref glance, ref glanceSpeed, wide); // one who shoots past it doesn't whip it round
-            look = at + Way(straight + glance) * (look - at).magnitude;
+            var line = straight + glance;
+            line.y = Mathf.Min(line.y, Ahead(focus - at).y + Mathf.Lerp(40f, 20f, up)); // and from above its own fighter mustn't slip out at the bottom
+            look = at + Way(line) * (look - at).magnitude;
             // Unless its player looks round. It comes back by itself.
             round = cut ? Vector2.zero : Vector2.Lerp(round, Controls.FightLook(player), 1f - Mathf.Exp(-dt * 7f));
             if (round.sqrMagnitude < 1e-4f) return;
             var by = Quaternion.AngleAxis(round.x * 110f, Vector3.up) * Quaternion.AngleAxis(-round.y * 32f, right);
             at = Clear(d, focus, focus + by * (at - focus));
-            at.y = Mathf.Max(at.y, 0.35f);
             look = focus + by * (look - focus);
         }
 
@@ -279,21 +273,21 @@ namespace Sunder
 
         static float Turn(Vector3 v) => Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
 
-        /// <summary>Whether a column stands between this eye and either of the two. Far off, only its own fighter counts.</summary>
+        /// <summary>Whether a stone is between this eye and either of the two. Far off, only its own fighter counts.</summary>
         static bool Hides(Duel d, Vector3 eye, Vector3 mine, Vector3 theirs, float gap)
         {
-            bool Cut(Vector3 to) { Vector3 way = to - eye; float far = way.magnitude; return far > 0.1f && Basin.Along(d.Standing, eye, way / far, far, 0.5f, out _) < far - 0.7f; }
-            return Basin.At(d.Standing, eye, 0.5f) >= 0 || Cut(mine) || gap < 14f && Cut(theirs);
+            bool Cut(Vector3 to) { Vector3 way = to - eye; float far = way.magnitude; return far > 0.1f && d.Stage.Along(d.Standing, eye, way / far, far, 0.5f) < far - 0.7f; }
+            return d.Stage.Touch(d.Standing, eye, 0.5f) >= 0 || Cut(mine) || gap < 14f && Cut(theirs);
         }
 
-        /// <summary>Out of the stone, and never with a column between it and what it looks at.</summary>
+        /// <summary>Out of the stone, and never with any between it and what it looks at.</summary>
         static Vector3 Clear(Duel d, Vector3 from, Vector3 to)
         {
             Vector3 way = to - from;
             float far = way.magnitude;
             if (far < 0.01f) return to;
             way /= far;
-            far = Mathf.Max(1.6f, Basin.Along(d.Standing, from, way, far, 0.45f, out _));
+            far = Mathf.Max(1.6f, d.Stage.Along(d.Standing, from, way, far, 0.45f));
             return from + way * far;
         }
     }

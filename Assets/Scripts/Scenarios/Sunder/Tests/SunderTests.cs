@@ -13,7 +13,7 @@ namespace Sunder.Tests
         static Duel Apart(float gap, float energy = Rules.Full)
         {
             var d = new Duel();
-            for (int i = 0; i < 2; i++) { d.P[i].Pos = new Vector3((i * 2 - 1) * gap / 2f, 12f, 0f); d.P[i].Energy = energy; }
+            for (int i = 0; i < 2; i++) { d.P[i].Pos = new Vector3((i * 2 - 1) * gap / 2f, 12f, 0f); d.P[i].Face = Vector3.right * (1 - i * 2); d.P[i].Energy = energy; }
             d.Step(0, 0);
             return d;
         }
@@ -516,22 +516,214 @@ namespace Sunder.Tests
             Assert.Less(d.P[1 - who].Hp, Rules.Health - 100f);
         }
 
-        // ------------------------------------------------------------------ the basin
+        // ------------------------------------------------------------------ the stages
 
-        [Test]
-        public void SomeoneThrownHardGoesThroughAColumn()
+        /// <summary>Both of them on a stage, out of each other's way, one of them here.</summary>
+        static Duel On(Twist twist, Vector3 at, out Fighter f)
         {
-            var d = Apart(30f);
-            var c = Basin.Columns[0];
-            var f = d.P[1];
-            f.Pos = new Vector3(c.X - c.Radius - 3f, 6f, c.Z);
-            f.Go(St.Flung); f.Vel = Vector3.right * 40f;
-            Until(d, Ev.Column, 0, 0, 30);
-            Assert.AreEqual(0, d.Standing & 1);
+            int n = Enumerable.Range(0, Stages.Count).First(k => Stages.Of(k).Twist == twist);
+            var d = new Duel(n);
+            f = d.P[1]; f.Pos = at;
+            return d;
         }
 
         [Test]
-        public void NobodyLeavesTheBasin()
+        public void EveryStageHasANameAndRoomToStart([NUnit.Framework.Range(0, Stages.Count - 1)] int stage)
+        {
+            var s = Stages.Of(stage);
+            Assert.IsNotEmpty(s.Name); Assert.IsNotEmpty(s.Says);
+            Assert.AreNotEqual(Twist.None, s.Twist);
+            Assert.That(s.Breaks, Is.InRange(1, Duel.Breakable));
+            for (int i = 0; i < 2; i++) Assert.Less(s.Touch(s.All, Stages.Start(i) + Vector3.up, 2.5f), 0, "a stone in the way");
+            Vector3 a = Stages.Start(0) + Vector3.up, b = Stages.Start(1) + Vector3.up;
+            Assert.AreEqual((b - a).magnitude, s.Along(s.All, a, (b - a).normalized, (b - a).magnitude, 0.6f), 0.001f, "a stone in between");
+        }
+
+        /// <summary>What is seen and what is run into are the same thing: nothing sticks out of its own flats.</summary>
+        [Test]
+        public void TheStonesAreWhatTheyLookLike([NUnit.Framework.Range(0, Stages.Count - 1)] int stage)
+        {
+            var s = Stages.Of(stage);
+            foreach (var h in s.Pieces.SelectMany(p => p.Hulls).Where(h => h.Flats != null))
+            {
+                Assert.Greater(h.Faces.Count, 3);
+                Assert.Less(h.Away(h.Mid, out _), 0f, "its middle is outside");
+                foreach (var f in h.Faces) foreach (var p in f.Corners) Assert.Less(Mathf.Abs(h.Away(p, out _)), 0.02f, "a corner isn't on it");
+            }
+        }
+
+        [Test]
+        public void BrokenStonesAreAsBigAsWholeOnes()
+        {
+            float Size(Hull h) { float v = 0f; foreach (var f in h.Faces) for (int i = 1; i + 1 < f.Corners.Length; i++) v += Vector3.Dot(f.Corners[0] - h.Mid, Vector3.Cross(f.Corners[i] - h.Mid, f.Corners[i + 1] - h.Mid)) / 6f; return Mathf.Abs(v); }
+            foreach (var p in Stages.Of(1).Pieces.Take(8))
+            {
+                var bits = p.Hulls.SelectMany(h => h.Broken(3f, new System.Random(1))).ToList();
+                Assert.Greater(bits.Count, 4);
+                Assert.AreEqual(p.Hulls.Sum(Size), bits.Sum(Size), p.Hulls.Sum(Size) * 0.03f);
+            }
+        }
+
+        [Test]
+        public void SomeoneThrownHardGoesThroughAStone([NUnit.Framework.Range(0, Stages.Count - 1)] int stage)
+        {
+            var d = new Duel(stage);
+            var f = d.P[1];
+            for (int c = 0; c < d.Stage.Breaks; c++)
+            {
+                // From right beside it, so that nothing else is in between.
+                var h = d.Stage.Pieces[c].Hulls.OrderByDescending(k => k.Solid ? k.Reach : 0f).First();
+                var way = new[] { Vector3.right, Vector3.forward, Vector3.left, Vector3.back, Vector3.up }.Select(w => { var from = h.Mid - w * (h.Reach + 3f); d.Stage.Along(d.Standing, from, w, 60f, 0.6f, out int hit, out _); return (from, w, hit); }).FirstOrDefault(w => w.hit == c && Duel.Inside(w.from) == w.from);
+                if (way.hit != c || way.w == Vector3.zero) continue;
+                f.Pos = way.from; f.Go(St.Flung); f.Vel = way.w * 45f; f.Hp = Rules.Health;
+                d.P[0].Pos = Duel.Inside(new Vector3(-f.Pos.x, 40f, -f.Pos.z)); d.P[0].Go(St.Fly); d.Stop = 0;
+                for (int n = 0; n < 60 && (d.Standing & 1 << c) != 0 && f.St == St.Flung; n++) d.Step(0, 0);
+                if ((d.Standing & 1 << c) != 0) continue;
+                Assert.Less(f.Hp, Rules.Health);
+                return;
+            }
+            Assert.Fail("nothing could be broken");
+        }
+
+        [Test]
+        public void SomeoneThrownDownOntoAStoneLiesThere()
+        {
+            var d = On(Twist.Hole, Stages.Start(1), out var f);
+            f.Go(St.Flung); f.Vel = Vector3.down * 40f;
+            Until(d, Ev.Crash, 0, 0, 60);
+            Assert.AreEqual(St.Down, f.St);
+            Assert.Less(f.Hp, Rules.Health);
+            Assert.Less(Mathf.Abs(d.Under(f.Pos, 3f)), 0.3f, "not on top of it");
+        }
+
+        [Test]
+        public void FlyingIntoAStoneDoesNothing([NUnit.Framework.Range(0, Stages.Count - 1)] int stage)
+        {
+            var d = new Duel(stage);
+            var random = new System.Random(stage);
+            int[] ways = { Btn.U, Btn.L, Btn.R, Btn.D, Btn.Rise, Btn.Sink };
+            for (int n = 0; n < 60 * 60; n++)
+            {
+                int a = ways[random.Next(6)], b = ways[random.Next(6)];
+                for (int k = 0; k < 20; k++) d.Step(a, b);
+                foreach (var f in d.P)
+                {
+                    Assert.IsFalse(float.IsNaN(f.Pos.x));
+                    if (d.Stage.Touch(d.Standing, f.Pos + Vector3.up * Rules.BodyRadius, 0f, out _, out float gap) >= 0) Assert.Greater(gap, -0.7f, "inside a stone");
+                }
+                n += 20;
+            }
+            Assert.AreEqual(d.Stage.All, d.Standing);
+            if (d.Stage.Twist != Twist.Star) foreach (var f in d.P) Assert.AreEqual(Rules.Health, f.Hp);
+        }
+
+        [Test]
+        public void TheHoleDragsWhoeverIsSentTowardsIt()
+        {
+            float Far(float way)
+            {
+                var d = On(Twist.Hole, new Vector3(0f, 42f, 0f), out var f);
+                var to = d.Stage.Way * way; to.y = 0f;
+                var from = f.Pos;
+                f.Go(St.Flung); f.Vel = to.normalized * 35f;
+                Run(d, 46);
+                return Vector3.Dot(f.Pos - from, to.normalized);
+            }
+            Assert.Greater(Far(1f), Far(-1f) + 6f);
+        }
+
+        [Test]
+        public void TheStarGivesKiAndBurnsButNeverKills()
+        {
+            var s = Stages.Of(3);
+            Duel Near(float gap, out Fighter f) { var d = On(Twist.Star, s.At + Vector3.up * (s.Radius + gap), out f); f.Energy = 0f; d.P[0].Pos = new Vector3(0f, 40f, 60f); return d; }
+            var far = Near(30f, out var cold); Run(far, 60);
+            var near = Near(7f, out var warm); Run(near, 60);
+            Assert.Greater(warm.Energy, cold.Energy * 2f);
+            Assert.AreEqual(Rules.Health, warm.Hp);
+            var on = Near(0.5f, out var hot); hot.Hp = 30f;
+            Run(on, 120, 0, 0);
+            Assert.AreEqual(1f, hot.Hp);
+        }
+
+        [Test]
+        public void TheGateComesOutBehindTheOtherOne([Values(false, true)] bool flung)
+        {
+            var s = Stages.Of(5);
+            var d = On(Twist.Gate, s.At + Vector3.forward * 3f, out var f);
+            var o = d.P[0];
+            f.Vel = Vector3.back * 40f;
+            if (flung) f.Go(St.Flung); else f.Go(St.Step);
+            f.Way = Vector3.back;
+            int leaps = f.Leaps;
+            Until(d, Ev.Gate, 0, 0, 30);
+            Assert.AreEqual(leaps + 1, f.Leaps);
+            Assert.Less(Vector3.Dot(f.Pos - o.Pos, o.Face), -2f, "not behind them");
+            Assert.Less(d.Gap, 8f);
+            Assert.AreEqual(flung ? St.Flung : St.Step, f.St);
+            Assert.AreEqual(!flung, Vector3.Dot(f.Vel, o.Pos - f.Pos) > 0f);
+        }
+
+        /// <summary>Somewhere in the reef with a clear view of a crystal that turns a line towards them.</summary>
+        static Duel AtACrystal(out Fighter a, out Fighter b)
+        {
+            var random = new System.Random(5);
+            float Any(float most) => ((float)random.NextDouble() * 2f - 1f) * most;
+            var d = On(Twist.Mirrors, Vector3.zero, out b);
+            a = d.P[0];
+            for (int n = 0; n < 20000; n++)
+            {
+                Vector3 from = new Vector3(Any(50f), 23f + Any(14f), Any(50f)), way = new Vector3(Any(1f), Any(0.3f), Any(1f)).normalized;
+                float far = d.Stage.Along(d.Standing, from, way, 20f, 0f, out int c, out var off);
+                if (c < 0 || far < 8f) continue;
+                Vector3 at = from + way * far, on = Vector3.Reflect(way, off), to = at + on * 9f;
+                if (d.Stage.Along(d.Standing, at + off * 0.05f, on, 12f, 1f) < 12f || d.Stage.Touch(d.Standing, from, 3f) >= 0) continue;
+                a.Pos = from - Vector3.up * 1.3f - a.Face * 0.9f; b.Pos = to - Vector3.up * Rules.Middle;
+                a.Way = way;
+                return d;
+            }
+            Assert.Fail("no such place");
+            return d;
+        }
+
+        [Test]
+        public void CrystalsTurnBeamsAndBoltsAside()
+        {
+            var d = AtACrystal(out var a, out var b);
+            a.Go(St.Beam, 60); a.F = Rules.BeamAt;
+            // Held still: it is about the beam, not about turning round with it.
+            Vector3 way = a.Way, from = a.Pos, to = b.Pos, face = a.Face;
+            for (int n = 0; n < 40 && b.Hp == Rules.Health; n++) { a.Way = way; a.Pos = from; a.Face = face; b.Pos = to; d.Step(0, 0); }
+            Assert.IsTrue(d.Bend(0, out _, out var on, out float first));
+            Assert.Less(b.Hp, Rules.Health, "it never got there");
+            Assert.Greater(a.Beam, first + 4f);
+
+            d = AtACrystal(out a, out b);
+            d.Bolt[0] = new Bolt { Pos = d.Mouth(0), Vel = a.Way * Rules.BoltSpeed, Owner = 0, Left = 100, Damage = 10f };
+            b.Pos = Duel.Inside(new Vector3(-b.Pos.x, 2f, -b.Pos.z)); d.P[1].Safe = 1000;
+            Until(d, Ev.Bounce, 0, 0, 60);
+            Assert.IsTrue(d.Bolt[0].On);
+        }
+
+        [Test]
+        public void StonesStopBlastsAndBeamsWearThemOut()
+        {
+            var d = new Duel(1);
+            var s = d.Stage;
+            // Right underneath a plate, and the other one on top of it.
+            int c = Enumerable.Range(0, s.Breaks).First(k => s.Pieces[k].Name == "Plate" && s.Pieces[k].Mid.y > 20f && s.Pieces[k].Mid.y < 30f);
+            var mid = s.Pieces[c].Mid;
+            d.P[0].Pos = mid + Vector3.down * 16f; d.P[1].Pos = mid + Vector3.up * 16f;
+            var f = d.P[0];
+            f.Go(St.Beam, 60); f.F = Rules.BeamAt; f.Way = Vector3.up;
+            for (int n = 0; n < 6; n++) d.Step(0, 0);
+            Assert.AreEqual(Rules.Health, d.P[1].Hp, "straight through it");
+            Until(d, Ev.Column, 0, 0, 60);
+            Assert.AreEqual(0, d.Standing & 1 << c);
+        }
+
+        [Test]
+        public void NobodyLeavesTheVoid()
         {
             var d = Apart(10f);
             for (int n = 0; n < 900; n++) d.Step(Btn.D | (n % 40 < 3 ? Btn.Power | Btn.Dash : 0), Btn.D | Btn.Rise);
@@ -545,12 +737,12 @@ namespace Sunder.Tests
         // ------------------------------------------------------------------ online, and whole fights
 
         [Test]
-        public void ASavedFightGoesOnExactlyTheSame()
+        public void ASavedFightGoesOnExactlyTheSame([NUnit.Framework.Range(0, Stages.Count - 1)] int stage)
         {
-            var d = new Duel();
+            var d = new Duel(stage);
             Brain a = new Brain(0.7f, 3), b = new Brain(0.7f, 4);
             for (int n = 0; n < 1500; n++) d.Step(a.Think(d, 0), b.Think(d, 1));
-            var copy = new Duel();
+            var copy = new Duel(stage);
             Tape one = new Tape(), two = new Tape();
             d.Sync(one.Start(true)); copy.Sync(one.Start(false));
             for (int n = 0; n < 600; n++)
@@ -564,14 +756,15 @@ namespace Sunder.Tests
         }
 
         [Test]
-        public void BotsFinishAFight([Values(1, 2, 3)] int seed)
+        public void BotsFinishAFight([Values(1, 2, 3)] int seed, [NUnit.Framework.Range(Stages.Open, Stages.Count - 1)] int stage)
         {
-            var d = new Duel();
+            var d = new Duel(stage);
             Brain a = new Brain(0.8f, seed), b = new Brain(0.8f, seed + 50);
             int n = 0;
             for (; n < 60 * 240 && !d.Over; n++) { d.Events.Clear(); d.Step(a.Think(d, 0), b.Think(d, 1)); }
             Assert.IsTrue(d.Over, "nobody won within four minutes");
             Assert.Greater(n, 60 * 30, "over far too soon");
+            TestContext.WriteLine($"{n / 60} s, {d.Stage.Breaks - Enumerable.Range(0, d.Stage.Breaks).Count(k => d.Stage.Stands(d.Standing, k))} of {d.Stage.Breaks} pieces broken");
         }
     }
 }
