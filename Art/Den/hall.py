@@ -263,7 +263,7 @@ def Bathroom(m, block):
     floor = move(-TX1, -TZ1, 0) @ turn(x=-90); tiles(m, floor, TX1 - TX0, TZ1 - TZ0, 0.19, lambda i, j: '#2f7f78' if (i + j) % 2 else '#efe9da')
     m.quad([spot(TX0, TZ1, HIGH), spot(TX0, TZ0, HIGH), spot(TX1, TZ0, HIGH), spot(TX1, TZ1, HIGH)][::-1], 'Plaster', CEILING); frame_round(m, block, TX0, GAP0, GAP1, WAYTOP, 1)
     m.quad([spot(X1, GAP1, 0.001), spot(X1, GAP0, 0.001), spot(TX0, GAP0, 0.001), spot(TX0, GAP1, 0.001)], 'Panel', '#7c4f2e')
-    m.merge(Leaf(GAP1 - GAP0 - 0.02, WAYTOP - 0.02), Matrix.Translation(spot(TX0 + 0.024, GAP1 - 0.012)) @ turn(z=90 + AJAR), part='Near')
+    m.merge(Leaf(GAP1 - GAP0 - 0.02, WAYTOP - 0.02), Matrix.Translation(spot(TX0 + 0.024, GAP1 - 0.012)) @ turn(z=90 + AJAR), part='NearDoor')  # a part of its own: see DenEgg.cs
     Tub(m, block); Toilet(m); Sink(m, block)
     # A mat to step out onto, and a towel over the edge of the tub.
     m.box(spot(0.30, TZ0 + 0.98, 0.010), (0.66, 0.42, 0.020), 'Cloth', '#e8b02a', bevel=0.009, seg=2, rot=(0, 0, 4)); m.box(spot(0.30, TZ0 + 0.98, 0.021), (0.54, 0.30, 0.004), 'Cloth', '#f2eee4', bevel=0.002, seg=1, rot=(0, 0, 4))

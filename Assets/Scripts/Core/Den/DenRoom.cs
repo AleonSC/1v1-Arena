@@ -67,6 +67,8 @@ namespace Den
         readonly List<Vector3> shown = new List<Vector3>(); // what mustn't be behind the furniture
         readonly DenOutline outline;
         readonly DenWormhole wormhole;
+        /// <summary>Behind the bathroom's door.</summary>
+        public readonly DenEgg Egg;
         readonly Camera shutter; // it only looks when somebody takes a picture
         /// <summary>The guest who is played at this machine.</summary>
         public int Me;
@@ -190,7 +192,7 @@ namespace Den
             }
             foreach (var (part, _, r) in room.All)
             {
-                if (part == "Near") behind.Add(r);
+                if (part == "Near" || part == "NearDoor") behind.Add(r);
                 else if (part == "Bed") r.gameObject.SetActive(false); // it only stood in for the real one while the light was baked
                 else if (part == "Hall") carpets.Add(r);
             }
@@ -198,6 +200,7 @@ namespace Den
             Kitchen = new DenKitchen(house.transform);
             treats = new DenTreats(root.transform);
             Shop = new DenShop(house.transform);
+            Egg = new DenEgg(house.transform, room);
             Nest = new DenNest(house.transform);
             street.Windows(Nest.Fittings);
             street.Windows(Nest.Pieces);
@@ -330,6 +333,7 @@ namespace Den
             Kitchen.Step(party, Kids, t, dt);
             treats.Step(party, Kids, t, dt);
             if (Own) See(party, Seer, dt);
+            Egg.Step(cam.transform, dt);
             Outdoors(Mathf.MoveTowards(own, Own || Flown.HasValue ? 1f : 0f, dt / 0.45f));
 
             float open = Q.Ease(party.Door);
