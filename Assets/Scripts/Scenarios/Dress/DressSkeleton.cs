@@ -24,15 +24,15 @@ namespace Robed
         public Vector3 Head;
         public readonly Vector3[] Hands = new Vector3[2], Elbows = new Vector3[2], Toes = new Vector3[2], Hips = new Vector3[2], Knees = new Vector3[2], Ankles = new Vector3[2];
 
-        // The hanging part of a wide sleeve swings on its own
-        readonly Vector3[] hang = { Vector3.down, Vector3.down }, swing = new Vector3[2], was = new Vector3[2];
+        // The hanging part of a wide sleeve swings on its own, and so do the ends of wide trousers: 0 and 1, 2 and 3
+        readonly Vector3[] hang = { Vector3.down, Vector3.down, Vector3.down, Vector3.down }, swing = new Vector3[4], was = new Vector3[4];
         bool moved;
         float size;
 
         static Vector3 V(float[] p, int i) => new Vector3(p[i], p[i + 1], p[i + 2]);
         static Quaternion Angles(float[] p, int i) => Quaternion.Euler(p[i], p[i + 1], p[i + 2]);
 
-        public void Fresh() { moved = false; for (int i = 0; i < 2; i++) { hang[i] = Vector3.down; swing[i] = Vector3.zero; } }
+        public void Fresh() { moved = false; for (int i = 0; i < 4; i++) { hang[i] = Vector3.down; swing[i] = Vector3.zero; } }
 
         void Set(int bone, Vector3 at, Quaternion turn)
         {
@@ -50,6 +50,27 @@ namespace Robed
             var z = front - way * Vector3.Dot(front, way);
             if (z.sqrMagnitude < 0.000001f) z = Vector3.forward - way * way.z;
             return Quaternion.LookRotation(z.normalized, -way);
+        }
+
+        /// <summary>Half of the shortest turn from a to b, both of length 1.</summary>
+        static Quaternion Halfway(Vector3 a, Vector3 b)
+        {
+            var h = a + b;
+            if (h.sqrMagnitude < 0.0001f) return Quaternion.identity;
+            h = (h.normalized + a).normalized;
+            var c = Vector3.Cross(a, h);
+            return new Quaternion(c.x, c.y, c.z, Vector3.Dot(a, h));
+        }
+
+        void Swing(int i, Vector3 at, float dt)
+        {
+            if (moved && dt > 0f)
+            {
+                var v = Vector3.ClampMagnitude((at - was[i]) / dt, 9f);
+                swing[i] = (swing[i] + (Vector3.down - hang[i]) * (dt * 95f) - v * (dt * 5.5f)) * Mathf.Exp(-7f * dt);
+                hang[i] = (hang[i] + swing[i] * dt).normalized;
+            }
+            was[i] = at;
         }
 
         /// <summary>From a to t by way of a joint that points to the pole.</summary>
@@ -108,20 +129,15 @@ namespace Robed
                 Vector3 up = (a.Joint - shoulder).normalized, fore = (a.End - a.Joint).normalized, front = -a.Pole;
                 Quaternion q1 = Frame(up, front), q2 = Frame(fore, front);
                 Set(arm, shoulder, q1); Set(arm + 1, a.Joint, q2);
+                Set(ElL + i, a.Joint, Quaternion.Slerp(q1, q2, 0.5f));
+                Set(SdL + i, shoulder, chest * Halfway(new Vector3(side * 0.70711f, -0.70711f, 0f), Quaternion.Inverse(chest) * up));
                 int wrist = i == 0 ? P.WristL : P.WristR;
                 var turn = q2 * Quaternion.AngleAxis(pose[wrist + 1], Vector3.up) * Quaternion.AngleAxis(pose[wrist], Vector3.right);
                 Set(arm + 2, a.End, turn);
                 Elbows[i] = a.Joint;
                 Hands[i] = a.End + turn * new Vector3(0f, -0.075f * s, 0f);
 
-                var mid = Vector3.Lerp(a.Joint, a.End, 0.75f);
-                if (moved && dt > 0f)
-                {
-                    var v = Vector3.ClampMagnitude((mid - was[i]) / dt, 9f);
-                    swing[i] = (swing[i] + (Vector3.down - hang[i]) * (dt * 95f) - v * (dt * 5.5f)) * Mathf.Exp(-7f * dt);
-                    hang[i] = (hang[i] + swing[i] * dt).normalized;
-                }
-                was[i] = mid;
+                Swing(i, Vector3.Lerp(a.Joint, a.End, 0.75f), dt);
                 var down = hang[i] - fore * Vector3.Dot(hang[i], fore);
                 if (down.sqrMagnitude < 0.02f) down -= front * 0.2f;
                 Set(i == 0 ? SwL : SwR, a.Joint, Frame(fore, -down.normalized));
@@ -129,7 +145,14 @@ namespace Robed
                 var f = feet[i];
                 var hip = Hip(i);
                 var g = Reach(hip, f.At, Thigh * s, Shin * s, q * V(pose, i == 0 ? P.KneeL : P.KneeR));
-                Set(leg, hip, Frame((g.Joint - hip).normalized, g.Pole)); Set(leg + 1, g.Joint, Frame((g.End - g.Joint).normalized, g.Pole)); Set(leg + 2, g.End, f.Turn);
+                Vector3 thigh = (g.Joint - hip).normalized, shin = (g.End - g.Joint).normalized;
+                Quaternion q3 = Frame(thigh, g.Pole), q4 = Frame(shin, g.Pole);
+                Set(leg, hip, q3); Set(leg + 1, g.Joint, q4); Set(leg + 2, g.End, f.Turn);
+                Set(KnL + i, g.Joint, Quaternion.Slerp(q3, q4, 0.5f));
+                Set(HpL + i, hip, hips * Halfway(Vector3.down, Quaternion.Inverse(hips) * thigh));
+                Swing(2 + i, Vector3.Lerp(g.Joint, g.End, 0.8f), dt);
+                var sags = hang[2 + i] - shin * Vector3.Dot(hang[2 + i], shin);
+                Set(HmL + i, g.Joint, Frame((shin + sags * 0.25f).normalized, g.Pole)); // no further than there is room in it
                 Hips[i] = hip; Knees[i] = g.Joint; Ankles[i] = g.End;
                 Toes[i] = g.End + f.Turn * (new Vector3(0f, -0.03f, 0.09f) * s);
             }

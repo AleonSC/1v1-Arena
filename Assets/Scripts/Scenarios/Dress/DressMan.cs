@@ -94,11 +94,13 @@ namespace Robed
         /// <summary>They are somewhere else all at once: nothing swings over from where they were.</summary>
         public void Fresh() { fresh = true; Bones.Fresh(); }
 
+        Vector4 Open => new Vector4(motion.Pose[P.Grip], motion.Pose[P.Grip + 1], 0f, 0f);
+
         public void LeaveGhost()
         {
             var g = ghosts[0];
             foreach (var other in ghosts) if (other.Age > g.Age) g = other;
-            g.Paint.SetVectorArray(bones, Bones.Rows);
+            g.Paint.SetVectorArray(bones, Bones.Rows); g.Paint.SetVector(hands, Open);
             g.Age = 0f;
             foreach (var p in g.Parts) p.enabled = Seen;
         }
@@ -130,7 +132,7 @@ namespace Robed
 
         void Show(float real)
         {
-            var open = new Vector4(motion.Pose[P.Grip] > 0.5f ? 1f : 0f, motion.Pose[P.Grip + 1] > 0.5f ? 1f : 0f, 0f, 0f);
+            var open = Open;
             var now = new Vector4(Form, Slip, Flash, Worn);
             Vector4 a = Glow, b = Glow2;
             a.w = Bright; b.w = Robe.Pearl;
