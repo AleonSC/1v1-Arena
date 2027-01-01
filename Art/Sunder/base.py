@@ -27,10 +27,10 @@ PLATE, TRIM, UNDER, ACCENT = range(4)  # the four paints
 
 # plate, trim, under, accent, and what shines out of the cracks. One row for each form.
 FORMS = {
-    'Kiln': (('#b5603a', '#6d3a28', '#2b2422', '#d9a066', '#ff7a1e'), ('#9c4228', '#4a2a24', '#241c1c', '#e2a04a', '#ff6a10'), ('#59606c', '#8c3a22', '#1d1b1f', '#d8dde6', '#ff5a14'),
-             ('#17141b', '#3a2630', '#0e0c10', '#c23a24', '#ff2e14'), ('#d3c4a6', '#a8875a', '#33241d', '#e8a23c', '#ffc866')),
-    'Tarn': (('#5fb3ad', '#cfe6dc', '#17323a', '#f0c987', '#7df5e0'), ('#2f8fb0', '#d6eef0', '#122a3c', '#ffd27a', '#4fe6ff'), ('#bfe2f2', '#5e9cc4', '#14283f', '#eef8ff', '#8fdcff'),
-             ('#22356b', '#6f8fd0', '#0d1430', '#b9d4ff', '#7ab4ff'), ('#0a1c26', '#12485a', '#04090d', '#5ff2d8', '#3affd2')),
+    'Kiln': (('#f4742a', '#a5281f', '#41374a', '#ffc53d', '#ffa01f'), ('#ee4f22', '#7d1a24', '#392f43', '#ffc22e', '#ff8a14'), ('#8d9cb8', '#c23a1f', '#322d41', '#f2f5fb', '#ff7a1c'),
+             ('#3b3150', '#8a1430', '#221c30', '#ff4a2a', '#ff3a1c'), ('#fff0d2', '#d8912c', '#54372c', '#ffc53a', '#ffcf5a')),
+    'Tarn': (('#25c4bd', '#f1fbf6', '#27497e', '#ffcb52', '#8dfff0'), ('#1f95e0', '#eef8ff', '#243a78', '#ffcb4a', '#6cecff'), ('#a9e2ff', '#3f8fdc', '#2b3f85', '#f4fbff', '#a5ecff'),
+             ('#4058d8', '#b9c9ff', '#221f5c', '#ffd75a', '#a9c8ff'), ('#0f6f78', '#54f0cf', '#12253e', '#8bffe6', '#6cffe0')),
 }
 
 

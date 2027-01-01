@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Runs the picture of Skysunder (SunderView, SunderHud and all they need) without Unity, and writes down what it would draw for see.js. In this folder: dotnet run -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Root>$(MSBuildThisFileDirectory)../../</Root>
+    <Games>$(Root)Assets/Scripts/Scenarios/</Games>
+    <NoWarn>$(NoWarn);CS0649;CS0414;CS0108;CS0660;CS0661</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="*.cs;$(Root)Tools/Tests/Unity.cs" />
+    <Compile Include="$(Games)Sunder/*.cs;$(Games)Sunder/Sim/*.cs" Exclude="$(Games)Sunder/SunderMusic.cs" />
+    <Compile Include="$(Root)Assets/Scripts/Core/Net/Sim/*.cs" />
+    <!-- Unity.cs uses it. -->
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+
+</Project>

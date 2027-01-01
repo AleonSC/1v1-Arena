@@ -1,9 +1,9 @@
 """Quick pictures while modelling: python3 look.py out.png Kiln [forms] [samples]. All five forms side by side, or only those given."""
 import sys, time
 from base import *
-import base, kiln, tarn
+import base, clean, kiln, tarn
 
-MAKE = {'Kiln': (kiln.Kiln, kiln.REST), 'Tarn': (tarn.Tarn, tarn.REST)}
+MAKE = {'Kiln': (clean.Kiln, kiln.REST), 'Tarn': (clean.Tarn, tarn.REST)}
 
 
 def stand(model, rest, form, x, turned=0.0, spread=14):

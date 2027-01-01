@@ -258,6 +258,7 @@ namespace UnityEngine
         public static Vector4 one => new Vector4(1f, 1f, 1f, 1f);
         public static Vector4 operator +(Vector4 a, Vector4 b) => new Vector4(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w);
         public static Vector4 operator *(Vector4 a, float by) => new Vector4(a.x * by, a.y * by, a.z * by, a.w * by);
+        public static Vector4 operator /(Vector4 a, float by) => a * (1f / by);
         public static Vector4 Lerp(Vector4 a, Vector4 b, float t) => a * (1f - Mathf.Clamp01(t)) + b * Mathf.Clamp01(t);
         public float x, y, z, w;
         public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
@@ -320,6 +321,10 @@ namespace UnityEngine
 
     public struct Quaternion
     {
+        public static bool operator ==(Quaternion a, Quaternion b) => a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w > 0.999999f;
+        public static bool operator !=(Quaternion a, Quaternion b) => !(a == b);
+        public override bool Equals(object o) => o is Quaternion q && this == q;
+        public override int GetHashCode() => HashCode.Combine(x, y, z, w);
         public float x, y, z, w;
         public Quaternion(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
 

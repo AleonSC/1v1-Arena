@@ -46,6 +46,11 @@ namespace Sunder
         Color flashColor = Color.white;
 
         public bool Shown { get; private set; } = true;
+        /// <summary>Where its energy is, and how strong, 0 to about 1: it is lit by that. Set by SunderView.</summary>
+        public Vector3 Energy;
+        public float Power;
+        /// <summary>Which form's colours it wears, with halves on the way up.</summary>
+        public float Paint => paint;
         /// <summary>The middle of the body, and the head, as last drawn.</summary>
         public Vector3 Heart => root.position;
         public Vector3 HeadAt => head.position + head.up * 0.12f;
@@ -99,9 +104,11 @@ namespace Sunder
                     default: return chest;
                 }
             }
-            var holder = SunderLook.Put(who == 0 ? "Kiln" : "Tarn", parent, SunderLook.Body(), (r, part, forms) => parts.Add(new Part { Renderer = r, Forms = forms }));
+            var holder = SunderLook.Put(who == 0 ? "Kiln" : "Tarn", parent, SunderLook.Body(who), (r, part, forms) => parts.Add(new Part { Renderer = r, Forms = forms }));
+            var coats = new[] { SunderLook.Body(who), SunderLook.Line(who) };
             foreach (var p in parts)
             {
+                p.Renderer.sharedMaterials = coats; // the same mesh once more, for the line round it
                 string name = p.Renderer.name;
                 name = name.Substring(0, name.LastIndexOf('_'));
                 int dash = name.IndexOf('-');
@@ -217,8 +224,8 @@ namespace Sunder
             var over = flashColor; over.a = Mathf.Clamp01(flash);
             if (flash <= 0.01f && f.Burning > 0) { over = new Color(1f, 0.35f, 0.06f, 0.16f + 0.08f * Mathf.Sin(time * 30f)); }
             if (flash <= 0.01f && f.Safe > 0 && f.St == St.Step) over = new Color(1f, 1f, 1f, 0.28f);
-            var rim = SunderLook.Aura(who, f.Form); rim.a = 0.55f + 0.25f * f.Form / Rules.Top + 0.35f * (heat - 1f);
-            SunderLook.Dress(block, who, coat, over, rim, heat);
+            Vector3 to = Energy - Heart;
+            SunderLook.Dress(block, who, coat, SunderLook.Of(who, paint), over, Mathf.Min(heat, 2.4f), new Vector4(to.x, to.y, to.z, 0f) / Mathf.Max(0.05f, to.magnitude) + new Vector4(0f, 0f, 0f, Mathf.Clamp01(Power * 1.3f)), 0.5f + 0.5f * Mathf.Clamp01(Power));
             foreach (var p in parts) p.Renderer.SetPropertyBlock(block);
         }
 
