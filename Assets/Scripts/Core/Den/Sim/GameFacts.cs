@@ -100,6 +100,7 @@ namespace Den.Sim
             { "LooseBall", (Genre.Party, 4) },
             { "ShortCircuit", (Genre.Racing, 8) },
             { "HangTime", (Genre.Fighting, 8) },
+            { "QuietPlease", (Genre.Horror, 11) },
             { "SmallWheels", (Genre.Sports, 13) },
             { "LastTwoStanding", (Genre.Shooter, 15) },
             { "DoubleTime", (Genre.Shooter, 7) },

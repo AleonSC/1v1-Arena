@@ -90,6 +90,7 @@ public partial class GameManager : MonoBehaviour
         typeof(Shotgun), typeof(LooseBall),
         typeof(ShortCircuit),
         typeof(HangTime),
+        typeof(QuietPlease),
         typeof(SmallWheels),
         typeof(LastTwoStanding),
         typeof(DoubleTime),
