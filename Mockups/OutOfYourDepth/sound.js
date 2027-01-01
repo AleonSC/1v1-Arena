@@ -21,7 +21,8 @@ window.Sound = class {
       case 'bump': this.tone(o, 105, .35, .9, 'triangle', 0, 60); this.hiss(o, 700, 2, .3, .5); this.tone(o, 340, .7, .12, 'sawtooth', .05, 250); break;
       case 'thud': this.tone(o, 64, .5, 1, 'sine', 0, 38); break;
       case 'groan': this.tone(o, 62, 2.6, .5, 'sawtooth', 0, 41); this.tone(o, 93, 2.4, .25, 'sawtooth', .1, 58); this.hiss(o, 170, 3, 2.4, .9, 0, 'bandpass', .5); break;
-      case 'roar': this.tone(o, 96, 1.5, .8, 'sawtooth', 0, 40); this.tone(o, 143, 1.3, .5, 'sawtooth', 0, 55); this.hiss(o, 480, .7, 1.4, 1.4, 0, 'bandpass', .08, 160); break;
+      case 'snore': this.hiss(o, 150, 2.5, 1.7, 1.3, 0, 'bandpass', .9, 95); this.tone(o, 48, 1.6, .35, 'sawtooth', 0, 36); this.hiss(o, 420, 1.2, 1.5, .25, 1.9, 'bandpass', .5); break;
+      case 'roar': this.tone(o, 46, 2.4, 1.2, 'square', 0, 24); this.tone(o, 96, 1.9, .9, 'sawtooth', 0, 36); this.tone(o, 143, 1.3, .5, 'sawtooth', 0, 55); this.hiss(o, 480, .7, 1.4, 1.4, 0, 'bandpass', .08, 160); break;
       case 'bite': this.hiss(o, 1500, 1, .14, 1.8); this.tone(o, 120, .5, 1.1, 'square', 0, 44); this.hiss(o, 300, .7, .8, 1.3, .05); break;
       case 'snap': this.hiss(o, 1300, 1.5, .10, 1.2); this.tone(o, 150, .2, .6, 'triangle', 0, 70); break;
       case 'take': for (const [f, t] of [[523, 0], [659, .09], [784, .18], [1047, .27]]) this.tone(o, f, .5, .18, 'triangle', t); break;
