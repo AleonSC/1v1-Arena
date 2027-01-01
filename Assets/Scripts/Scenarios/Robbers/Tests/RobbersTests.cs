@@ -205,17 +205,56 @@ namespace Robbers.Tests
         {
             var g = Empty();
             var hall = new Vector2(-0.8f, -5.4f);
-            for (int i = 0; i < 4; i++) { g.Step(new Stick { Phone = true, Light = true, Aim = hall }, default); Run(g, 12f, _ => new Stick { Aim = hall }); }
+            g.P[1].Pos = hall;
+            for (int i = 0; i < 4; i++) { g.Step(new Stick { Phone = true, Light = true }, default); Run(g, 12f); }
             Assert.AreEqual(Rules.Phones, g.Events.Count(e => e.Kind == Ev.Phone));
             Assert.AreEqual(Rules.Lights, g.Events.Count(e => e.Kind == Ev.Light));
             Assert.AreEqual(Rules.Lights, g.Events.Count(e => e.Kind == Ev.Dark));
-            g.P[1].Pos = hall;
             g.G[3].Pos = new Vector2(8.4f, -3.6f); g.G[3].Mode = Mode.Stroll;
             g.Step(new Stick { Tip = true }, default);
             Assert.IsTrue(Has(g, Ev.Tip, 0));
             Assert.Less((g.G[3].Goal - hall).magnitude, 0.5f);
             Run(g, 60f, _ => new Stick { Tip = _.Tick % 20 == 0 });
             Assert.AreEqual(1, g.Events.Count(e => e.Kind == Ev.Tip));
+        }
+
+        [Test]
+        public void TricksGoOffInTheRoomTheOtherOneIsIn()
+        {
+            for (int who = 0; who < 2; who++)
+                for (int r = 0; r < House.Rooms; r++)
+                {
+                    if (r == (int)Room.Vault) continue;
+                    var g = Empty();
+                    g.P[1 - who].Pos = House.Middle((Room)r);
+                    // Wherever they point
+                    var all = new Stick { Phone = true, Light = true, Tip = true, Aim = House.Middle((Room)((r + 1) % House.Rooms)) };
+                    g.Step(who == 0 ? all : default, who == 1 ? all : default);
+                    foreach (var kind in new[] { Ev.Phone, Ev.Light, Ev.Tip }) Assert.AreEqual(r, g.Events.Single(e => e.Kind == kind && e.Who == who).N, kind + " " + (Room)r);
+                    Assert.Greater(g.Rings[r], 0f);
+                    Assert.Greater(g.Lit[r], 0f);
+                }
+        }
+
+        [Test]
+        public void ATrickThatCantBeDoneSaysWhyAndIsKept()
+        {
+            var g = Empty();
+            (int, Why)[] Refused(Stick s) { g.Events.Clear(); g.Step(default, default); g.Step(s, default); return g.Events.Where(e => e.Kind == Ev.No).Select(e => Game.Refused(e.N)).ToArray(); }
+            var all = new Stick { Phone = true, Light = true, Tip = true, Aim = House.Middle(Room.Kitchen) };
+            CollectionAssert.AreEqual(new[] { (1, Why.Outside), (2, Why.Outside), (3, Why.Outside) }, Refused(all));
+            g.P[1].Pos = new Vector2(1.5f, -0.5f);
+            Assert.AreEqual(Room.Vault, House.RoomAt(g.P[1].Pos));
+            CollectionAssert.AreEqual(new[] { (1, Why.NoPhone) }, Refused(new Stick { Phone = true }));
+            Assert.AreEqual((Rules.Phones, Rules.Lights, Rules.Tips), (g.P[0].Phones, g.P[0].Lights, g.P[0].Tips));
+            g.P[1].Pos = new Vector2(-0.8f, -5.4f);
+            var two = new Stick { Phone = true, Light = true };
+            Assert.IsEmpty(Refused(two));
+            CollectionAssert.AreEqual(new[] { (1, Why.Already), (2, Why.Already) }, Refused(two));
+            g.P[1].Act = Act.Held; g.P[1].T = 0f;
+            CollectionAssert.AreEqual(new[] { (3, Why.Caught) }, Refused(new Stick { Tip = true }));
+            g.P[0].Phones = 0;
+            CollectionAssert.AreEqual(new[] { (1, Why.UsedUp) }, Refused(new Stick { Phone = true }));
         }
 
         [Test]
