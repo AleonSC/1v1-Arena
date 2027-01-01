@@ -37,7 +37,7 @@ namespace Split.Sim
         /// <summary>Who has picked whom, a bit each, and whether they are done with it.</summary>
         public readonly int[] Picks = new int[2];
         public readonly bool[] Ready = new bool[2];
-        /// <summary>Seconds left to pick, or for this turn. Below 0: there is no clock.</summary>
+        /// <summary>Seconds left to pick, for this turn, or to look at the end. Below 0: there is no clock, or it has run out.</summary>
         public float Clock { get; internal set; }
         public Game Game { get; internal set; }
         /// <summary>Joiner: how often something was missed, so that the picture has to start from what is there now.</summary>
@@ -84,8 +84,9 @@ namespace Split.Sim
                 Phase = Phase.Play;
                 return;
             }
-            if (Phase != Phase.Play) return;
-            if (Game.Over) { Phase = Phase.Over; Clock = -1f; return; }
+            if (Phase == Phase.Over) { if (settled) Clock -= dt; return; }
+            if (Game.Over) { Phase = Phase.Over; Clock = Rules.Sheet; return; }
+            if (!timed) return;
             if (turn != Game.Turns) { turn = Game.Turns; Clock = Rules.Turn; }
             if (settled && human && (Clock -= dt) <= 0f) Game.End();
         }

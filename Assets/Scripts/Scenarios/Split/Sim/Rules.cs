@@ -47,6 +47,8 @@ namespace Split.Sim
         public const int Party = 3, Heroes = 5;
         /// <summary>Seconds: for a turn, and for picking heroes.</summary>
         public const float Turn = 45f, Pick = 60f;
+        /// <summary>For how long it's shown who got what out, at the end.</summary>
+        public const float Sheet = 9f;
     }
 
     /// <summary>What a hero or a monster is made of.</summary>

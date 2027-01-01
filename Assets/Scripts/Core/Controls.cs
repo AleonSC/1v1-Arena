@@ -1001,6 +1001,9 @@ public static class Controls
         return input;
     }
 
+    /// <summary>The button that switches the view is held down: for a game where that makes the others hurry (see Split the Party).</summary>
+    public static bool HandHurries() => !frozen && (FpsKeyHeld(FpsJump) || PadHurries());
+
     // ================================================================ staff API
 
     /// <summary>Nothing while the game is paused.</summary>
@@ -1832,6 +1835,8 @@ public static class Controls
         input.Step += (p.rightShoulder.wasPressedThisFrame ? 1 : 0) - (p.leftShoulder.wasPressedThisFrame ? 1 : 0);
     }
 
+    static bool PadHurries() { var p = Pad(); return p != null && p.buttonNorth.isPressed; }
+
     static void PadStaff(ref StaffInput input)
     {
         var p = Pad();
@@ -2258,6 +2263,7 @@ public static class Controls
     static SkateInput PadSkate() => default;
     static GearInput PadGears() => default;
     static void PadHand(ref HandInput input, bool cross) { }
+    static bool PadHurries() => false;
     static void PadStaff(ref StaffInput input) { }
     static void PadNinja(ref NinjaInput input) { }
     static void PadMoon(ref MoonInput input) { }
