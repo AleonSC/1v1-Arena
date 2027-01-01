@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sold Separately arms</title>
+<meta name="claude:search" content="Side by side 3D viewer of a cartoon kid dodging foam darts in Sold Separately, with the arms as they are now on the left and the proposed arms on the right. Pick a dodge, slow it down, step through it, drag to turn round it. Red rings mark joints bent further than an arm goes. Bright backyard look.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:#ffc21a;color:#2a1a52;font:500 16px/1.45 Figtree,system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+header{padding:12px 16px 10px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
+h1{font:400 clamp(26px,4vw,38px)/1.05 "Lilita One",Figtree,sans-serif;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:6px 14px;border:0;border-radius:10px;background:#fff3c9;font-weight:700;cursor:pointer}
+button[aria-pressed=true]{background:#5b2fa8;color:#fff}
+:focus-visible{outline:3px solid #e8352c;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+#stage{position:relative;flex:1 1 auto;min-height:340px;background:#7cc4f5;touch-action:pan-y;cursor:grab}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage b{position:absolute;top:10px;font:400 24px/1 "Lilita One",Figtree,sans-serif;color:#fff;padding:8px 14px;border-radius:10px;pointer-events:none}
+#now{left:12px;background:#e8352c}#new{left:calc(50% + 12px);background:#5b2fa8}
+#stage i{position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#ffc21a}
+#wait{position:absolute;inset:auto 0 45%;text-align:center;font-weight:700}
+footer{padding:12px 16px 16px;display:grid;gap:10px}
+#say{margin:0;max-width:75ch;min-height:2.9em}
+.play{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.play input[type=range]{flex:1 1 200px;height:44px;accent-color:#5b2fa8}
+label{display:flex;gap:8px;align-items:center;min-height:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:#e8352c}
+@media(max-width:640px){button{padding:6px 11px}#stage b{font-size:18px}#stage{min-height:300px}}
+</style></head><body>
+<header><h1>Sold Separately: better arms</h1><div class="row" id="moves" role="group" aria-label="Dodge"></div></header>
+<div id="stage"><span id="wait">Loading the players…</span><i></i><b id="now">Now</b><b id="new">Proposed</b></div>
+<footer>
+<p id="say"></p>
+<div class="play"><button id="play">Pause</button><button id="back" aria-label="One step back">−1</button><button id="on" aria-label="One step on">+1</button><input type="range" id="at" min="0" max="74" value="0" aria-label="Moment">
+<div class="row" id="speeds" role="group" aria-label="Speed"></div><div class="row" id="views" role="group" aria-label="Seen from"></div>
+<label for="marks"><input type="checkbox" id="marks" checked>Ring impossible joints</label></div>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="mesh.js"></script><script src="before.js"></script><script src="after.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), T = THREE, STEPS = 75, BONES = 38;
+const SAY = {
+  lean: ['Lean', 'the wrists fold back on themselves', 'the low arm reaches for the ground, the high one flies up, both hands in line with their forearms'],
+  limbo: ['Limbo', 'the arms hang behind the back with the elbows forced down', 'arms thrown out wide to keep the balance'],
+  dive: ['Dive', 'arms lock dead straight and the shoulder twists too far', 'arms stretch overhead with soft elbows, then tuck in for the roll'],
+  skid: ['Side slide', 'the upper arm turns inside out, the worst of them all', 'one arm trails on the ground, the other is up in front'],
+  slide: ['Knee slide', 'the back arm is a stiff stick pulled too far behind', 'it trails out to the side, bent, with the other hand up front'],
+  flip: ['Backflip', 'arms lock dead straight all the way round', 'up, tucked, then out for the landing, never locked'],
+  hop: ['Front flip', 'the arms snap between locked and bent', 'they swing round the shoulder'],
+  duck: ['Duck', 'both arms lock straight, even the one over the head', 'one bent arm shields the side of the head, the other steadies them'],
+  run: ['Run', 'nothing was wrong here', 'only the wrists are a little looser'],
+};
+const raw = (s, K) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new K(u.buffer); };
+const lin = c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+const gl = new T.WebGLRenderer({ antialias: true }); gl.outputEncoding = T.sRGBEncoding; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.toneMapping = T.NoToneMapping;
+$('stage').prepend(gl.domElement); $('wait').remove();
+
+function geometry(m) {
+  const g = new T.BufferGeometry(), p = Float32Array.from(raw(m.pos, Int16Array), v => v / m.scale), c = raw(m.col, Uint8Array), col = new Float32Array(m.n * 3);
+  for (let i = 0; i < m.n; i++) for (let k = 0; k < 3; k++) col[i * 3 + k] = lin(c[i * 4 + k] / 255);
+  g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(Float32Array.from(raw(m.nor, Int8Array), v => v / 100), 3)); g.setAttribute('color', new T.BufferAttribute(col, 3));
+  if (m.bent) { g.setAttribute('skinIndex', new T.BufferAttribute(raw(m.ids, Uint8Array), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(Float32Array.from(raw(m.wei, Uint8Array), v => v / 200), 4)); }
+  g.setIndex(new T.BufferAttribute(raw(m.idx, m.wide ? Uint32Array : Uint16Array), 1)); return g;
+}
+const shapes = MESH.map(m => ({ ...m, g: geometry(m) })), paint = {};
+const stuff = mat => paint[mat] ??= new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: { Gloss: 0.15, Hair: 0.55, Skin: 0.6, Rubber: 0.6 }[mat] ?? 0.9 });
+const ring = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.lineWidth = 16; x.strokeStyle = '#fff'; x.beginPath(); x.arc(64, 64, 48, 0, 7); x.stroke(); x.lineWidth = 9; x.strokeStyle = '#e8352c'; x.stroke(); return new T.CanvasTexture(c); })();
+ring.encoding = T.sRGBEncoding;
+
+function lawn() {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
+  for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#5fae34' : '#4f9c2c'; x.fillRect(i * 64, 0, 64, 512); }
+  for (let i = 0; i < 9000; i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,160,.10)' : 'rgba(0,50,0,.12)'; x.fillRect(Math.random() * 512, Math.random() * 512, 2, 5); }
+  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(8, 8); t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t;
+}
+const grass = new T.MeshStandardMaterial({ map: lawn(), roughness: 1 }), wood = new T.MeshStandardMaterial({ color: '#b9793c', roughness: 0.9 }), post = new T.BoxGeometry(0.28, 1.5, 0.05);
+
+function world(data) {
+  const scene = new T.Scene(), yard = new T.Group(); scene.background = new T.Color('#7cc4f5'); yard.scale.z = -1; scene.add(yard); // the game's z runs the other way
+  const ground = new T.Mesh(new T.PlaneGeometry(40, 40), grass); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true; scene.add(ground);
+  const fences = [0, 1, 2, 3].map(s => {
+    const f = new T.InstancedMesh(post, wood, 36), m = new T.Matrix4(), q = new T.Quaternion().setFromEuler(new T.Euler(0, s * Math.PI / 2, 0)), a = s * Math.PI / 2;
+    for (let i = 0; i < 36; i++) { const u = (i - 17.5) * 0.3, v = 5.4; f.setMatrixAt(i, m.compose(new T.Vector3(Math.cos(a) * u + Math.sin(a) * v, 0.72, -Math.sin(a) * u + Math.cos(a) * v), q, new T.Vector3(1, 1, 1))); }
+    f.userData.way = new T.Vector3(Math.sin(a), 0, Math.cos(a)); f.frustumCulled = false; scene.add(f); return f;
+  });
+  scene.add(new T.HemisphereLight('#cfe4ff', '#6f8a40', 0.62));
+  const sun = new T.DirectionalLight('#fff0cf', 1.0); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.012; Object.assign(sun.shadow.camera, { left: -1.6, right: 1.6, top: 1.9, bottom: -1.3, near: 1, far: 12 }); scene.add(sun, sun.target);
+  const kid = new T.Group(), bones = []; yard.add(kid);
+  for (const s of shapes.filter(s => s.group === 'mat1')) { const o = new T.Mesh(s.g, stuff(s.mat)); o.receiveShadow = true; yard.add(o); }
+  const rest = data.rest.map(r => new T.Matrix4().compose(new T.Vector3(...r.slice(0, 3)), new T.Quaternion(...r.slice(3)), new T.Vector3(1, 1, 1)).invert());
+  for (let i = 0; i < BONES; i++) { const b = new T.Bone(); b.matrixAutoUpdate = false; kid.add(b); bones.push(b); }
+  const skeleton = new T.Skeleton(bones, rest), faces = [], lids = [];
+  for (const s of shapes.filter(s => s.group === 'kid0')) {
+    let o;
+    if (s.bent) { o = new T.SkinnedMesh(s.g, stuff(s.mat)); kid.add(o); o.bind(skeleton, new T.Matrix4()); }
+    else { o = new T.Mesh(s.g, stuff(s.mat)); bones[s.limb].add(o); }
+    o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
+    if (s.part === 'Scowl') o.visible = false; if (s.part === 'Eyes') { o.position.y = 0.178; lids.push(o); }
+    if (['Smile', 'Grin', 'Oh', 'Grit'].includes(s.part)) faces.push([s.part, o]);
+  }
+  const rings = [3, 4, 7, 8].map(() => { const r = new T.Sprite(new T.SpriteMaterial({ map: ring, depthTest: false, transparent: true })); r.scale.setScalar(0.2); r.renderOrder = 9; kid.add(r); return r; });
+  const moves = {}; for (const k in SAY) moves[k] = { bones: raw(data[k].bones, Int16Array), heads: raw(data[k].heads, Int16Array) };
+  const p = new T.Vector3(), t = new T.Quaternion(), one = new T.Vector3(1, 1, 1);
+  return { scene, kid, clear(from) { for (const f of fences) f.visible = f.userData.way.dot(from) < 1.5; }, show(name, i, marks) {
+    const mv = moves[name], d = data[name];
+    for (let b = 0; b < BONES; b++) { const k = (i * BONES + b) * 7, v = j => mv.bones[k + j] / 8000; p.set(v(0), v(1), v(2)); t.set(v(3), v(4), v(5), v(6)).normalize(); bones[b].matrix.compose(p, t, one); bones[b].matrixWorldNeedsUpdate = true; }
+    kid.position.set(mv.heads[i * 3] / 8000, 0, mv.heads[i * 3 + 1] / 8000);
+    for (const l of lids) l.scale.y = Math.max(0.05, mv.heads[i * 3 + 2] / 8000); for (const [n, o] of faces) o.visible = n === d.mouths[i];
+    [3, 4, 7, 8].forEach((b, j) => { rings[j].visible = marks && d.wrong[i][j] > 4; rings[j].position.setFromMatrixPosition(bones[b].matrix); });
+    sun.target.position.set(kid.position.x, 0.5, -kid.position.z); sun.position.copy(sun.target.position).add(p.set(3.2, 5.2, -2.6));
+  } };
+}
+const sides = [world(BEFORE), world(AFTER)], eye = new T.PerspectiveCamera(30, 1, 0.1, 60);
+let move = 'skid', time = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, speed = 0.25, yaw = 25, tip = 12, old = 0, spot = new T.Vector3(), dirty = true;
+const VIEWS = { Front: [20, 10], Side: [80, 8], Behind: [-160, 18] }, SPEEDS = { 'Full speed': 1, '¼': 0.25, '⅛': 0.125 };
+const group = (id, names, on, pick) => { $(id).innerHTML = names.map(([k, n]) => `<button data-k="${k}">${n}</button>`).join(''); const mark = k => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); mark(on); $(id).onclick = e => { const b = e.target.closest('button'); if (b) { mark(b.dataset.k); pick(b.dataset.k); dirty = true; } }; return mark; };
+const tell = () => { const [n, a, b] = SAY[move]; $('say').textContent = `Now: ${a}. Proposed: ${b}.`; };
+const put = on => { playing = on; $('play').textContent = on ? 'Pause' : 'Play'; };
+group('moves', Object.entries(SAY).map(([k, v]) => [k, v[0]]), move, k => { move = k; time = 0; tell(); });
+group('speeds', Object.keys(SPEEDS).map(k => [k, k]), '¼', k => speed = SPEEDS[k]);
+const seen = group('views', Object.keys(VIEWS).map(k => [k, k]), 'Front', k => [yaw, tip] = VIEWS[k]);
+$('play').onclick = () => put(!playing); const step = n => { put(false); time = (Math.floor(time) + n + STEPS) % STEPS; dirty = true; };
+$('back').onclick = () => step(-1); $('on').onclick = () => step(1); $('at').oninput = e => { put(false); time = +e.target.value; dirty = true; }; $('marks').onchange = () => dirty = true;
+let grab = null; $('stage').onpointerdown = e => { grab = [e.clientX, e.clientY, yaw, tip]; $('stage').setPointerCapture(e.pointerId); };
+$('stage').onpointermove = e => { if (!grab) return; yaw = grab[2] - (e.clientX - grab[0]) * 0.5; tip = Math.min(70, Math.max(-2, grab[3] + (e.clientY - grab[1]) * 0.3)); seen(''); dirty = true; };
+$('stage').onpointerup = $('stage').onpointercancel = () => grab = null;
+const size = new ResizeObserver(() => { const r = $('stage').getBoundingClientRect(); gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(r.width, r.height, false); dirty = true; }); size.observe($('stage'));
+function draw(now) {
+  requestAnimationFrame(draw); const dt = Math.min(0.1, (now - old) / 1000); old = now;
+  if (playing) time = (time + dt * 60 * speed) % STEPS; else if (!dirty) return; dirty = false;
+  const i = Math.floor(time), v = gl.getSize(new T.Vector2()), w = v.x / 2, h = v.y, ask = w / h; $('at').value = i;
+  eye.aspect = ask; eye.updateProjectionMatrix(); const far = 0.80 / Math.tan(Math.PI / 12) / Math.min(1, ask * 0.95), a = yaw * Math.PI / 180, b = tip * Math.PI / 180;
+  gl.setScissorTest(true);
+  sides.forEach((s, n) => {
+    s.show(move, i, $('marks').checked); spot.set(s.kid.position.x, 0.58, -s.kid.position.z);
+    eye.position.set(Math.sin(a) * Math.cos(b), Math.sin(b), -Math.cos(a) * Math.cos(b)).multiplyScalar(far).add(spot); eye.lookAt(spot); s.clear(eye.position);
+    gl.setViewport(n * w, 0, w, h); gl.setScissor(n * w, 0, w, h); gl.render(s.scene, eye);
+  });
+}
+window.look = (m, i, y, t) => { put(false); move = m; time = i; yaw = y; tip = t; tell(); dirty = true; }; // for pictures.js
+put(playing); tell(); requestAnimationFrame(draw);
+}
+</script></body></html>
