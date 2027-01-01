@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Beach
 {
     /// <summary>What Wish You Were Here can sound like. The first three go on and on.</summary>
-    public enum Snd { Surf, Fill, Pour, Step, Wade, Take, Put, Full, Done, Splash, Whack, Whiff, Squawk, Suspect, Snore, No, Brim, Hurry, Tick, Home, Gull, Count }
+    public enum Snd { Surf, Fill, Pour, Step, Wade, Take, Put, Full, Done, Splash, Whack, Whiff, Squawk, Suspect, Snore, No, Brim, Hurry, Tick, Home, Gull, Pop, Count }
 
     /// <summary>All its sounds, worked out from nothing on another thread. The tools are Ricochet's (Neon/NeonSounds.cs).</summary>
     public static class BeachSounds
@@ -101,6 +101,8 @@ namespace Beach
                 case Snd.Home: // the band's last word
                     return NeonSounds.Of(2.4f, t => { float s = 0f; int[] run = { 67, 69, 71, 74, 71, 74, 79 }; for (int k = 0; k < run.Length; k++) s += 0.55f * Tones(t, k * 0.13f, NeonSounds.Hz(run[k]), 7f, 1f, 3.9f); foreach (int note in new[] { 43, 55, 59, 62, 67, 71 }) s += 0.35f * Tones(t, 1.02f + (note - 43) * 0.0018f, NeonSounds.Hz(note), 2.6f, 1f, 2f, 3f); return s; }, 0.25f, 0.9f, 0.9f, 0.8f);
                 case Snd.Gull: return NeonSounds.Of(1.3f, t => { float s = 0f; for (int k = 0; k < 3; k++) { float u = (t - k * 0.42f) / 0.34f; if (u < 0f || u > 1f) continue; p += (1500 + 500 * Sin(u * 0.4) - 520 * u) * dt; s += (Sin(p) + 0.4f * Sin(p * 2) + 0.12f * Hiss()) * Sin(u * 0.5); } return s; }, 0.4f, 1.3f, 0.35f, 0.7f);
+                case Snd.Pop: // through the tin, and what's in it finds the way out
+                    return NeonSounds.Of(0.55f, t => 0.8f * Tones(t, 0f, 870f, 26f, 1f, 2.76f, 5.4f) + Hiss() * Hit(t, 0f, 110f) + 0.45f * a.Run(Hiss(), 3400f - 2600f * t, 2.4f) * Clamp(t * 30f) * Exp(-t * 7f) + 0.5f * Blub(t, 0.16f, 620f, 30f) + 0.4f * Blub(t, 0.27f, 780f, 34f), 0.1f, 0.25f, 0.8f, 0.9f);
             }
             return new float[Rate / 10];
         }

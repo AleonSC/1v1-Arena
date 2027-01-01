@@ -21,6 +21,8 @@ namespace Beach
             {
                 case Ev.Pour: pop[e.Who] = 1f; break;
                 case Ev.Seen: News(e.Who == me ? "The lifeguard saw you! Your water is gone" : Player(e.Who, me) + " got caught taking water!", Hue(e.Who)); break;
+                case Ev.Wake: News(me < 0 ? "The lifeguard is up, and after " + Make.PlayerName(1 - e.Who) : e.Who == me ? "He's up! Now he looks for your rival" : "Your rival woke the lifeguard! He's after you", Hue(1 - e.Who), 3f); break;
+                case Ev.Pop: if (e.Who != me) News(Player(e.Who, me) + " punctured the " + Shore.Vessels[Mathf.Max(0, e.N)].Name.ToLowerInvariant() + "!", Hue(e.Who)); break;
                 case Ev.Hurry: News(Mathf.RoundToInt(Rules.HurryLeft) + " seconds! Only what's in the tank counts", BeachPaper.Red, 3f); break;
                 case Ev.Brim: News(e.Who == me ? "Your tank is full!" : Player(e.Who, me) + "'s tank is full!", Hue(e.Who), 3f); break;
             }
@@ -65,7 +67,7 @@ namespace Beach
             BeachPaper.Card(new Rect(w / 2f - 72f - beat, 98f - beat, 144f + beat * 2f, 66f + beat * 2f), hurry ? BeachPaper.Red : BeachPaper.Ink, 0f);
             BeachPaper.Write(left / 60 + ":" + (left % 60).ToString("00"), new Vector2(w / 2f, 132f), 46, BeachPaper.Paper);
 
-            if (me >= 0 && !g.Over) Carried(g, me, w, Moves(w));
+            if (me >= 0 && !g.Over) Carried(g, me, w, Moves(w, g.P[me].Pokes));
 
             if (newsT < newsFor && news != "" && !g.Over)
             {
@@ -92,24 +94,25 @@ namespace Beach
             float wide = Mathf.Min(620f, w * 0.40f), fit = wide / 620f;
             var card = new Rect(Mathf.Max(40f, Mathf.Min(w / 2f - wide * 0.5f, room - 24f - wide)), 968f, wide, 76f);
             BeachPaper.Card(card, BeachPaper.Paper);
-            BeachPaper.Write(v.Name, new Vector2(card.x + 26f * fit, 1007f), BeachPaper.Fits(v.Name, 262f * fit, 34), BeachPaper.Ink, -1);
+            string name = g.Items[what].Holed ? v.Name + " (leaks)" : v.Name;
+            BeachPaper.Write(name, new Vector2(card.x + 26f * fit, 1007f), BeachPaper.Fits(name, 262f * fit, 34), BeachPaper.Ink, -1);
             BeachPaper.Bar(new Rect(card.x + 300f * fit, 987f, 160f * fit, 38f), filled, Hue(me));
             string much = Mathf.RoundToInt(g.Items[what].Water) + " / " + Mathf.RoundToInt(v.Litres) + " L";
             BeachPaper.Write(much, new Vector2(card.xMax - 24f * fit, 1007f), BeachPaper.Fits(much, 130f * fit, 30), BeachPaper.Ink, 1);
         }
 
         /// <summary>At the bottom right: which key does what. Says how far to the left that goes.</summary>
-        static float Moves(float w)
+        static float Moves(float w, int pokes)
         {
             const float high = 46f;
-            string[] says = { Controls.Say("[Space]", "[A]") + " Use", Controls.Say("[Shift]", "[LT]") + " Run", Controls.Say("[E]", "[X]") + " Paddle" };
+            string[] says = { Controls.Say("[Space]", "[A]") + " Use", Controls.Say("[Shift]", "[LT]") + " Sprint", Controls.Say("[E]", "[X]") + " Paddle", Controls.Say("[Q]", "[Y]") + " Puncture " + pokes };
             float x = w - 40f;
-            for (int i = 2; i >= 0; i--)
+            for (int i = says.Length - 1; i >= 0; i--)
             {
                 float wide = BeachPaper.KeysWide(says[i], 22) + 30f;
                 x -= wide;
                 BeachPaper.Card(new Rect(x, 998f, wide, high), BeachPaper.Paper, 3f);
-                BeachPaper.Keys(says[i], new Vector2(x + wide * 0.5f, 998f + high * 0.5f), 22, BeachPaper.Ink);
+                BeachPaper.Keys(says[i], new Vector2(x + wide * 0.5f, 998f + high * 0.5f), 22, i == 3 && pokes == 0 ? BeachPaper.Thin(BeachPaper.Ink, 0.4f) : BeachPaper.Ink);
                 x -= 14f;
             }
             return x + 14f;
@@ -149,16 +152,19 @@ namespace Beach
                 BeachPaper.Write("your tank", tank, 30, BeachPaper.Paper, 0, 3.5f);
             }
             if (self.Act != Act.Free) return;
-            string use = Controls.Say("[Space]", "[A]"), hit = Controls.Say("[E]", "[X]");
+            string use = Controls.Say("[Space]", "[A]"), hit = Controls.Say("[E]", "[X]"), poke = Controls.Say("[Q]", "[Y]");
+            int hole = g.Target(me);
             int near = g.Nearest(me);
             var foe = g.P[1 - me];
-            if (g.CanHit(me) && foe.Act == Act.Free && foe.Safe <= 0f && (foe.Pos - self.Pos).magnitude < Rules.SwingReach) { Tag(hit + " Whack!", view.Eye.Spot(view.Head(1 - me)) + new Vector2(0f, -26f)); return; }
+            if (g.CanHit(me) && foe.Act == Act.Free && foe.Safe <= 0f && (foe.Pos - self.Pos).magnitude < Rules.SwingReach) { Tag(hit + " Whack!" + (hole >= 0 && hole == foe.Holds ? " " + poke + " Puncture" : ""), view.Eye.Spot(view.Head(1 - me)) + new Vector2(0f, -26f)); return; }
             if (g.CanPour(me)) { if (!self.Pours) Tag("Hold " + use + " Pour", head); return; }
             if (g.CanFill(me)) { if (!self.Fills) Tag("Hold " + use + " Fill", head); return; }
+            if (g.CanWake(me)) { Tag(use + " Wake him!", head); return; }
+            if (hole >= 0 && hole == foe.Holds) { Tag(poke + " Puncture", view.Eye.Spot(view.Head(1 - me)) + new Vector2(0f, -26f)); return; }
             if (near < 0 || Shore.Wet(self.Pos)) return;
             var it = g.Items[near];
             var v = Shore.Vessels[near];
-            Tag(use + " " + v.Name + " " + Mathf.RoundToInt(v.Litres) + " L", view.Eye.Spot(new Vector3(it.Pos.x, near == (int)Kind.Tub || near == (int)Kind.Barrow ? 1.15f : 0.85f, it.Pos.y)));
+            Tag(use + " " + v.Name + " " + Mathf.RoundToInt(v.Litres) + " L" + (it.Holed ? " (leaks)" : hole == near ? " " + poke + " Puncture" : ""), view.Eye.Spot(new Vector3(it.Pos.x, near == (int)Kind.Tub || near == (int)Kind.Barrow ? 1.15f : 0.85f, it.Pos.y)));
         }
 
         void Words(Game g, BeachView view)
@@ -171,7 +177,7 @@ namespace Beach
                 Poster(word.Text, at, Mathf.RoundToInt(36f * word.Size * grown), BeachPaper.Thin(c, a), word.Hue == 1 || word.Hue == 3);
             }
             // Asleep
-            if (g.Over || !g.Pelican.Dozes(g.Time)) return;
+            if (g.Over || !g.Dozes) return;
             var bird = view.Eye.Spot(view.Bird);
             for (int k = 0; k < 3; k++) { float u = Mathf.Repeat(now * 0.45f + k / 3f, 1f); BeachPaper.Write("z", bird + new Vector2(24f + u * 50f, 20f - u * 54f), Mathf.RoundToInt(24f + 20f * u), BeachPaper.Thin(BeachPaper.Paper, Mathf.Clamp01((1f - u) * 4f)), 0, 3f); }
         }
