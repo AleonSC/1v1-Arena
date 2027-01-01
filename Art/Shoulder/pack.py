@@ -11,11 +11,19 @@ in the car's own colour, how far up the back (1: the chest), 1 what goes out wit
 import math, os, pathlib, struct, sys
 import numpy as np
 here = pathlib.Path(__file__).resolve().parent; root = here.parent.parent; mock = root / 'Mockups' / 'HardShoulder'
-sys.path.insert(0, str(mock)); os.environ.setdefault('WORK', '/tmp/hardshoulder'); os.makedirs(os.environ['WORK'], exist_ok=True)
+sys.path[:0] = [str(mock), str(here)]; os.environ.setdefault('WORK', '/tmp/hardshoulder'); os.makedirs(os.environ['WORK'], exist_ok=True)
 import bpy, bmesh
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 import kit
+
+# ---- materials that the mockup doesn't have
+kit.COLOURS.update({'pupil': ('#070605', .12, 0, .8, 0), 'glove_tan': ('#5a3a22', .62, 0, .05, .35), 'stitch': ('#3a2415', .7, 0, 0, .2), 'boot_dark': ('#7a4a24', .55, 0, .12, .35), 'jeans_light': ('#6d86a8', .9, 0, 0, .3), 'lapel': ('#1b1c22', .60, 0, 0, 0), 'strap': ('#3a2418', .72, 0, 0, .25), 'gold': ('#c99a3a', .22, 1, 0, .05),
+    'hair_dark': ('#23160e', .68, 0, 0, 0), 'hair_white': ('#cfcbc0', .46, 0, .06, 0), 'skin': ('#b87a55', .52, 0, 0, .12), 'lips': ('#a87468', .5, 0, 0, 0), 'iris_blue': ('#2a66a8', .1, 0, 1, 0)})
+
+kit.COLOURS.update({'thread': ('#a58f6c', .8, 0, 0, .1), 'cream': ('#e6dcc2', .5, 0, .2, .25), 'stripe_red': ('#a81c18', .42, 0, .2, .35), 'grit': ('#6f7173', .95, 0, 0, .5), 'vinyl': ('#6b4029', .50, 0, .12, .25), 'vinyl_dark': ('#2e1d17', .52, 0, .12, .25), 'mat': ('#1b1a19', .95, 0, 0, .5), 'tape': ('#8d9094', .34, .5, 0, .25),
+    'note': ('#f2d64a', .85, 0, 0, .05), 'ink': ('#15130f', .7, 0, 0, 0), 'mule': ('#7d6a58', .55, 0, .3, 0), 'muzzle': ('#d8cbb6', .55, 0, .3, 0), 'dice': ('#d8262a', .9, 0, 0, 0), 'sky': ('#6fa9c9', .4, 0, .3, 0)})
+kit.GLOW.update({'glow_dial': ('#ffd09a', 1.5), 'glow_mark': ('#ff3a20', 2.0), 'glow_tell_green': ('#3cff6a', 3.0), 'glow_tell_red': ('#ff2a18', 4.0), 'glow_tell_amber': ('#ffa326', 3.0), 'glow_tape': ('#0c4f5c', .9), 'glow_lamp': ('#ffe2b0', 1.2), 'glow_head': ('#fff1d6', 22), 'glow_fog': ('#ffd27a', 9)})
 
 # ---- the same shapes with fewer corners
 def bevel(o, w, seg=1):
@@ -29,7 +37,10 @@ def pipe(pts, r, m, res=8, name='pipe', smooth=True, closed=False):
     if name == 'ring' and len(pts) > 28: pts = pts[::2]
     o = _pipe(pts, r, m, min(res, 3), name, smooth, closed); o.data.bevel_resolution = 1 if r < .03 else 2; return o
 kit.lathe, kit.pipe = lathe, pipe
-import cast, truck, road
+_words = kit.words
+def words(*a, **k): o = _words(*a, **k); o.data.resolution_u = 3; return o # letters don't need more corners than that
+kit.words = words
+import cast, truck, road, people, rig, traffic, roadside
 from kit import *
 from truck import EYE, WHEEL, TILT
 
@@ -40,7 +51,7 @@ def look(name):
     if name in GLOW: c, e = GLOW[name]; return (*[int(c[i:i + 2], 16) for i in (1, 3, 5)], .5, 0, 0, 0, min(1, math.sqrt(e / 130)), 0)
     if name == 'paint': return (255, 255, 255, .3, 0, .9, .15, 0, 1)
     if name == 'darkglass': return (14, 16, 20, .05, 0, 1, 0, 0, 0)
-    c, r, me, co, d = COLOURS[name]; return (*[int(c[i:i + 2], 16) for i in (1, 3, 5)], r, me, co, d, 0, 0)
+    c, r, me, co, d = COLOURS[name]; return (*[int(c[i:i + 2], 16) for i in (1, 3, 5)], r, me, co, d, math.sqrt(.6 / 130) if name.startswith('ad_') else 0, 0) # billboards have lamps
 
 def corners(objs, into=None):
     """All of it as triangles with a corner of its own wherever something changes: place, normal, look, where in the picture."""
@@ -91,21 +102,23 @@ fresh(); wheels = []; truck.wheel_ = lambda c, r=.52, w=.28, out=1: wheels.appen
 _mirror = truck.mirror
 def mirror(c, w, h, *a, **k): M = _mirror(c, w, h, *a, **k); glass.append((M, w, h)); return M
 truck.mirror = mirror
-all_ = made(truck.cab, True)
+all_ = made(truck.cab, True) + made(rig.cab_outside) + made(rig.dash_more) + made(rig.inside) + made(rig.overhead) + made(rig.wheel_more)
 cut = cube(-.42, .42, -.14, .70, 2.9, 3.5, 'black', 0); cut.hide_render = True; cab, doors, wheel = [], ([], []), []
 for o in all_:
     lo, hi = box_of(o); k = o['kind']
     if k == 'glass' or o['mat'] == 'mirror': continue
     if k == 'wheel': wheel.append(o); continue
+    if rig.replaced(o, lo, hi): continue
     if o['mat'] == 'glow_red' and hi[1] < 1.05: continue # needles: the game turns them
     if k == 'truck' and lo[1] > -.12 and hi[1] < 1.45 and lo[2] > 1.2 and hi[2] < 3.06 and (lo[0] > .9 or hi[0] < -.9): doors[int(lo[0] > 0)].append(o); continue
     if lo[2] > 2.9 and hi[2] > 3.0 and hi[0] > .8 and lo[0] < -.8 and hi[1] - lo[1] > 1: b = o.modifiers.new('hole', 'BOOLEAN'); b.object = cut; b.operation = 'DIFFERENCE'; b.solver = 'EXACT'
     cab.append(o)
+cab += made(rig.nose)
 bpy.context.view_layer.update()
-trail = made(truck.trailer) + made(truck.back, True); kind('truck')
+trail = made(truck.trailer) + made(truck.back, True) + made(rig.trailer_more) + made(rig.back_more); kind('truck')
 hatch = made(lambda: (cube(-.45, .45, -.45, .45, 0, .045, 'truck', .015), cube(-.4, .4, -.4, .4, -.02, 0, 'dash', 0), pipe([(-.12, .3, .04), (-.12, .3, .09), (.12, .3, .09), (.12, .3, .04)], .012, 'chrome', smooth=False)))
 rim = made(lambda: [cube(*q, 3.255, 3.3, 'black', .01) for q in ((-.49, -.42, -.21, .77), (.42, .49, -.21, .77), (-.49, .49, -.21, -.14), (-.49, .49, .70, .77))]); cab += rim
-back_ = made(lambda: (cube(-.81, -.29, -.5, -.34, 1.62, 2.4, 'vinyl', .06, rot=(8, 0, 0)), cube(-.68, -.42, -.52, -.42, 2.42, 2.62, 'vinyl', .04)))
+back_ = made(rig.seat_back, -.55)
 solid = lambda objs: corners(objs)[0]
 def tree(*sets, ground=True):
     p = np.concatenate([solid(s) for s in sets]); f = np.arange(len(p)).reshape(-1, 3).tolist(); p = p.tolist()
@@ -114,7 +127,7 @@ def tree(*sets, ground=True):
 T = tree(cab, *doors, trail, wheel)
 keep('cab', cab, extra=off, near=T, reach=1.1); keep('doorL', doors[0], near=T, reach=.9); keep('doorR', doors[1], near=T, reach=.9); keep('trailer', trail, extra=off, near=T, reach=1.1); keep('seat', back_, near=T)
 keep('wheel', wheel, Matrix.Translation(-WHEEL)); keep('hatch', hatch)
-keep('tyre', made(lambda: (lathe((-.21, 0, 0), (.21, 0, 0), [(0, .32), (.02, .48), (.12, .52), (.88, .52), (.98, .48), (1, .32)], 'tyre', 48), lathe((.17, 0, 0), (.22, 0, 0), [(0, .31), (.6, .29), (1, .1)], 'chrome', 40), rod((.17, 0, 0), (.30, 0, 0), .088, 'chrome'), [rod((.19, math.cos(a) * .21, math.sin(a) * .21), (.225, math.cos(a) * .21, math.sin(a) * .21), .02, 'chrome', seg=8) for a in np.arange(8) / 8 * math.tau])))
+keep('tyre', made(rig.tyre)); keep('charm', made(rig.charm)); keep('nodder', made(rig.nodder))
 keep('needle', made(lambda: pipe([(-.009, 0, 0), (.056, 0, 0)], .0026, 'glow_red', smooth=False)))
 flat = lambda name, v, m='black', uv=None: keep(name, made(lambda: raw(name, v, [tuple(range(len(v)))], m)), uv=uv)
 flat('paneL', [(-1.09, -.04, 2.14), (-1.075, -.04, 3.0), (-1.075, 1.38, 3.0), (-1.08, 1.5, 2.7), (-1.09, 1.7, 2.14)]); flat('paneR', [(1.09, -.04, 2.14), (1.09, 1.7, 2.14), (1.08, 1.5, 2.7), (1.075, 1.38, 3.0), (1.075, -.04, 3.0)]); flat('shield', [(-1.06, 1.83, 2.14), (-1.04, 1.43, 3.05), (1.04, 1.43, 3.05), (1.06, 1.83, 2.14)])
@@ -136,11 +149,8 @@ print('wheels', wheels)
 # ---------------------------------------------------------------- the road
 fresh()
 def own(name, f, reach=.6, ground=True, **k): o = family(made(f)); keep(name, o, near=tree(o, ground=ground), reach=reach, **k)
-def a_car(kind_):
-    road._cars.clear(); road.car(kind_, 'carwhite', 0, 0)
-    for o in bpy.data.objects:
-        if o.name.startswith('car') and o.type == 'MESH': o['mat'] = 'paint'
-for name in ('Saloon', 'Taxi', 'Van', 'Police'): fresh(); own(name, lambda: a_car(name), .9)
+for name in traffic.CARS: fresh(); own(name, traffic.CARS[name], .9)
+for name in roadside.SCENERY: fresh(); own(name, roadside.SCENERY[name], 1.6, False)
 fresh(); own('cones', lambda: [road.cone(x, y) for x, y in ((-.75, 0), (0, .1), (.75, -.05))]); own('board', lambda: road.arrowboard(0, 0, True)); own('boardL', lambda: road.arrowboard(0, 0, False)); own('fence', lambda: (road.barricade(-.35, 0, 3), road.barricade(.4, .35, -5)))
 prof = [(-.32, 0), (.32, 0), (.30, .12), (.12, .38), (.09, .95), (-.09, .95), (-.12, .38), (-.30, .12)]
 def barrier(): kind('barrier'); [(prism(prof, 'y', y + .012, y + 5.988, 'concrete', 0), cube(-.05, .05, y - .02, y + .02, .94, 1.07, 'orange', 0)) for y in (0, 6)]
@@ -170,9 +180,9 @@ own('bandage', lambda: (lathe((0, -.035, 0), (0, .035, 0), [(0, .034), (1, .034)
 
 # ---------------------------------------------------------------- the two of them
 fresh(); joints = []; Names = 'spine chest neck head armL armR handL handR footL footR'.split(); AX = cast.AX
-want = {'body': 9000, 'head': 9000, 'handL': 3400, 'handR': 3400, 'footL': 1500, 'footR': 1500}
+want = {'body': 12000, 'head': 13000, 'handL': 5200, 'handR': 5200, 'footL': 2600, 'footR': 2600}
 for who in ('hero', 'villain'):
-    J, parts = cast.load(who); B = {k: AX @ v for k, v in J.items()}; joints += [B[n] - B['hips'] for n in Names]; sets = {k: [] for k in want}
+    J, parts = people.load(who); B = {k: AX @ v for k, v in J.items()}; joints += [B[n] - B['hips'] for n in Names]; sets = {k: [] for k in want}
     for mat_, v, t, w in parts:
         q = v @ AX.T; t = t[:, ::-1]; b = cast.BONES[int(np.argmax(w.sum(0)))]; part = b if b in want else 'body'
         up = w @ np.array([{'hips': 0, 'spine': .5}.get(n, 1.) for n in cast.BONES]); sets[part].append((mat_, q, t, up if part == 'body' else np.zeros(len(q))))
@@ -184,7 +194,9 @@ for who in ('hero', 'villain'):
         for mat_, q, t, up in all_:
             o = raw(part, (q - c) @ R.T, t if np.linalg.det(R) > 0 else t[:, ::-1], mat_, True); d = o.modifiers.new('d', 'DECIMATE'); d.ratio = min(1, max(want[part] / tris, 60 / len(t))); objs.append(o); bends.append(((q - c) @ R.T, up))
         from scipy.spatial import cKDTree
-        P_, U_ = np.concatenate([a for a, _ in bends]), np.concatenate([b for _, b in bends]); k = cKDTree(P_); extra = (lambda p, L_: np.stack([U_[k.query(p)[1]], np.zeros(len(p))], 1)) if part == 'body' else None
+        P_, U_ = np.concatenate([a for a, _ in bends]), np.concatenate([b for _, b in bends]); k = cKDTree(P_); 
+        def extra(p, L_):
+            tone = np.array(look('skin' if who == 'hero' else 'pale')[:3]); people.paint(who, part, p if not part.startswith('hand') else p @ R, L_, np.abs(L_[:, :3] - tone).max(1) < 1); return np.stack([U_[k.query(p)[1]] if part == 'body' else np.zeros(len(p)), np.zeros(len(p))], 1)
         keep(f'{who}.{part}', objs, extra=extra, near=tree(objs, ground=False), reach=.16)
         for o in objs: bpy.data.objects.remove(o)
 

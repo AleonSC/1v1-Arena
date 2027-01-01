@@ -11,7 +11,7 @@ namespace Shoulder
         static readonly Vector3[] dials = { new Vector3(-0.68f, 2.125f, 0.990f), new Vector3(-0.42f, 2.125f, 0.990f), new Vector3(-0.55f, 2.17f, 0.990f) };
 
         readonly Material screen, glass, mirror;
-        readonly Transform wheel, hatch, charge;
+        readonly Transform wheel, hatch, charge, charm, nodder;
         readonly Transform[] tyres = new Transform[10], needles = new Transform[3], doors = new Transform[2], arms = new Transform[3];
         readonly MeshRenderer[] panes = new MeshRenderer[3], shards = new MeshRenderer[3];
         readonly Vector4[] stars = new Vector4[6];
@@ -19,7 +19,8 @@ namespace Shoulder
         readonly bool[] smashed = new bool[4];
         readonly bool[] exits = new bool[2];
         int star;
-        float lift, revs, roll;
+        float lift, revs, roll, wasFast;
+        Vector2 swing, swings, nod, nods;
 
         public readonly Transform Root;
         public readonly MeshRenderer[] Mirrors = new MeshRenderer[2];
@@ -49,7 +50,7 @@ namespace Shoulder
                 }
             }
             panes[2] = Part("shield", glass); shards[2] = Part("shardW", glass);
-            for (int i = 0; i < 3; i++) { needles[i] = Part("needle", world).transform; needles[i].localPosition = dials[i] + dial * 0.006f; if (i == 2) needles[i].localScale = Vector3.one * 0.5f; }
+            for (int i = 0; i < 3; i++) { needles[i] = Part("needle", world).transform; needles[i].localPosition = dials[i] + dial * 0.016f; if (i == 2) needles[i].localScale = Vector3.one * 0.5f; }
             var spots = new[] { new Vector3(1.0f, 0.28f, 2.77f), new Vector3(0.92f, 0.42f, -2.1f), new Vector3(0.92f, 0.42f, -3.25f), new Vector3(0.98f, 0.5f, -11.4f), new Vector3(0.98f, 0.5f, -12.6f) };
             for (int i = 0; i < 10; i++)
             {
@@ -61,12 +62,14 @@ namespace Shoulder
             Vector3[] lie = { new Vector3(0.42f, 1.93f, 0.02f), new Vector3(0.10f, 2.12f, 0.83f), new Vector3(0.66f, 1.92f, -0.02f) };
             Quaternion[] turned = { Quaternion.Euler(-8f, 14f, 80f), Quaternion.Euler(0f, -62f, 88f), Quaternion.Euler(-12f, 6f, 0f) };
             for (int i = 0; i < 3; i++) { arms[i] = Part(things[i], world).transform; arms[i].localPosition = lie[i]; arms[i].localRotation = turned[i]; }
+            charm = Part("charm", world).transform; charm.localPosition = new Vector3(0.03f, 2.965f, 1.335f);
+            nodder = Part("nodder", world).transform; nodder.localPosition = new Vector3(-0.925f, 2.190f, 1.377f);
             charge = Part("charge", world).transform; charge.localPosition = new Vector3(0.12f, 3.36f, 0.24f); charge.localRotation = Quaternion.Euler(0f, 24f, 0f);
         }
 
         public void Destroy() { Object.Destroy(screen); Object.Destroy(glass); Object.Destroy(mirror); }
 
-        public void Reset() { for (int i = 0; i < 6; i++) stars[i] = Vector4.zero; ajar[0] = ajar[1] = lift = Steer = 0f; exits[0] = exits[1] = false; for (int i = 0; i < 4; i++) smashed[i] = false; }
+        public void Reset() { for (int i = 0; i < 6; i++) stars[i] = Vector4.zero; ajar[0] = ajar[1] = lift = Steer = wasFast = 0f; swing = swings = nod = nods = Vector2.zero; exits[0] = exits[1] = false; for (int i = 0; i < 4; i++) smashed[i] = false; }
 
         /// <summary>A bullet went through a window that holds.</summary>
         public void Star(Vector3 at, float size) { stars[star++ % 6] = new Vector4(at.x, at.y, at.z, size); }
@@ -76,6 +79,23 @@ namespace Shoulder
 
         /// <summary>Whether the driver looks into the mirrors here.</summary>
         public bool Looks { set => mirror.SetFloat(used, value ? 1f : 0f); }
+
+        /// <summary>What hangs from the roof and nods on the dashboard goes with every bend, bump and crash.</summary>
+        void Dangle(float speed, float over, float dt, float clock)
+        {
+            float pull = dt > 0f ? Mathf.Clamp((speed - wasFast) / dt, -30f, 12f) : 0f, fast = Mathf.Clamp01(speed / Rules.Top);
+            wasFast = speed;
+            var push = new Vector2(-pull * 1.9f + Mathf.Sin(clock * 9.7f) * 6f * fast, -over / Rules.Side * 24f + Mathf.Sin(clock * 6.1f + 1f) * 5f * fast);
+            for (float left = Mathf.Min(dt, 0.1f); left > 0f; left -= 0.016f)
+            {
+                float s = Mathf.Min(left, 0.016f);
+                swings += (push * 2.4f - swing * 52f - swings * 1.7f) * s; swing += swings * s;
+                nods += (push * 9f + new Vector2(Mathf.Sin(clock * 23f) * 190f * fast, 0f) - nod * 300f - nods * 4f) * s; nod += nods * s;
+            }
+            swing = Vector2.ClampMagnitude(swing, 60f); nod = Vector2.ClampMagnitude(nod, 16f);
+            charm.localRotation = Quaternion.Euler(-swing.x * 4f, 0f, swing.y * 4f);
+            nodder.localRotation = Quaternion.Euler(0f, -28f, 0f) * Quaternion.Euler(nod.x, 0f, nod.y);
+        }
 
         static void Show(Component c, bool on) { if (c.gameObject.activeSelf != on) c.gameObject.SetActive(on); }
 
@@ -102,6 +122,7 @@ namespace Shoulder
                 ajar[i] = Mathf.MoveTowards(ajar[i], exits[i] ? 1f : hero.Place == Place.Seat && hero.Leaving > 0f && hero.Held.Move.x * (i == 0 ? -1f : 1f) > 0f ? 0.3f : 0f, dt * 4f);
                 doors[i].localRotation = Quaternion.Euler(0f, (i == 0 ? 62f : -62f) * ajar[i], 0f);
             }
+            Dangle(speed, over, dt, clock);
             bool inside = hero.Place == Place.Seat;
             for (int i = 0; i < 3; i++) Show(arms[i], inside && !(hero.Slot == i && armed));
             Show(charge, g.Fuse > 0f);
