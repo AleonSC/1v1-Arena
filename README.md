@@ -1809,6 +1809,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Tools/SprayIntro/` — its intro as a film with sound, without Unity, from the game's own code: `./film.sh intro.mp4`. `Mockups/SprayRushIntro/` has its shots
 - `Tools/ZombieIntro/` — its intro as a film with sound, without Unity, from the game's own code and shaders: `./film.sh intro.mp4`. `Mockups/ZombieSurvivalIntro/` has its shots
 - `Tools/ApexIntro/` — its intro as a film with sound, without Unity, from the game's own code: `./film.sh 0 intro.mp4`. The first number is the track
+- `Mockups/Trailer/` — a three-minute trailer sorted by kind of game, made without Unity, and the script that cuts it
 - `Mockups/ApexRush/` — the pictures the four newer tracks were picked from, and moments of the intro
 - `Scenarios/Fighting/` — Square Up, brought over from the [Fighting-Game](https://github.com/AleonSC/Fighting-Game) repository: `Moves.cs` (every pose and move), `Sim.cs` (rules, no Unity code), `Cpu.cs` (bot), `View.cs`, `Motion.cs` and `Shapes.cs` (drawing), `Stage.cs` (camera, health bars)
 - `Scenarios/Saber/` — Saber Duel: `SaberMoves.cs` (every attack in numbers), `SaberSim.cs` (rules, no scene objects), `SaberBot.cs`, `SaberPose.cs` (how each move looks), `Duelist.cs` (feet, arms, blade),
