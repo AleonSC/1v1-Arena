@@ -155,7 +155,7 @@ public struct ThiefInput
     /// <summary>Length ≤ 1. Aim: the same on a gamepad's right stick, which moves a spot over the house.</summary>
     public Vector2 Move, Aim;
     /// <summary>Held down.</summary>
-    public bool Run, Take, Shove, Throw, Phone, Light, Tip;
+    public bool Run, Take, Shove, Throw, Phone, Light, Tip, Poke;
     /// <summary>Where the mouse is (same units as Controls.Pointer), if there is one.</summary>
     public bool HasMouse;
     public Vector2 Mouse;
@@ -399,7 +399,7 @@ public struct PointerEvent
 ///   The mouse, left click take and place, right click (or the wheel, Q / E) spin the piece, W A S D turn the cube, Space thump or hold on
 ///   Gamepad:  left stick hand, A take and place, LB / RB spin, right stick (or d-pad) turn the cube, Y (or RT) thump or hold on
 ///
-/// Robbers and Robbers uses Controls.LocalThief(), and so does Wish You Were Here (run, take, and the paddle for shove or throw):
+/// Robbers and Robbers uses Controls.LocalThief(), and so does Wish You Were Here (run, take, the paddle for shove or throw, and Q or Y to puncture):
 ///   W A S D, Left Shift run, Space take, E shove, the mouse points and left click (or F) throws, 1 telephone, 2 lights, 3 tip-off
 ///   Gamepad:  left stick, LT run, A take, X shove, right stick points, RT throw, LB telephone, RB lights, Y tip-off
 ///
@@ -1059,6 +1059,7 @@ public static class Controls
         input.Run |= FpsKeyHeld(FpsSprint);
         input.Take |= KeyHeld(Action);
         input.Shove |= FpsKeyHeld(FpsAim);
+        input.Poke |= FpsKeyHeld(FpsExtra);
         input.Throw |= MouseHeld() || FpsKeyHeld(FpsFire);
         input.Phone |= FpsKeyHeld(Digits[1]); input.Light |= FpsKeyHeld(Digits[2]); input.Tip |= FpsKeyHeld(Digits[3]);
         input.HasMouse = LocalPointer(out input.Mouse, unused);
@@ -1897,6 +1898,7 @@ public static class Controls
         input.Phone |= p.leftShoulder.isPressed;
         input.Light |= p.rightShoulder.isPressed;
         input.Tip |= p.buttonNorth.isPressed;
+        input.Poke |= p.buttonNorth.isPressed;
     }
 
     static void PadShopper(ref ShopperInput input)

@@ -53,6 +53,36 @@ namespace Den.Tests
         }
 
         [Test]
+        public void TheStairsAreFoldedUpFromEitherEndAndFromTheirSide()
+        {
+            foreach (var end in new[] { Floor.LoftFoot, Floor.LoftTop })
+            {
+                var p = In(out var g, end);
+                Assert.IsFalse(g.Folds(p), "they're up already");
+                p.Ladder.Push(0, true);
+                Until(p, 3f, () => p.Ladder.Ready);
+                Assert.IsTrue(g.Folds(p), $"from {end}");
+                p.Ladder.Push(0, false);
+                Until(p, 3f, () => p.Ladder.Down <= 0f);
+                Assert.IsFalse(g.Folds(p));
+            }
+            // All along the gap between them and the pool table, which doesn't get in between.
+            int stood = 0;
+            for (float x = Ladder.Left; x <= Ladder.Right; x += 0.05f)
+                for (float z = Ladder.Far; z < Floor.PoolZ - Floor.PoolDeep; z += 0.02f)
+                {
+                    var at = new Vector2(x, z);
+                    if (z < Ladder.Far + Floor.Body - 0.02f || Floor.Blocked(at)) continue;
+                    var p = In(out var g, at);
+                    Assert.AreEqual(Use.Pool, g.Near(p, out _), "while they're up it's the table's");
+                    p.Ladder.Push(0, true);
+                    Assert.AreEqual(Use.Attic, g.Near(p, out _), $"at {at}");
+                    stood++;
+                }
+            Assert.Greater(stood, 50);
+        }
+
+        [Test]
         public void FoldedUpItFitsOnTheHatchAndUnfoldedItStandsOnTheFloor()
         {
             float a = Ladder.Lean * Mathf.Deg2Rad, all = Ladder.Long + 2f * Ladder.Fold;

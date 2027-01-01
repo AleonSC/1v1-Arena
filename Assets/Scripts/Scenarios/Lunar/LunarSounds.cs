@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Lunar
 {
     /// <summary>What Moon Race can sound like. The first goes on and on.</summary>
-    public enum Snd { Engine, Land, Crunch, Tape, Step, Hop, Thud, Dig, Dug, Full, Drop, Flag, Bump, No, Lift, Dry, Home, Point, Hurry, Tick, End, Climb, Count }
+    public enum Snd { Engine, Land, Crunch, Tape, Step, Hop, Thud, Dig, Dug, Full, Drop, Flag, Bump, No, Lift, Dry, Home, Point, Hurry, Tick, End, Climb, Fuel, Count }
 
     /// <summary>All its sounds, worked out from nothing on another thread. The tools are Ricochet's (Neon/NeonSounds.cs).</summary>
     public static class LunarSounds
@@ -99,6 +99,8 @@ namespace Lunar
                 case Snd.Tick: return NeonSounds.Of(0.12f, t => Box(t, 0f, 520f, 46f) + 0.5f * Tones(t, 0f, 1040f, 50f, 1f, 2.7f), 0f, 0f, 0.5f, 0.9f);
                 case Snd.End: // the toy piano's last word
                     return NeonSounds.Of(2.6f, t => { float s = 0f; int[] run = { 72, 76, 79, 84, 79, 84, 88 }; for (int k = 0; k < run.Length; k++) s += 0.5f * Tones(t, k * 0.13f, NeonSounds.Hz(run[k]), 6f, 1f, 2.76f, 5.4f); foreach (int note in new[] { 48, 60, 64, 67, 72, 76 }) s += 0.35f * Tones(t, 1.05f + (note - 48) * 0.0022f, NeonSounds.Hz(note), 2.8f, 1f, 2.76f, 5.4f); return s; }, 0.25f, 0.9f, 0.85f, 0.85f);
+                case Snd.Fuel: // glug, glug, glug, and higher as it fills up
+                    return NeonSounds.Of(1.1f, t => { float s = 0f; for (int k = 0; k < 6; k++) { float u = t - k * 0.16f; if (u >= 0f && u < 0.14f) s += Sin(u * (210f + 45f * k + 1500f * u)) * Clamp(u * 120f) * Clamp((0.14f - u) * 30f); } return s + 0.18f * a.Run(Hiss(), 800f + 700f * t, 1.6f) * Clamp(t * 20f) * Clamp((1f - t) * 6f); }, 0.03f, 0.15f, 0.6f, 0.8f);
                 case Snd.Climb: return NeonSounds.Of(0.55f, t => Box(t, 0f, 230f, 28f) + 0.9f * Box(t, 0.16f, 260f, 28f) + 0.9f * Box(t, 0.32f, 292f, 28f), 0f, 0.1f, 0.5f, 0.8f);
             }
             return new float[Rate / 10];

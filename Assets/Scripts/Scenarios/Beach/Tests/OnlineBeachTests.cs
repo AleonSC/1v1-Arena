@@ -23,10 +23,10 @@ namespace Beach.Tests
         protected override Vector3 Looks(Game g, int who) => new Vector3(Mathf.Cos(g.P[who].Yaw * Mathf.Deg2Rad), Mathf.Sin(g.P[who].Yaw * Mathf.Deg2Rad), (float)g.P[who].Act);
         protected override bool Over(Game g) => g.Over;
         protected override (string kind, int who) What(in Event e) => (e.Kind.ToString(), e.Who);
-        protected override string[] Counted => new[] { "Take", "Full", "Pour", "Hit", "Seen" };
+        protected override string[] Counted => new[] { "Take", "Full", "Pour", "Hit", "Seen", "Pop" };
         protected override string Ends => "Home";
         protected override float Longest => Rules.Seconds + 5f;
-        protected override float RivalSpeed => 4.5f;
+        protected override float RivalSpeed => Rules.Run;
         protected override float RivalOff => 0.15f;
         // They run into each other and are hit: nobody can foresee that
         protected override float OwnOff => 0.35f;

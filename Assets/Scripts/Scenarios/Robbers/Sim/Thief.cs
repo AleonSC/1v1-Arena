@@ -14,7 +14,7 @@ namespace Robbers.Sim
         /// <summary>Held.</summary>
         public bool Run, Take, Shove, Throw;
         public bool Phone, Light, Tip;
-        /// <summary>Where in the house they point.</summary>
+        /// <summary>Where in the house they point, which is where a throw goes.</summary>
         public Vector2 Aim;
 
         /// <summary>What counts even if it was only pressed for a moment. A throw is let go of, so it isn't one of them.</summary>

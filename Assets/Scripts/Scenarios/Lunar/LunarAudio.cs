@@ -56,6 +56,8 @@ namespace Lunar
                 case Ev.Thud: Say(Snd.Thud, 0.45f * near, luck, x); break;
                 case Ev.Dug: Say(Snd.Dug, 0.75f * near, Mathf.Lerp(1.2f, 0.8f, Luna.Stuffs[(int)g.Samples[e.N].Kind].Kilos / 9f), x); break;
                 case Ev.Dropped: Say(Snd.Drop, 0.55f * near, luck, x); break;
+                case Ev.Stowed: Say(Snd.Dug, 0.8f * near, 0.72f, x); Say(Snd.Thud, 0.5f * near, 1.1f, x); break;
+                case Ev.Fuel: Say(Snd.Fuel, 0.85f * near, luck, x); break;
                 case Ev.Full: if (e.Who == me) Say(Snd.Full, 0.6f); break;
                 case Ev.No: if (e.Who == me) Say(Snd.No, 0.5f); break;
                 case Ev.Flag: Say(Snd.Flag, mine ? 0.85f : 0.5f, mine ? 1f : 0.84f, x); break;

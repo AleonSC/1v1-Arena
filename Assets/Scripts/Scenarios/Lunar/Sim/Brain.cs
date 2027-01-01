@@ -4,7 +4,7 @@ namespace Lunar.Sim
 {
     /// <summary>
     /// Races to the moon with the same buttons as everybody else, and sees what everybody sees. The better it is, the later and the more
-    /// exactly it burns, the better it judges what is worth digging up and how much of it the tank will lift, and the less it dawdles.
+    /// exactly it burns, the better it judges what is worth digging up and how much of it the tank will lift, when more fuel pays off, and the less it dawdles.
     /// </summary>
     public sealed class Brain
     {
@@ -44,6 +44,8 @@ namespace Lunar.Sim
                 // It takes a moment to see what's next
                 if (me.Stage == Stage.Foot && last == Stage.Out) dawdle = Any(0.3f, 1f) * By(3f, 0.5f);
                 else if (me.Stage == Stage.Foot) dawdle = Any(0f, 1f) * By(1.6f, 0.15f);
+                // With an empty bag there may be time for more
+                if (last == Stage.Stow) think = 0f;
                 last = me.Stage;
             }
             if (g.Over) return s;
@@ -52,7 +54,7 @@ namespace Lunar.Sim
                 case Stage.Land: Down(g, me, ref s, dt); break;
                 case Stage.Lift: Up(g, me, ref s, dt); break;
                 case Stage.Foot: if ((dawdle -= dt) <= 0f) Out(g, me, ref s, dt); break;
-                case Stage.Dig: case Stage.Plant: case Stage.In: s.Use = true; break;
+                case Stage.Dig: case Stage.Plant: case Stage.In: case Stage.Stow: s.Use = true; break;
             }
             pressed = s.Use;
             return s;
@@ -101,7 +103,7 @@ namespace Lunar.Sim
             float coast = up > 0f ? up * up / (2f * Rules.Gravity) : -1f;
             if (coast < gap + By(4f, 1.5f)) s.Burn = up < By(9f, 12f) || gap > 25f;
             if (far > 3.4f && gap < 9f) { s.Burn = up < 0.6f; s.Gentle = !s.Burn && up < 1.4f; }
-            if (me.Fuel < 6f && coast < gap && g.Many(me.Who) > 0 && skill > 0.4f) s.Drop = !me.Held.Drop;
+            if (me.Fuel < 6f && coast < gap && g.Last(me.Who) >= 0 && skill > 0.4f) s.Drop = !me.Held.Drop;
         }
 
         // ---------------------------------------------------------------- on foot
@@ -110,7 +112,8 @@ namespace Lunar.Sim
         {
             int who = me.Who, kilos = g.Kilos(who);
             var foe = g.P[1 - who];
-            int room = Mathf.Min(Rules.Bag, Mathf.RoundToInt(Game.Lifts(g.Tank(who)) * greed + By(1.5f, 0f)));
+            // What still fits into the bag, and what the tank still lifts
+            int bag = Rules.Bag - kilos, room = Mathf.Min(bag, Mathf.RoundToInt(Game.Lifts(g.Tank(who) + Rules.Can * g.Cans(who)) * greed + By(1.5f, 0f)) - g.Cargo(who));
             float home = Mathf.Max(0f, (me.Site - me.Flat).magnitude - Rules.Ladder) / Walks(kilos), way = By(26f, 19f);
 
             // Somebody with something in their bag, right there
@@ -124,7 +127,7 @@ namespace Lunar.Sim
                 return;
             }
 
-            if (think <= 0f || target >= 0 && g.Samples[target].By >= 0) { think = By(1.6f, 0.5f); target = Choose(g, who, room - kilos, home + way); }
+            if (think <= 0f || target >= 0 && g.Samples[target].By >= 0) { think = By(1.6f, 0.5f); target = Choose(g, who, room, bag, home + way); }
             bool flag = g.Flagged < 0 && g.Left > home + way + 10f && (me.Flat - Luna.Hill).magnitude < (target < 0 ? 40f : By(6f, 12f));
             if (flag && g.AtHill(who)) { if (!me.Air && g.Nearest(who) < 0) s.Use = !pressed; else s.Move = (Luna.Hill - me.Flat).normalized * 0.5f; return; }
             if (flag) { Walk(me, g, Luna.Hill, ref s, dt); return; }
@@ -134,7 +137,7 @@ namespace Lunar.Sim
                 Walk(me, g, g.Samples[target].Pos, ref s, dt);
                 return;
             }
-            // Enough. Home
+            // Enough, or the bag is full. Once that's empty it may go on
             if (g.AtLadder(who) && g.Nearest(who) < 0 && !me.Air) { s.Use = !pressed; return; }
             Walk(me, g, me.Site, ref s, dt);
         }
@@ -142,7 +145,7 @@ namespace Lunar.Sim
         static float Walks(int kilos) => 4.6f * (1f - Rules.Heavy * kilos / Rules.Bag);
 
         /// <summary>What brings the most points for its weight and the time it takes, and still leaves time to get home.</summary>
-        int Choose(Game g, int who, int room, float back)
+        int Choose(Game g, int who, int room, int bag, float back)
         {
             var me = g.P[who];
             int best = -1;
@@ -151,12 +154,15 @@ namespace Lunar.Sim
             {
                 if (g.Samples[i].By >= 0) continue;
                 var what = Luna.Stuffs[(int)g.Samples[i].Kind];
-                if (what.Kilos > room) continue;
+                bool fuel = g.Samples[i].Kind == Kind.Fuel;
+                if (what.Kilos > (fuel ? bag : room)) continue;
+                // Fuel is only good for what it lets them lift, and fetching that takes a while
+                if (fuel && g.Left < back + 40f) continue;
                 float there = (g.Samples[i].Pos - me.Flat).magnitude / pace + Rules.Dig + Rules.DigKilo * what.Kilos + 0.4f;
                 float then = there + (g.Samples[i].Pos - me.Site).magnitude / pace;
                 if (then + back > g.Left) continue;
                 // A detour that costs more time than it is worth, with somebody else on their way home
-                float worth = what.Points * taste[i] / (there + 0.55f * what.Kilos + 1.2f) * (i == target ? 1.2f : 1f);
+                float worth = (fuel ? By(25f, 60f) : what.Points) * taste[i] / (there + (fuel ? 0f : 0.55f * what.Kilos) + 1.2f) * (i == target ? 1.2f : 1f);
                 if (worth > most) { most = worth; best = i; }
             }
             return best;

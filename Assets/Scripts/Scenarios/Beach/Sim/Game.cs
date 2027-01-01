@@ -23,6 +23,10 @@ namespace Beach.Sim
         Hurry,
         /// <summary>Their tank is full to the brim.</summary>
         Brim,
+        /// <summary>They have made a hole in N. At: where.</summary>
+        Pop,
+        /// <summary>They have woken the pelican, and it looks for the other one.</summary>
+        Wake,
         Home,
     }
 
@@ -50,6 +54,11 @@ namespace Beach.Sim
         public readonly Swimmer[] P = { new Swimmer(0), new Swimmer(1) };
         public readonly Item[] Items = new Item[Shore.Vessels.Length];
         public readonly Pelican Pelican;
+        /// <summary>Which stretch of the water the pelican looks at.</summary>
+        public float Gaze;
+        /// <summary>For how much longer it is cross because somebody has woken it, and who that was.</summary>
+        public float Woke;
+        public int Waker;
         /// <summary>What has happened since somebody last cleared this.</summary>
         public readonly List<Event> Events = new List<Event>();
         /// <summary>The same, for the line.</summary>
@@ -90,18 +99,32 @@ namespace Beach.Sim
         public bool CanPour(int p) => P[p].Holds >= 0 && Items[P[p].Holds].Water > 0.01f && AtTank(p);
         public bool CanFill(int p) => P[p].Holds >= 0 && Items[P[p].Holds].Water < Holding(p).Litres && Shore.Deep(P[p].Pos);
         public bool CanHit(int p) => P[p].Act == Act.Free && P[p].Rest <= 0f && (P[p].Holds < 0 || !Holding(p).Big);
+        /// <summary>The pelican is asleep.</summary>
+        public bool Dozes => Woke <= 0f && Pelican.Dozes(Time);
         /// <summary>The pelican looks right at them.</summary>
-        public bool Watched(int p) => Pelican.Sees(Time, P[p].Pos);
+        public bool Watched(int p) => !Dozes && Mathf.Abs(P[p].Pos.x - Gaze) < Rules.GazeHalf && Shore.Wet(P[p].Pos);
+        /// <summary>It sleeps, and they stand right below it. Filling and pouring come first.</summary>
+        public bool CanWake(int p) => !Over && P[p].Act == Act.Free && Dozes && (P[p].Pos - Shore.Tower).sqrMagnitude < Rules.WakeNear * Rules.WakeNear && !CanPour(p) && !CanFill(p);
 
-        /// <summary>What they would pick up, or -1.</summary>
-        public int Nearest(int p)
+        /// <summary>What they would make a hole in, or -1: what the other one carries, or else what lies there.</summary>
+        public int Target(int p)
+        {
+            if (!CanHit(p) || P[p].Pokes <= 0) return -1;
+            var me = P[p]; var foe = P[1 - p];
+            var off = foe.Pos - me.Pos;
+            if (foe.Holds >= 0 && !Items[foe.Holds].Holed && off.sqrMagnitude < Rules.SwingReach * Rules.SwingReach && Vector2.Dot(off, me.Ahead) > 0f) return foe.Holds;
+            return Nearest(p, true);
+        }
+
+        /// <summary>What they would pick up, or -1. whole: only what has no hole yet.</summary>
+        public int Nearest(int p, bool whole = false)
         {
             var me = P[p];
             int best = -1;
             float least = Rules.Reach;
             for (int i = 0; i < Items.Length; i++)
             {
-                if (Items[i].By >= 0) continue;
+                if (Items[i].By >= 0 || whole && Items[i].Holed) continue;
                 var off = Items[i].Pos - me.Pos;
                 float far = off.magnitude;
                 if (far > Rules.Reach) continue;
@@ -122,10 +145,12 @@ namespace Beach.Sim
                 if (Tick == Mathf.RoundToInt((Rules.Seconds - Rules.HurryLeft) / dt)) Tell(Ev.Hurry, 0, -1, Vector2.zero);
                 if (Left <= 0f && Led < 0) Finish();
             }
+            Look(dt);
             Move(P[0], a, dt);
             Move(P[1], b, dt);
             Apart();
             for (int p = 0; p < 2; p++) Water(P[p], dt);
+            Leak(dt);
             if (Over || Led >= 0) return;
             for (int p = 0; p < 2; p++) if (P[p].Tank >= Rules.Tank - 0.001f) { Tell(Ev.Brim, p, -1, Shore.Tanks[p]); Finish(); break; }
         }
@@ -137,6 +162,27 @@ namespace Beach.Sim
             int a = Mathf.RoundToInt(P[0].Tank), b = Mathf.RoundToInt(P[1].Tank);
             Winner = a == b ? -1 : a > b ? 0 : 1;
             Tell(Ev.Home, Mathf.Max(0, Winner), -1, Vector2.zero);
+        }
+
+        /// <summary>The pelican goes by its plan, unless somebody has woken it: then it follows the other one.</summary>
+        void Look(float dt)
+        {
+            Woke = Mathf.Max(0f, Woke - dt);
+            if (Woke > 0f) Gaze = Mathf.MoveTowards(Gaze, Mathf.Clamp(P[1 - Waker].Pos.x, -Pelican.Wide, Pelican.Wide), Rules.WokeSpeed * dt);
+            else Gaze = Mathf.MoveTowards(Gaze, Pelican.At(Time), Rules.GazeSpeed * 1.5f * dt); // it only has to catch up after that
+        }
+
+        /// <summary>What has a hole runs dry, whoever has it, and also if nobody does.</summary>
+        void Leak(float dt)
+        {
+            for (int i = 0; i < Items.Length; i++)
+            {
+                ref var it = ref Items[i];
+                if (!it.Holed || it.Water <= 0f) continue;
+                if (it.By >= 0) { var by = P[it.By]; if (by.Pours || by.Held.Use && by.Act == Act.Free && Shore.Deep(by.Pos)) continue; } // held under, or nearly empty anyway
+                it.Water -= it.Water * Rules.Leak * dt;
+                if (it.Water < 0.05f) it.Water = 0f;
+            }
         }
 
         static void Change(Swimmer me, Act to) { me.Act = to; me.T = 0f; me.Fills = me.Pours = false; }
@@ -163,10 +209,15 @@ namespace Beach.Sim
                     if (me.Pours) Turn(me, Shore.Tanks[me.Who] - me.Pos, dt);
                     else if (move.sqrMagnitude > 0.02f) Turn(me, move, dt);
                     if (s.Hit && !was.Hit) { if (CanHit(me.Who)) Swing(me); else if (me.Rest <= 0f) Tell(Ev.No, me.Who, me.Holds, me.Pos); }
+                    else if (s.Poke && !was.Poke) Poke(me);
                     break;
                 case Act.Swing:
                     push = 12f;
                     if (me.T >= Rules.SwingFor) Change(me, Act.Free);
+                    break;
+                case Act.Poke:
+                    push = 20f;
+                    if (me.T >= Rules.PokeFor) Change(me, Act.Free);
                     break;
                 case Act.Stumble:
                     float gone = me.T / 0.45f;
@@ -199,12 +250,19 @@ namespace Beach.Sim
             for (int p = 0; p < 2; p++) P[p].Pos = Shore.Clear(P[p].Pos + way * ((least - far) * 0.5f * (p == 0 ? -1f : 1f)), Rules.Body);
         }
 
-        /// <summary>Use has just been pressed. Filling and pouring come first; then whatever there is to pick up, instead of what they hold; then they put it down.</summary>
+        /// <summary>Use has just been pressed. Filling and pouring come first; then the pelican; then whatever there is to pick up, instead of what they hold; then they put it down.</summary>
         void Hands(Swimmer me)
         {
             int p = me.Who;
             if (CanPour(p)) { me.Poured = 0f; return; }
             if (CanFill(p)) return;
+            if (CanWake(p))
+            {
+                Woke = Rules.WokeFor; Waker = p;
+                Jab(me, Shore.Tower);
+                Tell(Ev.Wake, p, -1, me.Pos);
+                return;
+            }
             int near = Nearest(p);
             if (me.Holds >= 0)
             {
@@ -255,6 +313,26 @@ namespace Beach.Sim
             Change(me, Act.Told);
         }
 
+        static void Jab(Swimmer me, Vector2 at)
+        {
+            var way = at - me.Pos;
+            if (way.sqrMagnitude > 1e-4f) me.Yaw = Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg;
+            Change(me, Act.Poke);
+            me.Rest = Rules.PokeAgain;
+        }
+
+        void Poke(Swimmer me)
+        {
+            int what = Target(me.Who);
+            if (what < 0) { if (me.Rest <= 0f) Tell(Ev.No, me.Who, me.Holds, me.Pos); return; }
+            ref var it = ref Items[what];
+            var at = it.By >= 0 ? P[it.By].Pos : it.Pos;
+            it.Holed = true;
+            me.Pokes--;
+            Jab(me, at);
+            Tell(Ev.Pop, me.Who, what, at);
+        }
+
         void Swing(Swimmer me)
         {
             var foe = P[1 - me.Who];
@@ -284,6 +362,12 @@ namespace Beach.Sim
             int by = 0;
             for (int i = 0; i < Items.Length; i++) by |= Items[i].By + 1 << i * 2;
             t.Do(ref by);
+            int holes = Waker;
+            for (int i = 0; i < Items.Length; i++) if (Items[i].Holed) holes |= 2 << i;
+            t.Do(ref holes);
+            Waker = holes & 1;
+            for (int i = 0; i < Items.Length; i++) Items[i].Holed = (holes & 2 << i) != 0;
+            t.Do(ref Gaze); t.Do(ref Woke);
             for (int i = 0; i < Items.Length; i++) { ref var it = ref Items[i]; it.By = Mathf.Min(by >> i * 2 & 3, 2) - 1; t.Do(ref it.Pos); t.Do(ref it.Yaw); }
             t.Open();
             for (int i = 0; i < Items.Length; i++) t.Rare(ref Items[i].Water);
