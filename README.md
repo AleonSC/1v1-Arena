@@ -1419,6 +1419,7 @@ The controls are those of *Dragon Ball: Sparking! Zero*, in its Standard layout:
 | Look round | Right stick | |
 | Hide the hints | Press left stick | |
 
+- **Hold Charge** and a list shows every big move, the button for it and what it costs. What you haven't got enough for is dark.
 - **Combos:** tap Melee up to five times. Ki Blast in the middle of it sends them flying (that's a Rush Chain), and so does holding Melee for a Smash. Hold ahead, back or a side to choose where they fly: ahead is up, back is down.
 - **Follow-ups:** while they fly, Ki Blast appears in their way and hits again (Vanishing Attack), Perception slams them down (Lightning Attack), and Dash flies after them (Dragon Homing).
 - **Guard at the last moment** and you're behind them, whatever they swing. Bolts go back where they came from. It also slips away from someone who appears in your way. A fully wound-up Smash breaks a guard that was up already.
