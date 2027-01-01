@@ -30,7 +30,7 @@ Open `index.html` in a browser to play it, against a simple bot or two at one sc
 - **The rooms:** goblins in a cellar, a hole to push people into, six chests of which two bite, and a dragon that's asleep. Every time somebody takes something in there it's a little more likely to wake up.
 - **45 seconds a turn** (`?clock=0` turns that off).
 
-**To decide:** the length. A match should take 10 to 15 minutes, an estimate (7 to 9 of those are pieces moving), when most games here take 2 to 4. Two rooms instead of four would about halve it.
+**Decided:** four rooms. A match should take 10 to 15 minutes, an estimate (7 to 9 of those are pieces moving), when most games here take 2 to 4.
 
 Controls: click to walk, hit, open or help up. 1 to 6 for the rest, Esc or right click to think again, Space ends the turn, or hurries the others along. The wheel zooms, W A S D moves the picture, Q and E or a drag with the right button turn it.
 
