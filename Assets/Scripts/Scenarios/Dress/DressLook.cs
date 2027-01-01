@@ -35,7 +35,9 @@ namespace Robed
         /// <summary>What shines on somebody. If both wear the same robe, the second one's light is the other way about.</summary>
         public static (Color, Color) Shine(int who, int robe, int other) => who == 1 && robe == other ? (Robes[robe].Glow2, Robes[robe].Glow) : (Robes[robe].Glow, Robes[robe].Glow2);
 
-        public const int Pel = 0, Spi = 1, Che = 2, Nec = 3, Hea = 4, UaL = 5, FaL = 6, HaL = 7, UaR = 8, FaR = 9, HaR = 10, ThL = 11, ShL = 12, FoL = 13, ThR = 14, ShR = 15, FoR = 16, SwL = 17, SwR = 18, Bones = 19;
+        public const int Pel = 0, Spi = 1, Che = 2, Nec = 3, Hea = 4, UaL = 5, FaL = 6, HaL = 7, UaR = 8, FaR = 9, HaR = 10, ThL = 11, ShL = 12, FoL = 13, ThR = 14, ShR = 15, FoR = 16, SwL = 17, SwR = 18,
+            // Halfway in the elbows, knees, hips and shoulders, so that cloth keeps its width there, and the wide ends of trousers
+            ElL = 19, ElR = 20, KnL = 21, KnR = 22, HpL = 23, HpR = 24, SdL = 25, SdR = 26, HmL = 27, HmR = 28, Bones = 29;
 
         /// <summary>Loose cloth that hangs on one bone: a net of so many squares across and down.</summary>
         public sealed class Panel
@@ -51,7 +53,7 @@ namespace Robed
 
         /// <summary>From the pose the shapes are made in to a bone: three rows each.</summary>
         public static readonly Vector4[] Inverse = new Vector4[Bones * 3];
-        /// <summary>The mannequin, with all four hands (see DressBody.shader).</summary>
+        /// <summary>The mannequin. Its hands have three shapes: a fist, a claw, and open (see DressBones.cginc).</summary>
         public static Mesh Body { get; private set; }
         public static readonly Mesh[] Cut = new Mesh[4];
         public static readonly Panel[][] Loose = new Panel[4][];
@@ -79,7 +81,7 @@ namespace Robed
             b = Resources.Load<TextAsset>("Dress/Models").bytes;
             at = 4;
             for (int i = 0; i < Inverse.Length; i++) Inverse[i] = new Vector4(Float(), Float(), Float(), Float());
-            Body = Shape("Mannequin");
+            Body = Shape("Mannequin", true);
             int robes = Int();
             for (int r = 0; r < robes; r++)
             {
@@ -100,7 +102,7 @@ namespace Robed
         }
 
         /// <summary>uv: its place in the picture, and which hand it belongs to; uv1 and uv2: four bones, and how much it hangs on each.</summary>
-        static Mesh Shape(string name)
+        static Mesh Shape(string name, bool hands = false)
         {
             int n = Int(), corners = Int();
             var points = new Vector3[n]; var normals = new Vector3[n]; var uv = new Vector4[n]; var bones = new Vector4[n]; var hangs = new Vector4[n]; var triangles = new int[corners];
@@ -111,6 +113,21 @@ namespace Robed
             for (int i = 0; i < n; i++, at += 4) bones[i] = new Vector4(b[at], b[at + 1], b[at + 2], b[at + 3]);
             for (int i = 0; i < n; i++, at += 4) { var w = new Vector4(b[at], b[at + 1], b[at + 2], b[at + 3]); hangs[i] = w * (1f / Mathf.Max(1f, w.x + w.y + w.z + w.w)); }
             for (int i = 0; i < corners; i++) triangles[i] = Int();
+            if (hands)
+            {
+                // A hand hangs on one bone, so what is left of its numbers has its other shapes: how far each corner is from the fist's, and which way it faces then
+                int first = Int();
+                var fist = (Vector3[])points.Clone();
+                for (int shape = 0; shape < 2; shape++)
+                    for (int i = first; i < n; i++)
+                    {
+                        var by = new Vector3(Short(), Short(), Short()) / 8192f - fist[i];
+                        int x = (sbyte)b[at] + 128, y = (sbyte)b[at + 1] + 128, back = (sbyte)b[at + 2] < 0 ? 1 : 0; at += 3;
+                        float faces = x + y * 256 + back * 65536;
+                        if (shape == 0) { bones[i] = new Vector4(by.x, by.y, by.z, bones[i].x); uv[i].x = faces; }
+                        else { hangs[i] = new Vector4(by.x, by.y, by.z, 0f); uv[i].y = faces; }
+                    }
+            }
             var m = New(name);
             m.SetVertices(points); m.SetNormals(normals); m.SetUVs(0, uv); m.SetUVs(1, bones); m.SetUVs(2, hangs); m.SetTriangles(triangles, 0);
             m.bounds = Everywhere;
