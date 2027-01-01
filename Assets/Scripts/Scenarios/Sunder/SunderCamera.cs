@@ -14,6 +14,9 @@ namespace Sunder
 
         readonly int player;
         readonly PostFx post;
+        /// <summary>The picture as ink on paper, and for how many seconds more it is that.</summary>
+        readonly Material drawn;
+        float framed, split;
         Vector3 at, look, atSpeed, lookSpeed;
         /// <summary>Where the two of them are, as far as it knows.</summary>
         Vector3 focus, focusSpeed, rival, rivalSpeed;
@@ -41,17 +44,24 @@ namespace Sunder
             Camera.farClipPlane = 1500f;
             Camera.gameObject.AddComponent<PlayerView>().Player = player;
             post = Camera.GetComponent<PostFx>();
-            post.Set(0.62f, 0.92f, 0.3f, 1.08f, 0.16f);
-            post.Grain = 0.12f;
+            post.Set(0.46f, 0.88f, 0.42f, 1.12f, 0.30f);
+            post.Grain = 0.10f;
+            drawn = SunderLook.Frame();
         }
 
-        public void Jump() => placed = false;
+        public void Jump() { placed = false; framed = split = 0f; }
+
+        /// <summary>Something big goes off: a few frames of nothing but ink and paper, and colours that come apart for a little longer.</summary>
+        public void Frame() { framed = 0.07f; split = 1f; }
 
         static float Ease(float t) { t = Mathf.Clamp01(t); return 1f - (1f - t) * (1f - t) * (1f - t); }
 
         /// <summary>t: how far the picture is from the last step to the next.</summary>
         public void Draw(Duel d, SunderFighter[] figures, float t, float dt)
         {
+            framed -= dt; split *= Mathf.Exp(-dt * 5f);
+            post.Before = framed > 0f ? drawn : null;
+            post.Fringe = 0.05f + 0.5f * split;
             float aspect = Mathf.Max(0.3f, Camera.aspect);
             bool narrow = aspect < 1.25f;
             var next = d.Star >= 0 ? Shot.Stage : d.Over ? Shot.End : d.Locked ? Shot.Clash : Shot.Chase;
@@ -164,7 +174,8 @@ namespace Sunder
             fast = Mathf.InverseLerp(22f, 50f, speed) * 0.55f;
             want = 52f + 9f * Mathf.InverseLerp(18f, 48f, speed);
             float back = Mathf.Lerp(4.1f, 5.1f, Mathf.InverseLerp(4f, 30f, gap)) + close * 1.1f + (narrow ? 0.5f : 0f);
-            if (me.St == St.Beam || me.St == St.Aim && me.Charge > 0f) back += 0.9f;
+            bool fires = me.St == St.Beam || me.St == St.Aim && me.Charge > 0f;
+            if (fires) back += 0.9f;
             if (me.Helpless) back += d.Beaming(1 - player) ? 2.6f : 1.1f;
             var ease = new Spring(9f, 1f, dt);
             ease.Step(ref far, ref farSpeed, back);
@@ -175,7 +186,7 @@ namespace Sunder
             swap -= dt;
             if (swap <= 0f && Blocked(shoulder) && !Blocked(-shoulder)) { shoulder = -shoulder; swap = 0.6f; }
             else if (swap <= -1.5f && shoulder < 0 && !Blocked(1)) { shoulder = 1; swap = 0.6f; }
-            ease.Step(ref flank, ref flankSpeed, shoulder);
+            ease.Step(ref flank, ref flankSpeed, fires ? shoulder * 1.7f : shoulder); // from further to the side a beam is a line, and not just a disc
             // Its back against the stone: up, and look down past its own head.
             Vector3 eye = focus - way * far + right * (home * flank) + Vector3.up * over, behind = eye - focus;
             bool tight = Basin.Along(d.Standing, focus, behind.normalized, behind.magnitude, 0.45f, out _) < 3.4f;

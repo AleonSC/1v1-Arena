@@ -1,4 +1,4 @@
-// Shared by Skysunder's shaders: the dusk, its light, and the haze. No Unity lights: a low sun, the sky, and four lamps
+// Shared by Skysunder's shaders: the storm, its light, and the haze. No Unity lights: a pale low sun, the sky, and four lamps
 // that the fight carries round with it (SunderLook.cs sets them all). All sums here are in linear light.
 #ifndef SUNDER_INCLUDED
 #define SUNDER_INCLUDED
@@ -11,6 +11,8 @@ float4 _SunderSun;                  // which way the sun is, and the time
 float4 _SunderColumn[COLUMNS];      // x, z, radius, height; height 0: it has fallen
 float4 _SunderLampAt[LAMPS];        // where, and one over its reach
 float4 _SunderLamp[LAMPS];          // its light
+float4 _SunderBlast[2];             // where each fighter's energy is, and how strong
+float4 _SunderFlare[2];             // its light
 float4 _SunderDim;                  // rgb: tint of everything but the fighters while someone has the stage. w: how much
 
 half3 Lin(half3 c)
@@ -43,17 +45,17 @@ float Noise(float2 p)
 }
 float Clouds(float2 p) { return Noise(p) * 0.5 + Noise(p * 2.13 + 7.1) * 0.27 + Noise(p * 4.31 + 3.7) * 0.15 + Noise(p * 8.9) * 0.08; }
 
-// The sky without its clouds: what the haze and the water take their colour from.
+// The sky without its clouds: what the haze and the water take their colour from. A storm, so there is hardly any light in it but
+// what the fighters make.
 half3 Dusk(float3 way)
 {
-    float up = way.y, sun = saturate(dot(normalize(float3(way.x, 0.02, way.z)), normalize(float3(_SunderSun.x, 0.02, _SunderSun.z))) * 0.5 + 0.5);
-    half3 far = lerp(half3(0.075, 0.15, 0.24), half3(0.86, 0.29, 0.13), pow(sun, 2.6));
-    half3 mid = lerp(half3(0.055, 0.085, 0.20), half3(0.42, 0.13, 0.22), sun * sun);
-    half3 top = half3(0.012, 0.018, 0.062);
-    half3 c = lerp(far, mid, smoothstep(0.0, 0.26, up));
-    c = lerp(c, top, smoothstep(0.12, 0.85, up));
-    float close = saturate(dot(way, _SunderSun.xyz));
-    return c + half3(1.0, 0.46, 0.18) * (pow(close, 9) * 0.10 + pow(close, 60) * 0.22 + pow(close, 900) * 0.5);
+    half3 c = lerp(half3(0.105, 0.082, 0.125), half3(0.022, 0.018, 0.040), smoothstep(-0.05, 0.75, way.y));
+    for (int i = 0; i < 2; i++)
+    {
+        float near = saturate(dot(way, normalize(_SunderBlast[i].xyz - _WorldSpaceCameraPos)));
+        c += _SunderFlare[i].rgb * (_SunderBlast[i].w * (pow(near, 5) * 0.07 + pow(near, 40) * 0.10));
+    }
+    return c;
 }
 
 // How much of the sun gets past the columns.
@@ -85,9 +87,9 @@ half3 Lamps(float3 p, half3 n)
     return c;
 }
 
-// Light from everywhere: cool from above, warm off the water.
-half3 Around(half3 n) { return lerp(half3(0.20, 0.13, 0.17), half3(0.20, 0.25, 0.44), n.y * 0.5 + 0.5) * 1.15; }
-static const half3 SUNLIGHT = half3(2.5, 1.32, 0.68);
+// Light from everywhere: cool from above, a little warmer off the water. And what gets through the clouds.
+half3 Around(half3 n) { return lerp(half3(0.10, 0.06, 0.10), half3(0.20, 0.17, 0.27), n.y * 0.5 + 0.5); }
+static const half3 SUNLIGHT = half3(0.34, 0.28, 0.42);
 
 half3 Haze(half3 c, float3 p)
 {
@@ -96,6 +98,15 @@ half3 Haze(half3 c, float3 p)
     way /= max(far, 1e-3);
     half thick = 1 - exp(-far * 0.0042 * lerp(1.25, 0.45, saturate(p.y / 60)));
     return lerp(c, Dusk(float3(way.x, max(way.y, 0) * 0.5, way.z)), thick);
+}
+
+// A fighter's outline: moved out by so many times the ink's width, which is the same on the screen however far off it is, but never more than `most` metres.
+float4 Grown(float3 world, float3 outward, float wide, float most)
+{
+    float4 p = mul(UNITY_MATRIX_VP, float4(world, 1));
+    float ink = lerp(2.4, 1.4, smoothstep(5, 15, p.w)) * wide * 0.002 / abs(UNITY_MATRIX_P[1][1]) * p.w;
+    float far = length(outward);
+    return far < 1e-5 ? p : mul(UNITY_MATRIX_VP, float4(world + outward / far * min(ink, most), 1));
 }
 
 // While someone goes up a form, the world steps back.

@@ -1,4 +1,5 @@
 using UnityEditor;
+using UnityEngine;
 
 /// <summary>
 /// How Unity should read Skysunder's models (Assets/Resources/Sunder), so that nothing has to be set by hand.
@@ -7,7 +8,7 @@ using UnityEditor;
 public class SunderImport : AssetPostprocessor
 {
     // Raise this after changing anything below: Unity then imports the files again.
-    public override uint GetVersion() => 1;
+    public override uint GetVersion() => 2;
 
     void OnPreprocessModel()
     {
@@ -25,5 +26,16 @@ public class SunderImport : AssetPostprocessor
         m.importBlendShapes = m.importCameras = m.importLights = m.importVisibility = m.importAnimation = false;
         m.animationType = ModelImporterAnimationType.None;
         m.materialImportMode = ModelImporterMaterialImportMode.None; // see SunderLook
+    }
+
+    /// <summary>The fighters' tangents aren't what they usually are, but the way out for the ink round them: see SunderEdge and SunderBody.shader.</summary>
+    void OnPostprocessModel(GameObject model)
+    {
+        if (assetPath != "Assets/Resources/Sunder/Kiln.fbx" && assetPath != "Assets/Resources/Sunder/Tarn.fbx") return;
+        foreach (var filter in model.GetComponentsInChildren<MeshFilter>(true))
+        {
+            var mesh = filter.sharedMesh;
+            if (mesh != null) mesh.tangents = SunderEdge.Outward(mesh.vertices, mesh.normals, mesh.triangles);
+        }
     }
 }
