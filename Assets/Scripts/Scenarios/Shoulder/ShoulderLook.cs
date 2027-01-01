@@ -147,10 +147,10 @@ namespace Shoulder
         readonly List<Vector4> how = new List<Vector4>(), more = new List<Vector4>();
         readonly List<int> triangles = new List<int>();
 
-        public void Add(ShoulderPiece p, Vector3 where, Quaternion turn)
+        public void Add(ShoulderPiece p, Vector3 where, Quaternion turn, float size = 1f)
         {
             int n = at.Count;
-            foreach (var v in p.At) at.Add(where + turn * v);
+            foreach (var v in p.At) at.Add(where + turn * (v * size));
             foreach (var v in p.Normals) normals.Add(turn * v);
             colors.AddRange(p.Colors); how.AddRange(p.How); more.AddRange(p.More);
             foreach (int t in p.Triangles) triangles.Add(n + t);

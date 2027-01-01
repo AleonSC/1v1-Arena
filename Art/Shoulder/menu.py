@@ -16,7 +16,7 @@ STANDS = 'place=.7,0 calm aim=-24,-12'  # where the assassin is, and where they 
 
 
 def shoot(i):
-    look, at, more = [('sun', '3', ''), ('sun', '3.03', ' shoot'), ('rain', '3.3', '')][i]
+    look, at, more = [('sun', '3.33', ''), ('sun', '3.36', ' shoot'), ('rain', '3.3', '')][i]
     out = os.path.join(PRESS, 'out', f'menu{i}')
     subprocess.run(['node', os.path.join(PRESS, 'press.js'), f'menu{i}', '1024', '1024', 'killer', '5', look, at, '--out', out, *EYE], env={**os.environ, 'HARD_SET': STANDS + more}, check=True)
     picture = Image.open(os.path.join(out, at + '.png')).convert('RGB').crop((50, 50, 974, 974))  # without the black bars

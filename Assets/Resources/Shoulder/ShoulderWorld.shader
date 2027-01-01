@@ -75,7 +75,20 @@ Shader "Arena/Shoulder World"
                 rough = clamp(lerp(rough - 0.06, rough + 0.10 + dirt * 0.25, saturate((big - 0.3) / 0.4)), 0.03, 1.0);
                 paint = lerp(paint, 0.012, _Own.a * 0.92); rough = lerp(rough, 0.95, _Own.a); coat *= 1.0 - _Own.a;
                 bool inside = abs(w.x) < 1.07 && w.y > 1.24 && w.y < (n.y < 0.0 ? 3.26 : 3.02) && w.z > -0.56 && w.z < 1.75;
-                if (RAIN && !inside) { float wet = 0.35 + 0.65 * saturate(n.y); rough *= 1.0 - 0.55 * wet; paint *= 1.0 - 0.3 * wet * (1.0 - metal); coat = max(coat, 0.45 * wet); }
+                // Cloth, plaster and rubber aren't smooth; and on whatever is wet stand drops, which run down what is steep
+                float3 tu = a.y > 0.6 ? float3(1.0, 0.0, 0.0) : a.x > a.z ? float3(0.0, 0.0, 1.0) : float3(1.0, 0.0, 0.0), tv = a.y > 0.6 ? float3(0.0, 0.0, 1.0) : float3(0.0, 1.0, 0.0);
+                float near = saturate(1.0 - length(_WorldSpaceCameraPos - w) / 14.0), drops = 0.0; float2 step_ = fwidth(g); float much_ = max(step_.x, step_.y);
+                if (near > 0.0)
+                {
+                    float2 bump = tex2Dlod(_ShNoise, float4(g * 7.0, 0.0, log2(max(much_ * 1792.0, 1.0)))).ba - 0.5; n = normalize(n + (tu * bump.x + tv * bump.y) * (saturate(rough * 1.6 - 0.7) * 0.34 * near));
+                    if (RAIN && !inside && coat + metal > 0.25)
+                    {
+                        float2 q = g * float2(34.0, a.y > 0.6 ? 34.0 : 20.0), of = floor(q); float much = Hash(of + 0.5), size = 0.12 + 0.30 * Hash(of.yx + 7.5); float2 o = frac(q) - 0.5 - (float2(Hash(of + 2.5), Hash(of + 5.5)) - 0.5) * 0.5;
+                        float far = length(o) / size; drops = step(far, 1.0) * step(0.45, much) * near * (1.0 - saturate(much_ * 50.0 - 0.3));
+                        n = normalize(n + (tu * o.x + tv * o.y) / size * (0.75 * drops));
+                    }
+                }
+                if (RAIN && !inside) { float wet = 0.35 + 0.65 * saturate(n.y); rough *= 1.0 - 0.55 * wet; paint *= 1.0 - 0.3 * wet * (1.0 - metal); coat = max(coat, 0.45 * wet); rough = lerp(rough, 0.05, drops * 0.7); }
                 float3 c = Lit(paint, n, v, w, shade, rough, metal, coat, open);
                 if (_Fill > 0.0) c += paint * (1.0 - metal) * _Fill * (0.3 + 0.7 * open) * (0.35 + 0.65 * saturate(dot(n, v))) * (RAIN ? lerp(float3(0.05, 0.13, 0.17), float3(0.30, 0.07, 0.13), saturate(n.x * 0.5 + 0.5)) : float3(0.62, 0.52, 0.45)) + _Fill * pow(1.0 - saturate(dot(n, v)), 3.0) * open * (RAIN ? float3(0.05, 0.012, 0.03) : float3(0.09, 0.075, 0.06));
                 if (inside) c += (paint + (n.y < -0.7 && w.y > 2.95 ? 0.19 + 0.07 * smoothstep(0.0, 0.05, min(abs(frac(i.own.x * 4.0) - 0.5), abs(frac(i.own.z * 4.0) - 0.5))) : 0.02)) * (1.0 - metal) * (RAIN ? float3(0.05, 0.075, 0.10) : float3(0.30, 0.22, 0.15)); // what comes in by the windows

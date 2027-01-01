@@ -1,6 +1,11 @@
 # Hard Shoulder: what it looks like
 
-- **Truck, cars, the two of them, weapons, houses:** made for the mockup (`Mockups/HardShoulder/`: `truck.py`, `cast.py`, `road.py`), and packed with fewer corners into `Resources/Shoulder/Models.bytes`. The format is at the top of `pack.py`. After changing any of it: `python3 pack.py`
+- **Models:** `python3 pack.py` puts all of them into `Resources/Shoulder/Models.bytes`; the format is at the top of it. Run it after changing any of these:
+    - `people.py`: the driver and the assassin. What takes longest is kept in `$WORK`; delete `hero-game.pkl` or `villain-game.pkl` there after changing one of them
+    - `rig.py`: the truck's hood, lamps, tyres, cab and trailer, on top of what the mockup has (`Mockups/HardShoulder/truck.py`)
+    - `traffic.py`: the cars
+    - `roadside.py`: palms, billboards, what stands on roofs, the bridge
+    - Weapons, cones, barriers and signs come from the mockup. Houses and neon are put together in the game (`ShoulderStreet.cs`), their windows in `ShoulderCity.shader`
 - **Neon signs, and the font of the subtitles:** `python3 neon.py` draws the signs, and cuts the font down to the letters the subtitles use. Run it after changing a subtitle in `ShoulderHud.cs`: a letter that isn't in the font doesn't show.
 - **Icons:** `node icons.js`
 - **Shaders:** `Shoulder.cginc` has the light, the haze and the wet for all of them, for both films. `ShoulderFilm.shader` makes a film of it: glare and black bars, or grain.
