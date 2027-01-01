@@ -854,13 +854,13 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 | Shove | E | X |
 | Point | Mouse | Right stick |
 | Throw (hold to aim, let go) | Click or F | RT |
-| Ring a phone / turn on the lights where you point | 1 / 2 | LB / RB |
+| Ring the phone / turn on the lights in the other one's room | 1 / 2 | LB / RB |
 | Tip off the guards | 3 | Y |
 
 - **The car:** yours is on your side of the house. Only what's in it counts. The sack holds 7, and slows you down as it fills. Paintings, the harp and the big clock take both arms.
 - **What you see:** only what your burglar could see. The rest is violet, with the guards' torches and the noise they make.
 - **Guards:** three walk, one sleeps in the hall. Tiptoeing is silent. Caught, you drop everything and get thrown out; anybody can pick it up.
-- **Tricks:** 3 things to throw (one more every 24 seconds), 2 phone calls, 2 light switches, and 1 tip-off that sends a guard to where the other one is.
+- **Tricks:** 3 things to throw (one more every 24 seconds), 2 phone calls, 2 light switches, and 1 tip-off that sends the guards to where the other one is. All but the throw go off in whatever room the other one is in. If they're outside, or you ring them in the vault, which has no phone, the game says so and you keep the trick.
 - **Shoving:** they drop their best piece. Next to a suit of armour, everybody hears it. From behind, you can pick their pocket instead.
 - **The vault:** its dial is in the hall, and cracking it is slow. Red beams guard the gold and the diamond, the most valuable thing here. It glitters through walls, so everybody knows who has it.
 

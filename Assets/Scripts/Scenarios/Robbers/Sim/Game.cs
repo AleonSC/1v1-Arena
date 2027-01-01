@@ -35,7 +35,7 @@ namespace Robbers.Sim
         Light, Dark,
         /// <summary>They told the guards about the other one, who is in room N.</summary>
         Tip,
-        /// <summary>None of that trick left, or it can't be done now.</summary>
+        /// <summary>They can't do that trick now. N: see Game.Refused.</summary>
         No,
         /// <summary>Guard N heard or saw something, is sure of who it is, has lost them, has got them.</summary>
         Hm, Spot, Lost, Caught,
@@ -44,6 +44,10 @@ namespace Robbers.Sim
         Wake,
         Hurry, Home,
     }
+
+    /// <summary>Why a trick can't be done. Used up: none left. Outside: the other one isn't in the house. NoPhone: they are in the vault.
+    /// Already: it still rings there, or the light is still on. Caught: the guards have them as it is.</summary>
+    public enum Why { UsedUp, Outside, NoPhone, Already, Caught }
 
     public struct Event : IMoment
     {
@@ -393,7 +397,7 @@ namespace Robbers.Sim
         void Tricks(Thief me, Stick s, Stick was)
         {
             if (Over) { me.Aiming = false; return; }
-            if (s.Throw && !was.Throw) { if (me.Throws > 0 && me.Toss < 0f) { me.Aiming = true; me.On = Thief.Nothing; me.Work = 0f; } else Tell(Ev.No, me.Who, 0, me.Pos); }
+            if (s.Throw && !was.Throw) { if (me.Throws > 0 && me.Toss < 0f) { me.Aiming = true; me.On = Thief.Nothing; me.Work = 0f; } else No(me, 0, Why.UsedUp); }
             else if (!s.Throw && me.Aiming)
             {
                 me.Aiming = false;
@@ -404,34 +408,43 @@ namespace Robbers.Sim
                 Tell(Ev.Throw, me.Who, 0, me.Pos);
                 Noise(me.Pos, Rules.ThrowOwnLoud, 1);
             }
+            // The rest is always for the room the other one is in
+            var foe = P[1 - me.Who];
+            int r = (int)House.RoomAt(foe.Pos);
+            bool outside = r >= House.Rooms;
             if (s.Phone && !was.Phone)
             {
-                int r = Ringing(s.Aim);
-                if (me.Phones > 0 && r >= 0 && Rings[r] <= 0f) { me.Phones--; Rings[r] = Rules.RingFor; byWhom[r] = me.Who; Tell(Ev.Phone, me.Who, r, House.Phones[r]); }
-                else Tell(Ev.No, me.Who, 1, me.Pos);
+                if (me.Phones <= 0) No(me, 1, Why.UsedUp);
+                else if (outside) No(me, 1, Why.Outside);
+                else if (r == (int)Room.Vault) No(me, 1, Why.NoPhone);
+                else if (Rings[r] > 0f) No(me, 1, Why.Already);
+                else { me.Phones--; Rings[r] = Rules.RingFor; byWhom[r] = me.Who; Tell(Ev.Phone, me.Who, r, House.Phones[r]); }
             }
             if (s.Light && !was.Light)
             {
-                int r = (int)House.RoomAt(s.Aim);
-                if (me.Lights > 0 && r < House.Rooms && Lit[r] <= 0f) { me.Lights--; Lit[r] = Rules.LitFor; Tell(Ev.Light, me.Who, r, House.Middle((Room)r)); Noise(House.Middle((Room)r), Rules.LitLoud, 1); }
-                else Tell(Ev.No, me.Who, 2, me.Pos);
+                if (me.Lights <= 0) No(me, 2, Why.UsedUp);
+                else if (outside) No(me, 2, Why.Outside);
+                else if (Lit[r] > 0f) No(me, 2, Why.Already);
+                else { me.Lights--; Lit[r] = Rules.LitFor; Tell(Ev.Light, me.Who, r, House.Middle((Room)r)); Noise(House.Middle((Room)r), Rules.LitLoud, 1); }
             }
             if (s.Tip && !was.Tip)
             {
-                var foe = P[1 - me.Who];
-                int r = (int)House.RoomAt(foe.Pos);
-                if (me.Tips > 0 && r < House.Rooms && foe.Loose)
+                if (me.Tips <= 0) No(me, 3, Why.UsedUp);
+                else if (outside) No(me, 3, Why.Outside);
+                else if (!foe.Loose) No(me, 3, Why.Caught);
+                else
                 {
                     me.Tips--;
                     Tell(Ev.Tip, me.Who, r, foe.Pos);
                     foreach (var g in G) if (g.Awake && g.Mode != Mode.Chase && g.Mode != Mode.Proud) Send(g, foe.Pos, 0.3f * g.N);
                 }
-                else Tell(Ev.No, me.Who, 3, me.Pos);
             }
         }
 
-        /// <summary>The telephone nearest to where they point: the one of that room. -1: there is none.</summary>
-        public static int Ringing(Vector2 aim) { int r = (int)House.RoomAt(aim); return r >= House.Rooms ? -1 : r == (int)Room.Vault ? (int)Room.Hall : r; }
+        /// <summary>trick: 0 throw, 1 telephone, 2 light, 3 tip-off.</summary>
+        void No(Thief me, int trick, Why why) => Tell(Ev.No, me.Who, trick | (int)why << 2, me.Pos);
+        /// <summary>What an Ev.No says: which trick, and why not.</summary>
+        public static (int Trick, Why Why) Refused(int n) => (n & 3, (Why)Mathf.Min(n >> 2, (int)Why.Caught));
 
         /// <summary>Where something comes down that is thrown from here to there: not farther than the arm throws it, and not past a wall.</summary>
         public Vector2 Landing(Vector2 from, Vector2 to)
