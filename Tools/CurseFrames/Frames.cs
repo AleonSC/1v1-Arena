@@ -42,6 +42,10 @@ static class Frames
         new Scene { Name = "watching", Me = new[] { 4.6f, -2.4f, -60f, 0f }, It = new[] { -3.2f, -1.6f, 156f }, Rival = new[] { -2.9f, -2.3f, -24f, 0f }, Holder = 1, Clock = 38f, Outcome = 1, Seconds = 0.9f },
         new Scene { Name = "passed", Me = new[] { -3.3f, 0.2f, -28f, -2f }, It = new[] { -12f, 8f, 158f }, Rival = new[] { -3.9f, 1.4f, 150f, 0f }, Holder = 0, Time = 20f, Passed = 0.6f, Safe = 3f },
         new Scene { Name = "lightning", Me = new[] { -9f, 6.4f, 20f, 4f }, It = new[] { -8.1f, 8.6f, 200f }, Rival = new[] { 4.6f, -2.4f, -60f, 0f }, Holder = 1, Time = 30f, Flash = 0.55f },
+        new Scene { Name = "wave", Me = new[] { -9f, 6.4f, 110f, -6f }, It = new[] { 3f, 1f, 250f }, Rival = new[] { 4.6f, -2.4f, -60f, 0f }, Holder = 1, Time = 30f, Also = s => Pulse(s, 0, 29.8f) },
+        new Scene { Name = "pulse", Me = new[] { -3.3f, 0.2f, 100f, -4f }, It = new[] { 3.6f, 2.2f, 250f }, Rival = new[] { 4.6f, -2.4f, -60f, 0f }, Holder = 1, Time = 30f, Runs = 0.01f, Also = s => Pulse(s, 0, 28.6f) },
+        new Scene { Name = "pulsed", Me = new[] { -3.3f, 0.2f, 100f, -4f }, It = new[] { -12f, 8f, 250f }, Rival = new[] { 4.6f, -2.4f, -60f, 0f }, Holder = 0, Time = 30f, Also = s => Pulse(s, 1, 29.6f) },
+        new Scene { Name = "frozen", Me = new[] { -3.3f, 0.2f, -28f, -9f }, It = new[] { -4.85f, 3.3f, 158f }, Rival = new[] { 4.6f, -2.4f, -60f, 0f }, Holder = 0, Time = 30f, Also = s => { s.Frozen = Mathf.Min(Rules.FreezeTime, 30f + Rules.FreezeTime - 0.1f - s.Time); s.Cursed.TrickWait = 15f; } },
         new Scene { Name = "parlour", Me = new[] { -8.2f, 1.6f, 252f, -10f }, It = new[] { 8f, 8f, 158f }, Rival = new[] { -10.6f, -1.2f, 60f, 0f }, Holder = 1, Time = 20f },
         new Scene { Name = "bedroom", Me = new[] { 9.6f, -7.2f, 105f, -8f }, It = new[] { -8f, 8f, 158f }, Rival = new[] { -10.6f, -1.2f, 60f, 0f }, Holder = 0, Time = 20f },
         new Scene { Name = "gallery", Me = new[] { 7.2f, 1.6f, 118f, -8f }, It = new[] { -8f, 8f, 158f }, Rival = new[] { 11.6f, -1.6f, -40f, 0f }, Holder = 0, Time = 20f },
@@ -51,6 +55,15 @@ static class Frames
         new Scene { Name = "foyer", Me = new[] { 0f, -8.6f, 5f, -2f }, It = new[] { 8f, 8f, 158f }, Rival = new[] { 1f, -5f, 180f, 0f }, Holder = 1, Time = 20f },
         new Scene { Name = "dining", Me = new[] { 0f, 4.6f, 20f, -8f }, It = new[] { 8f, -8f, 158f }, Rival = new[] { -10.8f, 6.8f, 120f, 0f }, Holder = 0, Time = 20f },
     };
+
+    /// <summary>A player's pulse, sent out at this second from where they stand.</summary>
+    static void Pulse(CurseState s, int who, float when)
+    {
+        var b = s.Bodies[who];
+        b.Pulse = s.Time < when ? 0f : Rules.PulseTime - (s.Time - when);
+        b.PulseWait = b.Pulse > 0f ? Rules.PulseWait - (s.Time - when) : 0f;
+        b.PulseFrom = b.At;
+    }
 
     static void Main(string[] args)
     {
@@ -120,7 +133,7 @@ static class Frames
             var mesh = skin ? skin.sharedMesh : go.GetComponent<MeshFilter>().sharedMesh;
             if (!meshes.Contains(mesh)) meshes.Add(mesh);
             var turns = skin ? skin.bones.Select((b, i) => b.Matrix * mesh.bindposes[i]).ToArray() : new[] { go.transform.Matrix };
-            things.Add($"{{\"mesh\":{meshes.IndexOf(mesh)},\"name\":\"{mesh.name}\",\"layer\":{go.layer},\"haunt\":{L(F(r.sharedMaterial.Set["_Haunt"]))},\"skinned\":{(skin ? "true" : "false")},\"turns\":{L(turns.SelectMany(F))}}}");
+            things.Add($"{{\"mesh\":{meshes.IndexOf(mesh)},\"name\":\"{mesh.name}\",\"layer\":{go.layer},\"haunt\":{L(F(r.sharedMaterial.Set.TryGetValue("_Haunt", out var haunt) ? haunt : default))},\"echo\":{(r.sharedMaterial.Set.TryGetValue("_Echo", out var echo) ? L(F(echo)) : "null")},\"skinned\":{(skin ? "true" : "false")},\"turns\":{L(turns.SelectMany(F))}}}");
         }
         var eyes = new List<string>();
         for (int p = 0; p < 2; p++)

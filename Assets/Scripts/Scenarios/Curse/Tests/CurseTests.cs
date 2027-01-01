@@ -120,6 +120,57 @@ namespace Cursed.Tests
         }
 
         [Test]
+        public void APulseShowsBothOfThemOnceItGetsThere()
+        {
+            var sim = FaceToFace(5f);
+            var g = sim.Free;
+            Run(sim, 0.05f, free: new Pad { Pulse = true });
+            Assert.Greater(g.Pulse, 0f);
+            Assert.AreEqual(0f, CurseSim.Shows(g.Pulse, g.PulseFrom, sim.Cursed.At), "not yet");
+            float far = (sim.It - g.At).magnitude;
+            Run(sim, far / Rules.PulseSpeed + 0.3f);
+            Assert.Greater(CurseSim.Shows(g.Pulse, g.PulseFrom, sim.Cursed.At), 0.9f);
+            Assert.Greater(CurseSim.Shows(g.Pulse, g.PulseFrom, sim.It), 0.4f, "it, all the way across the house");
+            Run(sim, Rules.PulseTime, free: new Pad { Pulse = true });
+            Assert.AreEqual(0f, g.Pulse, "it can't be sent out again straight away");
+        }
+
+        [Test]
+        public void FreezingStopsItForAMomentAndOnlyUpClose()
+        {
+            var sim = FaceToFace(5f);
+            while (sim.Pause > 0f) sim.Step(default, default, Dt);
+            sim.It = sim.Cursed.At + CurseSim.Heading(sim.Cursed.Yaw) * 3f;
+            Run(sim, 0.05f, new Pad { Trick = true });
+            Assert.Greater(sim.Frozen, 0f);
+            var at = sim.It;
+            Run(sim, Rules.FreezeTime - 0.1f);
+            Assert.AreEqual(0f, (sim.It - at).magnitude, 1e-3f);
+            Run(sim, 1f);
+            Assert.Greater((sim.It - at).magnitude, 0.1f, "then it walks on");
+
+            sim = FaceToFace(5f);
+            while (sim.Pause > 0f) sim.Step(default, default, Dt);
+            Assert.Greater((sim.It - sim.Cursed.At).magnitude, Rules.FreezeReach);
+            Run(sim, 0.05f, new Pad { Trick = true });
+            Assert.AreEqual(0f, sim.Frozen, "too far off");
+            Assert.AreEqual(0f, sim.Cursed.TrickWait, "and it isn't used up");
+        }
+
+        [Test]
+        public void ASprintIsFasterThanTheCursedOneForAMoment()
+        {
+            var sim = FaceToFace(5f);
+            sim.Free.Yaw = CurseSim.Bearing(sim.Cursed.At - sim.Free.At);
+            Run(sim, 0.3f, free: new Pad { Move = Vector2.up, Trick = true });
+            Assert.Greater(sim.Free.Going.magnitude, Rules.CursedSpeed);
+            Assert.AreEqual(0f, sim.Frozen, "only the cursed one can freeze it");
+            Run(sim, Rules.SprintTime);
+            Assert.AreEqual(0f, sim.Free.Sprint);
+            Assert.Greater(sim.Free.TrickWait, 0f);
+        }
+
+        [Test]
         public void ADoorHoldsAPlayerUpButNotIt()
         {
             for (int d = 0; d < House.Doors.Length; d++)

@@ -60,7 +60,9 @@ namespace Cursed.Sim
             float gap = (rival.At - g.At).magnitude;
             bool open = House.Sees(g.At, rival.At, sim.Shut);
             bool sees = open && (Mathf.Abs(Mathf.DeltaAngle(g.Yaw, CurseSim.Bearing(rival.At - g.At))) < 65f || gap < 3f);
-            if (cursed || sees || gap < By(5f, 8.5f)) { rivalAt = rival.At; rivalGoing = rival.Going; seenAgo = 0f; }
+            // So does a pulse, once it has got there.
+            bool shown = CurseSim.Shows(g.Pulse, g.PulseFrom, rival.At) > 0.4f;
+            if (cursed || sees || shown || gap < By(5f, 8.5f)) { rivalAt = rival.At; rivalGoing = rival.Going; seenAgo = 0f; }
             else if (seenAgo < 1.2f) rivalAt = House.Settle(rivalAt + rivalGoing * dt, Rules.Radius, null);
 
             if (think <= 0f)
@@ -68,7 +70,22 @@ namespace Cursed.Sim
                 think = By(0.26f, 0.13f);
                 if (cursed) Chase(g); else Flee(g);
             }
-            return cursed ? Hunt(g, gap, open, dt) : Run(g, gap, open, dt);
+            var pad = cursed ? Hunt(g, gap, open, dt) : Run(g, gap, open, dt);
+            Tricks(g, cursed, gap, ref pad, dt);
+            return pad;
+        }
+
+        /// <summary>What can be done only now and then.</summary>
+        void Tricks(Guest g, bool cursed, float gap, ref Pad pad, float dt)
+        {
+            if (react > 0f) return;
+            if (cursed) { if (sim.CanFreeze && (sim.It - g.At).magnitude < By(2.4f, 3.4f) && Roll() < By(1.2f, 7f) * dt) pad.Trick = true; }
+            else
+            {
+                if (g.TrickWait <= 0f && g.Safe <= 0f && seenAgo < 0.3f && gap < By(3.6f, 4.6f) && Roll() < By(0.8f, 5f) * dt) pad.Trick = true;
+                // Lost sight of them.
+                if (g.PulseWait <= 0f && seenAgo > By(6f, 3.5f) && Roll() < By(0.15f, 0.8f) * dt) pad.Pulse = true;
+            }
         }
 
         // ---------------------------------------------------------------- cursed
@@ -120,7 +137,7 @@ namespace Cursed.Sim
         void Flee(Guest g)
         {
             // It's on their side: the other one has to go round it. The dying lamps show where it is.
-            bool feels = (sim.It - g.At).magnitude < By(4f, 9f) && Roll() < By(0.4f, 1f);
+            bool feels = CurseSim.Shows(g.Pulse, g.PulseFrom, sim.It) > 0.4f || (sim.It - g.At).magnitude < By(4f, 9f) && Roll() < By(0.4f, 1f);
             theirs.Measure(rivalAt, sim.Shut, 3.8f, sim.It, feels ? 5f * skill : 0f);
             mine.Measure(g.At, sim.Shut, 3.8f);
             float best = float.MinValue, from = theirs.To(g.At);
