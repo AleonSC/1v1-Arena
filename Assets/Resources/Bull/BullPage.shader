@@ -1,5 +1,5 @@
 // Makes a film from 1903 of what BullStage has lit: brown and white, only the strongest colours tinted by hand afterwards and never quite where they
-// belong, with grain, dust, scratches and a frame that has worn edges. The numbers are those of the mock-up, Mockups/TinBull/finish.py, in dots of
+// belong, with grain, dust, scratches and a frame that has worn edges. The numbers are those of the mock-up, which is gone by now, in dots of
 // a picture 1080 high.
 Shader "Arena/Bull Page"
 {

@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import distance_transform_edt
 from fontTools.ttLib import TTFont
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../..'); FROM = os.path.join(ROOT, 'Mockups/SplitTheParty'); OUT = os.path.join(ROOT, 'Assets/Resources')
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../..'); FROM = os.path.join(ROOT, 'Art/Split/source'); OUT = os.path.join(ROOT, 'Assets/Resources')
 
 # ------------------------------------------------------------------ models
 text = open(os.path.join(FROM, 'models.js')).read(); models = json.loads(re.search(r'\{.*\}', text, re.S).group(0)); out = io.BytesIO(); out.write(struct.pack('<i', len(models))); word = lambda s: struct.pack('<B', len(s)) + s.encode('ascii')

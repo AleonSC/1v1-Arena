@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Packs the models of Hang Time into Assets/Resources/Hang/Models.bytes. Run from anywhere: python3 Art/Hang/pack.py
 
-They were made for the mockup (Mockups/HangTime: make_people.py, make_props.py), and are read from what those wrote. In the file, all of
+They were made for the mockup (Art/Hang/source: make_people.py, make_props.py), and are read from what those wrote. In the file, all of
 it little-endian: first The Magpie, then The Gumshoe (player 1 is red, player 2 blue), then the things in Props below.
   a person: corners, indices (int each); the 17 joints (3 floats each); places (int16 x 3, 1e-4 m), normals (int8 x 3), colours (byte x 4,
             the last one: 1 white whatever the light, 2 their own colour), bones and weights (byte x 4 each), indices (uint16)
@@ -10,7 +10,7 @@ it little-endian: first The Magpie, then The Gumshoe (player 1 is red, player 2 
 import base64, json, pathlib, re, struct
 
 here = pathlib.Path(__file__).resolve().parent
-mock = here.parent.parent / 'Mockups' / 'HangTime'
+mock = here.parent.parent / 'Art' / 'Hang' / 'source'
 Bones = 'hips spine chest neck head armL foreL handL armR foreR handR thighL shinL footL thighR shinR footR'.split()
 Props = ['street_lamp_classic', 'street_water_tower', 'aircraft_blimp', 'racer_hotrod', 'car_sedan']
 

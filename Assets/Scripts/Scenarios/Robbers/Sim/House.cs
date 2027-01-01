@@ -44,7 +44,7 @@ namespace Robbers.Sim
 
     /// <summary>
     /// The mansion: x to the east, y to the north, metres. Art/Robbers/pack.py builds its models after the doors in this file, and
-    /// after the mock-up's plan (Mockups/RobbersAndRobbers/house.py), which the furniture here goes by too.
+    /// after the mock-up's plan (Art/Robbers/source/house.py), which the furniture here goes by too.
     /// </summary>
     public static class House
     {

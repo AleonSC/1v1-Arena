@@ -1,6 +1,6 @@
 # Wish You Were Here: what it looks like
 
-- **Beach, people, containers:** made by script from the models of the mock-up (`Mockups/BeachWater/`), and packed into `Resources/Beach/*.bytes`. What is in there is at the top of `pack.py`. It needs a copy of the Model-Storage repository:
+- **Beach, people, containers:** made by script from the models of the mock-up (`Art/Beach/source/`), and packed into `Resources/Beach/*.bytes`. What is in there is at the top of `pack.py`. It needs a copy of the Model-Storage repository:
 
 ```bash
 pip install bpy==5.3.1 numpy scipy pillow

@@ -4,7 +4,7 @@
     python3 Art/Showroom/pack.py            into Assets/Resources/Showroom/Showroom.bytes and Grain.png
     python3 Art/Showroom/pack.py grain      only the grain
 
-The shapes are those of the mockup: Mockups/FloorModel/store.py. Needs bpy, numpy, scipy and Pillow.
+The shapes are those of the mockup: Art/Showroom/source/store.py. Needs bpy, numpy, scipy and Pillow.
 
 Showroom.bytes, all of it little endian. A list of models, in the order of `models` below (Showroom/ShowLook.cs has the same one). Each:
   int corners, int indices, then for all corners the places (3 shorts of 0.1 mm), the ways they face (3 signed bytes), what they are
@@ -13,7 +13,7 @@ Unity's x is Blender's -x, y is z, z is -y: things look towards z.
 """
 import os, sys, math, struct
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..'); OUT = os.path.join(ROOT, 'Assets', 'Resources', 'Showroom')
-sys.path.insert(0, os.path.join(ROOT, 'Mockups', 'FloorModel'))
+sys.path.insert(0, os.path.join(ROOT, 'Art', 'Showroom', 'source'))
 import numpy as np
 
 ROLE = ['floor', 'wall', 'paper', 'skirting', 'frame', 'glass', 'brass', 'exit', 'exit_text', 'arrow', 'plinth', 'chair', 'chair_trim', 'you', 'you_trim', 'dent', 'gap', 'eye', 'pupil', 'tag', 'print', 'string', 'wood', 'wood_b', 'sheet', 'quilt',

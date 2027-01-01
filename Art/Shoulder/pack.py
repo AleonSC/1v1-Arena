@@ -2,7 +2,7 @@
 """Packs the models of Hard Shoulder into Assets/Resources/Shoulder/Models.bytes. Run from anywhere: python3 Art/Shoulder/pack.py
 Needs bpy, numpy, scikit-image, scipy and pillow. What was made once is kept in $WORK (/tmp/hardshoulder).
 
-They are the mockup's (Mockups/HardShoulder: cast.py, truck.py, road.py), with fewer corners, in Unity's axes (x right, y up, z ahead).
+They are the mockup's (Art/Shoulder/source: cast.py, truck.py, road.py), with fewer corners, in Unity's axes (x right, y up, z ahead).
 In the file, little-endian: how many joints (int) and three floats for each, first the hero's, then the villain's (Joints below); then how
 many pieces (int), and for each its name (a byte, then letters), corners and indices (int), metres per step (float), places (int16 x 3),
 normals (int8 x 3), and bytes x 4 three times: colour and how open it lies; rough, metal, varnish, dirt; how it glows, 1 what is painted
@@ -10,7 +10,7 @@ in the car's own colour, how far up the back (1: the chest), 1 what goes out wit
 """
 import math, os, pathlib, struct, sys
 import numpy as np
-here = pathlib.Path(__file__).resolve().parent; root = here.parent.parent; mock = root / 'Mockups' / 'HardShoulder'
+here = pathlib.Path(__file__).resolve().parent; root = here.parent.parent; mock = root / 'Art' / 'Shoulder' / 'source'
 sys.path[:0] = [str(mock), str(here)]; os.environ.setdefault('WORK', '/tmp/hardshoulder'); os.makedirs(os.environ['WORK'], exist_ok=True)
 import bpy, bmesh
 from mathutils import Matrix, Vector

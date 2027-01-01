@@ -1,5 +1,5 @@
 // Paints and inks what RobbersInk has written down: flat gouache, one step of shade, violet where you can't see, and a line of ink that never
-// quite sits on its colour. The numbers are those of the picture it's modelled on, Mockups/RobbersAndRobbers/caper.py.
+// quite sits on its colour. The numbers are those of the picture it's modelled on, Art/Robbers/source/caper.py.
 Shader "Arena/Robbers Page"
 {
     Properties { _MainTex ("", 2D) = "white" {} _Table ("", 2D) = "white" {} _Grain ("", 2D) = "gray" {} _Lines ("", 2D) = "black" {} }

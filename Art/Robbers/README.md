@@ -1,6 +1,6 @@
 # Robbers and Robbers: what it looks like
 
-- **House, garden, people, loot, cut paper:** made by script from the models of the mock-up (`Mockups/RobbersAndRobbers/house.py`), and packed into `Resources/Robbers/*.bytes`. What is in there is at the top of `pack.py`:
+- **House, garden, people, loot, cut paper:** made by script from the models of the mock-up (`Art/Robbers/source/house.py`), and packed into `Resources/Robbers/*.bytes`. What is in there is at the top of `pack.py`:
 
 ```bash
 pip install bpy==5.3.1 numpy scipy pillow

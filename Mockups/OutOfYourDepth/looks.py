@@ -1,7 +1,7 @@
 """python looks.py deepend|engraving|porthole|soundings [size .5] [samples 24]: renders into $DEPTH_WORK, and where things are on the screen into <look>.json"""
 import importlib.util, json
 from deep import *
-_s = importlib.util.spec_from_file_location('shotgun_looks', os.path.join(HERE, '../Shotgun/looks.py')); S = importlib.util.module_from_spec(_s); _s.loader.exec_module(S)
+_s = importlib.util.spec_from_file_location('shotgun_looks', os.path.join(HERE, '../../Art/Dibs/source/looks.py')); S = importlib.util.module_from_spec(_s); _s.loader.exec_module(S)
 camera, setup = S.camera, S.setup
 def light(kind, *a, **k): o = S.light(kind, *a, **k); o.visible_glossy = kind == 'AREA'; return o
 def sky(c, k): b = bpy.context.scene.world.node_tree.nodes['Background']; b.inputs[0].default_value = (*lin(rgb(c)), 1); b.inputs[1].default_value = k

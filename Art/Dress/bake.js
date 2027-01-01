@@ -1,10 +1,10 @@
-// Takes the mannequins, their robes and the stage of the mockup (Mockups/DressCode) and writes them down for the game, into
+// Takes the mannequins, their robes and the stage of the mockup (Art/Dress/source) and writes them down for the game, into
 // Assets/Resources/Dress: Models.bytes (shapes), Poses.bytes (text: every pose), and pictures of what is woven into the robes.
 //   node Art/Dress/bake.js          Needs Playwright with Chromium.
 // How the files are laid out: DressLook.cs, DressPoses.cs. Once Poses.bytes is there it is only written with --poses, as it can be changed by hand.
 'use strict';
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
-const root = path.join(__dirname, '../..'), from = path.join(root, 'Mockups/DressCode'), to = path.join(root, 'Assets/Resources/Dress');
+const root = path.join(__dirname, '../..'), from = path.join(root, 'Art/Dress/source'), to = path.join(root, 'Assets/Resources/Dress');
 
 (async () => {
   const browser = await chromium.launch(), page = await browser.newPage();

@@ -8,7 +8,7 @@ import pathlib, re, subprocess
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import gaussian_filter, binary_erosion
-here = pathlib.Path(__file__).resolve().parent; root = here.parent.parent; font = root / 'Mockups/HardShoulder/fonts/NotoSansTC-Black.ttf'
+here = pathlib.Path(__file__).resolve().parent; root = here.parent.parent; font = root / 'Art/Shoulder/source/fonts/NotoSansTC-Black.ttf'
 WORDS = '大酒店 夜總會 麻雀 海鮮 金龍 電器 大押 茶餐廳 桑拿 酒樓'.split(); M = 73
 def face(size):
     f = ImageFont.truetype(str(font), size)

@@ -1,6 +1,6 @@
 # Last Two Standing: what it looks like
 
-- **Soldiers, weapons, wrecks, textures:** made for the mockup (`Mockups/LastTwoStanding/`: `make_models.py`, `make_textures.py`), and packed from its `art_data.js` into `Resources/Standing/`. The medkit is made in `pack.py`, and the format is at its top. After changing either: `python3 pack.py`
+- **Soldiers, weapons, wrecks, textures:** made for the mockup (`Art/Standing/source/`: `make_models.py`, `make_textures.py`), and packed from its `art_data.js` into `Resources/Standing/`. The medkit is made in `pack.py`, and the format is at its top. After changing either: `python3 pack.py`
 - **Icons of the kit:** `python3 icons.py` draws them with the mockup's own view, into `Resources/Standing/Icons/`.
 - **The street** is in `Assets/Scripts/Scenarios/Standing/Sim/Street.cs`: what stands there, stops bullets and can be climbed. `StandingStreet.cs` builds what there is to see from it.
 - **Shaders:** `Standing.cginc` has the light, the haze and the film for all of them. They read the textures as they are, so `Assets/Editor/Standing/` switches sRGB off for those.

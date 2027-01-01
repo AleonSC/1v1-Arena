@@ -93,7 +93,7 @@ namespace Manor.Sim
 
     /// <summary>
     /// The house: rooms, doors, furniture, where things can lie, and the cameras. Metres, x to the east and y to the south, angles in radians from south
-    /// towards east. Whoever moves something here has to take the pictures again: Art/Manor/pack.js draws them from Mockups/GuestOfHorror/house.js,
+    /// towards east. Whoever moves something here has to take the pictures again: Art/Manor/pack.js draws them from Art/Manor/source/house.js,
     /// which has the same numbers (a test compares the two).
     /// </summary>
     public static class House

@@ -9,7 +9,7 @@ namespace HalfPipe
 
     /// <summary>
     /// The Daylight look: the two colours, the shaders, and corners being collected for a mesh. All of it goes back to the still pictures in
-    /// Mockups/HalfLight (stills.js), and Tools/HalfPress holds the two against each other.
+    /// Art/HalfPipe/source (stills.js), and Tools/HalfPress holds the two against each other.
     /// </summary>
     public static class HalfLook
     {

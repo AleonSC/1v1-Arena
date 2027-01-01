@@ -1,6 +1,6 @@
 # Moon Race: what it looks like
 
-- **Landers, children, room, samples:** made by script from the models of the mock-up (`Mockups/MoonRace/`), and packed into `Resources/Lunar/Lunar.bytes`. What is in there is at the top of `pack.py`:
+- **Landers, children, room, samples:** made by script from the models of the mock-up (`Art/Lunar/source/`), and packed into `Resources/Lunar/Lunar.bytes`. What is in there is at the top of `pack.py`:
 
 ```bash
 pip install bpy==5.3.1 numpy

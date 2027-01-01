@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Packs what Quiet Please is drawn with into Assets/Resources/Quiet. Run from anywhere: python3 Art/Quiet/pack.py (needs numpy and Pillow)
 
-The models were made for the mockup (Mockups/QuietPlease: pack.py, library.py), and are read from what that wrote (models.js).
+The models were made for the mockup (Art/Quiet/source: pack.py, library.py), and are read from what that wrote (models.js).
   PageFine.png, PageBold.png  sheets of print that repeat, for everything in the library: Poe's "The Tell-Tale Heart" in Special Elite
   Words.png                   every word that a sound can be (Words below, and then plain white), each as wide as the sheet
   Models.bytes                all of it little-endian:
@@ -92,7 +92,7 @@ def her(P, i):
 
 
 if __name__ == '__main__':
-    text = (root / 'Mockups/QuietPlease/models.js').read_text(); models = json.loads(text[text.index('{'):text.rindex('}') + 1])
+    text = (root / 'Art/Quiet/source/models.js').read_text(); models = json.loads(text[text.index('{'):text.rindex('}') + 1])
     page('PageFine.png', 40, 1); page('PageBold.png', 56, 2); wide = words()
     o = b''.join(thing(models[k], k in Turned) for k in Things) + b''.join(person(k, models[k]) for k in People) + struct.pack(f'<{len(wide)}f', *wide)
     (out_ / 'Models.bytes').write_bytes(o)

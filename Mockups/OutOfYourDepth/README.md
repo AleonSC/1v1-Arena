@@ -38,4 +38,4 @@ python3 pack.py                    # everything outside its window -> models.js
 node shot.js                       # pictures of it -> pictures/play-*.jpg
 ```
 
-It uses files from `../Shotgun` and `../QuietPlease`. The fonts are from Google Fonts (SIL Open Font License; Permanent Marker: Apache License 2.0).
+It uses files from `Art/Dibs/source` and `Art/Quiet/source`. The fonts are from Google Fonts (SIL Open Font License; Permanent Marker: Apache License 2.0).

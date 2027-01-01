@@ -2,7 +2,7 @@
 
     python3 pack.py            all of it (about a minute)
 
-The landers and the children come from the mock-up (Mockups/MoonRace). The ground isn't in here: the game makes it, from Luna.cs.
+The landers and the children come from the mock-up (Art/Lunar/source). The ground isn't in here: the game makes it, from Luna.cs.
 
 Lunar.bytes, little-endian: how many meshes; for each a letter count, its name, points, corners, 6 floats (the box it fits in), then all points (3
 ushort in that box), normals (3 sbyte and a 0), colours (red, green, blue, and what it is made of: see KIND), and corners (ushort, or int from 65536
@@ -10,7 +10,7 @@ points on). East, up, ahead.
 """
 import math, os, random, struct, sys
 import numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../..'); sys.path.insert(0, os.path.join(ROOT, 'Mockups/MoonRace')); sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../..'); sys.path.insert(0, os.path.join(ROOT, 'Art/Lunar/source')); sys.dont_write_bytecode = True
 from kit import *
 import things
 from things import carton

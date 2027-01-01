@@ -1,7 +1,7 @@
 """Models of the other games for Shotgun: the family's car and what else drives, what is on the shelves, trees, a dog, a cow, and people with pictures on.
 
 They are .fbx files in Assets/Resources, and every corner of a triangle has its own normal, colour and shine in them. A Fine holds just that.
-Blender's axes, metres, as in Mockups/Shotgun/folk.py.
+Blender's axes, metres, as in Art/Dibs/source/folk.py.
 """
 import math, os
 import numpy as np

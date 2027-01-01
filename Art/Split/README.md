@@ -1,6 +1,6 @@
 # Split the Party: what it looks like
 
-- **Figures, furniture, dice and the dragon** are those of the mock-up (`Mockups/SplitTheParty/minis.py` sculpts them). `pack.py` puts them into `Resources/Split/Split.bytes`, with the letters for the HUD and the numbers on the die; what is in there is at its top:
+- **Figures, furniture, dice and the dragon** are those of the mock-up (`Art/Split/source/minis.py` sculpts them). `pack.py` puts them into `Resources/Split/Split.bytes`, with the letters for the HUD and the numbers on the die; what is in there is at its top:
 
 ```bash
 pip install numpy scipy pillow fonttools brotli

@@ -1,4 +1,4 @@
-// Takes the room of Small Wheels out of its mockup (Mockups/SmallWheels) for Unity: every picture that is painted there, and the shapes of
+// Takes the room of Small Wheels out of its mockup (Art/Wheels/source) for Unity: every picture that is painted there, and the shapes of
 // everything but the tops, which Assets/Scripts/Scenarios/Wheels/WheelsRoom.cs makes itself from the course in Sim/Park.cs.
 //   node bake.js <three.min.js, r128: npm pack three@0.128.0>
 // Needs Playwright with Chromium. Writes to Assets/Resources/Wheels: *.jpg and *.png, and Models.bytes, read by WheelsLook.cs:
@@ -65,7 +65,7 @@ function inPage() {
   page.on('pageerror', e => console.log('PAGE', e.message));
   await page.route('**/three.min.js', r => r.fulfill({ contentType: 'text/javascript', body: three }));
   await page.route('**/fonts.googleapis.com/**', r => r.fulfill({ contentType: 'text/css', body: css }));
-  await page.goto('file://' + path.join(root, 'Mockups/SmallWheels/index.html'));
+  await page.goto('file://' + path.join(root, 'Art/Wheels/source/index.html'));
   await page.waitForFunction(() => window.Wheels?.world && document.getElementById('load').hidden, null, { timeout: 120000 });
   await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
   const got = await page.evaluate(inPage);

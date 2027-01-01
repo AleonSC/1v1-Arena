@@ -1,8 +1,8 @@
-// The menu picture, drawn by the browser mockup itself (Mockups/SwordDuel) in three layers that GameArt.cs moves about:
+// The menu picture, drawn by the browser mockup itself (Art/FleshWound/source) in three layers that GameArt.cs moves about:
 // the room, blue, and red.
 //   node Art/FleshWound/menu.js        needs Playwright; writes Assets/Resources/FleshWound/Menu0..2.png
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
-const root = path.join(__dirname, '../..'), from = path.join(root, 'Mockups/SwordDuel'), to = path.join(root, 'Assets/Resources/FleshWound');
+const root = path.join(__dirname, '../..'), from = path.join(root, 'Art/FleshWound/source'), to = path.join(root, 'Assets/Resources/FleshWound');
 const SIZE = 1024;
 
 /** Runs inside the mockup's own script, after everything in it. */

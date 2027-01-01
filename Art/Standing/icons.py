@@ -15,4 +15,4 @@ kit = dict(zip('PNCUX', (v.ravel().tolist() for v in space['medkit']())))
 with tempfile.TemporaryDirectory() as work:
     file = pathlib.Path(work) / 'medkit.json'
     file.write_text(json.dumps(kit))
-    subprocess.run(['node', here / 'icons.js', root / 'Mockups/LastTwoStanding', file, root / 'Assets/Resources/Standing/Icons'], check=True)
+    subprocess.run(['node', here / 'icons.js', root / 'Art/Standing/source', file, root / 'Assets/Resources/Standing/Icons'], check=True)

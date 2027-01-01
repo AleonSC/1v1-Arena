@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Packs the models and textures of Last Two Standing into Assets/Resources/Standing. Run from anywhere: python3 Art/Standing/pack.py
 
-They were made for the mockup (Mockups/LastTwoStanding: make_models.py, make_textures.py), and are read from its art_data.js. The medkit
+They were made for the mockup (Art/Standing/source: make_models.py, make_textures.py), and are read from its art_data.js. The medkit
 is made here. In Models.bytes, all of it little-endian and right-handed (z towards you, as in the mockup: StandingLook turns it round):
   the 6 joints of the soldiers' left side (3 floats each): shoulder, elbow, wrist, hip, knee, ankle
   how many models, and for each: a byte with the length of its name, the name; corners, indices, metres per step (int, int, float);
@@ -20,7 +20,7 @@ to = root / 'Assets' / 'Resources' / 'Standing'
 Mats = 'brick plaster concrete metal wood cloth bus barrier skin'.split()
 Joints = 'LU LF LH LT LS LB'.split()
 
-text = (root / 'Mockups/LastTwoStanding/art_data.js').read_text()
+text = (root / 'Art/Standing/source/art_data.js').read_text()
 art = json.loads(text[text.index('{'):text.rindex('}') + 1])
 raw = lambda name: base64.b64decode(art[name].split(',', 1)[1])
 info, data = art['models.json'], raw('models.bin')
