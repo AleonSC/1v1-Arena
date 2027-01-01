@@ -23,7 +23,7 @@ namespace Rabbit
 
     /// <summary>
     /// Puts Alice, the White Rabbit and everything else that falls together from balls, rolls and rings, for RabbitPaint.shader. Whatever it
-    /// makes faces -z in its own numbers, as in Mockups/Bottomless/people.js, and is turned round on the way out: down the hole is +z.
+    /// makes faces -z in its own numbers, as in the mock-up it began as, and is turned round on the way out: down the hole is +z.
     /// </summary>
     public sealed class Sculptor
     {

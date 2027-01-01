@@ -57,7 +57,7 @@ namespace Crunch
     }
 
     /// <summary>
-    /// The two gods, grown from blended shapes as in the mock-up (Mockups/BigCrunch/gods.js), whose numbers these are. Here z points out of
+    /// The two gods, grown from blended shapes as in the mock-up (gods.js, gone by now), whose numbers these are. Here z points out of
     /// their chest; only Mesh turns it round into Unity's world.
     /// </summary>
     public static class CrunchShapes
