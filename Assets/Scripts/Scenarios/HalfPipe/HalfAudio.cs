@@ -43,6 +43,8 @@ namespace HalfPipe
                 case Ev.Pad: Say(Snd.Pad, 0.6f * near, luck); break;
                 case Ev.Smash: Say(Snd.Smash, 0.9f * near, luck); break;
                 case Ev.Touch: Say(Snd.Touch, 0.8f * near, luck); break;
+                case Ev.Dash: Say(Snd.Dash, 0.7f * near, luck); break;
+                case Ev.Knock: Say(Snd.Knock, 0.95f, luck); break;
                 case Ev.Boom: Say(Snd.Boom, near, 1f); break;
                 case Ev.Top: Say(Snd.Top, 0.7f * near); break;
                 case Ev.Pass: if (who >= 0) Say(Snd.Pass, 0.45f, mine ? 1f : 0.75f); break;

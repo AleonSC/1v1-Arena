@@ -32,11 +32,14 @@ namespace HalfPipe
             if (m.Kind == Ev.Finish) { news = 9f; by = Mathf.Abs(g.Riders[0].S - g.Riders[1].S); return; }
             if (g.Over) return;
             if (m.Kind == Ev.Pass) { if (who < 0) Say(Name(m.Who) + " leads", sign[Tone(m.Who)]); else Say(mine ? "You lead" : "Rival leads", sign[Tone(m.Who)], 1f); return; }
+            if (m.Kind == Ev.Knock && who >= 0 && !mine) { Say("You knocked them aside!", sign[0]); return; }
             if (who >= 0 && !mine) return;
             string whose = who < 0 ? Name(m.Who) + ": " : "";
             switch (m.Kind)
             {
                 case Ev.Pad: pushed = 1f; if (who >= 0 && (news > lasts || said == "+32 mph")) Say("+32 mph", ink, 0.7f); break;
+                case Ev.Dash: pushed = 1f; break;
+                case Ev.Knock: hurt = 1f; Say(whose + "Knocked aside!", sign[1]); break;
                 case Ev.Smash: hurt = 1f; Say(whose + "Crash!", sign[1]); break;
                 case Ev.Touch: hurt = 1f; Say(whose + (who < 0 ? "Hit the light!" : "You hit their light!"), sign[1]); break;
                 case Ev.Boom: Say(whose + "Sound barrier!", ink, 1.6f); break;
@@ -152,15 +155,17 @@ namespace HalfPipe
         /// <summary>At the bottom right: what there is to press.</summary>
         static void Moves(Rider b, float w, float h)
         {
-            float x = w - 48f - 2f * Box - Gap, y = h - 158f;
+            float x = w - 48f - 3f * Box - 2f * Gap, y = h - 158f;
             Move(new Rect(x, y, Box, Box), "Steer", Controls.Say("A D", "Stick"), Mathf.Abs(b.Held.Steer) > 0.2f);
             Move(new Rect(x + Box + Gap, y, Box, Box), "Brake", Controls.Say("S", "LT"), b.Held.Brake > 0.1f);
+            Move(new Rect(x + 2f * (Box + Gap), y, Box, Box), "Dash", Controls.Say("Space", "A"), b.Dashing, 1f - b.Wait / Rules.DashWait);
         }
 
-        static void Move(Rect r, string name, string key, bool busy)
+        static void Move(Rect r, string name, string key, bool busy, float ready = 1f)
         {
             UI.Fill(r, busy ? sign[0] : paper);
-            UI.Sign(r, name, 30, busy ? Color.white : ink);
+            if (!busy && ready < 1f) { float high = r.height * Mathf.Clamp01(ready); UI.Fill(new Rect(r.x, r.yMax - high, r.width, high), pale); } // it fills up
+            UI.Sign(r, name, 30, busy ? Color.white : ready < 1f ? quiet : ink);
             UI.Fill(new Rect(r.x, r.yMax + 6f, r.width, 34f), UI.Alpha(ink, 0.88f));
             UI.Sign(new Rect(r.x, r.yMax + 6f, r.width, 34f), key, 26, Color.white);
         }

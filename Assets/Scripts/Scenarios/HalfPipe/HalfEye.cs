@@ -52,7 +52,7 @@ namespace HalfPipe
         public void Follow(float s, float a, float v, Vector3 zero, float dt)
         {
             const float r = Track.R;
-            float shut = Track.Tunnel(s), f = v / Rules.Top;
+            float shut = Track.Tunnel(s), f = Mathf.Min(1.12f, v / Rules.Top);
             clock += dt;
             // It comes up the wall behind you, but not as far as you do. In a tunnel it goes all the way round
             Roll = Track.Wrap(Roll + Track.Wrap(a * Mathf.Lerp(0.62f, 1f, shut) - Roll) * Mathf.Min(1f, dt * 7f));

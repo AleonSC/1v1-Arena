@@ -12,7 +12,7 @@ ${NOISE}
 float wr(float d){return mod(d+180.,360.)-180.;}
 float path(vec4 b,float s){return b.y+b.z*(1.-cos(max(b.x-s,0.)/70.));}
 // Distance on the pipe from the light wall of a bike, and how much of that wall there is here.
-vec2 nearWall(vec4 b,vec2 as){float d=wr(as.x-path(b,as.y))*.0174533,q=2.*sin(min(abs(d),3.1416)*.5)*10.,back=b.x-as.y;return vec2(length(vec2(q,max(-back,0.))),smoothstep(b.w,b.w*.4,back));}
+vec2 nearWall(vec4 b,vec2 as){float d=wr(as.x-path(b,as.y))*.0174533,q=2.*sin(min(abs(d),3.1416)*.5)*${Track.R.toFixed(1)},back=b.x-as.y;return vec2(length(vec2(q,max(-back,0.))),smoothstep(b.w,b.w*.85,back));}
 vec3 wallLight(vec2 as,float k){vec2 a=nearWall(uB0,as),b=nearWall(uB1,as);return C0*a.y*exp(-a.x/k)+C1*b.y*exp(-b.x/k);}
 float line(float x,float w){return smoothstep(w,w*.4,abs(x));}`;
 const STILL_VERT = `attribute vec3 aCol;attribute vec4 aGlow,aK;varying vec3 vP,vN,vC;varying vec4 vG,vK;void main(){vP=position;vN=normal;vC=aCol;vG=aGlow;vK=aK;gl_Position=aK.w>8.5?vec4(position.xy,.99999,1.):projectionMatrix*viewMatrix*vec4(position,1.);}`;
@@ -51,7 +51,7 @@ vec3 sky(vec3 d,out vec3 e){e=vec3(0.);float y=max(d.y,0.),a=acos(clamp(dot(d,uS
  float az=atan(d.x,-d.z);for(int i=0;i<3;i++){float f=float(i);float m=(.2-.055*f)*(.45+fb(vec2(az*(3.+f*2.)+f*9.,1.)))+.03*abs(fract(az*(7.+f*5.))-.5)*(1.+f);if(d.y<m){float s=fb(vec2(az*40.,d.y*50.+az*30.)),r=fb(vec2(az*(9.+f*4.)+2.,d.y*13.));vec3 sn=mix(vec3(.38,.5,.72),vec3(1.,.84,.77),smoothstep(.42,.6,r)),rk=vec3(.24,.32,.48);vec3 q=mix(sn,rk,smoothstep(.56,.68,s)*.7);c=mix(q,vec3(.86,.72,.72),.62-.27*f);e*=0.;}}return c;}
 void haze(inout vec3 c,inout vec3 e,vec3 V,float d){float f=1.-exp(-d/520.);f*=mix(1.,.55,uTun);c=mix(c,mix(vec3(.93,.76,.72),vec3(.12,.42,.62),uTun),f*.9);e*=1.-f*.6;}
 vec3 shade(float k,vec3 K,vec3 N,vec3 V,float d,out vec3 e){e=vec3(0.);float l=dot(N,uSun),fr=pow(1.-abs(dot(N,V)),4.);
- if(k<.5){vec2 p=vec2(K.x*.1745,K.y);vec3 T=refract(V,N,.76);vec2 q=p+vec2(dot(T,vec3(1.,.5,.3)),dot(T,vec3(.2,.6,-1.)))*1.6;
+ if(k<.5){vec2 p=vec2(K.x*${(Track.R*D2R).toFixed(4)},K.y);vec3 T=refract(V,N,.76);vec2 q=p+vec2(dot(T,vec3(1.,.5,.3)),dot(T,vec3(.2,.6,-1.)))*1.6;
   float deep=fb(q*vec2(.35,.07)+3.),vein=1.-abs(fb(q*vec2(.5,.16))*2.-1.),cr=smoothstep(.972,.999,1.-abs(fb(q*vec2(.3,.06)+9.)*2.-1.)),bub=smoothstep(.8,.9,n2(q*vec2(9.,3.)))*smoothstep(.55,.7,deep);
   float frost=smoothstep(.5,.75,fb(p*vec2(1.4,.28)))*.4+smoothstep(56.,92.,abs(K.x))*(1.-uTun)*.55;
   vec3 c=mix(vec3(.015,.13,.3),vec3(.1,.5,.68),deep*1.25);c=mix(c,vec3(.35,.82,.9),pow(vein,7.)*.35);c+=cr*vec3(.6,.85,.95)*.16+bub*.16;
@@ -70,9 +70,9 @@ vec3 post(vec2 u,vec3 c,vec3 g){c+=g;vec2 q=u*vec2(150.,84.),i=floor(q);float r=
   day: { you: [0, .52, .95], rival: [1, .25, .08], sun: [-.42, .62], bloom: [.18, .15], solid: 1, paint: { you: [.96, .97, .98], rival: [.96, .97, .98] }, glsl: `
 vec3 sky(vec3 d,out vec3 e){e=vec3(0.);float y=max(d.y,0.),a=acos(clamp(dot(d,uSun),-1.,1.));vec3 c=mix(vec3(.86,.95,.99),vec3(.2,.56,.9),pow(smoothstep(0.,.9,y),.7));vec2 p=d.xz/(d.y+.12);float n=fb(p*1.1+vec2(4.,1.)),m=fb(p*1.1+vec2(4.,1.)+uSun.xz*.12);float k=smoothstep(.5,.66,n);c=mix(c,mix(vec3(1.),vec3(.78,.86,.94),clamp((m-.5)*4.,0.,1.)),k*smoothstep(.02,.14,d.y));c+=vec3(1.,.97,.88)*(exp(-a*8.)*.4+smoothstep(.05,.04,a));if(d.y<0.)c=mix(c,vec3(.75,.88,.95),smoothstep(0.,-.4,d.y));return c;}
 void haze(inout vec3 c,inout vec3 e,vec3 V,float d){c=mix(c,mix(vec3(.86,.94,.985),vec3(.97),uTun),(1.-exp(-d/620.))*.92);}
-float blob(vec4 b,vec2 as){vec2 q=vec2(wr(as.x-b.y)*.1745,(as.y-b.x+.3)*.42);return smoothstep(1.5,.2,length(q));}
+float blob(vec4 b,vec2 as){vec2 q=vec2(wr(as.x-b.y)*${(Track.R*D2R).toFixed(4)},(as.y-b.x+.3)*.42);return smoothstep(1.5,.2,length(q));}
 vec3 shade(float k,vec3 K,vec3 N,vec3 V,float d,out vec3 e){e=vec3(0.);float l=dot(N,uSun),amb=.5+.5*N.y,fr=pow(1.-abs(dot(N,V)),5.);vec3 dd;
- if(k<.5){vec2 p=vec2(K.x/30.,K.y/40.),f=abs(fract(p+.5)-.5);float w=max(fwidth(p.x),.0016),v=max(fwidth(p.y),.0005);
+ if(k<.5){vec2 p=vec2(K.x/20.,K.y/40.),f=abs(fract(p+.5)-.5);float w=max(fwidth(p.x),.0016),v=max(fwidth(p.y),.0005);
   // the far wall's own shadow falls across the pipe
   float sh=uTun>.5?0.:smoothstep(-.02,.03,l-.22);vec3 c=mix(vec3(.66,.76,.88),vec3(1.,.985,.96),sh);if(uTun>.5){float r=abs(fract(K.y/50.)-.5)*2.;c=mix(vec3(.72,.79,.87),vec3(1.),pow(r,2.)*.8+.12);}
   c*=mix(1.,.72,smoothstep(w*1.6,w*.4,f.x)*.6);c*=mix(1.,.72,smoothstep(v*1.6,v*.4,f.y)*.6);
@@ -84,7 +84,7 @@ vec3 shade(float k,vec3 K,vec3 N,vec3 V,float d,out vec3 e){e=vec3(0.);float l=d
  if(k<2.5){vec2 u=vec2(K.x*.5,K.y*.16);vec3 c=mix(vec3(.63,.74,.87),vec3(1.,.99,.97),smoothstep(-.05,.1,l));float g=step(.3,fract(u.y));return mix(c,c*vec3(.72,.85,.95),g*.55);}
  if(k<3.5){vec3 c=vec3(1.,.8,.05)*(.65+.4*max(l,0.));return c;}
  vec3 rf=reflect(V,N);vec3 c=vC*(.42+.35*amb+.45*max(l,0.));c=mix(c,sky(normalize(vec3(rf.x,abs(rf.y),rf.z)),dd),.1+fr*.6);c+=pow(max(dot(rf,uSun),0.),60.)*.7;if(vG.r+vG.g+vG.b>.1){c=vG.rgb*1.05;e=vG.rgb*.4;}return c;}
-vec4 wall(vec3 K,vec3 V,out vec3 e){vec3 C=K.z<.5?C0:C1;float t=K.y/330.,y=K.x;vec3 c=mix(C,vec3(1.),smoothstep(.9,.95,y)*.75+.1*y);e=vec3(0.);return vec4(c,(.72+.25*smoothstep(.88,.94,y))*smoothstep(1.,.5,t));}
+vec4 wall(vec3 K,vec3 V,out vec3 e){vec3 C=K.z<.5?C0:C1;float t=K.y/330.,y=K.x;vec3 c=mix(C,vec3(1.),smoothstep(.9,.95,y)*.75+.1*y);e=vec3(0.);return vec4(c,(.72+.25*smoothstep(.88,.94,y))*smoothstep(1.,.85,t));}
 vec3 post(vec2 u,vec3 c,vec3 g){c+=g*.6;return pow(clamp(c,0.,1.),vec3(1.06));}` },
 
   // A sign shop: every edge is a glass tube on brackets, in front of dark brick.
@@ -95,7 +95,7 @@ vec3 sky(vec3 d,out vec3 e){e=vec3(0.);vec2 q=vec2(dot(d,uRight),dot(d,uUp))/max
 void haze(inout vec3 c,inout vec3 e,vec3 V,float d){float f=smoothstep(160.,620.,d);if(vK.w<5.5)c=mix(c,vec3(.02,.012,.025),f);e*=1.-f*.7;}
 vec3 shade(float k,vec3 K,vec3 N,vec3 V,float d,out vec3 e){e=vec3(0.);
  if(k>5.5){float f=abs(dot(N,V));vec3 c=mix(vC,vec3(1.),smoothstep(.35,.95,f)*.82);c*=.75+.4*f;e=vC*1.05;return c;}
- if(k<.5){vec2 p=vec2(K.x*.1745,K.y);float a=wr(K.x)/30.,s=K.y/40.;float da=abs(fract(a+.5)-.5)*5.2,ds=abs(fract(s+.5)-.5)*40.;vec3 b=vec3(.055,.05,.065)*(.7+.5*n2(p*vec2(3.,.5)));
+ if(k<.5){vec2 p=vec2(K.x*${(Track.R*D2R).toFixed(4)},K.y);float a=wr(K.x)/30.,s=K.y/40.;float da=abs(fract(a+.5)-.5)*5.2,ds=abs(fract(s+.5)-.5)*40.;vec3 b=vec3(.055,.05,.065)*(.7+.5*n2(p*vec2(3.,.5)));
   vec3 cl=mod(floor(a+.5)+12.,2.)<.5?vec3(.95,.12,.5):vec3(.3,.18,1.);vec3 L=cl*exp(-da*1.1)*.34+vec3(.55,.25,1.)*exp(-ds*.34)*.4+wallLight(K.xy,1.8)*.8;vec2 u=fract(p*vec2(1.,.25)*1.2)-.5;float hole=smoothstep(.1,.07,length(u*vec2(1.,3.)));b*=1.-hole*.6;return b+L*(.35+.65*n2(p*7.))*.8;}
  if(k<1.5)return vec3(.03,.03,.04);if(k<2.5)return vec3(.02,.018,.03);if(k<3.5)return vec3(.05,.02,.025);
  return vC*.8+.02;}
@@ -110,7 +110,7 @@ vec3 sky(vec3 d,out vec3 e){e=vec3(0.);float y=d.y;vec3 c=mix(vec3(.23,.13,.085)
  float az=atan(d.x,-d.z),m=.025+.06*fb(vec2(az*4.,3.))+.015*n2(vec2(az*60.,1.));if(y<m){c=vec3(.012,.012,.016)+vec3(.25,.12,.05)*.12*smoothstep(m-.05,m,y);float s=step(.9,h2(floor(vec2(az*190.,y*230.))));if(y<m*.65){c+=vec3(1.,.6,.25)*s*.55;e+=vec3(1.,.55,.2)*s*.3;}}return c;}
 void haze(inout vec3 c,inout vec3 e,vec3 V,float d){float f=1.-exp(-d/700.);c=mix(c,mix(vec3(.13,.08,.055),vec3(.3,.15,.05),uTun),f*.85);e*=1.-f*.4;}
 vec3 shade(float k,vec3 K,vec3 N,vec3 V,float d,out vec3 e){e=vec3(0.);float fr=pow(1.-abs(dot(N,V)),4.);
- if(k<.5){vec2 p=vec2(K.x*.1745,K.y);float n=fb(p*vec2(1.1,.5)),fine=fb(p*vec2(6.,5.)),st=smoothstep(.45,.75,fb(vec2(p.x*2.6,p.y*.05)));float al=.17+.13*n+.06*fine-.08*st;vec2 q=vec2(K.x/22.5,K.y/18.),f=abs(fract(q+.5)-.5);al*=1.-.6*smoothstep(.012,.004,f.x)-.6*smoothstep(.005,.0015,f.y);vec2 hq=vec2(fract(q.x*2.)-.5,fract(q.y*2.)-.5);al*=1.-.7*smoothstep(.05,.03,length(hq*vec2(1.47,4.5)));
+ if(k<.5){vec2 p=vec2(K.x*${(Track.R*D2R).toFixed(4)},K.y);float n=fb(p*vec2(1.1,.5)),fine=fb(p*vec2(6.,5.)),st=smoothstep(.45,.75,fb(vec2(p.x*2.6,p.y*.05)));float al=.17+.13*n+.06*fine-.08*st;vec2 q=vec2(K.x/22.5,K.y/18.),f=abs(fract(q+.5)-.5);al*=1.-.6*smoothstep(.012,.004,f.x)-.6*smoothstep(.005,.0015,f.y);vec2 hq=vec2(fract(q.x*2.)-.5,fract(q.y*2.)-.5);al*=1.-.7*smoothstep(.05,.03,length(hq*vec2(1.47,4.5)));
   vec3 L=wallLight(K.xy,1.4)*3.2+wallLight(K.xy,5.)*1.5+vec3(.05,.045,.05);float lamp=uTun*exp(-pow(wr(K.x-180.)*.012,2.))*.0;L+=vec3(1.,.52,.18)*uTun*(.16+.3*exp(-abs(fract(K.y/50.)-.5)*5.));L+=vec3(.05,.07,.12)*(1.-uTun)*max(N.y,0.);
   vec3 c=al*L;float wet=smoothstep(.45,.62,fb(p*vec2(.35,.09)+5.));vec3 g=wallLight(K.xy,.5)*1.2+wallLight(K.xy,2.2)*.35;c+=wet*g*(.35+fr);return c;}
  if(k<1.5){if(uTun>.5){vec3 c=vec3(1.,.6,.26);float a=abs(wr(vK.x));float on=step(120.,a)*step(a,150.);e=c*on*1.3;return c*on*1.4+vec3(.05,.03,.02);}return vec3(.035,.032,.034);}
@@ -147,10 +147,10 @@ function still(name, shot, W, H) {
     for (let s = Math.ceil(from / 50) * 50; s < to; s += 50) { const t = Track.inTunnel(s + 5), ring = (a, b, r, w, h) => bar(Array.from({ length: 61 }, (_, i) => [s, a + (b - a) * i / 60, r, 1]), w, h, 1); if (t > .95) ring(-180, 180, R - .3, 1, .28); else if (t < .01 && s % 200 === 0 && s > s0 + 30) ring(84, 276, R + 1.5, 2.6, 1.6); }
   }
   // gates
-  for (const g of Track.gates) if (g.s > s0 + 60 && g.s < to) for (const [c, h] of Track.blocks(g, shot.t || 0)) { const n = 24, P = (i, r, z) => point(g.s + z, c - h + 2 * h * i / n, r), k = (i, r) => [(c - h + 2 * h * i / n) * r * D2R, r, 0, 3]; const rim = []; for (let i = 0; i < n; i++) { solid.flat([P(i, R, 0), P(i + 1, R, 0), P(i + 1, 3.4, 0), P(i, 3.4, 0)], [k(i, R), k(i + 1, R), k(i + 1, 3.4), k(i, 3.4)]); solid.flat([P(i, 3.4, 0), P(i + 1, 3.4, 0), P(i + 1, 3.4, 1.6), P(i, 3.4, 1.6)], [k(i, 1), k(i, 1), k(i, 1), k(i, 1)]); rim.push(P(i, 3.4, -.2)); } if (L.tubes) { rim.push(P(n, 3.4, -.2), P(n, R - .2, -.2)); rim.unshift(P(0, R - .2, -.2)); solid.tube(rim, .16, [1, .1, .12]); solid.tube([P(n * .35, 7.6, -.2), P(n * .65, 5, -.2)], .13, [1, .1, .12]); solid.tube([P(n * .65, 7.6, -.2), P(n * .35, 5, -.2)], .13, [1, .1, .12]); } }
+  for (const g of Track.gates) if (g.s > s0 + 60 && g.s < to) for (const [c, h] of Track.blocks(g, shot.t || 0)) { const n = 24, P = (i, r, z) => point(g.s + z, c - h + 2 * h * i / n, r), k = (i, r) => [(c - h + 2 * h * i / n) * r * D2R, r, 0, 3]; const rim = []; for (let i = 0; i < n; i++) { solid.flat([P(i, R, 0), P(i + 1, R, 0), P(i + 1, R * .34, 0), P(i, R * .34, 0)], [k(i, R), k(i + 1, R), k(i + 1, R * .34), k(i, R * .34)]); solid.flat([P(i, R * .34, 0), P(i + 1, R * .34, 0), P(i + 1, R * .34, 1.6), P(i, R * .34, 1.6)], [k(i, 1), k(i, 1), k(i, 1), k(i, 1)]); rim.push(P(i, R * .34, -.2)); } if (L.tubes) { rim.push(P(n, R * .34, -.2), P(n, R - .2, -.2)); rim.unshift(P(0, R - .2, -.2)); solid.tube(rim, .16, [1, .1, .12]); solid.tube([P(n * .35, 7.6, -.2), P(n * .65, 5, -.2)], .13, [1, .1, .12]); solid.tube([P(n * .65, 7.6, -.2), P(n * .35, 5, -.2)], .13, [1, .1, .12]); } }
   // towers
   if (!tun) for (let k = Math.floor(from / CHUNK); k <= to / CHUNK; k++) { const rnd = dice(k * 77 + 5); for (let i = 0; i < 9; i++) { const o = Track.at(k * CHUNK + rnd() * CHUNK), side = rnd() < .5 ? -1 : 1, d = 40 + rnd() * rnd() * 210, w = 7 + rnd() * 15, c = o.p.clone().addScaledVector(V(o.n.x, 0, o.n.z).normalize(), side * d), top = c.y - 30 + rnd() * (name === 'photo' ? 40 : 105), bot = c.y - 330;
-    if (Track.P.some((q, i) => i % 3 === 0 && Math.hypot(q.x - c.x, q.z - c.z) < w * .8 + 18 && q.y < top + 18)) continue; const yaw = Math.atan2(o.t.x, o.t.z), taper = name === 'ice' ? .25 : name === 'day' ? .8 : 1, Q = (k, y) => { const a = yaw + Math.PI / 4 + k * Math.PI / 2, W = w * .7 * (y === top ? taper : 1); return V(c.x + Math.sin(a) * W, y, c.z + Math.cos(a) * W); };
+    if (Track.P.some((q, i) => i % 3 === 0 && Math.hypot(q.x - c.x, q.z - c.z) < w * .8 + R + 8 && q.y < top + R + 8)) continue; const yaw = Math.atan2(o.t.x, o.t.z), taper = name === 'ice' ? .25 : name === 'day' ? .8 : 1, Q = (k, y) => { const a = yaw + Math.PI / 4 + k * Math.PI / 2, W = w * .7 * (y === top ? taper : 1); return V(c.x + Math.sin(a) * W, y, c.z + Math.cos(a) * W); };
     for (let f = 0; f < 4; f++) solid.flat([Q(f, bot), Q(f + 1, bot), Q(f + 1, top), Q(f, top)], [[0, bot, i, 2], [w, bot, i, 2], [w, top, i, 2], [0, top, i, 2]].map(e => [e[0] + f * 31, e[1], e[2] * 7 + k, 2])); solid.flat([Q(0, top), Q(1, top), Q(2, top), Q(3, top)], [0, 1, 2, 3].map(() => [.1, .1, 0, 2]));
     if (L.tubes) { const col = [[.3, .5, 1], [1, .2, .6], [.6, .25, 1], [.2, 1, .7]][i % 4]; solid.tube([Q(0, bot), Q(0, top), Q(1, top), Q(1, bot)], .3, col); solid.tube([Q(2, bot), Q(2, top), Q(3, top), Q(3, bot)], .3, col); } } }
   if (L.tubes) {
@@ -161,7 +161,7 @@ function still(name, shot, W, H) {
   }
   // bikes
   const place = B.map((b, i) => { const o = Track.at(b.s), up0 = inward(b.s, b.a), rt0 = V().crossVectors(o.t, up0).normalize(), l = shot.lean[i] * D2R, up = up0.clone().multiplyScalar(Math.cos(l)).addScaledVector(rt0, Math.sin(l)), rt = V().crossVectors(o.t, up), m = new THREE.Matrix4().makeBasis(rt, up, o.t.clone().negate()).setPosition(o.p.clone().addScaledVector(up0, -R + .05)); return m.scale(V(1.5, 1.3, 1.25)); });
-  B.forEach((b, i) => {
+  if (!window.roadOnly) B.forEach((b, i) => { // match.js of HalfPress looks at the road alone
     const m = place[i];
     if (L.tubes) { // outlines of wheels, body and rider
       const T = (pts, c, closed, r = .055) => { const curve = new THREE.CatmullRomCurve3(pts.map(p => V(...p)), closed, 'catmullrom', .5); solid.tube(curve.getPoints(pts.length * 5).slice(0, closed ? -1 : undefined).map(p => p.applyMatrix4(m)), r, c, closed); }, col = C[i], w = [.95, .95, 1];
@@ -176,7 +176,7 @@ function still(name, shot, W, H) {
     for (let j = 0; j < n; j++) { let c = [col.getX(j), col.getY(j), col.getZ(j)]; const raw = c[0] / c[2], isBody = Math.abs(raw - base[0] / base[2]) < .02, lum = Math.max(...c); if (isBody) c = A; else c = name === 'day' ? [.13, .15, .19] : name === 'anime' ? (lum > .13 ? [.2, .17, .22] : [.09, .09, .13]) : [.1, .11, .14]; solid.v(P[j], nrm[j], L.tubes ? [.03, .03, .04] : c, L.tubes ? [0, 0, 0, 0] : [gl.getX(j), gl.getY(j), gl.getZ(j), 0], [0, 0, 0, 4]); }
   });
   // walls of light, or for the photo a bundle of thin ribbons
-  B.forEach((b, i) => {
+  if (!window.roadOnly) B.forEach((b, i) => {
     const strip = (da, lo, hi, id, start = 3) => { let last = null; for (let d = start; d < len; d += 2.5) { const s = b.s - d; if (s < 0) break; const a = way(b, s) + da, now = [[point(s, a, R - lo), [0, d, id, 5]], [point(s, a, R - hi), [1, d, id, 5]]]; if (last) { const q = [last[0], now[0], now[1], last[1]]; glass.quad(q.map(e => e[0]), V(0, 1, 0), q.map(e => e[1])); } last = now; } };
     if (L.ribbons) { for (const [da, y, w, id] of [[0, .5, .6, i], [-5, 1.95, .34, i], [5, 1.95, .34, i], [0, 2.3, .42, 2], [-3.6, .8, .16, i], [3.8, .95, .18, i], [-2.4, 1.3, .1, 3], [2.6, 1.42, .1, 3], [-1, 1, .14, i], [1.3, 1.62, .1, i], [0, 2.9, .07, 3]]) strip(da, y - w / 2, y + w / 2, id, -1.5); }
     else if (L.tubes) { strip(0, .1, 2.2, i); for (const [r, y] of [[.13, .35], [.13, 2.2], [.09, 1.28]]) { let p = []; for (let d = 3.4; d < len; d += 3) { p.push(point(b.s - d, way(b, b.s - d), R - y)); if (p.length > 16) { solid.tube(p, r, C[i]); p = []; } } } for (let d = 24; d < len; d += 48) { const s = b.s - d - 27.2; solid.tube([point(s, way(b, s), R - .35), point(s, way(b, s), R - 2.2)], .1, C[i]); } }
