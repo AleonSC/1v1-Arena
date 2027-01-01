@@ -122,6 +122,7 @@ namespace Manor.Sim
         {
             var g = m.Guest;
             Door best = null;
+            if (!hides && m.Lead >= 0 && m.Lead != (int)g.Room && (best = m.Nav.Route(g.Room, (Room)m.Lead, 0, m.Locks, out _)) != null) return best; // the clock said so
             int least = 99;
             for (int pass = 0; pass < 2 && best == null; pass++)
                 for (int r = 0; r < House.Rooms; r++)

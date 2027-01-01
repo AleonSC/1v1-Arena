@@ -88,6 +88,7 @@ namespace Manor
                 case Ev.Windup: Shot(ManorNoise.Windup, near * 0.8f, pan); break;
                 case Ev.Strike: Shot(ManorNoise.Shove, near * 0.5f, pan); break;
                 case Ev.Follow: if (e.Room == room) { Shot(ManorNoise.Door, 0.6f, pan); Shot(ManorNoise.Cook, 0.7f, pan); } break;
+                case Ev.Chime: Shot(ManorNoise.Chime, 0.7f, 0f, 0f); break;
                 case Ev.End: bool left = e.N == (int)How.Out; Shot(left ? ManorNoise.Out : ManorNoise.Lost, 0.8f, 0f, 0f); break;
             }
         }

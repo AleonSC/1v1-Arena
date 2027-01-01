@@ -21,6 +21,7 @@ public class GuestOfHorror : Scenario
         Rules = new[]
         {
             ("The guest", "You can't shoot everything. Keys are in the presents, but so are teeth: shoot the ones that twitch."),
+            ("The clock", "Strikes when you need a lead, and says which room the next key is in. Your rival hears it too."),
             ("The house", "Go to any room, whenever you like. Place monsters and traps where the guest isn't looking."),
             ("Dread", "Everything costs some, and it comes back slowly. Keep it for the big one, or spend it now?"),
             ("Green candles", "The house is watching this room."),

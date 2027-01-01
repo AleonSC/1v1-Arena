@@ -257,8 +257,13 @@ namespace Manor.Sim
             return true;
         }
 
-        /// <summary>Out of the furniture and the walls.</summary>
+        /// <summary>Out of the furniture and the walls. In a corner one of them pushes into the other, so it takes a few times.</summary>
         public static void Push(Room r, ref Vector2 p, float m = Wide)
+        {
+            for (int i = 0; i < 6; i++) { var was = p; Once(r, ref p, m); if ((p - was).sqrMagnitude < 1e-8f) return; }
+        }
+
+        static void Once(Room r, ref Vector2 p, float m)
         {
             foreach (var b in Blocks[(int)r])
             {
