@@ -26,8 +26,10 @@ Shader "Arena/HalfPipe/Light"
                 float y = i.at.x;
                 if (i.at.z > 1.5) return float4(1.0, 1.0, 1.0, i.at.w * smoothstep(0.0, 1.0, 1.0 - abs(y * 2.0 - 1.0)));
                 int who = i.at.z > 0.5 ? 1 : 0;
-                float3 c = lerp(_HalfC[who].rgb, float3(1.0, 1.0, 1.0), smoothstep(0.9, 0.95, y) * 0.75 + 0.1 * y);
-                return float4(c, (0.72 + 0.25 * smoothstep(0.88, 0.94, y)) * (1.0 - smoothstep(0.5, 1.0, i.at.y / _HalfB[who].z)) * i.at.w);
+                // It flows out of the back wheel (HalfView.cs lets it rise from there), and is still white with heat
+                float born = smoothstep(1.2, 2.8, i.at.y), hot = 1.0 - smoothstep(2.0, 15.0, i.at.y);
+                float3 c = lerp(_HalfC[who].rgb, float3(1.0, 1.0, 1.0), max(smoothstep(0.9, 0.95, y) * 0.75 + 0.1 * y, hot * 0.55));
+                return float4(c, born * (0.72 + 0.25 * smoothstep(0.88, 0.94, y)) * (1.0 - smoothstep(Solid, 1.0, i.at.y / _HalfB[who].z)) * i.at.w);
             }
             ENDCG
         }

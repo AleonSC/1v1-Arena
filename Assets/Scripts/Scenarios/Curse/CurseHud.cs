@@ -32,6 +32,7 @@ namespace Cursed
                     Tell(1 - n, "It walks towards them now.", "Run.", 2.2f);
                     break;
                 case Happening.Missed: missed = 0.7f; break;
+                case Happening.Pulse: Tell(1 - n, "Your rival sent out a pulse.", "They can see you through the walls.", 2.2f); break;
                 case Happening.Chime when n > 5: for (int i = 0; i < 2; i++) if (left[i] <= 0f) Tell(i, n + " seconds to midnight.", s.Holder == i ? "Pass it on." : "Keep away from them.", 2.4f); break;
             }
         }
@@ -72,18 +73,16 @@ namespace Cursed
             UI.Circle(mid, 2.6f, UI.Alpha(ink, 0.7f));
             // Which side it's on, when it's getting close and not in plain sight.
             float way = Mathf.DeltaAngle(me.Yaw, CurseSim.Bearing(s.It - me.At));
-            if (cursed && s.Gap < ArcFrom && s.Pause <= 0f && (Mathf.Abs(way) > 30f || !House.Sees(me.At, s.It, s.Shut))) UI.HurtArc(mid, way, Mathf.Lerp(0.3f, 1f, Mathf.InverseLerp(ArcFrom, 3f, s.Gap)));
+            if (cursed && s.Gap < ArcFrom && s.Pause <= 0f && s.Frozen <= 0f && (Mathf.Abs(way) > 30f || !House.Sees(me.At, s.It, s.Shut))) UI.HurtArc(mid, way, Mathf.Lerp(0.3f, 1f, Mathf.InverseLerp(ArcFrom, 3f, s.Gap)));
 
             // The top left corner: who they are, and the way to the other one and to it.
             const float edge = 50f, wide = 560f;
             var side = TextAnchor.MiddleLeft;
             float x = v.x + edge;
             Write(new Rect(x, 28f, wide, 76f), cursed ? "CURSED" : "SAFE", 75, ink, side);
-            if (cursed)
-            {
-                Find("RIVAL", rival.At, 102f, Blue);
-                Find("IT", s.It, 154f, Red);
-            }
+            // The safe one only knows after a pulse.
+            if (cursed || s.Shows(p, rival.At) > 0f) Find("RIVAL", rival.At, 102f, Blue);
+            if (cursed || s.Shows(p, s.It) > 0f) Find("IT", s.It, 154f, Red);
 
             void Find(string who, Vector2 there, float top, Color c)
             {
@@ -113,6 +112,19 @@ namespace Cursed
             {
                 Write(new Rect(x, y, wide, 50f), "CAN'T BE CURSED FOR " + Mathf.CeilToInt(me.Safe), 47, Pale, side);
                 Gauge(new Rect(x, y + 50f, 240f, 8f), me.Safe / Rules.SafeTime, Pale);
+            }
+
+            // The other corner: what they can do only now and then.
+            Ability(y - 76f, "Q", "Y", "PULSE", me.Pulse, Rules.PulseTime, me.PulseWait, Rules.PulseWait, true);
+            if (cursed) Ability(y, "E", "LT", s.Frozen > 0f || me.TrickWait > 0f || s.Gap < Rules.FreezeReach ? "FREEZE IT" : "FREEZE IT (TOO FAR)", s.Frozen, Rules.FreezeTime, me.TrickWait, Rules.FreezeWait, s.Gap < Rules.FreezeReach && s.Pause <= 0f);
+            else Ability(y, "E", "LT", "SPRINT", me.Sprint, Rules.SprintTime, me.TrickWait, Rules.SprintWait, true);
+
+            void Ability(float top, string key, string pad, string what, float going, float lasts, float wait, float waits, bool can)
+            {
+                bool ready = wait <= 0f && can;
+                Write(new Rect(cx, top, wide, 50f), Key(key, pad, ready) + what, 47, UI.Alpha(going > 0f ? Blue : Pale, ready || going > 0f ? 1f : 0.45f), at);
+                if (going > 0f) Gauge(new Rect(v.xMax - edge - 240f, top + 50f, 240f, 8f), going / lasts, Blue);
+                else if (wait > 0f) Gauge(new Rect(v.xMax - edge - 240f, top + 50f, 240f, 8f), 1f - wait / waits, Pale);
             }
 
             // The middle: doors, and an arm that caught nothing.

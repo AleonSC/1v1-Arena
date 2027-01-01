@@ -42,7 +42,7 @@ function buildChunk(k, fine = 1, bare = false) {
   // Towers rise out of the dark on both sides. None may stand on the track further on.
   if (!bare) for (let i = 0; i < 9; i++) {
     const o = Track.at(s0 + rnd() * CHUNK), side = rnd() < .5 ? -1 : 1, d = 34 + rnd() * rnd() * 210, w = 7 + rnd() * 15, c = o.p.clone().addScaledVector(V(o.n.x, 0, o.n.z).normalize(), side * d), top = c.y - 30 + rnd() * 110, bot = c.y - 330;
-    if (Track.P.some((q, i) => i % 3 === 0 && Math.hypot(q.x - c.x, q.z - c.z) < w * .8 + 15 && q.y < top + 16)) continue;
+    if (Track.P.some((q, i) => i % 3 === 0 && Math.hypot(q.x - c.x, q.z - c.z) < w * .8 + R + 5 && q.y < top + R + 6)) continue;
     const yaw = Math.atan2(o.t.x, o.t.z), C = (k, y) => { const a = yaw + Math.PI / 4 + k * Math.PI / 2; return V(c.x + Math.sin(a) * w * .7, y, c.z + Math.cos(a) * w * .7); }, off = rnd() * 8 | 0;
     for (let f = 0; f < 4; f++) towers.quad(C(f, bot), C(f + 1, bot), C(f + 1, top), C(f, top), [.9, .95, 1.1].map(q => q * (f % 2 ? .75 : 1)), [.55, .75, 1, 0], uvq(off / 8, 0, Math.max(1, Math.round(w / 8)), Math.round((top - bot) / 34)), false);
     towers.quad(C(0, top), C(1, top), C(2, top), C(3, top), [.2, .22, .3], [0, 0, 0, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], false);
@@ -55,10 +55,10 @@ function buildChunk(k, fine = 1, bare = false) {
 function buildSlab(h, fine = 1) {
   const m = Mould(), R = Track.R, n = Math.max(2, Math.round(h * 2 / 11)) * fine, P = (a, r, z) => V(Math.sin(a * D2R) * r, -Math.cos(a * D2R) * r, z), red = [1, .13, .16];
   for (let i = 0; i < n; i++) {
-    const a = -h + 2 * h * i / n, b = -h + 2 * h * (i + 1) / n, r = 3.4, u = Math.floor(i / fine);
+    const a = -h + 2 * h * i / n, b = -h + 2 * h * (i + 1) / n, r = R * .34, u = Math.floor(i / fine);
     for (const z of [.8, -.8]) m.quad(P(a, R, z), P(b, R, z), P(b, r, z), P(a, r, z), z > 0 ? [1, 1, 1] : [.5, .5, .5], [...red, 0], [[u / 2, 0], [u / 2 + .5 / fine, 0], [u / 2 + .5 / fine, 1], [u / 2, 1]], false);
     m.quad(P(a, r, .8), P(b, r, .8), P(b, r, -.8), P(a, r, -.8), [1, .8, .8], [1.4, .3, .3, 0], [[.02, .02], [.02, .02], [.02, .02], [.02, .02]], false);
   }
-  for (const a of [-h, h]) m.quad(P(a, R, .8), P(a, R, -.8), P(a, 3.4, -.8), P(a, 3.4, .8), [1, .8, .8], [1.4, .3, .3, 0], [[.02, .02], [.02, .02], [.02, .02], [.02, .02]], false);
+  for (const a of [-h, h]) m.quad(P(a, R, .8), P(a, R, -.8), P(a, R * .34, -.8), P(a, R * .34, .8), [1, .8, .8], [1.4, .3, .3, 0], [[.02, .02], [.02, .02], [.02, .02], [.02, .02]], false);
   return m.geometry();
 }

@@ -297,8 +297,8 @@ static class Poses
             while (deal.Stage != stage || deal.Since < until) deal.Step(1f / 60f);
             for (int who = 0; who < 2; who++) { var s = new Stance { Mask = mask }; s.Take(Bridge.Sim.Scene.Act(deal, who, deal.Since + 5f, 1f, 0f)); Put("swap-" + name + (who == 0 ? "" : "2"), s); }
         }
-        Swap("walk", Bridge.Sim.Stage.Walk, 1.5f); Swap("talk", Bridge.Sim.Stage.Talk, 0.6f, talks: true); Swap("trade", Bridge.Sim.Stage.Swap, 1.5f); Swap("leave", Bridge.Sim.Stage.Swap, 2.4f); Swap("wait", Bridge.Sim.Stage.Swap, 4.1f);
-        Swap("trust", Bridge.Sim.Stage.Swap, 6.1f); Swap("sold", Bridge.Sim.Stage.Swap, 5.6f, true, false); Swap("sulk", Bridge.Sim.Stage.Swap, 6.9f, true, false); Swap("none", Bridge.Sim.Stage.Swap, 6.2f, false, false);
+        Swap("walk", Bridge.Sim.Stage.Walk, 1.5f); Swap("talk", Bridge.Sim.Stage.Talk, 0.6f, talks: true); Swap("trade", Bridge.Sim.Stage.Swap, Bridge.Sim.Rules.MeetAt + 0.35f); Swap("leave", Bridge.Sim.Stage.Swap, Bridge.Sim.Rules.LeaveAt + 0.45f); Swap("wait", Bridge.Sim.Stage.Swap, Bridge.Sim.Rules.OpenAt - 0.2f);
+        Swap("trust", Bridge.Sim.Stage.Swap, Bridge.Sim.Rules.OpenAt + 1.8f); Swap("sold", Bridge.Sim.Stage.Swap, Bridge.Sim.Rules.OpenAt + 1.3f, true, false); Swap("sulk", Bridge.Sim.Stage.Swap, Bridge.Sim.Rules.OpenAt + 2.9f, true, false); Swap("none", Bridge.Sim.Stage.Swap, Bridge.Sim.Rules.OpenAt + 2.5f, false, false);
 
         void Cube(string name, float after, Vector2 left, Vector2 right, float lefty)
         {
