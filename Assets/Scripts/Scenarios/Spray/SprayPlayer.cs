@@ -11,7 +11,7 @@ public class SprayPlayer : MonoBehaviour
 
     /// <summary>How far paint reaches.</summary>
     public const float Range = 6.5f;
-    const float SprayInterval = 0.09f, MaxPitch = 88f, EyeHeight = 1.55f, WallTilt = 11f;
+    const float SprayInterval = 0.09f, MaxPitch = 88f, EyeHeight = 1.55f, WallTilt = 11f, TossTime = 0.3f;
     static readonly Color Hoodie = Make.Hex("#3a3560"), Trousers = Make.Hex("#262244"), Glove = Make.Hex("#4a4470"), Steel = Make.Hex("#4a4a66");
 
     public int Index { get; private set; }
@@ -32,8 +32,8 @@ public class SprayPlayer : MonoBehaviour
     Transform body, legL, legR, armL, armR, can, nozzle, frame;
     Light glow;
     Color paint, line;
-    float cooldown, queued, squirt, dip, tilt, stride, landTimer;
-    bool fireHeld;
+    float cooldown, queued, squirt, dip, tilt, stride, landTimer, toss;
+    bool fireHeld, throwHeld;
     Aim framed;
 
     public void Init(SprayRush s, SprayMap m, VoxelView v, int index)
@@ -188,6 +188,7 @@ public class SprayPlayer : MonoBehaviour
         float dt = Time.deltaTime;
         HitMark -= dt;
         landTimer -= dt;
+        toss -= dt;
         dip = Mathf.Lerp(dip, 0f, 1f - Mathf.Exp(-9f * dt));
         squirt = Mathf.Lerp(squirt, 0f, 1f - Mathf.Exp(-16f * dt));
         scenario.Move(); // what we may be standing on goes first
@@ -199,6 +200,7 @@ public class SprayPlayer : MonoBehaviour
         React(Runner.Step(input, Yaw, dt));
         Pose(dt, input.Look);
         Spray(input, dt); // after the camera has moved, so paint lands exactly under the crosshair
+        Throw(input);
     }
 
     /// <summary>Sounds and effects for what the runner just did.</summary>
@@ -265,7 +267,7 @@ public class SprayPlayer : MonoBehaviour
         bool air = !Runner.Grounded && !Runner.WallRunning;
         legL.localRotation = Quaternion.Euler(air ? -50f : swing, 0, 0);
         legR.localRotation = Quaternion.Euler(air ? 25f : -swing, 0, 0);
-        armL.localRotation = Quaternion.Euler(air ? -120f : -swing, 0, air ? -20f : 0f);
+        armL.localRotation = toss > 0f ? Quaternion.Euler(Mathf.Lerp(-40f, -170f, toss / TossTime), 0, 0) : Quaternion.Euler(air ? -120f : -swing, 0, air ? -20f : 0f);
         armR.localRotation = Quaternion.Euler(-90f - Pitch, 0, 0); // pointing the can
         body.localRotation = Quaternion.Euler(speed * 7f, 0, tilt * 1.5f);
         CatchLight(dt);
@@ -314,6 +316,18 @@ public class SprayPlayer : MonoBehaviour
         if (!rivals) return;
         Sfx.Play(Sound.Splat, 0.45f);
         Fx.Burst(scenario.transform, at.Point + at.Normal * 0.05f, SprayNight.Paint[1 - Index], 7, 3.5f, 0.035f, 0.5f, 9f, glow: true, bias: at.Normal * 1.5f);
+    }
+
+    /// <summary>A paint bomb, once for each press.</summary>
+    void Throw(FpsInput input)
+    {
+        bool pressed = input.Aim && !throwHeld;
+        throwHeld = input.Aim;
+        if (!pressed || !scenario.IsPlaying) return;
+        if (scenario.Bombs.Throw(Index, cam.transform.position, cam.transform.forward) == null) { Sfx.Play(Sound.Empty, 0.25f); return; }
+        toss = TossTime;
+        dip = Mathf.Max(dip, 0.05f);
+        Sfx.Play(Sound.Dash, 0.5f, 0.8f);
     }
 
     /// <summary>Mist from the can, and drops that fly along with it.</summary>
