@@ -32,9 +32,19 @@ namespace Robbers
                 case Ev.Open: News(mine ? "The vault is open. Mind the beams!" : "The vault is open!", RobbersPaper.Yellow); break;
                 case Ev.Pocket: News(mine ? "Pinched: " + piece : me == 1 - e.Who || me < 0 ? "Somebody pinched your " + piece + "!" : "", mine ? RobbersPaper.Mint : RobbersPaper.Orange); break;
                 case Ev.Caught: if (mine) News("Caught! You dropped it all", RobbersPaper.Orange); break;
+                case Ev.No: if (mine) Refuse(e.N); break;
                 case Ev.Tip: if (!mine && me >= 0) News("They called the guards on you!", RobbersPaper.Orange); break;
                 case Ev.Hurry: News("The owner is nearly home!", RobbersPaper.Yellow, 3f); break;
             }
+        }
+
+        /// <summary>Why nothing came of a trick. That none are left is on its card already.</summary>
+        void Refuse(int n)
+        {
+            var (trick, why) = Game.Refused(n);
+            string say = why == Why.Outside ? "They're not in the house" : why == Why.NoPhone ? "There's no phone in the vault" : why == Why.Caught ? "The guards already have them"
+                : why == Why.Already ? trick == 1 ? "Their phone is already ringing" : "Their lights are already on" : "";
+            if (say != "") News(say, RobbersPaper.Paper, 1.6f);
         }
 
         static string Player(int p) => Make.PlayerName(p);
