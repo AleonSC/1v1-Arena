@@ -1,4 +1,4 @@
-// Three moves: a beam from winding it up to where it lands, a guard that is shot at, and gathering energy. As the game draws them now to the
+// A beam from winding it up to where it lands, a guard that is shot at, and gathering energy; storm-moves.js has the other moves. As the game draws them now to the
 // left of the cut, as a storm of ink and light to the right.
 const Storm = (() => {
   // PourDrawn and Pour of SunderPose.cs
@@ -12,48 +12,62 @@ const Storm = (() => {
     Kiln: { hot: '#fff0d8', mid: '#ff2450', low: '#c20a34', halo: '#5a2cff', line: '#ffe27a', bolt: '#ff8a1e', flare: '#ff3a6c' },
     Tarn: { hot: '#f0ffff', mid: '#1fb4ff', low: '#0a4fd0', halo: '#6a35ff', line: '#c8fff6', bolt: '#3dffd0', flare: '#38a8ff' },
   };
+  // the last form of each
+  const TOP = {
+    Kiln: { hot: '#fffdf0', mid: '#ffb81f', low: '#e0620a', halo: '#ff7a2a', line: '#fff6c8', bolt: '#ff5a1e', flare: '#ffb03c' },
+    Tarn: { hot: '#f4fffb', mid: '#14f5b4', low: '#078a80', halo: '#2a7aff', line: '#d8fff2', bolt: '#3da8ff', flare: '#22ffbe' },
+  };
   const LOOP = 7, FIRE = 3.4, END = 5.9;
   const BOLTS = [1, 1.35, 1.7], LAND = 2.9, STOP = 4.9; // on the guard: three bolts, then a beam
   const BEAT = .97, FULL = 5.2; // gathering: how often it pulses, and when it is full
   const rnd = k => { const s = Math.sin(k * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); }, sat = x => Math.min(1, Math.max(0, x)), ease = x => { x = sat(x); return x * x * (3 - 2 * x); };
-  let K, V, gl;
+  let K, V, gl, moves;
 
   async function start(cv) {
     await View.start(cv); K = View.kit(); V = K.V; gl = K.gl;
     const S = SHADERS, c = S.common, s = S.stormCommon;
     K.compile('sSky', s + S.full, s + S.stormSky); K.compile('sRock', s + S.rockV, s + S.rock); K.compile('sWater', s + S.waterV, s + S.water);
     for (const k of ['hero', 'ink', 'halo', 'line']) K.compile('s' + k, s + S.bodyV, s + S[k]);
-    for (const k of ['Ink', 'Cut', 'Ring', 'Arc', 'Core', 'Streak', 'Beam', 'Burst', 'Shield', 'Jet', 'Aura', 'Chip']) K.compile('fx' + k, c + S.fxV, c + S['fx' + k]);
+    for (const k of ['Ink', 'Cut', 'Ring', 'Arc', 'Core', 'Streak', 'Beam', 'Burst', 'Shield', 'Jet', 'Aura', 'Chip', 'Boom']) K.compile('fx' + k, c + S.fxV, c + S['fx' + k]);
     K.compile('fxNow', c + S.fxV, c + S.fxNow); K.compile('stormFinal', S.copyV, S.stormFinal);
+    moves = StormMoves({ K, V, rnd, sat, ease });
   }
 
-  // state: move ('beam', 'block' or 'charge'), front ('Kiln' or 'Tarn'), cut 0..1, yaw, pitch, time in seconds, calm (no shake, no flash)
+  // state: move ('beam', 'block', 'charge' or one of storm-moves.js), front ('Kiln' or 'Tarn'), cut 0..1, yaw, pitch, time in seconds, ki 0..1 (how full the bar is: the aura grows with it), calm (no shake, no flash)
   function draw(st) {
-    const { cv, use, set, hex, lin, FIGHTERS, models, basin, vao, mul } = K, w = cv.width, h = cv.height, t = st.time, T = t % LOOP; K.resize(w, h);
-    const targets = View.kit().targets, tall = w / h < 1, rival = st.front === 'Kiln' ? 'Tarn' : 'Kiln', I = INK[st.front], ink = Object.fromEntries(Object.entries(I).map(([k, v]) => [k, hex(v)]));
+    const { cv, use, set, hex, lin, FIGHTERS, models, basin, vao, mul } = K, w = cv.width, h = cv.height, t = st.time, M = moves[st.move], T = t % (M ? M.loop : LOOP); K.resize(w, h);
+    const targets = View.kit().targets, tall = w / h < 1, rival = st.front === 'Kiln' ? 'Tarn' : 'Kiln', own = M && M.scene({ T, t, front: st.front, rival, tall, calm: st.calm, ki: st.ki || 0 }), I = (own && own.top ? TOP : INK)[st.front], ink = Object.fromEntries(Object.entries(I).map(([k, v]) => [k, hex(v)]));
     const beams = st.move === 'beam', blocks = st.move === 'block', gathers = st.move === 'charge', lerp = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u), spring = (x, k = 13, w = 17) => x > 0 ? 1 - Math.exp(-x * k) * Math.cos(x * w) : 0;
     const charge = beams ? ease(T / (FIRE - .5)) * (T < END ? 1 : 1 - sat((T - END) / .3)) : 0, gone = beams ? T - FIRE : -1, on = gone > 0 && T < END + .25, open = on ? sat(gone / .09) * (1 - sat((T - END) / .25)) * (1 + .5 * Math.exp(-gone * 7)) : 0;
     const guard = blocks ? spring(T - .3, 14, 16) * (1 - ease((T - 5.4) / .5)) : 0, tap = blocks ? Math.max(0, ...BOLTS.map(b => T >= b ? Math.exp(-(T - b) * 7) : 0)) : 0, hold = blocks && T > LAND ? sat((T - LAND) / .05) * (1 - sat((T - STOP) / .2)) : 0;
-    const gather = gathers ? ease((T - .2) / 1.1) * (1 - ease((T - FULL - .25) / .7)) : 0, beat = gathers && T > .5 && T < FULL ? ((T - .5) % BEAT) / BEAT : 1, full = gathers && T > FULL ? T - FULL : -1, bang = beams ? gone : blocks ? T - LAND : full;
+    const gather = own ? own.gather || 0 : gathers ? ease((T - .2) / 1.1) * (1 - ease((T - FULL - .25) / .7)) : 0, beat = own ? (own.beat ?? 1) : gathers && T > .5 && T < FULL ? ((T - .5) % BEAT) / BEAT : 1, full = own ? (own.full ?? -1) : gathers && T > FULL ? T - FULL : -1, bang = beams ? gone : blocks ? T - LAND : full;
     const way = 158 * Math.PI / 180, gap = 15, rise = gathers ? .05 : .17, beam = [Math.sin(way) * Math.cos(rise), Math.sin(rise), Math.cos(way) * Math.cos(rise)], face = 158, ahead = [Math.sin(way), 0, Math.cos(way)];
     const home = [-4, gathers ? 1.15 : 5.4, 9], knock = blocks ? .16 * tap + .75 * ease((T - LAND) / 1.4) * (1 - ease((T - STOP - .2) / .8)) + .05 * hold * Math.sin(t * 70) : 0, lift = gathers ? .28 * gather + .012 * gather * Math.sin(t * 63) : 0;
-    const mine = V.add(V.add(home, beam, -knock), [0, 1, 0], lift), heart = V.add(home, [0, 1.05, 0]), me = V.add(mine, [0, 1.05, 0]);
+    const mine = V.add(V.add(home, beam, -knock), [0, 1, 0], lift), heart = V.add(home, [0, 1.05, 0]), me = own ? V.add(own.figs[0].at, [0, 1.05, 0]) : V.add(mine, [0, 1.05, 0]);
     const pose = beams ? lerp(DRAWN[st.front], POUR[st.front], spring(gone) * (1 - ease((T - END - .2) / .7))) : lerp(K.POSE[st.front], (blocks ? GUARD : GATHER)[st.front], blocks ? guard : spring(T - .1, 9, 9) * (1 - ease((T - FULL - .6) / .7)));
     const mouth = V.add(V.add(mine, [0, 1.3, 0]), ahead, 1.15), target = V.add(V.add(V.add(home, [0, 1.3, 0]), ahead, 1.15), beam, gap), theirs = V.add(target, [0, -1.2, 0]);
     const landed = on && gone * 75 > gap, pushed = landed ? .5 * (1 - Math.exp(-(gone - .2) * 3)) : 0, shot = LAND - .2;
     const foes = !blocks ? K.POSE[rival] : T < 1.9 ? lerp(K.POSE[rival], CAST[rival], spring(T - .5)) : lerp(lerp(CAST[rival], DRAWN[rival], ease((T - 1.9) / .3)), lerp(POUR[rival], K.POSE[rival], ease((T - STOP - .2) / .6)), spring(T - shot));
-    const figures = [{ name: st.front, ...K.joints(st.front, mine, face, t, pose) }, { name: rival, ...K.joints(rival, V.add(theirs, beam, pushed), face + 180, t, foes) }];
+    const placed = q => { // where a move has put somebody: leaning along `way`, turned over by `spin` degrees
+      const b = { ...q, name: q.name, ...K.joints(q.name, q.at, q.face, t, q.pose) }, axis = q.way && V.cross([0, 1, 0], q.way), turns = [];
+      if (q.spin) turns.push(K.turn(q.spin, V.unit([Math.cos(q.face * Math.PI / 180), 0, -Math.sin(q.face * Math.PI / 180)])));
+      if (axis && V.len(axis) > .01) turns.push(K.turn(Math.acos(Math.min(1, Math.max(-1, q.way[1] / V.len(q.way)))) * 180 / Math.PI * q.lean, V.unit(axis)));
+      for (const r of turns) { const m = mul(mul(K.move(...b.heart), r), K.move(...b.heart.map(v => -v))); for (const k in b.J) b.J[k] = mul(m, b.J[k]); }
+      return b;
+    };
+    const figures = own ? own.figs.map(placed) : [{ name: st.front, ...K.joints(st.front, mine, face, t, pose) }, { name: rival, ...K.joints(rival, V.add(theirs, beam, pushed), face + 180, t, foes) }];
+    if (own && M.ready) M.ready(own, figures);
     // what comes at the guard: where from, the pane it meets, and the way there
     const theirMouth = V.add(target, ahead, -1.15), pane = V.add(V.add(me, beam, 1.05), [0, .1, 0]), coming = V.unit(V.sub(pane, theirMouth)), span = V.len(V.sub(pane, theirMouth));
     const s1 = V.unit(V.cross(beam, [0, 1, 0])), s2 = V.cross(s1, beam), INK2 = Object.fromEntries(Object.entries(INK[rival]).map(([k, v]) => [k, hex(v)]));
 
     // low behind one shoulder, tipped, with the beam going off to the left
-    const swingCam = (gathers ? 24 : tall ? 15 : 34) * Math.PI / 180 + st.yaw, yaw = way + swingCam, pitch = (gathers ? .06 : .10) - st.pitch, flatDir = [Math.sin(yaw), 0, Math.cos(yaw)], side = [Math.cos(yaw), 0, -Math.sin(yaw)];
-    const fov = (tall ? 52 : 44) * Math.PI / 180, oy = Math.tan(fov / 2), ox = oy * w / h, far = (tall ? 6 : 5) - .55 * charge + .9 * open + (blocks ? .35 + .4 * hold : gathers ? (tall ? 1.1 : .9) - .35 * gather : 0);
-    const step12 = Math.floor(t * 12), jolt = st.calm ? 0 : (.012 * charge * charge + .07 * open * Math.exp(-Math.max(gone, 0) * 1.6) + .03 * tap + .03 * hold * (.5 + Math.exp(-Math.max(bang, 0) * 3)) + .008 * gather + .05 * (full > 0 ? Math.exp(-full * 6) : 0)), sh = k => (rnd(step12 * 2 + k) - .5) * 2 * jolt;
+    const cam = own && own.cam, swingCam = (gathers ? 24 : tall ? 15 : 34) * Math.PI / 180 + st.yaw, yaw = cam ? cam.yaw + st.yaw : way + swingCam, pitch = (cam ? cam.pitch : gathers ? .06 : .10) - st.pitch, flatDir = [Math.sin(yaw), 0, Math.cos(yaw)], side = [Math.cos(yaw), 0, -Math.sin(yaw)];
+    const fov = (cam ? cam.fov : tall ? 52 : 44) * Math.PI / 180, oy = Math.tan(fov / 2), ox = oy * w / h, far = cam ? cam.far : (tall ? 6 : 5) - .55 * charge + .9 * open + (blocks ? .35 + .4 * hold : gathers ? (tall ? 1.1 : .9) - .35 * gather : 0);
+    const step12 = Math.floor(t * 12), jolt = st.calm ? 0 : own ? own.jolt : (.012 * charge * charge + .07 * open * Math.exp(-Math.max(gone, 0) * 1.6) + .03 * tap + .03 * hold * (.5 + Math.exp(-Math.max(bang, 0) * 3)) + .008 * gather + .05 * (full > 0 ? Math.exp(-full * 6) : 0)), sh = k => (rnd(step12 * 2 + k) - .5) * 2 * jolt;
     const dir = [flatDir[0] * Math.cos(pitch), Math.sin(pitch), flatDir[2] * Math.cos(pitch)];
-    let eye = V.add(V.add(heart, dir, -far), side, -Math.min(1.9, ox * far * .47) * (gathers ? .12 : 1) + sh(0)); eye = V.add(eye, [0, oy * far * (gathers ? .17 : tall ? .26 : .30) + sh(1), 0]); eye[1] = Math.max(.6, eye[1]);
-    const roll = (gathers ? -.05 : tall ? -.09 : -.15) + sh(2) * .4, r0 = V.unit(V.cross([0, 1, 0], dir)), u0 = V.cross(dir, r0), right = V.add(r0.map(v => v * Math.cos(roll)), u0, Math.sin(roll)), up = V.add(u0.map(v => v * Math.cos(roll)), r0, -Math.sin(roll)), look = dir;
+    let eye = V.add(V.add(cam ? cam.at : heart, dir, -far), side, (cam ? cam.x * ox * far : -Math.min(1.9, ox * far * .47) * (gathers ? .12 : 1)) + sh(0)); eye = V.add(eye, [0, oy * far * (cam ? cam.y : gathers ? .17 : tall ? .26 : .30) + sh(1), 0]); eye[1] = Math.max(.6, eye[1]);
+    const roll = (cam ? cam.roll : gathers ? -.05 : tall ? -.09 : -.15) + sh(2) * .4, r0 = V.unit(V.cross([0, 1, 0], dir)), u0 = V.cross(dir, r0), right = V.add(r0.map(v => v * Math.cos(roll)), u0, Math.sin(roll)), up = V.add(u0.map(v => v * Math.cos(roll)), r0, -Math.sin(roll)), look = dir;
     const n = .1, f = 900, view = new Float32Array([right[0], up[0], look[0], 0, right[1], up[1], look[1], 0, right[2], up[2], look[2], 0, -V.dot(right, eye), -V.dot(up, eye), -V.dot(look, eye), 1]);
     const vp = mul(new Float32Array([1 / ox, 0, 0, 0, 0, 1 / oy, 0, 0, 0, 0, (f + n) / (f - n), 1, 0, 0, -2 * f * n / (f - n), 0]), view);
     const base = { eye, vp, sun: [...K.SUN, t], column: K.COLUMNS, look: new Float32Array([...right, ...up, ...look]), open: [ox, oy], px: [2 / w, 2 * oy / h] }, cutAt = Math.round(w * st.cut);
@@ -72,25 +86,27 @@ const Storm = (() => {
       use(s ? 'sWater' : 'water'); set({ ...all, wake: figures.flatMap(q => [q.heart[0], q.heart[2], q.heart[1] - 1, .3]) }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.depthMask(false); use(s ? 'sSky' : 'sky'); set(all); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
     }
-    function parts(m, q) { for (const p of m.parts) { if (p.forms && !p.forms.includes(0)) continue; set({ joint: q.J[p.part] || q.J.Chest }); gl.bindVertexArray(p.v); gl.drawElements(gl.TRIANGLES, p.n, gl.UNSIGNED_INT, 0); } }
+    function parts(m, q) { for (const p of m.parts) { if (p.forms && !p.forms.includes(q.form || 0)) continue; set({ joint: q.J[p.part] || q.J.Chest }); gl.bindVertexArray(p.v); gl.drawElements(gl.TRIANGLES, p.n, gl.UNSIGNED_INT, 0); } }
     function light(depth = true) { gl.bindVertexArray(vao); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); if (!depth) gl.disable(gl.DEPTH_TEST); }
     function dark() { gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); }
 
     // ---- as it is: DrawBlast and Ray of SunderView.cs
     function asNow() {
-      const a = FIGHTERS[st.front].aura[0], foe = FIGHTERS[rival].aura[0], glow = [.05 + .5 * charge + .9 * gather, .05 + (blocks && T > 1.9 && T < STOP ? .5 : 0)], lampAt = [], lamp = [];
-      figures.forEach((q, i) => { lampAt.push(...q.heart, 1 / (7 + 5 * glow[i])); lamp.push(...lin(FIGHTERS[q.name].aura[0], .3 + 2 * glow[i]), 1); });
+      const a = FIGHTERS[st.front].aura[figures[0].form || 0], foe = FIGHTERS[rival].aura[0], glow = own ? own.glow : [.05 + .5 * charge + .9 * gather, .05 + (blocks && T > 1.9 && T < STOP ? .5 : 0)], lampAt = [], lamp = [];
+      figures.forEach((q, i) => { lampAt.push(...q.heart, 1 / (7 + 5 * glow[i])); lamp.push(...lin(FIGHTERS[q.name].aura[q.form || 0], .3 + 2 * glow[i]), 1); });
       if (landed) { lampAt.splice(4, 4, ...target, 1 / 22); lamp.splice(4, 4, ...lin(a, 3.5), 1); }
       if (hold > .1) { lampAt.splice(4, 4, ...pane, 1 / 22); lamp.splice(4, 4, ...lin(foe, 3.5), 1); }
+      if (own && own.lamp) { const l = own.lamp; lampAt.splice(4, 4, ...l.at, 1 / l.far); lamp.splice(4, 4, ...lin(l.c || a, l.k), 1); }
       const all = { ...base, lampAt, lamp }; world(all, false);
-      figures.forEach(q => { const b = FIGHTERS[q.name], c = b.now[0], k = q.name === 'Tarn', m = models[q.name];
-        use('body'); set({ ...all, step_: m.step, wide: [0, 0], paint: c.paint.flatMap(v => [...v, 1]), shine: [...c.shine, c.strength], veins: [c.cracks, k ? .032 : .045, k ? 10 : 7, k ? 1 : 0], edge: [...b.aura[0], .55] }); parts(m, q); });
+      figures.forEach(q => { if (q.gone) return; const b = FIGHTERS[q.name], c = b.now[q.form || 0], k = q.name === 'Tarn', m = models[q.name];
+        use('body'); set({ ...all, step_: m.step, wide: [0, 0], paint: c.paint.flatMap(v => [...v, 1]), shine: [...c.shine, c.strength], veins: [c.cracks, k ? .032 : .045, k ? 10 : 7, k ? 1 : 0], edge: [...b.aura[q.form || 0], .55] }); parts(m, q); });
       light();
       const put = (at, x, y, tint, bright, kind, seed = 0, age = 0, longer = 1) => { set({ a: at, ux: x, uy: y, tint, bright, kind, seed, age, longer }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
       const s = (v, k) => v.map(x => x * k), dot = (at, size, tint, b, kind = 0, turn = 0) => { const c = Math.cos(turn * 6.283), z = Math.sin(turn * 6.283); put(at, V.add(s(right, c * size), up, z * size), V.add(s(up, c * size), right, -z * size), tint, b, kind, 0, .5); };
       const pale = (k, c = a) => c.map(v => v + (1 - v) * k);
       figures.forEach((q, i) => { // DrawAura
-        const b = FIGHTERS[q.name], c = b.aura[0], g = glow[i], grow = 1 + .35 * Math.max(0, g - .6), y = k => V.add(q.heart, [0, k * grow, 0]), fire = b.kind === 4, soft = c.map((v, j) => v + ((fire ? [1, .85, .45] : [1, 1, 1])[j] - v) * (fire ? .55 : .4));
+        if (q.gone) return;
+        const b = FIGHTERS[q.name], c = b.aura[q.form || 0], g = glow[i], grow = 1 + .35 * Math.max(0, g - .6), y = k => V.add(q.heart, q.stream || [0, 1, 0], k * grow), fire = b.kind === 4, soft = c.map((v, j) => v + ((fire ? [1, .85, .45] : [1, 1, 1])[j] - v) * (fire ? .55 : .4));
         use('glow'); set({ ...all, a: q.heart, b: q.heart, round_: 1, wide: 1.9 * grow, tint: [...c, .16 * g], kind: 0, seed: 0 }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         const line = (lo, hi, wide, tint, k, seed) => { set({ a: y(lo), b: y(hi), round_: 0, wide: wide * grow, tint: [...tint, k], kind: b.kind, seed }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
         if (fire) { line(-1.25, 2.2, 1.25, c, .62 * g, .13); line(-1.1, 1.7, .95, soft, .42 * g, .57); if (g > .7) line(-1.45, 2.2 + 1.1 * g, 1.7, c, .45 * (g - .5), .83); }
@@ -113,6 +129,7 @@ const Storm = (() => {
         if (T > shot && T < STOP) { ray(theirMouth, coming, Math.min(span + .9, (T - shot) * 75), .75, foe, rival === 'Kiln'); if (hold) for (let k = 0; k < 3; k++) { const c = Math.floor((T - LAND) * 10) - k; if (c >= 0) ripple(T - LAND - c / 10, c); } }
         else if (T > 2 && T < shot) { const size = .16 + .42 * ease((T - 2) / .6); dot(theirMouth, size * 2.6, foe, .6); dot(theirMouth, size, pale(.6, foe), 2); dot(theirMouth, size * 2.4, pale(.6, foe), .9, 9, t * .2); }
       }
+      if (own) M.now({ ...own, own, T, t, a, foe, put, dot, s, pale, ray, sparks, right, up, look, eye, figures });
       if (gathers && T > .5 && T < FULL + .3) { // rings that close in, embers that rise
         for (let k = 0; k < 2; k++) { const c = Math.floor(t * 60 / 14) - k, u = (t - c * 14 / 60) / .35; if (u < 1) put(me, [2.6 - 2.1 * (1 - (1 - u) ** 2), 0, 0], [0, 0, 2.6 - 2.1 * (1 - (1 - u) ** 2)], a, .5 * (1 - u) * (1 - u * .5), 2, 0, u); }
         for (let k = 0; k < 26; k++) { const life = .5 + .6 * rnd(k), c = t / life + rnd(k + 2), n = Math.floor(c), u = c - n, z = k * 3 + n * 1.7; dot(V.add(me, [(rnd(z) - .5) * 1.2, rnd(z + 1) * 1.6 - 1 + 2.4 * u * life, (rnd(z + 2) - .5) * 1.2]), .03 + .03 * rnd(z + 3), pale(.3), 2 * (1 - u)); }
@@ -122,8 +139,8 @@ const Storm = (() => {
 
     // ---- the storm
     function storm() {
-      const struck = sat(tap + hold), flare = lerp(ink.flare, INK2.flare, struck), blastAt = beams ? mouth : blocks ? pane : V.add(me, [0, -1.7, 0]), power = beams ? .25 + .75 * charge : blocks ? .22 * guard + .8 * struck : .12 + gather * (.62 + .3 * (1 - beat)) + (full > 0 ? .5 * Math.exp(-full * 5) : 0), heat = beams ? charge : blocks ? .3 * guard + .7 * struck : gather, C = .14 + .27 * charge + .12 * open, tint = lin(flare);
-      const all = { ...base, blast: [...blastAt, power], blastTint: tint, lampAt: [...blastAt, 1 / 26, ...(on ? V.add(mouth, beam, Math.min(gap, gone * 75)) : mouth), 1 / 34], lamp: [...tint.map(v => v * 1.7 * power), 1, ...tint.map(v => v * 3 * open), 1] };
+      const struck = own ? own.struck || 0 : sat(tap + hold), flare = lerp(ink.flare, INK2.flare, struck), blastAt = own ? own.blastAt : beams ? mouth : blocks ? pane : V.add(me, [0, -1.7, 0]), power = own ? own.power : beams ? .25 + .75 * charge : blocks ? .22 * guard + .8 * struck : .12 + gather * (.62 + .3 * (1 - beat)) + (full > 0 ? .5 * Math.exp(-full * 5) : 0), heat = own ? own.power : beams ? charge : blocks ? .3 * guard + .7 * struck : gather, C = .14 + .27 * charge + .12 * open, tint = lin(flare);
+      const all = { ...base, blast: [...blastAt, power], blastTint: tint, lampAt: [...blastAt, 1 / 26, ...(own && own.lamp ? own.lamp.at : on ? V.add(mouth, beam, Math.min(gap, gone * 75)) : mouth), 1 / 34], lamp: [...tint.map(v => v * 1.7 * power), 1, ...(own && own.lamp ? lin(own.lamp.ink ? hex(own.lamp.ink) : flare, own.lamp.k) : tint.map(v => v * 3 * open)), 1] };
       world(all, true);
       const cards = { ...base, ...ink, step12, full: 1 }, s = (v, k) => v.map(x => x * k);
       const put = (at, x, y, more) => { set({ a: at, ux: x, uy: y, ...more }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
@@ -133,15 +150,31 @@ const Storm = (() => {
       const around = (a, r, z) => V.add(V.add(V.add(mouth, right, Math.cos(a) * r), up, Math.sin(a) * r), look, z);
 
       let grow, R, fade, dry, mid_;
-      const wash = beams ? charge : Math.max(heat, .2), rush = on || hold > 0 || full > 0 && full < .6;
+      const wash = beams ? charge : Math.max(heat, .2), rush = own ? own.rush : on || hold > 0 || full > 0 && full < .6;
       // behind everybody
       light();
-      if (beams) beamBehind(); else if (blocks) blockBehind(); else chargeBehind();
-      embers(); dark();
-      const hitNow = landed && !st.calm && gone < .34; both(); light();
-      if (beams) beamBefore(); else if (blocks) blockBefore(); else chargeBefore();
+      const g = own && { ...own, own, T, t, ink, INK2, step12, put, facing, kind, streak, s, right, up, look, eye, figures, tall, hex, water: st.front === 'Tarn', chargeBehind, chargeBefore };
+      if (own) M.behind(g); else if (beams) beamBehind(); else if (blocks) blockBehind(); else chargeBehind();
+      kiBehind(); embers(); dark();
+      const hitNow = own ? false : landed && !st.calm && gone < .34; both(); light();
+      kiBefore(); if (own) M.before(g); else if (beams) beamBefore(); else if (blocks) blockBefore(); else chargeBefore();
       if (beams) lens(); // the others keep to what is close to the body
       dark();
+
+      // ---- what burns round the fighter all the time: the fuller the bar, the taller, the wilder and the brighter. Where a move has a fire of its own, that one takes over
+      function kiNow() { return (st.ki || 0) * (1 - sat(gather * 2)) * (1 - ((own && own.v) || 0)); }
+      function kiBehind() {
+        const k = kiNow(), h = figures[0].heart; if (k < .01) return;
+        const water = st.front === 'Tarn' ? 1 : 0, beat_ = .5 + .5 * Math.sin(t * (3 + 8 * k)), faint = k < .3 ? .45 + .55 * rnd(step12 + 3) * (1 - k) + k : 1, high = (.98 + 1.0 * k) * (1 + .05 * k * beat_), wide = (.90 + .54 * k) * (1 + .05 * k * beat_), stand = V.unit(V.add([0, 1, 0], up, .15)), root = V.add(V.add(h, [0, -1.38 - .12 * k, 0]), look, .5), more = sat((k - .40) / .35), glass = 1 - ease((k - .15) / .7), solid = .22 + .78 * ease(k / .85);
+        kind('Aura'); if (more > 0) put(V.add(V.add(root, look, .1), stand, high * 1.16), s(right, wide * 1.38 * (.75 + .25 * more)), s(stand, high * 1.16), { k: [water, 1, glass, 0], seed: 5, full: more * .9 * solid });
+        put(V.add(root, stand, high), s(right, wide), s(stand, high), { k: [water, .25 + .75 * k, glass, 0], seed: 1, full: solid * faint });
+        kind('Streak', { k: [1, 0, 0, 0] }); for (let j = 0, n = Math.round(4 + 44 * k); j < n; j++) { const life = .35 + .35 * rnd(j), c = t / life + rnd(j + 4), m = Math.floor(c), u = c - m, z = j * 5.1 + m * 2.7, a = rnd(z) * 6.283, d = .35 + .75 * rnd(z + 1) * (.6 + .6 * k), p = V.add(h, [Math.cos(a) * d, -1.3 + (1.6 + 2 * k) * u, Math.sin(a) * d]); streak(p, V.add(p, [0, (.12 + .6 * rnd(z + 2)) * (.4 + k), 0]), .008 + .02 * rnd(z + 3) ** 3, { full: Math.sin(Math.PI * u) * (.4 + .6 * k) }); }
+      }
+      function kiBefore() {
+        const k = kiNow(), h = figures[0].heart, sparks = sat((k - .45) / .3), blaze = sat((k - .72) / .2), brim = sat((k - .93) / .06); if (sparks <= 0) return;
+        kind('Arc'); facing(V.add(h, look, -.4), 1.25 + .25 * k, { k: [.70, .40, .010, .12 + .34 * sparks], seed: 2, full: sparks }); if (brim > 0) { facing(V.add(h, [0, .15, 0]), 2.0, { k: [.72, .26, .010, .62], seed: 5, full: brim }); const u = (t * .9) % 1; kind('Cut'); facing(h, .9 + 1.3 * u, { k: [.84, t * 2, 2.6, .05 * (1 - u)], full: brim * (1 - u) }); }
+        if (blaze > 0) for (const [y, d, tip, a, sp, sd] of [[-.55, 1.05, .36, 0, 5, 1], [.35, 1.0, -.44, 2.5, -4.4, 2]]) { const x = [d * 1.4, tip * d, 0], z_ = [0, Math.abs(tip) * d, d * 1.4], m = V.add(h, [0, y, 0]); kind('Ink'); put(m, x, z_, { k: [.70, a + t * sp, 1.1 * blaze, .11 * blaze], seed: sd + Math.floor(t * 5) * .1 }); kind('Cut'); put(V.add(m, [0, .04, 0]), x, z_, { k: [.66, a + t * sp + .15 * Math.sign(sp), 1.15 * blaze, .045 * blaze + .001] }); }
+      }
 
       // ---- the beam. Behind: the ring, the torn ink, the lines that are drawn in
       function beamBehind() {
@@ -160,8 +193,8 @@ const Storm = (() => {
       }
       function embers() { const tight = beams ? 1 : .45; kind('Streak', { k: [1, 0, 0, 0] });
       for (let k = 0; k < (beams ? 150 : 60); k++) { // all over the place, or round the body
-        const life = 1.3 + 1.8 * rnd(k + 9), c = t / life + rnd(k + 1), turn = Math.floor(c), u = c - turn, z = k * 3.7 + turn * 1.9, p0 = V.add(V.add(V.add(mouth, right, (rnd(z) - .5) * 13 * tight), up, (rnd(z + 1) - .5) * 8 * tight), look, (rnd(z + 2) - .35) * 9 * tight);
-        const v = gathers ? V.unit([rnd(z + 4) - .5, 1.6, rnd(z + 5) - .5]) : V.unit(V.add(V.add(right, up, 1.2 * rnd(z + 4) - .2), look, rnd(z + 5) - .5)), drift = (rush ? 3.4 : 1.1) * u * life, p = V.add(p0, v, drift), long = (.03 + .11 * rnd(z + 6) ** 2) * (rush ? 2.2 : 1);
+        const life = 1.3 + 1.8 * rnd(k + 9), c = t / life + rnd(k + 1), turn = Math.floor(c), u = c - turn, z = k * 3.7 + turn * 1.9, p0 = V.add(V.add(V.add(own ? own.blastAt : mouth, right, (rnd(z) - .5) * 13 * tight), up, (rnd(z + 1) - .5) * 8 * tight), look, (rnd(z + 2) - .35) * 9 * tight);
+        const v = gathers || gather ? V.unit([rnd(z + 4) - .5, 1.6, rnd(z + 5) - .5]) : V.unit(V.add(V.add(right, up, 1.2 * rnd(z + 4) - .2), look, rnd(z + 5) - .5)), drift = (rush ? 3.4 : 1.1) * u * life, p = V.add(p0, v, drift), long = (.03 + .11 * rnd(z + 6) ** 2) * (rush ? 2.2 : 1);
         streak(p, V.add(p, v, long), .010 + .014 * rnd(z + 7), { k: [rnd(z + 8) > .6 ? 1 : 0, 0, 0, 0], mid: rnd(z + 9) > .86 ? ink.bolt : rnd(z + 10) < struck * .6 ? INK2.mid : ink.mid, full: Math.sin(Math.PI * u) * (.45 + .55 * wash) });
       }
       }
@@ -169,9 +202,9 @@ const Storm = (() => {
       // the two of them: the far one first
       function both() {
       [1, 0].forEach(i => {
-        const q = figures[i], b = FIGHTERS[q.name], c = b.clean[0], m = models[q.name + 'Clean'], line = i ? hex(INK[q.name].line) : ink.line, away = V.unit(V.sub(blastAt, q.heart));
+        const q = figures[i]; if (q.gone) return; const b = FIGHTERS[q.name], c = b.clean[q.form || 0], m = models[q.name + 'Clean'], line = i ? INK2.line : ink.line, away = V.unit(V.sub(blastAt, q.heart));
         const key = V.unit(V.add(V.add(V.add(s(up, .62), right, .30), away, .95), look, -.10)), mats = { ...all, step_: m.step, wide: [0, 0], paint: c.paint.flatMap(v => [...v, 1]), shine: [...c.shine, 1], edge: [...line, 1], key, core: ink.hot, flare, white: 0 };
-        gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, i + 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); use('shero'); set({ ...mats, white: i && hitNow ? 1 : 0 }); parts(m, q);
+        gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, i + 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); use('shero'); set({ ...mats, white: st.calm ? 0 : q.white || (i && hitNow ? 1 : 0) }); parts(m, q);
         const thick = h / 1000 * (i ? 1.1 : 1.9) * (tall ? 1 : 1.25); gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); use('sink'); set({ ...mats, wide: [thick, .02] }); parts(m, q);
         gl.stencilFunc(gl.NOTEQUAL, i + 1, 255); light(); use('sline'); set({ ...mats, wide: [thick * 2.7, .3], glow: [...line, 1] }); parts(m, q); use('shalo');
         for (const [k, a, hue] of [[3.6, .45, ink.mid], [5.5, .28, ink.mid], [8, .15, ink.halo]]) { set({ ...mats, wide: [thick * k, .3], glow: [...hue, a * (i ? .7 : .55 + .45 * wash)] }); parts(m, q); }
@@ -273,8 +306,8 @@ const Storm = (() => {
       copy(T_.down[0], T_.flat, 'bright', { cut: .88, r: 1 }); for (let i = 1; i < T_.down.length; i++) copy(T_.down[i], T_.down[i - 1], 'box', { r: 1, gain: 1 });
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = T_.down.length - 1; i > 0; i--) copy(T_.down[i - 1], T_.down[i], 'box', { r: .5, gain: .75 }); gl.disable(gl.BLEND);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T_.down[0].t);
-      copy(null, T_.flat, 'stormFinal', { bloom: 1, cut: cutAt / w, now: [.62, .3, 1.08, .16], clean: [.46, .42, 1.12, .30], hit: !st.calm && !gathers && bang > 0 && bang < .085 ? 1 : 0, split: st.calm ? 0 : .002 + .010 * Math.max(open, hold, gathers ? gather : 0) * Math.exp(-Math.max(bang, 0) * 4) * (bang > 0 ? 1 : 0), ink: [.05, .01, .05] });
+      copy(null, T_.flat, 'stormFinal', { bloom: 1, cut: cutAt / w, now: [.62, .3, 1.08, .16], clean: [.46, .42, 1.12, .30], hit: !st.calm && (own ? own.hit_ : !gathers && bang > 0 && bang < .085) ? 1 : 0, split: st.calm ? 0 : own ? .002 + .010 * (own.split || 0) : .002 + .010 * Math.max(open, hold, gathers ? gather : 0) * Math.exp(-Math.max(bang, 0) * 4) * (bang > 0 ? 1 : 0), ink: [.05, .01, .05] });
     }
   }
-  return { start, draw, LOOP, FIRE };
+  return { start, draw, still: move => moves && moves[move] ? moves[move].still : 3.3, fill: time => moves.aura.ki(time % moves.aura.loop) };
 })();
