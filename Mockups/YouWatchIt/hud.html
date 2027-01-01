@@ -1,0 +1,34 @@
+<!doctype html><meta charset=utf-8><title>You Watch It: what's on the screen</title>
+<style>
+@font-face{font-family:Spartan;src:url(fonts/Spartan.ttf)}@font-face{font-family:Dafoe;src:url(fonts/Dafoe.ttf)}@font-face{font-family:Fell;src:url(fonts/Fell.ttf)}@font-face{font-family:FellIt;src:url(fonts/FellIt.ttf)}@font-face{font-family:Righteous;src:url(fonts/Righteous.ttf)}@font-face{font-family:Elite;src:url(fonts/Elite.ttf)}@font-face{font-family:Lobster;src:url(fonts/Lobster.ttf)}
+*{box-sizing:border-box;margin:0}body{width:1920px;height:1080px;overflow:hidden;position:relative;background:#000}body>*{position:absolute}#pic{inset:0;width:1920px;height:1080px}.pins{display:flex;gap:8px;align-items:flex-end}
+kbd{font:inherit}
+/* 1955 */
+.card{background:#fbf3dc;color:#1c1712;font-family:Spartan;border-radius:14px;box-shadow:0 5px 0 #0003}.atom .who{display:flex;align-items:center;gap:20px;height:78px;padding:0 24px 0 18px}.atom .who b{font-size:30px;line-height:30px;padding-top:6px;width:96px}
+/* the tailor's: paper tags on a string */
+.tag{font-family:Elite;color:#2a1d12;background:#dcc79c;padding:18px 26px 16px 62px;border-radius:6px;clip-path:polygon(34px 0,100% 0,100% 100%,34px 100%,0 72%,0 28%);font-size:30px;display:flex;gap:20px;align-items:center;height:80px}.tag:before{content:'';position:absolute;left:22px;top:30px;width:20px;height:20px;border-radius:50%;background:#1a110a}
+/* 1986 */
+.neon{font-family:Righteous;color:#fff;letter-spacing:.5px}.slab{background:#160b2bd9;border-radius:16px;padding:16px 26px}
+</style><body><script>
+const q=new URLSearchParams(location.search),look=q.get('look'),work=q.get('work'),B=document.body,BLUE='#2f78d6',RED='#d8352c';
+const add=(h,c='',s='')=>{const d=document.createElement('div');d.className=c;d.style.cssText=s;d.innerHTML=h;B.append(d);return d};
+// an eye: open while somebody's watching, shut while they're busy with the lock
+const eye=(open,c,w=58,iris=c)=>`<svg width=${w} height=${w*.66} viewBox="-32 -21 64 42" fill=none stroke="${c}" stroke-width=5 stroke-linecap=round>${open?`<path d="M-28 0Q0 -32 28 0Q0 32 -28 0Z"/><circle r=9 fill="${iris}" stroke=none />`:`<path d="M-28 -3Q0 23 28 -3M-19 7L-25 15M0 11V20M19 7L25 15"/>`}</svg>`;
+const pins=(k,c,off,w=18,h=40,r=5)=>`<div class=pins>${[0,1,2,3,4].map(i=>`<i style="width:${w}px;height:${h}px;border-radius:${r}px;${i<k?`background:${c}`:`box-shadow:inset 0 0 0 4px ${off}`}"></i>`).join('')}</div>`;
+(async()=>{const im=new Image();im.id='pic';im.src=`${work}/${look}_done.png`;B.append(im);await im.decode();
+if(look=='doomtown'){const who=(n,c,o,k)=>`<div class=who>${eye(o,c)}<b style="color:${c}">${n}</b>${pins(k,c,'#1c171230')}</div>`;
+add(who('You',BLUE,1,3)+`<div style="height:3px;background:#1c171222;margin:0 18px"></div>`+who('Rival',RED,0,2),'card atom','left:44px;top:40px');
+add(`<div style="font-family:Lobster;font-size:38px;line-height:40px;color:#d8352c">Until the bomb</div><div style="font-size:104px;line-height:104px;height:88px;font-variant-numeric:tabular-nums;letter-spacing:-3px">1:24</div>`,'card','right:44px;top:40px;padding:18px 30px 18px;text-align:center');
+add(`Hold <kbd style="background:#1c1712;color:#fbf3dc;border-radius:8px;padding:12px 16px 6px;margin:0 8px">Space</kbd> to pick`,'card','right:44px;bottom:40px;font-size:30px;line-height:34px;padding:24px 28px 18px')}
+if(look=='tailor'){const who=(n,c,o,k,y,r)=>add(`${eye(o,c,52)}<span style="width:92px;padding-top:6px;color:${c}">${n}</span>${pins(k,c,'#2a1d1240',16,34,3)}`,'tag',`left:44px;top:${y}px;transform:rotate(${r}deg)`);who('You','#1f5cae',1,3,44,-1.5);who('Rival','#b3281f',0,2,146,1);
+// how far away it is, on a tape measure
+const W=800,m=3,x=v=>v/m*W;let t='';for(let i=0;i<=30;i++){const X=x(i/10),b=i%10==0,h=i%5==0;t+=`<path d="M${X} 0V${b?34:h?26:16}" stroke="#241a08" stroke-width=${b?4:2.5} />`;if(b&&i<30)t+=`<text x="${X+10}" y=60 font-family=Elite font-size=34 fill="#241a08">${i/10}${i?' m':''}</text>`}
+add(`<svg width=${W} height=76 viewBox="0 0 ${W} 76" style="display:block;background:linear-gradient(#f4d45a,#e2b83a);overflow:visible"><rect x=-26 width=26 height=76 fill="#b9a06a"/><circle cx=-13 cy=38 r=6 fill="#1a110a"/>${t}<path d="M${x(1.3)} 4L${x(1.3)-22} -36H${x(1.3)+22}Z" fill="#fff6dc"/></svg>`,'','left:540px;top:60px;transform:rotate(.6deg)');
+add(`Space: pick`,'tag','right:44px;bottom:44px;transform:rotate(-1.5deg)')}
+if(look=='ink'){const c='#17151a';add('While someone looked, it kept its place.<br>They heard it breathe. It had no face.','',`left:0;width:1920px;text-align:center;top:954px;font-family:FellIt;font-size:46px;line-height:50px;color:${c}`);
+const who=(n,col,o,k,s)=>add(`<div style="display:flex;gap:18px;align-items:center;justify-content:${s=='left'?'flex-start':'flex-end'}">${eye(o,c,60,col)}<span style="font-size:42px;line-height:44px">${n}</span><svg width=150 height=46 viewBox="0 0 150 46">${[0,1,2,3,4].map(i=>`<path d="M${12+i*30} 42C${9+i*30} 30 ${15+i*30} 18 ${12+i*30} 5" fill=none stroke="${i<k?col:c}" stroke-width=${i<k?10:1.8} stroke-linecap=round />`).join('')}</svg></div>`,'',`${s}:100px;top:976px;font-family:Fell;color:${c}`);who('You','#2f74d0',1,3,'left');who('Rival','#d23428',0,2,'right')}
+if(look=='mall'){const C='#4fe6ff',P='#ff5f9e',who=(n,c,o,k)=>`<div style="display:flex;align-items:center;gap:18px;height:62px">${eye(o,c,56)}<span style="font-size:34px;width:98px;color:${c}">${n}</span>${pins(k,c,c+'66',26,26,13)}</div>`;
+add(who('You',C,1,3)+who('Rival',P,0,2),'neon slab','left:44px;top:40px');add(`<div style="font-size:30px;line-height:34px;color:#ffd23a">Lights out in</div><div style="font-size:84px;line-height:84px">1:24</div>`,'neon slab','right:44px;top:40px;text-align:center');
+add(`Hold <span style="color:#160b2b;background:#ffd23a;border-radius:9px;padding:4px 14px;margin:0 6px">Space</span> to pick`,'neon slab','right:44px;bottom:40px;font-size:30px;line-height:44px')}
+B.dataset.ready=1})();
+</script>
