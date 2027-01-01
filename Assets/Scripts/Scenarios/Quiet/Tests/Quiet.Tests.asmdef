@@ -1,0 +1,13 @@
+{
+    "name": "Quiet.Tests",
+    "rootNamespace": "Quiet.Tests",
+    "references": ["Quiet.Sim", "Foresight", "Foresight.Tests"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "QUIET_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "QUIET_TESTS" }
+    ]
+}

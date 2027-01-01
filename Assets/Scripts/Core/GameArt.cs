@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Double Time's (Art/Sector/menu.py), Say Cheese's (Art/Cosplay/see.html), Tin Bull's (Art/Bull/README.md), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py), Small Wheels' (Tools/WheelsPress), Last Two Standing's (Art/Standing/menu.py), Floor Model's (Art/Showroom/menu.py), Hard Shoulder's (Art/Shoulder/README.md), Dress Code's (Art/Dress/menu.py), Half Light's (Art/HalfPipe/menu.py), Big Crunch's (Art/Crunch/menu.py), Split the Party's (Art/Split/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Double Time's (Art/Sector/menu.py), Say Cheese's (Art/Cosplay/see.html), Tin Bull's (Art/Bull/README.md), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py), Quiet Please's (Art/Quiet/menu.py), Small Wheels' (Tools/WheelsPress), Last Two Standing's (Art/Standing/menu.py), Floor Model's (Art/Showroom/menu.py), Hard Shoulder's (Art/Shoulder/README.md), Dress Code's (Art/Dress/menu.py), Half Light's (Art/HalfPipe/menu.py), Big Crunch's (Art/Crunch/menu.py), Split the Party's (Art/Split/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -122,6 +122,7 @@ public static class GameArt
         { typeof(LooseBall), new Entry { Tagline = "It's not a foul if you're the ball", Draw = Footballers, Start = 0.5f } }, // a scene in its own stadium
         { typeof(ShortCircuit), new Entry { Tagline = "Small cars. Large egos. Mind the cat", Draw = RemoteRacers, Start = 0.4f } }, // a moment of a real race
         { typeof(HangTime), new Entry { Tagline = "Keep swinging. It's a long way down", Draw = Swingers, Start = 0.4f } }, // drawn by its own shaders
+        { typeof(QuietPlease), new Entry { Tagline = "She can't see you. She can hear you", Draw = Shushed, Start = 0.4f } }, // drawn by its own shaders
         { typeof(HardShoulder), new Entry { Tagline = "Don't slow down. Don't look up", Draw = Trucker, Start = 0.4f } }, // both of its films
         { typeof(SmallWheels), new Entry { Tagline = "The floor is off limits", Draw = Fingerboards, Start = 0.4f } }, // a moment of a real race
         { typeof(LastTwoStanding), new Entry { Tagline = "Two walked in. The street keeps one", Draw = Survivors, Start = 0.4f } }, // a scene in its own street
@@ -1646,6 +1647,20 @@ public static class GameArt
             float fall = Mathf.Repeat(t * (1.7f + 0.6f * Odd(i, 1f)) + Odd(i, 2f), 1f), x = -190f + 380f * Odd(i, 3f) - 22f * fall, y = -150f + 300f * fall;
             c.Box(x, y, 0.7f, 15f, new Color(1f, 1f, 0.95f, 0.20f));
         }
+    }
+
+    static readonly Texture2D[] shushed = new Texture2D[3];
+
+    /// <summary>Quiet Please: a bell on the floor of the library, and who has come for it. Art/Quiet/menu.py took the pictures.</summary>
+    static void Shushed(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.015f, 0.014f, 0.013f));
+        for (int i = 0; i < shushed.Length; i++) if (shushed[i] == null) shushed[i] = Resources.Load<Texture2D>("Quiet/Menu" + i);
+        if (shushed[0] == null || shushed[1] == null || shushed[2] == null) return;
+        const float turn = Mathf.PI * 2f / 3.4f;
+        c.Image(shushed[0], new Shift(2f * Sin(t * turn), 0f, 1.06f + 0.02f * Sin(t * turn + 1f)));
+        c.Image(shushed[1], new Shift(4f * Sin(t * turn + 2f), 2f * Sin(t * turn * 2f), 1.06f + 0.025f * Sin(t * turn + 2f)));
+        c.Image(shushed[2], new Shift(-3f * Sin(t * turn + 0.6f), 1.5f * Sin(t * turn * 2f + 1f), 1.08f));
     }
 
     static Texture2D fingerboards;

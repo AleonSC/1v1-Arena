@@ -2,7 +2,7 @@
 
 A mockup for a new game, one against one: a library after closing time, and a librarian who can't see but hears everything. Find your four books before your rival finds theirs, and throw things so that she goes for them instead.
 
-Open `index.html` in a browser to play it against a bot, or see `pictures/play-*.jpg`. It also takes a gamepad or a phone's touch screen. It isn't a game in Unity yet, and there is no second player.
+Open `index.html` in a browser to play it against a bot, or see `pictures/play-*.jpg`. It also takes a gamepad or a phone's touch screen. There is no second player here: the game in Unity has one (`Assets/Scripts/Scenarios/Quiet/`).
 
 | | Keys |
 |---|---|

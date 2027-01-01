@@ -1,0 +1,6 @@
+{
+    "name": "Quiet.Sim",
+    "rootNamespace": "Quiet.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}

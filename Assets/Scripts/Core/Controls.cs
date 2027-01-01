@@ -179,6 +179,19 @@ public struct HangInput
     public bool Swing, Kick, Yank, Dodge, Dive;
 }
 
+/// <summary>Somebody who mustn't be heard. See Controls.LocalQuiet.</summary>
+public struct QuietInput
+{
+    /// <summary>x = right, y = forward. Length ≤ 1: a stick that is pushed a little sneaks.</summary>
+    public Vector2 Move;
+    /// <summary>Degrees to turn this frame: x = yaw right, y = pitch up.</summary>
+    public Vector2 Look;
+    /// <summary>Held.</summary>
+    public bool Take, Hold, Throw, Run, Sneak;
+    /// <summary>1 to 3: this pocket. Turn: the next one (1) or the one before (-1).</summary>
+    public int Pocket, Turn;
+}
+
 /// <summary>A soldier with two guns and two gadgets. See Controls.LocalStand.</summary>
 public struct StandInput
 {
@@ -427,6 +440,11 @@ public struct PointerEvent
 /// Small Wheels uses Controls.LocalWheels():
 ///   W A S D, left click held and dragged flicks tricks, Space ollie, J kickflip, H heelflip, K shove-it, Q E rotate, right click (or L) grab, Left Shift manual, R checkpoint
 ///   Gamepad:  left stick, right stick flicks tricks, A ollie, LB RB rotate, RT grab, B manual, Y checkpoint
+///
+/// Quiet Please uses Controls.LocalQuiet():
+///   W A S D, the mouse looks, Left Shift run, C sneak (on, off), Space hold your breath, E take and stamp,
+///   left click (or F) held and let go throws, 1 2 3 or the wheel what
+///   Gamepad:  left stick (a little: sneak), right stick looks, RB run, B sneak, LB (or LT) hold your breath, A (or X) take and stamp, RT throw, d-pad what
 ///
 /// Last Two Standing uses Controls.LocalStand():
 ///   W A S D, the mouse looks, Left Shift sprint, Space jump, C slide and crouch, V dive, left click fire, right click aim,
@@ -1131,6 +1149,28 @@ public static class Controls
         input.Kick |= MouseHeld() || FpsKeyHeld(FpsFire);
         input.Yank |= AimMouseHeld() || FpsKeyHeld(FpsAim);
         input.Dodge |= FpsKeyHeld(FpsSprint);
+        return input;
+    }
+
+    // ================================================================ quiet API
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static QuietInput LocalQuiet()
+    {
+        var input = new QuietInput();
+        if (frozen) return input;
+        PadQuiet(ref input);
+        var stick = PadLook();
+        input.Move = Vector2.ClampMagnitude(input.Move + KeyAxis(), 1f);
+        input.Look = MouseDelta() * MouseSensitivity + stick * stick.magnitude * StickLookSpeed * Time.unscaledDeltaTime;
+        input.Throw |= MouseHeld() || FpsKeyHeld(FpsFire);
+        input.Take |= FpsKeyHeld(FpsAim);
+        input.Hold |= FpsKeyHeld(FpsJump);
+        input.Run |= FpsKeyHeld(FpsSprint);
+        input.Sneak |= FpsKeyHeld(FpsCrouch);
+        for (int i = 1; i <= 3; i++) if (FpsKeyHeld(Digits[i])) input.Pocket = i;
+        float wheel = Wheel();
+        if (wheel != 0f) input.Turn = wheel > 0f ? -1 : 1;
         return input;
     }
 
@@ -1943,6 +1983,20 @@ public static class Controls
         input.Dodge |= p.buttonEast.isPressed || p.rightShoulder.isPressed;
     }
 
+    static void PadQuiet(ref QuietInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        input.Move += p.leftStick.ReadValue();
+        input.Take |= p.buttonSouth.isPressed || p.buttonWest.isPressed;
+        input.Hold |= p.leftShoulder.isPressed || p.leftTrigger.isPressed;
+        input.Run |= p.rightShoulder.isPressed || p.leftStickButton.isPressed;
+        input.Sneak |= p.buttonEast.isPressed;
+        input.Throw |= p.rightTrigger.isPressed;
+        if (p.dpad.right.wasPressedThisFrame || p.dpad.down.wasPressedThisFrame || p.buttonNorth.wasPressedThisFrame) input.Turn = 1;
+        if (p.dpad.left.wasPressedThisFrame || p.dpad.up.wasPressedThisFrame) input.Turn = -1;
+    }
+
     static bool stickSprint;
 
     static void PadStand(ref StandInput input)
@@ -2273,6 +2327,7 @@ public static class Controls
     static void PadShopper(ref ShopperInput input) { }
     static void PadHang(ref HangInput input) { }
     static void PadWheels(ref WheelsInput input) { }
+    static void PadQuiet(ref QuietInput input) { }
     static void PadStand(ref StandInput input) { }
     static void PadDress(ref DressInput input) { }
     static void PadCrunch(ref CrunchInput input) { }
