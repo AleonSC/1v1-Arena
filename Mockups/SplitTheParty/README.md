@@ -1,6 +1,6 @@
 # Split the Party: a dungeon crawl for two, on a table
 
-A mockup for a new game: two parties of three go through the same four rooms at the same time, turn by turn, and whoever carries the most loot out wins. Nothing of it is in Unity yet, and the name is only a working title.
+A mockup for a new game: two parties of three go through the same four rooms at the same time, turn by turn, and whoever carries the most loot out wins. It is in the game now (`Assets/Scripts/Scenarios/Split/`), and this is where it began. The name is only a working title.
 
 Open `index.html` in a browser to play it, against a simple bot or two at one screen. Or see `pictures/`:
 

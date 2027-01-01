@@ -1,0 +1,13 @@
+{
+    "name": "Split.Tests",
+    "rootNamespace": "Split.Tests",
+    "references": ["Split.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "SPLIT_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "SPLIT_TESTS" }
+    ]
+}
