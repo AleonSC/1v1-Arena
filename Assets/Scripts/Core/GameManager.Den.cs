@@ -398,6 +398,7 @@ public partial class GameManager
         den.Stock = Kept;
         den.Step(party, shot, tvAt, shot == DenRoom.Shot.Table ? TableEyes : shot == DenRoom.Shot.Shelf ? chooser : shot == DenRoom.Shot.Fridge ? cook : shot == DenRoom.Shot.Arcade ? party.Player : shot == DenRoom.Shot.Pool ? Me : dresser, seer, lampLight, dt);
         HeardAttic();
+        if (den.Egg.Slammed) Sfx.PlayLocal(Sound.Mallet, 0.5f, 0.75f); // the bathroom's door
         StepCamera(dt);
         StepRehearsal(dt);
         TableHeard();
