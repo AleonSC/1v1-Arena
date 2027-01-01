@@ -1,4 +1,0 @@
-// node shot.js <folder of renders> [look ...]: puts the phone and the list on, into pictures/
-const {chromium}=require('playwright'),path=require('path'),fs=require('fs');
-(async()=>{const work=process.argv[2],looks=process.argv.slice(3).length?process.argv.slice(3):['real','toys','manga','pixel'],n={real:1,toys:2,manga:3,pixel:4};fs.mkdirSync(path.join(__dirname,'pictures'),{recursive:true});
-const b=await chromium.launch({args:['--allow-file-access-from-files']});for(const l of looks){const p=await b.newPage({viewport:{width:1920,height:1080}});await p.goto('file://'+__dirname+`/hud.html?look=${l}&work=${encodeURIComponent('file://'+work)}`);await p.evaluate(()=>document.fonts.ready);await p.waitForLoadState('networkidle');await p.screenshot({path:path.join(__dirname,`pictures/${n[l]}-${l}.jpg`),type:'jpeg',quality:90});await p.close()}await b.close()})();

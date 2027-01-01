@@ -1,5 +1,5 @@
 // What all of Big Crunch's shaders share: noise, and how round things are read without a seam. The numbers are those of the Deep field
-// mock-up (Mockups/BigCrunch/looks.js). Colours are worked out as they look on a screen, whatever the project's colour space: the film they
+// mock-up (looks.js, gone by now). Colours are worked out as they look on a screen, whatever the project's colour space: the film they
 // go to only keeps numbers (CrunchEye.cs).
 #ifndef CRUNCH
 #define CRUNCH

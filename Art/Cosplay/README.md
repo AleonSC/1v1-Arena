@@ -15,7 +15,7 @@ export MODEL_STORAGE=/path/to/Model-Storage   # the repository, with its large f
 
 To see the crowd move: `node see.mjs film out.mp4 '{"yaw":-4,"pitch":-21,"tall":9}' 3 4`, the last two being which crowd and how many seconds. It needs ffmpeg as well as what's below.
 
-To see a round: `node see.mjs moment out.png start,focus,found,wrong,called 3`. The number picks the crowd. It needs [Playwright](https://playwright.dev) with its Chromium, and .NET: `Tools/ConPress` plays the real rules up to that moment, and the page draws what the HUD would. It should look like `Mockups/ConSpy/pictures/1-real.jpg`.
+To see a round: `node see.mjs moment out.png start,focus,found,wrong,called 3`. The number picks the crowd. It needs [Playwright](https://playwright.dev) with its Chromium, and .NET: `Tools/ConPress` plays the real rules up to that moment, and the page draws what the HUD would.
 
 - **`World.bytes`** holds everything: colors, people at four distances, the hall, the signs and where people can stand. `build.py` writes it; `Sim/Venue.cs` and `see.html` read it. Change all three together.
 - **The light is worked out beforehand.** Every corner of the hall has how much falls on it, `Floor.png` has it for the floor, and every spot has how much there is and from where. People have how much of that reaches each corner of them with others around.

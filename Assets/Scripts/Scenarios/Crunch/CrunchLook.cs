@@ -7,7 +7,7 @@ namespace Crunch
 
     /// <summary>
     /// The Deep field look: a photo by a space telescope. Its colours, shaders and simple shapes. All numbers go back to the mock-up
-    /// (Mockups/BigCrunch/looks.js, LOOKS.deep).
+    /// (looks.js, LOOKS.deep, gone by now).
     /// </summary>
     public static class CrunchLook
     {
