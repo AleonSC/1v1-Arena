@@ -130,12 +130,13 @@ namespace Den.Sim
         {
             bool low = who.y < 1.05f;
             Vector3 mid = new Vector3(Mathf.Lerp((PorchLeft + Right) / 2f, who.x, 0.2f), low ? 1.15f : Up + 0.52f, low ? 2.6f : Mathf.Lerp(1.45f, who.z, 0.15f));
-            float back = low ? 5.6f : 4.35f, a = yaw * Mathf.Deg2Rad;
+            float back = low ? 4.1f : 4.35f, a = yaw * Mathf.Deg2Rad;
             at = mid + new Vector3(-Mathf.Sin(a) * back, (low ? 0.05f : 1.68f) + rise, -Mathf.Cos(a) * back);
             at.y = Mathf.Clamp(at.y, low ? 0.6f : Up + 1.0f, Up + 2.9f);
-            if (!low) at.x = Mathf.Max(at.x, Floor.YardLeft + 0.3f);
+            at.x = Mathf.Max(at.x, Floor.YardLeft + 0.3f);
+            if (low) { at.x = Mathf.Min(at.x, Floor.YardRight - 0.3f); at.z = Mathf.Min(at.z, Floor.YardFar - 0.3f); } // never on the other side of a fence, and in front of the shed
             look = mid;
-            fov = Mathf.Clamp(2f * Mathf.Atan(0.455f / aspect) * Mathf.Rad2Deg, 24f, 52f);
+            fov = Mathf.Clamp(2f * Mathf.Atan((low ? 0.62f : 0.455f) / aspect) * Mathf.Rad2Deg, low ? 33f : 24f, low ? 60f : 52f);
         }
 
         /// <summary>It's what they get to see: on the stairs from a little way up, and until they're nearly down again. was: it is already.</summary>

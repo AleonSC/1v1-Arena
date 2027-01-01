@@ -160,6 +160,20 @@ namespace Den.Tests
         }
 
         [Test]
+        public void TheCameraStaysInTheYardAndOutOfTheShed()
+        {
+            foreach (var who in Treehouse.Corners.Where(c => Treehouse.In(c)))
+                for (int yaw = -180; yaw < 180; yaw += 15)
+                {
+                    Vector3 feet = Floor.World(who, Treehouse.High(who));
+                    Treehouse.Seen(16f / 9f, feet, yaw, 0f, out var at, out _, out _);
+                    if (at.y > 2.1f) continue; // over the fences
+                    Assert.IsTrue(Floor.InYard(new Vector2(at.x, at.z)), $"{at} for {feet}, turned by {yaw}");
+                    Assert.IsFalse(at.x > 10.0f && at.z < -2.2f, $"{at} is in the shed, for {feet}, turned by {yaw}");
+                }
+        }
+
+        [Test]
         public void AClickOnItLeadsUpThere()
         {
             Lookout.Yard(16f / 9f, new Vector2(7f, 0f), out var at, out _, out _);

@@ -272,7 +272,7 @@ if __name__ == '__main__':
         u = PLAN['treehouse'][2]; rise = lambda g, y: ([(*q[:5], (lambda c: (c.__setitem__((slice(None), 1), c[:, 1] + y), c)[1])(q[5])) for q in g[0]], [(b[0], b[1] + y, b[2], b[3]) for b in g[1]]); up = lambda n, p, x, z, a, y=u: rise(guest(each[n], p, (x, z, a)), y)
         them = [up('Shark', 'emote-wave.4', 10.55, 1.15, 200), up('Frog', 'stand', 8.9, 1.3, 120), up('Pumpkin', 'walk.1', 11.05, 3.05, 340, u * 5 / 11), guest(each['Telly'], 'stand', (9.3, -0.9, 20))]
         # Somebody in the cabin, on the porch, on the stairs' lower half, and then the whole of it from the lawn.
-        views = ((10.0, 4.44, -2.94), (10.02, 2.76, 1.41), 28.7, ('TreeRoof', 'TreeNear')), ((9.71, 4.44, -2.92), (9.71, 2.76, 1.43), 28.7, ('TreeRoof', 'TreeNear')), ((10.14, 1.2, -3.0), (10.14, 1.15, 2.6), 28.7, ('TreeRoof', 'TreeNear', 'TreeFar')), ((7.4, 1.4, -3.6), (9.75, 2.35, 2.2), 56, ())
+        views = ((10.0, 4.44, -2.94), (10.02, 2.76, 1.41), 28.7, ('TreeRoof', 'TreeNear')), ((9.71, 4.44, -2.92), (9.71, 2.76, 1.43), 28.7, ('TreeRoof', 'TreeNear')), ((10.14, 1.2, -1.5), (10.14, 1.15, 2.6), 38.5, ('TreeRoof', 'TreeNear', 'TreeFar')), ((7.4, 1.4, -3.6), (9.75, 2.35, 2.2), 56, ())
         sheet([stage.shot(them, (1280, 720), a, b, f, tree=off) for a, b, f, off in views], 2).save(os.path.join(WORK, 'game-treehouse.png'))
     if what == 'basement':
         which = [int(i) for i in sys.argv[2:]]  # only these of its pictures
