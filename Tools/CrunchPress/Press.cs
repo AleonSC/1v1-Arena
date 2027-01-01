@@ -36,7 +36,7 @@ static class Pictures
             h.Step(a, b);
             foreach (var m in h.Events) { s.Happen(h, m); view.Happen(h, m); hud.Happen(h, m); }
             h.Events.Clear();
-            s.Step(h); s.Tell(h);
+            s.Step(h); s.Tell(h); hud.Hear(s);
             step += clock.Elapsed.TotalMilliseconds; clock.Restart();
             Time.deltaTime = Rules.Dt; Time.time = Time.unscaledTime = Time.time + Time.deltaTime;
             view.Draw(h, s, 1f, 1f, Time.deltaTime);
@@ -56,8 +56,9 @@ static class Pictures
             Galaxy a = h.G[0], b = h.G[1];
             a.Mass = 34f; b.Mass = 58f;
             float To(Galaxy x, Galaxy y) => Mathf.Atan2(y.At.y - x.At.y, y.At.x - x.At.x) * Mathf.Rad2Deg;
-            for (int i = 0; i < (kind == "fight" ? 129 : 260); i++) Frame(new Stick { Move = new Vector2(i < 70 ? 0.5f : -0.05f, 0f), Aim = To(a, b), Hold = i >= 60 && i < 125 }, new Stick { Move = new Vector2(i < 90 ? -0.3f : 0f, 0f), Aim = 180f, Hold = kind == "fight" && i > 114 });
+            for (int i = 0; i < (kind == "fight" ? 129 : kind == "aim" ? 124 : 260); i++) Frame(new Stick { Move = new Vector2(i < 70 ? 0.5f : -0.05f, 0f), Aim = To(a, b), Hold = i >= 60 && i < 125 }, new Stick { Move = new Vector2(i < 90 ? -0.3f : 0f, 0f), Aim = 180f, Hold = kind == "fight" && i > 114 });
             if (kind == "fight") b.On[(int)Power.Famine] = 3f;
+            else if (kind == "aim") { }
             else { view.Close = kind == "god0" ? 0 : 1; h.G[view.Close].Held.Move = new Vector2(view.Close == 0 ? 0.8f : -0.7f, -0.15f); a.Wind = b.Wind = a.Threw = b.Threw = a.Cast = b.Cast = 0f; }
             for (int i = 0; i < 4; i++) view.Draw(h, s, 1f, 1f, i > 0 ? 0.016f : 0f, true);
             Picture(kind);

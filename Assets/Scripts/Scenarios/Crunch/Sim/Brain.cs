@@ -8,7 +8,7 @@ namespace Crunch.Sim
     {
         readonly float skill;
         readonly System.Random dice;
-        float next, hold, wait = 1.5f, side = 1f, range = 25f;
+        float next, hold, wait = 1.5f, side = 1f, range = 37f;
         int goal, cast;
         bool holding;
 
@@ -33,19 +33,19 @@ namespace Crunch.Sim
                 int near = -1;
                 for (int k = Rules.Gods; k < Rules.Galaxies; k++) if (h.G[k].Alive && h.G[k].Count > 200 && (near < 0 || (h.G[k].At - g.At).sqrMagnitude < (h.G[near].At - g.At).sqrMagnitude)) near = k;
                 if (near >= 0 && !heavy && g.Count < 17000) { goal = near; range = h.G[near].Out + g.Out * 0.55f; }
-                else { goal = 1 - who; range = heavy ? 30f : g.Count < f.Count * 0.8f && f.Mass < g.Mass ? f.Out + g.Out * 0.8f : 25f; }
+                else { goal = 1 - who; range = heavy ? 42f : 37f; }
             }
             var way = h.G[goal].At - g.At;
             float far = way.magnitude + 0.01f, much = Mathf.Clamp((far - range) / 5f, -1f, 1f);
             way /= far;
             var move = way * much + new Vector2(-way.y, way.x) * (side * 0.55f);
             if (swarm != null) Dodge(h, swarm, who, to / d, ref move);
-            if (d < 17f) move -= to / d * 0.8f;
+            if (d < 27f) move -= to / d * 0.8f;
 
-            float fly = d / 38f, off = Mathf.Sin(h.Time * 1.3f + who * 2f) * (1f - skill) * 7f;
+            float fly = d / 41f, off = Mathf.Sin(h.Time * 1.3f + who * 2f) * (1f - skill) * 7f;
             var aim = to + f.V * (fly * 0.8f) + new Vector2(-to.y, to.x) / d * off;
             if (holding) { hold -= dt; if (hold <= 0f) { holding = false; wait = 1.4f + Luck() * 2.2f * (1.5f - skill * 0.7f); } }
-            else if (wait <= 0f && g.Count > 350 && d < 44f) { holding = true; hold = 0.5f + Luck() * 0.8f; }
+            else if (wait <= 0f && g.Count > 350 && d < 58f) { holding = true; hold = 0.5f + Luck() * 0.8f; }
             if (Luck() < dt * 0.3f)
             {
                 if (g.Mass > 55f) cast |= 1 << (int)Power.White;

@@ -47,9 +47,9 @@ namespace Crunch
             Film(dt);
             clock += dt;
             Vector3 mid = close ? a : (a + b) * 0.5f;
-            float half = close ? 11.5f : Mathf.Abs(a.x - b.x) * 0.5f + 14f, deep = close ? 0f : Mathf.Abs(a.z - b.z) * 0.5f, tall = close ? 14.5f : 20f, rim = close ? 4f : 11.5f, down = close ? 0.46f : 0.66f;
-            float t = Mathf.Tan(Angle * 0.5f * Mathf.Deg2Rad), cos = Mathf.Cos(down), sin = Mathf.Sin(down), top = tall * cos + deep * sin, below = (deep + rim) * sin * 1.15f;
-            float want = Mathf.Max(half / (t * World.aspect), Mathf.Max((top + below) * 0.5f / t, close ? 20f : 62f)) * (wider ? 1.12f : 1f), k = still ? 1f : 1f - Mathf.Exp(-dt * 1.8f);
+            float half = close ? 11.5f : Mathf.Abs(a.x - b.x) * 0.5f + 11f + Mathf.Abs(a.z - b.z) * 0.15f, deep = close ? 0f : Mathf.Abs(a.z - b.z) * 0.5f, tall = close ? 14.5f : 20f, rim = close ? 4f : 11f, down = close ? 0.46f : 0.66f;
+            float t = Mathf.Tan(Angle * 0.5f * Mathf.Deg2Rad), cos = Mathf.Cos(down), sin = Mathf.Sin(down), top = tall * cos + deep * sin, below = (deep * 1.45f + rim) * sin * 1.15f; // the lower one stays above the powers
+            float want = Mathf.Max(half / (t * World.aspect), Mathf.Max((top + below) * 0.5f / t, close ? 20f : 62f)) * (wider ? 1.12f : 1f), k = still ? 1f : 1f - Mathf.Exp(-dt * 2.4f);
             far += (want - far) * k;
             at += (new Vector3(mid.x, (top - below) * 0.5f / cos, mid.z) - at) * k;
             Shake *= Mathf.Exp(-dt * 5f);

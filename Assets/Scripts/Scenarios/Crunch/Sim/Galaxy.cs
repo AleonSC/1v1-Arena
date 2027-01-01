@@ -44,12 +44,16 @@ namespace Crunch.Sim
         }
 
         public bool Has(Power p) => On[(int)p] > 0f;
-        /// <summary>How wide the disc is, 1 at the start, and out to where planets go round.</summary>
-        public float Scale => Mathf.Max(0.16f, Mathf.Sqrt(Count / (float)Rules.Each));
+        /// <summary>How wide the disc is for each of the ten steps that planets go round in, and out to where they do.</summary>
+        public float Scale => Mathf.Max(0.16f, Mathf.Sqrt(Count / (float)Rules.Each)) * Rules.Wide / 10f;
         public float Out => R + 0.7f + 10f * Scale;
+        /// <summary>How hard it pulls at what flies by.</summary>
+        public float Pull => 13f * (Mass + 12f);
         /// <summary>How hard it holds on to its planets.</summary>
         public float Grip => (Mass + 14f) * (God ? 3f : 1f) * (Has(Power.Lead) ? Rules.LeadGrip : 1f);
         public void Shape() => R = 0.8f + Mass * 0.021f;
+        /// <summary>How fast they throw by now.</summary>
+        public float Speed => (Rules.Throw + Rules.ThrowMore * Wind) * (Has(Power.Swift) ? Rules.SwiftThrow : 1f);
         /// <summary>How many planets they are holding by now, if there are enough.</summary>
         public int Wants => Mathf.RoundToInt(Mathf.Min(Rules.Takes + Rules.TakesMore * Wind, Count * Rules.TakesPart + Rules.TakesLeast));
 
