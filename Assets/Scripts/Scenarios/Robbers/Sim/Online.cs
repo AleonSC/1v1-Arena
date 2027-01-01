@@ -4,7 +4,8 @@ namespace Robbers.Sim
 {
     /// <summary>
     /// The game on the joiner's machine, a little ahead of the host's: see Foresight. What they do is the same on both, and guards
-    /// do the same as long as the other one does. Who is seen, caught or shoved, the host has to say.
+    /// do the same as long as the other one does. Who is seen, caught or shoved, the host has to say, and so it does in which room
+    /// the other one is: where a telephone rings or a light goes on.
     /// </summary>
     public sealed class RobbersFollower : Follower<Game, Event>
     {
@@ -26,8 +27,10 @@ namespace Robbers.Sim
         {
             switch (e.Kind)
             {
-                case Ev.Take: case Ev.Bank: case Ev.Full: case Ev.Throw: case Ev.Crash: case Ev.Miss: case Ev.Click: case Ev.Chime: case Ev.Phone: case Ev.Light: case Ev.No: return e.Who == Mine;
-                case Ev.Ring: case Ev.Dark: case Ev.Hurry: return true;
+                case Ev.Take: case Ev.Bank: case Ev.Full: case Ev.Throw: case Ev.Crash: case Ev.Miss: case Ev.Click: case Ev.Chime: return e.Who == Mine;
+                case Ev.No: return e.Who == Mine && Robbers.Sim.Game.Refused(e.N).Why == Why.UsedUp;
+                case Ev.Ring: return e.Who != Mine;
+                case Ev.Dark: case Ev.Hurry: return true;
                 default: return false;
             }
         }
