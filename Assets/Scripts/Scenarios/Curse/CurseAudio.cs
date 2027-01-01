@@ -112,6 +112,10 @@ namespace Cursed
                 case Happening.Lunge: At(CurseNoise.Lunge, m.At, 0.6f); break;
                 case Happening.Missed: At(CurseNoise.Step2, m.At, 0.8f, 6f, 0.7f); break;
                 case Happening.Passed: Own(n, CurseNoise.Passed, 1f); Own(1 - n, CurseNoise.Relief, 0.7f); duck = 1f; break;
+                // The rival hears where it came from, wherever they are.
+                case Happening.Pulse: Own(n, CurseNoise.Pulse, 0.8f); At(CurseNoise.Pulse, m.At, 0.9f, 16f, 0.94f, 1 - n); break;
+                case Happening.Freeze: Own(n, CurseNoise.Freeze, 0.9f); At(CurseNoise.Freeze, m.At, 0.5f, 6f, 1f, 1 - n); break;
+                case Happening.Sprint: At(CurseNoise.Lunge, m.At, 0.5f, 6f, 1.25f); break;
                 case Happening.Slam: At(CurseNoise.Slam, m.At, 1f, 11f); break;
                 case Happening.Rattle: At(CurseNoise.Rattle, m.At, 0.7f, 6f); break;
                 case Happening.Burst: At(CurseNoise.Burst, m.At, 0.95f, 9f); break;
@@ -171,7 +175,7 @@ namespace Cursed
             }
 
             rain.Set((s.Pace > 0f || s.Outcome != 0 ? 0.20f : 0.10f) * Master);
-            Around(croak, s.It, s.Pause > 0f ? 0.5f : 0.8f, 6f, 1f, master, s.Holder);
+            Around(croak, s.It, s.Frozen > 0f ? 0f : s.Pause > 0f ? 0.5f : 0.8f, 6f, 1f, master, s.Holder);
             Around(clock, clockAt, 0.35f, 3f, 1f, master);
             // The music box runs down when it is in the room with it.
             Around(box, boxAt, 0.42f, 3f, Mathf.Lerp(0.55f, 1f, Mathf.InverseLerp(2.5f, 7f, (s.It - boxAt).magnitude)), master);

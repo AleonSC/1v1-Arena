@@ -98,7 +98,7 @@ namespace Beach
         public void Show(Game g, int who, Vector2 at, float yaw, float ground, float time, int won, float dt)
         {
             var me = g.P[who];
-            float speed = me.Vel.magnitude, full = g.Fullness(who), run = Mathf.InverseLerp(2.6f, 3.9f, speed), wave = Mathf.Sin(time * 2.2f + who * 2f);
+            float speed = me.Vel.magnitude, full = g.Fullness(who), run = Mathf.InverseLerp(2.6f, 3.9f, speed), sprint = Mathf.InverseLerp(4.2f, Rules.Run, speed), wave = Mathf.Sin(time * 2.2f + who * 2f);
             var grip = me.Holds >= 0 ? Grips[me.Holds] : default;
             var p = Stand;
             Stepped = false;
@@ -108,10 +108,10 @@ namespace Beach
 
             if (moves)
             {
-                float far = Mathf.Lerp(0.24f, 0.44f, run);
+                float far = Mathf.Lerp(0.24f, 0.44f, run) + 0.10f * sprint;
                 March(speed, far, dt);
                 p.Hip = Vector3.Lerp(P(0f, 0f, 0.89f), P(0.02f, 0f, 0.86f), run) + P(0f, 0f, 0.025f * beat);
-                p.Chest = p.Hip + Vector3.Lerp(P(0.04f, 0f, 0.4f), P(0.12f, 0f, 0.38f), run);
+                p.Chest = p.Hip + Vector3.Lerp(P(0.04f, 0f, 0.4f), P(0.12f + 0.08f * sprint, 0f, 0.38f - 0.02f * sprint), run);
                 Walk(ref p, phase, far, Mathf.Lerp(0.10f, 0.34f, run));
                 p.Twist = -10f * swing * (0.4f + run);
                 p.LHand = P(0.06f - Mathf.Lerp(0.16f, 0.30f, run) * swing, 0.26f, Mathf.Lerp(0.90f, 1.08f, run)); p.RHand = P(0.10f + Mathf.Lerp(0.14f, 0.28f, run) * swing, -0.27f, Mathf.Lerp(0.98f, 1.10f, run));
@@ -166,6 +166,17 @@ namespace Beach
                     haste = 60f;
                     break;
                 }
+                case Act.Poke:
+                {
+                    // A jab with the blade: down at what stands on the sand, up at the bird
+                    bool bird = g.Woke > 0f && g.Waker == who;
+                    float k = Mathf.Clamp01(me.T / Rules.PokeFor), jab = Mathf.Sin(Mathf.Clamp01(k * 1.25f) * Mathf.PI);
+                    p.Hip = P(0.02f + 0.08f * jab, 0f, bird ? 0.90f : 0.82f); p.Chest = P(0.08f + 0.14f * jab, 0f, bird ? 1.28f : 1.18f); p.LFoot = P(0.28f, 0.12f, 0f); p.RFoot = P(-0.26f, -0.13f, 0f); p.RHeel = 30f;
+                    p.RHand = bird ? P(0.22f + 0.10f * jab, -0.14f, 1.38f + 0.26f * jab) : P(0.14f + 0.32f * jab, -0.16f, 1.02f - 0.12f * jab); p.Aim = bird ? P(0.5f, 0.05f, 1f) : P(1f, 0.1f, -0.45f);
+                    p.LHand = P(-0.05f, 0.40f, 1.1f); p.RElbow = P(-0.6f, -1f, 0.2f); p.Look = P(0f, bird ? -22f : 14f, 0f);
+                    haste = 60f;
+                    break;
+                }
                 case Act.Stumble:
                 {
                     float k = Mathf.Clamp01(me.T / 0.45f), off = Mathf.Clamp01((me.T - 0.45f) * 3f);
@@ -192,7 +203,7 @@ namespace Beach
 
             // Both hands go to what they hold
             bool both = grip.How == Hold.Arms || grip.How == Hold.Pushed || grip.How == Hold.Hangs && (me.Pours || g.Over && won > 0);
-            if (both && me.Act != Act.Swing)
+            if (both && me.Act != Act.Swing && me.Act != Act.Poke)
             {
                 float a = p.Tip * Mathf.Deg2Rad, wide = Mathf.Min(grip.How == Hold.Hangs ? 0.16f : grip.Wide, 0.36f) - 0.02f;
                 float back = grip.How == Hold.Pushed && !me.Pours ? -grip.Deep * 0.96f : 0f, high = grip.How == Hold.Pushed && me.Pours ? 0.25f : grip.High * (grip.How == Hold.Hangs ? 0.5f : 1f);
@@ -200,7 +211,7 @@ namespace Beach
                 p.LHand = mid + P(0f, wide, 0f); p.RHand = mid + P(0f, -wide, 0f); p.LElbow = P(-0.5f, 1f, -0.5f); p.RElbow = P(-0.5f, -1f, -0.5f);
             }
             face.Model = gasp ? "Face gasp" : "Face laugh";
-            bool swings = me.Act == Act.Swing;
+            bool swings = me.Act == Act.Swing || me.Act == Act.Poke;
             Settle(p, at, yaw, ground + up, lean, haste, me.Holds >= 0 && !swings, dt);
 
             if (grip.How == Hold.Hangs && !both)

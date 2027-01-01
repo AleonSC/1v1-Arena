@@ -33,6 +33,22 @@ half4 Out(half3 c, half a)
     return half4(c, a);
 }
 
+// The same for what's drawn over the picture so far: c is added, and covers a of it. That's right as it is in linear colour. In gamma the picture
+// holds roots, and light added to a root counts for many times too much: the night turned white. So this finds the pair that comes out
+// as it should over what's usually behind the fog, and close to it over anything darker or brighter.
+half4 Over(half3 c, half a)
+{
+    #ifdef UNITY_COLORSPACE_GAMMA
+    c /= 1 + max(c.r, max(c.g, c.b)) * 0.10;
+    const half3 usual = 0.035, bright = 0.20;
+    half3 was = LinearToGammaSpace(usual), now = LinearToGammaSpace(c + (1 - a) * usual);
+    half left = saturate(dot(LinearToGammaSpace(c + (1 - a) * bright) - now, 0.3333) / (LinearToGammaSpace(bright).r - was.r));
+    return half4(max(now - left * was, 0), 1 - left);
+    #else
+    return Out(c, a);
+    #endif
+}
+
 // How much gets past everyone on the way from a spot in some direction. soft: how fast a shadow's edge blurs.
 half Past(float3 p, float3 way, float most, float soft)
 {

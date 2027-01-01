@@ -85,7 +85,7 @@ Shader "Arena/BridgeAir"
                 {
                     // Lit from inside, and what stands in the lamp's light glows as a whole.
                     float3 off = LAMPS[k] - i.world;
-                    light += WARM * _BridgeNow.y * (Hang(eye, way, LAMPS[k], from, to) * glow + thick * 0.26 / (0.8 + dot(off, off)));
+                    light += WARM * _BridgeNow.y * (Hang(eye, way, LAMPS[k], from, to) * glow + thick * 0.17 / (0.8 + dot(off, off)));
                 }
                 if (_Sheet > 1.5)
                     for (int g = 0; g < 2; g++)
@@ -96,9 +96,9 @@ Shader "Arena/BridgeAir"
                         float along = dot(off, way);
                         float3 miss = eye + way * along - _BridgeGold[g].xyz;
                         float far = length(miss);
-                        light += GOLD * power * (0.030 / (far + 0.12) * smoothstep(-0.35, 0.15, miss.y) * exp(-far * 1.1) + 0.42 * Beams(miss.xy) * smoothstep(0.02, 0.2, far) * exp(-far * 1.9));
+                        light += GOLD * power * (0.018 / (far + 0.12) * smoothstep(-0.35, 0.15, miss.y) * exp(-far * 1.1) + 0.27 * Beams(miss.xy) * smoothstep(0.02, 0.2, far) * exp(-far * 1.9));
                     }
-                return Out(haze * thick + light, thick);
+                return Over(haze * thick + light, thick);
             }
             ENDCG
         }

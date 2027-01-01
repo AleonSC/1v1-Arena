@@ -13,6 +13,7 @@ namespace Cursed
         Rain, Croak, Television, Clock, MusicBox,
         Heart, Step1, Step2, Step3, Tile1, Tile2, Foot1, Foot2, Foot3, Boards, Moan, Lunge, Passed, Relief,
         Slam, Rattle, Burst, Creak, Thunder1, Thunder2, Bell, Scream,
+        Pulse, Freeze,
         Count
     }
 
@@ -333,6 +334,30 @@ namespace Cursed
                         return v * 0.4f + a.Band * Hump(t, 0.24f, 0.18f) * 0.45f;
                     }, 0.6f);
                 }
+                case CurseNoise.Pulse: // sonar, out of a toy: a ping that sinks, and its echoes
+                    a = new Filter(900, 1.5f);
+                    return One(2.2f, 0.8f, 1.1f, t =>
+                    {
+                        float v = 0f;
+                        for (int i = 0; i < 4; i++)
+                        {
+                            float s = t - i * 0.34f;
+                            if (s < 0f) break;
+                            v += (Sin((660f - 60f * Math.Min(s, 0.5f)) * s) + 0.35f * Sin(1324f * s)) * Hit(s, 0f, 6f) * Exp(-i * 1.1f);
+                        }
+                        a.Tune(300 + 1500 * Hump(t, 0.12f, 0.12f), 1.5f);
+                        a.Run(hiss.Next());
+                        return v * 0.6f + a.Band * Hump(t, 0.14f, 0.1f) * 0.5f + 0.7f * Sin((70 - 25 * Math.Min(t, 0.6f)) * t) * Hit(t, 0f, 6f);
+                    }, 0.5f);
+                case CurseNoise.Freeze: // a flashgun: a pop, ice, and the whine of it loading again
+                    a = new Filter(5200, 1.5f); b = new Filter(2900, 16f); c = new Filter(4300, 20f);
+                    return One(1.9f, 0.85f, 0.6f, t =>
+                    {
+                        float w = hiss.Next(), crack = w > 0.992f ? Exp(-t * 2.5f) : 0f;
+                        a.Run(w * Hit(t, 0f, 34f)); b.Run(crack * 6f); c.Run(crack * 5f);
+                        p = (p + (1900f + 2600f * t) / Rate) % 1f;
+                        return a.Band * 1.6f + b.Band + c.Band + Sin(95 * t) * Hit(t, 0f, 22f) * 0.9f + 0.05f * Sin(p) * Smooth(0.25f, 0.7f, t) * (1f - Smooth(1.3f, 1.85f, t));
+                    }, 0.3f);
                 case CurseNoise.Moan: // from another room
                 {
                     var mouth = new Filter(420, 5f); var nose = new Filter(980, 6f); var far = new Filter(900, 0.7f);

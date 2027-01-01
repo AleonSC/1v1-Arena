@@ -61,7 +61,7 @@ There is no main menu: you come home through the front door into a 90s living ro
   - On a gamepad the left stick aims, the right one tilts, hold A (or RT) and let go to shoot, LT with the left stick is spin, press the right stick to look from above, B steps away.
   - **Foosball** is first to 5, and your goal is always on the left. A man goes wherever the mouse is, on every one of your rods (or W S, or the left stick, slide them). **Hold** left click (Space, A or RT) to draw back and **let go** to kick: a tap is a pass, longer is a shot. **Hold right click** (Shift, LT) to keep the ball under a foot and take it along, for four seconds at most. Your men in front of the ball lift their feet by themselves. **V** (press the right stick) looks from above.
   - Alone it's practice. **Q** (Y) calls a bot over, who plays as well as the difficulty in the settings. Online whoever steps up to the table plays, and everybody else in the garage watches.
-- **The attic** is over the garage. Pull the cord that hangs from the ceiling there and the stairs unfold; pull it again to fold them up. Up there are places for nine **trophies**, for matches won **online**: after 1, 5, 10, 25, 50, 75, 100, 150 and 250 of them. Matches against bots don't count.
+- **The attic** is over the garage. Pull the cord that hangs from the ceiling there and the stairs unfold. To fold them up again press **Q** (Y) at either end of them, or use them from the side. Up there are places for nine **trophies**, for matches won **online**: after 1, 5, 10, 25, 50, 75, 100, 150 and 250 of them. Matches against bots don't count.
   - What you haven't won yet is under a dust sheet. Once you have, the hatch glows, and the sheet comes off when you get up there. The last one is you, in gold, wearing whatever you wear.
   - Use a trophy to pick it up, then another place to put it there: the two change places. Friends who visit see yours, where you put them.
 - **The instant camera** is on the little ledge by the TV, next to the **photo album**. Take it and you see through its finder: look around as in first person, walk slowly, and take the picture with Space (Enter, A) or a click. **V** (gamepad: Y) turns it round for a **selfie**, at arm's length, with room for a friend next to you. Esc (B) puts it back. There's one camera, so whoever has it has it.
@@ -235,7 +235,10 @@ The gate goes up and down by itself. Squires in steel helmets are decoys. For th
 - Cameras, lasers, cut glass and running feet all give the thief away. No power means no cameras, lasers or grilles for seven seconds.
 
 **The Curse (first-person):** something walks towards whoever is cursed. It never stops, and only they can see it. Don't let it catch you, and don't be the cursed one at midnight (2 minutes).
-W A S D move, Mouse look, Click lunge, Space slam a door. Gamepad: RT lunge, A slam. M: music on/off.
+W A S D move, Mouse look, Click lunge, Space slam a door, Q pulse, E (or right click) freeze it or sprint. Gamepad: RT lunge, A slam, Y pulse, LT freeze or sprint. M: music on/off.
+- **Pulse** (both, every 15 seconds): a wave runs through the house. For 4 seconds you see your rival in blue and it in red, through walls. Your rival sees the wave, and hears where it came from.
+- **Freeze it** (cursed, every 16 seconds): a flash that stops it for 2.5 seconds, from up to 8 metres away.
+- **Sprint** (not cursed, every 14 seconds): faster than your rival for 1.8 seconds.
 - **Cursed:** touch your rival to pass it on. They can't give it back for 4 seconds. You run faster. The blue arrow on your camera shows where they are, the red one where it is.
 - **The televisions and night-lights** go dim when it comes near, whoever it's after. Lightning shows it to both of you.
 - **Doors:** slam one behind you. Your rival has to break through; it just opens them.
@@ -854,13 +857,13 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 | Shove | E | X |
 | Point | Mouse | Right stick |
 | Throw (hold to aim, let go) | Click or F | RT |
-| Ring a phone / turn on the lights where you point | 1 / 2 | LB / RB |
+| Ring the phone / turn on the lights in the other one's room | 1 / 2 | LB / RB |
 | Tip off the guards | 3 | Y |
 
 - **The car:** yours is on your side of the house. Only what's in it counts. The sack holds 7, and slows you down as it fills. Paintings, the harp and the big clock take both arms.
 - **What you see:** only what your burglar could see. The rest is violet, with the guards' torches and the noise they make.
 - **Guards:** three walk, one sleeps in the hall. Tiptoeing is silent. Caught, you drop everything and get thrown out; anybody can pick it up.
-- **Tricks:** 3 things to throw (one more every 24 seconds), 2 phone calls, 2 light switches, and 1 tip-off that sends a guard to where the other one is.
+- **Tricks:** 3 things to throw (one more every 24 seconds), 2 phone calls, 2 light switches, and 1 tip-off that sends the guards to where the other one is. All but the throw go off in whatever room the other one is in. If they're outside, or you ring them in the vault, which has no phone, the game says so and you keep the trick.
 - **Shoving:** they drop their best piece. Next to a suit of armour, everybody hears it. From behind, you can pick their pocket instead.
 - **The vault:** its dial is in the hall, and cracking it is slow. Red beams guard the gold and the diamond, the most valuable thing here. It glitters through walls, so everybody knows who has it.
 
@@ -902,14 +905,16 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 | | Keyboard, mouse | Gamepad |
 |---|---|---|
 | Move | W A S D | Left stick |
-| Run (spills) | Left Shift | LT |
-| Take, put down, or swap a container; fill and pour (hold) | Space | A |
+| Sprint (spills) | Left Shift | LT |
+| Take, put down, or swap a container; fill and pour (hold); wake the pelican | Space | A |
 | Paddle | E, click or F | X or RT |
+| Puncture (3 times) | Q | Y |
 
 - **Containers:** eleven of them lie about, somewhere else every time, from a teapot (5 litres) to a bathtub (38). The more one holds, the slower you are.
-- **Spilling:** walking hardly spills anything, running does. A watering can, a cool box and a teapot spill least.
-- **The lifeguard:** a pelican watches a strip of the sea, which is lit up. Take water there for more than a moment and all you carry is gone. Now and then it nods off.
+- **Spilling:** walking hardly spills anything, sprinting does. A watering can, a cool box and a teapot spill least.
+- **The lifeguard:** a pelican watches a strip of the sea, which is lit up. Take water there for more than a moment and all you carry is gone. Now and then it nods off. Go right up to it then and wake it: for 4 seconds it looks for your rival.
 - **The paddle:** knocks half of the water out of what your rival carries. Your hands are full with a wheelbarrow or a bathtub.
+- **Holes:** each of you can puncture three containers, lying about or in your rival's hands. They leak for the rest of the game, so sprint home with them.
 
 **Shotgun (race):** Mom is paying, and there is one front seat. You both fill a bag in the store, and when "Mom's checked out" you run for the car, across a parking lot in the worst storm in years. First into the front passenger seat wins the round; best of three.
 
@@ -1031,11 +1036,13 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 |---|---|---|
 | Steer | A D | Left stick |
 | Brake (hold) | S | LT |
+| Dash | Space | A |
 
 - **Speed:** comes by itself. It stops at 960 mph: arrows, a slipstream, or being far behind take you to 1,000.
 - **Arrows:** give you 32 mph.
 - **Yellow gates:** they block a part of the pipe, and some turn. A crash costs four tenths of your speed.
-- **Walls of light:** beside your rival's you get faster. Touch it, and you lose a tenth of your speed.
+- **Walls of light:** beside your rival's you get faster. Touch it, and you lose a tenth of your speed. Where it fades out at its end, it does nothing.
+- **Dash:** half a second of up to 220 mph more, every five seconds, and straight through the light. Steer into your rival with it, and they fly aside, lose speed and can hardly steer for a moment: best just before a gate.
 - **Tunnels:** ride all the way round. Where the roof ends, you slide back down, and that costs speed.
 
 **Big Crunch (sports game):** two gods sit cross-legged above a galaxy each and move it by hand. 36,000 planets circle the black holes, and every one of them can be thrown. Make your rival's black hole eat so much that it swallows the universe. You are always the fire god on the host's machine and the ice god on the joiner's.
@@ -2051,7 +2058,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Scenarios/HalfPipe/` — Half Light. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Track.cs` (the pipe, its tunnels, gates and arrows, all worked out from a list of turns), `Rider.cs` (one of the two, and the light behind them), `Race.cs`, `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `HalfLight.cs` ties it to the match. `HalfView.cs` (what there is to see), `HalfEye.cs` (the camera, and the film it draws on), `HalfRoad.cs` (builds the pipe as you go), `HalfBike.cs`, `HalfLook.cs` (colours), `HalfHud.cs`, `HalfSounds.cs` and `HalfAudio.cs` turn it into picture and sound
 - `Art/HalfPipe/` + `Resources/HalfPipe/` — the menu's picture (`menu.py`), its shaders and its clouds
-- `Tools/HalfPress/` — makes pictures of any moment without Unity: the top of `press.js` says how. `match.js` compares the game with the pictures of its mockup, `Mockups/HalfLight/pictures/day-*.jpg`, dot by dot: run it after changing how it looks. `clouds.js` works out the clouds
+- `Tools/HalfPress/` — makes pictures of any moment without Unity: the top of `press.js` says how. `match.js` compares the game's road and sky with its mockup's (`Mockups/HalfLight/pictures/day-*.jpg`), dot by dot: run it after changing how they look. The bikes and their light are the game's own. `clouds.js` works out the clouds
 - `Scenarios/Crunch/` — Big Crunch. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Galaxy.cs`, `Heavens.cs` (the seven galaxies, powers, who loses: this is what goes over the line), `Swarm.cs` (the 36,000 planets, worked out in eight parts at once; each machine has its own, and the joiner's are kept to the host's numbers), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `BigCrunch.cs` ties it to the match. `CrunchView.cs` (what there is to see), `CrunchEye.cs` (the camera, and the film it draws on), `CrunchShapes.cs` (grows the gods), `CrunchGod.cs` (how they move, and their sashes), `CrunchLook.cs` (colours), `CrunchHud.cs`, `CrunchSounds.cs` and `CrunchAudio.cs` turn it into picture and sound
 - `Art/Crunch/` + `Resources/Crunch/` — the menu's picture (`menu.py`) and its shaders
@@ -2821,6 +2828,8 @@ All in `Scenarios/Beach/Sim/Rules.cs`:
 - `Walk`, `Run`, `Heavy`, `Wade` — how fast they are, and what a full container and the sea do to that
 - `SpillWalk`, `SpillRun` — what part of the water they spill a second
 - `Knock`, `KnockOwn`, `SwingReach`, `SwingAgain`, `Safe` — the paddle
+- `Pokes`, `Leak` — how many containers each can puncture, and what part of the water runs out a second
+- `WakeNear`, `WokeFor`, `WokeSpeed` — waking the pelican: from how near, and how long and how fast it then follows the other one
 - `GazeHalf`, `GazeSpeed`, `Sure`, `Doze…`, `ToldFor` — the pelican. Easier: a larger `Sure`, or a smaller `GazeHalf`
 
 What every container holds, how fast it fills, how slow it makes you and how much it spills is in `Vessels` in `Shore.cs`. How good the bot is, is in `Brain.cs`; the tests let it play itself.
@@ -2902,8 +2911,11 @@ All in `Scenarios/HalfPipe/Sim/Rules.cs`:
 - `Pad`, `Crash`, `Touch`, `Draft` — what arrows, gates and walls of light do to the speed
 - `Behind`, `Far`, `Catch` — how much whoever is behind is helped
 - `Turn`, `TurnFast`, `Falls` — steering, and how hard the open pipe pulls to the bottom
+- `DashPush`, `DashGain`, `DashLong`, `DashWait` — how much faster a dash is, what of it stays, how long it lasts, and how long until the next
+- `DashSide`, `Knock`, `KnockCosts`, `KnockLasts` — how hard a dash goes to the side, and what it does to whoever it hits
+- `Solid` — how much of the light counts. The same number is in `HalfPipe.cginc`, where the light begins to fade
 
-The track is in `Track.cs`: `turns`, `Tunnels`. Its tests say it is the same as the mockup's, so change both. How good the bot is: `Brain.cs`.
+The track is in `Track.cs`: `R` (how wide the pipe is; also in `HalfPipe.cginc`), `turns`, `Tunnels`. Its tests say it is the same as the mockup's, so change both. How good the bot is: `Brain.cs`.
 
 ## Tune Big Crunch
 All in `Scenarios/Crunch/Sim/Rules.cs`:

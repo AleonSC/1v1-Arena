@@ -44,7 +44,7 @@ namespace HalfPipe.Tests
             Assert.AreEqual(1708.9468f, Track.Pads[5].S, 0.01f);
             Assert.AreEqual(97.4102f, Track.Pads[5].A, 0.01f);
             Track.At(11300f, out var p, out var t, out var u, out var n);
-            Assert.Less((p - new Vector3(-1409.4126f, -94.5433f, 9182.2142f)).magnitude, 0.05f);
+            Assert.Less((p - new Vector3(-1462.3487f, -94.5433f, 9151.6847f)).magnitude, 0.05f);
             Assert.Less((t - new Vector3(-0.068659f, -0.105642f, 0.992031f)).magnitude, 1e-4f);
             Assert.Less((u - new Vector3(-0.007294f, 0.994404f, 0.105390f)).magnitude, 1e-4f);
             Assert.Less((n - new Vector3(0.997613f, 0f, 0.069046f)).magnitude, 1e-4f);
@@ -139,6 +139,95 @@ namespace HalfPipe.Tests
         }
 
         [Test]
+        public void ThePipeNeverRunsThroughItself()
+        {
+            // Two pipes, the arches over them, and some air between
+            const float apart = 2f * (Track.R + 3.1f) + 8f;
+            for (int i = 0; i < Track.P.Length; i += 2)
+                for (int j = i + 80; j < Track.P.Length; j += 2)
+                    if ((Track.P[i] - Track.P[j]).magnitude < apart) Assert.Fail($"at {i * Track.Step} and {j * Track.Step}");
+        }
+
+        [Test]
+        public void LightThatGoesOutDoesNotCount()
+        {
+            bool Hit(float part)
+            {
+                var g = Alone(2700f, 0f, 700f);
+                g.Riders[1].Put(2700f + Rules.Trail(700f) * part, 0f, 700f);
+                g.Step(hands, hands);
+                return g.Events.Any(e => e.Kind == Ev.Touch);
+            }
+            Assert.IsTrue(Hit(0.5f));
+            Assert.IsTrue(Hit(Rules.Solid - 0.03f));
+            Assert.IsFalse(Hit(Rules.Solid + 0.03f));
+        }
+
+        [Test]
+        public void NobodyIsHitWithoutTouchingTheLight([Values(1, 2, 3, 4)] int seed)
+        {
+            var g = new Race();
+            Brain a = new Brain(0.9f, seed), b = new Brain(0.5f, seed + 50);
+            var dice = new System.Random(seed);
+            float one = 0f, two = 0f;
+            while (!g.Over)
+            {
+                if (g.Tick % 30 == 0) { one = (float)dice.NextDouble() * 2f - 1f; two = (float)dice.NextDouble() * 2f - 1f; }
+                Stick p = a.Think(g, 0), q = b.Think(g, 1);
+                p.Steer = Mathf.Clamp(p.Steer + one, -1f, 1f); q.Steer = Mathf.Clamp(q.Steer + two, -1f, 1f);
+                g.Step(p, q);
+                foreach (var e in g.Events.Where(e => e.Kind == Ev.Touch))
+                {
+                    var me = g.Riders[e.Who];
+                    Assert.IsTrue(g.Riders[1 - e.Who].Wall(me.S, out float wall));
+                    // Touching, or just through it in this very step
+                    Assert.Less(Mathf.Abs(Track.Wrap(me.A - wall)), 8f);
+                }
+                g.Events.Clear();
+            }
+        }
+
+        static readonly Stick dash = new Stick { Dash = true };
+
+        [Test]
+        public void ADashIsFasterAndHasToFillUpAgain()
+        {
+            Race g = Alone(2700f, 0f, 700f), plain = Alone(2700f, 0f, 700f);
+            g.Riders[0].Wait = 0f;
+            for (int i = 0; i < 60; i++) { g.Step(i % 2 == 0 ? dash : hands, hands); plain.Step(hands, hands); }
+            Assert.AreEqual(1, g.Events.Count(e => e.Kind == Ev.Dash));
+            Assert.Greater(g.Riders[0].S, plain.Riders[0].S + 20f);
+            Assert.Greater(g.Riders[0].V, plain.Riders[0].V + 15f);
+            for (int i = 60; i < Rules.DashWait / Rules.Dt + 4; i++) g.Step(i % 2 == 0 ? dash : hands, hands);
+            Assert.AreEqual(2, g.Events.Count(e => e.Kind == Ev.Dash));
+        }
+
+        [Test]
+        public void ADashKnocksTheOtherOneAside([Values(-1, 1)] int way, [Values(0, 1)] int who)
+        {
+            var g = Alone(2700f, 0f, 700f);
+            Rider me = g.Riders[who], them = g.Riders[1 - who];
+            me.Put(2700f, 0f, 700f); them.Put(2703f, way * 14f, 700f);
+            me.Wait = 0f;
+            for (int i = 0; i < 40; i++) { var s = new Stick { Dash = i == 0, Steer = i < 12 ? way : 0f }; g.Step(who == 0 ? s : hands, who == 0 ? hands : s); }
+            Assert.AreEqual(1, g.Events.Count(e => e.Kind == Ev.Knock && e.Who == 1 - who));
+            Assert.AreEqual(0, g.Events.Count(e => e.Kind == Ev.Knock && e.Who == who));
+            Assert.Greater(way * them.A, 30f);
+            Assert.Less(them.V, me.V - 60f);
+        }
+
+        [Test]
+        public void ADashGoesThroughTheLight()
+        {
+            var g = Alone(2700f, -8f, 700f);
+            g.Riders[1].Put(2800f, 0f, 700f); g.Riders[0].Put(2700f, -8f, 700f);
+            g.Riders[0].Safe = g.Riders[0].Wait = 0f;
+            for (int i = 0; i < 12; i++) g.Step(new Stick { Dash = true, Steer = 1f }, hands);
+            Assert.Greater(g.Riders[0].A, 2f);
+            Assert.AreEqual(0, g.Events.Count(e => e.Kind == Ev.Touch));
+        }
+
+        [Test]
         public void AnArrowPushes()
         {
             var p = Track.Pads[0];
@@ -152,8 +241,9 @@ namespace HalfPipe.Tests
         public void WhatHandsDoFitsIntoOneNumber()
         {
             Assert.AreEqual(0, new Stick().Pack());
-            var s = Stick.Unpack(new Stick { Steer = -1f, Brake = 1f }.Pack());
-            Assert.AreEqual((-1f, 1f), (s.Steer, s.Brake));
+            var s = Stick.Unpack(new Stick { Steer = -1f, Brake = 1f, Dash = true }.Pack());
+            Assert.AreEqual((-1f, 1f, true), (s.Steer, s.Brake, s.Dash));
+            Assert.AreEqual(Stick.Taps, new Stick { Dash = true }.Pack());
             Assert.AreEqual(0f, Stick.Unpack(0).Steer);
         }
     }

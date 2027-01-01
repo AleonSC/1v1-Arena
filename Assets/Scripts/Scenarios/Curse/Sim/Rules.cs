@@ -7,11 +7,14 @@ namespace Cursed.Sim
     {
         public Vector2 Move, Look;
         public bool Fire, Jump;
+        /// <summary>The wave that shows everyone, and what only the cursed one or only the other one can do.</summary>
+        public bool Pulse, Trick;
     }
 
     public enum Happening : byte
     {
         None, Footstep, Lunge, Missed, Passed, Slam, Rattle, Burst, Creak, Swing, ItStep, Lightning, Chime, Caught, Midnight,
+        Pulse, Freeze, Sprint,
     }
 
     /// <summary>Something that happened, for the picture and the sound to react to. What: a player or door number, if it has one.</summary>
@@ -34,6 +37,11 @@ namespace Cursed.Sim
 
         // What walks. It stands still at first, then it's slow. It hurries more towards midnight, and the longer the same player keeps the curse. So do they.
         public const float WakeTime = 5f, ItSlow = 1.1f, ItFast = 2.6f, ItPerSecond = 0.03f, ItMost = 4.2f, ItReach = 0.85f;
+
+        // What they can do now and then. A pulse goes out from whoever sends it, and shows them their rival and it, through walls, once it has got there.
+        public const float PulseTime = 4f, PulseWait = 15f, PulseSpeed = 22f;
+        // The cursed one can stop it for a moment, and the other one can run.
+        public const float FreezeTime = 2.5f, FreezeWait = 16f, FreezeReach = 8f, SprintTime = 1.8f, SprintWait = 14f, SprintFactor = 1.4f;
 
         // Doors.
         public const float SlamReach = 1.9f, SlamTime = 0.13f, BurstTime = 0.18f, SwingTime = 1.6f, PushTime = 0.6f, StaysShut = 8f, BrokenTime = 3f;

@@ -357,7 +357,7 @@ namespace Den.Sim
             Slides(YardIn), Slides(YardOut), Down(CellarIn), Down(CellarOut),
             // The hatch in the garage's ceiling, by its cord and then by the side of the stairs, and the stairs from below and from above.
             new Spot { What = Use.Attic, At = new Vector2(LoftRight, LoftNear + 0.10f), From = new Vector2(-7.40f, LoftZ), Reach = 0.62f },
-            new Spot { What = Use.Attic, At = new Vector2(-8.00f, LoftFar), From = new Vector2(-7.95f, -0.95f), Reach = 0.40f, Nth = 1 },
+            new Spot { What = Use.Attic, At = new Vector2(-8.00f, LoftFar), From = new Vector2(-7.95f, -0.95f), Reach = 0.40f, Along = 0.45f, Nth = 1 },
             new Spot { What = Use.Climb, At = LoftFoot + new Vector2(-0.35f, 0f), From = LoftFoot, Reach = 0.60f },
             new Spot { What = Use.Climb, At = LoftTop + new Vector2(0.40f, 0f), From = LoftTop, Reach = 0.62f },
             Stand(0), Stand(1), Stand(2), Stand(3), Stand(4), Stand(5), Stand(6), Stand(7), Stand(8),

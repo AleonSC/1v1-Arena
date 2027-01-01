@@ -40,8 +40,8 @@ namespace Bridge.Sim
         /// <summary>The least time between two things that somebody says, and how long it stays over their head.</summary>
         public const float SayEvery = 0.9f, SayTime = 2.6f;
 
-        // In the swap: they're there, the cases change hands, they're back, the lids go up, and it's over.
-        public const float MeetAt = 0.95f, TradeAt = 1.55f, LeaveAt = 1.95f, BackAt = 2.95f, OpenAt = 4.3f, SwapTime = 7.6f;
+        // In the swap: they're there, and nobody lets go; the cases change hands, they're back, the lids go up, and it's over.
+        public const float MeetAt = 1.0f, TradeAt = 2.1f, LeaveAt = 2.45f, BackAt = 3.55f, OpenAt = 4.9f, SwapTime = 8.8f;
 
         public const float Seconds = WalkTime + TalkTime + SwapTime;
     }
