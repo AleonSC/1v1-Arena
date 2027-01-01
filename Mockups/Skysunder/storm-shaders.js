@@ -133,7 +133,7 @@ SHADERS.fxJet = fx(`
   float body = pow(saturate(1. - y), .8) * smoothstep(0., .10, y), e = w + .02;
   float A = Hard((.52 + .48 * h * (1. - f)) * body - x, e), B = Hard((.36 + .36 * h * (1. - f)) * body - x, e), C = Hard(.24 * body * (1. - y * 1.3) - x, e);
   vec3 c = lerp(lerp(vec3(.04, .012, .04), lerp(mid, low, smoothstep(.1, .8, y)), B), hot, C); o = vec4(c * A, A);`);
-// The fire round a body that gathers itself: ink outside, colour, a white-hot edge, and hollow within. k.x: 0 tongues of fire, 1 curling water. k.y: how wild
+// The fire round a body that gathers itself: ink outside, colour, a white-hot edge, and hollow within. k.x: 0 tongues of fire, 1 curling water. k.y: how wild. k.z: how much of it can be seen through: the ink and the inside go first
 SHADERS.fxAura = fx(`
   float y = q.y * .5 + .5, sway = (Noise(vec2(y * 2.6 - t * 3.6, seed)) - .5) * .55 * y * y, x0 = q.x + sway, x = abs(x0), side = x0 > 0. ? 1. : -1.;
   float wide = (.20 + .44 * sqrt(saturate(y * 3.4))) * pow(saturate(1. - y), .62) * 1.25 * smoothstep(0., .05, y);
@@ -142,14 +142,24 @@ SHADERS.fxAura = fx(`
   float ink = s + .075 * near, color = s, heat = s - .085 * near, hollow = s - .115 * near;
   float A = Hard(ink, e), B = Hard(color, e), C = Hard(heat, e), D = Hard(hollow, e), wisp = smoothstep(.60, .78, Noise(vec2(x0 * 11. + seed, y * 2.2 - t * 5.)));
   vec3 c = lerp(vec3(.035, .012, .035), lerp(low, mid, .35 + .65 * y), B); c = lerp(c, hot, C);
-  vec3 in_ = lerp(mid, halo, .35) * (.30 + .25 * (1. - y)) + mid * wisp * .45; float a = lerp(A, .22 + .25 * wisp, D);
-  o = vec4(lerp(c * A, in_, D), a) * smoothstep(1., .96, y);`);
+  vec3 in_ = lerp(mid, halo, .35) * (.30 + .25 * (1. - y)) + mid * wisp * .45; float solid = A * lerp(1. - .85 * k.z, 1., B * (1. - .45 * k.z)), in2 = 1. - .75 * k.z, a = lerp(solid, (.22 + .25 * wisp) * in2, D);
+  o = vec4(lerp(c * solid, in_ * in2, D), a) * smoothstep(1., .96, y);`);
 // A splinter of rock, hot along the side that is turned to the light. k.x: where that is
 SHADERS.fxChip = fx(`
   float s = 9., s2 = 9.; for (float j = 0.; j < 5.; j++) { float a = j * 1.2566 + Hash(vec2(j, seed)) * .9, r = .38 + .5 * Hash(vec2(j + 7., seed)), v = r - dot(q, vec2(cos(a), sin(a))); s = min(s, v); if (cos(a - k.x) > .1) s2 = min(s2, v); }
   float A = Hard(s, w * 1.5), B = Hard(.13 - s2, w * 1.5); vec3 c = lerp(vec3(.05, .025, .055), lerp(mid, hot, Hard(.05 - s2, w * 1.5)), B); o = vec4(c * A, A);`);
 
-// ---- the game's own glow, for the half that shows it as it is now (kinds 0, 1, 2, 7 and 9 of SunderGlow.shader)
+// An explosion as it is drawn: lumps of white heat that turn to colour, then to ink, and fall apart. k: radius, age (0 to 1)
+SHADERS.fxBoom = fx(`
+  vec2 n = q / max(d, .001); float u = k.y, lump = Clouds(n * 2.1 + seed * 3.7 + u * .5), y0 = (atan(q.y, q.x) / (2. * PI) + .5) * 13. + Noise(n * 3. + seed) * 1.6, b0 = frac(y0) * 2. - 1., puff = sqrt(saturate(1. - b0 * b0)), r = k.x * (.56 + .34 * lump + .13 * puff);
+  float x = (atan(q.y, q.x) / (2. * PI) + .5) * 19. + d * 2.4 + seed, f = frac(x), h = Hash(vec2(floor(mod(x, 19.)), seed)); r += k.x * .16 * h * f * f * (1. - u);
+  float in_ = r - d, v = in_ / k.x + (Clouds(q * 3.4 / k.x * .8 + seed * 5. - u) - .50) * .85, left = Clouds(q * 4.2 + seed * 2. + u) - lerp(.10, .84, u * u) + (1. - u) * .25, e = w * 2.;
+  float A = Hard(min(in_, left * .35), w), B = Hard(min(in_ - .035, left * .35 - .012), w), c1 = Hard(v + .08 - u * .55, e * 2.), c2 = Hard(v - .04 - u * .72, e * 2.), c3 = Hard(v - .17 - u * .95, e * 2.), c4 = Hard(v - .27 - u * 1.6, e * 2.);
+  vec3 c = vec3(.040, .014, .040); c = lerp(c, low * .55, c1 * B); c = lerp(c, mid, c2 * B); c = lerp(c, hot, c3 * B); c = lerp(c, vec3(1.), c4 * B);
+  float glow = exp(-max(d - r, 0.) * 7.) * smoothstep(1., .7, d) * .55 * (1. - u) * (1. - u);
+  o = vec4(c * A + lerp(mid, halo, .4) * glow * (1. - A), A);`);
+
+// ---- the game's own glow, for the half that shows it as it is now (SunderGlow.shader; 6 covers what is behind it, as bright as `bright`)
 SHADERS.fxNow = `in vec2 q; out vec4 col; uniform vec3 tint; uniform float bright, seed, age, longer; uniform int kind;
 void main() {
   vec2 p = q; float d = length(p), away = saturate(1. - d), t = sun.w, light, core = 0.;
@@ -159,6 +169,12 @@ void main() {
     core = smoothstep(e * .46, e * .12, x); light = smoothstep(1., e * .45, x) * (.45 + .75 * run) + core * .5;
     float end = saturate((1. - abs(p.y)) * longer * 1.8); light *= end; core *= end;
   } else if (kind == 2) { float r = (d - .86) * lerp(11., 30., age); light = exp(-r * r) * saturate((1. - d) * 14.); }
+  else if (kind == 4) { // the flame and the ribbons, for more than one body
+    float y = p.y * .5 + .5, lick = Clouds(vec2(p.x * 2.2 + seed * 13., y * 2.4 - t * 3.4)), tall = Noise(vec2(p.x * 5. + seed * 7., t * 5.));
+    float wide = (.30 + .62 * sqrt(saturate(y * 3.2))) * (1. - pow(saturate(y), 1.5) * (.62 + .35 * tall)), x = abs(p.x) + (lick - .5) * .42 * y, inside = saturate(x / max(wide, .02));
+    light = smoothstep(1., .72, inside) * pow(inside, 2.2) * smoothstep(0., .10, y) * smoothstep(1., .7, y) * (.55 + .9 * lick);
+  } else if (kind == 6) { float a = saturate(smoothstep(.15, .85, away * 1.35 + (Clouds(p * 1.7 + seed * 31. + age * .6) - .55) * 1.25)) * bright; col = vec4(Out(Lin(tint), 0.).rgb * a, a); return; }
+  else if (kind == 8) { float turn = atan(p.y, p.x), arm = sin(turn * 3. + 9. * sqrt(d) + t * 9. + seed * 6.); light = smoothstep(.2, 1., arm) * smoothstep(1., .75, d) * smoothstep(.05, .3, d) * (.5 + .8 * Clouds(p * 4. + t)); }
   else if (kind == 7) light = pow(away, 1.5) * .25 + smoothstep(.75, .97, d) * smoothstep(1., .985, d) + .6 * pow(saturate(1. - abs(d - .8) * 5.), 2.) * Clouds(p * 3. + t);
   else { float star = saturate(1. - abs(p.x) * 22. * (abs(p.y) + .06)) * saturate(1. - abs(p.y)) + saturate(1. - abs(p.y) * 22. * (abs(p.x) + .06)) * saturate(1. - abs(p.x)); light = star * star + away * away * away * away * 1.5; }
   light *= bright; vec3 c = Lin(tint) * light * .6 + core * bright * .34; float top = max(c.r, max(c.g, c.b)); c /= 1. + top * .55;
