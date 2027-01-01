@@ -20,11 +20,11 @@ public class GuestOfHorror : Scenario
         TimeUp = "Most keys win, then the quicker guest",
         Rules = new[]
         {
-            ("The guest", "Six rounds, and too many monsters for them. Run, and shut doors behind you."),
+            ("The guest", "You can't shoot everything. Keys are in the presents, but so are teeth: shoot the ones that twitch."),
             ("The house", "Go to any room, whenever you like. Place monsters and traps where the guest isn't looking."),
             ("Dread", "Everything costs some, and it comes back slowly. Keep it for the big one, or spend it now?"),
             ("Green candles", "The house is watching this room."),
-            ("The study", "Nothing gets in while its candle burns."),
+            ("The sewing room", "Nothing gets in while its candle burns."),
         },
         Controls = new[]
         {

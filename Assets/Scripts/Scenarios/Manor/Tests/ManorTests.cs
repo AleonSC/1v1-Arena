@@ -26,6 +26,26 @@ namespace Manor.Tests
             g.Step(still, held);
             return held;
         }
+        [Test]
+        public void ThePointerIsOnTheFloorThatIsSeenThere()
+        {
+            // Straight ahead of a camera is what it looks at, and wherever one points it's in that room
+            for (int r = 0; r < House.Rooms; r++)
+                foreach (var s in House.Shots[r])
+                {
+                    var q = House.Of((Room)r);
+                    var to = s.At + (s.To - s.At) * (s.At.y / (s.At.y - s.To.y));
+                    if (to.x > q.At.x && to.x < q.At.x + q.Size.x && to.z > q.At.y && to.z < q.At.y + q.Size.y) Assert.Less((s.Point((Room)r, Vector2.zero) - new Vector2(to.x, to.z)).magnitude, 0.02f);
+                    for (float y = -1f; y <= 1f; y += 0.25f)
+                        for (float x = -1f; x <= 1f; x += 0.25f)
+                        {
+                            var p = s.Point((Room)r, new Vector2(x, y));
+                            Assert.IsTrue(p.x > q.At.x - 0.02f && p.x < q.At.x + q.Size.x + 0.02f && p.y > q.At.y - 0.02f && p.y < q.At.y + q.Size.y + 0.02f, $"{(Room)r} {x} {y}: {p}");
+                        }
+                    Assert.Less(s.Side(s.Point((Room)r, new Vector2(-0.5f, -0.3f))), s.Side(s.Point((Room)r, new Vector2(0.5f, -0.3f))));
+                }
+        }
+
         static Stick Look(Match g, Room r, int cam = 0) { var s = new Stick { Room = (int)r, Cam = cam, Order = g.Held[1].Order }; Run(g, Rules.Hop + 0.1f, still, s); return s; }
 
         // ---------------------------------------------------------------- the building
