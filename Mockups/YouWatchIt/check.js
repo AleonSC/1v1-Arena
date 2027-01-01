@@ -1,0 +1,8 @@
+// node check.js [matches]: the computer against itself, and against people with one idea each.
+require('./sim.js'); const { Game, Bot, R } = WATCH, N = +process.argv[2] || 2000;
+const people = { 'the same': {}, 'slower': { slow: .4 }, 'never looks up': { near: -9 }, 'looks up at once': { near: 20, last: 0 }, 'at once, or finishes the pin': { near: 20, last: 9 }, 'at 2 m': { near: 10, last: 0 }, 'at 1.4 m, or finishes': { near: 7, last: 9 }, 'at 1 m': { near: 5, last: 0 }, 'at 60 cm': { near: 3, last: 0 } };
+for (const [name, who] of Object.entries(people)) {
+  const o = { win: 0, lose: 0, both: 0 }, how = {}; let T = 0, ups = 0, both = 0, turns = 0, near = 0;
+  for (let s = 1; s <= N; s++) { const g = new Game(s), a = name === 'never looks down' ? 0 : new Bot(0, s + 5e5, who), b = new Bot(1, s); while (!g.over) { g.p[0].hold = a.think(g, 1 / 60); g.p[1].hold = b.think(g, 1 / 60); g.step(1 / 60); if (!g.sees(0) && !g.sees(1)) both += 1 / 60; if (Math.min(g.at, R.FAR - g.at) === 2) near++; } T += g.t; ups += g.events.filter(e => e.kind === 'up').length; turns += g.events.filter(e => e.kind === 'turn' && e.by >= 0).length; o[g.over.winner < 0 ? 'both' : g.over.winner ? 'lose' : 'win']++; how[g.over.how] = (how[g.over.how] || 0) + 1; }
+  console.log(name.padEnd(26), Object.entries(o).map(([k, v]) => `${k} ${(v / N * 100).toFixed(0)}%`).join('  '), ' |', Object.entries(how).map(([k, v]) => `${k} ${(v / N * 100).toFixed(0)}%`).join('  '), `| ${(T / N).toFixed(1)} s, looks up ${(ups / N / 2).toFixed(1)}x each, turned away ${(turns / N).toFixed(1)}x, unseen ${(both / T * 100).toFixed(0)}%`);
+}
