@@ -6,13 +6,14 @@ namespace Beach.Sim
 {
     /// <summary>
     /// The lifeguard. It looks at one stretch of the water after the other, and now and then it nods off. When and where is settled before
-    /// the game begins, so nothing of it has to go over the line. Nobody can tell, but nobody is picked on either.
+    /// the game begins, so nothing of it has to go over the line. Nobody can tell, but nobody is picked on either. This is only what it
+    /// means to do: somebody may wake it, and then it looks elsewhere for a while. Where it really looks is in Game.
     /// </summary>
     public sealed class Pelican
     {
         struct Look { public float From, Until, At; public bool Doze; }
         readonly List<Look> looks = new List<Look>();
-        const float Wide = 6.6f;
+        public const float Wide = 6.6f;
 
         public Pelican(Dice dice)
         {
@@ -48,6 +49,7 @@ namespace Beach.Sim
             return time >= l.From || n == 0 ? l.At : Mathf.MoveTowards(looks[n - 1].At, l.At, (time - looks[n - 1].Until) * Rules.GazeSpeed);
         }
         public bool Dozes(float time) { var l = looks[Now(time)]; return l.Doze && time >= l.From; }
+        /// <summary>Whether it would see that spot, if nobody wakes it.</summary>
         public bool Sees(float time, Vector2 spot) => !Dozes(time) && Mathf.Abs(spot.x - At(time)) < Rules.GazeHalf && Shore.Wet(spot);
     }
 }
