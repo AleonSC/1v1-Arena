@@ -1003,6 +1003,7 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 - **Out of sight:** the house can't place anything where the guest's camera looks. The red hatching on the floor shows where that is. Behind the camera is fine.
 - **Green candles:** the house is in the room. What it is doing there, they don't say.
 - **Presents:** three hold keys, and some rounds or tonics. Those with teeth twitch now and then. A shot opens one from a safe distance.
+- **The clock:** strikes eight seconds after the guest comes in or finds the key it spoke of, and says which room the next one is in. It stays on their screen and on the map (M). Which present it is they have to find out, and the house knows what they were told.
 - **Doors:** take a second and a half, and ring a bell for the house.
 - **The sewing room:** nothing gets in while its candle burns, and it burns for 30 seconds in all.
 
@@ -2993,6 +2994,7 @@ All in `Scenarios/Manor/Sim/Rules.cs`:
 - `Seconds` — how long it is to midnight
 - `Hp`, `Walk`, `Run`, `Ammo`, `Boxes`, `Tonics` — how hardy the guest is, and what there is to find
 - `Search`, `Door`, `Shot`, `Exit`, `Disarm`, `Drink` — how long things take
+- `Chime` — how long until the clock says where the next key is
 - `Snare`, `SnareHurts`, `GiftHurts`, `Candle` — what the traps do, and how long the sewing room is safe
 - `Dread`, `Most`, `Every`, `PerKey` — how much dread there is, and how fast it comes back
 - `Deck` — what each card costs, and when it is back

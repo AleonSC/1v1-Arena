@@ -100,6 +100,10 @@ namespace Manor
                 case Ev.Shut: if (!house) Say($"Three locks. You need {(e.N == 1 ? "one more key" : e.N + " more keys")}."); break;
                 case Ev.Unlock: if (house) Say("They're at the front door!", red); else Say("The locks are turning."); break;
                 case Ev.Open: if (!house) { Map = false; told = 99f; } break;
+                case Ev.Chime:
+                    string there = Lower(House.Of(e.Room).Name);
+                    if (house) Say($"The clock gave it away:\nthey know of the key in the {there}.", red); else Say(e.Room == mine.Room && !mine.Away ? "The clock strikes.\nThere's a key in this room." : $"The clock strikes.\nThere's a key in the {there}.", gold);
+                    break;
                 case Ev.Candle: if (!house) Say("The candle has burnt down.\nThis room isn't safe any more."); break;
                 case Ev.Enter: if (!house && House.Of(e.Room).Safe && g.Candle > 1f) Say("While the candle burns, nothing gets in here."); break;
                 case Ev.Follow: if (!house && e.Room == mine.Room && !mine.Away) Say("It followed you.", red); break;
@@ -169,10 +173,12 @@ namespace Manor
             Box(212f, y, 62f, 52f, back); Mid(p.Ammo.ToString(), 243f, y + 27f, p.Ammo > 0 ? ink : red, 30); Mid("rounds", 243f, y + 43f, dim);
             Box(280f, y, 62f, 52f, back); Mid(p.Tonics.ToString(), 311f, y + 27f, ink, 30); Mid("tonics", 311f, y + 43f, dim);
             for (int i = 0; i < Rules.Keys; i++) { float x = Wide - 16f - (Rules.Keys - i) * 54f; Box(x, y, 48f, 52f, back); Key(x + 8f, y + 17f, 4f, (p.Keys >> i & 1) != 0 ? metals[i] : Hex(0x33262a)); }
+            string next = p.Count == Rules.Keys ? "To the front door" : g.Lead >= 0 ? "Key: " + House.Of((Room)g.Lead).Name : "";
+            if (next != "") Text(next, Wide - 16f, y - 8f, gold, TextAnchor.MiddleRight);
             if (Map)
             {
                 Plan(g, 237f, 78f, 380f);
-                Mid("Green: nothing left to open. Dark: not been there.", Wide * 0.5f, 378f, ink);
+                Mid("Key: one is there. Green: nothing left. Dark: not been there.", Wide * 0.5f, 378f, ink);
             }
             else if (told < 3.2f) Lines(told < 0f ? text : text.Substring(0, Mathf.Min(text.Length, Mathf.CeilToInt(told * 48f) + (told < 0.02f ? 1 : 0))), 396f, tone);
             else Lines(Prompt(g), 396f, ink);
@@ -196,8 +202,9 @@ namespace Manor
             }
             foreach (var d in House.Doors) { float a = x + d.At.x * k, b = y + d.At.y * k; var c = g.Locks[d.Id] > 0f ? red : dim; if (d.Side) Fill(a - 1f, b - 3f, 3f, 6f, c); else Fill(a - 3f, b - 1f, 6f, 3f, c); }
             Fill(x + House.Exit.x * k - 5f, y + House.Exit.y * k - 2f, 10f, 4f, green);
+            if (!house && g.Lead >= 0) { var q = House.Chambers[g.Lead]; Key(x + (q.At.x + q.Size.x * 0.5f) * k - 16f, y + (q.At.y + q.Size.y * 0.5f) * k - 10f, 4f, gold); }
             if (!house) { if (!p.Away) Fill(x + p.At.x * k - 3f, y + p.At.y * k - 3f, 6f, 6f, ink); return; }
-            for (int i = 0; i < g.Loot.Length; i++) if (g.Loot[i] >= Loot.Key0) Key(x + House.Spots[i].At.x * k - 6f, y + House.Spots[i].At.y * k - 4f, 2f, gold);
+            for (int i = 0; i < g.Loot.Length; i++) if (g.Loot[i] >= Loot.Key0 && ((int)House.Spots[i].Room != g.Lead || clock % 0.8f < 0.55f)) Key(x + House.Spots[i].At.x * k - 6f, y + House.Spots[i].At.y * k - 4f, 2f, gold);
             foreach (var t in g.Traps) if (t.Id != 0) Fill(x + t.At.x * k - 1f, y + t.At.y * k - 1f, 3f, 3f, Hex(0xd08a50));
             foreach (var f in g.Foes) if (f.Alive) Fill(x + f.At.x * k - 2f, y + f.At.y * k - 2f, 4f, 4f, Hex(0xb9a8ff));
             if (h.Since >= 2.5f) return;

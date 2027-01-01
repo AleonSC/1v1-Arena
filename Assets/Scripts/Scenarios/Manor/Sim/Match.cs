@@ -53,6 +53,8 @@ namespace Manor.Sim
         Foot, Tug, Search, Take, Bite, Drink, Hurt, Shove, Shot, Pop, Hit, Fall, Click, Snap, Rattle, Shut, Unlock, Open, Enter,
         // The house
         Hop, Play, Wake, Windup, Strike, Follow, Candle,
+        /// <summary>A clock has told them where a key is. Room: where.</summary>
+        Chime,
         /// <summary>A visit is over. N: How.</summary>
         End,
         /// <summary>All of it. N: who has won, and 1 more: 0 is a draw.</summary>
@@ -287,6 +289,10 @@ namespace Manor.Sim
         public float Candle;
         /// <summary>A bit for each room the guest has been in.</summary>
         public int Seen;
+        /// <summary>The room that a clock has told them of, as long as its key is there, or -1. Both of them know it.</summary>
+        public int Lead = -1;
+        /// <summary>How long until it strikes, while there is no such room.</summary>
+        public float Chime;
         int ids;
 
         public const int Kept = 28;
@@ -321,7 +327,7 @@ namespace Manor.Sim
 
         void Begin()
         {
-            Phase = Phase.Visit; Pause = 0f; Time = 0f; Candle = Rules.Candle; Seen = 1; ids = 1;
+            Phase = Phase.Visit; Pause = 0f; Time = 0f; Candle = Rules.Candle; Seen = 1; ids = 1; Lead = -1; Chime = Rules.Chime;
             Guest.Reset(); Host.Reset();
             for (int i = 0; i < Foes.Length; i++) Foes[i] = default;
             for (int i = 0; i < Traps.Length; i++) Traps[i] = default;
@@ -352,9 +358,9 @@ namespace Manor.Sim
         public void Sync(Tape t)
         {
             t.Do(ref tick);
-            int bits = First | Visit << 1 | (int)Phase << 2 | Winner + 1 << 4 | ids << 6;
+            int bits = First | Visit << 1 | (int)Phase << 2 | Winner + 1 << 4 | ids << 6 | Lead + 1 << 16;
             t.Do(ref bits);
-            First = bits & 1; Visit = bits >> 1 & 1; Phase = (Phase)Mathf.Min(bits >> 2 & 3, 2); Winner = Mathf.Min((bits >> 4 & 3) - 1, 1); ids = bits >> 6 & 1023;
+            First = bits & 1; Visit = bits >> 1 & 1; Phase = (Phase)Mathf.Min(bits >> 2 & 3, 2); Winner = Mathf.Min((bits >> 4 & 3) - 1, 1); ids = bits >> 6 & 1023; Lead = Mathf.Min((bits >> 16 & 15) - 1, House.Rooms - 1);
             dice.Sync(t);
             for (int i = 0; i < 2; i++)
             {
@@ -364,7 +370,7 @@ namespace Manor.Sim
                 if (!t.Writing) Held[i] = Stick.Unpack((long)high << 24 | (uint)low);
                 Scores[i].Sync(t);
             }
-            t.Do(ref Pause); t.Do(ref Time); t.Do(ref Candle); t.Do(ref Seen);
+            t.Do(ref Pause); t.Do(ref Time); t.Do(ref Candle); t.Do(ref Seen); t.Do(ref Chime);
             Guest.Sync(t); Host.Sync(t);
             for (int k = 0; k < Loot.Length; k += 7)
             {
@@ -651,12 +657,28 @@ namespace Manor.Sim
             if (house.Order != order) Play((Card)house.Card, house.Place);
 
             Move(guest);
+            Strike();
             for (int i = 0; i < Foes.Length && Phase == Phase.Visit; i++)
             {
                 if (!Foes[i].Here) continue;
                 Foe(ref Foes[i], i);
                 if (Foes[i].Mood == Mood.Dead && Foes[i].Left <= 0f) Foes[i] = default;
             }
+        }
+
+        /// <summary>Is there a key in that room?</summary>
+        public bool HasKey(int room) { for (int i = 0; i < Loot.Length; i++) if (Loot[i] >= Sim.Loot.Key0 && (int)House.Spots[i].Room == room) return true; return false; }
+
+        /// <summary>A clock somewhere in the house: there is always one key whose room they know. Which present it is in, and what waits there, it doesn't say.</summary>
+        void Strike()
+        {
+            if (Phase != Phase.Visit || Guest.Count == Rules.Keys) { Lead = -1; return; }
+            if (Lead >= 0) { if (HasKey(Lead)) return; Lead = -1; Chime = Rules.Chime; }
+            if ((Chime -= dt) > 0f) return;
+            int n = dice.Next(Rules.Keys - Guest.Count);
+            for (int r = 0; r < House.Rooms; r++) if (HasKey(r) && n-- == 0) { Lead = r; break; }
+            Chime = Rules.Chime;
+            if (Lead >= 0) Tell(Ev.Chime, Guest.At, 0, 0, Lead);
         }
 
         /// <summary>The second guest can't catch up any more, or the first one can't be caught up with.</summary>

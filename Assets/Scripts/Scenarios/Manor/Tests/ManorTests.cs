@@ -115,6 +115,32 @@ namespace Manor.Tests
         // ---------------------------------------------------------------- the guest
 
         [Test]
+        public void TheClockAlwaysKnowsOfOneMoreKey([Values(1, 2, 3, 4)] int seed)
+        {
+            var g = Game(seed);
+            Run(g, Rules.Chime - 0.1f, still, still);
+            Assert.AreEqual(-1, g.Lead);
+            for (int left = Rules.Keys; left > 0; left--)
+            {
+                g.Events.Clear();
+                Run(g, left == Rules.Keys ? 0.2f : Rules.Chime + 0.1f, still, still);
+                Assert.IsTrue(g.HasKey(g.Lead));
+                Assert.AreEqual(g.Lead, (int)All(g, Ev.Chime).Single().Room);
+                int lead = g.Lead;
+                Run(g, 3f, still, still); // it says so once, and keeps to it
+                Assert.AreEqual(lead, g.Lead);
+                Assert.AreEqual(1, All(g, Ev.Chime).Length);
+                int i = Enumerable.Range(0, g.Loot.Length).First(k => g.Loot[k] >= Loot.Key0 && (int)House.Spots[k].Room == lead);
+                g.Guest.Keys |= 1 << g.Loot[i] - Loot.Key0; g.Loot[i] = Loot.Gone;
+                g.Step(still, still);
+                Assert.AreEqual(-1, g.Lead);
+            }
+            g.Events.Clear();
+            Run(g, Rules.Chime * 2f, still, still);
+            Assert.AreEqual(0, All(g, Ev.Chime).Length);
+        }
+
+        [Test]
         public void TheySearchGoThroughDoorsAndGetOut()
         {
             var g = Game();

@@ -41,6 +41,9 @@ namespace Manor.Sim
         /// <summary>The candle in the sewing room: as long as it burns nothing gets in, and it heals up to half.</summary>
         public const float Candle = 30f, Heals = 2.5f, HealsTo = 50f;
 
+        /// <summary>A clock strikes this long after they came in or found a key, and says which room the next one is in.</summary>
+        public const float Chime = 8f;
+
         // ---- the house
         /// <summary>Dread to start with, the most there can be, seconds for each, and how much faster it comes with every key that is gone.</summary>
         public const float Dread = 4f, Most = 10f, Every = 3.6f, PerKey = 0.14f;

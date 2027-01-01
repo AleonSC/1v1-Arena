@@ -10,7 +10,7 @@ namespace Manor
     /// <summary>All there is to hear. Bell is the last one, and there is one for each room of the house.</summary>
     public enum ManorNoise
     {
-        Foot, Door, Rattle, Shot, Shove, Click, Tug, Snap, Search, Key, Take, Dust, Drink, Bite, Pop, Hurt, Hit, Fall, Butler, Hound, Cook, Windup, Play, Hop, Dark, No, Pick, Heart, Tick, Out, Lost, Drone,
+        Foot, Door, Rattle, Shot, Shove, Click, Tug, Snap, Search, Key, Take, Dust, Drink, Bite, Pop, Hurt, Hit, Fall, Butler, Hound, Cook, Windup, Play, Hop, Dark, No, Pick, Heart, Tick, Chime, Out, Lost, Drone,
         Bell, All = Bell + Sim.House.Rooms,
     }
 
@@ -148,7 +148,7 @@ namespace Manor
                     return a.Low * (0.7f + 0.3f * Synth.Sin(t / 16f)) + b.Low * (0.6f + 0.4f * Synth.Sin(t * 2f / 16f + 0.3f));
                 });
             }
-            var s = new Sheet(which == (int)ManorNoise.Out || which == (int)ManorNoise.Lost ? 4f : which == (int)ManorNoise.Door || which == (int)ManorNoise.Butler || which == (int)ManorNoise.Cook || which == (int)ManorNoise.Search ? 2.4f : 1.3f, 31 + which * 17);
+            var s = new Sheet(which == (int)ManorNoise.Out || which == (int)ManorNoise.Lost ? 4f : which == (int)ManorNoise.Door || which == (int)ManorNoise.Chime || which == (int)ManorNoise.Butler || which == (int)ManorNoise.Cook || which == (int)ManorNoise.Search ? 2.4f : 1.3f, 31 + which * 17);
             if (which >= (int)ManorNoise.Bell)
             {
                 float hz = 1180f + (which - (int)ManorNoise.Bell) * 105f; // each room has its own
@@ -191,6 +191,9 @@ namespace Manor
                 case ManorNoise.Pick: return s.Tone(330f, 0.09f, 0.4f, 0f, 440f, 0.9f).Done(0.3f, 0f);
                 case ManorNoise.Heart: return s.Tone(62f, 0.14f, 1f, 0f, 44f).Tone(56f, 0.14f, 0.7f, 0.2f, 40f).Done(0.9f, 0f);
                 case ManorNoise.Tick: return s.Puff(2600f, 8f, 0.03f, 1f).Tone(1250f, 0.03f, 0.2f, 0f, 0f, 0.6f).Done(0.4f);
+                case ManorNoise.Chime: // a tall clock, twice
+                    for (int i = 0; i < 2; i++) s.Tone(330f, 1.1f, 0.5f, i * 0.75f).Tone(332.5f, 1.1f, 0.3f, i * 0.75f).Tone(911f, 0.7f, 0.2f, i * 0.75f).Tone(1780f, 0.35f, 0.1f, i * 0.75f);
+                    return s.Done(0.7f);
                 case ManorNoise.Out: return s.Puff(500f, 1f, 2.4f, 0.6f, 0f, 3000f, true).Tone(392f, 2.4f, 0.3f, 0.3f, 0f, 0f, 0.05f).Tone(494f, 2.4f, 0.3f, 0.52f, 0f, 0f, 0.05f).Tone(587f, 2.4f, 0.3f, 0.74f, 0f, 0f, 0.05f).Tone(784f, 2.6f, 0.3f, 0.96f, 0f, 0f, 0.05f).Done(0.8f);
                 default: // Lost: down the stairs, and midnight strikes
                     float[] down = { 196f, 185f, 147f, 98f };
