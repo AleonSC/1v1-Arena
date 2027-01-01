@@ -1,4 +1,4 @@
-"""3. The cabin: what a parent who means it would build. Its porch is at -y, the trunk stands at (0, 0) to the left of it, with the stairs round it."""
+"""3. The cabin: what a parent who means it would build. Its porch is at -y, the trunk stands at (0, 0) to the left of it, with the stairs round it. The tree alone holds it up, so the lawn below stays free."""
 from parts import *
 
 F = 2.24; X0, X1, Y0, Y1 = 0.48, 2.62, -1.02, 1.10   # the cabin
@@ -8,8 +8,10 @@ WALLS, TRIM, SHAKE = ('#a8703c', '#b27a44', '#9c6636'), '#e9e2d0', ('#5e4a3c', '
 FACING, HOOKS = 270, ((X0 - 0.15, Y0 - 0.30, F + 1.42), (X1 + 0.2, Y0 - 0.25, F + 1.30))
 LAMPS = [((MID, 0.05, F + 1.44), 26, 0.07, (1.0, 0.72, 0.42)), ((0.62, PY + 0.06, F + 1.12), 3.0, 0.05, (1.0, 0.68, 0.34)), ((X1 - 0.05, PY + 0.06, F + 1.12), 3.0, 0.05, (1.0, 0.68, 0.34)), ((MID, -0.55, F - 0.42), 5.0, 0.06, (1.0, 0.70, 0.38)), ((X1 - 0.42, 0.72, F + 0.33), 1.2, 0.05, (1.0, 0.36, 0.10))]
 TRUNK = [(0, 0, -0.1, 0.42), (0.0, 0, 0.35, 0.31), (-0.02, 0.0, 1.4, 0.26), (0.02, 0.02, 2.8, 0.235), (-0.05, 0.05, 4.2, 0.20), (0.05, 0.1, 5.6, 0.11), (0.1, 0.1, 6.8, 0.03)]
-LIMBS = [[(0, 0, 3.6, 0.14), (0.7, 0.1, 4.75, 0.105), (1.7, 0.2, 5.35, 0.075), (2.6, 0.3, 5.9, 0.03)], [(0, 0, 3.4, 0.14), (-0.75, -0.15, 4.05, 0.105), (-1.5, -0.3, 4.9, 0.03)], [(0, 0, 4.2, 0.12), (0.2, -0.8, 5.0, 0.08), (0.5, -1.5, 5.7, 0.03)], [(0, 0.05, 3.9, 0.12), (-0.3, 0.8, 4.7, 0.08), (-0.4, 1.4, 5.4, 0.03)]]
-CLUMPS = [(0.1, 0.1, 6.7, 1.0), (2.6, 0.35, 6.0, 0.95), (1.4, 0.2, 6.1, 0.95), (-1.5, -0.3, 5.15, 0.92), (0.5, -1.45, 5.9, 0.88), (-0.4, 1.4, 5.6, 0.92), (-1.0, 0.8, 5.4, 0.7), (1.2, 1.2, 5.9, 0.8), (-0.7, -1.1, 5.7, 0.75), (1.7, -0.8, 6.1, 0.75), (-2.0, 0.1, 4.7, 0.5)]
+LIMBS = [[(0, 0, 3.6, 0.14), (0.7, 0.1, 4.75, 0.105), (1.7, 0.2, 5.35, 0.085), (2.9, 0.29, 5.75, 0.06), (3.4, 0.35, 6.0, 0.03)], [(0, 0, 3.4, 0.14), (-0.75, -0.15, 4.05, 0.105), (-1.5, -0.3, 4.9, 0.03)], [(0, 0, 3.8, 0.13), (0.35, -0.9, 4.85, 0.10), (1.2, -1.6, 5.35, 0.085), (2.45, -1.86, 5.65, 0.06), (3.0, -1.95, 5.9, 0.03)], [(0, 0.05, 3.9, 0.12), (0.1, 0.9, 4.75, 0.10), (1.0, 1.5, 5.25, 0.085), (2.35, 1.55, 5.55, 0.06), (2.9, 1.6, 5.8, 0.03)]]
+CLUMPS = [(0.1, 0.1, 6.7, 1.0), (2.6, 0.35, 6.0, 0.95), (1.4, 0.2, 6.1, 0.95), (-1.5, -0.3, 5.15, 0.92), (0.5, -1.45, 5.9, 0.88), (-0.4, 1.4, 5.6, 0.92), (-1.0, 0.8, 5.4, 0.7), (1.2, 1.2, 5.9, 0.8), (-0.7, -1.1, 5.7, 0.75), (1.7, -0.8, 6.1, 0.75), (2.5, -1.8, 6.05, 0.72), (1.3, -1.6, 5.95, 0.6), (2.4, 1.5, 5.95, 0.75), (1.2, 1.5, 5.8, 0.6), (-2.0, 0.1, 4.7, 0.5)]
+# The ropes that carry it, from the branch to the deck.
+TIES = [((2.45, -1.86, 5.63), (X1 + 0.07, PY + 0.10, F - 0.12)), ((2.9, 0.29, 5.73), (X1 + 0.28, 0.29, F - 0.12)), ((2.35, 1.55, 5.53), (X1 + 0.07, 1.42, F - 0.12))]
 RISE = (PEAK - EAVE) / (MID - X0)
 mix = lambda a, b, t: a + (b - a) * t
 
@@ -20,13 +22,17 @@ def round_window(m, c, rad, rot, trim=TRIM):
 
 def Cabin():
     m = Model('Cabin'); r = random.Random(21); Oak(m, TRUNK, LIMBS); dark, wood = '#6b4a2e', ('#a9743f', '#b27f48', '#9c6b3a')
-    # Posts on stones, beams, and knees between them.
-    spots = [(x, y) for x in (0.40, X1 - 0.02) for y in (PY + 0.10, Y1 - 0.14)]
-    for x, y in spots:
-        m.lathe([(0.17, -0.05), (0.16, 0.10), (0.12, 0.17), (0, 0.17)], 'Stone', '#8f8a80', c=(x, y, 0), seg=9, smooth=20); post(m, x, y, 0.15, F - 0.26, 0.13, dark); s = 1 if x < 1 else -1; e = 1 if y < 0 else -1; beam(m, (x, y, F - 0.80), (x + 0.46 * s, y, F - 0.30), 0.075, 0.075, dark); beam(m, (x, y, F - 0.80), (x, y + 0.46 * e, F - 0.30), 0.075, 0.075, dark)
-    for y in (PY + 0.10, -0.42, Y1 - 0.14): beam(m, (0.26, y, F - 0.225), (X1 + 0.10, y, F - 0.225), 0.09, 0.14, dark)
-    for i in range(6): x = mix(0.32, X1 + 0.02, i / 5); beam(m, (x, PY + 0.02, F - 0.095), (x, Y1 + 0.02, F - 0.095), 0.045, 0.12, shade(dark, 0.9))
-    beam(m, (0.20, 0.05, 1.10), (1.35, 0.05, F - 0.30), 0.10, 0.10, dark); beam(m, (0.15, -0.12, 1.15), (0.95, -0.42, F - 0.30), 0.09, 0.09, dark)
+    # Nothing stands on the lawn: two heavy beams hold on to the trunk from both sides, knees from an iron band prop them up, and three ropes from the branches carry the far corners.
+    iron = '#3a3a42'; low, under = 1.02, F - 0.345
+    for y in (-0.29, 0.29): beam(m, (-0.46, y, F - 0.255), (X1 + 0.32 if y > 0 else X1 + 0.10, y, F - 0.255), 0.11, 0.20, dark, bevel=0.012); m.cyl((0, y * 1.20, F - 0.255), 0.045, 0.03, 'Steel', iron, rot=(90, 0, 0), seg=6)
+    for z, q in ((low, 0.290), (F - 0.42, 0.262)): m.lathe([(q - 0.03, -0.055), (q + 0.012, -0.055), (q + 0.012, 0.055), (q - 0.03, 0.055)], 'Steel', iron, c=(0, 0, z), seg=32)
+    for (ax, ay), (bx, by), w in (((0.23, -0.15), (1.72, -0.29), 0.12), ((0.23, 0.15), (1.72, 0.29), 0.12), ((0.16, -0.22), (1.20, -1.36), 0.10), ((0.14, 0.24), (0.86, 1.14), 0.10)):
+        beam(m, (ax, ay, low + 0.02), (bx, by, under), w, w, dark, bevel=0.012); m.ball((ax * 1.12, ay * 1.12, low), (0.075, 0.075, 0.06), 'Steel', iron, seg=12)
+    for x0_, x1_, y in ((0.26, X1 + 0.14, PY + 0.10), (0.60, 1.90, -1.36), (0.40, X1 + 0.14, 1.42)): beam(m, (x0_, y, F - 0.225), (x1_, y, F - 0.225), 0.10, 0.14, dark, bevel=0.01)
+    for i in range(6): x = mix(0.32, X1 + 0.02, i / 5); beam(m, (x, PY + 0.02, F - 0.095), (x, 1.50, F - 0.095), 0.05, 0.12, shade(dark, 0.9))
+    for a, b in TIES:
+        a, b = V(*a), V(*b); rope(m, [a, b], 0.024, fine=0, seg=10); [m.ring(a + V(0, 0, 0.055 - 0.035 * k), 0.085 + 0.01 * k, 0.022, 'Cloth', ROPE, rot=(82, 0, 90 if abs(a.y) < 1 else 40), seg=18, sides=8) for k in range(3)]
+        m.ring(b + V(0, 0, 0.03), 0.045, 0.013, 'Steel', iron, rot=(90, 0, 0), seg=18, sides=8); d = (a - b).normalized(); [m.tube([b + d * q, b + d * (q + 0.035)], 0.034, 'Cloth', shade(ROPE, 0.9), seg=10, caps=True) for q in (0.10, 0.15, 0.20)]
     floor(m, X0 - 0.06, X1 + 0.06, Y0, Y1 + 0.03, F, wood, r, along='y'); floor(m, PX, X1 + 0.06, PY, Y0, F, wood, r, along='x', wide=0.12)
     # The cabin: boards that overlap, white trim, a door, a wide window, and a round one under the ridge.
     long, deep = X1 - X0, Y1 - Y0; door, win = (0.20, 0.84, F, F + 1.42), (1.10, 1.92, F + 0.52, F + 1.22); gable = lambda z: (max(0, (z - F - EAVE) / RISE), long - max(0, (z - F - EAVE) / RISE)); eye = (long / 2 - 0.17, long / 2 + 0.17, F + 1.62, F + 1.96)
@@ -79,11 +85,7 @@ def Cabin():
         z = F * (i + 1) / (n + 1); a = math.radians(a0 + sweep * (i + 0.5) / n); half = math.radians(sweep / n * 0.62); pts = [(0.20 * math.cos(a - half), 0.20 * math.sin(a - half)), (rad * math.cos(a - half), rad * math.sin(a - half)), (rad * 1.02 * math.cos(a), rad * 1.02 * math.sin(a)), (rad * math.cos(a + half), rad * math.sin(a + half)), (0.20 * math.cos(a + half), 0.20 * math.sin(a + half))]
         m.slab(pts, 0.05, 'Wood', shade(r.choice(wood), r.uniform(0.92, 1.08)), m=move(0, 0, z - 0.05), bevel=0.006); d = V(math.cos(a), math.sin(a), 0); beam(m, d * 0.22 + UP * (z - 0.42), d * 0.80 + UP * (z - 0.05), 0.055, 0.06, dark); p = d * (rad - 0.05); beam(m, p + UP * (z - 0.10), p + UP * (z + 0.72), 0.045, 0.045, dark); tip.append(p + UP * (z + 0.66))
     rope(m, tip + [V(PX + 0.62, y, F + 0.70)], 0.017, fine=4)
-    # Below: a hammock, a lamp, and a swing seat for two.
-    a, b = V(0.24, -0.12, 1.28), V(X1 - 0.02, Y1 - 0.20, 1.32); d = (b - a); cross = V(-d.y, d.x, 0).normalized()
-    def bed(u, v): t = 0.17 + 0.66 * u; q = (2 * u - 1); w = 0.36 * (1 - 0.35 * q * q); return a.lerp(b, t) - UP * (0.62 * 4 * t * (1 - t) * 0.92 - 0.16 * (2 * v - 1) ** 2) + cross * w * (2 * v - 1)
-    for i in range(6): cloth(m, lambda u, v: bed((i + u) / 6, v), ('#c0392f', '#e8dfc8', '#1f8a86', '#e8dfc8', '#e0a93a', '#e8dfc8')[i], nx=5, ny=14, thick=0.006)
-    for e, u in ((a, 0.0), (b, 1.0)): [rope(m, [e, bed(u, v / 6)], 0.005, fine=0, seg=5) for v in range(7)]
+    # A lamp below, and lights along the gable.
     lantern(m, (MID, -0.55, F - 0.19), 1.15); fairy = ('#ffc46a',); [bulbs(m, (x0, y0 + 0.02, z0), (x1, y0 + 0.02, z1), 0.05, 5, fairy, big=1.1) for x0, z0, x1, z1 in ((X0 - 0.17, F + EAVE - 0.27, MID, F + PEAK - 0.10), (MID, F + PEAK - 0.10, X1 + 0.17, F + EAVE - 0.27))]
     m.merge(small_(stored('Telescope'), 0.95), move(2.28, PY + 0.42, F) @ turn(z=150)); sign(m, 'THE BRANCH OFFICE', (1.50, PY - 0.035, F - 0.125), 0.135, (0, 0, 0), '#e8dfc8', '#5a371f', high=0.20); inside(m, r, px, py); return m
 
