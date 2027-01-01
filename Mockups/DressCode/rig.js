@@ -61,19 +61,8 @@ function tube(nu,rings,w,o={}){const n=rings.length-1;return sheet(nu,n*(o.sub||
 const xf=(g,m)=>{g.applyMatrix4(m);return g};
 const capsule=(a,b,r,r2,bone)=>{const d=V(...b).sub(V(...a)),L=d.length(),rs=[];for(let i=0;i<=4;i++){const t=i/4*Math.PI/2;rs.push([0,-r*Math.cos(t),0,Math.max(.0005,r*Math.sin(t)),Math.max(.0005,r*Math.sin(t))])}for(let i=0;i<=4;i++){const t=i/4*Math.PI/2;rs.push([0,L+r2*Math.sin(t),0,Math.max(.0005,r2*Math.cos(t)),Math.max(.0005,r2*Math.cos(t))])}return xf(tube(10,rs,one(bone),{sub:1,flip:false}),new T3.Matrix4().compose(V(...a),QN().setFromUnitVectors(AY,d.normalize()),V(1,1,1)))};
 function chromeParts(lite){const g=[],a=.7071;
- // head: a face that is only hinted at: brow, eye hollows, nose, cheekbones, mouth, chin and jaw. rings [x,y,z,half width,front,back]
- const skull=tube(lite?14:72,[[0,1.555,.030,.002,.002,.002],[0,1.557,.030,.024,.030,.026],[0,1.575,.024,.042,.055,.048],[0,1.605,.017,.054,.068,.068],[0,1.645,.012,.063,.074,.086],[0,1.690,.008,.071,.079,.097],[0,1.735,.004,.0745,.080,.102],[0,1.780,0,.070,.073,.095],[0,1.815,-.004,.053,.054,.070],[0,1.834,-.006,.029,.030,.037],[0,1.838,-.006,.002,.002,.002]],one(B.hea),{sub:lite?1:9});
- if(!lite){const p=skull.attributes.position,bell=(x,w)=>Math.exp(-x*x/w/w);
-  for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const ax=Math.abs(x),f=sm(.0,.055,z);
-   const nose=sm(1.722,1.672,y)*sm(1.648,1.664,y);
-   z+=f*(.0045*bell(y-1.728,.013)*bell(ax-.024,.030)-.0105*bell(y-1.704,.0145)*bell(ax-.030,.0165)+(.004+.0165*nose)*bell(ax,.0085+.0065*nose)*sm(1.735,1.70,y)*sm(1.640,1.660,y)+.0055*bell(y-1.672,.017)*bell(ax-.043,.017)-.0045*bell(y-1.640,.010)*bell(ax-.034,.018)+.0035*bell(y-1.630,.009)*bell(ax,.020)-.0042*bell(y-1.6225,.0032)*bell(ax,.021)+.0032*bell(y-1.614,.007)*bell(ax,.015)-.0025*bell(y-1.601,.006)*bell(ax,.022)+.0070*bell(y-1.580,.014)*bell(ax,.019));
-   x*=1-.055*bell(y-1.722,.022)*sm(.02,.06,z)+.05*bell(y-1.612,.020)*bell(z-.012,.030);
-   // a flat round plate where an ear would be
-   const e=Math.hypot(y-1.692,(z+.004)*.95);if(ax>.05)x+=Math.sign(x)*.0045*sm(.023,.019,e)*(1-.5*sm(.012,.008,e));
-   p.setXYZ(i,x,y,z)}
-  skull.computeVertexNormals();
-  {const n=skull.attributes.normal,N=73;for(let j=0;j*N<n.count;j++){const a=j*N,b=a+72,v=V().fromBufferAttribute(n,a).add(V().fromBufferAttribute(n,b)).normalize();n.setXYZ(a,v.x,v.y,v.z);n.setXYZ(b,v.x,v.y,v.z)}}}
- g.push(skull);
+ // head: an egg with a chin and no face: they are to stay without one. rings [x,y,z,half width,front,back]
+ g.push(tube(lite?14:48,[[0,1.555,.030,.002,.002,.002],[0,1.558,.030,.026,.030,.028],[0,1.575,.026,.043,.050,.046],[0,1.605,.020,.057,.069,.066],[0,1.645,.014,.067,.081,.085],[0,1.690,.008,.074,.086,.098],[0,1.735,.004,.076,.084,.102],[0,1.780,0,.070,.074,.094],[0,1.815,-.004,.052,.054,.068],[0,1.834,-.006,.028,.030,.036],[0,1.838,-.006,.002,.002,.002]],one(B.hea),{sub:lite?1:5}));
  g.push(tube(lite?8:28,[[0,1.42,-.022,.092,.070],[0,1.465,-.018,.069,.060],[0,1.51,-.010,.057,.054],[0,1.55,-.002,.053,.052],[0,1.60,.003,.051,.052]],v=>[[B.che,1-sm(.15,.5,v)],[B.nec,sm(.15,.5,v)*(1-sm(.65,1,v))],[B.hea,sm(.65,1,v)]]));
  for(const s of[1,-1]){const k=s>0?'L':'R',fa=B['fa'+k],ha=B['ha'+k],fo=B['fo'+k],sh=B['sh'+k];
   // forearm and hand are made hanging straight down from the wrist, then turned to 45 degrees
