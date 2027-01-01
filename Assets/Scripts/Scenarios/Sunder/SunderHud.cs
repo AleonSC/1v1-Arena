@@ -13,6 +13,8 @@ namespace Sunder
         static readonly Color Gold = new Color(1f, 0.76f, 0.25f), Ink = new Color(0.045f, 0.02f, 0.055f), Empty = new Color(0.17f, 0.13f, 0.20f, 0.95f);
 
         readonly float[] shown = { Rules.Health, Rules.Health };
+        /// <summary>How far each one's list of big moves is in, 0 to 1: see DrawMoves.</summary>
+        readonly float[] list = new float[2];
         float stage, since;
         int place = Stages.Open;
         int star, starForm;
@@ -20,7 +22,7 @@ namespace Sunder
         /// <summary>Players who don't want to be told what they can press.</summary>
         public readonly bool[] Quiet = new bool[2];
 
-        public void Reset() { shown[0] = shown[1] = Rules.Health; stage = since = 0f; }
+        public void Reset() { shown[0] = shown[1] = Rules.Health; list[0] = list[1] = stage = since = 0f; }
 
         public void Tick(Duel d, float dt)
         {
@@ -28,6 +30,7 @@ namespace Sunder
             since += dt;
             // Health drains a moment after the blow.
             for (int p = 0; p < 2; p++) shown[p] = d.P[p].Helpless && shown[p] > d.P[p].Hp ? shown[p] : Mathf.MoveTowards(shown[p], d.P[p].Hp, dt * Rules.Health * 0.45f);
+            for (int p = 0; p < 2; p++) list[p] = Mathf.MoveTowards(list[p], Listing(d, p) ? 1f : 0f, dt * 7f);
             stage = Mathf.MoveTowards(stage, d.Star >= 0 ? 1f : 0f, dt * 6f);
             if (d.Star < 0) return;
             star = d.Star; unleash = d.P[star].St == St.Unleash;
@@ -167,12 +170,60 @@ namespace Sunder
                 Press(r, y, 30, Gold, true, Name(1), "VANISH", Name(2), "SLAM", Name(3), "FOLLOW");
             else if (me.St == St.Stagger && me.Chain >= 2 && me.Dur < Rules.BreakStun && me.Energy >= Rules.RevengeCost) Press(r, y, 34, UI.Danger, true, Name(6), "REVENGE");
             else if (tired) Word(new Rect(r.x, y, r.width, 54f), "NOT ENOUGH KI", 34, UI.Alpha(UI.Danger, Mathf.Clamp01((0.9f - view.Called) * 4f)));
-            else if (me.Surge >= Rules.Full)
+            else if (me.Surge >= Rules.Full && list[p] <= 0f) // the list has these as well
             {
                 string finale = Rules.Natures[p].Finale;
                 if (me.Form < Rules.Top) Press(r, 946f, 25, Gold, false, Name(4), Rules.Natures[p].Forms[me.Form + 1].ToUpperInvariant(), Name(5), finale); else Press(r, 946f, 25, Gold, false, Name(5), finale);
             }
+            if (!Quiet[p] && !d.Locked) DrawMoves(d, p, r);
             DrawCall(view, p, me.Form, r);
+        }
+
+        /// <summary>Power is held, and nothing keeps it from a big move: the states in which Duel.Choose listens.</summary>
+        static bool Listing(Duel d, int p)
+        {
+            var f = d.P[p];
+            return (f.Held & Btn.Power) != 0 && d.Star < 0 && !d.Over && (f.St == St.Fly || f.St == St.Gather || f.St == St.Dash || f.St == St.Guard || f.St == St.Sense);
+        }
+
+        /// <summary>While Power is held: every big move, the button that is still missing for it, and what it takes. What there isn't enough for is dark.</summary>
+        void DrawMoves(Duel d, int p, Rect r)
+        {
+            float a = Mathf.SmoothStep(0f, 1f, list[p]);
+            if (a <= 0f) return;
+            var f = d.P[p];
+            var ki = Color.Lerp(SunderLook.Of(p, f.Form).Mid, Color.white, 0.45f);
+            bool full = f.Surge >= Rules.Full;
+            float caps = 0f, words = 0f, costs = UI.MeasureTitle("FULL SURGE", 17);
+            int rows = f.Form < Rules.Top ? 4 : 3;
+            for (int k = 0; k < rows; k++) { Move(k, out string cap, out string word, out _, out _, out _); caps = Mathf.Max(caps, UI.MeasureTitle(cap, 24)); words = Mathf.Max(words, UI.MeasureTitle(word, 26)); }
+            const float high = 48f, step = 56f, low = 1040f, lean = 13f;
+            caps += 44f;
+            float wide = caps + words + costs + 78f, x = r.xMax - 36f - wide + (1f - a) * 50f, y = low - rows * step;
+            string hold = "HOLD " + (Controls.OnPad ? "RT" : Controls.Say("SHIFT")) + " AND PRESS";
+            UI.Slab(new Rect(x - 4f, y - 46f, UI.MeasureTitle(hold, 20) + 50f, 38f), UI.Alpha(Ink, 0.86f * a), lean);
+            UI.Title(new Rect(x + 18f, y - 46f, wide, 38f), hold, 20, UI.Alpha(Color.white, a), TextAnchor.MiddleLeft);
+            for (int k = 0; k < rows; k++, y += step)
+            {
+                Move(k, out string cap, out string word, out string cost, out bool can, out var c);
+                UI.Slab(new Rect(x - 4f, y - 4f, wide + 8f, high + 8f), UI.Alpha(Ink, 0.86f * a), lean);
+                UI.Slab(new Rect(x, y, caps, high), UI.Alpha(can ? c : new Color(0.36f, 0.32f, 0.40f), a), lean);
+                UI.Title(new Rect(x, y, caps, high), cap, 24, UI.Alpha(Ink, a));
+                UI.Title(new Rect(x + caps + 18f, y, words + 20f, high), word, 26, can ? UI.Alpha(Color.white, a) : new Color(0.62f, 0.58f, 0.67f, a), TextAnchor.MiddleLeft);
+                UI.Title(new Rect(x + wide - costs - 26f, y, costs + 4f, high), cost, 17, UI.Alpha(can ? c : UI.Danger, a), TextAnchor.MiddleRight);
+            }
+
+            void Move(int k, out string cap, out string word, out string cost, out bool can, out Color c)
+            {
+                c = k < 2 ? ki : Gold;
+                switch (k)
+                {
+                    case 0: cap = Name(3); word = "DRAGON DASH"; cost = "KI"; can = f.Energy > 1f; break;
+                    case 1: cap = Name(1); word = "BEAM"; cost = Mathf.RoundToInt(Rules.BeamCost) + " KI"; can = f.Energy >= Rules.BeamCost; break;
+                    case 2: cap = Name(2); word = "FINALE"; cost = "FULL SURGE"; can = full && d.Zone < 0; break;
+                    default: cap = Name(4); word = "TRANSFORM"; cost = "FULL SURGE"; can = full; break;
+                }
+            }
         }
 
         /// <summary>Buttons in a row, each on a cap of its own with what it does beside it. now: it has to be quick.</summary>
