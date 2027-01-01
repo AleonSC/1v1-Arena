@@ -361,11 +361,12 @@ public struct PointerEvent
 ///
 /// Point-and-click scenarios use Controls.Pointer(player).
 ///
-/// Building games, and Floor War, use Controls.LocalHand():
+/// Building games, Floor War and Split the Party use Controls.LocalHand():
 ///   The mouse, right click cancel, Q / E tools, 1 to 0 and Z X C V B pick a tool, F next weapon,
 ///   W A S D (or drag with the middle button) and the wheel move the view, Space switches it
 ///   Gamepad:  left stick cursor, A click, B cancel, LB / RB tools, X next weapon, right stick and triggers view, Y switch it
 ///   Castle Siege has its tools on tabs: Q / E (LB / RB) open the next one, 1 to 4 (d-pad left / right) pick a tool on it
+///   In Split the Party Q / E turn the view, and Space (Y) ends the turn or, held down, hurries the others: HandHurries()
 ///
 /// Tightrope uses Controls.LocalStaff():
 ///   W S walk, A D lean, left click (or Z) swing left, right click (or C) swing right, Q block left, E block right
@@ -1000,6 +1001,9 @@ public static class Controls
         input.Pan = Vector2.ClampMagnitude(input.Pan, 1f);
         return input;
     }
+
+    /// <summary>The button that switches the view is held down: for a game where that makes the others hurry (see Split the Party).</summary>
+    public static bool HandHurries() => !frozen && (FpsKeyHeld(FpsJump) || PadHurries());
 
     // ================================================================ staff API
 
@@ -1832,6 +1836,8 @@ public static class Controls
         input.Step += (p.rightShoulder.wasPressedThisFrame ? 1 : 0) - (p.leftShoulder.wasPressedThisFrame ? 1 : 0);
     }
 
+    static bool PadHurries() { var p = Pad(); return p != null && p.buttonNorth.isPressed; }
+
     static void PadStaff(ref StaffInput input)
     {
         var p = Pad();
@@ -2258,6 +2264,7 @@ public static class Controls
     static SkateInput PadSkate() => default;
     static GearInput PadGears() => default;
     static void PadHand(ref HandInput input, bool cross) { }
+    static bool PadHurries() => false;
     static void PadStaff(ref StaffInput input) { }
     static void PadNinja(ref NinjaInput input) { }
     static void PadMoon(ref MoonInput input) { }

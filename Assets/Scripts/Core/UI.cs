@@ -27,7 +27,7 @@ public static class UI
     public const float H = 1080f;
 
     static Texture2D roundBig, roundSmall, circle, vignette, spatter, scope, glow, slant, triangle, fang, tick, heart, gash, splat, cartridge, cartridgeTip, cartridgeShape;
-    static Font titleFont, noteFont, pixelFont, blockFont, comicFont, handFont, captionFont, filmFont, filmTitleFont, signFont;
+    static Font titleFont, noteFont, pixelFont, blockFont, comicFont, handFont, captionFont, filmFont, filmTitleFont, signFont, tomeFont, tomeBoldFont, tomeTitleFont;
     static GUIStyle panelBig, panelSmall, cornerStyle, fieldStyle;
     static readonly Dictionary<int, GUIStyle> textStyles = new Dictionary<int, GUIStyle>();
 
@@ -59,6 +59,9 @@ public static class UI
         filmFont = Resources.Load<Font>("Fonts/Federant-Regular");
         filmTitleFont = Resources.Load<Font>("Fonts/NewRocker-Regular");
         signFont = Resources.Load<Font>("Fonts/BarlowCondensed-SemiBold");
+        tomeFont = Resources.Load<Font>("Fonts/Grenze-Medium");
+        tomeBoldFont = Resources.Load<Font>("Fonts/Grenze-Bold");
+        tomeTitleFont = Resources.Load<Font>("Fonts/GrenzeGotisch-Bold");
         roundBig = Rounded(64, 18);
         roundSmall = Rounded(24, 8);
         circle = Rounded(256, 128, true);
@@ -507,6 +510,10 @@ public static class UI
     public static void Film(Rect r, string text, int size, Color color, bool big, TextAnchor align = TextAnchor.MiddleCenter) => Line(r, text, Style(size, align, big ? Lettering.FilmTitle : Lettering.Film), color);
     public static float MeasureFilm(string text, int size, bool big) => Style(size, TextAnchor.UpperLeft, big ? Lettering.FilmTitle : Lettering.Film).CalcSize(new GUIContent(text)).x;
 
+    /// <summary>One line out of an old book of rules. weight: 0 the text, 1 what matters, 2 the black letters of its titles.</summary>
+    public static void Tome(Rect r, string text, int size, Color color, int weight = 0, TextAnchor align = TextAnchor.MiddleLeft) => Line(r, text, Style(size, align, Lettering.Tome + weight), color);
+    public static float MeasureTome(string text, int size, int weight = 0) => Style(size, TextAnchor.UpperLeft, Lettering.Tome + weight).CalcSize(new GUIContent(text)).x;
+
     static void Line(Rect r, string text, GUIStyle style, Color color)
     {
         var old = GUI.color; GUI.color = color;
@@ -514,11 +521,11 @@ public static class UI
         GUI.color = old;
     }
 
-    enum Lettering { Regular, Bold, Title, Note, Pixels, PixelText, Blocks, Comic, NoteText, Hand, Caption, Film, FilmTitle, Heavy, Sign }
+    enum Lettering { Regular, Bold, Title, Note, Pixels, PixelText, Blocks, Comic, NoteText, Hand, Caption, Film, FilmTitle, Heavy, Sign, Tome, TomeBold, TomeTitle }
 
     static GUIStyle Style(int size, TextAnchor align, Lettering lettering)
     {
-        int key = size * 256 + (int)align * 16 + (int)lettering;
+        int key = size * 1024 + (int)align * 32 + (int)lettering;
         if (!textStyles.TryGetValue(key, out var st))
         {
             st = new GUIStyle(GUI.skin.label)
@@ -527,7 +534,7 @@ public static class UI
                 fontStyle = lettering == Lettering.Bold ? FontStyle.Bold : lettering == Lettering.Title ? FontStyle.Italic : FontStyle.Normal,
             };
             if (lettering >= Lettering.Title)
-                st.font = lettering switch { Lettering.Title => titleFont, Lettering.Note => noteFont, Lettering.NoteText => noteFont, Lettering.Blocks => blockFont, Lettering.Comic => comicFont, Lettering.Hand => handFont, Lettering.Caption => captionFont, Lettering.Film => filmFont, Lettering.FilmTitle => filmTitleFont, Lettering.Heavy => titleFont, Lettering.Sign => signFont, _ => pixelFont };
+                st.font = lettering switch { Lettering.Title => titleFont, Lettering.Note => noteFont, Lettering.NoteText => noteFont, Lettering.Blocks => blockFont, Lettering.Comic => comicFont, Lettering.Hand => handFont, Lettering.Caption => captionFont, Lettering.Film => filmFont, Lettering.FilmTitle => filmTitleFont, Lettering.Heavy => titleFont, Lettering.Sign => signFont, Lettering.Tome => tomeFont, Lettering.TomeBold => tomeBoldFont, Lettering.TomeTitle => tomeTitleFont, _ => pixelFont };
             st.normal.textColor = Color.white;
             textStyles[key] = st;
         }
