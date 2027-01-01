@@ -103,5 +103,7 @@ namespace Beach.Sim
         public float Yaw;
         /// <summary>Litres in it.</summary>
         public float Water;
+        /// <summary>Somebody has punctured it, and it leaks.</summary>
+        public bool Holed;
     }
 }

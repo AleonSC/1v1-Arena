@@ -15,14 +15,14 @@ namespace Beach
 
         public readonly BeachEye Eye;
         readonly BeachBody[] bodies = new BeachBody[2];
-        readonly Prop[] items = new Prop[Shore.Vessels.Length], within = new Prop[Shore.Vessels.Length], water = new Prop[2];
+        readonly Prop[] items = new Prop[Shore.Vessels.Length], within = new Prop[Shore.Vessels.Length], water = new Prop[2], holes = new Prop[Shore.Vessels.Length];
         readonly Prop pelican, crab, duck, boat, turtle, ball, yacht;
         readonly Drop[] drops = new Drop[90];
         int nextDrop, nextSpot;
 
         // Where everybody is, a step ago and now
         readonly Vector2[] was = new Vector2[2], now = new Vector2[2], at = new Vector2[2];
-        readonly float[] wasYaw = new float[2], nowYaw = new float[2], yaw = new float[2], level = new float[2], had = new float[2], owe = new float[2];
+        readonly float[] wasYaw = new float[2], nowYaw = new float[2], yaw = new float[2], level = new float[2], had = new float[2], owe = new float[2], leak = new float[Shore.Vessels.Length];
         readonly Foresight.Slip[] slide = new Foresight.Slip[2];
         readonly Vector4[] spots = new Vector4[32], rings = new Vector4[4], hues = new Vector4[4];
         public readonly List<Word> Words = new List<Word>();
@@ -62,6 +62,8 @@ namespace Beach
             {
                 items[i] = new Prop(parent, ((Kind)i).ToString());
                 within[i] = new Prop(items[i].At, (Kind)i == Kind.Cooler ? "Sheet" : "Disc", false) { Shown = false };
+                holes[i] = new Prop(parent, "Drop", false) { Shown = false };
+                holes[i].Tint(new Color(0.10f, 0.05f, 0.12f), 1f);
             }
             pelican = new Prop(parent, "Pelican"); crab = new Prop(parent, "Crab"); duck = new Prop(parent, "Duck"); boat = new Prop(parent, "Boat"); turtle = new Prop(parent, "Turtle"); ball = new Prop(parent, "Ball"); yacht = new Prop(parent, "Yacht");
             for (int i = 0; i < drops.Length; i++) drops[i] = new Drop { Prop = new Prop(parent, "Drop") { Shown = false } };
@@ -78,7 +80,7 @@ namespace Beach
             foreach (var d in drops) { d.Left = 0f; d.Prop.Shown = false; }
             for (int i = 0; i < spots.Length; i++) spots[i] = Vector4.zero;
             Words.Clear();
-            look = g.Pelican.At(g.Time);
+            look = g.Gaze;
         }
 
         /// <summary>After every step of the game.</summary>
@@ -110,6 +112,14 @@ namespace Beach
                     if (wet) for (int i = 0; i < 4; i++) Spill(e.At + new Vector2(Random.Range(-0.7f, 0.7f), Random.Range(-0.5f, 0.5f)), Random.Range(0.25f, 0.45f));
                     break;
                 }
+                case Ev.Pop:
+                    Say("POP!", V(e.At, 1.7f), 0.9f, 1.2f, 2);
+                    for (int i = 0; i < 6; i++) Throw(V(e.At, high + 0.4f), 1.3f, 1.8f, 0.03f, 0.06f);
+                    break;
+                case Ev.Wake:
+                    Eye.Shake(0.3f);
+                    Say("WHAT?!", perch + new Vector3(0f, 1.35f, 0f), 1.4f, 1.4f, 2);
+                    break;
                 case Ev.Seen:
                     Eye.Shake(0.5f);
                     Say("HEY!", perch + new Vector3(0f, 1.35f, 0f), 1.4f, 1.5f, 1);
@@ -169,6 +179,7 @@ namespace Beach
                 ref var it = ref g.Items[i];
                 if (it.By >= 0) items[i].Put(bodies[it.By].LoadAt, bodies[it.By].LoadTurn, Things);
                 else items[i].Put(it.Pos, BeachLook.Height(it.Pos) - 0.01f, it.Yaw, Things);
+                Hole(g, i, dt);
                 var pool = pools[i];
                 float full = it.Water / Shore.Vessels[i].Litres;
                 within[i].Shown = pool.Wide > 0f && full > 0.03f;
@@ -178,6 +189,41 @@ namespace Beach
                 within[i].Put(new Vector3(0f, Mathf.Lerp(pool.Low, pool.High, full), pool.Ahead), Quaternion.identity, new Vector3(pool.Wide * k, 1f, pool.Deep * k));
             }
         }
+
+        /// <summary>A dark hole in its side, always the one you see, and what comes out of it.</summary>
+        void Hole(Game g, int i, float dt)
+        {
+            ref var it = ref g.Items[i];
+            holes[i].Shown = it.Holed;
+            if (!it.Holed) return;
+            var grip = BeachBody.Grips[i];
+            Vector3 foot = items[i].At.localPosition; var turn = items[i].At.localRotation;
+            // Where a line to the camera leaves the thing: about an ellipse
+            var way = Quaternion.Inverse(turn) * Vector3.back;
+            way.y = 0f;
+            way = way.sqrMagnitude > 0.01f ? way.normalized : Vector3.back;
+            var spot = punctures[i];
+            float round = 1f / Mathf.Sqrt(way.x * way.x / (spot.x * spot.x) + way.z * way.z / (spot.z * spot.z));
+            var side = turn * way;
+            var at = foot + turn * (new Vector3(way.x * round, spot.y, way.z * round + spot.w) * Things);
+            holes[i].Put(at, Quaternion.LookRotation(side), new Vector3(0.075f, 0.075f, 0.02f));
+            if (it.Water < 0.1f) { leak[i] = 0f; return; }
+            leak[i] += dt * (8f + 1.2f * it.Water);
+            while (leak[i] > 1f)
+            {
+                leak[i] -= 1f;
+                Throw(at, 0.10f, 0.25f, 0.045f, 0.075f);
+                drops[nextDrop].Vel += side * 1.1f;
+                if (Random.value < 0.2f) Spill(new Vector2(at.x, at.z) + new Vector2(side.x, side.z) * 0.25f, Random.Range(0.10f, 0.20f));
+            }
+        }
+
+        /// <summary>Where a hole goes: how wide the thing is there to the side (x) and ahead (z), how high (y), and where its middle is (w, ahead).</summary>
+        static readonly Vector4[] punctures =
+        {
+            new Vector4(0.16f, 0.14f, 0.16f), new Vector4(0.18f, 0.17f, 0.18f), new Vector4(0.17f, 0.15f, 0.17f), new Vector4(0.18f, 0.18f, 0.18f), new Vector4(0.17f, 0.15f, 0.17f), new Vector4(0.19f, 0.17f, 0.19f),
+            new Vector4(0.22f, 0.15f, 0.15f), new Vector4(0.25f, 0.18f, 0.25f), new Vector4(0.40f, 0.22f, 0.24f), new Vector4(0.30f, 0.45f, 0.42f, 0.22f), new Vector4(0.80f, 0.35f, 0.40f),
+        };
 
         /// <summary>What splashes, and what is spilt.</summary>
         void Wet(Game g, float dt)
@@ -231,15 +277,15 @@ namespace Beach
 
         void Bird_(Game g, float dt)
         {
-            bool dozes = g.Pelican.Dozes(g.Time) || g.Over;
-            float to = g.Pelican.At(g.Time);
+            bool dozes = g.Dozes || g.Over;
+            float to = g.Gaze;
             look = Mathf.Lerp(look, to, 1f - Mathf.Exp(-25f * dt));
             gaze = Mathf.MoveTowards(gaze, dozes ? 0f : 1f, dt * 3f);
             nod = Mathf.MoveTowards(nod, dozes ? 1f : 0f, dt * 2.5f);
             float eyes = 0f;
             for (int p = 0; p < 2; p++) if (g.Watched(p)) eyes = Mathf.Max(eyes, g.P[p].Seen);
             sure = Mathf.MoveTowards(sure, eyes, dt * 6f);
-            bool shouts = g.P[0].Act == Act.Told || g.P[1].Act == Act.Told;
+            bool shouts = g.P[0].Act == Act.Told || g.P[1].Act == Act.Told || g.Woke > Rules.WokeFor - 0.8f;
             float way = Mathf.Atan2(look, 0.9f) * Mathf.Rad2Deg + 180f; // the model looks this way
             pelican.Put(perch + Vector3.up * (shouts ? 0.12f * Mathf.Abs(Mathf.Sin(clock * 16f)) : 0f), Quaternion.Euler(-24f * nod - 1.5f * nod * Mathf.Sin(clock * 2f) + (shouts ? 12f : 0f), way, 0f), 1.15f);
             Shader.SetGlobalVector(gazeId, new Vector4(look, Rules.GazeHalf, gaze, sure));
@@ -268,7 +314,7 @@ namespace Beach
                 hues[p] = p == 0 ? Red : Blue;
             }
             // What would be picked up
-            int near = me >= 0 && !g.Over && g.P[me].Act == Act.Free && !g.CanPour(me) && !Shore.Wet(g.P[me].Pos) ? g.Nearest(me) : -1;
+            int near = me >= 0 && !g.Over && g.P[me].Act == Act.Free && !g.CanPour(me) && !g.CanWake(me) && !Shore.Wet(g.P[me].Pos) ? g.Nearest(me) : -1;
             rings[2] = near < 0 ? Vector4.zero : new Vector4(g.Items[near].Pos.x, g.Items[near].Pos.y, BeachBody.Grips[near].How == BeachBody.Hold.Pushed ? 0.95f : 0.50f, 1f);
             // Where to go with what they have
             bool home = me >= 0 && !g.Over && g.Fullness(me) > 0.3f && !g.AtTank(me) && !Shore.Wet(g.P[me].Pos);
