@@ -47,3 +47,4 @@ public static class Controls
     public static string Say(string keys) => keys;
     public static string Say(string keys, string pad) => OnPad ? pad : keys;
 }
+namespace Den { public static class DenWormhole { public static void Reset() { } } }
