@@ -150,8 +150,8 @@ Shader "Arena/Hushed"
                 {
                     // A thin cold edge up and to the left sets everybody off from the dark.
                     half3 seen = mul((float3x3)UNITY_MATRIX_V, n);
-                    half edge = smoothstep(0.2, 0.7, 1 - facing) * saturate((seen.y - seen.x) * 1.4) * clamp(1.3 - far / 16, 0.2, 1) * how * (1 - _HushCalm);
-                    c = GammaToLinearSpace(saturate(LinearToGammaSpace(c) + half3(0.26, 0.5, 0.66) * edge));
+                    half edge = smoothstep(0.45, 0.95, 1 - facing) * saturate((seen.y - seen.x) * 1.4) * clamp(1.3 - far / 16, 0.2, 1) * how * (1 - _HushCalm);
+                    c = GammaToLinearSpace(saturate(LinearToGammaSpace(c) + half3(0.18, 0.35, 0.46) * edge));
                     // A scarf to know by keeps its whole colour, and glows a little.
                     half3 own = GammaToLinearSpace(LinearToGammaSpace(i.color.rgb) * (0.55 + 0.45 * saturate(lit)));
                     c = lerp(c, own * 1.2, i.scarf);
