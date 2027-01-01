@@ -111,7 +111,7 @@ namespace Bridge
             Shader.SetGlobalVector(key, Light(0.62f, 0.78f, 1f, 0.52f));
             Shader.SetGlobalVector(left, Light(1f, 0.62f, 0.30f, 0.58f * Lamp));
             Shader.SetGlobalVector(right, Light(1f, 0.62f, 0.30f, 0.58f * Lamp));
-            for (int i = 0; i < 2; i++) { shine[i] = Gold[i]; shine[i].w *= 0.09f; }
+            for (int i = 0; i < 2; i++) { shine[i] = Gold[i]; shine[i].w *= 0.055f; }
             Shader.SetGlobalVectorArray(fire, shine);
         }
 
