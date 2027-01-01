@@ -4,16 +4,15 @@ using UnityEngine.Rendering;
 namespace Sunder
 {
     /// <summary>
-    /// Everything made of light, smoke and spray, as one mesh that is filled anew for every picture. It holds single points: the
-    /// shader (SunderGlow) turns them towards whichever camera is looking.
+    /// Smoke, dust, spray and the ribbons behind hands and feet, as one mesh that is filled anew for every picture. It holds single
+    /// points: the shader (SunderGlow) turns them towards whichever camera is looking. All the rest is drawn by SunderStorm.
     /// </summary>
     public sealed class SunderGlow
     {
-        /// <summary>The shapes the shader knows.</summary>
-        public const int Soft = 0, Beam = 1, Ring = 2, Trail = 3, Flame = 4, Stream = 5, Puff = 6, Bubble = 7, Whirl = 8, Glint = 9;
+        // The shapes the shader knows.
+        const int Trail = 0, Puff = 1;
 
-        const int Max = 4000;
-        const float Facing = 0f, Along = 0.5f, Across = 1f;
+        const int Max = 1500;
 
         readonly Mesh mesh;
         readonly GameObject go;
@@ -43,42 +42,25 @@ namespace Sunder
         public int Count => n;
         public void Begin() => n = 0;
 
-        void Corner(int k, Vector3 p, Color c, float how, float u, float v, float bright, int kind, Vector3 way, float size, Vector4 rest)
+        void Corner(int k, Vector3 p, Color c, float u, float v, float bright, int kind, Vector3 way, float size, Vector4 rest)
         {
             int i = n * 4 + k;
             at[i] = p;
-            color[i] = new Color(c.r, c.g, c.b, how);
+            color[i] = c;
             shape[i] = new Vector4(u, v, bright, kind);
             axis[i] = new Vector4(way.x, way.y, way.z, size);
             more[i] = rest;
         }
 
-        void Quad(Vector3 p, Color c, float how, float bright, int kind, Vector3 way, float size, Vector4 rest)
+        /// <summary>A cloud that faces whoever looks. solid: how much it hides of what is behind it.</summary>
+        public void Cloud(Vector3 p, float size, Color c, float seed, float age, float solid)
         {
-            if (n >= Max || bright <= 0.002f && rest.z <= 0f || size <= 0f) return;
-            Corner(0, p, c, how, -1f, -1f, bright, kind, way, size, rest);
-            Corner(1, p, c, how, -1f, 1f, bright, kind, way, size, rest);
-            Corner(2, p, c, how, 1f, 1f, bright, kind, way, size, rest);
-            Corner(3, p, c, how, 1f, -1f, bright, kind, way, size, rest);
-            n++;
-        }
-
-        /// <summary>Faces whoever looks. covers: 0 adds its light, 1 hides what is behind it.</summary>
-        public void Dot(Vector3 p, float size, Color c, float bright, int kind = Soft, float seed = 0f, float age = 0f, float covers = 0f) => Quad(p, c, Facing, bright, kind, default, size, new Vector4(seed, age, covers, 1f));
-
-        /// <summary>Lies flat across `way`.</summary>
-        public void Flat(Vector3 p, Vector3 way, float size, Color c, float bright, int kind = Ring, float seed = 0f, float age = 0f) => Quad(p, c, Across, bright, kind, way, size, new Vector4(seed, age, 0f, 1f));
-
-        /// <summary>From a to b, `wide` to either side.</summary>
-        public void Line(Vector3 a, Vector3 b, float wide, Color c, float bright, int kind = Soft, float seed = 0f, float covers = 0f)
-        {
-            if (n >= Max || bright <= 0.002f) return;
-            Vector3 way = b - a;
-            var rest = new Vector4(seed, 0f, covers, way.magnitude / Mathf.Max(wide, 0.01f));
-            Corner(0, a, c, Along, -1f, -1f, bright, kind, way, wide, rest);
-            Corner(1, b, c, Along, -1f, 1f, bright, kind, way, wide, rest);
-            Corner(2, b, c, Along, 1f, 1f, bright, kind, way, wide, rest);
-            Corner(3, a, c, Along, 1f, -1f, bright, kind, way, wide, rest);
+            if (n >= Max || solid <= 0f || size <= 0f) return;
+            var rest = new Vector4(seed, age, solid, 0f);
+            Corner(0, p, c, -1f, -1f, 1f, Puff, default, size, rest);
+            Corner(1, p, c, -1f, 1f, 1f, Puff, default, size, rest);
+            Corner(2, p, c, 1f, 1f, 1f, Puff, default, size, rest);
+            Corner(3, p, c, 1f, -1f, 1f, Puff, default, size, rest);
             n++;
         }
 
@@ -86,11 +68,11 @@ namespace Sunder
         public void Strip(Vector3 a, Vector3 b, Vector3 wayA, Vector3 wayB, float wideA, float wideB, float fullA, float fullB, Color c, float bright)
         {
             if (n >= Max || bright <= 0.002f) return;
-            var rest = new Vector4(0f, 0f, 0f, 1f);
-            Corner(0, a, c, Along, -1f, fullA, bright, Trail, wayA, wideA, rest);
-            Corner(1, b, c, Along, -1f, fullB, bright, Trail, wayB, wideB, rest);
-            Corner(2, b, c, Along, 1f, fullB, bright, Trail, wayB, wideB, rest);
-            Corner(3, a, c, Along, 1f, fullA, bright, Trail, wayA, wideA, rest);
+            var rest = Vector4.zero;
+            Corner(0, a, c, -1f, fullA, bright, Trail, wayA, wideA, rest);
+            Corner(1, b, c, -1f, fullB, bright, Trail, wayB, wideB, rest);
+            Corner(2, b, c, 1f, fullB, bright, Trail, wayB, wideB, rest);
+            Corner(3, a, c, 1f, fullA, bright, Trail, wayA, wideA, rest);
             n++;
         }
 

@@ -5,9 +5,9 @@
 """
 import sys
 from base import *
-import base, basin, kiln, tarn
+import base, basin, clean
 
-ALL = {'Kiln': kiln.Kiln, 'Tarn': tarn.Tarn, 'Basin': basin.Basin, 'Rubble': basin.Rubble}
+ALL = {'Kiln': clean.Kiln, 'Tarn': clean.Tarn, 'Basin': basin.Basin, 'Rubble': basin.Rubble}
 
 if __name__ == '__main__':
     names = [a for a in sys.argv[1:] if a in ALL] or list(ALL)
