@@ -1,5 +1,5 @@
 // The two of them: chrome, and what they wear. Light runs through the robes, and all of it can slip, come apart and form again out of little cubes.
-// uv: their place in the picture, and which hand it is. uv1, uv2: four bones and how much a corner hangs on each; for loose cloth uv1 is where on it, and how it frays.
+// uv: their place in the picture, and which hand it is (then the rest of its numbers are its other shapes: DressBones.cginc). uv1, uv2: four bones and how much a corner hangs on each; for loose cloth uv1 is where on it, and how it frays.
 Shader "Arena/Dress Man"
 {
     Properties
@@ -11,8 +11,7 @@ Shader "Arena/Dress Man"
     }
     CGINCLUDE
     #include "Dress.cginc"
-    float4 _Bones[57]; // three rows each
-    float4 _Hands;     // x, y: whether each hand is open
+    #include "DressBones.cginc"
     float4 _State;     // formed, slipping, flashing, worn
     float4 _Glow, _Glow2; // w: how bright; how much of a pearl it is
     float _Kind, _Flip;
@@ -20,20 +19,7 @@ Shader "Arena/Dress Man"
 
     void Place(inout float4 at, inout float3 n, appdata v)
     {
-        if (_Kind < 1.5)
-        {
-            int4 i = (int4)(v.bones + 0.5) * 3;
-            float4 a = _Bones[i.x] * v.hangs.x + _Bones[i.y] * v.hangs.y + _Bones[i.z] * v.hangs.z + _Bones[i.w] * v.hangs.w;
-            float4 b = _Bones[i.x + 1] * v.hangs.x + _Bones[i.y + 1] * v.hangs.y + _Bones[i.z + 1] * v.hangs.z + _Bones[i.w + 1] * v.hangs.w;
-            float4 c = _Bones[i.x + 2] * v.hangs.x + _Bones[i.y + 2] * v.hangs.y + _Bones[i.z + 2] * v.hangs.z + _Bones[i.w + 2] * v.hangs.w;
-            float4 p = float4(at.xyz, 1.0);
-            // 1 and 2 are the leading fist and open hand, 3 and 4 the others: the ones not in use shrink away
-            float hand = v.uv.z;
-            if (hand > 0.5 && abs((hand > 2.5 ? _Hands.y : _Hands.x) - (hand > 1.5 && hand < 2.5 || hand > 3.5 ? 1.0 : 0.0)) > 0.5) p = 0.0;
-            at = float4(dot(a, p), dot(b, p), dot(c, p), 1.0);
-            if (p.w < 0.5) at = float4(0.0, -50.0, 0.0, 1.0);
-            n = float3(dot(a.xyz, n), dot(b.xyz, n), dot(c.xyz, n));
-        }
+        if (_Kind < 1.5) { Posed(at.xyz, n, v.uv, v.bones, v.hangs); at.w = 1.0; }
         float t = _DressNow.x, g = Any(float2(floor(at.y * 22.0 + floor(t * 24.0) * 3.0), floor(t * 24.0)));
         at.x += (g - 0.5) * step(0.62, g) * _State.y * 0.5;
         at.z += (frac(g * 7.0) - 0.5) * step(0.7, g) * _State.y * 0.35;
