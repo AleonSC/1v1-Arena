@@ -154,7 +154,7 @@ class Stage(game.Stage):
         self.draw('Den', mesh, dict(base, _Look=[0.62, 0.85, 0, -1] if gold else [smooth, metal, sort, KIND.get(mat, 0)], _Tint=game.lin(tint), _Trim=game.lin(trim), _Cell=place, _Still=still, _Dye={'Wallpaper': 1.0, 'Panel': 2.0}.get(mat, 0.0), _Glow=[0, 0, 0, {'Glow': 2.6, 'Sky': 0.75}.get(mat, 1.0)]),
                   {'_Main': self.load(tex, True, True), '_Bumps': self.load(tex + 'Bumps', False, True) if bumps else self.pictures['flat']})
 
-    def shot(self, them, size, at_, to, fov, room=True, mood='cosy', near=False, stage=None, more=(), bed=(-5.5, -7.17), fx=(0.55, 0.8, 0.42, 1.08, 0.18, 0.35), back=(0.02, 0.02, 0.04), cull=True, balls=True, yard=True, slid=0.0, lamp=True, pool=(), ice=None, foos=None, axle=(0.0, 0.0, 0.0), own=1.0, door=None, attic=None, below=None, ajar=0.0, kept=None):
+    def shot(self, them, size, at_, to, fov, room=True, mood='cosy', near=False, stage=None, more=(), bed=(-5.5, -7.17), fx=(0.55, 0.8, 0.42, 1.08, 0.18, 0.35), back=(0.02, 0.02, 0.04), cull=True, balls=True, yard=True, tree=(), slid=0.0, lamp=True, pool=(), ice=None, foos=None, axle=(0.0, 0.0, 0.0), own=1.0, door=None, attic=None, below=None, ajar=0.0, kept=None):
         """A picture of `them` (see guest). at_, to: the camera, in the room's own axes. near: with the wall that's behind the camera. mood: see lamps. slid: how far the sliding door is open, 0 to 1. lamp: with what hangs over the pool table. pool: the balls on it, (which, x, z). ice: air hockey's side of it is up, with (what, x, z) on it. foos: foosball's is, see rods. axle: how far round it is and tipped, in degrees, and how much higher than it stands. attic: see aloft. below: with the basement, whose picture is taken from 'cellar' or 'stairs', outside where a wall is missing, from 'in' there, or from the 'house'. ajar: how far its door is open. kept: what's in there, by name, or all of it. stage: the numbers of a face-off instead of the room's light."""
         gl = self.gl; w, h = size; at_, to = np.array(at_, float), np.array(to, float); f = to - at_; f /= np.linalg.norm(f); r = np.cross((0, 1, 0), f); r /= np.linalg.norm(r); u = np.cross(f, r)
         view = np.eye(4); view[0, :3], view[1, :3], view[2, :3] = r, u, -f; view[:3, 3] = -view[:3, :3] @ at_
@@ -184,7 +184,7 @@ class Stage(game.Stage):
         if room and below != 'stairs': self.furnish(); [self.thing(base, mat, mesh, still=0.2) for mat, mesh in self.fan]
         beyond = at_[0] > (RIGHT + PLAN['yard'][0]) / 2; panes = []
         for (part, mat), mesh, still in self.garden() if yard and below in (None, 'house') else ():
-            if part == 'YardNear' and beyond and at_[2] < PLAN['yard'][2]: continue
+            if part == 'YardNear' and beyond and at_[2] < PLAN['yard'][2] or part in tree: continue
             here = base
             if part == 'Slide': here = dict(base, unity_ObjectToWorld=np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0.72 * slid], [0, 0, 0, 1]], float))
             if mat == 'Glass': panes.append((here, mesh)); continue
@@ -267,7 +267,13 @@ if __name__ == '__main__':
         walker = lambda x, z, a: home() + [guest(each['Frog'], 'stand', (x, z, a))]; views = (home(), (1.2, 1.5, -1.6), (4.6, 1.05, 0.3), 60, 0), (walker(4.05, -0.1, 90), (2.0, 1.5, -1.4), (4.6, 1.05, 0.1), 60, 1), (walker(4.75, -0.08, 270), (7.6, 1.55, -1.9), (4.8, 1.0, 0.2), 60, 1), (home(), (5.9, 1.5, -0.6), (4.7, 1.2, 0.2), 70, 0)
         sheet([stage.shot(g, (1280, 720), a, b, f, near=True, slid=s) for g, a, b, f, s in views], 2).save(os.path.join(WORK, 'game-window.png'))
     if what == 'kitchen': sheet([stage.shot([], (1280, 720), a, b, f, near=True, mood='full') for a, b, f in (((-4.0, 1.5, -0.6), (-3.9, 0.6, -2.7), 65), ((-3.65, 0.75, -1.6), (-4.0, 0.45, -2.6), 55))], 2).save(os.path.join(WORK, 'game-kitchen.png'))
-    if what == 'yard': stage.shot([guest(each['Shark'], 'stand', (7.2, -1.2, 20)), guest(each['Frog'], 'stand', (9.4, 0.9, 250))], (1600, 900), (8.4, 4.3, -8.6), (8.35, 0.35, 0.7), 44).save(os.path.join(WORK, 'game-yard.png'))
+    if what == 'yard': stage.shot([guest(each['Shark'], 'stand', (7.2, -1.2, 20)), guest(each['Frog'], 'stand', (9.4, 0.9, 250))], (1600, 900), (8.53, 5.6, -9.4), (8.53, 1.45, 1.0), 44).save(os.path.join(WORK, 'game-yard.png'))
+    if what == 'treehouse':  # from Treehouse.Seen, and without what Treehouse.Open leaves out from there
+        u = PLAN['treehouse'][2]; rise = lambda g, y: ([(*q[:5], (lambda c: (c.__setitem__((slice(None), 1), c[:, 1] + y), c)[1])(q[5])) for q in g[0]], [(b[0], b[1] + y, b[2], b[3]) for b in g[1]]); up = lambda n, p, x, z, a, y=u: rise(guest(each[n], p, (x, z, a)), y)
+        them = [up('Shark', 'emote-wave.4', 10.55, 1.15, 200), up('Frog', 'stand', 8.9, 1.3, 120), up('Pumpkin', 'walk.1', 11.05, 3.05, 340, u * 5 / 11), guest(each['Telly'], 'stand', (9.3, -0.9, 20))]
+        # Somebody in the cabin, on the porch, on the stairs' lower half, and then the whole of it from the lawn.
+        views = ((10.0, 4.44, -2.94), (10.02, 2.76, 1.41), 28.7, ('TreeRoof', 'TreeNear')), ((9.71, 4.44, -2.92), (9.71, 2.76, 1.43), 28.7, ('TreeRoof', 'TreeNear')), ((10.14, 1.2, -1.5), (10.14, 1.15, 2.6), 38.5, ('TreeRoof', 'TreeNear', 'TreeFar')), ((7.4, 1.4, -3.6), (9.75, 2.35, 2.2), 56, ())
+        sheet([stage.shot(them, (1280, 720), a, b, f, tree=off) for a, b, f, off in views], 2).save(os.path.join(WORK, 'game-treehouse.png'))
     if what == 'basement':
         which = [int(i) for i in sys.argv[2:]]  # only these of its pictures
         C = PLAN['cellar']; low = lambda x, y, z: (x, C[0] + y, z); some = [n for i, n in enumerate(PLAN['storage']) if i % 3 != 1]; mid = (PLAN['garage'][0] + PLAN['garage'][1]) / 2

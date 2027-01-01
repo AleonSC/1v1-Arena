@@ -102,10 +102,10 @@ namespace Den.Tests
                     for (int i = 0; i < 900; i++)
                     {
                         var was = at;
-                        at = Floor.Clear(at + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 0.03f);
-                        Assert.Less((at - was).magnitude, 0.2f, $"a jump from {was} to {at}");
+                        at = Floor.Clear(Floor.Crossed(at, at + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 0.03f)); // maybe up the treehouse's stairs
+                        Assert.Less((Floor.From(was, at) - was).magnitude, 0.2f, $"a jump from {was} to {at}");
                         if (at.x > Floor.RightWall - 0.05f && at.x < Floor.YardLeft + 0.05f) Assert.Less(Mathf.Abs(at.y - Floor.YardWay), Floor.YardWide / 4f, $"through the wall at {at}");
-                        Assert.IsTrue(at.x < Floor.YardRight && (!Floor.InYard(at) || at.y > Floor.YardNear && at.y < Floor.YardFar));
+                        Assert.IsTrue(at.x < Floor.YardRight && (!Floor.InYard(at) || Floor.World(at).z > Floor.YardNear && Floor.World(at).z < Floor.YardFar));
                     }
                 }
         }
