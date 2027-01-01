@@ -1,0 +1,10 @@
+// node check.js [how many]: bots play matches against each other; do they end, does nobody get stuck or go through rock, is it fair, and is the chest fought over?
+require('./sim.js'); const { Rules, Game, Bot, apart } = globalThis.Depth, N = +process.argv[2] || 60, t0 = Date.now(), sum = { left: 0, right: 0, nobody: 0, up: 0, t: 0 }, per = {}; let stuck = 0, inside = 0;
+for (let k = 0; k < N; k++) {
+  const g = new Game(k + 1), b = [new Bot(0, .6, k), new Bot(1, .6, k)], at = g.subs.map(s => ({ x: s.x, y: s.y, z: s.z, t: 0 }));
+  while (!g.over) { g.step(1 / 60, b.map(q => q.think(g, 1 / 60))); for (const s of g.subs) { if (apart(s, at[s.i]) > 2 || s.eaten > 0) at[s.i] = { x: s.x, y: s.y, z: s.z, t: g.t }; if (g.t - at[s.i].t > 16) { stuck++; if (stuck < 9) console.log('stuck', k, s.i, [s.x, s.y, s.z].map(v => v.toFixed(1)), 'ground', g.sea.ground(s.x, s.z).toFixed(1), JSON.stringify(b[s.i].think(g, 1 / 60))); at[s.i].t = g.t; } if (!Number.isFinite(s.x + s.y + s.z) || s.y < g.sea.ground(s.x, s.z) - .1) inside++; } }
+  sum[['nobody', 'left', 'right'][g.over.winner + 1]]++; if (g.over.how === 'up') sum.up++; sum.t += g.t / N; for (const e of g.events) per[e.kind] = (per[e.kind] || 0) + 1 / N;
+}
+for (const q in per) per[q] = +per[q].toFixed(1); console.log(sum, per, { stuck, inside }, ((Date.now() - t0) / 1000).toFixed(1) + ' s'); if (stuck > N * .1 || inside) process.exitCode = 1;
+// a duck is louder than an engine: the fish has to go for the duck
+{ let fell = 0; for (let k = 1; k <= 20; k++) { const g = new Game(k), s = g.subs[0], f = g.fish; g.subs[1].eaten = 1e9; g.sea.spires = []; Object.assign(s, { x: -10, y: -40, z: 0, yaw: 0 }); Object.assign(f, { x: -10, y: -40, z: -34, yaw: 0, state: 'hunt', go: { x: -10, y: -40, z: 0 }, score: 5, since: 0 }); for (let i = 0; i < 60 * 16 && !g.events.some(e => e.kind === 'ateduck' || e.kind === 'bite'); i++) g.step(1 / 60, [{ notch: i < 60 ? 3 : 1, yaw: Math.PI / 2, duck: i === 90, pitch: 0 }, {}]); if (g.events.some(e => e.kind === 'bite')) fell++; } console.log('ducks that failed', fell, 'of 20'); if (fell > 6) process.exitCode = 1; }
