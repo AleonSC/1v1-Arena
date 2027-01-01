@@ -23,7 +23,7 @@ namespace HalfPipe.Tests
         protected override Vector3 Looks(Race g, int who) => new Vector3(g.Riders[who].V / 1000f, g.Riders[who].Steer, 0f);
         protected override bool Over(Race g) => g.Over;
         protected override (string kind, int who) What(in Moment e) => (e.Kind.ToString(), e.Who);
-        protected override string[] Counted => new[] { "Pad", "Smash", "Boom", "Top" };
+        protected override string[] Counted => new[] { "Pad", "Smash", "Boom", "Top", "Dash" };
         protected override string Ends => "Finish";
         protected override float Longest => Rules.Seconds;
         // Three hundred units a second, and all that slows somebody down comes at once

@@ -21,8 +21,8 @@ public class TheCurse : Scenario
         {
             ("It", "Walks towards whoever is cursed, slowly at first. Only they see it."),
             ("Pass it on", $"Lunge at your rival. They can't give it back for {Rules.SafeTime:0} seconds."),
-            ("Arrows", "The cursed run faster. Blue points at the rival, red at it."),
-            ("Lights", "They dim when it's near. Lightning shows it to both of you."),
+            ("Pulse", "Shows you your rival and it, through walls. Your rival notices."),
+            ("Freeze, Sprint", "Cursed: stop it when it's close. Safe: outrun your rival for a moment."),
             ("Doors", "Slam one to slow your rival. It just opens them."),
         },
         Controls = new[]
@@ -30,6 +30,8 @@ public class TheCurse : Scenario
             Briefing.Look, Briefing.Move,
             new Briefing.Binding("Pass the curse on", "[Click]", "[RT]"),
             new Briefing.Binding("Slam a door", "[Space]", "[A]"),
+            new Briefing.Binding("Pulse", "[Q]", "[Y]"),
+            new Briefing.Binding("Freeze it, or sprint", "[E] or [Right click]", "[LT]"),
             new Briefing.Binding("Music", "[M]", ""),
         },
     };
@@ -94,11 +96,11 @@ public class TheCurse : Scenario
         for (int i = 0; i < 2; i++)
         {
             var f = Controls.Fps(i);
-            held[i] = new Pad { Move = f.Move, Fire = f.Fire };
+            held[i] = new Pad { Move = f.Move, Fire = f.Fire, Pulse = f.Extra, Trick = f.Aim };
             var p = held[i];
             // Whatever was tapped or turned since the last step still counts.
             p.Look = pads[i].Look + f.Look;
-            p.Jump = pads[i].Jump || f.Jump; p.Fire |= pads[i].Fire;
+            p.Jump = pads[i].Jump || f.Jump; p.Fire |= pads[i].Fire; p.Pulse |= pads[i].Pulse; p.Trick |= pads[i].Trick;
             pads[i] = p;
         }
         for (leftover += dt; leftover >= Dt && sim.Outcome == 0; leftover -= Dt)

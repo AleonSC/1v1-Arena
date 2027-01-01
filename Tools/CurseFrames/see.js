@@ -33,6 +33,7 @@ void main() {
   if (_Haunt.y > 0.0) { vec2 at = vec2(world.x + world.z * 0.7, world.y * 0.6 - _CurseTime.x * 0.35) * 7.0; if (ArtFbm3(at) * 0.8 + 0.2 + world.y * 0.15 - _Haunt.y * 1.35 < 0.0) discard; }
   o = vec4(CurseSurface(world, eye, nor, uv, color, 1.0), 1);
 }`,
+  ghostF: lit + 'in vec3 world, nor; uniform vec3 eye; uniform vec4 echo; out vec4 o; void main() { o = vec4(CurseGhost(world, eye, nor, echo), 1); }', // CurseEcho.shader
   blitV: `#version 300 es
 out vec2 uv; void main() { uv = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0; gl_Position = vec4(uv * 2.0 - 1.0, 0, 1); }`,
   lessF: tape + 'in vec2 uv; uniform sampler2D from; uniform vec2 texel; uniform float least; out vec4 o; void main() { o = vec4(TapeLess(from, uv, texel, least), 1); }',
@@ -52,7 +53,7 @@ async function page_(shaders, W, H) {
     gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw gl.getProgramInfoLog(p);
     return { p, u: n => n in at ? at[n] : at[n] = gl.getUniformLocation(p, n) };
   }
-  const house = program(shaders.houseV, shaders.houseF), less = program(shaders.blitV, shaders.lessF), film = program(shaders.blitV, shaders.filmF), empty = gl.createVertexArray();
+  const house = program(shaders.houseV, shaders.houseF), ghost = program(shaders.houseV, shaders.ghostF), less = program(shaders.blitV, shaders.lessF), film = program(shaders.blitV, shaders.filmF), empty = gl.createVertexArray();
   const set = (t, filter, wrap = gl.CLAMP_TO_EDGE) => { for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
   const shadeT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shadeT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 512, 512, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(shade)); set(shadeT, gl.LINEAR);
   const rayT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, rayT); set(rayT, gl.NEAREST);
@@ -110,7 +111,11 @@ async function page_(shaders, W, H) {
       gl.useProgram(house.p); gl.uniformMatrix4fv(house.u('vp'), false, V); gl.uniform3fv(house.u('eye'), eye); gl.uniform1f(house.u('_CurseSelf'), e.self);
       for (const [name, v] of Object.entries(s.known)) if (house.u(name)) gl.uniform4fv(house.u(name), v);
       pick(house, '_CurseShade', 0, shadeT); pick(house, '_CurseRay', 1, rayT);
-      for (const o of s.things) { if (!(e.mask >> o.layer & 1)) continue; gl.uniform4fv(house.u('_Haunt'), o.haunt); gl.uniform1i(house.u('skinned'), o.skinned ? 1 : 0); gl.uniformMatrix4fv(house.u('turns'), false, o.turns); gl.bindVertexArray(meshes[o.mesh].a); gl.drawElements(gl.TRIANGLES, meshes[o.mesh].corners, gl.UNSIGNED_INT, 0); }
+      for (const o of s.things) { if (o.echo || !(e.mask >> o.layer & 1)) continue; gl.uniform4fv(house.u('_Haunt'), o.haunt); gl.uniform1i(house.u('skinned'), o.skinned ? 1 : 0); gl.uniformMatrix4fv(house.u('turns'), false, o.turns); gl.bindVertexArray(meshes[o.mesh].a); gl.drawElements(gl.TRIANGLES, meshes[o.mesh].corners, gl.UNSIGNED_INT, 0); }
+      gl.useProgram(ghost.p); gl.uniformMatrix4fv(ghost.u('vp'), false, V); gl.uniform3fv(ghost.u('eye'), eye); gl.uniform4fv(ghost.u('_CurseTime'), s.known._CurseTime); gl.uniform4f(ghost.u('_Haunt'), 0, 0, 0, 0);
+      gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+      for (const o of s.things) { if (!o.echo || !(e.mask >> o.layer & 1)) continue; gl.uniform4fv(ghost.u('echo'), o.echo); gl.uniform1i(ghost.u('skinned'), o.skinned ? 1 : 0); gl.uniformMatrix4fv(ghost.u('turns'), false, o.turns); gl.bindVertexArray(meshes[o.mesh].a); gl.drawElements(gl.TRIANGLES, meshes[o.mesh].corners, gl.UNSIGNED_INT, 0); }
+      gl.disable(gl.BLEND);
       develop(to, e, Math.round(e.part[0] * W), 0);
     }
     hud(s.hud); const err = gl.getError(); if (err) throw 'gl ' + err;

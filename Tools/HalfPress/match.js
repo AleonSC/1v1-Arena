@@ -1,5 +1,6 @@
 // Is Half Light what the user picked? Takes the two Daylight pictures of the mock-up afresh, without loss, has the game draw the same two
-// moments with its own shaders, and says how far apart they are, pixel by pixel.
+// moments with its own shaders, and says how far apart they are, pixel by pixel. Without the bikes and their walls of light: those have moved on since
+// (HalfBike.cs, HalfLight.shader).
 //   node match.js [folder]      writes <shot>-want.png, <shot>-game.png and <shot>-off.png (8 times what is different) there
 // Fails if they differ by more than nobody could see. Needs python3 with Pillow and numpy, and what draw.js of ApexPress says.
 'use strict';
@@ -11,11 +12,11 @@ const dir = path.resolve(process.argv[2] || path.join(__dirname, 'out/match')), 
   if (!process.env.KEEP || !fs.existsSync(path.join(dir, 'tunnel-want.png'))) {
     const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files'] }), p = await b.newPage();
     p.on('pageerror', e => console.log('PAGE', e.stack));
-    await p.goto('file://' + path.join(mock, 'index.html')); await p.waitForFunction(() => window.mock); await p.addScriptTag({ path: path.join(mock, 'stills.js') }); await p.evaluate(() => { window.mock.view.held = 1; });
+    await p.goto('file://' + path.join(mock, 'index.html')); await p.waitForFunction(() => window.mock); await p.addScriptTag({ path: path.join(mock, 'stills.js') }); await p.evaluate(() => { window.mock.view.held = 1; window.roadOnly = true; });
     for (const [k, w, h] of shots) fs.writeFileSync(path.join(dir, k + '-want.png'), Buffer.from((await p.evaluate(([k, w, h]) => still('day', SHOTS[k], w, h), [k, w, h])).split(',')[1], 'base64'));
     await b.close();
   }
-  for (const [k, w, h] of shots) { console.log(execFileSync('node', [path.join(__dirname, 'press.js'), 'match', w, h, 0, 1, 'shot:' + k, '--out', dir, '--tag', '-game', ...(k === 'tunnel' ? ['--quick', '1'] : [])]).toString().trim()); }
+  for (const [k, w, h] of shots) { console.log(execFileSync('node', [path.join(__dirname, 'press.js'), 'match', w, h, 0, 1, 'shot:' + k, '--out', dir, '--tag', '-game', ...(k === 'tunnel' ? ['--quick', '1'] : [])], { env: { ...process.env, HALF_ROAD: '1' } }).toString().trim()); }
   console.log(execFileSync('python3', ['-c', `
 import sys, numpy as np
 from PIL import Image

@@ -103,6 +103,8 @@ static class Pictures
         // The gates of that picture had turned for two seconds
         if (!pipe) for (int i = 0; i < 120; i++) typeof(Race).GetProperty("Tick").SetValue(g, i + 1);
         view.Bare = Environment.GetEnvironmentVariable("HALF_ARROWS") == null;
+        // For match.js: the road alone
+        if (Environment.GetEnvironmentVariable("HALF_ROAD") != null) foreach (var o in GameObject.All) if (o.name == "Light" || o.name.StartsWith("Bike ")) o.SetActive(false);
         view.Draw(g, 1f, 0f);
         if (!pipe) { view.Eye.Roll = 62f * 0.9f - 40f; view.Draw(g, 1f, 0f); }
         Paper.Shoot(view.Eye.World, name ?? which, "", view.Eye.Picture);
