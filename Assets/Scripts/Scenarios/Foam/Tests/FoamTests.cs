@@ -251,6 +251,33 @@ namespace Foam.Tests
             Assert.Less(g.Poses[g.Shooter].At[(int)Limb.Head].y, tall - 0.04f);
         }
 
+        [Test]
+        public void BothHandsStayOnTheBlasterAndNoElbowLocks()
+        {
+            Vector3 On(Stance s, Limb hand) => Quaternion.Inverse(s.GunTurn) * (s.At[(int)hand] - s.Gun);
+            var carried = new Stance();
+            carried.Take(new Dodger { Holds = 1f });
+            void Check(Dodger d, string when)
+            {
+                var s = new Stance();
+                s.Take(d);
+                for (int k = 0; k < 2; k++)
+                {
+                    Assert.Less((On(s, Limb.HandL + k) - On(carried, Limb.HandL + k)).magnitude, 0.025f, when + " " + (Limb.HandL + k));
+                    Assert.Greater(Vector3.Angle(s.Turn[(int)Limb.ArmL + k] * Vector3.down, s.Turn[(int)Limb.ForeL + k] * Vector3.down), 12f, when + " " + (Limb.ForeL + k));
+                }
+            }
+            for (int yaw = -26; yaw <= 26; yaw += 13)
+                for (int pitch = -15; pitch <= 14; pitch += 7)
+                    for (int kick = 0; kick < 2; kick++) Check(new Dodger { Holds = 1f, Aiming = 1f, Yaw = yaw, Pitch = pitch, Kick = kick, Rock = kick }, "aiming " + yaw + " " + pitch + " " + kick);
+            for (float u = 0f; u <= 1f; u += 0.05f)
+            {
+                Check(new Dodger { Holds = 1f, Aiming = u }, "raising " + u);
+                Check(new Dodger { Holds = 1f, Caught = 1f - u }, "caught " + u);
+                Check(new Dodger { Holds = 1f, Toss = u }, "throwing " + u);
+            }
+        }
+
         // ---------------------------------------------------------------- getting out of the way
 
         [Test]
