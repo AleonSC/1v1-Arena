@@ -67,7 +67,7 @@ Shader "Hidden/Arena/Manor/Film"
                 float3 c = 0.0;
                 if (all(a > 0.0) && all(a < 1.0)) c = tex2Dlod(_MainTex, Fine(a, each)).rgb;
                 else if (_Place1.z > 0.0 && all(b > 0.0) && all(b < 1.0)) c = tex2Dlod(_Other, Fine(b, each)).rgb;
-                if (_Out.z > 0.5) c = c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
+                if (_Out.z > 0.5) c = lerp(c / 12.92, pow((c + 0.055) / 1.055, 2.4), step(0.04045, c));
                 return float4(c, 1.0);
             }
             ENDCG
