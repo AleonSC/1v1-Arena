@@ -132,7 +132,8 @@ static class Pictures
             {
                 while (m.Game.N < skip) if (!brain.Think(m.Game)) m.Game.End();
                 m.Game.Log.RemoveRange(0, m.Game.Log.FindLastIndex(e => e.What == Ev.Room));
-                skip = 0;
+                seat.View.Start(m.Game);
+                skip = 0; heard = 0;
             }
             bool still = due.Any(d => d.At > now || d.Hover != ""); // somebody is looking at something
             if (m.Phase == Phase.Play && !still)
