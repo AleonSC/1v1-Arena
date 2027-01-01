@@ -56,6 +56,9 @@ namespace Wizardry
             Shader.SetGlobalVector("_ArtFog", new Vector4(0f, -1000f, 0f, 1f));
         }
 
+        /// <summary>What the brass circle in the floor glows in, and how far from its middle a wave of light is right now.</summary>
+        public static void Inlay(Color c, float light, float wave) => Shader.SetGlobalVector("_WizInlay", new Vector4(c.r * c.r * light, c.g * c.g * light, c.b * c.b * light, wave));
+
         /// <summary>What doesn't change: moon and candles, as strong as they were when Blender worked out their light.</summary>
         public static void Night(Texture air)
         {

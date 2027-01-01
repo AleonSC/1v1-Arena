@@ -25,6 +25,7 @@ float4 _WizMoon;                // rgb
 float4 _WizMoonDir;             // xyz: towards it
 float4 _WizCandle;              // rgb
 float4 _WizDust;                // rgb: the colour of the air far away, w: how much of it a metre
+float4 _WizInlay;               // rgb: what the brass circle in the floor glows in, w: how far its last wave has come
 
 // The hall's measures, as in Spells.cs and hall.py.
 static const float WizWall = 7.2, WizRow = 3.7, WizPillar = 0.46;
@@ -126,7 +127,7 @@ float3 WizAir(float3 light, float3 p, float3 eye, float2 pixel)
     float beam = 0.0, len = min(far, 22.0);
     for (int s = 0; s < 10; s++) beam += WizMoonlit(eye + d * (len * (s + jitter) / 10.0));
     float toward = saturate(dot(d, _WizMoonDir.xyz) * 0.5 + 0.5);
-    light += _WizMoon.rgb * (beam * 0.1 * len * 0.0075 * (0.6 + 1.6 * toward * toward));
+    light += _WizMoon.rgb * (beam * 0.1 * len * 0.0115 * (0.6 + 1.6 * toward * toward));
 
     for (int i = 0; i < WIZ_LAMPS; i++)
     {
@@ -137,6 +138,16 @@ float3 WizAir(float3 light, float3 p, float3 eye, float2 pixel)
         light += power * (atan((far - along) / h) + atan(along / h)) / h;
     }
     return light;
+}
+
+/// The circle in the middle of the floor is brass, and magic runs through it: more when somebody casts.
+float3 WizInlay(float3 p, float time)
+{
+    if (_Skin.z < 0.5 || p.y > 0.03) return float3(0.0, 0.0, 0.0);
+    float r = length(p.xz), a = atan2(p.x, p.z);
+    if (r > 2.7) return float3(0.0, 0.0, 0.0);
+    float run = 0.5 + 0.5 * sin(a * 3.0 - time * 1.1 + r * 2.0), wave = (r - _WizInlay.w) * 2.6;
+    return _WizInlay.rgb * (0.35 + 0.65 * run * run + 2.5 * exp(-wave * wave));
 }
 
 /// The light one point sends to the eye.

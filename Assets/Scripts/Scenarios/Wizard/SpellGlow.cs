@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 namespace Wizardry
 {
     /// <summary>How a square is shaded across. As in WizardGlow.shader.</summary>
-    public enum Look { Soft, Core, Ring, Flat, Flame, Fire, Smoke, Glint }
+    public enum Look { Soft, Core, Ring, Flat, Flame, Fire, Smoke, Glint, Circle, Sign, Ball, Stream, Flake }
 
     /// <summary>
     /// Everything that is light, fire or smoke, as one mesh filled anew for every picture. Each player's camera has its
@@ -90,6 +90,56 @@ namespace Wizardry
             Square(at, right * radius, up * radius, (float)look + Mathf.Clamp(seed, 0f, 0.98f), c, light);
         }
 
+        /// <summary>
+        /// The magic circle of a spell (by its number; Hall is the one in the middle of the hall), standing across a way.
+        /// drawn: 0 to 1, how much of it is written yet. turn: degrees.
+        /// </summary>
+        public void Circle(int whose, Vector3 at, Vector3 way, float radius, Color c, float light, float drawn = 1f, float turn = 0f)
+        {
+            if (light <= 0.003f || drawn <= 0f || radius <= 0.01f) return;
+            var right = Vector3.Cross(Mathf.Abs(way.y) < 0.9f ? Vector3.up : Vector3.forward, way).normalized;
+            var up = Vector3.Cross(way, right).normalized;
+            float a = turn * Mathf.Deg2Rad, s = Mathf.Sin(a), k = Mathf.Cos(a);
+            (right, up) = (right * k + up * s, up * k - right * s);
+            c.a = Mathf.Clamp01(drawn);
+            Square(at, right * radius, up * radius, (float)Look.Circle + (whose + 0.5f) / 16f, c, light);
+        }
+        public const int Hall = 8;
+
+        /// <summary>The same, lying on the floor.</summary>
+        public void FloorCircle(int whose, Vector3 at, float radius, Color c, float light, float drawn = 1f, float turn = 0f)
+        {
+            at.y = Mathf.Max(at.y, 0.016f);
+            Circle(whose, at, Vector3.up, radius, c, light, drawn, turn);
+        }
+
+        /// <summary>One sign, upright, towards the camera. which: 0 to 15.</summary>
+        public void Sign(int which, Vector3 at, float radius, Color c, float light, float turn = 0f) => Puff(Look.Sign, at, radius, c, light, 0f, ((which & 15) + 0.5f) / 16f, turn);
+
+        /// <summary>
+        /// A band along a line of places, from its head to its end. silk: 0 for flames, 1 for threads of light. ends: how wide
+        /// its end is next to its head.
+        /// </summary>
+        public void Stream(Vector3[] way, int n, float wide, Color c, float silk, float light, float seed, float ends = 0.5f)
+        {
+            if (n < 2 || light <= 0.003f) return;
+            float kind = (float)Look.Stream + Mathf.Clamp(seed, 0f, 0.98f);
+            c.a = silk;
+            for (int i = 0; i < n; i++)
+            {
+                var along = way[Mathf.Min(i + 1, n - 1)] - way[Mathf.Max(i - 1, 0)];
+                var side = Vector3.Cross(along, eye - way[i]);
+                side = side.sqrMagnitude > 1e-9f ? side.normalized : Vector3.right;
+                float y = i / (n - 1f);
+                side *= wide * Mathf.Lerp(1f, ends, y);
+                Point(way[i] - side, -1f, y, kind, c, light); Point(way[i] + side, 1f, y, kind, c, light);
+                if (i == 0) continue;
+                int k = points.Count - 4;
+                faces.Add(k); faces.Add(k + 1); faces.Add(k + 3);
+                faces.Add(k); faces.Add(k + 3); faces.Add(k + 2);
+            }
+        }
+
         /// <summary>A round-ended beam that faces the camera.</summary>
         public void Beam(Vector3 a, Vector3 b, float ra, float rb, Look look, Color c, float la, float lb)
         {
@@ -161,6 +211,8 @@ namespace Wizardry
             if (length < 0.02f) return;
             int last = length > 3f ? 32 : length > 1f ? 16 : 8;
             path[0] = a; path[last] = b;
+            // Seen from behind, all of it lies on top of itself.
+            light *= Mathf.Lerp(0.28f, 1f, Vector3.Cross((b - a) / length, ((a + b) * 0.5f - eye).normalized).magnitude);
             // Halfway between two points it's a bit off, and so on.
             for (int gap = last; gap > 1; gap /= 2)
                 for (int i = gap / 2; i < last; i += gap)
@@ -172,10 +224,10 @@ namespace Wizardry
             {
                 float l = light * (0.8f + 0.2f * Roll()), piece = (path[i + 1] - path[i]).magnitude;
                 // Short pieces lie on top of each other's round ends.
-                float haze = l * 0.22f * Mathf.Min(1f, piece / (wide * 14f)), glow = l * 0.8f * Mathf.Min(1f, piece / (wide * 5f));
-                Beam(path[i], path[i + 1], wide * 9f, wide * 9f, Look.Soft, c, haze, haze);
+                float haze = l * 0.22f * Mathf.Min(1f, piece / (wide * 14f)), glow = l * 0.55f * Mathf.Min(1f, piece / (wide * 5f));
+                Beam(path[i], path[i + 1], wide * 11f, wide * 11f, Look.Soft, c, haze, haze);
                 Beam(path[i], path[i + 1], wide * 2.6f, wide * 2.6f, Look.Soft, c, glow, glow);
-                Beam(path[i], path[i + 1], wide * 0.6f, wide * 0.6f, Look.Core, Color.Lerp(c, Color.white, 0.85f), l * 1.5f, l * 1.5f);
+                Beam(path[i], path[i + 1], wide * 0.6f, wide * 0.6f, Look.Core, Color.Lerp(c, Color.white, 0.7f), l * 1.4f, l * 1.4f);
             }
             var way = (b - a) / length;
             for (int k = 0; k < branches; k++)
