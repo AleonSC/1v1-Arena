@@ -33,10 +33,11 @@ const Storm = (() => {
     moves = StormMoves({ K, V, rnd, sat, ease });
   }
 
+  // stage: one of stages.js, in place of the valley. view: a camera of its own ({ at, yaw, pitch, fov, far, x, y, roll }).
   // state: move ('beam', 'block', 'charge' or one of storm-moves.js), front ('Kiln' or 'Tarn'), cut 0..1, yaw, pitch, time in seconds, ki 0..1 (how full the bar is: the aura grows with it), calm (no shake, no flash)
   function draw(st) {
     const { cv, use, set, hex, lin, FIGHTERS, models, basin, vao, mul } = K, w = cv.width, h = cv.height, t = st.time, M = moves[st.move], T = t % (M ? M.loop : LOOP); K.resize(w, h);
-    const targets = View.kit().targets, tall = w / h < 1, rival = st.front === 'Kiln' ? 'Tarn' : 'Kiln', own = M && M.scene({ T, t, front: st.front, rival, tall, calm: st.calm, ki: st.ki || 0 }), I = (own && own.top ? TOP : INK)[st.front], ink = Object.fromEntries(Object.entries(I).map(([k, v]) => [k, hex(v)]));
+    const targets = View.kit().targets, tall = w / h < 1, rival = st.front === 'Kiln' ? 'Tarn' : 'Kiln', own = M && M.scene({ T, t, front: st.front, rival, tall, calm: st.calm, ki: st.ki || 0 }), turned = own && st.view && st.view.foe && (Object.assign(own.figs[0], { face: st.view.face }), Object.assign(own.figs[1], { at: st.view.foe, face: st.view.face + 180 })), I = (own && own.top ? TOP : INK)[st.front], ink = Object.fromEntries(Object.entries(I).map(([k, v]) => [k, hex(v)]));
     const beams = st.move === 'beam', blocks = st.move === 'block', gathers = st.move === 'charge', lerp = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u), spring = (x, k = 13, w = 17) => x > 0 ? 1 - Math.exp(-x * k) * Math.cos(x * w) : 0;
     const charge = beams ? ease(T / (FIRE - .5)) * (T < END ? 1 : 1 - sat((T - END) / .3)) : 0, gone = beams ? T - FIRE : -1, on = gone > 0 && T < END + .25, open = on ? sat(gone / .09) * (1 - sat((T - END) / .25)) * (1 + .5 * Math.exp(-gone * 7)) : 0;
     const guard = blocks ? spring(T - .3, 14, 16) * (1 - ease((T - 5.4) / .5)) : 0, tap = blocks ? Math.max(0, ...BOLTS.map(b => T >= b ? Math.exp(-(T - b) * 7) : 0)) : 0, hold = blocks && T > LAND ? sat((T - LAND) / .05) * (1 - sat((T - STOP) / .2)) : 0;
@@ -62,11 +63,11 @@ const Storm = (() => {
     const s1 = V.unit(V.cross(beam, [0, 1, 0])), s2 = V.cross(s1, beam), INK2 = Object.fromEntries(Object.entries(INK[rival]).map(([k, v]) => [k, hex(v)]));
 
     // low behind one shoulder, tipped, with the beam going off to the left
-    const cam = own && own.cam, swingCam = (gathers ? 24 : tall ? 15 : 34) * Math.PI / 180 + st.yaw, yaw = cam ? cam.yaw + st.yaw : way + swingCam, pitch = (cam ? cam.pitch : gathers ? .06 : .10) - st.pitch, flatDir = [Math.sin(yaw), 0, Math.cos(yaw)], side = [Math.cos(yaw), 0, -Math.sin(yaw)];
+    const cam = st.view || own && own.cam, swingCam = (gathers ? 24 : tall ? 15 : 34) * Math.PI / 180 + st.yaw, yaw = cam ? cam.yaw + st.yaw : way + swingCam, pitch = (cam ? cam.pitch : gathers ? .06 : .10) - st.pitch, flatDir = [Math.sin(yaw), 0, Math.cos(yaw)], side = [Math.cos(yaw), 0, -Math.sin(yaw)];
     const fov = (cam ? cam.fov : tall ? 52 : 44) * Math.PI / 180, oy = Math.tan(fov / 2), ox = oy * w / h, far = cam ? cam.far : (tall ? 6 : 5) - .55 * charge + .9 * open + (blocks ? .35 + .4 * hold : gathers ? (tall ? 1.1 : .9) - .35 * gather : 0);
     const step12 = Math.floor(t * 12), jolt = st.calm ? 0 : own ? own.jolt : (.012 * charge * charge + .07 * open * Math.exp(-Math.max(gone, 0) * 1.6) + .03 * tap + .03 * hold * (.5 + Math.exp(-Math.max(bang, 0) * 3)) + .008 * gather + .05 * (full > 0 ? Math.exp(-full * 6) : 0)), sh = k => (rnd(step12 * 2 + k) - .5) * 2 * jolt;
     const dir = [flatDir[0] * Math.cos(pitch), Math.sin(pitch), flatDir[2] * Math.cos(pitch)];
-    let eye = V.add(V.add(cam ? cam.at : heart, dir, -far), side, (cam ? cam.x * ox * far : -Math.min(1.9, ox * far * .47) * (gathers ? .12 : 1)) + sh(0)); eye = V.add(eye, [0, oy * far * (cam ? cam.y : gathers ? .17 : tall ? .26 : .30) + sh(1), 0]); eye[1] = Math.max(.6, eye[1]);
+    let eye = V.add(V.add(cam ? cam.at : heart, dir, -far), side, (cam ? cam.x * ox * far : -Math.min(1.9, ox * far * .47) * (gathers ? .12 : 1)) + sh(0)); eye = V.add(eye, [0, oy * far * (cam ? cam.y : gathers ? .17 : tall ? .26 : .30) + sh(1), 0]); if (!st.stage) eye[1] = Math.max(.6, eye[1]);
     const roll = (cam ? cam.roll : gathers ? -.05 : tall ? -.09 : -.15) + sh(2) * .4, r0 = V.unit(V.cross([0, 1, 0], dir)), u0 = V.cross(dir, r0), right = V.add(r0.map(v => v * Math.cos(roll)), u0, Math.sin(roll)), up = V.add(u0.map(v => v * Math.cos(roll)), r0, -Math.sin(roll)), look = dir;
     const n = .1, f = 900, view = new Float32Array([right[0], up[0], look[0], 0, right[1], up[1], look[1], 0, right[2], up[2], look[2], 0, -V.dot(right, eye), -V.dot(up, eye), -V.dot(look, eye), 1]);
     const vp = mul(new Float32Array([1 / ox, 0, 0, 0, 0, 1 / oy, 0, 0, 0, 0, (f + n) / (f - n), 1, 0, 0, -2 * f * n / (f - n), 0]), view);
@@ -141,7 +142,7 @@ const Storm = (() => {
     function storm() {
       const struck = own ? own.struck || 0 : sat(tap + hold), flare = lerp(ink.flare, INK2.flare, struck), blastAt = own ? own.blastAt : beams ? mouth : blocks ? pane : V.add(me, [0, -1.7, 0]), power = own ? own.power : beams ? .25 + .75 * charge : blocks ? .22 * guard + .8 * struck : .12 + gather * (.62 + .3 * (1 - beat)) + (full > 0 ? .5 * Math.exp(-full * 5) : 0), heat = own ? own.power : beams ? charge : blocks ? .3 * guard + .7 * struck : gather, C = .14 + .27 * charge + .12 * open, tint = lin(flare);
       const all = { ...base, blast: [...blastAt, power], blastTint: tint, lampAt: [...blastAt, 1 / 26, ...(own && own.lamp ? own.lamp.at : on ? V.add(mouth, beam, Math.min(gap, gone * 75)) : mouth), 1 / 34], lamp: [...tint.map(v => v * 1.7 * power), 1, ...(own && own.lamp ? lin(own.lamp.ink ? hex(own.lamp.ink) : flare, own.lamp.k) : tint.map(v => v * 3 * open)), 1] };
-      world(all, true);
+      if (st.stage) { Stages.world(all, st, w, h, right, up, look); gl.bindVertexArray(vao); } else world(all, true);
       const cards = { ...base, ...ink, step12, full: 1 }, s = (v, k) => v.map(x => x * k);
       const put = (at, x, y, more) => { set({ a: at, ux: x, uy: y, ...more }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
       const facing = (at, r, more, tip = 0, lean = 0) => put(at, s(V.add(right, look, tip), r), s(V.add(up, look, lean), r), more);
@@ -309,5 +310,5 @@ const Storm = (() => {
       copy(null, T_.flat, 'stormFinal', { bloom: 1, cut: cutAt / w, now: [.62, .3, 1.08, .16], clean: [.46, .42, 1.12, .30], hit: !st.calm && (own ? own.hit_ : !gathers && bang > 0 && bang < .085) ? 1 : 0, split: st.calm ? 0 : own ? .002 + .010 * (own.split || 0) : .002 + .010 * Math.max(open, hold, gathers ? gather : 0) * Math.exp(-Math.max(bang, 0) * 4) * (bang > 0 ? 1 : 0), ink: [.05, .01, .05] });
     }
   }
-  return { start, draw, still: move => moves && moves[move] ? moves[move].still : 3.3, fill: time => moves.aura.ki(time % moves.aura.loop) };
+  return { start, draw, loop: move => moves[move] ? moves[move].loop : LOOP, still: move => moves && moves[move] ? moves[move].still : 3.3, fill: time => moves.aura.ki(time % moves.aura.loop) };
 })();

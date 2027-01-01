@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sunder Wars stages</title>
+<meta name="claude:search" content="Six 3D stage ideas for an anime arena fighter, all floating in a cosmic void and drawn with black ink, hard-edged light and deep colour: a black hole, a shattered moon, a giant skeleton, a chained sun, a crystal reef and a world gate. Pick a stage, then look round it, watch a fight on it, or see its whole map from above with the arena's edge and both starting spots. Drag to turn the camera, pick either fighter, pause or play. A level design mockup.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{color-scheme:dark;--ink:#fff6f0;--deep:#0b0814;--mid:#ffab3f;--flat:#2b1836}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:500 18px/1.3 "Saira Condensed","Arial Narrow",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+main{position:relative;flex:1;overflow:hidden;touch-action:none;cursor:grab}
+main:active{cursor:grabbing}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#about{position:absolute;left:0;bottom:0;max-width:min(560px,100%);padding:14px 22px 16px;background:var(--deep);pointer-events:none;clip-path:polygon(0 0,calc(100% - 26px) 0,100% 100%,0 100%);padding-right:44px}
+h1{margin:0 0 4px;font-size:clamp(30px,5vw,46px);line-height:1;font-weight:700}
+p{margin:0}
+#key{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:8px}#key[hidden]{display:none}
+#key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;background:var(--c)}
+#key span:last-child::before{width:22px;height:0;border-radius:0;border-top:3px dashed var(--mid);background:none;vertical-align:4px}
+footer{display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:center;padding:12px 14px}
+fieldset{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:0;padding:0;border:0}
+legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{min-width:44px;min-height:44px;padding:0 15px;border:0;border-radius:4px;background:var(--flat);color:var(--ink);font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--mid);color:var(--deep);font-weight:700}
+#play{width:84px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#wait{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;font-size:20px;padding:24px;background:var(--deep)}
+#wait progress{width:min(260px,70vw);height:8px;accent-color:var(--mid)}
+</style>
+</head>
+<body>
+<main>
+  <canvas aria-label="The chosen stage, with two fighters in the air"></canvas>
+  <div id="about"><h1>Event Horizon</h1><p></p><div id="key" hidden><span style="--c:#ff3d62">Kiln starts</span><span style="--c:#3dbcff">Tarn starts</span><span>Arena's edge</span></div></div>
+  <div id="wait"><span>Loading the stages</span><progress max="2" value="0"></progress></div>
+</main>
+<footer>
+  <fieldset id="stage"><legend>Stage</legend></fieldset>
+  <fieldset id="view"><legend>View</legend><button id="look">Look round</button><button id="fight">Fight</button><button id="map">Map</button></fieldset>
+  <fieldset id="who"><legend>Fighter</legend><button id="kiln">Kiln</button><button id="tarn">Tarn</button></fieldset>
+  <fieldset><legend>Playback</legend><button id="play">Pause</button></fieldset>
+</footer>
+<script src="shaders.js"></script>
+<script src="view.js"></script>
+<script src="storm-shaders.js"></script>
+<script src="stage-shaders.js"></script>
+<script src="storm-moves.js"></script>
+<script src="storm.js"></script>
+<script src="stages.js"></script>
+<script>
+{
+  const $ = q => document.querySelector(q), main = $('main'), cv = $('canvas'), wait = $('#wait'), calm = matchMedia('(prefers-reduced-motion: reduce)'), ids = Object.keys(Stages.all);
+  const st = { stage: 'horizon', move: 'aura', ki: .5, front: 'Kiln', cut: 0, yaw: 0, pitch: 0, time: 0, calm: calm.matches };
+  const MOVES = ['clash', 'charge', 'beam', 'hits', 'block', 'finisher']; // one after another, for as long as the fight is shown
+  let view = 'look', turn = 0, toYaw = 0, toPitch = 0, playing = !calm.matches, sharp = Math.min(devicePixelRatio || 1, 2), slow = 0, last = 0;
+  $('#stage').insertAdjacentHTML('beforeend', ids.map(id => `<button id="${id}">${Stages.all[id].name}</button>`).join(''));
+  const mark = () => {
+    const s = Stages.all[st.stage], css = document.documentElement.style; $('h1').textContent = s.name; $('#about p').textContent = s.idea; $('#key').hidden = view !== 'map';
+    css.setProperty('--deep', s.colors.deep); css.setProperty('--flat', s.colors.cloud); css.setProperty('--mid', s.colors.mid);
+    for (const [box, on] of [['#stage', st.stage], ['#view', view], ['#who', st.front.toLowerCase()]]) for (const b of $(box).querySelectorAll('button')) b.setAttribute('aria-pressed', b.id === on);
+    $('#play').textContent = playing ? 'Pause' : 'Play';
+  };
+  const begin = () => { st.move = view === 'fight' ? MOVES[turn % MOVES.length] : 'aura'; st.time = playing ? 0 : Storm.still(st.move); };
+  const show = v => { view = v; toYaw = toPitch = 0; begin(); mark(); };
+  const pick = id => { st.stage = id; if (history.replaceState) history.replaceState(null, '', '#' + id); if (view === 'fight') begin(); mark(); };
+  const on = (box, f) => { $(box).onclick = e => { const b = e.target.closest('button'); if (b) f(b.id); }; };
+  on('#stage', pick); on('#view', show); on('#who', id => { st.front = id === 'kiln' ? 'Kiln' : 'Tarn'; mark(); });
+  $('#play').onclick = () => { playing = !playing; mark(); };
+  addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) pick(ids[(ids.indexOf(st.stage) + d + ids.length) % ids.length]); });
+  addEventListener('hashchange', () => { const id = location.hash.slice(1); if (Stages.all[id]) pick(id); });
+  let from = null;
+  main.onpointerdown = e => { from = [e.clientX, e.clientY]; main.setPointerCapture(e.pointerId); };
+  main.onpointermove = e => { if (!from) return; toYaw += (e.clientX - from[0]) * .005; toPitch = Math.min(view === 'map' ? .95 : 1.1, Math.max(view === 'map' ? -.5 : -.9, toPitch + (e.clientY - from[1]) * .004)); from = [e.clientX, e.clientY]; };
+  main.onpointerup = main.onpointercancel = () => { from = null; };
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const gone = now - last, dt = Math.min(.05, gone / 1000); last = now;
+    // Fewer pixels for a machine that can't keep up.
+    if (gone < 1000) slow = slow * .95 + gone * .05;
+    if (slow > 40 && sharp > .6) { sharp = Math.max(.6, sharp * .8); slow = 20; }
+    const w = Math.round(main.clientWidth * sharp), h = Math.round(main.clientHeight * sharp);
+    if (!w || !h) return;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const ease = calm.matches ? 1 : 1 - Math.exp(-dt * 9);
+    st.yaw += (toYaw - st.yaw) * ease; st.pitch += (toPitch - st.pitch) * ease; st.calm = calm.matches;
+    if (playing) { st.time += dt; if (view === 'fight' && st.time >= Storm.loop(st.move) - .05) { turn++; begin(); } }
+    const sway = playing && view !== 'fight' ? Math.sin(now / 9000) * (view === 'map' ? .35 : .10) : 0, keep = st.yaw; st.yaw += sway;
+    st.view = view === 'look' ? Stages.from(st.front) : view === 'map' ? Stages.over(st.front) : null;
+    Storm.draw(st); st.yaw = keep;
+  }
+  const bring = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(Error('A model did not load. Reload the page to try again.')); document.body.append(s); });
+  if (Stages.all[location.hash.slice(1)]) st.stage = location.hash.slice(1);
+  mark(); let got = 0;
+  Promise.all(['KilnClean', 'TarnClean'].map(n => bring('models/' + n + '.js').then(() => { $('progress').value = ++got; })))
+    .then(() => Storm.start(cv)).then(() => { Stages.start(); begin(); wait.remove(); window.READY = true; if (location.hash !== '#still') requestAnimationFrame(frame); }, e => { wait.textContent = e.message; });
+}
+</script>
+</body>
+</html>

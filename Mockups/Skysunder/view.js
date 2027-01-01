@@ -95,7 +95,7 @@ const View = (() => {
     compile('glow', c + S.glowV, c + S.glow); compile('flame', c + S.glowV, c + S.flame);
     compile('bright', S.copyV, S.bright); compile('box', S.copyV, S.box); compile('final', S.copyV, S.final);
     vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-    [basin, models.Kiln, models.Tarn, models.KilnClean, models.TarnClean] = await Promise.all(['Basin', 'Kiln', 'Tarn', 'KilnClean', 'TarnClean'].map(load));
+    [basin, models.Kiln, models.Tarn, models.KilnClean, models.TarnClean] = await Promise.all(['Basin', 'Kiln', 'Tarn', 'KilnClean', 'TarnClean'].map(n => MODELS[n] ? load(n) : null)); // stages.html brings only the clean ones
     ok = true;
   }
 
