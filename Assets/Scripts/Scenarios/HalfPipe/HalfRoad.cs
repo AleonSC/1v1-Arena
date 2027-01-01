@@ -63,7 +63,7 @@ namespace HalfPipe
             Track.At(g.S, out var p, out var t, out var u, out _);
             heap.Clear();
             const int n = 24;
-            const float inner = 3.4f, deep = 1.6f;
+            const float inner = R * 0.34f, deep = 1.6f;
             var k = new Vector4(0f, 0f, 0f, (float)Kind.Gate);
             for (int b = 0; b < g.Halves.Length; b++)
             {
@@ -159,12 +159,12 @@ namespace HalfPipe
                 Track.At(k * Piece + Next() * Piece, out var p, out var t, out _, out var n);
                 float side = Next() < 0.5f ? -1f : 1f, d = 40f + Next() * Next() * 210f, w = 7f + Next() * 15f;
                 var c = p + new Vector3(n.x, 0f, n.z).normalized * (side * d);
-                float top = c.y - 30f + Next() * 105f, near = w * 0.8f + 18f;
+                float top = c.y - 30f + Next() * 105f, near = w * 0.8f + R + 8f;
                 bool free = true;
                 for (int j = 0; j < Track.P.Length && free; j += 3)
                 {
                     float x = Track.P[j].x - c.x, z = Track.P[j].z - c.z;
-                    if (x * x + z * z < near * near && Track.P[j].y < top + 18f) free = false;
+                    if (x * x + z * z < near * near && Track.P[j].y < top + R + 8f) free = false;
                 }
                 if (free) list.Add(new Tower { At = c, Wide = w, Top = top, Low = c.y - 330f, Yaw = Mathf.Atan2(t.x, t.z) });
             }

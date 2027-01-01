@@ -6,7 +6,7 @@ using UnityEngine;
 namespace HalfPipe
 {
     /// <summary>What Half Light can sound like. The first three go on and on.</summary>
-    public enum Snd { Engine, Wind, Hum, Pad, Smash, Touch, Boom, Top, Pass, Gate, Win, Lose, Count }
+    public enum Snd { Engine, Wind, Hum, Pad, Smash, Touch, Boom, Top, Pass, Gate, Win, Lose, Dash, Knock, Count }
 
     /// <summary>All its sounds, worked out from nothing on another thread. The tools are Ricochet's (Neon/NeonSounds.cs).</summary>
     public static class HalfSounds
@@ -69,6 +69,10 @@ namespace HalfPipe
                 case Snd.Gate: // something large goes by very close
                     return NeonSounds.Of(0.30f, t => { float u = t / 0.30f; return a.Run(Hiss(), 1500f - 1100f * u, 1.1f) * Sin(u * 0.5); }, 0f, 0f, 0.5f, 0.8f);
                 case Snd.Win: return NeonSounds.Of(1.9f, t => 0.4f * (Bell(t, 0f, 69, 3f) + Bell(t, 0.12f, 73, 3f) + Bell(t, 0.24f, 76, 3f) + Bell(t, 0.40f, 81, 1.6f) + Bell(t, 0.40f, 85, 1.6f) + Bell(t, 0.40f, 57, 1.8f)), 0.45f, 1.4f, 0.75f, 0.9f);
+                case Snd.Dash: // the air tears, and the engine with it
+                    return NeonSounds.Of(0.6f, t => { p += (110 + 620 * Exp(-t * 5)) * dt; return 0.45f * NeonSounds.Saw(p) * Clamp(t * 60f) * Exp(-t * 7f) + 1.1f * a.Run(Hiss(), 700f + 4200f * Exp(-t * 5f), 1.2f) * Clamp(t * 50f) * Exp(-t * 5f); }, 0.15f, 0.4f, 0.75f, 0.9f);
+                case Snd.Knock: // metal on metal
+                    return NeonSounds.Of(0.6f, t => { p += (60 + 200 * Exp(-t * 30)) * dt; return 1.2f * Sin(p) * Exp(-t * 11f) + 0.9f * Hiss() * Exp(-t * 55f) + 0.5f * b.Run(Hiss() * Exp(-t * 9f), 1900f, 11f) + 0.4f * c.Run(Hiss() * Exp(-t * 7f), 3100f, 14f); }, 0.2f, 0.5f, 0.9f, 0.9f);
                 default: return NeonSounds.Of(1.5f, t => 0.45f * (Bell(t, 0f, 69, 3f) + Bell(t, 0.18f, 68, 3f) + Bell(t, 0.36f, 64, 1.8f) + Bell(t, 0.36f, 52, 2f)), 0.4f, 1.2f, 0.6f, 0.8f);
             }
         }
