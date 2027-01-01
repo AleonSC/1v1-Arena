@@ -41,7 +41,7 @@ const root = path.join(__dirname, '../..'), from = path.join(root, 'Mockups/Dres
       return c.toDataURL('image/jpeg', which === 'em' ? .9 : .92);
     };
 
-    const mesh = (g, uvOf, tagOf) => {
+    const mesh = (g, uvOf, tagOf, others) => {
       const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
       whole(p.count); whole(g.index.count);
       for (let i = 0; i < p.count; i++) for (const c of ['getX', 'getY', 'getZ']) short(p[c](i) / STEP);
@@ -51,13 +51,17 @@ const root = path.join(__dirname, '../..'), from = path.join(root, 'Mockups/Dres
       for (let i = 0; i < p.count; i++) for (let k = 0; k < 4; k++) byte(si.getComponent(i, k));
       for (let i = 0; i < p.count; i++) for (let k = 0; k < 4; k++) byte(sw.getComponent(i, k) * 255);
       for (const i of g.index.array) whole(i);
+      // The other shapes of the hands, which are the last corners: where those are then, and which way they face
+      if (!others) return;
+      const n0 = p.count - others[0].attributes.position.count; whole(n0);
+      for (const o of others) { const q = o.attributes.position, m = o.attributes.normal; if (n0 + q.count !== p.count) throw new Error('a hand with other corners'); for (let i = 0; i < q.count; i++) { for (const c of ['getX', 'getY', 'getZ']) short(q[c](i) / STEP); for (const c of ['getX', 'getY', 'getZ']) signed(m[c](i) * 127); } }
     };
 
     // ---------- bones: how to get from the pose the shapes are made in to each of them
     whole(NB); for (const m of INV) { const e = m.elements; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) real(e[c * 4 + r]); }
-    // ---------- the mannequin, with all four hands: 1 left fist, 2 left open, 3 right fist, 4 right open ("left" as in the mockup)
-    { const parts = [merge(chromeParts()), hand('L', 0), hand('L', 1), hand('R', 0), hand('R', 1)], ends = []; let n = 0; for (const p of parts) ends.push(n += p.attributes.position.count);
-      mesh(merge(parts), (i, u, v) => [u, v], i => ends.findIndex(e => i < e)); }
+    // ---------- the mannequin. 1 is its left hand, 2 the right one ("left" as in the mockup): fists here, then as claws, then open
+    { const parts = [merge(chromeParts()), hand('L', 0), hand('R', 0)], ends = []; let n = 0; for (const p of parts) ends.push(n += p.attributes.position.count);
+      mesh(merge(parts), (i, u, v) => [u, v], i => ends.findIndex(e => i < e), [.5, 1].map(o => merge([hand('L', o), hand('R', o)]))); }
 
     // ---------- the four robes
     // What is woven in shines, and how much is all that is kept: the colours come from the shader

@@ -201,7 +201,7 @@ A lowered shade hides you, but only for 10 seconds, then it goes back up by itse
 You each get 10 bullets. A head shot kills, crouching steadies the scope, and your scope glints when it points at your rival.
 In the elevator, jump rides up and crouch rides down. Robots are decoys. For the last 40 seconds both positions are marked and the shades stay up.
 
-**Spray Rush (first-person):** same move, look and jump keys as Zombie Survival. Click (or hold) sprays the outlined block your colour. Gold outline = your rival's, spray it to steal it. It's midnight and paint glows: whoever paints a roof lights it up in their colour. Fall off and the net below throws you back up, high enough for any roof but the tower's top, so jump off on purpose to paint walls or get across. Each match picks one of five maps, never the same one twice in a row: the rooftops, a train yard (ride the trains, or be knocked off the track), docks (cranes carry containers across), a funfair (ride the big wheels) and a factory (vents blow you up high, belts carry you along). You can paint what moves too. It opens with a 33-second intro; the ready button skips it (online it takes both).
+**Spray Rush (first-person):** same move, look and jump keys as Zombie Survival. Click (or hold) sprays the outlined block your colour. Gold outline = your rival's, spray it to steal it. Four paint bombs lie about under thin beams of light: run into one to pick it up (two at most, and there's a new one after 15 seconds), and throw it with right-click or E (gamepad: LT) to paint everything around where it bursts. It's midnight and paint glows: whoever paints a roof lights it up in their colour. Fall off and the net below throws you back up, high enough for any roof but the tower's top, so jump off on purpose to paint walls or get across. Each match picks one of five maps, never the same one twice in a row: the rooftops, a train yard (ride the trains, or be knocked off the track), docks (cranes carry containers across), a funfair (ride the big wheels) and a factory (vents blow you up high, belts carry you along). You can paint what moves too. It opens with a 33-second intro; the ready button skips it (online it takes both).
 - Jump at a ledge to climb it. Hold jump to go higher.
 - Jump along a wall to run on it, jump again to kick off. Yellow pads launch you.
 - Falling into the clouds only costs a second. The rooftops are different every round.
@@ -1065,11 +1065,13 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 | Look | Mouse | Right stick |
 | Burn (hold); on foot: hop | Space | A |
 | Soft burn (hold) | Left Shift | LT |
-| Dig, plant the flag, climb in (hold) | E | X |
+| Dig, plant the flag, store samples, climb in (hold) | E | X |
 | Drop the last sample | Q | B |
 
 - **Landing:** up to 100 points for a soft touch, one for every hundredth of the tank that's left, and 50, 30 or 10 within the rings of your colour. Come down too fast or too slanted and it falls to bits: no points for softness, 5 seconds of taping, and some fuel is gone.
-- **Samples:** five kinds, 20 kg at most. Heavier ones are worth more, take longer to dig up, slow you down and need more fuel on the way home. The first dial says how much your tank can lift.
+- **Samples:** five kinds, and the bag holds 20 kg. Heavier ones are worth more, take longer to dig up, slow you down and need more fuel on the way home. The first dial says how much your tank can lift.
+- **Storing:** hold E at your lander to empty your bag into it, then go and get more. What's stored is safe from your rival. With an empty bag, E climbs in and takes off.
+- **Fuel cans:** two on the moon, 6 kg each. Every one you bring to your lander adds 25% of a full tank, which lifts about 10 kg more. Whoever gets there first has it.
 - **The flag:** the first one on the hill in the middle gets 30 points.
 - **Bumping:** hop into your rival and they fall over and drop the last thing they dug up.
 - **Take-off:** what fuel you landed with is what you go home with, and there's always a small reserve. Fly through your hoop. The first one home gets 40 points, and the other one has 45 seconds left at most. Samples that aren't home don't count.
@@ -1785,7 +1787,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Core/UI.cs` — rounded panels, outlined text, slanted slabs and bars for the games' HUDs, plus keyboard/gamepad focus
 - `Scenarios/Zombies/` — Zombie Survival's street, zombies, survivors and effects (rules and players are in `ZombieSurvival.cs`)
   The intro, in `Film/`: `ZombieFilm.cs` is shot by shot who does what and where the camera is, `ZombieFilmSound.cs` what it sounds like, `FilmStreet.cs` the street outside, `FilmSurvivor.cs` and `FilmDead.cs` how the players and the zombies move, `FilmTitle.cs` the letters, `FilmPainter.cs` how it's drawn, `ZombieFilmView.cs` how it gets on screen; its shaders are `Resources/Zombies/Film*.shader`.
-- `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (what a map is, and the random rooftops), `SpraySites.cs` (the other four maps), `SprayMover.cs` (their trains, containers and gondolas), `SprayRunner.cs` (parkour movement), `SprayNet.cs` (the net below that throws you back up), `SprayPlayer.cs` (view, spray can, what the rival looks like), `SprayNav.cs` + `SprayBot.cs` (bot),
+- `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (what a map is, and the random rooftops), `SpraySites.cs` (the other four maps), `SprayMover.cs` (their trains, containers and gondolas), `SprayRunner.cs` (parkour movement), `SprayNet.cs` (the net below that throws you back up), `SprayPlayer.cs` (view, spray can, what the rival looks like), `SprayNav.cs` + `SprayBot.cs` (bot), `SprayBombs.cs` (paint bombs: where they lie, how they fly and what they paint) + `SprayBombView.cs` (what they look like),
   `SprayGlow.cs` (the light that paint throws), `SprayNight.cs` (each map's colours, sky and distance) + `Resources/Spray/` (their shaders; `Town.shader` draws the blocks and the paint, `Net.shader` the net). `Mockups/SprayRush/` has the pictures it was made after
   The intro, in `Film/`: `SprayFilm.cs` is shot by shot who does what and where the camera is, `SprayFilmSound.cs` what it sounds like, `FilmLetters.cs` how the words are written, `FilmStage.cs` its town, paint and mist, `FilmBody.cs` and `FilmShapes.cs` the players and cans, `SprayFilmView.cs` how it gets on screen; its shaders are `Resources/Spray/Film*.shader`
 - `Scenarios/Duel/` — shared by Sniper Showdown and Archery Duel: `WalkGraph.cs` (where bots can walk), `WalkingDecoy.cs` (the wandering decoys), `Figure.cs` (the jointed people)
@@ -1795,7 +1797,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `Resources/Apex*.shader`. `SoundBank.cs` makes the sounds in the background, `RaceAudio.cs` mixes them. Tested in `Tests/`.
   The intro: `Sim/Intro.cs` has its times and where every car is, `IntroView.cs` its cameras and portals, `Resources/ApexEmerge.cginc` what a road or a house looks like that is only partly there, `Procedural/IntroMap.cs` when it is whose turn, `Procedural/IntroSound.cs` the noise of it.
 - `Tools/ApexPress/` — draws any moment of a race on any track without Unity, with the game's own models and shaders: `node press.js 1 1280 720 0 5 20` is Breakwater after 5 and 20 seconds. The top of `press.js` says what it needs
-- `Tools/SprayPress/` — Spray Rush without Unity: `dotnet run -c Release -- check` rides everything that moves, lets people run about and bots play on all five maps, and `node press.js Yard 1280 720 30 12.5,11.6,3,2,-4` makes a picture with the game's own shaders after two bots have painted for 30 seconds
+- `Tools/SprayPress/` — Spray Rush without Unity: `dotnet run -c Release -- check` rides everything that moves, throws paint bombs, lets people run about and bots play on all five maps, and `node press.js Yard 1280 720 30 12.5,11.6,3,2,-4` makes a picture with the game's own shaders after two bots have painted for 30 seconds
 - `Tools/SprayIntro/` — its intro as a film with sound, without Unity, from the game's own code: `./film.sh intro.mp4`. `Mockups/SprayRushIntro/` has its shots
 - `Tools/ZombieIntro/` — its intro as a film with sound, without Unity, from the game's own code and shaders: `./film.sh intro.mp4`. `Mockups/ZombieSurvivalIntro/` has its shots
 - `Tools/ApexIntro/` — its intro as a film with sound, without Unity, from the game's own code: `./film.sh 0 intro.mp4`. The first number is the track
@@ -2061,9 +2063,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Lunar/` + `Resources/Lunar/` — its landers, children, room, shaders and menu picture. [How to change them](Art/Lunar/README.md). `Mockups/MoonRace/` is where it began, with three other looks
 - `Tools/LunarPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/Dress/` — Dress Code. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers, and every blow), `Game.cs` (who hits, dodges, breaks and falls), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
-  `DressCode.cs` ties it to the match. `Reflexes.cs` reads the buttons. `DressView.cs` (the camera, and what a blow leaves behind), `DressMan.cs` with `DressPoses.cs`, `DressSkeleton.cs` and `DressCloth.cs` (the two of them, and how the robes swing), `DressTrails.cs` (the lines of light), `DressWorld.cs` (the place), `DressLook.cs` (shapes and colours), `DressFilm.cs` (glow), `DressHud.cs`, `DressSounds.cs`, `DressMusic.cs` and `DressAudio.cs` turn it into picture and sound
+  `DressCode.cs` ties it to the match. `Reflexes.cs` reads the buttons. `DressView.cs` (the camera, and what a blow leaves behind), `DressMan.cs` with `DressMotion.cs` (from move to move, steps, and where a blow goes), `DressPoses.cs`, `DressSkeleton.cs` and `DressCloth.cs` (the two of them, and how the robes swing), `DressTrails.cs` (the lines of light), `DressWorld.cs` (the place), `DressLook.cs` (shapes and colours), `DressFilm.cs` (glow), `DressHud.cs`, `DressSounds.cs`, `DressMusic.cs` and `DressAudio.cs` turn it into picture and sound
 - `Art/Dress/` + `Resources/Dress/` — its mannequins, robes, poses, shaders and menu pictures. [How to change them](Art/Dress/README.md). `Mockups/DressCode/` is where it began, in a browser
-- `Tools/DressPress/` — lets two bots fight and makes pictures of any moment or pose without Unity: the top of `press.js` says how
+- `Tools/DressPress/` — lets two bots fight and makes pictures of any moment, pose or move without Unity, and measures how smooth every move is: the top of `press.js` says how
 - `Scenarios/Splash/` — Splash Page. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Game.cs` (moves, guard, who is hit), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `SplashPage.cs` ties it to the match. `Sheet.cs` draws flat shapes with dots and ink lines into one mesh, `Poses.cs` has the key drawings, `Figure.cs` (the two of them), `Marks.cs` (smears, bursts, lettering), `Place.cs` (what is behind them), `Page.cs` (which drawing when, what a move leaves behind, the camera), `PageHud.cs` (bars, moves, the panels before a Splash), `Look.cs` (colours), `Board.cs` (all of it on the screen), `SplashSounds.cs`, `SplashMusic.cs` and `SplashAudio.cs` turn it into picture and sound
 - `Art/Splash/` + `Resources/Splash/` — its shader, its letters (`letters.py`, after adding one to a sound) and the menu's pictures (`menu.py`). There are no models: everything is drawn by script
@@ -2925,8 +2927,8 @@ All in `Scenarios/Lunar/Sim/Rules.cs`:
 - `Soft`, `RingPoints`, `RingRadius`, `Flag`, `First` — points
 - `Gravity`, `Push`, `Gentle`, `Burn`, `BurnGentle`, `Lean` — how the lander flies. Easier: less `Gravity`, or more `Push`
 - `FallSoft`, `FallHard`, `FallWreck` (and the same for `Slide` and `Tilt`) — what is a soft landing, a hard one and a crash
-- `Bag`, `Heavy`, `Dig`, `DigKilo` — how much they can carry, and what each kilo costs
-- `LiftPush`, `LiftBurn`, `Kilo`, `Reserve`, `HoopHigh`, `HoopWide` — the way home
+- `Bag`, `Heavy`, `Dig`, `DigKilo`, `Stow` — how much they can carry, and what each kilo costs
+- `LiftPush`, `LiftBurn`, `Kilo`, `Reserve`, `Can`, `HoopHigh`, `HoopWide` — the way home (`Can`: what a fuel can adds)
 
 What every sample is worth and weighs is in `Stuffs` in `Luna.cs`. How good the bot is, is in `Brain.cs`; the tests let it play itself.
 ## Tune Loose Ball

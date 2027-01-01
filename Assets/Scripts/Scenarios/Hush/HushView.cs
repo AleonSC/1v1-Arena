@@ -74,9 +74,10 @@ namespace Hushed
                 };
                 var post = posts[i] = cam.GetComponent<PostFx>();
                 // Last train at night: the colours are in the shaders (Night in Hushed.cginc), the lamps' glow and the dark edges here.
-                post.Set(Linear ? 1.2f : 0.75f, Linear ? 0.75f : 0.85f, 0.55f, 1.06f, 0.1f);
+                // In linear colour the same glow and grain show up far more.
+                post.Set(Linear ? 0.45f : 0.75f, Linear ? 1f : 0.85f, 0.55f, 1.06f, 0.1f);
                 post.Occlusion = 0.5f;
-                post.Grain = Linear ? 0.5f : 0.6f;
+                post.Grain = Linear ? 0.06f : 0.5f;
             }
             audio = new HushAudio(root.gameObject);
             hud = new HushHud(Seen, crowd.Head);
