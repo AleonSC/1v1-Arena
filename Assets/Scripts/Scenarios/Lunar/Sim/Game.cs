@@ -15,6 +15,10 @@ namespace Lunar.Sim
         Foot, Hop, Thud,
         /// <summary>N: which sample.</summary>
         Dug, Dropped,
+        /// <summary>The bag is empty, and it's all in the lander. N: how many kilos of samples.</summary>
+        Stowed,
+        /// <summary>A fuel can has gone into the tank. N: how much it added.</summary>
+        Fuel,
         /// <summary>N: 1 if it was the first on the hill.</summary>
         Flag,
         /// <summary>They have knocked the other one over. N: what that one lost, or -1.</summary>
@@ -94,9 +98,17 @@ namespace Lunar.Sim
 
         // ---------------------------------------------------------------- what is where
 
-        public int Kilos(int p) { int all = 0; for (int i = 0; i < Samples.Length; i++) if (Samples[i].By == p) all += Luna.Stuffs[(int)Samples[i].Kind].Kilos; return all; }
-        public int Many(int p) { int all = 0; for (int i = 0; i < Samples.Length; i++) if (Samples[i].By == p) all++; return all; }
-        /// <summary>What is in the bag is worth this much. It counts once it's home.</summary>
+        bool Bagged(int i, int p) => Samples[i].By == p && !Samples[i].Stowed;
+        /// <summary>What the bag weighs, and how many things are in it.</summary>
+        public int Kilos(int p) { int all = 0; for (int i = 0; i < Samples.Length; i++) if (Bagged(i, p)) all += Luna.Stuffs[(int)Samples[i].Kind].Kilos; return all; }
+        public int Many(int p) { int all = 0; for (int i = 0; i < Samples.Length; i++) if (Bagged(i, p)) all++; return all; }
+        /// <summary>How many fuel cans are in the bag.</summary>
+        public int Cans(int p) { int all = 0; for (int i = 0; i < Samples.Length; i++) if (Bagged(i, p) && Samples[i].Kind == Kind.Fuel) all++; return all; }
+        /// <summary>Kilos of samples already in the lander.</summary>
+        public int Stored(int p) { int all = 0; for (int i = 0; i < Samples.Length; i++) if (Samples[i].By == p && Samples[i].Stowed && Samples[i].Kind != Kind.Fuel) all += Luna.Stuffs[(int)Samples[i].Kind].Kilos; return all; }
+        /// <summary>Kilos of samples they'd have to lift if they took off with all they have. Fuel cans stay behind.</summary>
+        public int Cargo(int p) { int all = 0; for (int i = 0; i < Samples.Length; i++) if (Samples[i].By == p && Samples[i].Kind != Kind.Fuel) all += Luna.Stuffs[(int)Samples[i].Kind].Kilos; return all; }
+        /// <summary>What they have in the bag and in the lander is worth this much. It counts once it's home.</summary>
         public int Worth(int p) { int all = 0; for (int i = 0; i < Samples.Length; i++) if (Samples[i].By == p) all += Luna.Stuffs[(int)Samples[i].Kind].Points; return all; }
         /// <summary>What they have for sure.</summary>
         public int Points(int p) { var me = P[p]; return me.Smooth + me.Gas + me.Ring + me.Flag + me.First + (me.Stage == Stage.Home ? Worth(p) : 0); }
@@ -108,11 +120,12 @@ namespace Lunar.Sim
         {
             // A long burn, and then as far as it goes by itself
             float up = Rules.LiftPush / (1f + kilos * Rules.Kilo) - Rules.Gravity;
+            if (up < 0.1f) return 999f; // no tank is big enough
             float v = Mathf.Sqrt(2f * Rules.HoopHigh / (1f / up + 1f / Rules.Gravity));
             return v / up * Rules.LiftBurn * 1.22f + 2f;
         }
         /// <summary>How many kilos that is enough for.</summary>
-        public static int Lifts(float fuel) { int k = 0; while (k < Rules.Bag && Needs(k + 1) <= fuel) k++; return k; }
+        public static int Lifts(float fuel) { int k = 0; while (Needs(k + 1) <= fuel) k++; return k; }
 
         /// <summary>The sample they could dig up from here, or -1.</summary>
         public int Nearest(int p)
@@ -145,6 +158,7 @@ namespace Lunar.Sim
                 case Stage.Dig: return P[p].Digs < 0 ? 1f : Rules.Dig + Rules.DigKilo * Luna.Stuffs[(int)Samples[P[p].Digs].Kind].Kilos;
                 case Stage.Plant: return Rules.PlantFor;
                 case Stage.In: return Rules.In;
+                case Stage.Stow: return Rules.Stow;
                 case Stage.Down: return Rules.DownFor;
                 case Stage.Fell: return Rules.Again;
                 default: return 0f;
@@ -205,7 +219,7 @@ namespace Lunar.Sim
                     Walk(me, s, was, dt);
                     if (use && !me.Air) Hands(me);
                     break;
-                case Stage.Dig: case Stage.Plant: case Stage.In:
+                case Stage.Dig: case Stage.Plant: case Stage.In: case Stage.Stow:
                     // Only as long as they keep at it
                     Walk(me, default, was, dt);
                     if (!s.Use) { Change(me, Stage.Foot); break; }
@@ -244,7 +258,7 @@ namespace Lunar.Sim
             bool stands = up && High(p) < 0.05f && me.Vel.sqrMagnitude < 0.01f;
             if (stands && me.Fuel <= 0f) { Fall(me); return; }
             me.Lean = Vector2.MoveTowards(me.Lean, stands ? Vector2.zero : steer * Rules.Lean, Rules.LeanSpeed * dt);
-            float weight = up ? 1f + Kilos(p) * Rules.Kilo : 1f;
+            float weight = up ? 1f + Cargo(p) * Rules.Kilo : 1f;
             if (me.Fuel > 0f && (s.Burn || s.Gentle))
             {
                 me.Burns = s.Burn; me.Gentles = !s.Burn;
@@ -307,7 +321,7 @@ namespace Lunar.Sim
         {
             me.Pos.y = Luna.At(me.Flat); me.Vel = Vector3.zero; me.Lean = Vector2.zero;
             int worst = -1;
-            for (int i = 0; i < Samples.Length; i++) if (Samples[i].By == me.Who && (worst < 0 || Luna.Stuffs[(int)Samples[i].Kind].Kilos > Luna.Stuffs[(int)Samples[worst].Kind].Kilos)) worst = i;
+            for (int i = 0; i < Samples.Length; i++) if (Samples[i].By == me.Who && Samples[i].Kind != Kind.Fuel && (worst < 0 || Luna.Stuffs[(int)Samples[i].Kind].Kilos > Luna.Stuffs[(int)Samples[worst].Kind].Kilos)) worst = i;
             Drop(me, worst, 3.5f);
             Change(me, Stage.Fell);
             Tell(Ev.Fell, me.Who, -1, me.Pos);
@@ -377,13 +391,13 @@ namespace Lunar.Sim
             return at;
         }
 
-        /// <summary>Use has just been pressed: what lies here comes first, then the flag, then the ladder.</summary>
+        /// <summary>Use has just been pressed: what lies here comes first, then the flag, then the lander: with something in the bag it goes in there, with none they climb in themselves.</summary>
         void Hands(Racer me)
         {
             int p = me.Who, near = Nearest(p);
             if (near >= 0 && Fits(p, near)) { Change(me, Stage.Dig); me.Digs = near; Face(me, Samples[near].Pos); }
             else if (AtHill(p)) { Change(me, Stage.Plant); Face(me, Luna.Hill); }
-            else if (AtLadder(p)) { Change(me, Stage.In); Face(me, me.Site); }
+            else if (AtLadder(p)) { Change(me, Many(p) > 0 ? Stage.Stow : Stage.In); Face(me, me.Site); }
             else Tell(near >= 0 ? Ev.Full : Ev.No, p, near, me.Pos);
         }
 
@@ -410,6 +424,10 @@ namespace Lunar.Sim
                     Tell(Ev.Flag, p, 1, me.Pos);
                     Change(me, Stage.Foot);
                     break;
+                case Stage.Stow:
+                    Stow(me);
+                    Change(me, Stage.Foot);
+                    break;
                 default:
                     Change(me, Stage.Lift);
                     me.Fuel = Mathf.Max(me.Fuel, Rules.Reserve);
@@ -419,15 +437,31 @@ namespace Lunar.Sim
             }
         }
 
-        /// <summary>The latest thing in the bag, or -1.</summary>
-        public int Last(int p) { int best = -1; for (int i = 0; i < Samples.Length; i++) if (Samples[i].By == p && (best < 0 || Samples[i].Nth > Samples[best].Nth)) best = i; return best; }
+        /// <summary>All that's in the bag goes into the lander, and the fuel cans into its tank.</summary>
+        void Stow(Racer me)
+        {
+            int p = me.Who, kilos = 0, cans = Cans(p);
+            for (int i = 0; i < Samples.Length; i++)
+            {
+                if (!Bagged(i, p)) continue;
+                Samples[i].Stowed = true;
+                if (Samples[i].Kind != Kind.Fuel) kilos += Luna.Stuffs[(int)Samples[i].Kind].Kilos;
+            }
+            // On top of the reserve, so that it's always worth the trip
+            if (cans > 0) me.Fuel = Tank(p) + Rules.Can * cans;
+            if (kilos > 0) Tell(Ev.Stowed, p, kilos, me.Pos);
+            if (cans > 0) Tell(Ev.Fuel, p, Mathf.RoundToInt(Rules.Can * cans), me.Pos);
+        }
 
-        /// <summary>It falls out of the bag, so far ahead of them.</summary>
+        /// <summary>The latest thing in the bag, or -1. Once they fly, the latest sample on board.</summary>
+        public int Last(int p) { int best = -1; for (int i = 0; i < Samples.Length; i++) if (Samples[i].By == p && Samples[i].Stowed == P[p].Split && !(Samples[i].Stowed && Samples[i].Kind == Kind.Fuel) && (best < 0 || Samples[i].Nth > Samples[best].Nth)) best = i; return best; }
+
+        /// <summary>It falls out of the bag, or off the lander, so far ahead of them.</summary>
         void Drop(Racer me, int n, float far)
         {
             if (n < 0) return;
             ref var it = ref Samples[n];
-            it.By = -1; it.Nth = 0; it.Moved = true;
+            it.By = -1; it.Nth = 0; it.Stowed = false; it.Moved = true;
             it.Pos = Clear(me.Flat + me.Ahead * far);
             Tell(Ev.Dropped, me.Who, n, me.Pos);
         }
@@ -470,13 +504,13 @@ namespace Lunar.Sim
             t.Do(ref tick); t.Do(ref all); t.Do(ref left);
             Tick = tick; Over = (all & 1) != 0; Winner = Mathf.Clamp((all >> 1) - 1, -1, 1); Left = left;
             foreach (var p in P) p.Sync(t);
-            // Three to a number: who has it, if it was moved, and which of theirs it is
-            for (int i = 0; i < Samples.Length; i += 3)
+            // Two to a number: who has it, if it was moved, which of theirs it is, and if it's in the lander
+            for (int i = 0; i < Samples.Length; i += 2)
             {
-                int three = 0;
-                for (int k = 0; k < 3; k++) three |= (Samples[i + k].By + 1 | (Samples[i + k].Moved ? 4 : 0) | Mathf.Min(Samples[i + k].Nth, 31) << 3) << k * 8;
-                t.Do(ref three);
-                for (int k = 0; k < 3; k++) { int one = three >> k * 8 & 255; ref var it = ref Samples[i + k]; it.By = Mathf.Min(one & 3, 2) - 1; it.Moved = (one & 4) != 0; it.Nth = one >> 3; }
+                int two = 0;
+                for (int k = 0; k < 2; k++) two |= (Samples[i + k].By + 1 | (Samples[i + k].Moved ? 4 : 0) | Mathf.Min(Samples[i + k].Nth, 31) << 3 | (Samples[i + k].Stowed ? 256 : 0)) << k * 9;
+                t.Do(ref two);
+                for (int k = 0; k < 2; k++) { int one = two >> k * 9 & 511; ref var it = ref Samples[i + k]; it.By = Mathf.Min(one & 3, 2) - 1; it.Moved = (one & 4) != 0; it.Nth = one >> 3 & 31; it.Stowed = (one & 256) != 0; }
             }
             for (int i = 0; i < Samples.Length; i++) if (Samples[i].Moved) t.Do(ref Samples[i].Pos);
             Moments.Sync(t);

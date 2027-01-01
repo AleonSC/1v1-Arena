@@ -238,7 +238,7 @@ namespace Robed
                 if (p.Act == Act.Dodge && t < 0.26f) { int k = Mathf.FloorToInt(t / 0.07f); if (k != dashes[i]) { dashes[i] = k; m.LeaveGhost(); } } else dashes[i] = 0;
                 var at = Vector3.Lerp(was[i].At, p.At, blend) + slip[i].By;
                 if (g.Stop > 0f && (p.Act == Act.Hurt || p.Act == Act.Shaken || p.Act == Act.Taken || p.Act == Act.Down || p.Act == Act.Parried)) at.x += 0.012f * Mathf.Sin(clock * 150f); // a jolt
-                m.Draw(p, at, face, t, step, dt, clock);
+                m.Draw(p, g.P[1 - i], Men[1 - i], at, face, t, step, dt, clock);
                 for (int k = 0; k < 4; k++) acts[i * 4 + k] = Acts(p, k);
             }
             Look(g, ready, dt);

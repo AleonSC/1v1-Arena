@@ -20,16 +20,18 @@ public class WishYouWereHere : Scenario
         {
             ("Your tank", "Fill anything you find in the sea, then empty it into the tank with your colour. Full to the brim wins at once."),
             ("Containers", "Small ones are quick. Big ones hold more, but slow you down."),
-            ("Spilling", "Running spills water. Walking hardly does."),
-            ("Lifeguard", "Don't let the pelican see you take water, or you lose what you carry."),
+            ("Spilling", "Sprinting spills water. Walking hardly does."),
+            ("Lifeguard", "Taking water while the pelican looks costs you all you carry. Go right up to him when he naps and wake him: he looks for your rival."),
             ("Paddle", "Hit your rival and half their water is gone. Not with a wheelbarrow or bathtub in your hands."),
+            ("Holes", "Puncture up to 3 containers, even in your rival's hands. They leak for good."),
         },
         Controls = new[]
         {
             new Briefing.Binding("Move", "[W] [A] [S] [D]", "[Left stick]"),
-            new Briefing.Binding("Run (spills)", "Hold [Left Shift]", "Hold [LT]"),
-            new Briefing.Binding("Take, fill, pour", "Hold [Space]", "Hold [A]"),
+            new Briefing.Binding("Sprint (spills)", "Hold [Left Shift]", "Hold [LT]"),
+            new Briefing.Binding("Take, fill, pour, wake", "Hold [Space]", "Hold [A]"),
             new Briefing.Binding("Paddle", "[E] or [Click]", "[X] or [RT]"),
+            new Briefing.Binding("Puncture (3 times)", "[Q]", "[Y]"),
         },
     };
     public override float TimeLimit => Rules.Seconds;
@@ -105,16 +107,16 @@ public class WishYouWereHere : Scenario
     void Read()
     {
         var f = Controls.LocalThief(); // the same hands as a burglar's
-        hand = new Stick { Move = f.Move, Run = f.Run, Use = f.Take, Hit = f.Shove || f.Throw };
+        hand = new Stick { Move = f.Move, Run = f.Run, Use = f.Take, Hit = f.Shove || f.Throw, Poke = f.Poke };
         // Pressed and let go between two steps: it still counts
-        tapped.Use |= hand.Use; tapped.Hit |= hand.Hit;
+        tapped.Use |= hand.Use; tapped.Hit |= hand.Hit; tapped.Poke |= hand.Poke;
     }
 
     /// <summary>For one step of the game: as it will be on every machine.</summary>
     Stick Taken()
     {
         var s = hand;
-        s.Use |= tapped.Use; s.Hit |= tapped.Hit;
+        s.Use |= tapped.Use; s.Hit |= tapped.Hit; s.Poke |= tapped.Poke;
         tapped = default;
         return Stick.Unpack(s.Pack());
     }

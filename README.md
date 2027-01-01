@@ -61,7 +61,7 @@ There is no main menu: you come home through the front door into a 90s living ro
   - On a gamepad the left stick aims, the right one tilts, hold A (or RT) and let go to shoot, LT with the left stick is spin, press the right stick to look from above, B steps away.
   - **Foosball** is first to 5, and your goal is always on the left. A man goes wherever the mouse is, on every one of your rods (or W S, or the left stick, slide them). **Hold** left click (Space, A or RT) to draw back and **let go** to kick: a tap is a pass, longer is a shot. **Hold right click** (Shift, LT) to keep the ball under a foot and take it along, for four seconds at most. Your men in front of the ball lift their feet by themselves. **V** (press the right stick) looks from above.
   - Alone it's practice. **Q** (Y) calls a bot over, who plays as well as the difficulty in the settings. Online whoever steps up to the table plays, and everybody else in the garage watches.
-- **The attic** is over the garage. Pull the cord that hangs from the ceiling there and the stairs unfold; pull it again to fold them up. Up there are places for nine **trophies**, for matches won **online**: after 1, 5, 10, 25, 50, 75, 100, 150 and 250 of them. Matches against bots don't count.
+- **The attic** is over the garage. Pull the cord that hangs from the ceiling there and the stairs unfold. To fold them up again press **Q** (Y) at either end of them, or use them from the side. Up there are places for nine **trophies**, for matches won **online**: after 1, 5, 10, 25, 50, 75, 100, 150 and 250 of them. Matches against bots don't count.
   - What you haven't won yet is under a dust sheet. Once you have, the hatch glows, and the sheet comes off when you get up there. The last one is you, in gold, wearing whatever you wear.
   - Use a trophy to pick it up, then another place to put it there: the two change places. Friends who visit see yours, where you put them.
 - **The instant camera** is on the little ledge by the TV, next to the **photo album**. Take it and you see through its finder: look around as in first person, walk slowly, and take the picture with Space (Enter, A) or a click. **V** (gamepad: Y) turns it round for a **selfie**, at arm's length, with room for a friend next to you. Esc (B) puts it back. There's one camera, so whoever has it has it.
@@ -902,14 +902,16 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 | | Keyboard, mouse | Gamepad |
 |---|---|---|
 | Move | W A S D | Left stick |
-| Run (spills) | Left Shift | LT |
-| Take, put down, or swap a container; fill and pour (hold) | Space | A |
+| Sprint (spills) | Left Shift | LT |
+| Take, put down, or swap a container; fill and pour (hold); wake the pelican | Space | A |
 | Paddle | E, click or F | X or RT |
+| Puncture (3 times) | Q | Y |
 
 - **Containers:** eleven of them lie about, somewhere else every time, from a teapot (5 litres) to a bathtub (38). The more one holds, the slower you are.
-- **Spilling:** walking hardly spills anything, running does. A watering can, a cool box and a teapot spill least.
-- **The lifeguard:** a pelican watches a strip of the sea, which is lit up. Take water there for more than a moment and all you carry is gone. Now and then it nods off.
+- **Spilling:** walking hardly spills anything, sprinting does. A watering can, a cool box and a teapot spill least.
+- **The lifeguard:** a pelican watches a strip of the sea, which is lit up. Take water there for more than a moment and all you carry is gone. Now and then it nods off. Go right up to it then and wake it: for 4 seconds it looks for your rival.
 - **The paddle:** knocks half of the water out of what your rival carries. Your hands are full with a wheelbarrow or a bathtub.
+- **Holes:** each of you can puncture three containers, lying about or in your rival's hands. They leak for the rest of the game, so sprint home with them.
 
 **Shotgun (race):** Mom is paying, and there is one front seat. You both fill a bag in the store, and when "Mom's checked out" you run for the car, across a parking lot in the worst storm in years. First into the front passenger seat wins the round; best of three.
 
@@ -1063,11 +1065,13 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 | Look | Mouse | Right stick |
 | Burn (hold); on foot: hop | Space | A |
 | Soft burn (hold) | Left Shift | LT |
-| Dig, plant the flag, climb in (hold) | E | X |
+| Dig, plant the flag, store samples, climb in (hold) | E | X |
 | Drop the last sample | Q | B |
 
 - **Landing:** up to 100 points for a soft touch, one for every hundredth of the tank that's left, and 50, 30 or 10 within the rings of your colour. Come down too fast or too slanted and it falls to bits: no points for softness, 5 seconds of taping, and some fuel is gone.
-- **Samples:** five kinds, 20 kg at most. Heavier ones are worth more, take longer to dig up, slow you down and need more fuel on the way home. The first dial says how much your tank can lift.
+- **Samples:** five kinds, and the bag holds 20 kg. Heavier ones are worth more, take longer to dig up, slow you down and need more fuel on the way home. The first dial says how much your tank can lift.
+- **Storing:** hold E at your lander to empty your bag into it, then go and get more. What's stored is safe from your rival. With an empty bag, E climbs in and takes off.
+- **Fuel cans:** two on the moon, 6 kg each. Every one you bring to your lander adds 25% of a full tank, which lifts about 10 kg more. Whoever gets there first has it.
 - **The flag:** the first one on the hill in the middle gets 30 points.
 - **Bumping:** hop into your rival and they fall over and drop the last thing they dug up.
 - **Take-off:** what fuel you landed with is what you go home with, and there's always a small reserve. Fly through your hoop. The first one home gets 40 points, and the other one has 45 seconds left at most. Samples that aren't home don't count.
@@ -2059,9 +2063,9 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Lunar/` + `Resources/Lunar/` — its landers, children, room, shaders and menu picture. [How to change them](Art/Lunar/README.md). `Mockups/MoonRace/` is where it began, with three other looks
 - `Tools/LunarPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/Dress/` — Dress Code. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers, and every blow), `Game.cs` (who hits, dodges, breaks and falls), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
-  `DressCode.cs` ties it to the match. `Reflexes.cs` reads the buttons. `DressView.cs` (the camera, and what a blow leaves behind), `DressMan.cs` with `DressPoses.cs`, `DressSkeleton.cs` and `DressCloth.cs` (the two of them, and how the robes swing), `DressTrails.cs` (the lines of light), `DressWorld.cs` (the place), `DressLook.cs` (shapes and colours), `DressFilm.cs` (glow), `DressHud.cs`, `DressSounds.cs`, `DressMusic.cs` and `DressAudio.cs` turn it into picture and sound
+  `DressCode.cs` ties it to the match. `Reflexes.cs` reads the buttons. `DressView.cs` (the camera, and what a blow leaves behind), `DressMan.cs` with `DressMotion.cs` (from move to move, steps, and where a blow goes), `DressPoses.cs`, `DressSkeleton.cs` and `DressCloth.cs` (the two of them, and how the robes swing), `DressTrails.cs` (the lines of light), `DressWorld.cs` (the place), `DressLook.cs` (shapes and colours), `DressFilm.cs` (glow), `DressHud.cs`, `DressSounds.cs`, `DressMusic.cs` and `DressAudio.cs` turn it into picture and sound
 - `Art/Dress/` + `Resources/Dress/` — its mannequins, robes, poses, shaders and menu pictures. [How to change them](Art/Dress/README.md). `Mockups/DressCode/` is where it began, in a browser
-- `Tools/DressPress/` — lets two bots fight and makes pictures of any moment or pose without Unity: the top of `press.js` says how
+- `Tools/DressPress/` — lets two bots fight and makes pictures of any moment, pose or move without Unity, and measures how smooth every move is: the top of `press.js` says how
 - `Scenarios/Splash/` — Splash Page. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Game.cs` (moves, guard, who is hit), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `SplashPage.cs` ties it to the match. `Sheet.cs` draws flat shapes with dots and ink lines into one mesh, `Poses.cs` has the key drawings, `Figure.cs` (the two of them), `Marks.cs` (smears, bursts, lettering), `Place.cs` (what is behind them), `Page.cs` (which drawing when, what a move leaves behind, the camera), `PageHud.cs` (bars, moves, the panels before a Splash), `Look.cs` (colours), `Board.cs` (all of it on the screen), `SplashSounds.cs`, `SplashMusic.cs` and `SplashAudio.cs` turn it into picture and sound
 - `Art/Splash/` + `Resources/Splash/` — its shader, its letters (`letters.py`, after adding one to a sound) and the menu's pictures (`menu.py`). There are no models: everything is drawn by script
@@ -2819,6 +2823,8 @@ All in `Scenarios/Beach/Sim/Rules.cs`:
 - `Walk`, `Run`, `Heavy`, `Wade` — how fast they are, and what a full container and the sea do to that
 - `SpillWalk`, `SpillRun` — what part of the water they spill a second
 - `Knock`, `KnockOwn`, `SwingReach`, `SwingAgain`, `Safe` — the paddle
+- `Pokes`, `Leak` — how many containers each can puncture, and what part of the water runs out a second
+- `WakeNear`, `WokeFor`, `WokeSpeed` — waking the pelican: from how near, and how long and how fast it then follows the other one
 - `GazeHalf`, `GazeSpeed`, `Sure`, `Doze…`, `ToldFor` — the pelican. Easier: a larger `Sure`, or a smaller `GazeHalf`
 
 What every container holds, how fast it fills, how slow it makes you and how much it spills is in `Vessels` in `Shore.cs`. How good the bot is, is in `Brain.cs`; the tests let it play itself.
@@ -2920,8 +2926,8 @@ All in `Scenarios/Lunar/Sim/Rules.cs`:
 - `Soft`, `RingPoints`, `RingRadius`, `Flag`, `First` — points
 - `Gravity`, `Push`, `Gentle`, `Burn`, `BurnGentle`, `Lean` — how the lander flies. Easier: less `Gravity`, or more `Push`
 - `FallSoft`, `FallHard`, `FallWreck` (and the same for `Slide` and `Tilt`) — what is a soft landing, a hard one and a crash
-- `Bag`, `Heavy`, `Dig`, `DigKilo` — how much they can carry, and what each kilo costs
-- `LiftPush`, `LiftBurn`, `Kilo`, `Reserve`, `HoopHigh`, `HoopWide` — the way home
+- `Bag`, `Heavy`, `Dig`, `DigKilo`, `Stow` — how much they can carry, and what each kilo costs
+- `LiftPush`, `LiftBurn`, `Kilo`, `Reserve`, `Can`, `HoopHigh`, `HoopWide` — the way home (`Can`: what a fuel can adds)
 
 What every sample is worth and weighs is in `Stuffs` in `Luna.cs`. How good the bot is, is in `Brain.cs`; the tests let it play itself.
 ## Tune Loose Ball

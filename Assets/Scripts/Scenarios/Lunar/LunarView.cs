@@ -132,9 +132,11 @@ namespace Lunar
                 case Ev.Hop: for (int i = 0; i < 3; i++) Kick(e.At, 0.2f, 1.1f, 0.10f, 0.2f); break;
                 case Ev.Thud: for (int i = 0; i < 5; i++) Kick(e.At, 0.3f, 1.5f, 0.12f, 0.26f); break;
                 case Ev.Dug:
-                    Say("+" + Luna.Stuffs[(int)g.Samples[e.N].Kind].Points, e.At + Vector3.up * 2.6f, 1.2f, mine ? 1.1f : 0.8f, hue);
+                    Say(g.Samples[e.N].Kind == Kind.Fuel ? "Fuel!" : "+" + Luna.Stuffs[(int)g.Samples[e.N].Kind].Points, e.At + Vector3.up * 2.6f, 1.2f, mine ? 1.1f : 0.8f, hue);
                     for (int i = 0; i < 4; i++) Kick(e.At, 0.7f, 1.2f, 0.12f, 0.25f);
                     break;
+                case Ev.Stowed: for (int i = 0; i < 6; i++) Throw(Lander(e.Who) + Vector3.up * 1.4f, 1.4f, 2.4f, 0.4f, 0.9f); break;
+                case Ev.Fuel: Say("+" + e.N + " % fuel", e.At + Vector3.up * 2.6f, 1.6f, mine ? 1.2f : 0.8f, hue); break;
                 case Ev.Flag:
                     flagT[e.Who] = 0f;
                     Say("+" + Rules.Flag, new Vector3(Luna.Hill.x, Luna.At(Luna.Hill) + 3.4f, Luna.Hill.y), 1.6f, 1.3f, hue);
@@ -354,7 +356,7 @@ namespace Lunar
             if (body.Stepped && me.Stage == Stage.Foot && !me.Air) Kick(spot, 0.15f, 0.7f, 0.06f, 0.13f);
         }
 
-        /// <summary>The samples: in the ground with a ring round them, or in a bucket.</summary>
+        /// <summary>The samples: in the ground with a ring round them, in a bucket, or on the roof of a lander.</summary>
         void Goods(Game g, int me, float dt)
         {
             for (int i = 0; i < samples.Length; i++)
@@ -373,9 +375,10 @@ namespace Lunar
                     rings[i].Put(On(it.Pos, 0.02f), up, 1f);
                     continue;
                 }
+                if (it.Stowed) { Pile(g, i, dt); continue; }
                 // On top of the bucket: the last four
                 int over = 0;
-                for (int k = 0; k < samples.Length; k++) if (g.Samples[k].By == it.By && g.Samples[k].Nth > it.Nth) over++;
+                for (int k = 0; k < samples.Length; k++) if (g.Samples[k].By == it.By && !g.Samples[k].Stowed && g.Samples[k].Nth > it.Nth) over++;
                 var who = g.P[it.By];
                 samples[i].Shown = who.Walks && who.Stage != Stage.In && over < 4;
                 show[i] = 0f;
@@ -384,6 +387,22 @@ namespace Lunar
                 float a = it.Nth * 2.4f;
                 samples[i].Put(body.BucketAt + body.BucketTurn * new Vector3(0.085f * Mathf.Cos(a), 0.02f + 0.035f * (3 - over), 0.085f * Mathf.Sin(a)), body.BucketTurn * Quaternion.Euler(20f * Mathf.Sin(a * 3f), a * 60f, 20f * Mathf.Cos(a)), 0.30f);
             }
+        }
+
+        /// <summary>What has been stored lies on the edge of the roof, over the ladder: a row of five, and more on top. Empty fuel cans are gone.</summary>
+        void Pile(Game g, int i, float dt)
+        {
+            ref var it = ref g.Samples[i];
+            samples[i].Shown = it.Kind != Kind.Fuel;
+            if (!samples[i].Shown) { show[i] = 0f; return; }
+            int n = 0;
+            for (int k = 0; k < samples.Length; k++) if (k != i && g.Samples[k].By == it.By && g.Samples[k].Stowed && g.Samples[k].Kind != Kind.Fuel && (g.Samples[k].Nth < it.Nth || g.Samples[k].Nth == it.Nth && k < i)) n++;
+            // It drops in from a little above
+            show[i] = Mathf.MoveTowards(show[i], 1f, dt * 2.5f);
+            int layer = n / 5;
+            var roof = upper[it.By].At;
+            var spot = new Vector3((n % 5 - 2) * 0.46f + (layer % 2 == 1 ? 0.2f : 0f), 4.85f + 0.19f * layer + 1.2f * (1f - show[i]) * (1f - show[i]), -0.84f + 0.05f * layer);
+            samples[i].Put(roof.localPosition + roof.localRotation * spot, roof.localRotation * Quaternion.Euler(0f, i * 67f, 0f), 0.52f * Mathf.Clamp01(show[i] * 4f));
         }
 
         /// <summary>Cotton wool rolls away along the ground, and scraps of paper come down slowly.</summary>

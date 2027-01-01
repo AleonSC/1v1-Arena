@@ -230,12 +230,15 @@ namespace Den.Sim
             {
                 if (Floor.Below(s.From) != Floor.Below(At) || Floor.InGarage(s.From) != Floor.InGarage(At) || Floor.InYard(s.From) != Floor.InYard(At) || Floor.InAttic(s.From) != Floor.InAttic(At)) continue; // the walls between those and the house are thin ones
                 if (s.What == Use.Attic && s.Nth != (all.Ladder.Open ? 1 : 0) || s.What == Use.Climb && !all.Ladder.Open && Floor.InGarage(At)) continue; // it's either to be opened or to be climbed
-                if (s.What == Use.Wardrobe && all.Dressing(this) || s.What == Use.Arcade && all.AtArcade(this) || s.What == Use.Pool && PoolTable.Free(all, this) < 0 || s.What == Use.Fridge && all.AtFridge(this) || s.What == Use.Catalogue && all.Reading(this) || s.What == Use.Camera && all.Snapping(this)) continue; // there's one mirror, and one player at a time
+                if (s.What == Use.Wardrobe && all.Dressing(this) || s.What == Use.Arcade && all.AtArcade(this) || s.What == Use.Pool && (PoolTable.Free(all, this) < 0 || all.Ladder.Beside(At)) || s.What == Use.Fridge && all.AtFridge(this) || s.What == Use.Catalogue && all.Reading(this) || s.What == Use.Camera && all.Snapping(this)) continue; // there's one mirror, and one player at a time
                 float d = s.Far(At) / s.Reach;
                 if (d < least) { least = d; best = s.What; seat = s.What == Use.Lights ? (int)s.Lamp : s.What == Use.Trophy ? s.Nth : -1; }
             }
             return best;
         }
+
+        /// <summary>They stand at either end of the stairs to the attic, and those are down: they can be climbed, or folded up from there.</summary>
+        public bool Folds(Party all) => all.Ladder.Open && Near(all, out _) == Use.Climb;
 
         /// <summary>Off to a seat, the wardrobe, the arcade, the pool table, the catalogue or the door.</summary>
         public void Go(Use what, int seat = -1)

@@ -127,6 +127,14 @@ namespace Lunar
                     haste = 26f; carries = false;
                     break;
                 }
+                case Stage.Stow:
+                {
+                    // Up with the bucket, and tip it out
+                    float k = Mathf.Clamp01(T / Rules.Stow), high = Mathf.Sin(Mathf.Clamp01(k * 1.5f) * Mathf.PI * 0.5f);
+                    p.Hip = P(0.04f, 0f, 0.93f + 0.03f * high); p.Chest = P(0.10f, 0f, 1.46f); p.LHand = P(0.44f, 0.10f, 1.15f + 0.75f * high); p.RHand = P(0.46f, -0.10f, 0.95f + 0.62f * high); p.LFoot = P(0.14f, 0.15f, 0f); p.RFoot = P(-0.16f, -0.15f, 0f); p.RHeel = 30f * high; p.Look = P(0f, -16f * high, 0f);
+                    haste = 22f;
+                    break;
+                }
                 case Stage.Dig:
                 {
                     // Down on one knee, and in with the scoop

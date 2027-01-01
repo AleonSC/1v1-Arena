@@ -54,6 +54,8 @@ namespace Beach
                 case Ev.Miss: Say(Snd.Whiff, 0.5f * near, luck, x); break;
                 case Ev.Seen: Say(Snd.Squawk, mine ? 0.9f : 0.6f, 1f); Say(Snd.Splash, 0.45f * near, 1.1f, x); break;
                 case Ev.No: if (e.Who == me) Say(Snd.No, 0.5f); break;
+                case Ev.Pop: Say(Snd.Pop, 0.8f, size * luck, x); break;
+                case Ev.Wake: Say(Snd.Squawk, 0.8f, 1.16f); break;
                 case Ev.Hurry: Say(Snd.Hurry, 0.7f); break;
                 case Ev.Brim: Say(Snd.Brim, 0.9f, 1f, x); break;
                 case Ev.Home: Say(Snd.Home, 0.9f); break;
@@ -88,7 +90,7 @@ namespace Beach
             // It has an eye on you
             warned -= dt;
             if (me >= 0 && g.P[me].Seen > 0.15f && g.P[me].Fills && warned <= 0f) { warned = 1.2f; Say(Snd.Suspect, 0.7f); }
-            if (g.Pelican.Dozes(g.Time)) { if ((snore -= dt) <= 0f) { snore = 2.6f; Say(Snd.Snore, 0.35f); } } else snore = 0.4f;
+            if (g.Dozes) { if ((snore -= dt) <= 0f) { snore = 2.6f; Say(Snd.Snore, 0.35f); } } else snore = 0.4f;
             if ((gull -= dt) <= 0f) { gull = Random.Range(9f, 20f); Say(Snd.Gull, 0.16f, Random.Range(0.9f, 1.15f), Random.Range(-8f, 8f)); }
             if (g.Left < 10f && (second -= dt) <= 0f) { second = 1f; Say(Snd.Tick, 0.55f, Mathf.CeilToInt(g.Left) % 2 == 0 ? 1f : 0.88f); }
         }
