@@ -1063,11 +1063,13 @@ On a gamepad you can block and dodge at the same time. On keys the same four do 
 | Look | Mouse | Right stick |
 | Burn (hold); on foot: hop | Space | A |
 | Soft burn (hold) | Left Shift | LT |
-| Dig, plant the flag, climb in (hold) | E | X |
+| Dig, plant the flag, store samples, climb in (hold) | E | X |
 | Drop the last sample | Q | B |
 
 - **Landing:** up to 100 points for a soft touch, one for every hundredth of the tank that's left, and 50, 30 or 10 within the rings of your colour. Come down too fast or too slanted and it falls to bits: no points for softness, 5 seconds of taping, and some fuel is gone.
-- **Samples:** five kinds, 20 kg at most. Heavier ones are worth more, take longer to dig up, slow you down and need more fuel on the way home. The first dial says how much your tank can lift.
+- **Samples:** five kinds, and the bag holds 20 kg. Heavier ones are worth more, take longer to dig up, slow you down and need more fuel on the way home. The first dial says how much your tank can lift.
+- **Storing:** hold E at your lander to empty your bag into it, then go and get more. What's stored is safe from your rival. With an empty bag, E climbs in and takes off.
+- **Fuel cans:** two on the moon, 6 kg each. Every one you bring to your lander adds 25% of a full tank, which lifts about 10 kg more. Whoever gets there first has it.
 - **The flag:** the first one on the hill in the middle gets 30 points.
 - **Bumping:** hop into your rival and they fall over and drop the last thing they dug up.
 - **Take-off:** what fuel you landed with is what you go home with, and there's always a small reserve. Fly through your hoop. The first one home gets 40 points, and the other one has 45 seconds left at most. Samples that aren't home don't count.
@@ -2920,8 +2922,8 @@ All in `Scenarios/Lunar/Sim/Rules.cs`:
 - `Soft`, `RingPoints`, `RingRadius`, `Flag`, `First` — points
 - `Gravity`, `Push`, `Gentle`, `Burn`, `BurnGentle`, `Lean` — how the lander flies. Easier: less `Gravity`, or more `Push`
 - `FallSoft`, `FallHard`, `FallWreck` (and the same for `Slide` and `Tilt`) — what is a soft landing, a hard one and a crash
-- `Bag`, `Heavy`, `Dig`, `DigKilo` — how much they can carry, and what each kilo costs
-- `LiftPush`, `LiftBurn`, `Kilo`, `Reserve`, `HoopHigh`, `HoopWide` — the way home
+- `Bag`, `Heavy`, `Dig`, `DigKilo`, `Stow` — how much they can carry, and what each kilo costs
+- `LiftPush`, `LiftBurn`, `Kilo`, `Reserve`, `Can`, `HoopHigh`, `HoopWide` — the way home (`Can`: what a fuel can adds)
 
 What every sample is worth and weighs is in `Stuffs` in `Luna.cs`. How good the bot is, is in `Brain.cs`; the tests let it play itself.
 ## Tune Loose Ball

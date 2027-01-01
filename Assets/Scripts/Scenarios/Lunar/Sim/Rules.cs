@@ -52,6 +52,8 @@ namespace Lunar.Sim
         public const int Bag = 20;
         /// <summary>How near something has to be, and how long it takes to dig up: so long and so much more for each kilo.</summary>
         public const float Reach = 1.6f, Dig = 0.7f, DigKilo = 0.18f;
+        /// <summary>How long it takes to empty the bag into the lander.</summary>
+        public const float Stow = 0.8f;
         public const float PlantFor = 1f, FlagNear = 2.2f;
         /// <summary>From how far you can climb back into your lander, and how near anybody gets to one.</summary>
         public const float Ladder = 4.6f, Wide = 2.9f;
@@ -59,13 +61,15 @@ namespace Lunar.Sim
         public const float Bump = 1.15f, DownFor = 1.4f, Safe = 5f, BumpSpeed = 3.2f;
 
         // And back up
-        /// <summary>The upper half is lighter, but thirsty. Each kilo in the bag holds it back.</summary>
+        /// <summary>The upper half is lighter, but thirsty. Each kilo on board holds it back.</summary>
         public const float LiftPush = 6.5f, LiftGentle = 3f, LiftBurn = 10f, LiftBurnGentle = 4.6f, Kilo = 0.036f;
         /// <summary>There is always this much for the way home, even in an empty tank.</summary>
         public const float Reserve = 36f;
+        /// <summary>What a fuel can adds to the tank once it's at the lander. It may hold more than 100 then.</summary>
+        public const float Can = 25f;
         /// <summary>The hoop they have to fly through: how high it hangs, how far from the landing place, and how wide it is.</summary>
         public const float HoopHigh = 44f, HoopOff = 9f, HoopWide = 4.2f;
-        /// <summary>Whoever falls down again loses the heaviest thing in the bag, and gets the reserve once more.</summary>
+        /// <summary>Whoever falls down again loses the heaviest thing on board, and gets the reserve once more.</summary>
         public const float Again = 3.5f;
     }
 }
