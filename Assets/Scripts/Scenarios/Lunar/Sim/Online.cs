@@ -26,7 +26,7 @@ namespace Lunar.Sim
         {
             switch (e.Kind)
             {
-                case Ev.Down: case Ev.Crash: case Ev.Foot: case Ev.Hop: case Ev.Thud: case Ev.Dug: case Ev.Dropped: case Ev.No: case Ev.Full: case Ev.Lift: case Ev.Dry: case Ev.Fell: return e.Who == Mine;
+                case Ev.Down: case Ev.Crash: case Ev.Foot: case Ev.Hop: case Ev.Thud: case Ev.Dug: case Ev.Dropped: case Ev.Stowed: case Ev.Fuel: case Ev.No: case Ev.Full: case Ev.Lift: case Ev.Dry: case Ev.Fell: return e.Who == Mine;
                 default: return false;
             }
         }

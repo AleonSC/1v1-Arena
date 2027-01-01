@@ -43,6 +43,7 @@ static class Press
         Ride(site);
         if (site == SpraySite.Factory) Blown();
         Send(site);
+        Bombs(site);
         Wander(site);
         Rounds(site);
     }
@@ -143,6 +144,72 @@ static class Press
         Console.WriteLine($"  sent to a joiner: {bytes / 1024} kB before it's compressed, {off} blocks wrong");
     }
 
+    /// <summary>Do the paint bombs lie fair and in reach, can they be taken, and do they paint what they should when thrown?</summary>
+    static void Bombs(SpraySite site)
+    {
+        int least = int.MaxValue, most = 0, sum = 0, n = 0, net = 0;
+        float slowest = 0f, total = 0f;
+        for (int seed = 0; seed < 12; seed++)
+        {
+            var map = SprayMap.Build(site, 7 + seed);
+            var town = new GameObject("City").AddComponent<VoxelView>();
+            town.Show(map.Grid, site);
+            var bombs = new SprayBombs(map, seed);
+            Must(bombs.Places.Count == 4, $"{bombs.Places.Count} places for bombs");
+            foreach (var p in bombs.Places)
+            {
+                Must(bombs.Places.Exists(o => (o.At - new Vector3(SprayMap.Size - p.At.x, p.At.y, SprayMap.Size - p.At.z)).magnitude < 0.01f), $"the bomb at {p.At} has no twin");
+                Must(!map.Blocked(p.At + Vector3.up * 0.01f, SprayRunner.Half, SprayRunner.Height), $"no room at the bomb at {p.At}");
+            }
+            // Take them: no more than we can carry, and they come back.
+            var away = new Vector3(-50f, 0f, 0f);
+            for (int i = 0; i < 3; i++) bombs.Move(Dt, bombs.Places[i].At, away);
+            Must(bombs.Held[0] == SprayBombs.Most && bombs.Held[1] == 0 && bombs.Places.Count(p => !p.There) == SprayBombs.Most, "a player has the wrong number of bombs");
+            bombs.Move(SprayBombs.Back + 0.1f, away, away);
+            Must(bombs.Places.All(p => p.There), "a bomb doesn't come back");
+
+            var painted = new List<(SprayMover On, int Index)>();
+            int said = -1;
+            Vector3 burst = default;
+            bombs.Painted += (on, index) => { painted.Add((on, index)); if (on == null) town.Repaint(index); };
+            bombs.Burst += (t, k) => { said = k; burst = t.At; };
+            var luck = new System.Random(seed);
+            for (int k = 0; k < 20; k++)
+            {
+                var spot = map.Nav.Spots[luck.Next(map.Nav.Spots.Count)];
+                int who = k % 2;
+                bombs.Held[who] = 1;
+                painted.Clear(); said = -1;
+                int before = map.Painted(who), other = map.Painted(1 - who);
+                var eye = spot + Vector3.up * SprayPlayer.EyeHeight;
+                var way = Quaternion.Euler((float)luck.NextDouble() * 70f - 20f, (float)luck.NextDouble() * 360f, 0f) * Vector3.forward;
+                Must(bombs.Throw(who, eye, way) != null && bombs.Throw(who, eye, way) == null, "one bomb can't be thrown exactly once");
+                var clock = new Stopwatch();
+                for (float t = 0f; t < 6f && bombs.InAir.Count > 0; t += Dt)
+                {
+                    clock.Restart();
+                    bombs.Move(Dt, away, away);
+                    slowest = Mathf.Max(slowest, (float)clock.Elapsed.TotalMilliseconds);
+                }
+                Must(bombs.InAir.Count == 0, "a bomb never comes down");
+                if (said < 0) continue; // off past the net
+                total += 1f;
+                Must(said == painted.Count && map.Painted(who) - before == said, $"a bomb says {said}, but painted {painted.Count} and the score went up by {map.Painted(who) - before}");
+                Must(map.Painted(1 - who) <= other, "a bomb paints for the rival");
+                foreach (var (on, index) in painted)
+                {
+                    var grid = on != null ? on.Grid : map.Grid;
+                    var at = new Vector3(index % grid.W + 0.5f, index / (grid.W * grid.D) + 0.5f, index / grid.W % grid.D + 0.5f) + (on != null ? on.At : Vector3.zero);
+                    Must((at - burst).magnitude <= SprayBombs.Radius + 0.01f, "a bomb paints too far off");
+                }
+                if (burst.y < 2f) { net++; continue; }
+                least = Mathf.Min(least, said); most = Mathf.Max(most, said); sum += said; n++;
+            }
+        }
+        Console.WriteLine($"  paint bombs: {total} thrown anywhere, {net} of them down the street; the others painted {least} to {most} blocks, {sum / (float)Mathf.Max(1, n):F0} on average; slowest frame {slowest:F1} ms");
+        Must(most > 15, "the bombs hardly paint anything");
+    }
+
     /// <summary>The factory: do the vents blow, and do the belts carry?</summary>
     static void Blown()
     {
@@ -228,7 +295,7 @@ static class Press
 
     sealed class Painter
     {
-        public SprayRunner Runner; public SprayBot Bot; public float Yaw, Pitch, Cooldown; public int Who, Knocks, Puffs; public float Still, StillFor;
+        public SprayRunner Runner; public SprayBot Bot; public SprayBombs Bombs; public int Threw; public bool Aimed; public float Yaw, Pitch, Cooldown; public int Who, Knocks, Puffs; public float Still, StillFor;
         public Vector3 Last;
         public Vector3 Eye => Runner.Feet + Vector3.up * SprayPlayer.EyeHeight;
     }
@@ -236,12 +303,13 @@ static class Press
     static Painter[] Two(SprayMap map, int seed)
     {
         var all = new Painter[2];
+        var bombs = new SprayBombs(map, seed);
         for (int p = 0; p < 2; p++)
         {
-            var me = all[p] = new Painter { Who = p, Runner = new SprayRunner(map, map.Spawns[p]) };
+            var me = all[p] = new Painter { Who = p, Bombs = bombs, Runner = new SprayRunner(map, map.Spawns[p]) };
             var middle = new Vector3(SprayMap.Size * 0.5f, 0, SprayMap.Size * 0.5f) - map.Spawns[p];
             me.Yaw = Mathf.Atan2(middle.x, middle.z) * Mathf.Rad2Deg;
-            me.Bot = new SprayBot(map, me.Runner, p, seed * 2 + p);
+            me.Bot = new SprayBot(map, me.Runner, bombs, p, seed * 2 + p);
         }
         return all;
     }
@@ -256,6 +324,8 @@ static class Press
         if ((did & SprayRunner.Did.Knock) != 0) me.Knocks++;
         if ((did & SprayRunner.Did.Puff) != 0) me.Puffs++;
         me.Cooldown -= Dt;
+        if (input.Aim && !me.Aimed && me.Bombs.Throw(me.Who, me.Eye, Quaternion.Euler(-me.Pitch, me.Yaw, 0) * Vector3.forward) != null) me.Threw++;
+        me.Aimed = input.Aim;
         if ((me.Runner.Feet - me.Last).magnitude > 1f) { me.Last = me.Runner.Feet; me.StillFor = 0f; }
         me.StillFor += Dt;
         me.Still = Mathf.Max(me.Still, me.StillFor);
@@ -280,23 +350,25 @@ static class Press
     static void Rounds(SpraySite site)
     {
         const int rounds = 24;
-        int first = 0, knocks = 0, puffs = 0;
+        int first = 0, knocks = 0, puffs = 0, threw = 0, bombed = 0;
         var scores = new List<int>();
         float still = 0f;
         for (int k = 0; k < rounds; k++)
         {
             var map = SprayMap.Build(site, 100 + k);
             var two = Two(map, k);
+            two[0].Bombs.Burst += (t, painted) => bombed += painted;
             for (float t = 0f; t < 60f; t += Dt)
             {
                 map.Move(Dt);
+                two[0].Bombs.Move(Dt, two[0].Runner.Feet, two[1].Runner.Feet);
                 foreach (var p in two) Turn(map, p);
             }
-            foreach (var p in two) { scores.Add(map.Painted(p.Who)); knocks += p.Knocks; puffs += p.Puffs; still = Mathf.Max(still, p.Still); }
+            foreach (var p in two) { scores.Add(map.Painted(p.Who)); knocks += p.Knocks; puffs += p.Puffs; threw += p.Threw; still = Mathf.Max(still, p.Still); }
             if (map.Painted(0) > map.Painted(1)) first++;
         }
         scores.Sort();
-        Console.WriteLine($"  {rounds} rounds of bot against bot: {scores[0]} to {scores[scores.Count - 1]} blocks, mostly {scores[scores.Count / 2]}; red won {first}, {knocks} knocked over, {puffs} puffed up, stood still for {still:F1} s at most");
+        Console.WriteLine($"  {rounds} rounds of bot against bot: {scores[0]} to {scores[scores.Count - 1]} blocks, mostly {scores[scores.Count / 2]}; red won {first}, {knocks} knocked over, {puffs} puffed up, {threw / (rounds * 2f):F1} bombs each that painted {bombed / (float)Mathf.Max(1, threw):F0} blocks, stood still for {still:F1} s at most");
         Must(scores[0] > 60, "a bot hardly painted anything");
         Must(still < 15f, "a bot got stuck");
     }
@@ -321,7 +393,8 @@ static class Press
         eye.backgroundColor = c;
         eye.gameObject.AddComponent<PostFx>().Set(0.25f, 0.62f, 0.22f, 1f, 0f);
         var two = Two(map, 3);
-        for (float t = 0f; t < play; t += Dt) { map.Move(Dt); foreach (var p in two) Turn(map, p, town.Repaint); }
+        two[0].Bombs.Painted += (on, index) => { if (on == null) town.Repaint(index); };
+        for (float t = 0f; t < play; t += Dt) { map.Move(Dt); two[0].Bombs.Move(Dt, two[0].Runner.Feet, two[1].Runner.Feet); foreach (var p in two) Turn(map, p, town.Repaint); }
         int n = 0;
         foreach (string s in a.Skip(5))
         {

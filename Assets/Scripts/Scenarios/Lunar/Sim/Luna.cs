@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Lunar.Sim
 {
     /// <summary>What there is to dig up.</summary>
-    public enum Kind { Dust, Rock, Soil, Crystal, Cheese }
+    public enum Kind { Dust, Rock, Soil, Crystal, Cheese, Fuel }
 
     public readonly struct Stuff
     {
@@ -20,8 +20,10 @@ namespace Lunar.Sim
         public Vector2 Pos;
         /// <summary>Who has it, or -1: it lies there.</summary>
         public int By;
-        /// <summary>Which one of those in the bag it is: the latest has the highest number.</summary>
+        /// <summary>Which one of theirs it is: the latest has the highest number.</summary>
         public int Nth;
+        /// <summary>It is in their lander, not in the bag any more. A fuel can is empty then.</summary>
+        public bool Stowed;
         /// <summary>It isn't where it was at the start.</summary>
         public bool Moved;
     }
@@ -36,6 +38,8 @@ namespace Lunar.Sim
         public static readonly Stuff[] Stuffs =
         {
             new Stuff("Moon dust", 10, 1), new Stuff("Gold rock", 20, 2), new Stuff("Orange soil", 35, 4), new Stuff("Pink crystal", 45, 6), new Stuff("Moon cheese", 60, 5),
+            // Worth nothing by itself: it goes into the tank. See Rules.Can
+            new Stuff("Fuel can", 0, 6),
         };
 
         /// <summary>How far out they can go, and how far the sheet reaches.</summary>
@@ -130,8 +134,8 @@ namespace Lunar.Sim
         // ---------------------------------------------------------------- where things are this time
 
         /// <summary>Of each kind on one half. The other half gets as many.</summary>
-        static readonly int[] Many = { 3, 3, 3, 2, 1 };
-        public const int Samples = 24;
+        static readonly int[] Many = { 3, 3, 3, 2, 1, 1 };
+        public const int Samples = 26;
 
         public static void Scatter(Dice dice, Sample[] into, Vector3[] hoops, Vector2[] starts)
         {
@@ -143,8 +147,8 @@ namespace Lunar.Sim
                     var at = Vector2.zero;
                     for (int tries = 0; tries < 200; tries++)
                     {
-                        // Cheese lies far out, dust and rocks rather far, heavy things nearer
-                        float r = kind == (int)Kind.Cheese ? Any(30f, 36f) : kind <= (int)Kind.Rock ? Any(14f, 36f) : Any(7f, 28f), a = Any(0f, Mathf.PI * 2f);
+                        // Cheese lies far out, dust and rocks rather far, heavy things nearer, and fuel where both of them can get at it
+                        float r = kind == (int)Kind.Cheese ? Any(30f, 36f) : kind == (int)Kind.Fuel ? Any(9f, 22f) : kind <= (int)Kind.Rock ? Any(14f, 36f) : Any(7f, 28f), a = Any(0f, Mathf.PI * 2f);
                         at = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
                         float least = 9f;
                         for (int i = 0; i < n; i++) least = Mathf.Min(least, (into[i].Pos - at).magnitude);
