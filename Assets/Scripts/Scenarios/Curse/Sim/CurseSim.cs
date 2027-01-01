@@ -11,6 +11,10 @@ namespace Cursed.Sim
         /// <summary>Seconds left of each.</summary>
         public float Lunge, LungeWait, Miss, Shock, Rush, Safe;
         public Vector2 LungeWay;
+        /// <summary>Seconds left of what they can do now and then, and until they can do it again. Trick: freezing it, or sprinting.</summary>
+        public float Pulse, PulseWait, Sprint, TrickWait;
+        /// <summary>Where their pulse went out from.</summary>
+        public Vector2 PulseFrom;
         /// <summary>How far they've got with breaking a door open, 0 to 1, and which one (-1: none).</summary>
         public float Push;
         public int Door = -1;
@@ -37,6 +41,8 @@ namespace Cursed.Sim
         // It.
         public Vector2 It, ItGoing;
         public float ItYaw, Pause, ItSpeed;
+        /// <summary>Seconds left that it can't move, because the cursed one froze it.</summary>
+        public float Frozen;
 
         public readonly float[] Shut = new float[House.Doors.Length], Broken = new float[House.Doors.Length];
         readonly float[] shutFor = new float[House.Doors.Length];
@@ -171,7 +177,17 @@ namespace Cursed.Sim
             var g = Guests[who];
             bool cursed = who == Holder;
             g.Lunge = Mathf.Max(0f, g.Lunge - dt); g.LungeWait = Mathf.Max(0f, g.LungeWait - dt);
+            g.Pulse = Mathf.Max(0f, g.Pulse - dt); g.PulseWait = Mathf.Max(0f, g.PulseWait - dt);
+            g.Sprint = Mathf.Max(0f, g.Sprint - dt); g.TrickWait = Mathf.Max(0f, g.TrickWait - dt);
             g.Shock = Mathf.Max(0f, g.Shock - dt); g.Rush = Mathf.Max(0f, g.Rush - dt); g.Safe = Mathf.Max(0f, g.Safe - dt);
+            if (pad.Pulse && !g.Old.Pulse && g.PulseWait <= 0f)
+            {
+                g.Pulse = Rules.PulseTime;
+                g.PulseWait = Rules.PulseWait;
+                g.PulseFrom = g.At;
+                Note(Happening.Pulse, g.At, who);
+            }
+            if (pad.Trick && !g.Old.Trick) Trick(who);
             bool missing = g.Miss > 0f;
             g.Miss = Mathf.Max(0f, g.Miss - dt);
             g.Yaw = Mathf.Repeat(g.Yaw + pad.Look.x, 360f);
@@ -182,7 +198,8 @@ namespace Cursed.Sim
             float speed = cursed ? Mathf.Min(Rules.CursedSpeed + Held * Rules.CursedPerSecond, Rules.CursedMost) : Rules.FreeSpeed;
             // It takes hold slowly, so that they don't stay on the heels of whoever gave it to them.
             if (cursed && Passes > 0) speed *= Mathf.Lerp(Rules.DazedFactor, 1f, Held / Rules.SafeTime);
-            if (g.Rush > 0f) speed *= Mathf.Lerp(1f, Rules.RushFactor, g.Rush / Rules.RushTime * 2f);
+            float rush = g.Rush > 0f ? Mathf.Lerp(1f, Rules.RushFactor, g.Rush / Rules.RushTime * 2f) : 1f;
+            speed *= g.Sprint > 0f ? Mathf.Max(rush, Rules.SprintFactor) : rush;
             if (g.Shock > 0f) speed *= Rules.ShockFactor;
             else if (missing) speed *= Rules.MissFactor;
 
@@ -211,6 +228,31 @@ namespace Cursed.Sim
             if (g.Stride > 1.75f) { g.Stride = 0f; Note(Happening.Footstep, g.At, who); }
         }
 
+        /// <summary>Whether the cursed one could freeze it right now.</summary>
+        public bool CanFreeze => Cursed.TrickWait <= 0f && Pause <= 0f && Frozen <= 0f && (It - Cursed.At).magnitude < Rules.FreezeReach;
+
+        void Trick(int who)
+        {
+            var g = Guests[who];
+            if (who == Holder)
+            {
+                if (!CanFreeze) return;
+                Frozen = Rules.FreezeTime;
+                g.TrickWait = Rules.FreezeWait;
+                Note(Happening.Freeze, It, who);
+            }
+            else if (g.TrickWait <= 0f)
+            {
+                g.Sprint = Rules.SprintTime;
+                g.TrickWait = Rules.SprintWait;
+                Note(Happening.Sprint, g.At, who);
+            }
+        }
+
+        /// <summary>How well a pulse with this many seconds left shows something at a place, 0 to 1: not before it has got there.</summary>
+        public static float Shows(float pulse, Vector2 from, Vector2 at) =>
+            pulse <= 0f ? 0f : Mathf.Clamp01(((Rules.PulseTime - pulse) * Rules.PulseSpeed - (at - from).magnitude) * 0.5f) * Mathf.Clamp01(pulse * 2f);
+
         /// <summary>They can't stand in the same spot.</summary>
         void Part()
         {
@@ -238,6 +280,8 @@ namespace Cursed.Sim
                 Passes++;
                 me.Safe = Rules.SafeTime; me.Rush = Rules.RushTime; me.Lunge = 0f; me.LungeWait = 0f;
                 you.Shock = Rules.ShockTime; you.LungeWait = Rules.ShockTime; you.Lunge = you.Miss = 0f;
+                // The new one can freeze it at once. The other one can't sprint until they can be caught again.
+                me.TrickWait = Rules.SafeTime; you.TrickWait = 0f; you.Sprint = Frozen = 0f;
                 Pause = Rules.PauseTime;
                 routeAge = 1f;
                 Note(Happening.Passed, you.At, Holder);
@@ -337,7 +381,9 @@ namespace Cursed.Sim
             var c = Cursed;
             float want = Mathf.Min(Rules.ItMost, Mathf.Lerp(Rules.ItSlow, Rules.ItFast, Time / Rules.Seconds) + Held * Rules.ItPerSecond);
             Pause = Mathf.Max(0f, Pause - dt);
-            ItSpeed = Mathf.MoveTowards(ItSpeed, Pause > 0f ? 0f : want, dt * (Pause > 0f ? 12f : 4f));
+            Frozen = Mathf.Max(0f, Frozen - dt);
+            bool stands = Pause > 0f || Frozen > 0f;
+            ItSpeed = Frozen > 0f ? 0f : Mathf.MoveTowards(ItSpeed, stands ? 0f : want, dt * (stands ? 12f : 4f));
             if ((routeAge += dt) > 0.2f) { routeAge = 0f; route.Measure(c.At); }
 
             var to = c.At - It;
@@ -345,18 +391,18 @@ namespace Cursed.Sim
             if ((next - It).sqrMagnitude < 0.02f) next = c.At;
             var way = (next - It).normalized;
             ItGoing = Vector2.Lerp(ItGoing, way * ItSpeed, 1f - Mathf.Exp(-9f * dt));
-            if (Pause > 0f) ItGoing = Vector2.zero;
+            if (stands) ItGoing = Vector2.zero;
             It = House.Settle(It + ItGoing * dt, 0.28f, null);
             // It keeps its face to its victim when it's close, and turns to a new one while it waits.
             float face = Bearing(Pause > 0f || to.magnitude < 4f ? to : way);
-            ItYaw = Mathf.MoveTowardsAngle(ItYaw, face, (Pause > 0f ? 200f : 260f) * dt);
+            if (Frozen <= 0f) ItYaw = Mathf.MoveTowardsAngle(ItYaw, face, (Pause > 0f ? 200f : 260f) * dt);
             itStride += ItGoing.magnitude * dt;
             if (itStride > 0.95f) { itStride = 0f; Note(Happening.ItStep, It); }
 
             for (int i = 0; i < Shut.Length; i++)
                 if (closing[i] && (House.Doors[i].At - It).magnitude < 1.25f && ItSpeed > 0.5f) Open(i, 0.45f, Happening.Creak);
 
-            if (Pause <= 0f && to.magnitude < Rules.ItReach && House.Sees(It, c.At, null))
+            if (!stands && to.magnitude < Rules.ItReach && House.Sees(It, c.At, null))
             {
                 Outcome = 1;
                 ItYaw = Bearing(to);

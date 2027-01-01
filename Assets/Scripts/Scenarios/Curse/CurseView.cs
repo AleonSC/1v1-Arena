@@ -11,6 +11,8 @@ namespace Cursed
         /// <summary>The hand is drawn at half size and half as far away: the same picture, and it doesn't poke into walls.</summary>
         const float Near = 0.5f;
         const float Stride = 1.75f;
+        /// <summary>What a pulse shows glows in the colours of the arrows: the rival, and it.</summary>
+        static readonly Vector4 RivalGlow = new Vector4(0.42f, 0.95f, 2.5f, 1f), ItGlow = new Vector4(1.7f, 0.20f, 0.14f, 1f);
 
         /// <summary>One player: their camera, their hand, and themselves as the other one sees them.</summary>
         public sealed class Person
@@ -36,7 +38,7 @@ namespace Cursed
         readonly CurseHud hud;
 
         Figure.Mood walk;
-        float itSteps, shown, over;
+        float itSteps, itTime, shown, over;
         int heard = -1;
         Vector3 watchFrom;
         bool watching;
@@ -168,13 +170,14 @@ namespace Cursed
             itSteps += speed * dt / 0.95f;
             Vector2 ahead = CurseSim.Heading(s.ItYaw), right = new Vector2(ahead.y, -ahead.x);
             var going = new Vector2(Vector2.Dot(s.ItGoing, right), Vector2.Dot(s.ItGoing, ahead)) * (s.Outcome != 0 ? 0f : 1f);
-            walk.Time = s.Time + over;
+            if (s.Frozen <= 0f) itTime = s.Time; // not a twitch while it's frozen
+            walk.Time = itTime + over;
             walk.Steps = itSteps;
             walk.Going = Vector2.Lerp(walk.Going, going, 1f - Mathf.Exp(-8f * dt));
             walk.Trail = Vector2.Lerp(walk.Trail, going, blend);
             bool ended = s.Outcome != 0;
-            walk.Reach = ended ? 1f : Mathf.Lerp(walk.Reach, s.Pause > 0f ? 0f : Mathf.InverseLerp(5.5f, 1.8f, gap), blend);
-            walk.Scream = ended ? Mathf.SmoothStep(0f, 1f, (over - 0.05f) / 0.16f) : Mathf.Lerp(walk.Scream, 0.22f * Mathf.InverseLerp(3f, 1.2f, gap), blend);
+            if (s.Frozen <= 0f || ended) walk.Reach = ended ? 1f : Mathf.Lerp(walk.Reach, s.Pause > 0f ? 0f : Mathf.InverseLerp(5.5f, 1.8f, gap), blend);
+            if (s.Frozen <= 0f || ended) walk.Scream = ended ? Mathf.SmoothStep(0f, 1f, (over - 0.05f) / 0.16f) : Mathf.Lerp(walk.Scream, 0.22f * Mathf.InverseLerp(3f, 1.2f, gap), blend);
             walk.Height = 1.45f;
             walk.Up = ended ? 0f : Mathf.Clamp(Mathf.Atan2(Rules.Eye - 2.08f, Mathf.Max(gap, 0.5f)) * Mathf.Rad2Deg, -25f, 0f);
             CurseModels.It.Set(walk);
@@ -185,9 +188,13 @@ namespace Cursed
             shown = Mathf.MoveTowards(shown, 1f, dt * 0.9f);
             it.Haunt = new Vector4(0f, ended ? 0f : 1f - shown, ended ? 2.6f : 3.2f, 0f);
             it.Layer = ended || Mood.Bolt(s.Flash) > 0.12f ? 0 : Own + s.Holder;
+            float first = s.Shows(0, s.It), second = s.Shows(1, s.It);
+            it.Echo(Glow(ItGlow, Mathf.Max(first, second)), first > 0f && second > 0f ? 0 : first > 0f ? Own : Own + 1);
         }
 
         // ---------------------------------------------------------------- the two of them
+
+        static Vector4 Glow(Vector4 c, float much) => new Vector4(c.x, c.y, c.z, much);
 
         /// <summary>A player as the other one sees them.</summary>
         void Stand(CurseState s, int i)
@@ -204,6 +211,7 @@ namespace Cursed
             });
             p.Body.Follow();
             p.Body.Haunt = new Vector4(p.Creep * 0.8f, 0f, 0f, 0f);
+            p.Body.Echo(Glow(RivalGlow, s.Shows(1 - i, b.At)), Own + 1 - i);
             p.Body.Root.localPosition = CurseSim.Up(b.At, 0f);
             p.Body.Root.localRotation = Quaternion.Euler(0f, lost ? CurseSim.Bearing(s.It - b.At) : b.Yaw, 0f);
 
@@ -228,6 +236,7 @@ namespace Cursed
             var own = (newest ?? s).Bodies[i];
             float yaw = own.Yaw + look.x, pitch = Mathf.Clamp(own.Pitch + look.y, -80f, 80f), tall = Rules.Eye, roll = 0f, fov = 74f;
             if (b.Lunge > 0f) { fov = 86f; tall -= 0.12f; }
+            else if (b.Sprint > 0.2f) fov = 84f;
             else if (b.Rush > 0.3f) fov = 81f;
             if (b.Miss > 0f) tall -= 0.18f * Mathf.Sin(Mathf.Clamp01(b.Miss / Rules.MissTime) * Mathf.PI);
             if (b.Shock > 0f)
@@ -346,6 +355,12 @@ namespace Cursed
                         var start = Vector3.Lerp(from, at + Vector3.up * 1.25f, Random.value) + Random.insideUnitSphere * 0.22f;
                         Fx.Ember(root, start, Static(1f), Random.Range(0.02f, 0.06f), Random.Range(0.5f, 1.4f), (at + Vector3.up * 1.25f - start) * 1.6f + Random.insideUnitSphere * 1.1f, -0.6f);
                     }
+                    break;
+                case Happening.Pulse: Fx.Shake(People[n].Cam, 0.18f); break;
+                case Happening.Freeze:
+                    Fx.Shake(People[n].Cam, 0.35f);
+                    for (int k = 0; k < 26; k++)
+                        Fx.Ember(root, at + Vector3.up * Random.Range(0.2f, 2.1f) + Random.insideUnitSphere * 0.35f, Static(1f), Random.Range(0.02f, 0.05f), Random.Range(0.6f, 1.8f), Random.insideUnitSphere * 0.5f, 0.2f, Own + n);
                     break;
                 case Happening.Slam: Knock(at, 0.45f); Dust(n); break;
                 case Happening.Burst: Knock(at, 0.35f); Dust(n); break;

@@ -13,6 +13,11 @@ float4 _HalfWay[32]; // where their light stands, for each 16 times 4, every 8 u
 float4 _HalfPads[6]; // arrows: how far along, how far round, how bright they are lit
 float4 _HalfFar;    // from where to where things go into the sky, and how far along whoever looks is
 
+/// How wide the pipe is, as in Track.cs: from the middle to the wall, and a degree round it.
+static const float Wide = 16.0, Degree = Wide * 0.0174533;
+/// From here to its end the light goes out, and doesn't count any more: Rules.Solid.
+static const float Solid = 0.85;
+
 float Wrap(float d) { return d + 180.0 - floor((d + 180.0) / 360.0) * 360.0 - 180.0; }
 
 // ---- the sky ----
@@ -73,16 +78,16 @@ float Way(int who, float s)
 /// How far it is from the wall of light of one of them, along the pipe, and how much of that wall there is here.
 float2 Near(int who, float2 at)
 {
-    float back = _HalfB[who].x - at.y, there = 1.0 - smoothstep(_HalfB[who].z * 0.4, _HalfB[who].z, back);
+    float back = _HalfB[who].x - at.y, there = 1.0 - smoothstep(_HalfB[who].z * Solid, _HalfB[who].z, back);
     if (there * _HalfB[who].w <= 0.0 || back < -60.0) return float2(1000.0, 0.0);
-    float d = abs(Wrap(at.x - Way(who, at.y))) * 0.0174533, q = 20.0 * sin(d * 0.5);
+    float d = abs(Wrap(at.x - Way(who, at.y))) * 0.0174533, q = 2.0 * Wide * sin(d * 0.5);
     return float2(length(float2(q, max(-back, 0.0))), there * _HalfB[who].w);
 }
 
 /// The dark spot under a bike.
 float Under(int who, float2 at)
 {
-    float2 q = float2(Wrap(at.x - _HalfB[who].y) * 0.1745, (at.y - _HalfB[who].x + 0.3) * 0.42);
+    float2 q = float2(Wrap(at.x - _HalfB[who].y) * Degree, (at.y - _HalfB[who].x + 0.3) * 0.42);
     return 1.0 - smoothstep(0.2, 1.5, length(q));
 }
 

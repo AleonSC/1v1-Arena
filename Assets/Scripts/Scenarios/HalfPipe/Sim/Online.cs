@@ -22,7 +22,7 @@ namespace HalfPipe.Sim
 
         protected override bool Same(in Moment a, in Moment b) => a.Kind == b.Kind && a.Who == b.Who && a.N == b.N;
 
-        // What the rival does and who is ahead may still turn out otherwise
-        protected override bool Foreseen(in Moment m) => m.Who == Mine && m.Kind != Ev.Finish && m.Kind != Ev.Pass;
+        // What the rival does, who is ahead and who is knocked aside may still turn out otherwise
+        protected override bool Foreseen(in Moment m) => m.Who == Mine && m.Kind != Ev.Finish && m.Kind != Ev.Pass && m.Kind != Ev.Knock;
     }
 }

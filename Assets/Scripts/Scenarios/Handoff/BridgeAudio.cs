@@ -11,7 +11,7 @@ namespace Bridge
         readonly AudioSource music, night;
         readonly AudioSource[] shots = new AudioSource[12];
         readonly int viewer;
-        readonly int[] picks = new int[2], said = new int[2], steps = new int[2];
+        readonly int[] picks = new int[2], said = new int[2], steps = new int[2], thuds = new int[2];
         readonly bool[] ready = new bool[2];
         int nextShot, second;
         Stage stage;
@@ -69,6 +69,8 @@ namespace Bridge
                 // Their steps, by how far they've come. Both of them, and never quite together.
                 int foot = Mathf.FloorToInt((Scene.Far - Mathf.Abs(Scene.At(deal, p).x)) / 0.51f + 0.12f * p);
                 if (foot != steps[p]) { steps[p] = foot; if (now > 0.05f) Shot(BridgeNoise.Step1 + (foot & 1) + p, 0.42f, pan * 2f, 1f, 0.08f); }
+                int thud = Scene.Thuds(deal, p);
+                if (thud != thuds[p]) { thuds[p] = thud; if (thud > 0) Shot(BridgeNoise.Step1 + (thud & 1) + p, 0.6f, pan, 0.82f, 0.06f); }
             }
 
             if (deal.Stage == Stage.Walk && Past(0.05f)) Shot(BridgeNoise.Horn, 0.75f, -0.4f, 1f, 0f);
@@ -80,6 +82,7 @@ namespace Bridge
             else second = 0;
             if (deal.Stage == Stage.Swap)
             {
+                if (Past(Rules.MeetAt)) Shot(BridgeNoise.Pick, 0.4f, 0f, 0.8f); // both handles, grabbed
                 if (Past(Rules.TradeAt)) Shot(BridgeNoise.Trade, 0.75f);
                 if (Past(Rules.OpenAt - 1.35f)) Shot(BridgeNoise.Roll, 0.65f, 0f, 1f, 0f);
                 if (deal.Open && Past(Rules.OpenAt))
