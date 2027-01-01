@@ -436,10 +436,12 @@ half3 Yonder(float3 p, float still)
 
 // ---- The yard: what's baked, and the light on whoever walks about in it
 
+half Reaches(float4 lamp, float3 p) { return lamp.w > 0 ? step(lamp.w, p.y) * step(p.y, lamp.w + 2.3) : step(p.y, -lamp.w); } // the floor of the treehouse is in between: see DenYard.cginc
+
 half3 YardAir(float3 p, half3 n)
 {
     half3 c = lerp(YARD_DARK, YARD_SKY, n.y * 0.5 + 0.5);
-    for (int i = 0; i < YARD_LAMPS; i++) c += YARD_LAMP[i].rgb * From(YARD_LAMP_AT[i].xyz, p, n, 0.15);
+    for (int i = 0; i < YARD_LAMPS; i++) c += YARD_LAMP[i].rgb * (From(YARD_LAMP_AT[i].xyz, p, n, 0.15) * Reaches(YARD_LAMP_AT[i], p));
     return c;
 }
 
@@ -456,7 +458,7 @@ half3 OutBack(float3 p, half3 plain, half3 n, half3 view, half3 diff, half3 spec
         float3 to = YARD_LAMP_AT[i].xyz - p;
         float far = length(to);
         to /= far;
-        c += spec * YARD_LAMP[i].rgb * (pow(saturate(dot(n, normalize(to + view))), 8 + 500 * smooth * smooth * smooth) * (0.15 + 4 * smooth * smooth) * saturate(dot(plain, to) * 4) / (0.5 + far));
+        c += spec * YARD_LAMP[i].rgb * (Reaches(YARD_LAMP_AT[i], p) * pow(saturate(dot(n, normalize(to + view))), 8 + 500 * smooth * smooth * smooth) * (0.15 + 4 * smooth * smooth) * saturate(dot(plain, to) * 4) / (0.5 + far));
     }
     return c + walks * diff * light * pow(1 - facing, 3) * 0.55; // guests stand out a little
 }
