@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>No Picnic</title>
-<meta name="claude:search" content="A playable mockup of a tower defense for one player against a bot. You build a maze of ketchup, salt and juice boxes on a quilted lawn to keep bugs off your picnic, and send ants, wasps and a raccoon at the rival's. Everything is sewn out of felt. Also: maze tower defense, line wars, picnic game.">
+<meta name="claude:search" content="A playable mockup of a tower defense for one player against a bot. You build a maze of ketchup, salt and juice boxes on a lawn to keep bugs off your picnic, and send ants, wasps and a raccoon at the rival's. Everything is painted in watercolor, like a storybook. Also: maze tower defense, line wars, picnic game.">
 <style>
 @font-face{font-family:Chango;src:url(fonts/Chango-Regular.ttf)}
 @font-face{font-family:Outfit;src:url(fonts/Outfit-SemiBold.ttf)}
@@ -32,11 +32,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .full{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at 50% 45%,#26331599,#2633154d 75%)}
 .full>div{display:flex;flex-direction:column;align-items:center;gap:18px;padding:16px;width:100%}.full svg{width:min(860px,92vw);height:auto;overflow:visible;filter:drop-shadow(0 7px 0 #0004)}
 .full p{font-size:21px;line-height:1.35;color:#fff8e6;max-width:34em;text-wrap:balance;text-shadow:0 1px 3px #000a}.go{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}.go button{font:400 22px/1 Chango;padding:19px 32px 18px}.go button:hover{transform:translateY(-3px)}.go .main{background:var(--gold);--st:#8a5b00}
+body:not(.look-felt) :is(.label,.sew)::after{display:none}.look-clay :is(.sew,.label,.card){border-radius:18px;box-shadow:inset 0 -5px 0 #0000001f,inset 0 4px 3px #ffffff80,0 5px 0 #0003}.look-paper :is(.sew,.label,.card){border-radius:1px;box-shadow:0 1px 2px #0005,4px 6px 0 #0002}.look-cartoon :is(.sew,.label,.card){border-radius:12px;box-shadow:0 0 0 4px var(--ink)}.look-cartoon .card{background:#fff3b8}.look-story .full{background:radial-gradient(ellipse at 50% 48%,#fbf3e0f2 0,#fbf3e0d9 38%,#fbf3e066 72%,#fbf3e033)}.look-story .full p{color:var(--ink);text-shadow:none}.look-story .full svg{filter:none}.look-story .full .sew{box-shadow:0 0 0 2px #54443b99,0 4px 0 2px #54443b40}.look-story #pop button,.look-story .card{border-radius:9px 6px 10px 6px}.look-story :is(.sew,.label){border-radius:14px 9px 16px 8px;box-shadow:0 0 0 2px #54443b99}.look-pixel :is(.sew,.label,.card){border-radius:0;box-shadow:0 0 0 4px var(--ink),inset 0 -4px 0 #0003}
 #done table{border-spacing:26px 7px;font-size:19px}#done th{font:400 21px/1 Chango}#done td:nth-child(2){color:var(--dim)}#done td:not(:nth-child(2)){font:400 24px/1 Chango}
 @media(max-width:1210px){.card{width:60px;height:80px}.card img{left:2px;width:56px;height:56px}#purse{min-width:96px}#purse .sugar{font-size:25px}.sew{padding:9px}:root{--bar:118px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
-<canvas id="c" aria-label="A lawn sewn out of felt, with two picnics and a lot of insects"></canvas>
+<canvas id="c" aria-label="A lawn painted in watercolor, with two picnics and a lot of insects"></canvas>
 <div id="hud" hidden><div id="marks" aria-hidden="true"></div>
  <div class="label" id="s0"></div><div class="label" id="clock"></div><div class="label" id="s1"></div><div id="say" role="status" hidden></div>
  <div id="pop" class="sew" hidden></div><div id="tip" hidden></div>
@@ -45,5 +46,5 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
  <p>Keep the bugs off your lunch, and send some to theirs. Stolen food lands on the other blanket. Most lunch after four minutes wins.</p>
  <div class="go"><button class="sew main" id="play">Play</button><button class="sew" id="watch">Watch two bots</button></div></div></div>
 <div id="done" class="full" hidden><div><div id="win"></div><div class="sew"><table></table></div><div class="go"><button class="sew main" id="again">Again</button><button class="sew" id="menu">Back</button></div></div></div>
-<script src="three.min.js"></script><script src="rules.js"></script><script src="bot.js"></script><script src="felt.js"></script><script src="models.js"></script><script src="view.js"></script><script src="sound.js"></script><script src="main.js"></script>
+<script src="three.min.js"></script><script src="rules.js"></script><script src="bot.js"></script><script src="look.js"></script><script src="felt.js"></script><script src="models.js"></script><script src="view.js"></script><script src="sound.js"></script><script src="main.js"></script>
 </body></html>
