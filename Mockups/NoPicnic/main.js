@@ -2,7 +2,7 @@
 (()=>{
 const{TOWERS,BUGS,TIME,PAY,STEP,COLS,ROWS,MORE}=Rules,$=s=>document.querySelector(s),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!==undefined)e.innerHTML=h;return e};
 const ask=new URLSearchParams(location.search),BUILD=Object.keys(TOWERS),SEND=Object.keys(BUGS),KEY='qwerty',ME=0;
-const view=new View($('#c'));let game,bots=[],state='title',mode=null,held=null,mouse={x:0,y:0,over:false,down:false},left=0,seed=+ask.get('seed')||1,tipFor=null,sayTill=0,lastBuilt=null;
+const L=window.Look,view=new View($('#c'));let game,bots=[],state='title',mode=null,held=null,mouse={x:0,y:0,over:false,down:false},left=0,seed=+ask.get('seed')||1,tipFor=null,sayTill=0,lastBuilt=null;
 // ---- buttons
 const cards={};
 BUILD.forEach((k,i)=>{const c=cards[k]=el('button','card',`<kbd>${i+1}</kbd><img src="${view.pic[k]}" alt=""><b>${TOWERS[k].cost}</b>`);c.setAttribute('aria-label',TOWERS[k].name);c.onclick=()=>choose(k);c.onpointerenter=()=>tip(c,k,TOWERS[k]);c.onpointerleave=()=>tip();$('#build').append(c)});
@@ -44,6 +44,8 @@ function hud(){if($('#hud').hidden)return;const S=me(),t=Math.max(0,TIME-game.t)
   if(!$('#bar').hidden){put('#purse .sugar',S.sugar);put('#purse p b','+'+S.income);$('#pay i').style.width=(1-game.pay/PAY)*100+'%';for(const k of BUILD){cards[k].classList.toggle('on',mode===k);cards[k].classList.toggle('poor',S.sugar<TOWERS[k].cost)}for(const k of SEND){const no=game.canSend(ME,k);cards[k].classList.toggle('poor',no==='sugar');cards[k].classList.toggle('later',no==='later')}}
   const P=$('#pop');if(held&&state==='play'){const c=game.upCost(held),key=held.id+'/'+held.lv+'/'+(c===null||S.sugar>=c);if(old.pop!==key){old.pop=key;P.innerHTML='';if(held.kind!=='juice'){const b=el('button','',c===null?'As good as<br>it gets':`Stronger <kbd>F</kbd><span class="sugar">${c}</span>`);b.disabled=c===null||S.sugar<c;b.onclick=up;P.append(b)}const d=el('button','',`Take away <kbd>X</kbd><span class="sugar">+${Math.floor(held.paid*.7)}</span>`);d.onclick=down;P.append(d)}P.hidden=false;const q=view.at(View.X(ME,held.u),0,View.Z(held.v)+.6);P.style.left=Math.max(120,Math.min(innerWidth-120,q.x))+'px';P.style.top=Math.min(innerHeight-220,q.y+6)+'px'}else{P.hidden=true;old.pop=null}
   for(const m of view.marks)if(!marks.has(m)){const e=el('div','mark '+m.kind,m.text);$('#marks').append(e);marks.set(m,e)}for(const[m,e]of marks){if(!view.marks.includes(m)){e.remove();marks.delete(m);continue}const q=view.at(m.x,m.y+m.t*.9,m.z);e.style.transform=`translate(${q.x}px,${q.y}px) translate(-50%,-50%)`;e.style.opacity=Math.min(1,(1.1-m.t)*4)}}
+// the look's own colors
+for(const k in L.css||{})document.documentElement.style.setProperty('--'+k,L.css[k]);document.body.classList.add('look-'+L.key);
 start('title');for(let i=0;i<30*75;i++){game.step();bots.forEach(b=>b.step(STEP));game.said.length=0}view.resew(0);view.resew(1);
 let then=0;const loop=n=>{const dt=Math.min(.1,(n-then)/1000||0);then=n;step(dt);requestAnimationFrame(loop)};
 document.fonts.load('20px Chango').finally(()=>{resize();if(!window.hold)requestAnimationFrame(loop);else step(.001)});
