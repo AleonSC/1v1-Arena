@@ -1,0 +1,25 @@
+<!doctype html><meta charset=utf-8>
+<style>
+@font-face{font-family:Fell;src:url(fonts/Fell.ttf)}@font-face{font-family:Lilita;src:url(fonts/LilitaOne.ttf)}
+*{box-sizing:border-box;margin:0}body{width:1920px;height:1080px;overflow:hidden;background:#000;position:relative}#p{position:absolute;inset:0;width:1920px;height:1080px}svg{position:absolute;inset:0}
+.eye text{font-family:Fell;fill:#f1ead8;paint-order:stroke;stroke:#05070acc;stroke-width:7px;stroke-linejoin:round}
+.paper text{font-family:Lilita}
+</style><body><img id=p><svg id=s viewBox="0 0 1920 1080" width=1920 height=1080></svg>
+<script>
+const q=new URLSearchParams(location.search),look=q.get('look'),S=window.SPOTS||{},s=document.getElementById('s'),p=document.getElementById('p');s.setAttribute('class',look);
+const T=(x,y,t,z,a='start',e='')=>`<text x="${x}" y="${y}" font-size="${z}" text-anchor="${a}" ${e}>${t}</text>`;
+const H={
+// a knotted rope: the lid at the top, the water at the bottom, and who hangs where
+eye(){const x=1800,a=110,b=930,y=m=>b-(m-14)/(30-14)*(b-a),knot=(m,c)=>`<ellipse cx="${x}" cy="${y(m)}" rx="17" ry="21" fill="${c}" stroke="#0b0d10" stroke-width="4"/><path d="M${x-15} ${y(m)-5}q15 10 30 0M${x-15} ${y(m)+6}q15 10 30 0" stroke="#0006" stroke-width="3" fill="none"/>`;let twist='';for(let i=a+12;i<b-4;i+=13)twist+=`<path d="M${x-5} ${i}l10 7" stroke="#5d4a31" stroke-width="3"/>`;
+return `<path d="M${x} ${a}V${b}" stroke="#0b0d10" stroke-width="17"/><path d="M${x} ${a}V${b}" stroke="#b89a68" stroke-width="10"/>${twist}
+<circle cx="${x}" cy="${a-28}" r="42" fill="#f4efdc" stroke="#0b0d10" stroke-width="5"/><path d="M${x} ${a-70}a42 42 0 0 0 0 84z" fill="#4a3422" stroke="#0b0d10" stroke-width="5"/>${T(x-62,a-12,'0:41',50,'end')}
+${knot(23,'#d8322c')}${knot(21,'#2f78d6')}${T(x-34,y(23)+12,'Rival 23 m',38,'end')}${T(x-34,y(21)+12,'You 21 m',38,'end')}
+<path d="M${x-52} ${b+4}q13 -13 26 0t26 0t26 0t26 0" stroke="#0b0d10" stroke-width="14" fill="none"/><path d="M${x-52} ${b+4}q13 -13 26 0t26 0t26 0t26 0" stroke="#7fb4c8" stroke-width="7" fill="none"/>${T(x-66,b+14,'Water 14 m',34,'end','fill="#a9cfdd"')}
+<g transform="translate(60 980)"><rect x="0" y="0" width="52" height="52" rx="8" fill="#05070a99" stroke="#f1ead8" stroke-width="3"/>${T(26,38,'F',36,'middle')}${T(70,38,'put out your light',38)}</g>`},
+// letters cut out like everything else
+paper(){const cut=(x,y,t,z,a,c,g)=>T(x,y,t,z,a,`fill="${c}" filter="url(#g)"`);return `<defs><filter id="g" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur in="SourceGraphic" stdDeviation="10" result="b"/><feComponentTransfer in="b" result="c"><feFuncA type="linear" slope=".55"/></feComponentTransfer><feOffset in="SourceAlpha" dx="2" dy="3" result="o"/><feComposite in="SourceGraphic" in2="o" operator="out" result="e"/><feFlood flood-color="#04121c" flood-opacity=".55"/><feComposite in2="SourceAlpha" operator="in"/><feComposite in2="o" operator="out" result="d"/><feMerge><feMergeNode in="c"/><feMergeNode in="SourceGraphic"/><feMergeNode in="d"/></feMerge></filter></defs>
+${cut(755,140,'0:41',74,'middle','#ffeeb5')}
+${cut(498,570,'You',40,'end','#7db8ff')}${cut(498,622,'21 m',54,'end','#7db8ff')}${cut(1352,404,'Rival',40,'start','#ff8a76')}${cut(1352,456,'23 m',54,'start','#ff8a76')}
+<g transform="translate(915 1030)"><rect x="-196" y="-32" width="118" height="46" rx="10" fill="none" stroke="#cfeedd" stroke-width="4"/>${T(-137,1,'Space',30,'middle','fill="#cfeedd"')}${T(-62,2,'Reach higher',34,'start','fill="#cfeedd"')}</g>`}};
+p.onload=()=>{s.innerHTML=H[look]();document.body.dataset.ready=1};p.src=q.get('work')+`/${look}_done.png`;
+</script>
