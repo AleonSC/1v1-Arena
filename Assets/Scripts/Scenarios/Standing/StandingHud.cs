@@ -29,11 +29,13 @@ namespace Standing
         string says = "";
         float saysFor, hit, hitKind, pain, gap = 10f, pinned, clock;
         bool big;
+        /// <summary>Their health as the bar still shows it: what was just lost stays there a moment.</summary>
+        float lost = Rules.Hp;
         Vector2 mouse;
 
         public void Reset()
         {
-            aches.Clear(); saysFor = hit = pain = pinned = 0f; focus = Done;
+            aches.Clear(); saysFor = hit = pain = pinned = 0f; lost = Rules.Hp; focus = Done;
         }
 
         void Say(string what, bool loud = false) { says = what; big = loud; saysFor = loud ? 1.6f : 1.9f; }
@@ -119,7 +121,8 @@ namespace Standing
                 var r = Spot(n, w);
                 bool on = Has(hands.Kit, n), here = focus == n;
                 UI.Fill(new Rect(r.x - 2f, r.y - 2f, r.width + 4f, r.height + 4f), here ? khaki : on ? red : line);
-                UI.Fill(r, on ? new Color(0.227f, 0.137f, 0.094f) : new Color(0.12f, 0.10f, 0.08f));
+                UI.Fill(r, on ? new Color(0.25f, 0.142f, 0.094f) : new Color(0.115f, 0.096f, 0.077f));
+                UI.Glow(new Rect(r.x + 4f, r.y + 6f, r.width - 8f, 84f), on ? new Color(1f, 0.7f, 0.42f, 0.3f) : new Color(0.85f, 0.79f, 0.68f, here ? 0.22f : 0.13f)); // light behind it, so that dark guns stand out
                 if (on) UI.Fill(new Rect(r.x, r.y, r.width, 5f), red);
                 string name = n < 6 ? Gun(n).Name : Rules.Gadgets[n - 6].Name, say = n < 6 ? Gun(n).Say : Rules.Gadgets[n - 6].Say;
                 var lines = Lines(say, r.width - 18f, 19);
@@ -194,6 +197,7 @@ namespace Standing
             saysFor -= dt; hit -= dt; pain = Mathf.Max(0f, pain - dt * 1.7f);
             for (int i = aches.Count - 1; i >= 0; i--) { var a = aches[i]; a.Left -= dt; if (a.Left > 0f) aches[i] = a; else aches.RemoveAt(i); }
             var p = g.P[view.Me];
+            lost = lost < p.Hp ? p.Hp : Mathf.MoveTowards(lost, p.Hp, pain > 0.55f ? 0f : dt * 55f);
             float to = p.Dead ? 0f : p.Pinned;
             pinned = Mathf.Lerp(pinned, to, Mathf.Min(1f, dt * (to > pinned ? 22f : 7f)));
             float px = p.Slot == 2 ? 9f : Mathf.Max(4f, Mathf.Tan(Duel.Spread(p)) / Mathf.Tan(view.Camera.fieldOfView * Mathf.Deg2Rad / 2f) * 540f);
@@ -221,8 +225,8 @@ namespace Standing
             var middle = new Vector2(w / 2f, h / 2f);
             if (pinned > 0.03f) { UI.Vignette(all, new Color(0.03f, 0.02f, 0.015f, Mathf.Min(1f, pinned * 1.25f))); UI.Vignette(all, new Color(0.03f, 0.02f, 0.015f, Mathf.Clamp01(pinned * 1.6f - 0.5f))); }
             float ache = Mathf.Max(pain * 0.75f, p.Dead ? 0.45f : p.Hp < 35f ? 0.3f + 0.1f * Mathf.Sin(clock * 6f) : 0f);
-            if (ache > 0f) UI.Vignette(all, new Color(0.5f, 0.05f, 0.02f, ache * 0.85f));
-            if (view.Scoped) UI.Scope(all);
+            if (ache > 0f) { UI.Vignette(all, new Color(0.32f, 0.02f, 0.01f, ache * 0.75f)); UI.Spatter(all, new Color(0.34f, 0.02f, 0.01f, Mathf.Min(0.85f, ache))); }
+            if (view.Scoped) Scope(all);
             bool fights = !p.Dead && g.Phase != Phase.Over;
             if (fights && hands != null) Cross(g, p, view, middle, w);
             foreach (var a in aches)
@@ -240,12 +244,20 @@ namespace Standing
             if (saysFor > 0f && says != "")
             {
                 float a = Mathf.Clamp01(saysFor / 0.25f);
-                if (big) StandingType.Write(new Rect(0f, 200f, w, 120f), says, 88, UI.Alpha(ink, a), TextAnchor.MiddleCenter, true);
-                else StandingType.Write(new Rect(0f, 250f, w, 44f), says, 33, UI.Alpha(ink, a));
+                if (big)
+                {
+                    Band(w, 196f, 128f, a * 0.72f, StandingType.Wide(says, 88, true) / 2f + 60f);
+                    StandingType.Write(new Rect(0f, 200f, w, 120f), says, 88, UI.Alpha(ink, a), TextAnchor.MiddleCenter, true);
+                }
+                else
+                {
+                    Band(w, 250f, 46f, a * 0.6f, StandingType.Wide(says, 33) / 2f + 30f);
+                    StandingType.Write(new Rect(0f, 250f, w, 44f), says, 33, UI.Alpha(ink, a));
+                }
             }
-            if (g.Phase == Phase.Count) StandingType.Write(new Rect(0f, 300f, w, 140f), Mathf.Max(1, Mathf.CeilToInt(g.Left)).ToString(), 120, ink, TextAnchor.MiddleCenter, true);
+            if (g.Phase == Phase.Count) StandingType.Write(new Rect(0f, 330f, w, 140f), Mathf.Max(1, Mathf.CeilToInt(g.Left)).ToString(), 120, ink, TextAnchor.MiddleCenter, true);
             if (hands == null) StandingType.Write(new Rect(0f, h - 66f, w, 40f), "Watching " + StandingLook.Names[me], 28, ink);
-            Health(p, h);
+            Health(p, h, lost);
             Pockets(p, w, h);
         }
 
@@ -255,7 +267,11 @@ namespace Standing
             bool up = flare <= 0f;
             string what = up ? g.Last ? "Next hit wins" : "Most health wins in" : "Flare in";
             var r = new Rect(w / 2f - 120f, 74f, 240f, 78f);
-            StandingType.Write(new Rect(r.x, r.y, r.width, 26f), what, 25, ink);
+            Band(w, r.y - 6f, 84f, 0.24f, 90f);
+            StandingType.Write(new Rect(r.x, r.y, r.width, 26f), what, 25, UI.Alpha(ink, 0.85f));
+            float share = g.Last ? 1f : Mathf.Clamp01(up ? left / (Rules.Seconds - Rules.Flare) : flare / Rules.Flare); // what is left, from the middle out
+            UI.Fill(new Rect(w / 2f - 90f, r.y + 75f, 180f, 3f), UI.Alpha(ink, 0.22f));
+            UI.Fill(new Rect(w / 2f - 90f * share, r.y + 75f, 180f * share, 3f), up ? red : khaki);
             if (!g.Last) StandingType.Write(new Rect(r.x, r.y + 24f, r.width, 46f), Mathf.CeilToInt(Mathf.Max(0f, up ? left : flare)).ToString(), 42, up && left < 10f ? alarm : ink, TextAnchor.MiddleCenter, true);
         }
 
@@ -303,15 +319,47 @@ namespace Standing
             StandingType.Write(new Rect(at.x - 60f, at.y + 12f, 120f, 30f), Mathf.RoundToInt(far) + " m", 25, new Color(1f, 0.69f, 0.6f));
         }
 
-        static void Health(Soldier p, float h)
+        /// <summary>Dark behind what is written in the middle, fading out all round. half: from the middle to the end of the writing.</summary>
+        static void Band(float w, float y, float high, float dark, float half)
+        {
+            var c = new Color(0.04f, 0.03f, 0.022f, dark);
+            for (int i = 0; i < 2; i++) UI.Glow(new Rect(w / 2f - half * 1.7f, y - high * 0.45f, half * 3.4f, high * 1.9f), c);
+        }
+
+        /// <summary>The tube of the scope, with marks along its hairs.</summary>
+        static void Scope(Rect all)
+        {
+            UI.Scope(all);
+            var c = new Color(0.02f, 0.016f, 0.012f, 0.9f);
+            var at = all.center;
+            for (int i = 1; i <= 6; i++)
+                foreach (int side in new[] { -1, 1 })
+                {
+                    float far = i * 58f * side, l = i % 2 == 0 ? 11f : 6f;
+                    UI.Fill(new Rect(at.x + far - 1f, at.y - l, 2f, l * 2f), c);
+                    if (side > 0) UI.Fill(new Rect(at.x - l, at.y + far - 1f, l * 2f, 2f), c);
+                }
+            UI.Circle(at, 3.2f, red);
+        }
+
+        /// <summary>At the bottom left: how much, in ten pieces. What was just lost glows a moment longer.</summary>
+        static void Health(Soldier p, float h, float lost)
         {
             bool low = p.Hp < 35f;
-            const float wide = 340f;
+            const int pieces = 10;
+            const float wide = 340f, gap = 4f, one = (wide - gap * (pieces - 1)) / pieces, high = 16f;
             string hp = Mathf.CeilToInt(p.Hp).ToString();
-            StandingType.Write(new Rect(48f, h - 146f, wide, 74f), hp, 70, low ? alarm : ink, TextAnchor.MiddleLeft, true);
-            if (p.Hp < Rules.Hp && !p.Dead) StandingType.Write(new Rect(48f, h - 124f, wide, 40f), $"Speed {Mathf.RoundToInt(p.Fit * 100f)}%", 28, low ? alarm : dim, TextAnchor.MiddleRight);
-            UI.Fill(new Rect(45f, h - 71f, wide + 6f, 20f), slab);
-            UI.Fill(new Rect(48f, h - 68f, wide * Mathf.Clamp01(p.Hp / Rules.Hp), 14f), low ? red : ink);
+            StandingType.Write(new Rect(48f, h - 148f, wide, 74f), hp, 70, low ? alarm : ink, TextAnchor.MiddleLeft, true);
+            if (p.Hp < Rules.Hp && !p.Dead) StandingType.Write(new Rect(48f, h - 122f, wide, 40f), $"Speed {Mathf.RoundToInt(p.Fit * 100f)}%", 28, low ? alarm : dim, TextAnchor.MiddleRight);
+            UI.Fill(new Rect(44f, h - 73f, wide + 8f, high + 8f), new Color(0.04f, 0.03f, 0.022f, 0.6f));
+            for (int i = 0; i < pieces; i++)
+            {
+                var r = new Rect(48f + i * (one + gap), h - 69f, one, high);
+                float full = Mathf.Clamp01(p.Hp / Rules.Hp * pieces - i), was = Mathf.Clamp01(lost / Rules.Hp * pieces - i);
+                UI.Fill(r, UI.Alpha(ink, 0.13f));
+                if (was > full) UI.Fill(new Rect(r.x, r.y, r.width * was, r.height), khaki);
+                if (full > 0f) UI.Fill(new Rect(r.x, r.y, r.width * full, r.height), low ? red : ink);
+            }
         }
 
         /// <summary>At the bottom right: ammunition, and everything they carry with its key.</summary>
@@ -319,6 +367,7 @@ namespace Standing
         {
             const float wide = 124f, high = 74f, gap = 9f;
             float x = w - 48f - wide * 5f - gap * 4f - 14f, y = h - 132f;
+            if (p.Slot > 1) StandingType.Write(new Rect(w - 348f, y - 54f, 300f, 40f), "Fists", 34, ink, TextAnchor.MiddleRight);
             if (p.Slot < 2)
             {
                 var gun = p.Gun;
@@ -328,6 +377,10 @@ namespace Standing
                 float past = StandingType.Wide(spare, 36);
                 StandingType.Write(new Rect(r.x, r.y + 10f, r.width, r.height), spare, 36, dim, TextAnchor.MiddleRight);
                 StandingType.Write(new Rect(r.x, r.y, r.width - past - 14f, r.height), p.Mag[p.Slot].ToString(), 78, few ? alarm : ink, TextAnchor.MiddleRight, true);
+                int most = Mathf.Max(1, gun.Mag);
+                float pip = Mathf.Min(15f, 240f / most), left = r.xMax - pip * most;
+                if (p.Load <= 0f) for (int i = 0; i < most; i++) UI.Fill(new Rect(left + i * pip + 2f, r.yMax - 1f, pip - 2f, 9f), most - i <= p.Mag[p.Slot] ? few ? alarm : ink : UI.Alpha(ink, 0.16f)); // one for each round
+                StandingType.Write(new Rect(r.x - 320f, r.y + 24f, 320f + r.width - past - 34f - StandingType.Wide(p.Mag[p.Slot].ToString(), 78, true), 40f), p.Load > 0f ? "Reloading" : gun.Name, 27, p.Load > 0f ? khaki : dim, TextAnchor.MiddleRight);
                 if (p.Load > 0f) { UI.Fill(new Rect(r.xMax - 200f, r.yMax, 200f, 6f), slab); UI.Fill(new Rect(r.xMax - 200f, r.yMax, 200f * (1f - p.Load / gun.Reload), 6f), khaki); }
             }
             string[] keys = { Controls.Say("1", ""), Controls.Say("2", "Y"), Controls.Say("3", ""), Controls.Say("Q", "LB"), Controls.Say("E", "RB") };
@@ -350,8 +403,9 @@ namespace Standing
                     count = q.Id == GadgetId.Shield ? Mathf.CeilToInt(q.Hp / Rules.ShieldHp * 100f) + "%" : q.Left.ToString();
                     icon = 6 + q.Kind;
                 }
-                UI.Fill(new Rect(r.x - 2f, r.y - 2f, r.width + 4f, r.height + 4f), on ? khaki : line);
-                UI.Fill(r, on ? new Color(0.227f, 0.137f, 0.094f, 0.95f) : slab);
+                UI.Fill(r, on ? new Color(0.27f, 0.155f, 0.1f, 0.94f) : new Color(0.07f, 0.058f, 0.045f, 0.68f));
+                if (on) { UI.Fill(new Rect(r.x, r.y - 4f, r.width, 4f), khaki); UI.Glow(new Rect(r.x, r.y, r.width, r.height), new Color(1f, 0.72f, 0.42f, 0.2f)); }
+                else if (there) UI.Glow(new Rect(r.x + 6f, r.y, r.width - 12f, r.height), new Color(0.85f, 0.8f, 0.7f, 0.1f)); // so that dark guns stand out
                 float seen = there ? on ? 1f : 0.8f : 0.25f;
                 if (icon >= 0) Icon(new Rect(r.x + 4f, r.y + 8f, r.width - 28f, (r.width - 28f) / 2.2f), icon, seen);
                 else StandingType.Write(r, "Fists", 27, UI.Alpha(ink, seen), TextAnchor.MiddleCenter, false, 0f);
@@ -359,7 +413,7 @@ namespace Standing
                 if (keys[i] == "") continue; // one button for all three
                 float key = Mathf.Max(34f, StandingType.Wide(keys[i], 23) + 14f);
                 var k = new Rect(r.center.x - key / 2f, r.yMax + 9f, key, 31f);
-                UI.Fill(k, on ? khaki : ink);
+                UI.Fill(k, on ? khaki : UI.Alpha(ink, there ? 0.86f : 0.35f));
                 StandingType.Write(k, keys[i], 23, dark, TextAnchor.MiddleCenter, false, 0f);
             }
         }

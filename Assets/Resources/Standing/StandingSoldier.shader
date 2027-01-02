@@ -78,8 +78,10 @@ Shader "Arena/Standing Soldier"
                 paint = lerp(paint, float3(0.085, 0.008, 0.006), blood * 0.85);
                 n = Bumped(n, i.world, i.uv, tex2D(_Bumps, i.uv).rgb);
                 float3 c = Lit(paint, n, v, i.world, shade, lerp(0.9, 0.5, blood), 0.0);
-                c += float3(0.62, 0.55, 0.46) * 0.11 * pow(1.0 - abs(dot(n, v)), 3.0) + float3(0.7, 0.05, 0.03) * _Hurt.y;
-                return Hazy(c, far, 1.0);
+                // light round their outline, so that they stand out from the ruins: warm where the sun comes from, cold on the other side
+                float side = dot(n, _WorldSpaceLightPos0.xyz) * 0.5 + 0.5;
+                c += lerp(float3(0.3, 0.42, 0.55), float3(1.3, 0.72, 0.32), side * side) * 0.26 * pow(1.0 - abs(dot(n, v)), 3.0) + float3(0.7, 0.05, 0.03) * _Hurt.y;
+                return Hazy(c, far, -v, 1.0);
             }
             ENDCG
         }
