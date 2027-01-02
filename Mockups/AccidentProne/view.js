@@ -1,0 +1,35 @@
+// What's on the screen. Everything is a picture already (play.py made them): each room all round you, the chore you're doing in it, and the same room as Death sees it.
+window.View = class {
+  constructor(canvas) {
+    this.c = canvas; const g = this.g = canvas.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: true }), sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { alpha: false }); }; this.pano = sheet(...PICTURES.size); this.seen = sheet(...PICTURES.flat); this.near = sheet(1920, 1080); this.tex = {}; this.key = {};
+    const s = (k, t) => { const o = g.createShader(k); g.shaderSource(o, t); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) console.error(g.getShaderInfoLog(o)); return o; }, q = g.createProgram();
+    g.attachShader(q, s(g.VERTEX_SHADER, 'attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}')); g.attachShader(q, s(g.FRAGMENT_SHADER, `precision highp float;varying vec2 v;uniform sampler2D room,a,b;uniform vec4 cam,look,flat_,light,hand;uniform vec3 area,lid;uniform vec2 push;
+vec3 lin(vec3 c){return pow(c,vec3(2.2));}
+vec3 up(vec2 p){vec3 d=normalize(vec3(p.x*cam.z,1.,p.y*cam.z/area.z));float c=cos(look.x),s=sin(look.x);d.xz=vec2(d.x*c-d.z*s,d.x*s+d.z*c);c=cos(cam.y);s=sin(cam.y);d.yz=vec2(d.y*c-d.z*s,d.y*s+d.z*c);float lon=(atan(d.x,d.y)+cam.x)/area.x,lat=(asin(d.z)-cam.w)/area.y;float e=smoothstep(1.06,.97,abs(lon))*smoothstep(-.06,.03,lat)*smoothstep(1.06,.97,lat);return lin(texture2D(room,clamp(vec2(lon*.5+.5,lat),.001,.999)).rgb)*e;}
+vec3 down(vec2 p){float k=area.z/1.7778;p=k>1.?vec2(p.x,p.y/k):vec2(p.x*k,p.y);p=p/flat_.x+vec2(0.,flat_.y);vec2 h=(p-hand.xy)*vec2(1.7778,1.);p-=push*exp(-dot(h,h)/(hand.z*hand.z));p=clamp(p*.5+.5,.001,.999);return lin(mix(texture2D(a,p).rgb,texture2D(b,p).rgb,flat_.z));}
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+void main(){vec2 p=v;vec3 c=vec3(0.);float n=look.z>.001?9.:1.;for(float i=0.;i<9.;i++){if(i>=n)break;vec2 q=p*(1.+(i-(n-1.)*.5)/9.*look.w)+vec2(0.,(i-(n-1.)*.5)/9.*look.z);if(look.y<1.)c+=up(q)*(1.-look.y);if(look.y>0.)c+=down(q)*look.y;}c/=n;
+float e=dot(p*vec2(.5,.45),p*vec2(.5,.45));c*=1.-e*(.95+light.z);c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(.72,.95,1.22),flat_.w);c*=light.x;
+float y=abs(p.y+p.x*p.x*.08*sign(p.y));c*=1.-smoothstep(1.-lid.x*1.15,1.06-lid.x*1.1,y)*step(.001,lid.x);
+c=pow(max(c,0.),vec3(1./2.2));c+=(h(floor(gl_FragCoord.xy/lid.z)+fract(light.w)*97.)-.5)*.045;gl_FragColor=vec4(mix(c*light.y,vec3(.93,.96,1.),lid.y),1.);}`));
+    g.linkProgram(q); g.useProgram(q); const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); const l = g.getAttribLocation(q, 'a'); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, 2, g.FLOAT, false, 0, 0);
+    this.u = {}; ['room', 'a', 'b', 'cam', 'area', 'look', 'flat_', 'light', 'lid', 'hand', 'push'].forEach(n => this.u[n] = g.getUniformLocation(q, n)); ['room', 'a', 'b'].forEach((n, i) => g.uniform1i(this.u[n], i)); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); this.fit();
+  }
+  async load(say) { this.im = {}; const all = Object.entries(PICTURES.all); let n = 0; await Promise.all(all.map(async ([k, p]) => { const i = new Image(); i.src = 'data:image/webp;base64,' + p.data; await i.decode(); this.im[k] = i; say(++n / all.length); })); PICTURES.all = Object.fromEntries(all.map(([k, p]) => [k, { at: p.at }]));
+    for (const r of PRONE.ROOMS) { this.tex[r + '0'] = this.up(this.im[r + '-close']); this.near.drawImage(this.im[r + '-close'], 0, 0); this.put(this.near, r + '-close-death'); this.tex[r + '1'] = this.up(this.near.canvas); } }
+  put(to, n, a = 1) { const p = PICTURES.all[n].at; to.globalAlpha = a; to.drawImage(this.im[n], p[0], p[1]); to.globalAlpha = 1; }
+  up(src, t) { const g = this.g; if (!t) { t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, k, v); } g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, src); return t; }
+  fit() { const d = Math.min(1, 1920 / innerWidth) * Math.min(devicePixelRatio || 1, 1920 / Math.max(innerWidth, 1) > 1 ? 1.5 : 1); this.c.width = Math.round(innerWidth * d); this.c.height = Math.round(innerHeight * d); this.g.viewport(0, 0, this.c.width, this.c.height); }
+  // the room you're in, with what's been nudged there
+  room(r, off) { const k = r + off; if (this.key.room === k) return; this.key.room = k; this.pano.drawImage(this.im[r + '-room'], 0, 0); for (const t of off) this.put(this.pano, `${r}-room-${t}`); this.tex.room = this.up(this.pano.canvas, this.tex.room); }
+  // the same as Death sees it. off: [thing, how far], who: [pose, how clearly]
+  above(r, off, who) { const k = JSON.stringify([r, off, who]); if (this.key.above === k) return; this.key.above = k; const s = this.seen; s.drawImage(this.im[r + '-death'], 0, 0); for (const [t, a] of off) if (a > 0) this.put(s, `${r}-death-${t}`, a); for (const [p, a] of who) if (a > 0) this.put(s, `${r}-death-you${p}`, a); this.tex.above = this.up(s.canvas, this.tex.above); }
+  draw(o) {
+    const g = this.g, u = this.u, bind = (i, t) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, t); }, D = Math.PI / 180, [l0, l1] = PICTURES.lat, asp = this.asp = this.c.width / this.c.height, w = o.warp || [0, 0, 1, 0, 0]; bind(0, this.tex.room || this.tex[o.a]); bind(1, this.tex[o.a] || this.tex.above); bind(2, this.tex[o.b || o.a] || this.tex.above); this.cam = o;
+    g.uniform4f(u.cam, o.yaw * D, o.pitch * D, Math.tan(o.fov * D / 2), l0 * D); g.uniform3f(u.area, PICTURES.lon * D, (l1 - l0) * D, asp); g.uniform4f(u.look, (o.roll || 0) * D, o.mix, o.blur || 0, o.rush || 0); g.uniform4f(u.flat_, o.zoom || 1, o.shift || 0, o.ab || 0, o.cold || 0); g.uniform4f(u.light, o.lit ?? 1, o.fade ?? 1, o.fear || 0, o.t % 1); g.uniform4f(u.hand, w[0], w[1], w[2], 0); g.uniform2f(u.push, w[3], w[4]); g.uniform3f(u.lid, o.lid || 0, o.white || 0, Math.max(1, this.c.width / 1600)); g.drawArrays(g.TRIANGLES, 0, 3);
+  }
+  // where a direction (degrees) is on the screen, 0 to 1, and the other way round
+  spot(lon, lat) { const c = this.cam, D = Math.PI / 180, a = (lon - c.yaw) * D, b = lat * D, d = [Math.cos(b) * Math.sin(a), Math.cos(b) * Math.cos(a), Math.sin(b)], cp = Math.cos(c.pitch * D), sp = Math.sin(c.pitch * D), F = d[1] * cp + d[2] * sp, Z = -d[1] * sp + d[2] * cp, k = Math.tan(c.fov * D / 2); return F < .05 ? null : [d[0] / F / k * .5 + .5, .5 - Z / F / k * this.asp * .5]; }
+  // a point on Death's picture
+  flat(x, y) { const k = this.asp / 1.7778; let u = x / PICTURES.flat[0] * 2 - 1, v = y / PICTURES.flat[1] * 2 - 1; if (k > 1) v *= k; else u /= k; return [u * .5 + .5, v * .5 + .5]; }
+};
