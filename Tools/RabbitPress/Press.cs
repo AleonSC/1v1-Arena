@@ -21,7 +21,7 @@ static class Pictures
         System.IO.File.WriteAllText(file, "[" + string.Join(",", lines) + "]");
     }
 
-    /// <summary>For Art/Rabbit/menu.py: the hole by itself, and both of them looking up out of it, on black and on white.</summary>
+    /// <summary>For Art/RabbitHole/menu.py: the hole by itself, and both of them looking up out of it, on black and on white.</summary>
     static void Menu(Transform world, Camera eye)
     {
         var all = GameObject.All.Where(g => g.transform.parent == world && g.activeSelf && g != eye.gameObject).ToList();

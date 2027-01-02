@@ -263,14 +263,14 @@ namespace Mart.Tests
 
         // ---------------------------------------------------------------- the models
 
-        /// <summary>The shop was built, and its light worked out, from the numbers in Art/Mart/plan.py.</summary>
+        /// <summary>The shop was built, and its light worked out, from the numbers in Art/ExpressLane/plan.py.</summary>
         [Test]
         public void Blender_has_the_same_floor_plan()
         {
             string dir = Directory.GetCurrentDirectory();
-            while (dir != null && !File.Exists(Path.Combine(dir, "Art/Mart/plan.py"))) dir = Path.GetDirectoryName(dir);
-            if (dir == null) Assert.Ignore("Art/Mart/plan.py isn't there");
-            string plan = File.ReadAllText(Path.Combine(dir, "Art/Mart/plan.py"));
+            while (dir != null && !File.Exists(Path.Combine(dir, "Art/ExpressLane/plan.py"))) dir = Path.GetDirectoryName(dir);
+            if (dir == null) Assert.Ignore("Art/ExpressLane/plan.py isn't there");
+            string plan = File.ReadAllText(Path.Combine(dir, "Art/ExpressLane/plan.py"));
             float Of(string name) => float.Parse(Regex.Match(plan, @"^" + name + @"\s*=\s*([-\d.]+)", RegexOptions.Multiline).Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
             foreach (var (name, value) in new[]
             {
@@ -279,7 +279,7 @@ namespace Mart.Tests
                 ("COUNTER_HALF", Shop.CounterHalf), ("COUNTER_FROM", Shop.CounterFrom), ("COUNTER_TO", Shop.CounterTo), ("CORNER_FROM", Shop.CornerFrom),
                 ("LANE_HALF", Shop.LaneHalf), ("PAY_FROM", Shop.PayFrom), ("PAY_TO", Shop.PayTo), ("BAY", Bay.Wide),
             }) Assert.AreEqual(value, Of(name), 1e-4f, name);
-            string goods = File.ReadAllText(Path.Combine(dir, "Art/Mart/goods.py"));
+            string goods = File.ReadAllText(Path.Combine(dir, "Art/ExpressLane/goods.py"));
             var names = Regex.Matches(goods, "^@good\\('([^']+)'", RegexOptions.Multiline).Cast<Match>().Select(m => m.Groups[1].Value).ToArray();
             CollectionAssert.AreEqual(Goods.Name, names);
         }

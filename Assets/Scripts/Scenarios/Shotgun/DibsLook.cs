@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace Dibs
 {
-    /// <summary>The models of Shotgun, from Resources/Dibs/Dibs.bytes, and pictures of what is in the bag. Art/Dibs/pack.py builds both and says what is in them.</summary>
+    /// <summary>The models of Shotgun, from Resources/Shotgun/Dibs.bytes, and pictures of what is in the bag. Art/Shotgun/pack.py builds both and says what is in them.</summary>
     public static class DibsLook
     {
         /// <summary>Somebody's bones, before they move: which one each hangs on, and where it turns.</summary>
@@ -56,8 +56,8 @@ namespace Dibs
 
         static Shader Get(string name)
         {
-            var shader = Resources.Load<Shader>("Dibs/" + name);
-            if (shader == null) Debug.LogError("Missing shader: Resources/Dibs/" + name);
+            var shader = Resources.Load<Shader>("Shotgun/" + name);
+            if (shader == null) Debug.LogError("Missing shader: Resources/Shotgun/" + name);
             return shader;
         }
 
@@ -65,7 +65,7 @@ namespace Dibs
         public static Texture2D Icon(int good)
         {
             if (icons[good] != null) return icons[good];
-            var all = Resources.Load<TextAsset>("Dibs/Icons").bytes;
+            var all = Resources.Load<TextAsset>("Shotgun/Icons").bytes;
             const int n = 128;
             for (int k = 0; k < icons.Length; k++)
             {
@@ -104,7 +104,7 @@ namespace Dibs
         static void Load()
         {
             if (meshes.Count > 0) return;
-            var all = Resources.Load<TextAsset>("Dibs/Dibs").bytes;
+            var all = Resources.Load<TextAsset>("Shotgun/Dibs").bytes;
             int at = 0;
             int Int() { at += 4; return BitConverter.ToInt32(all, at - 4); }
             float Float() { at += 4; return BitConverter.ToSingle(all, at - 4); }

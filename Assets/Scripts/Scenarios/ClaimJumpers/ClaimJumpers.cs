@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// A gold rush in an asteroid belt: two astronauts cut ore out of the rocks, tow it home on a line and fill the silo of their ship,
 /// or see to it that the other one doesn't. The rules are in ClaimJumpers/Sim (numbers in Rules.cs), how it looks in ClaimJumpers/ClaimView.cs,
-/// and the models come from Art/Claim. This fits it into the arena.
+/// and the models come from Art/ClaimJumpers. This fits it into the arena.
 ///
 /// Online the whole game is sent, and the joiner's machine runs its own a little ahead of it, with their hands on their miner: see
 /// ClaimJumpers/Sim/Online.cs. What becomes of the other one, and who has won, only the host decides.

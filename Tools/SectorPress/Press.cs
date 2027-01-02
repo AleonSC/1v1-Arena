@@ -60,7 +60,7 @@ static class Pictures
         }
 
         var wanted = args.Skip(6).ToList();
-        if (wanted.Remove("menu")) // for Art/Sector/menu.py: a moment before a shot, without the rings, and where the target is
+        if (wanted.Remove("menu")) // for Art/DoubleTime/menu.py: a moment before a shot, without the rings, and where the target is
         {
             while (true)
             {

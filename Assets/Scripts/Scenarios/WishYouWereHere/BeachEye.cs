@@ -87,7 +87,7 @@ namespace Beach
         public void Free() => Drop();
     }
 
-    /// <summary>Prints what that saw (Resources/Beach/BeachPage.shader).</summary>
+    /// <summary>Prints what that saw (Resources/WishYouWereHere/BeachPage.shader).</summary>
     [RequireComponent(typeof(Camera))]
     public sealed class BeachPage : MonoBehaviour
     {

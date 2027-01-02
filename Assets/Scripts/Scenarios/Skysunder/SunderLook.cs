@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Sunder
 {
     /// <summary>
-    /// Brings in the models made in Blender (see Art/Sunder) and sets the light. The fighters are painted here: a model only
+    /// Brings in the models made in Blender (see Art/Skysunder) and sets the light. The fighters are painted here: a model only
     /// says which of four paints goes where, so one model can be in any form, or half way between two.
     /// </summary>
     public static class SunderLook
@@ -25,7 +25,7 @@ namespace Sunder
         static Coat C(string plate, string trim, string under, string accent, string shine) => new Coat
         { Plate = Make.Hex(plate), Trim = Make.Hex(trim), Under = Make.Hex(under), Accent = Make.Hex(accent), Shine = Make.Hex(shine) };
 
-        /// <summary>The same colours as FORMS in Art/Sunder/base.py: change both.</summary>
+        /// <summary>The same colours as FORMS in Art/Skysunder/base.py: change both.</summary>
         public static readonly Coat[][] Coats =
         {
             new[]
@@ -94,9 +94,9 @@ namespace Sunder
 
         static Shader Load(string name)
         {
-            var s = Resources.Load<Shader>("Sunder/" + name);
+            var s = Resources.Load<Shader>("Skysunder/" + name);
             if (s != null) return s;
-            Debug.LogError("Missing shader: Resources/Sunder/" + name);
+            Debug.LogError("Missing shader: Resources/Skysunder/" + name);
             return Make.LitBase.shader;
         }
 
@@ -189,8 +189,8 @@ namespace Sunder
         {
             var holder = new GameObject(name).transform;
             holder.SetParent(parent, false);
-            var source = Resources.Load<GameObject>("Sunder/" + name);
-            if (source == null) { Debug.LogError("Missing model: Resources/Sunder/" + name); return holder; }
+            var source = Resources.Load<GameObject>("Skysunder/" + name);
+            if (source == null) { Debug.LogError("Missing model: Resources/Skysunder/" + name); return holder; }
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
             Object.Instantiate(source, holder, false);
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))

@@ -5,7 +5,7 @@
 // Fails if they differ by more than nobody could see. Needs python3 with Pillow and numpy, and what draw.js of ApexPress says.
 'use strict';
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const dir = path.resolve(process.argv[2] || path.join(__dirname, 'out/match')), mock = path.join(__dirname, '../../Art/HalfPipe/source');
+const dir = path.resolve(process.argv[2] || path.join(__dirname, 'out/match')), mock = path.join(__dirname, '../../Art/HalfLight/source');
 (async () => {
   fs.mkdirSync(dir, { recursive: true });
   const shots = [['pipe', 1600, 900], ['tunnel', 988, 900]];

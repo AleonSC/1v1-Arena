@@ -6,8 +6,8 @@ using UnityEngine.Rendering;
 namespace Claim
 {
     /// <summary>
-    /// Claim Jumpers' materials and models. The models come out of Blender (Art/Claim) and keep their names there: Part_Material.
-    /// Everything has shaders of its own, in Resources/Claim: no Unity lights, but a sun with shade from every asteroid, the glow of
+    /// Claim Jumpers' materials and models. The models come out of Blender (Art/ClaimJumpers) and keep their names there: Part_Material.
+    /// Everything has shaders of its own, in Resources/ClaimJumpers: no Unity lights, but a sun with shade from every asteroid, the glow of
     /// the planet and a handful of lamps, all handed over by Set().
     /// </summary>
     public static class ClaimLook
@@ -31,15 +31,15 @@ namespace Claim
         static Material New(string shader)
         {
             if (made.TryGetValue(shader, out var m) && m != null) return m;
-            var s = Resources.Load<Shader>("Claim/" + shader);
-            if (s == null) { Debug.LogError("Missing shader: Resources/Claim/" + shader); s = Make.LitBase.shader; }
+            var s = Resources.Load<Shader>("ClaimJumpers/" + shader);
+            if (s == null) { Debug.LogError("Missing shader: Resources/ClaimJumpers/" + shader); s = Make.LitBase.shader; }
             return made[shader] = new Material(s) { name = shader, hideFlags = HideFlags.DontUnloadUnusedAsset };
         }
 
         public static Texture2D Picture(string name)
         {
-            var t = Resources.Load<Texture2D>("Claim/" + name);
-            if (t == null) Debug.LogError("Missing picture: Resources/Claim/" + name);
+            var t = Resources.Load<Texture2D>("ClaimJumpers/" + name);
+            if (t == null) Debug.LogError("Missing picture: Resources/ClaimJumpers/" + name);
             return t;
         }
 
@@ -95,8 +95,8 @@ namespace Claim
 
         static GameObject Source(string file)
         {
-            var source = Resources.Load<GameObject>("Claim/" + file);
-            if (source == null) Debug.LogError("Missing model: Resources/Claim/" + file);
+            var source = Resources.Load<GameObject>("ClaimJumpers/" + file);
+            if (source == null) Debug.LogError("Missing model: Resources/ClaimJumpers/" + file);
             return source;
         }
 
@@ -108,7 +108,7 @@ namespace Claim
             if (source == null) return false;
             foreach (var f in source.GetComponentsInChildren<MeshFilter>(true))
                 if (f.name.StartsWith(part + "_")) { mesh = f.sharedMesh; lies = f.transform.localToWorldMatrix; return true; }
-            Debug.LogError("Missing part: " + part + " in Resources/Claim/" + file);
+            Debug.LogError("Missing part: " + part + " in Resources/ClaimJumpers/" + file);
             return false;
         }
 

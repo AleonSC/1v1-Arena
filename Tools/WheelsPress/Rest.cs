@@ -76,7 +76,7 @@ namespace Wheels
         const int Wide = 2048, High = 1511;
         readonly Texture2D sheet = new Texture2D(Wide, High) { name = "Sheet" };
         readonly Color[] mixed = new Color[Wide * High];
-        readonly Texture2D stamps = Resources.Load<Texture2D>("Wheels/Stamps");
+        readonly Texture2D stamps = Resources.Load<Texture2D>("SmallWheels/Stamps");
         bool changed = true;
         public static WheelsPaint Last;
         public WheelsPaint() { Last = this; Dry(); }

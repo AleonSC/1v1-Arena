@@ -1,9 +1,9 @@
-// Draws what Frames.cs wrote down, in Chromium: node see.js [width] [height] [name ...]. Pictures go to Art/Sunder/work/<name>.png.
+// Draws what Frames.cs wrote down, in Chromium: node see.js [width] [height] [name ...]. Pictures go to Art/Skysunder/work/<name>.png.
 // The game's own shaders do it. They are compiled as they are, by a real HLSL compiler, so what's wrong with one shows up here:
 //   apt-get install glslang-tools spirv-cross
 // PART=1/4 draws every fourth picture from the second on, HUD=0 leaves out the HUD. Not in it: shaking, and the clock at the top (only where it will be).
 const fs = require('fs'), path = require('path'), http = require('http'), { execFileSync } = require('child_process'), { chromium } = require('playwright');
-const root = path.join(__dirname, '..', '..'), work = path.join(root, 'Art', 'Sunder', 'work'), assets = path.join(root, 'Assets', 'Resources');
+const root = path.join(__dirname, '..', '..'), work = path.join(root, 'Art', 'Skysunder', 'work'), assets = path.join(root, 'Assets', 'Resources');
 const W = +process.argv[2] || 1280, H = +process.argv[3] || 720, only = process.argv.slice(4).map(n => n.split(':')[0]), [PART, PARTS] = (process.env.PART || '0/1').split('/').map(Number), HUD = process.env.HUD !== '0';
 
 // ---------------------------------------------------------------- from Unity's HLSL to WebGL
@@ -32,7 +32,7 @@ float3 UnityWorldSpaceViewDir(float3 p) { return _WorldSpaceCameraPos - p; }
 struct v2f_img { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
 v2f_img vert_img(float4 vertex : POSITION, float2 uv : TEXCOORD0) { v2f_img o; o.pos = vertex; o.uv = uv; return o; }
 `;
-const read = f => f === 'UnityCG.cginc' ? unity : fs.readFileSync([path.join(assets, 'Sunder', f), path.join(assets, f)].find(fs.existsSync), 'utf8').replace(/\r/g, '');
+const read = f => f === 'UnityCG.cginc' ? unity : fs.readFileSync([path.join(assets, 'Skysunder', f), path.join(assets, f)].find(fs.existsSync), 'utf8').replace(/\r/g, '');
 const taken = new Set();
 function open(text) { return text.replace(/^[ \t]*#include "(.+?)"/gm, (_, f) => { if (taken.has(f)) return ''; taken.add(f); return open(read(f)); }); }
 
@@ -55,7 +55,7 @@ function compile(code, stage, entry, name) {
 }
 function shader(file) {
   taken.clear();
-  const s = fs.readFileSync(path.join(assets, file === 'ArenaPost' ? '' : 'Sunder', file + '.shader'), 'utf8').replace(/\r/g, ''), shared = (s.match(/CGINCLUDE([\s\S]*?)ENDCG/) || ['', ''])[1], head = open(shared), before = new Set(taken);
+  const s = fs.readFileSync(path.join(assets, file === 'ArenaPost' ? '' : 'Skysunder', file + '.shader'), 'utf8').replace(/\r/g, ''), shared = (s.match(/CGINCLUDE([\s\S]*?)ENDCG/) || ['', ''])[1], head = open(shared), before = new Set(taken);
   // What the whole of it says, and then each pass.
   const state = t => { const g = k => (t.match(new RegExp(`\\b${k} (\\S+)`)) || [])[1], o = {}; if (g('Cull')) o.cull = g('Cull'); if (g('ZWrite')) o.write = g('ZWrite') === 'On'; if (/\bBlend One OneMinusSrcAlpha/.test(t)) o.blend = true; const m = t.match(/Stencil \{(.*?)\}/); if (m) o.stencil = m[1]; return o; };
   const plain = s.replace(/CGINCLUDE[\s\S]*?ENDCG/, '').replace(/\/\/.*$/gm, l => /#/.test(l) ? l : ''), all = state(plain.slice(0, plain.search(/\bPass\b\s*\{/))), [, q, more] = plain.match(/"Queue" = "(\w+)([+-]\d+)?"/) || [];

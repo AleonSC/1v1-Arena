@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Showroom
 {
-    /// <summary>The models, in the order of Art/Showroom/pack.py. The first ten are what a player can be, and the legs it stands on.</summary>
+    /// <summary>The models, in the order of Art/FloorModel/pack.py. The first ten are what a player can be, and the legs it stands on.</summary>
     public enum Model
     {
         Armchair, ArmchairFeet, Diner, DinerFeet, Lamp, LampFeet, Plant, PlantFeet, Clock, ClockFeet, Sofa, Bed, Wardrobe, Bookcase, Coffee, Dining, Nightstand, Charger, Pillow, Tag, Frame, DoorA, DoorB, Sign, Arrow, PendantA, PendantB, PictureA, PictureB,
@@ -82,7 +82,7 @@ namespace Showroom
         }
     }
 
-    /// <summary>The models from Resources/Showroom/Showroom.bytes, and what they are drawn with. Art/Showroom/pack.py builds that and says what is in it.</summary>
+    /// <summary>The models from Resources/FloorModel/Showroom.bytes, and what they are drawn with. Art/FloorModel/pack.py builds that and says what is in it.</summary>
     public static class ShowLook
     {
         public sealed class Shape { public Vector3[] At, Ways; public byte[] Role, Part; public int[] Triangles; }
@@ -93,14 +93,14 @@ namespace Showroom
 
         public static Material Paint(string shader)
         {
-            var s = Resources.Load<Shader>("Showroom/" + shader);
-            if (s == null) Debug.LogError("Missing shader: Resources/Showroom/" + shader);
+            var s = Resources.Load<Shader>("FloorModel/" + shader);
+            if (s == null) Debug.LogError("Missing shader: Resources/FloorModel/" + shader);
             return new Material(s) { name = shader, hideFlags = HideFlags.DontSave };
         }
 
         static void Load()
         {
-            var b = Resources.Load<TextAsset>("Showroom/Showroom").bytes;
+            var b = Resources.Load<TextAsset>("FloorModel/Showroom").bytes;
             int at = 0;
             int Int() { at += 4; return BitConverter.ToInt32(b, at - 4); }
             var list = new Shape[Int()];

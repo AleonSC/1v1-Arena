@@ -10,7 +10,7 @@ namespace Cosplay.Tests
     public class CosplayTests
     {
         static Venue venue;
-        static Venue Hall => venue ?? (venue = new Venue(File.ReadAllBytes(Path.Combine(Application.dataPath, "Resources", "Cosplay", "World.bytes"))));
+        static Venue Hall => venue ?? (venue = new Venue(File.ReadAllBytes(Path.Combine(Application.dataPath, "Resources", "SayCheese", "World.bytes"))));
         static Shoot New(int seed = 3) => new Shoot(Hall, seed);
 
         /// <summary>Points the phone at somebody's chest, zoomed in as far as it goes.</summary>
@@ -224,7 +224,7 @@ namespace Cosplay.Tests
             for (int look = Hall.Costumes; look < Hall.Looks; look++) { float k = Mathf.Abs(Hall.Stride(look)); Assert.Less(k, 0.55f); if (k > 0.35f) stepping++; }
             Assert.Greater(stepping, 20, "made in the middle of a step");
             for (int look = 0; look < Hall.Bodies.Length; look++) Assert.Less(Mathf.Abs(Hall.Stride(look)), 0.05f, Hall.Bodies[look].Name);
-            Assert.Greater(Hall.Visitors.Count(l => l[0].Kind.Any(k => k >= Mould.Arm)), 60, "run Art/Cosplay/arms.py");
+            Assert.Greater(Hall.Visitors.Count(l => l[0].Kind.Any(k => k >= Mould.Arm)), 60, "run Art/SayCheese/arms.py");
         }
 
         // ---------------------------------------------------------------- the phone

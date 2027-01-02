@@ -22,7 +22,7 @@ FINE = SIZE[0] / (AROUND[1] - AROUND[0])  # dots to a degree
 STREET = -16.0                         # which way the street runs that starts across from the door
 SUN, MOON = -4.0, (81.0, 6.4)          # where the sun went down, and where the moon is
 GLOWING, HAZE = 3.2, 1250.0
-CARS = os.path.join(os.path.dirname(OUT), 'Cause')
+CARS = os.path.join(os.path.dirname(OUT), 'ProbableCause')
 
 kit.MATERIALS.update({n: ('None', 1.0, s, 0.0) for n, s in (('Siding', 0.25), ('Shingle', 0.1), ('Coat', 0.3), ('Shiny', 0.8), ('Lawn', 0.05), ('Tar', 0.35), ('Leaves', 0.2), ('Bark', 0.1), ('Lit', 0), ('Alive', 0), ('Tower', 0.5))})
 lin = lambda c: np.where(np.asarray(c, float) <= 0.04045, np.asarray(c, float) / 12.92, ((np.asarray(c, float) + 0.055) / 1.055) ** 2.4)

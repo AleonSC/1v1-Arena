@@ -21,7 +21,7 @@ To change it, in `Assets/Scripts/Scenarios/ZombieSurvival/Film/`:
 
 - `ZombieFilm.cs`: when everything happens (at the top), and every shot with its camera, who is in it and what they do.
 - `FilmStreet.cs`: the map with a hole in its wall, and the street. `FilmSurvivor.cs` and `FilmDead.cs`: how the players and the zombies move.
-- `FilmTitle.cs`: the letters. `Assets/Resources/Zombies/Film*.shader`: light, fog and how the title looks.
+- `FilmTitle.cs`: the letters. `Assets/Resources/ZombieSurvival/Film*.shader`: light, fog and how the title looks.
 - `ZombieFilmSound.cs`: everything you hear, all made in code.
 
 `dotnet run -c Release --project Tools/ZombieIntro check` says whether it still hangs together.

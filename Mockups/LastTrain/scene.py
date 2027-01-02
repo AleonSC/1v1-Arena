@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MINE = os.path.abspath(os.environ.get('OUT', os.path.join(HERE, 'work')))
 os.environ.setdefault('TRAIN_WORK', MINE)
 sys.dont_write_bytecode = True
-sys.path.insert(0, os.path.join(HERE, '..', '..', 'Art', 'Train'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'Art', 'LastTrain'))
 import look
 from look import *
 OUT = MINE  # base.py's is the game's own folder

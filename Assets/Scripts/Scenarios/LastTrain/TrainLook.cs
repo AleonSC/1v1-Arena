@@ -4,13 +4,13 @@ using UnityEngine;
 namespace Train
 {
     /// <summary>
-    /// Brings in the models made in Blender (see Art/Train) and dresses them: a part's name ends in what it is made of, and TrainInk
+    /// Brings in the models made in Blender (see Art/LastTrain) and dresses them: a part's name ends in what it is made of, and TrainInk
     /// has the colours that go with that.
     /// Also hands the shaders what changes: the time, the ride, the tunnel, a shot, and where the two are for their shadows.
     /// </summary>
     public static class TrainLook
     {
-        /// <summary>Low, from the right of the train. SUN_GAME in Art/Train/base.py is the same: change both.</summary>
+        /// <summary>Low, from the right of the train. SUN_GAME in Art/LastTrain/base.py is the same: change both.</summary>
         public static readonly Vector3 Sun = new Vector3(0.86f, 0.36f, -0.36f).normalized;
         /// <summary>Where the camera beside the train cuts a mountain open: between them and it. The cut's face is at 1.35, see Ridge() in desert.py.</summary>
         const float CutAt = 1.40f;
@@ -24,12 +24,12 @@ namespace Train
             body = Shader.PropertyToID("_TrainBody"), face = Shader.PropertyToID("_TrainFace"), stare = Shader.PropertyToID("_TrainStare"), flash = Shader.PropertyToID("_Flash");
         static readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
 
-        /// <summary>One of the shaders in Resources/Train.</summary>
+        /// <summary>One of the shaders in Resources/LastTrain.</summary>
         public static Shader Get(string name)
         {
             if (shaders.TryGetValue(name, out var s) && s != null) return s;
-            s = Resources.Load<Shader>("Train/" + name);
-            if (s == null) { Debug.LogError("Missing shader: Resources/Train/" + name); s = Make.LitBase.shader; }
+            s = Resources.Load<Shader>("LastTrain/" + name);
+            if (s == null) { Debug.LogError("Missing shader: Resources/LastTrain/" + name); s = Make.LitBase.shader; }
             return shaders[name] = s;
         }
 
@@ -86,8 +86,8 @@ namespace Train
         {
             var holder = new GameObject(name).transform;
             holder.SetParent(parent, false);
-            var source = Resources.Load<GameObject>("Train/" + name);
-            if (source == null) { Debug.LogError("Missing model: Resources/Train/" + name); return holder; }
+            var source = Resources.Load<GameObject>("LastTrain/" + name);
+            if (source == null) { Debug.LogError("Missing model: Resources/LastTrain/" + name); return holder; }
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
             Object.Instantiate(source, holder, false);
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))

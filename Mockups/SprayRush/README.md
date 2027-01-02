@@ -11,7 +11,7 @@ pip install bpy==5.3.1 numpy scipy pillow OpenEXR
 
 `city.py` makes the rooftops, `moments.py` says who stands where and what is painted, `scene.py` builds it, `base.py` and `looks.py` are the look, and `hud.py` helps with what is written on the screen.
 
-In the game it's `Assets/Resources/Spray/` (shaders), `SprayNight.cs` (colours) and `SprayGlow.cs` (light).
+In the game it's `Assets/Resources/SprayRush/` (shaders), `SprayNight.cs` (colours) and `SprayGlow.cs` (light).
 
 # Four new maps
 

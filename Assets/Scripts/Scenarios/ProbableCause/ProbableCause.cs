@@ -10,7 +10,7 @@ using UnityEngine;
 ///
 /// The game itself is in Sim/ (no scene objects, 60 steps a second); everything on screen is in CauseView. Between them goes a
 /// CauseState, which is also what online play sends, so the joiner draws the road itself. The models are made in Blender: see
-/// Art/Cause.
+/// Art/ProbableCause.
 /// </summary>
 public class ProbableCause : Scenario
 {

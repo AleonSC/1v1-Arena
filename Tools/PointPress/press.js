@@ -12,7 +12,7 @@ const fs = require('fs'), path = require('path'), http = require('http'), { exec
   if (!quick) execFileSync('dotnet', ['build', '-c', 'Release', '-v', 'q', '--nologo'], { cwd: __dirname, stdio: ['ignore', 'ignore', 'inherit'] });
   console.log(execFileSync('dotnet', [path.join(__dirname, 'bin/Release/net8.0/PointPress.dll'), args[0], folder, ...args.slice(1)], { cwd: path.join(__dirname, '../..') }).toString().trim());
   if (args[1] === 'sounds') return;
-  const ink = 'Pointed/PointInk', shaders = { [ink]: { passes: shader(ink, []) } }, server = http.createServer((q, r) => {
+  const ink = 'PointedOut/PointInk', shaders = { [ink]: { passes: shader(ink, []) } }, server = http.createServer((q, r) => {
     if (q.url === '/') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<canvas id=c></canvas>'); }
     fs.createReadStream(path.join(folder, path.basename(q.url))).on('error', () => { r.writeHead(404); r.end(); }).pipe(r);
   }).listen(0, '127.0.0.1');

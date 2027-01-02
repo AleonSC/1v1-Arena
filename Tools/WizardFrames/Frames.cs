@@ -12,7 +12,7 @@ using Event = UnityEngine.Event;
 /// Plays little scenes of Wizard Duel with the game's own rules and code, and writes down what there is to see for see.js.
 ///   python3 models.py                    once, or after changing a model
 ///   dotnet run [-- scene ...]            every scene below, or only some. "scene:20-60/4" films it: from step 20 to 60, every 4th
-///   node see.js [width] [height]         pictures go to Art/Wizard/work/
+///   node see.js [width] [height]         pictures go to Art/WizardDuel/work/
 /// </summary>
 static class Frames
 {
@@ -64,7 +64,7 @@ static class Frames
 
     static void Main(string[] args)
     {
-        string work = Path.Combine(Folder(), "..", "..", "Art", "Wizard", "work");
+        string work = Path.Combine(Folder(), "..", "..", "Art", "WizardDuel", "work");
         Resources.Models = JsonDocument.Parse(File.ReadAllText(Path.Combine(work, "models.json")));
         var shots = new List<object>();
         using var bin = new BinaryWriter(File.Create(Path.Combine(work, "made.bin")));

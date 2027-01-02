@@ -2,7 +2,7 @@
 import importlib.util, json
 from house import *
 from mathutils import Vector
-_s = importlib.util.spec_from_file_location('shotgun_looks', os.path.join(figure.ART if os.path.isabs(figure.ART) else os.path.join(HERE, '../../Art'), 'Dibs/source/looks.py')); S = importlib.util.module_from_spec(_s); _s.loader.exec_module(S)
+_s = importlib.util.spec_from_file_location('shotgun_looks', os.path.join(figure.ART if os.path.isabs(figure.ART) else os.path.join(HERE, '../../Art'), 'Shotgun/source/looks.py')); S = importlib.util.module_from_spec(_s); _s.loader.exec_module(S)
 camera, light = S.camera, S.light
 def sky(c, k): b = bpy.context.scene.world.node_tree.nodes['Background']; b.inputs[0].default_value = (*lin(rgb(c)), 1); b.inputs[1].default_value = k
 

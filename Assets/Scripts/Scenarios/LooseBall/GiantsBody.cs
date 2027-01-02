@@ -6,7 +6,7 @@ namespace Giants
 {
     /// <summary>
     /// How one of the men moves. His feet go where they have to, and his knees with them; the rest leans, swings and looks at the ball. The
-    /// bones and where they are at rest come from Art/Giants/man.py.
+    /// bones and where they are at rest come from Art/LooseBall/man.py.
     /// </summary>
     public sealed class GiantsBody
     {

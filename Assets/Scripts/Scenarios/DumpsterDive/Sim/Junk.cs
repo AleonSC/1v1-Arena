@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Dump.Sim
 {
-    /// <summary>Every sort of loose rubbish. The models of the same names are made in Art/Dump/junk.py.</summary>
+    /// <summary>Every sort of loose rubbish. The models of the same names are made in Art/DumpsterDive/junk.py.</summary>
     public enum Kind : byte
     {
         Banana, Corn, Peel, BlackBag, WhiteBag, Box, Pizza, Can, Bottle, Jug, Tyre, Bucket, Boot, Teddy, Toaster, Tv, Duck, Milk, Cup, Fish, Cone, Pan, Paper,

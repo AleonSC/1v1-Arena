@@ -240,7 +240,7 @@ public static class Scene
 {
     public sealed class Part { public string file { get; set; } public int count { get; set; } public float[] pivot { get; set; } }
     public static float Aspect = 16f / 9f;
-    public static string Folder => Path.Combine(Path.GetDirectoryName(Application.dataPath), "Art", "Cause", "work", "frames");
+    public static string Folder => Path.Combine(Path.GetDirectoryName(Application.dataPath), "Art", "ProbableCause", "work", "frames");
     public static readonly List<string> Shots = new List<string>();
     public static readonly Dictionary<GameObject, int> Layers = new Dictionary<GameObject, int>(); // of the menu's picture
     static string N(float v) => v.ToString("0.######", CultureInfo.InvariantCulture);

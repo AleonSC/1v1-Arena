@@ -10,7 +10,7 @@ namespace Buzz
 
         const int Marks = 80;
         const float Far = 4f; // put further away than this it's simply there: about what it flies while a word is on its way
-        /// <summary>Where the rotors are: Drone in Art/Buzz/pieces.py.</summary>
+        /// <summary>Where the rotors are: Drone in Art/BuzzOff/pieces.py.</summary>
         static readonly Vector3 arm = new Vector3(0.112f, -0.006f, 0.108f);
 
         readonly BuzzLook.Mover body;

@@ -3,11 +3,11 @@
     python3 build.py                     all of them
     python3 build.py KilnClean Basin     only these
 
-Needs the same as Art/Sunder (pip install bpy==5.3.1 numpy pillow). The page's axes are Unity's: y up, front +z, right +x."""
+Needs the same as Art/Skysunder (pip install bpy==5.3.1 numpy pillow). The page's axes are Unity's: y up, front +z, right +x."""
 import base64, gzip, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.environ.setdefault('SUNDER_WORK', os.path.join(HERE, 'work'))
-sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', 'Art', 'Sunder')]
+sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', 'Art', 'Skysunder')]
 sys.dont_write_bytecode = True
 from base import *
 import base

@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def export(kind):
-    folder = os.path.join(HERE, "..", "..", "Assets", "Resources", "Saber")
+    folder = os.path.join(HERE, "..", "..", "Assets", "Resources", "SaberDuel")
     os.makedirs(folder, exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
     for o in bpy.data.objects:

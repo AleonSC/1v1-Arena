@@ -6,7 +6,7 @@ using UnityEngine;
 /// <summary>
 /// The stall at the fair where you pop balloons with darts, except that both of them throw the darts away and take out guns. In hard mode that's only the start: the two
 /// of them shoot their way across the whole fair, from the cups to the hammer. The rules are in PopEm/Sim (numbers in Rules.cs, places in
-/// Track.cs), what there is to see in PopEm/FairShow.cs, and the models come from Art/Fair.
+/// Track.cs), what there is to see in PopEm/FairShow.cs, and the models come from Art/PopEm.
 ///
 /// Online it works like Ricochet: the host sends the state of the game, and the joiner plays on from it by itself until the next one
 /// arrives, with its own hands on its own player. What has been hit, only the host decides.

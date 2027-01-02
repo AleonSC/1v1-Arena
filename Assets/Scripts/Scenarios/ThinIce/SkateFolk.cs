@@ -40,8 +40,8 @@ namespace Skate
             for (int i = 0; i < Kinds; i++) kinds[i] = new Kind();
             var turns = new Quaternion[Kinds];
             var sizes = new Vector3[Kinds];
-            var source = Resources.Load<GameObject>("Skate/Folk");
-            if (source == null) { Debug.LogError("Missing model: Resources/Skate/Folk"); return; }
+            var source = Resources.Load<GameObject>("ThinIce/Folk");
+            if (source == null) { Debug.LogError("Missing model: Resources/ThinIce/Folk"); return; }
             foreach (var f in source.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (f.name.Length < 2 || f.name[0] != 'P' || !char.IsDigit(f.name[1])) continue;

@@ -114,7 +114,7 @@ namespace Sector
             simple = Application.platform == RuntimePlatform.WebGLPlayer; // a browser has no thread for this: there it just plays, a little faster or slower
             source = GetComponent<AudioSource>();
             source.playOnAwake = false; source.spatialBlend = 0f; source.dopplerLevel = 0f; source.priority = 0; source.loop = !simple;
-            song = Resources.Load<AudioClip>("Sector/Sector7Loop");
+            song = Resources.Load<AudioClip>("DoubleTime/Sector7Loop");
             if (song == null) { enabled = false; return; }
             song.LoadAudioData();
             if (simple) { source.clip = song; return; }

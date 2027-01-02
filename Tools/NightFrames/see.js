@@ -1,8 +1,8 @@
 // Draws what Frames.cs wrote down, in Chromium, with the game's own shaders moved over to WebGL: node see.js [width] [height] [--linear] [--raw] [scene ...].
 // --linear: as if the project used linear colours (otherwise gamma). --raw: what the camera sees, before it's a film. Unity's own light isn't in
-// here, only something close to it. Pictures go to Art/Night/work/<scene>.png, or to $WORK, where Frames.cs's files are then read from too.
+// here, only something close to it. Pictures go to Art/UntilSunrise/work/<scene>.png, or to $WORK, where Frames.cs's files are then read from too.
 const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
-const root = path.join(__dirname, '..', '..'), work = process.env.WORK || path.join(root, 'Art', 'Night', 'work'), assets = path.join(root, 'Assets', 'Resources');
+const root = path.join(__dirname, '..', '..'), work = process.env.WORK || path.join(root, 'Art', 'UntilSunrise', 'work'), assets = path.join(root, 'Assets', 'Resources');
 const args = process.argv.slice(2), linear = args.includes('--linear'), raw = args.includes('--raw'), plain = args.filter(a => !a.startsWith('--')), sizes = plain.filter(a => /^\d+$/.test(a)), only = plain.filter(a => !/^\d+$/.test(a));
 const W = +sizes[0] || 1280, H = +sizes[1] || 720;
 

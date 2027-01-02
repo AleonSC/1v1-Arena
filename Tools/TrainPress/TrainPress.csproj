@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Last Train without Unity, for Art/Train/press.py: the game's own rules, view and HUD, but whatever is drawn is written down. -->
+  <!-- Last Train without Unity, for Art/LastTrain/press.py: the game's own rules, view and HUD, but whatever is drawn is written down. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>

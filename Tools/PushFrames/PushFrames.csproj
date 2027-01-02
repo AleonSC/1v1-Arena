@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Plays Pushover, bot against bot, and writes down where everything is, for the pictures that Art/Push makes: see Frames.cs -->
+  <!-- Plays Pushover, bot against bot, and writes down where everything is, for the pictures that Art/Pushover makes: see Frames.cs -->
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>

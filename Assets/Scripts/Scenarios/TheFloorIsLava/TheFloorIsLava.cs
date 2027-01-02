@@ -7,9 +7,9 @@ using UnityEngine;
 /// train and a stove, to the couch in the living room. Whoever sits down first wins. Burning only costs time; cushions can be
 /// stood on, or thrown at the other one.
 ///
-/// The game itself is in TheFloorIsLava/Sim/ (no scene objects, 60 steps a second); everything on screen is in Lava/LavaView. Between
+/// The game itself is in TheFloorIsLava/Sim/ (no scene objects, 60 steps a second); everything on screen is in TheFloorIsLava/LavaView. Between
 /// them goes a LavaState, which is also what online play sends, so the joiner draws the race itself. The models are made in
-/// Blender: see Art/Lava. The players are the kids from the living room, in what they wear there.
+/// Blender: see Art/TheFloorIsLava. The players are the kids from the living room, in what they wear there.
 /// </summary>
 public class TheFloorIsLava : Scenario
 {

@@ -8,7 +8,7 @@ namespace Posts
     public sealed class PostsBody
     {
         const int Sash = Stance.Bones, Beard = Stance.Bones + 1;
-        /// <summary>Where those two hang, on the model as it was made; the same as in Art/Posts/masters.py.</summary>
+        /// <summary>Where those two hang, on the model as it was made; the same as in Art/PostHaste/masters.py.</summary>
         static readonly Vector3 sashAt = new Vector3(-0.072f, 1.045f, 0.125f), beardAt = new Vector3(0f, 1.555f, 0.10f);
 
         /// <summary>Three rows for each bone: how they turn, and where to.</summary>

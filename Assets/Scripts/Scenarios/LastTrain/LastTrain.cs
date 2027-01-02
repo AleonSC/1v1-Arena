@@ -8,7 +8,7 @@ using UnityEngine;
 ///
 /// The game itself is in Sim/ (no scene objects, 60 steps a second); everything on screen is in TrainView. Between them goes a
 /// TrainState, which is also what online play sends, so the joiner draws the desert itself. The models are made in Blender: see
-/// Art/Train.
+/// Art/LastTrain.
 /// </summary>
 public class LastTrain : Scenario
 {

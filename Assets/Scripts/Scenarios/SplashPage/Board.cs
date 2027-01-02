@@ -27,8 +27,8 @@ namespace Splash
 
         public Board()
         {
-            if (!Glyph.Loaded) Glyph.Load(Resources.Load<TextAsset>("Splash/Letters").bytes);
-            var shader = Resources.Load<Shader>("Splash/Splash");
+            if (!Glyph.Loaded) Glyph.Load(Resources.Load<TextAsset>("SplashPage/Letters").bytes);
+            var shader = Resources.Load<Shader>("SplashPage/Splash");
             // First all the parts, then whatever must stay inside one: that is only let through where its part is what shows
             parts = new Material(shader) { renderQueue = 2000 };
             parts.SetFloat("_Test", (float)CompareFunction.LessEqual);

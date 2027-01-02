@@ -10,7 +10,7 @@ namespace Skate
     public sealed class SkaterModel
     {
         public const int Bones = 17;
-        /// <summary>From the soles down to the ice: BLADE in Art/Skate/skater.py.</summary>
+        /// <summary>From the soles down to the ice: BLADE in Art/ThinIce/skater.py.</summary>
         public const float Blade = 0.075f;
 
         public readonly Transform Root;

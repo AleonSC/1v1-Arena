@@ -11,7 +11,7 @@ using UnityEngine;
 /// The game itself is in Sim/ (no scene objects, 60 steps a second); everything on screen is in LairView. Between them goes a
 /// LairState. Online the whole game is sent, and the joiner's machine runs its own a little ahead of it, so that whoever they
 /// play answers at once: see Sim/Online.cs. The models, the light in them and the way everybody moves are made in Blender: see
-/// Art/Monologue.
+/// Art/TheMonologue.
 /// </summary>
 public class Monologue : Scenario
 {

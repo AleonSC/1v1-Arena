@@ -45,7 +45,7 @@ namespace Loops
     {
         public const int Hips = 0, Chest = 1, Head = 2, ArmL = 3, ForeL = 4, HandL = 5, ArmR = 6, ForeR = 7, HandR = 8, ThighL = 9, ShinL = 10, FootL = 11, ThighR = 12, ShinR = 13, FootR = 14, Bones = 15;
 
-        /// <summary>The joints of the model as it was made, facing +z. Art/Loops/suit.py reads them from here.</summary>
+        /// <summary>The joints of the model as it was made, facing +z. Art/Again/suit.py reads them from here.</summary>
         public static readonly Vector3[] Rest =
         {
             new Vector3(0f, 0.950f, 0f),          // hips

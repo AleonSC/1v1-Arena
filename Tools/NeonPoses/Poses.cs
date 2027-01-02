@@ -8,7 +8,7 @@ using Neon.Sim;
 using UnityEngine;
 
 /// <summary>
-/// Two moments out of Ricochet, bone by bone: red bends over backwards, and blue has just thrown. Art/Neon/menu.py makes the menu's
+/// Two moments out of Ricochet, bone by bone: red bends over backwards, and blue has just thrown. Art/Ricochet/menu.py makes the menu's
 /// picture of them, without Unity.
 /// </summary>
 static class Poses
@@ -26,7 +26,7 @@ static class Poses
 
     static void Main()
     {
-        string work = Environment.GetEnvironmentVariable("NEON_WORK") ?? Path.Combine(Folder(), "..", "..", "Art", "Neon", "work");
+        string work = Environment.GetEnvironmentVariable("NEON_WORK") ?? Path.Combine(Folder(), "..", "..", "Art", "Ricochet", "work");
         Directory.CreateDirectory(work);
         var red = new Runner(0) { Pos = new Vector2(0f, -2.2f), Act = Act.Plant, T = 1f, Lean = new Vector2(0.10f, -1f) };
         var blue = new Runner(1) { Pos = new Vector2(-0.9f, 1.1f), Yaw = 14f, Pitch = -4f, SinceThrow = 0.05f, Flow = new Vector2(0f, 3f), Vel = new Vector2(0f, -3f), Stride = 0.2f };

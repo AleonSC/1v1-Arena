@@ -7,8 +7,8 @@ using UnityEngine.Rendering;
 namespace Tin
 {
     /// <summary>
-    /// Puts on the screen what TinShow asks for. The models come from Art/Tin, all of them in two files (Resources/Tin/Street.bytes and Things.bytes); how those
-    /// are laid out is in write() in Art/Tin/shapes.py.
+    /// Puts on the screen what TinShow asks for. The models come from Art/KickTheCan, all of them in two files (Resources/KickTheCan/Street.bytes and Things.bytes); how those
+    /// are laid out is in write() in Art/KickTheCan/shapes.py.
     /// </summary>
     public sealed class TinStage
     {
@@ -63,15 +63,15 @@ namespace Tin
         public static Material Get(string name)
         {
             if (materials.TryGetValue(name, out var m) && m != null) return m;
-            var shader = Resources.Load<Shader>("Tin/" + name);
-            if (shader == null) { Debug.LogError("Missing shader: Resources/Tin/" + name); shader = Make.LitBase.shader; }
+            var shader = Resources.Load<Shader>("KickTheCan/" + name);
+            if (shader == null) { Debug.LogError("Missing shader: Resources/KickTheCan/" + name); shader = Make.LitBase.shader; }
             return materials[name] = new Material(shader) { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset };
         }
 
         static void Read(string file)
         {
-            var asset = Resources.Load<TextAsset>("Tin/" + file);
-            if (asset == null) { Debug.LogError("Missing models: Resources/Tin/" + file + ".bytes"); return; }
+            var asset = Resources.Load<TextAsset>("KickTheCan/" + file);
+            if (asset == null) { Debug.LogError("Missing models: Resources/KickTheCan/" + file + ".bytes"); return; }
             var all = asset.bytes;
             Resources.UnloadAsset(asset);
             int at = 0;

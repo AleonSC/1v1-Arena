@@ -1,6 +1,6 @@
 """What's done after Blender: python finish.py [card clay contraption thriller], from $PRONE_WORK's renders to <look>_done.png there."""
 import sys, os, json, math
-HERE = os.path.dirname(os.path.abspath(__file__)); os.environ['SHOTGUN_WORK'] = os.environ.get('PRONE_WORK', '/tmp/prone'); sys.path.insert(0, os.path.join(HERE, '../../Art/Dibs/source'))
+HERE = os.path.dirname(os.path.abspath(__file__)); os.environ['SHOTGUN_WORK'] = os.environ.get('PRONE_WORK', '/tmp/prone'); sys.path.insert(0, os.path.join(HERE, '../../Art/Shotgun/source'))
 from press import *
 def soft(a, lo, hi): t = np.clip((a - lo) / (hi - lo), 0, 1); return t * t * (3 - 2 * t)
 def glow(c, over, *k): hot = np.clip(c - over, 0, 1.5); return c + sum(blur(hot, r) * a for r, a in k)

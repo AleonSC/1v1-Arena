@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// Two bathers steal the sea, one bucket at a time. The rules are in WishYouWereHere/Sim (numbers in Rules.cs, the beach and what lies on it in
-/// Shore.cs), how it looks in WishYouWereHere/BeachView.cs, and the models come from Art/Beach. This fits it into the arena.
+/// Shore.cs), how it looks in WishYouWereHere/BeachView.cs, and the models come from Art/WishYouWereHere. This fits it into the arena.
 ///
 /// Online the whole game is sent, and the joiner's machine runs its own a little ahead of it: see WishYouWereHere/Sim/Online.cs.
 /// </summary>

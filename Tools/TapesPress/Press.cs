@@ -63,7 +63,7 @@ static class Pictures
         }
         Paper.Shoot(view.Camera, what, $"{g.Phase} {g.T:F1} s, tape {g.Turn + 1}, {g.Runner.Mode} at {g.Runner.At.x:F1} {g.Runner.At.y:F1} {g.Runner.At.z:F1}", view.Camera.GetComponent<TapesDeck>());
     }
-    /// <summary>For Art/Tapes/menu.py: menu, then which line, how many seconds in, and where the camera is as seen by whoever runs (right, up, ahead), with commas.</summary>
+    /// <summary>For Art/RunItBack/menu.py: menu, then which line, how many seconds in, and where the camera is as seen by whoever runs (right, up, ahead), with commas.</summary>
     static void Menu(string what)
     {
         var n = what.Split(':')[1].Split(',').Select(float.Parse).ToArray();

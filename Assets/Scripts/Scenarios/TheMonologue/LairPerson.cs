@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Lair
 {
     /// <summary>
-    /// Somebody in the lair. The model comes with its bones; what they do comes from Moves.txt, which Art/Monologue/moves.py
+    /// Somebody in the lair. The model comes with its bones; what they do comes from Moves.txt, which Art/TheMonologue/moves.py
     /// writes: rows of poses, each of them how far every bone is turned from the way the model was made, about the character's
     /// own axes. Whatever is lowest then touches the ground, unless they are in the air: then they hang by the hips. Arms and head
     /// can be in another move than the legs.
@@ -100,8 +100,8 @@ namespace Lair
         {
             if (moves != null) return;
             moves = new Dictionary<string, Move>();
-            var text = Resources.Load<TextAsset>("Monologue/Moves");
-            if (text == null) { Debug.LogError("Missing: Resources/Monologue/Moves.txt"); return; }
+            var text = Resources.Load<TextAsset>("TheMonologue/Moves");
+            if (text == null) { Debug.LogError("Missing: Resources/TheMonologue/Moves.txt"); return; }
             Move move = null;
             foreach (string line in text.text.Split('\n'))
             {

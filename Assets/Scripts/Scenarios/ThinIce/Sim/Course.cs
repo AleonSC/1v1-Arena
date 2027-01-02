@@ -4,7 +4,7 @@ namespace Skate.Sim
 {
     /// <summary>
     /// Where a race is run: a line of ice with bends in it, and thin ice here and there. Places on it are told by how far along (s)
-    /// and how far to the right of the middle (x) they are. Art/Skate/maps.py reads the bends from here for the models: after a change, make those again.
+    /// and how far to the right of the middle (x) they are. Art/ThinIce/maps.py reads the bends from here for the models: after a change, make those again.
     /// </summary>
     public sealed class Course
     {
@@ -46,7 +46,7 @@ namespace Skate.Sim
         /// <summary>The number of a race on that map. any: whatever chance came up with.</summary>
         public static int SeedFor(int map, int any) => any * All.Length + map;
 
-        /// <summary>Which one it is, the name of its folder in Resources/Skate, and what players call it.</summary>
+        /// <summary>Which one it is, the name of its folder in Resources/ThinIce, and what players call it.</summary>
         public int Index => System.Array.IndexOf(All, this);
         public readonly string Folder, Name;
 

@@ -4,10 +4,10 @@ using UnityEngine.Rendering;
 
 namespace Gods
 {
-    /// <summary>What World.png has on it, 4 by 4 from the top left. Art/Gods/textures.py paints it.</summary>
+    /// <summary>What World.png has on it, 4 by 4 from the top left. Art/SmallGods/textures.py paints it.</summary>
     public enum Tile { Grass, Dust, Swamp, Sea, Ice, Crater, Cliff, Field, Hut, House, Tower, Roof, Rocket, Plain, Lit, Smoke }
 
-    /// <summary>Brings in what was made in Blender (see Art/Gods) and dresses it in the game's own materials.</summary>
+    /// <summary>Brings in what was made in Blender (see Art/SmallGods) and dresses it in the game's own materials.</summary>
     public static class GodsLook
     {
         static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
@@ -19,8 +19,8 @@ namespace Gods
 
         static T Find<T>(string path) where T : Object
         {
-            var it = Resources.Load<T>("Gods/" + path);
-            if (it == null) Debug.LogError("Missing: Resources/Gods/" + path);
+            var it = Resources.Load<T>("SmallGods/" + path);
+            if (it == null) Debug.LogError("Missing: Resources/SmallGods/" + path);
             return it;
         }
 

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Lunar
 {
     /// <summary>
-    /// A child in pyjamas with a box on their head, put together from rigid pieces (Art/Lunar/pack.py) and posed anew every picture from
+    /// A child in pyjamas with a box on their head, put together from rigid pieces (Art/MoonRace/pack.py) and posed anew every picture from
     /// where the hands, feet, hips and chest are: knees and elbows follow. Ahead, left and up, in metres.
     /// </summary>
     public sealed class LunarBody

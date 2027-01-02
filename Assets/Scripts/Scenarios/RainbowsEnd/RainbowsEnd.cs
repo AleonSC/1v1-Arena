@@ -6,9 +6,9 @@ using UnityEngine;
 /// Third-person race over floating islands: two carriers, two courses side by side, a sack of gold each, held overhead. The
 /// sack and every coin in it are simulated, so rough handling spills them. Most gold in the pot at the end of the rainbow wins.
 ///
-/// The game itself is in RainbowsEnd/Sim/ (no scene objects, 60 steps a second); everything on screen is in Rainbow/RainView.
+/// The game itself is in RainbowsEnd/Sim/ (no scene objects, 60 steps a second); everything on screen is in RainbowsEnd/RainView.
 /// Between them goes a RainState, which is also what online play sends, so the joiner draws the race itself. The models are
-/// made in Blender: see Art/Rainbow.
+/// made in Blender: see Art/RainbowsEnd.
 /// </summary>
 public class RainbowsEnd : Scenario
 {

@@ -18,7 +18,7 @@ namespace Cosplay
         static readonly Dictionary<string, Texture2D> pictures = new Dictionary<string, Texture2D>();
         static int next;
 
-        public static Venue Venue => venue ?? (venue = new Venue(Resources.Load<TextAsset>("Cosplay/World").bytes));
+        public static Venue Venue => venue ?? (venue = new Venue(Resources.Load<TextAsset>("SayCheese/World").bytes));
         public static Mesh Hall => hall;
         public static Mesh Signs => signs;
         public static Mesh Flash => flash;
@@ -30,7 +30,7 @@ namespace Cosplay
         public static Material Of(string name)
         {
             if (made.TryGetValue(name, out var m) && m != null) return m;
-            m = new Material(Resources.Load<Shader>("Cosplay/" + name)) { name = name, enableInstancing = name == "ConPeople", hideFlags = HideFlags.DontUnloadUnusedAsset };
+            m = new Material(Resources.Load<Shader>("SayCheese/" + name)) { name = name, enableInstancing = name == "ConPeople", hideFlags = HideFlags.DontUnloadUnusedAsset };
             if (name == "ConSign") m.mainTexture = Picture("Signs");
             if (name == "ConHall") m.SetTexture("_Floor", Picture("Floor"));
             return made[name] = m;
@@ -39,7 +39,7 @@ namespace Cosplay
         public static Texture2D Picture(string name)
         {
             if (pictures.TryGetValue(name, out var t) && t != null) return t;
-            return pictures[name] = Resources.Load<Texture2D>("Cosplay/" + name);
+            return pictures[name] = Resources.Load<Texture2D>("SayCheese/" + name);
         }
 
         public static Mesh Head(int i, int level) => shapes[i * Venue.Levels + level];

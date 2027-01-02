@@ -6,12 +6,12 @@ using Object = UnityEngine.Object;
 namespace Skate
 {
     /// <summary>
-    /// Brings in the models made in Blender (see Art/Skate) and gives them their materials. Every mesh in them is named
+    /// Brings in the models made in Blender (see Art/ThinIce) and gives them their materials. Every mesh in them is named
     /// Part_Material, and that is all the game goes by.
     /// </summary>
     public static class SkateLook
     {
-        /// <summary>Stretches of the canal before this one have their light in Fields.png, the rest in Town.png: HALFWAY in Art/Skate/light.py.</summary>
+        /// <summary>Stretches of the canal before this one have their light in Fields.png, the rest in Town.png: HALFWAY in Art/ThinIce/light.py.</summary>
         const string Halfway = "S06";
         const float Paint = 0f, Window = 1f, Thin = 2f, Lamp = 3f, Snowy = 4f; // kinds, as SkateSolid.cginc knows them
 
@@ -29,9 +29,9 @@ namespace Skate
 
         static Shader Load(string name)
         {
-            var s = Resources.Load<Shader>("Skate/" + name);
+            var s = Resources.Load<Shader>("ThinIce/" + name);
             if (s != null) return s;
-            Debug.LogError("Missing shader: Resources/Skate/" + name);
+            Debug.LogError("Missing shader: Resources/ThinIce/" + name);
             return Make.LitBase.shader;
         }
 
@@ -41,7 +41,7 @@ namespace Skate
 
         static readonly HashSet<string> own = new HashSet<string> { "Canal", "Fields", "Town", "Air", "Sky", "Places" };
         /// <summary>What every map has its own of is in the map's folder.</summary>
-        static string Where(string name) => own.Contains(name) ? "Skate/" + Course.Folder + "/" + name : "Skate/" + name;
+        static string Where(string name) => own.Contains(name) ? "ThinIce/" + Course.Folder + "/" + name : "ThinIce/" + name;
         public static TextAsset Places => Resources.Load<TextAsset>(Where("Places"));
 
         static Texture2D Picture(string name)

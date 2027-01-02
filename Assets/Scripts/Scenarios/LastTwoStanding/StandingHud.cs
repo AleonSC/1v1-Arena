@@ -153,7 +153,7 @@ namespace Standing
 
         void Icon(Rect r, int n, float alpha)
         {
-            if (icons[n] == null) icons[n] = Resources.Load<Texture2D>("Standing/Icons/" + pictures[n]);
+            if (icons[n] == null) icons[n] = Resources.Load<Texture2D>("LastTwoStanding/Icons/" + pictures[n]);
             if (icons[n] != null) UI.Image(r, icons[n], alpha);
         }
 

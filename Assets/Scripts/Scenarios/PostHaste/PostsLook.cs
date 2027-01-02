@@ -19,9 +19,9 @@ namespace Posts
         static Task<byte[]> grain;
         static readonly Task<Solid>[] solids = new Task<Solid>[2];
 
-        public static Material Body => body != null ? body : (body = New("Posts/PostsBody"));
-        public static Material Paint => paint != null ? paint : (paint = New("Posts/PostsPaint"));
-        public static Material Marks => marks != null ? marks : (marks = New("Posts/PostsMarks"));
+        public static Material Body => body != null ? body : (body = New("PostHaste/PostsBody"));
+        public static Material Paint => paint != null ? paint : (paint = New("PostHaste/PostsPaint"));
+        public static Material Marks => marks != null ? marks : (marks = New("PostHaste/PostsMarks"));
         public static Mesh Posts => posts != null ? posts : (posts = Made(PostsShapes.Posts(), "Posts"));
         public static Mesh Lake => lake != null ? lake : (lake = Made(PostsShapes.Lake(), "Lake"));
 
@@ -35,7 +35,7 @@ namespace Posts
             for (int i = 0; i < 2; i++)
             {
                 if (masters[i] != null || solids[i] != null) continue;
-                var bytes = Resources.Load<TextAsset>("Posts/Master" + i).bytes;
+                var bytes = Resources.Load<TextAsset>("PostHaste/Master" + i).bytes;
                 solids[i] = threads ? Task.Run(() => PostsShapes.Master(bytes)) : Task.FromResult(PostsShapes.Master(bytes));
             }
         }

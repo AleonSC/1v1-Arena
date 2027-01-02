@@ -10,7 +10,7 @@ using UnityEngine;
 
 /// <summary>
 /// Plays the Handoff to a few good moments and writes down where everything is then: the camera, every limb, both cases and what's in
-/// them. Art/Handoff/look.py and menu.py make pictures of them. An argument sets how wide the picture is next to its height (1.778).
+/// them. Art/TheHandoff/look.py and menu.py make pictures of them. An argument sets how wide the picture is next to its height (1.778).
 /// With "film" as the argument it writes down whole handoffs, picture by picture, one for each way it can end.
 /// </summary>
 static class Poses
@@ -88,7 +88,7 @@ static class Poses
 
     static void Main(string[] args)
     {
-        string work = Path.Combine(Folder(), "..", "..", "Art", "Handoff", "work");
+        string work = Path.Combine(Folder(), "..", "..", "Art", "TheHandoff", "work");
         Directory.CreateDirectory(work);
         if (args.Length > 0 && args[0] == "film")
         {

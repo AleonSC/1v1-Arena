@@ -1,4 +1,4 @@
-// Plays film.js in the street of ../../Art/Standing/source: camera, soldiers, sound in time, and the bar to go through the shots.
+// Plays film.js in the street of ../../Art/LastTwoStanding/source: camera, soldiers, sound in time, and the bar to go through the shots.
 {
 const $=id=>document.getElementById(id),calm=matchMedia('(prefers-reduced-motion: reduce)').matches,small=matchMedia('(pointer:coarse)').matches;
 let at0=0;for(const s of FILM){s.t0=at0;at0+=s.len}

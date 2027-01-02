@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Bmx
 {
-    /// <summary>What it's all drawn with. The shaders are in Resources/Bmx.</summary>
+    /// <summary>What it's all drawn with. The shaders are in Resources/BigAir.</summary>
     public static class BmxLook
     {
         /// <summary>Alpha says what it's made of: see BmxInk.shader. The page only cares about what is painted.</summary>
@@ -23,7 +23,7 @@ namespace Bmx
         static Material ink, page;
         static Material From(string shader)
         {
-            var s = Resources.Load<Shader>("Bmx/" + shader);
+            var s = Resources.Load<Shader>("BigAir/" + shader);
             if (s == null || !s.isSupported) return null;
             return new Material(s) { hideFlags = HideFlags.HideAndDontSave };
         }

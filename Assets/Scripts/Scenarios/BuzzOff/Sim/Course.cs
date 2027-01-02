@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Buzz.Sim
 {
     /// <summary>
-    /// The way through a map: a closed line through its knots, which Art/Buzz/base.py reads too, so that everything is built round it.
+    /// The way through a map: a closed line through its knots, which Art/BuzzOff/base.py reads too, so that everything is built round it.
     /// y is up, and everything is in units of ten centimetres. The knots of every map are in a file of its own: House.cs and the others.
     /// </summary>
     public sealed class Course

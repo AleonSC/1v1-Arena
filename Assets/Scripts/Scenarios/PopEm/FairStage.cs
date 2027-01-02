@@ -7,8 +7,8 @@ using UnityEngine.Rendering;
 namespace Fair
 {
     /// <summary>
-    /// Puts on the screen what FairShow asks for, for one camera at a time. The models come from Art/Fair, all of them in two files
-    /// (Resources/Fair/Places.bytes and Toons.bytes); how those are laid out is in write() in Art/Fair/kit.py.
+    /// Puts on the screen what FairShow asks for, for one camera at a time. The models come from Art/PopEm, all of them in two files
+    /// (Resources/PopEm/Places.bytes and Toons.bytes); how those are laid out is in write() in Art/PopEm/kit.py.
     /// </summary>
     public sealed class FairStage
     {
@@ -52,15 +52,15 @@ namespace Fair
         public static Material Get(string name)
         {
             if (materials.TryGetValue(name, out var m) && m != null) return m;
-            var shader = Resources.Load<Shader>("Fair/" + name);
-            if (shader == null) { Debug.LogError("Missing shader: Resources/Fair/" + name); shader = Make.LitBase.shader; }
+            var shader = Resources.Load<Shader>("PopEm/" + name);
+            if (shader == null) { Debug.LogError("Missing shader: Resources/PopEm/" + name); shader = Make.LitBase.shader; }
             return materials[name] = new Material(shader) { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset };
         }
 
         static void Read(string file)
         {
-            var asset = Resources.Load<TextAsset>("Fair/" + file);
-            if (asset == null) { Debug.LogError("Missing models: Resources/Fair/" + file + ".bytes"); return; }
+            var asset = Resources.Load<TextAsset>("PopEm/" + file);
+            if (asset == null) { Debug.LogError("Missing models: Resources/PopEm/" + file + ".bytes"); return; }
             var all = asset.bytes;
             Resources.UnloadAsset(asset);
             int at = 0;

@@ -7,9 +7,9 @@ using UnityEngine;
 /// Third-person race through a supermarket: two shopping lists, two carts, three registers. Whoever stands at a register
 /// first with everything on their list in the cart wins. Hard knocks throw things back out.
 ///
-/// The game itself is in ExpressLane/Sim/ (no scene objects, 60 steps a second); everything on screen is in Mart/MartView. Between
+/// The game itself is in ExpressLane/Sim/ (no scene objects, 60 steps a second); everything on screen is in ExpressLane/MartView. Between
 /// them goes a MartState. Online the whole game is sent, and the joiner's machine runs its own a little ahead of it: see
-/// ExpressLane/Sim/Online.cs. The models are made in Blender: see Art/Mart.
+/// ExpressLane/Sim/Online.cs. The models are made in Blender: see Art/ExpressLane.
 /// </summary>
 public class ExpressLane : Scenario
 {

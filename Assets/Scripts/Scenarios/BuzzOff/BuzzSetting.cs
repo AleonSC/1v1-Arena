@@ -17,7 +17,7 @@ namespace Buzz
         public bool Always;
     }
 
-    /// <summary>How a map looks and sounds, apart from what Art/Buzz made of it.</summary>
+    /// <summary>How a map looks and sounds, apart from what Art/BuzzOff made of it.</summary>
     public sealed class BuzzSetting
     {
         /// <summary>How much haze there is, how bright the drones' lamps seem, and how far one can see.</summary>

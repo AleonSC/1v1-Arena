@@ -5,7 +5,7 @@ namespace Buzz.Sim
 {
     /// <summary>
     /// Dad's garage, late on a Saturday. x goes from the drive (less than 0) through the garage's door to the shelves (110), z from the wall
-    /// with the bicycle (0) to the workbench (62). Models: Art/Buzz/garage.py, which reads the course from here; what moves must fit it.
+    /// with the bicycle (0) to the workbench (62). Models: Art/BuzzOff/garage.py, which reads the course from here; what moves must fit it.
     /// </summary>
     public sealed class Garage : Map
     {

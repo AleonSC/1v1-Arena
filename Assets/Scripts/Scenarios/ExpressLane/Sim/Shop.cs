@@ -37,7 +37,7 @@ namespace Mart.Sim
     /// <summary>
     /// The floor plan. x: to the right, z (y in a Vector2): away from the street. Registers in front, five aisles in two rows of
     /// shelves behind them, fruit on the left, drinks on the right, frozen food and dairy along the back. The building is the
-    /// same every time, what stands where isn't. Art/Mart/shop.py has the same numbers: a test compares them.
+    /// same every time, what stands where isn't. Art/ExpressLane/shop.py has the same numbers: a test compares them.
     /// </summary>
     public sealed class Shop
     {

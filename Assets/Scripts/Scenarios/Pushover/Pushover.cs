@@ -6,7 +6,7 @@ using UnityEngine;
 /// <summary>
 /// A coin pusher for two: a long table full of coins, a golden monkey in the middle, and a player at either end who wants it over the
 /// other one's edge. Every coin is a real one. The rules and the physics are in Pushover/Sim (numbers in Rules.cs), how it looks in
-/// Pushover/PushView.cs, and the machine comes from Art/Push. This fits it into the arena.
+/// Pushover/PushView.cs, and the machine comes from Art/Pushover. This fits it into the arena.
 ///
 /// Online the host plays the game and sends what there is to see, a third of the coins at a time (Pushover/Sim/Scene.cs). The joiner
 /// sees that a moment later, but its own chute follows its own hands at once.

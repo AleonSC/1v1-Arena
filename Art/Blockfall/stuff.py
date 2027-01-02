@@ -1,4 +1,4 @@
-"""Blockfall's workbench: Dumpster Dive's (../Dump/base.py), with this game's materials and folders.
+"""Blockfall's workbench: Dumpster Dive's (../DumpsterDive/base.py), with this game's materials and folders.
 
 A spot (x, y, z) of the game is at (-x, -z, y) here: G() turns one into the other. A model's front looks along -y, its right hand
 is at -x. One material does for everything (FallSolid.shader); a vertex carries
@@ -8,7 +8,7 @@ is at -x. One material does for everything (FallSolid.shader); a vertex carries
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.environ['DUMP_WORK'] = WORK = os.environ.get('FALL_WORK', os.path.join(HERE, 'work'))
-sys.path.append(os.path.join(HERE, '..', 'Dump'))
+sys.path.append(os.path.join(HERE, '..', 'DumpsterDive'))
 sys.dont_write_bytecode = True
 import base
 from base import *

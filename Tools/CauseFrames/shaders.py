@@ -1,10 +1,10 @@
-"""Turns the shaders in Assets/Resources/Cause into something that runs without Unity: every pass goes through Unity's own includes, then
+"""Turns the shaders in Assets/Resources/ProbableCause into something that runs without Unity: every pass goes through Unity's own includes, then
 glslang and spirv-cross make GLSL of it. Needs glslangValidator and spirv-cross on the path, and UNITY_INCLUDES: the CGIncludes folder of an editor
 (Editor/Data/CGIncludes)."""
 import json, os, re, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
-FOLDER = os.path.join(ROOT, 'Assets', 'Resources', 'Cause')
+FOLDER = os.path.join(ROOT, 'Assets', 'Resources', 'ProbableCause')
 UNITY = os.environ.get('UNITY_INCLUDES', '/opt/unity/Editor/Data/CGIncludes')
 # What Unity sets itself when it compiles for OpenGL 4.5.
 ALWAYS = ['SHADER_API_GLCORE=1', 'UNITY_ENABLE_CBUFFER=1', 'SHADER_API_DESKTOP=1', 'SHADER_TARGET=35', 'UNITY_VERSION=60000030', 'UNITY_NO_DXT5nm=1']

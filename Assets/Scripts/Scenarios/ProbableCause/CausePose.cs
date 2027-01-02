@@ -4,7 +4,7 @@ using UnityEngine;
 namespace TrafficStop
 {
     public enum Bone { Torso, Head, HandL, HandR, ThighL, ThighR, ShinL, ShinR, FootL, FootR, Count }
-    /// <summary>Which of the modelled hands to show: POSES in Art/Cause/people.py, in the same order.</summary>
+    /// <summary>Which of the modelled hands to show: POSES in Art/ProbableCause/people.py, in the same order.</summary>
     public enum Grasp { Open, Grip, Fist, Point, Wave, Pinch, Count }
 
     /// <summary>What a pose has to know that isn't in the state: how long ago something happened, in seconds, and where the car is.</summary>
@@ -24,7 +24,7 @@ namespace TrafficStop
     /// How the driver sits, fumbles and sweats, and how the officer walks, leans in and writes things down: where every part of a body
     /// goes, and the hands that players see of themselves. Nobody has arms. To animate a hand, say where it should be, which way its
     /// fingers and its back point and which grasp it has (DriverHand, OfficerHand): Float takes it there. Parts are measured in
-    /// Art/Cause/people.py.
+    /// Art/ProbableCause/people.py.
     /// </summary>
     public sealed class CausePose
     {

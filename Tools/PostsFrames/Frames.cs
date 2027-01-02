@@ -44,7 +44,7 @@ static class Frames
 
     static void Main(string[] args)
     {
-        string root = Path.Combine(Folder(), "..", ".."), work = Environment.GetEnvironmentVariable("POSTS_WORK") ?? Path.Combine(root, "Art", "Posts", "work"), models = Path.Combine(root, "Assets", "Resources", "Posts");
+        string root = Path.Combine(Folder(), "..", ".."), work = Environment.GetEnvironmentVariable("POSTS_WORK") ?? Path.Combine(root, "Art", "PostHaste", "work"), models = Path.Combine(root, "Assets", "Resources", "PostHaste");
         Directory.CreateDirectory(work);
         File.WriteAllBytes(Path.Combine(work, "noise.bin"), PostsNoise.Make());
         for (int i = 0; i < 2; i++) Write(Path.Combine(work, "man" + i + ".bin"), PostsShapes.Master(File.ReadAllBytes(Path.Combine(models, "Master" + i + ".bytes"))));
@@ -150,7 +150,7 @@ static class Frames
             if (still == 0) mood *= 0.86f;
             for (int i = 0; i < 2; i++) bodies[i].Set(g.Poses[i], dt);
             marks.Tick(g, g.Poses, dt);
-            if (menu) eye.Look(new Vector3(3.0f, 1.12f, -1.05f), new Vector3(0f, 0.86f, 0.02f), 0.50f, aspect); // from the side: Art/Posts/menu.py
+            if (menu) eye.Look(new Vector3(3.0f, 1.12f, -1.05f), new Vector3(0f, 0.86f, 0.02f), 0.50f, aspect); // from the side: Art/PostHaste/menu.py
             else if (film && n * Rules.Frame < PostsFilm.Cut) PostsFilm.Look(eye, g.Poses[0], g.Poses[1], n * Rules.Frame, aspect);
             else eye.Tick(g, aspect, Rules.Frame);
             marks.Fill(eye);

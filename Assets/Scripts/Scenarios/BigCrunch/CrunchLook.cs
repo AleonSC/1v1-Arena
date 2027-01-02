@@ -25,8 +25,8 @@ namespace Crunch
 
         public static Material Get(string shader)
         {
-            var s = Resources.Load<Shader>("Crunch/" + shader);
-            if (s == null) Debug.LogError("Missing shader: Resources/Crunch/" + shader);
+            var s = Resources.Load<Shader>("BigCrunch/" + shader);
+            if (s == null) Debug.LogError("Missing shader: Resources/BigCrunch/" + shader);
             return new Material(s) { name = shader, hideFlags = HideFlags.DontSave };
         }
 

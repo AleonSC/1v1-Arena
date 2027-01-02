@@ -6,7 +6,7 @@ using UnityEngine;
 namespace FloorIsLava
 {
     /// <summary>
-    /// Brings in the models made in Blender (see Art/Lava), gives them their materials, and tells the shaders how hot it is.
+    /// Brings in the models made in Blender (see Art/TheFloorIsLava), gives them their materials, and tells the shaders how hot it is.
     /// Every mesh is named Part_Material, and that is all the game goes by.
     /// </summary>
     public static class LavaLook
@@ -14,7 +14,7 @@ namespace FloorIsLava
         /// <summary>Texture, smoothness, metalness, and 1 if it's a picture (see House.shader). Many are borrowed from the living room and the museum.</summary>
         static readonly Dictionary<string, (string texture, float smooth, float metal, float sort)> Table = new Dictionary<string, (string, float, float, float)>
         {
-            ["Stars"] = ("Lava/Stars", 0.14f, 0f, 0f), ["Leaves"] = ("Lava/Leaves", 0.14f, 0f, 0f), ["Wallpaper"] = ("Den/Wallpaper", 0.16f, 0f, 0f), ["Plaid"] = ("Den/Plaid", 0.06f, 0f, 0f), ["Quilt"] = ("Den/Quilt", 0.06f, 0f, 1f),
+            ["Stars"] = ("TheFloorIsLava/Stars", 0.14f, 0f, 0f), ["Leaves"] = ("TheFloorIsLava/Leaves", 0.14f, 0f, 0f), ["Wallpaper"] = ("Den/Wallpaper", 0.16f, 0f, 0f), ["Plaid"] = ("Den/Plaid", 0.06f, 0f, 0f), ["Quilt"] = ("Den/Quilt", 0.06f, 0f, 1f),
             ["Decal"] = ("Den/Decals", 0.45f, 0f, 1f), ["Screen"] = ("Den/Decals", 0.8f, 0f, 1f), ["Paper"] = ("Den/Posters", 0.3f, 0f, 1f), ["Panel"] = ("Heist/Wood", 0.42f, 0f, 0f), ["Wood"] = ("Heist/Wood", 0.55f, 0f, 0f),
             ["Steel"] = ("Heist/Metal", 0.6f, 0.85f, 0f), ["Plastic"] = ("Heist/Smooth", 0.55f, 0f, 0f), ["Gloss"] = ("Heist/Smooth", 0.9f, 0f, 0f), ["Rubber"] = ("Heist/Smooth", 0.3f, 0f, 0f), ["Paint"] = ("Heist/Smooth", 0.6f, 0f, 0f),
             ["Cloth"] = ("Heist/Fabric", 0.06f, 0f, 0f), ["Plaster"] = ("Heist/Plaster", 0.18f, 0f, 0f), ["Stone"] = ("Heist/Stone", 0.3f, 0f, 0f), ["Cardboard"] = ("Heist/Smooth", 0.12f, 0f, 0f),
@@ -31,9 +31,9 @@ namespace FloorIsLava
 
         static Shader Load(string name)
         {
-            var s = Resources.Load<Shader>("Lava/" + name);
+            var s = Resources.Load<Shader>("TheFloorIsLava/" + name);
             if (s != null) return s;
-            Debug.LogError("Missing shader: Resources/Lava/" + name);
+            Debug.LogError("Missing shader: Resources/TheFloorIsLava/" + name);
             return Make.LitBase.shader;
         }
 
@@ -41,7 +41,7 @@ namespace FloorIsLava
         public static void Prepare()
         {
             if (solid == null) { solid = Load("House"); melt = Load("Lava"); }
-            foreach (string name in new[] { "Light", "Heat", "AirRoom", "AirHeat", "Map", "Flow" }) BakedLight.Set("_Lava" + name, Resources.Load<Texture2D>("Lava/" + name));
+            foreach (string name in new[] { "Light", "Heat", "AirRoom", "AirHeat", "Map", "Flow" }) BakedLight.Set("_Lava" + name, Resources.Load<Texture2D>("TheFloorIsLava/" + name));
         }
 
         /// <summary>
@@ -98,9 +98,9 @@ namespace FloorIsLava
         {
             var holder = new GameObject(name).transform;
             holder.SetParent(parent, false);
-            var source = Resources.Load<GameObject>("Lava/" + name);
+            var source = Resources.Load<GameObject>("TheFloorIsLava/" + name);
             var model = new DenModel(holder);
-            if (source == null) { Debug.LogError("Missing model: Resources/Lava/" + name); return model; }
+            if (source == null) { Debug.LogError("Missing model: Resources/TheFloorIsLava/" + name); return model; }
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
             Object.Instantiate(source, holder, false);
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))

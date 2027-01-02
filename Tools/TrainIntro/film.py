@@ -3,14 +3,14 @@
     film.py resources                                     what TrainIntro has to know about the game's models
     film.py print <folder> <width> <height> <part>/<of>   the frames TrainIntro wrote there, as <n>.jpg
 
-Art/Train/press.py draws; what's added here is TrainCut.shader.
+Art/LastTrain/press.py draws; what's added here is TrainCut.shader.
 """
 import os, sys
 import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..')
-sys.path.insert(0, os.path.join(ROOT, 'Art', 'Train'))
+sys.path.insert(0, os.path.join(ROOT, 'Art', 'LastTrain'))
 import press as bill
 
 

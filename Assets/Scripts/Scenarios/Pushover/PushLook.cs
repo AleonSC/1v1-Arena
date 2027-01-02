@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 namespace Push
 {
     /// <summary>
-    /// Pushover's colours, materials and models. The models come out of one file that Art/Push writes (Resources/Push/Models.bytes),
+    /// Pushover's colours, materials and models. The models come out of one file that Art/Pushover writes (Resources/Pushover/Models.bytes),
     /// the shaders are in the same folder. Set() tells those what they need to know; a flash somewhere lights up all around it.
     /// </summary>
     public static class PushLook
@@ -25,8 +25,8 @@ namespace Push
         static Material New(string name, string shader)
         {
             if (made.TryGetValue(name, out var m) && m != null) return m;
-            var s = Resources.Load<Shader>("Push/" + shader);
-            if (s == null) { Debug.LogError("Missing shader: Resources/Push/" + shader); s = Make.LitBase.shader; }
+            var s = Resources.Load<Shader>("Pushover/" + shader);
+            if (s == null) { Debug.LogError("Missing shader: Resources/Pushover/" + shader); s = Make.LitBase.shader; }
             return made[name] = new Material(s) { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset };
         }
 
@@ -61,8 +61,8 @@ namespace Push
 
         public static Texture2D Picture(string name)
         {
-            var t = Resources.Load<Texture2D>("Push/" + name);
-            if (t == null) Debug.LogError("Missing picture: Resources/Push/" + name);
+            var t = Resources.Load<Texture2D>("Pushover/" + name);
+            if (t == null) Debug.LogError("Missing picture: Resources/Pushover/" + name);
             return t;
         }
 
@@ -71,16 +71,16 @@ namespace Push
         public static Mesh Model(string name)
         {
             if (models == null || !models.TryGetValue(name, out var m) || m == null) { Load(); models.TryGetValue(name, out m); }
-            if (m == null) Debug.LogError("Missing model: " + name + " in Resources/Push/Models");
+            if (m == null) Debug.LogError("Missing model: " + name + " in Resources/Pushover/Models");
             return m;
         }
 
-        /// <summary>The file as Art/Push/mesh.py writes it.</summary>
+        /// <summary>The file as Art/Pushover/mesh.py writes it.</summary>
         static void Load()
         {
             models = new Dictionary<string, Mesh>();
-            var file = Resources.Load<TextAsset>("Push/Models");
-            if (file == null) { Debug.LogError("Missing models: Resources/Push/Models"); return; }
+            var file = Resources.Load<TextAsset>("Pushover/Models");
+            if (file == null) { Debug.LogError("Missing models: Resources/Pushover/Models"); return; }
             using (var plain = new MemoryStream())
             {
                 using (var packed = new DeflateStream(new MemoryStream(file.bytes), CompressionMode.Decompress)) packed.CopyTo(plain);
@@ -152,7 +152,7 @@ namespace Push
 
         public static void SetPictures()
         {
-            BakedLight.Set("_PushAround", Resources.Load<Texture2D>("Hockey/Around"));
+            BakedLight.Set("_PushAround", Resources.Load<Texture2D>("AirHockey/Around"));
             BakedLight.Set("_PushSides", Picture("Panels"));
         }
     }

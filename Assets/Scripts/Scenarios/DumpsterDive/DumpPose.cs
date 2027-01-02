@@ -9,7 +9,7 @@ namespace Dump
 
     /// <summary>
     /// How a diver stands, wades, throws, punches, holds on and falls over: where every part of the body goes. Also the arms that
-    /// players see of themselves, and where their eyes are. Only sums, nothing from the scene. Parts are measured in Art/Dump/diver.py.
+    /// players see of themselves, and where their eyes are. Only sums, nothing from the scene. Parts are measured in Art/DumpsterDive/diver.py.
     /// </summary>
     public sealed class DumpPose
     {

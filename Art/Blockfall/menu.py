@@ -7,7 +7,7 @@ from stuff import *
 import blocks, diver, runner, shaft
 
 # The figures, lamps and the camera are done the way Dumpster Dive's are.
-spec = importlib.util.spec_from_file_location('dump_menu', os.path.join(HERE, '..', 'Dump', 'menu.py'))
+spec = importlib.util.spec_from_file_location('dump_menu', os.path.join(HERE, '..', 'DumpsterDive', 'menu.py'))
 stage = importlib.util.module_from_spec(spec); spec.loader.exec_module(stage)
 from bpy_extras.object_utils import world_to_camera_view
 

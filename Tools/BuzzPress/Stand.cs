@@ -250,7 +250,7 @@ namespace UnityEngine
         static GameObject Read(string name)
         {
             string file = Path.Combine(Models, name + ".json");
-            if (!File.Exists(file)) { if (File.Exists(Path.Combine(Folder, "Buzz", name + ".fbx"))) throw new Exception("python3 models.py " + name); return null; }
+            if (!File.Exists(file)) { if (File.Exists(Path.Combine(Folder, "BuzzOff", name + ".fbx"))) throw new Exception("python3 models.py " + name); return null; }
             var m = JsonSerializer.Deserialize<Model>(File.ReadAllText(file)); m.File = name + ".bin";
             var root = new GameObject(name);
             foreach (var b in m.bones) { var g = new GameObject(b.name); g.transform.localPosition = V(b.at); g.transform.SetParent(root.transform, false); }

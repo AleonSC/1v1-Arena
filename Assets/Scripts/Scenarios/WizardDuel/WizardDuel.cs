@@ -4,7 +4,7 @@ using Wizardry;
 
 /// <summary>
 /// Two wizards, eight spells and a dark hall that the spells light up. The rules are in WizardDuel/WizardSim.cs, what a spell
-/// costs in Spells.cs, how it all looks in WizardView.cs and Caster.cs, and the models in Art/Wizard. This fits it into
+/// costs in Spells.cs, how it all looks in WizardView.cs and Caster.cs, and the models in Art/WizardDuel. This fits it into
 /// the arena.
 ///
 /// Online it doesn't use the Mirror: both machines draw their own. The host sends the state of the duel, and the joiner

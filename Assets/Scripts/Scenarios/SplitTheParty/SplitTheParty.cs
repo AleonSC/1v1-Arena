@@ -11,7 +11,7 @@ using Rules = Split.Sim.Rules;
 ///
 /// The rules are in SplitTheParty/Sim (no scene objects; the numbers in Rules.cs, the rooms in Room.cs). They write down what happens, and SplitView tells it, one
 /// thing after the other. That list is also what online play sends, so the joiner tells it too and sends back orders. The models come from
-/// Art/Split.
+/// Art/SplitTheParty.
 /// </summary>
 public class SplitTheParty : Scenario
 {

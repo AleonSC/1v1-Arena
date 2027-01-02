@@ -28,7 +28,7 @@ namespace Shoulder
     }
 
     /// <summary>
-    /// The models of Hard Shoulder, from Resources/Shoulder/Models.bytes (Art/Shoulder/pack.py makes it and says what is in it), and what
+    /// The models of Hard Shoulder, from Resources/HardShoulder/Models.bytes (Art/HardShoulder/pack.py makes it and says what is in it), and what
     /// they are drawn with. It looks like one of two films, a summer blockbuster or a night of neon and rain: see Shoulder.cginc.
     /// </summary>
     public static class ShoulderLook
@@ -49,7 +49,7 @@ namespace Shoulder
         static void Load()
         {
             if (pieces.Count > 0) return;
-            var b = Resources.Load<TextAsset>("Shoulder/Models").bytes;
+            var b = Resources.Load<TextAsset>("HardShoulder/Models").bytes;
             int at = 0;
             int Int() { at += 4; return BitConverter.ToInt32(b, at - 4); }
             float Float() { at += 4; return BitConverter.ToSingle(b, at - 4); }
@@ -75,8 +75,8 @@ namespace Shoulder
 
         public static Material Paint(string shader)
         {
-            var s = Resources.Load<Shader>("Shoulder/" + shader);
-            if (s == null) Debug.LogError("Missing shader: Resources/Shoulder/" + shader);
+            var s = Resources.Load<Shader>("HardShoulder/" + shader);
+            if (s == null) Debug.LogError("Missing shader: Resources/HardShoulder/" + shader);
             return new Material(s) { name = shader, hideFlags = HideFlags.DontSave };
         }
 

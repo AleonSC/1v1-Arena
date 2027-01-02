@@ -33,7 +33,7 @@ namespace Shoulder
             hot = rain ? new Color(1f, 0.184f, 0.373f) : new Color(1f, 0.69f, 0f);
             soft = rain ? new Color(1f, 0.545f, 0.643f) : hot;
             edge = new Color(0.208f, 0.839f, 0.816f, 0.4f);
-            for (int i = 0; i < pictures.Length; i++) icons[i] = Resources.Load<Texture2D>("Shoulder/Icon-" + pictures[i]);
+            for (int i = 0; i < pictures.Length; i++) icons[i] = Resources.Load<Texture2D>("HardShoulder/Icon-" + pictures[i]);
         }
 
         public void Reset()

@@ -12,7 +12,7 @@ namespace Dump.Sim
 
     /// <summary>
     /// What doesn't move: the ground (packed rubbish, with everything that is stuck in it), the walls and the incinerator. The
-    /// heights are measured from the very model that is drawn: Art/Dump/pit.py writes Resources/Dump/Ground.bytes.
+    /// heights are measured from the very model that is drawn: Art/DumpsterDive/pit.py writes Resources/DumpsterDive/Ground.bytes.
     /// x goes right, z towards the incinerator, y up, in metres. The middle of the pit is at (0, 0).
     /// </summary>
     public sealed class Pit

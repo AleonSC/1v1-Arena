@@ -118,7 +118,7 @@ namespace Tin
         }
     }
 
-    /// <summary>Which pieces of a face can be seen: see PART in Art/Tin/models.py.</summary>
+    /// <summary>Which pieces of a face can be seen: see PART in Art/KickTheCan/models.py.</summary>
     public static class Looks
     {
         const int Open = 1 << 1, Shut = 1 << 2, Cross = 1 << 3, Grin = 1 << 4, Oh = 1 << 5, Sly = 1 << 6, Grit = 1 << 7;

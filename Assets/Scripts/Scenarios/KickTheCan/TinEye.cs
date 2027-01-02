@@ -127,14 +127,14 @@ namespace Tin
     public sealed class TinGlass : MonoBehaviour
     {
         static readonly int sun = Shader.PropertyToID("_TinSun");
-        /// <summary>FROM in Art/Tin/street.py is the same.</summary>
+        /// <summary>FROM in Art/KickTheCan/street.py is the same.</summary>
         static readonly Vector3 from = new Vector3(-0.50f, 0.86f, 0.62f).normalized;
         public float Now;
 
         void OnPreRender() => Shader.SetGlobalVector(sun, new Vector4(from.x, from.y, from.z, Now));
     }
 
-    /// <summary>Makes a photograph of what that saw (Resources/Tin/TinPage.shader).</summary>
+    /// <summary>Makes a photograph of what that saw (Resources/KickTheCan/TinPage.shader).</summary>
     [RequireComponent(typeof(Camera))]
     public sealed class TinPage : MonoBehaviour
     {

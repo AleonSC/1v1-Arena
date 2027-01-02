@@ -6,7 +6,7 @@ namespace Cats
     /// <summary>Everything there is to catch, on screen: running about, sitting in a mouth, or lying there with a ribbon round it.</summary>
     public sealed class CatsWild
     {
-        const float MouseLong = 0.082f, RatLong = 0.185f, BirdLong = 0.135f, WingLong = 0.075f, FishLong = 0.21f; // the same as in Art/Cats/prey.py
+        const float MouseLong = 0.082f, RatLong = 0.185f, BirdLong = 0.135f, WingLong = 0.075f, FishLong = 0.21f; // the same as in Art/YoureWelcome/prey.py
         static readonly Color[] wings = { new Color(1f, 0.62f, 0.12f), new Color(0.38f, 0.62f, 1f), new Color(1f, 0.92f, 0.35f) };
 
         /// <summary>One animal, made of parts that hang on joints.</summary>

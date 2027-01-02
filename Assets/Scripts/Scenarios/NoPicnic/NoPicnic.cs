@@ -8,7 +8,7 @@ using UnityEngine;
 /// scene objects, 30 steps a second), how it looks in PicnicView. PicnicHand turns a cursor into orders, on either machine.
 ///
 /// Online the host sends the whole game (Sim/Online.cs). The joiner draws that and sends orders back, which the host looks at once more.
-/// The models come from the mockup in Mockups/NoPicnic: see Art/Picnic.
+/// The models come from the mockup in Mockups/NoPicnic: see Art/NoPicnic.
 /// </summary>
 public class NoPicnic : Scenario
 {

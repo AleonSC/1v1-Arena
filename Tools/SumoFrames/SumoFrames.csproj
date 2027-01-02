@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- What Sumo Ring draws at any moment of a bout, in numbers, for Art/Sumo/print.mjs, which runs it. Each moment is written as
+  <!-- What Sumo Ring draws at any moment of a bout, in numbers, for Art/SumoRing/print.mjs, which runs it. Each moment is written as
        dash:1.778:52 (which scene, see Frames.cs : width by height : steps of a sixtieth of a second since its start),
        and perhaps :0, :1 or :both for a look at them from close by. -->
   <PropertyGroup>

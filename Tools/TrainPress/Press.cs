@@ -1,4 +1,4 @@
-// Plays Last Train with two bots and writes down what there is to see at certain moments. Art/Train/press.py turns that into pictures.
+// Plays Last Train with two bots and writes down what there is to see at certain moments. Art/LastTrain/press.py turns that into pictures.
 //     TrainPress <work> <seed> <skill> <width> <height> <who: solo or client> <moment> [<moment> ...]
 // A moment is a second, or something that happens and which one of its kind, with how long after it: shot2+0.05
 using System;
@@ -29,7 +29,7 @@ public static class Press
             var q = line.Split(' ');
             switch (q[0])
             {
-                case "model": Resources.All["Train/" + q[1]] = model = new GameObject(q[1]); break;
+                case "model": Resources.All["LastTrain/" + q[1]] = model = new GameObject(q[1]); break;
                 case "part":
                 {
                     var go = new GameObject(q[1]); go.transform.SetParent(model.transform, false);
@@ -44,7 +44,7 @@ public static class Press
                 case "picture": Resources.All[q[1]] = new Texture2D(int.Parse(q[2]), int.Parse(q[3]), TextureFormat.RGBA32, true, false) { name = q[1] }; break;
             }
         }
-        foreach (string shader in new[] { "TrainSolid", "TrainPage", "TrainCut" }) Resources.All["Train/" + shader] = new Shader { name = shader };
+        foreach (string shader in new[] { "TrainSolid", "TrainPage", "TrainCut" }) Resources.All["LastTrain/" + shader] = new Shader { name = shader };
     }
 
     public static void Main(string[] a)

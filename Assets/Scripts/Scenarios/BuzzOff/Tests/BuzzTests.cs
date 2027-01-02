@@ -14,7 +14,7 @@ namespace Buzz.Tests
     {
         static readonly Solid[] walls = new Solid[Map.All.Length];
         /// <summary>What drones bump into on a map.</summary>
-        public static Solid Walls(int map) => walls[map] ??= new Solid(File.ReadAllBytes(Path.GetFullPath(Path.Combine(Here(), "../../../../Resources/Buzz", Map.All[map].Folder, "Solid.bytes"))));
+        public static Solid Walls(int map) => walls[map] ??= new Solid(File.ReadAllBytes(Path.GetFullPath(Path.Combine(Here(), "../../../../Resources/BuzzOff", Map.All[map].Folder, "Solid.bytes"))));
         static Solid House => Walls(0);
         static readonly Course Course = Map.All[0].Course; // where a test needs no more than some course, it is the house's
         static readonly int[] maps = Enumerable.Range(0, Map.All.Length).ToArray();

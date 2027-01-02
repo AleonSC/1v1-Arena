@@ -1,7 +1,7 @@
 // Draws what Frames.cs wrote down, in Chromium, with the game's own shaders moved over to WebGL: node see.js [width] [height] [scene ...].
-// Pictures go to Art/Curse/work/<scene>.png. Not in it: sparks, and the scoreboard at the top.
+// Pictures go to Art/TheCurse/work/<scene>.png. Not in it: sparks, and the scoreboard at the top.
 const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
-const root = path.join(__dirname, '..', '..'), work = path.join(root, 'Art', 'Curse', 'work'), assets = path.join(root, 'Assets', 'Resources');
+const root = path.join(__dirname, '..', '..'), work = path.join(root, 'Art', 'TheCurse', 'work'), assets = path.join(root, 'Assets', 'Resources');
 const W = +process.argv[2] || 1280, H = +process.argv[3] || 720, only = process.argv.slice(4);
 
 const read = f => fs.readFileSync(path.join(assets, f), 'utf8').replace(/\r/g, '');

@@ -9,7 +9,7 @@ using UnityEngine;
 ///
 /// The race itself is in Sim/ (no scene objects, 120 steps a second); everything on screen is in SkateView. Online, the joiner runs
 /// the same race a little ahead of the host's word, and every push is judged by the moment it was made: see Sim/Online.cs. The
-/// models and the light on them are made in Blender: see Art/Skate. Which map it is follows from the race's number: see Course.Of.
+/// models and the light on them are made in Blender: see Art/ThinIce. Which map it is follows from the race's number: see Course.Of.
 /// </summary>
 public class ThinIce : Scenario
 {

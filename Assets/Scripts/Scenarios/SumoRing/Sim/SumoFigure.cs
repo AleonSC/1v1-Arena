@@ -50,7 +50,7 @@ namespace Sumo.Sim
         /// <summary>So much larger than they were made: when two of them bump into each other, it is their bellies that meet.</summary>
         const float Large = 1.18f;
 
-        /// <summary>The joints of the models as they were made, facing +z. Art/Sumo/base.py has the same.</summary>
+        /// <summary>The joints of the models as they were made, facing +z. Art/SumoRing/base.py has the same.</summary>
         public static readonly Vector3[] Rest =
         {
             new Vector3(0f, 0.60f, 0f), new Vector3(0f, 0.74f, 0f), new Vector3(0f, 0.95f, -0.005f), new Vector3(0f, 1.21f, -0.015f), new Vector3(0f, 1.27f, -0.005f),

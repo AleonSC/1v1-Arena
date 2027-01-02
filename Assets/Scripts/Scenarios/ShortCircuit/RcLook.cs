@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 namespace Rc
 {
     /// <summary>
-    /// One of the places as the camera and the light have it. The numbers are those of Art/Rc/sets.py, which the pictures were taken with:
+    /// One of the places as the camera and the light have it. The numbers are those of Art/ShortCircuit/sets.py, which the pictures were taken with:
     /// a car only looks as if it were in the picture as long as both agree.
     /// </summary>
     public sealed class Scene
@@ -43,7 +43,7 @@ namespace Rc
         public static Scene Of(Place p) => All[(int)p];
     }
 
-    /// <summary>The models of Short Circuit (Resources/Rc/Rc.bytes, which Art/Rc/pack.py builds and describes), its pictures, and what the ground is like.</summary>
+    /// <summary>The models of Short Circuit (Resources/ShortCircuit/Rc.bytes, which Art/ShortCircuit/pack.py builds and describes), its pictures, and what the ground is like.</summary>
     public static class RcLook
     {
         static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
@@ -62,15 +62,15 @@ namespace Rc
 
         public static Shader Get(string name)
         {
-            var shader = Resources.Load<Shader>("Rc/" + name);
-            if (shader == null) Debug.LogError("Missing shader: Resources/Rc/" + name);
+            var shader = Resources.Load<Shader>("ShortCircuit/" + name);
+            if (shader == null) Debug.LogError("Missing shader: Resources/ShortCircuit/" + name);
             return shader;
         }
 
         public static Texture2D Picture(string name)
         {
-            var t = Resources.Load<Texture2D>("Rc/" + name);
-            if (t == null) Debug.LogError("Missing picture: Resources/Rc/" + name);
+            var t = Resources.Load<Texture2D>("ShortCircuit/" + name);
+            if (t == null) Debug.LogError("Missing picture: Resources/ShortCircuit/" + name);
             return t;
         }
 
@@ -88,7 +88,7 @@ namespace Rc
         static byte[] Ground()
         {
             if (ground != null) return ground;
-            ground = Resources.Load<TextAsset>("Rc/Ground").bytes;
+            ground = Resources.Load<TextAsset>("ShortCircuit/Ground").bytes;
             int at = MaskWide * MaskHigh * Track.Count;
             firstX = BitConverter.ToSingle(ground, at); firstZ = BitConverter.ToSingle(ground, at + 4); step = BitConverter.ToSingle(ground, at + 8);
             wide = BitConverter.ToInt32(ground, at + 12); high = BitConverter.ToInt32(ground, at + 16);
@@ -124,7 +124,7 @@ namespace Rc
         static void Load()
         {
             if (meshes.Count > 0) return;
-            var all = Resources.Load<TextAsset>("Rc/Rc").bytes;
+            var all = Resources.Load<TextAsset>("ShortCircuit/Rc").bytes;
             int at = 0;
             int Int() { at += 4; return BitConverter.ToInt32(all, at - 4); }
             float Float() { at += 4; return BitConverter.ToSingle(all, at - 4); }

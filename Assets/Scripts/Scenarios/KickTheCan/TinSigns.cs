@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Tin
 {
-    /// <summary>Puts the numbers, words and buttons on the screen that Art/Tin/signs.py made out of clay: all of them are in one picture, and a list says where.</summary>
+    /// <summary>Puts the numbers, words and buttons on the screen that Art/KickTheCan/signs.py made out of clay: all of them are in one picture, and a list says where.</summary>
     public static class TinSigns
     {
         static Texture2D sheet;
@@ -14,10 +14,10 @@ namespace Tin
         static Dictionary<string, Rect> All()
         {
             if (list != null && sheet != null) return list;
-            sheet = Resources.Load<Texture2D>("Tin/Signs");
+            sheet = Resources.Load<Texture2D>("KickTheCan/Signs");
             list = new Dictionary<string, Rect>();
-            var text = Resources.Load<TextAsset>("Tin/SignsList");
-            if (sheet == null || text == null) { Debug.LogError("Missing signs: Resources/Tin/Signs"); return list; }
+            var text = Resources.Load<TextAsset>("KickTheCan/SignsList");
+            if (sheet == null || text == null) { Debug.LogError("Missing signs: Resources/KickTheCan/Signs"); return list; }
             foreach (string line in text.text.Split('\n'))
             {
                 var q = line.Trim().Split(' ');

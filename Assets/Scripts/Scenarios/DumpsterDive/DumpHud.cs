@@ -68,7 +68,7 @@ namespace Dump
                     o.Fresh = Mathf.MoveTowards(o.Fresh, 0f, dt * 1.2f);
                 }
             }
-            if (banana == null) banana = Resources.Load<Texture2D>("Dump/Banana");
+            if (banana == null) banana = Resources.Load<Texture2D>("DumpsterDive/Banana");
             for (int p = 0; p < 2; p++)
             {
                 var part = GameManager.ViewportFor(p);

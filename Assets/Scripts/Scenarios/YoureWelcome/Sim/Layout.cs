@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Cats.Sim
 {
-    /// <summary>Writes the garden out for Blender (Art/Cats/garden.json), so that the models are built where the game thinks they are.</summary>
+    /// <summary>Writes the garden out for Blender (Art/YoureWelcome/garden.json), so that the models are built where the game thinks they are.</summary>
     public static class Layout
     {
         public static string Json()

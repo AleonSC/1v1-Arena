@@ -59,8 +59,8 @@ namespace Showroom
             wood = ShowLook.Paint("ShowInlay");
             woods = ShowWoods.Table();
             wood.SetTexture("_Woods", woods);
-            grain = Resources.Load<Texture2D>("Showroom/Grain");
-            if (grain == null) Debug.LogError("Missing picture: Resources/Showroom/Grain");
+            grain = Resources.Load<Texture2D>("FloorModel/Grain");
+            if (grain == null) Debug.LogError("Missing picture: Resources/FloorModel/Grain");
             wood.SetTexture("_Grain", grain);
             shade = new ShowShade(world);
         }

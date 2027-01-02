@@ -6,7 +6,7 @@ using UnityEngine;
 /// Two people on a ship whose last 25 seconds happen over and over. Whatever they do, they do again in every loop that
 /// follows, while they themselves do something else: hold a door open, and walk through it the next time. Whoever is in the escape
 /// pod first gets away. The rules are in Again/Sim (numbers in Rules.cs), how it looks in Again/LoopsView.cs, and the models come
-/// from Art/Loops. This fits it into the arena.
+/// from Art/Again. This fits it into the arena.
 ///
 /// Online the state of the game is sent, and the joiner's machine runs its own a little ahead of it, with their hands on their
 /// player: see Again/Sim/Online.cs. Whether the joiner has hit anybody, and who gets away, only the host decides.

@@ -6,7 +6,7 @@ namespace TrafficStop
 {
     /// <summary>
     /// The driver's car: its hiding spots open and shut, its windows wind down, things swing from the mirror, and in the end it may
-    /// well drive off. Which way each lid opens belongs to how it was modelled (Art/Cause/wagon.py).
+    /// well drive off. Which way each lid opens belongs to how it was modelled (Art/ProbableCause/wagon.py).
     /// </summary>
     public sealed class CauseWagon
     {

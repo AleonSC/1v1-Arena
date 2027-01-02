@@ -1,4 +1,4 @@
-// Is what hurts in Rabbit Hole what can be seen? Compares the shapes in Sim/Wall.cs with the same ones in Resources/Rabbit/Rabbit.cginc.
+// Is what hurts in Rabbit Hole what can be seen? Compares the shapes in Sim/Wall.cs with the same ones in Resources/RabbitHole/Rabbit.cginc.
 //   node shapes.js
 // Needs what draw.js of ApexPress says.
 'use strict';
@@ -7,7 +7,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), { execFile
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shapes-')), at = f => path.join(dir, f), wide = 256;
   execFileSync('dotnet', ['build', '-c', 'Release', '-v', 'q', '--nologo'], { cwd: __dirname, stdio: ['ignore', 'ignore', 'inherit'] });
   execFileSync('dotnet', [path.join(__dirname, 'bin/Release/net8.0/RabbitPress.dll'), 'shapes', at('shapes.json')]);
-  const told = JSON.parse(fs.readFileSync(at('shapes.json'))), text = fs.readFileSync(path.join(__dirname, '../../Assets/Resources/Rabbit/Rabbit.cginc'), 'utf8');
+  const told = JSON.parse(fs.readFileSync(at('shapes.json'))), text = fs.readFileSync(path.join(__dirname, '../../Assets/Resources/RabbitHole/Rabbit.cginc'), 'utf8');
   const need = ['float Mod(', 'float2 Turn(', 'float Box('].map(f => text.split('\n').find(l => l.startsWith(f))), from = text.indexOf('float Shape('), shape = text.slice(from, text.indexOf('\n}', from) + 2);
   fs.writeFileSync(at('shape.frag'), `static const float TAU = 6.2831853;\nTexture2D<float4> ask;\n${need.join('\n')}\n${shape}
     float4 main(float4 pos : SV_Position) : SV_Target { int2 p = int2(pos.xy); float4 q = ask.Load(int3(p.x, p.y * 2, 0)), r = ask.Load(int3(p.x, p.y * 2 + 1, 0)); return Shape(q.x, q.yz, q.w, r.x, r.y, r.z); }`);

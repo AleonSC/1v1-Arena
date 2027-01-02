@@ -16,7 +16,7 @@ namespace Split
     }
 
     /// <summary>
-    /// What Split the Party is made of. The models come out of Resources/Split/Split.bytes (Art/Split/pack.py says what is in it) and are painted here the way
+    /// What Split the Party is made of. The models come out of Resources/SplitTheParty/Split.bytes (Art/SplitTheParty/pack.py says what is in it) and are painted here the way
     /// miniatures are: a base coat, a dark wash in the folds, a dry brush over the edges.
     /// </summary>
     public static class SplitLook
@@ -59,7 +59,7 @@ namespace Split
         {
             if (models != null) return;
             models = new Dictionary<string, Part[]>();
-            var all = Resources.Load<TextAsset>("Split/Split").bytes;
+            var all = Resources.Load<TextAsset>("SplitTheParty/Split").bytes;
             int at = 4;
             int Int() { at += 4; return BitConverter.ToInt32(all, at - 4); }
             string Word() { int n = all[at]; at += 1 + n; return System.Text.Encoding.ASCII.GetString(all, at - n, n); }
@@ -142,8 +142,8 @@ namespace Split
 
         static Shader Get(string name)
         {
-            var shader = Resources.Load<Shader>("Split/" + name);
-            if (shader == null) Debug.LogError("Missing shader: Resources/Split/" + name);
+            var shader = Resources.Load<Shader>("SplitTheParty/" + name);
+            if (shader == null) Debug.LogError("Missing shader: Resources/SplitTheParty/" + name);
             return shader;
         }
 
@@ -164,7 +164,7 @@ namespace Split
             get
             {
                 if (digits != null) return digits;
-                var all = Resources.Load<TextAsset>("Split/Digits").bytes;
+                var all = Resources.Load<TextAsset>("SplitTheParty/Digits").bytes;
                 var px = new Color32[all.Length];
                 for (int i = 0; i < px.Length; i++) px[i] = new Color32(all[i], all[i], all[i], 255);
                 digits = new Texture2D(640, 512, TextureFormat.RGBA32, true, true) { filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontUnloadUnusedAsset };
@@ -177,7 +177,7 @@ namespace Split
         static Texture2D Picture(string name)
         {
             if (pictures.TryGetValue(name, out var t) && t != null) return t;
-            return pictures[name] = Resources.Load<Texture2D>("Split/" + name);
+            return pictures[name] = Resources.Load<Texture2D>("SplitTheParty/" + name);
         }
         public static Texture2D Face(Sim.Kind kind, int side) => Picture("Faces/" + kind.ToString().ToLowerInvariant() + side);
         public static Texture2D Icon(Sim.Act act) => Picture("Icons/" + act.ToString().ToLowerInvariant());

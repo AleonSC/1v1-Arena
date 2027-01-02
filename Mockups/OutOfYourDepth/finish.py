@@ -1,6 +1,6 @@
 """What's done after Blender: python finish.py [look ...], from $DEPTH_WORK's renders to <look>_done.png there."""
 import sys, os, json
-HERE = os.path.dirname(os.path.abspath(__file__)); os.environ['SHOTGUN_WORK'] = os.environ.get('DEPTH_WORK', '/tmp/depth'); sys.path.insert(0, os.path.join(HERE, '../../Art/Dibs/source'))
+HERE = os.path.dirname(os.path.abspath(__file__)); os.environ['SHOTGUN_WORK'] = os.environ.get('DEPTH_WORK', '/tmp/depth'); sys.path.insert(0, os.path.join(HERE, '../../Art/Shotgun/source'))
 from press import *
 Y, X = np.mgrid[0:1:1080j, 0:1:1920j]; EDGE = ((X - .5) ** 2 + ((Y - .5) * .9) ** 2)[..., None]
 def soft(a, lo, hi): t = np.clip((a - lo) / (hi - lo), 0, 1); return t * t * (3 - 2 * t)

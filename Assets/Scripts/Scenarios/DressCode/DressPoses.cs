@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Robed
 {
     /// <summary>
-    /// Every pose of the two, from Resources/Dress/Poses.bytes: plain text, which says at its top what each word means. A pose is a row of
+    /// Every pose of the two, from Resources/DressCode/Poses.bytes: plain text, which says at its top what each word means. A pose is a row of
     /// numbers here; the constants below say where in it is what.
     /// </summary>
     public static class DressPoses
@@ -44,7 +44,7 @@ namespace Robed
             string name = null;
             var keys = new List<Key>();
             void Done() { if (name != null) moves[name] = keys.ToArray(); keys.Clear(); }
-            foreach (string line in Encoding.UTF8.GetString(Resources.Load<TextAsset>("Dress/Poses").bytes).Split('\n'))
+            foreach (string line in Encoding.UTF8.GetString(Resources.Load<TextAsset>("DressCode/Poses").bytes).Split('\n'))
             {
                 if (line.Length == 0 || line[0] == '#') continue;
                 var parts = line.Split(new[] { ' ', '\r' }, StringSplitOptions.RemoveEmptyEntries);

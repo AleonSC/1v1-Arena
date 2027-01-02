@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Tin.Sim
 {
-    /// <summary>The street, and what stands on it. Art/Tin/street.py builds the same places: move something in both.</summary>
+    /// <summary>The street, and what stands on it. Art/KickTheCan/street.py builds the same places: move something in both.</summary>
     public static class Street
     {
         /// <summary>The can stays between the kerbs and the fences at both ends. The two of them can also use the pavement.</summary>
