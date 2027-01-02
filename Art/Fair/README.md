@@ -17,7 +17,7 @@ After a new menu picture (`python3 press.py menu`), run `python3 Art/Den/tv.py c
 | `kit.py` | How shapes are put together, and the file they're written to |
 | `press.py` | Looks at the game without Unity |
 
-- **The places are in the game too:** `Assets/Scripts/Scenarios/Fair/Sim/Track.cs` says where you can stand and what a bullet meets. Move something in both.
+- **The places are in the game too:** `Assets/Scripts/Scenarios/PopEm/Sim/Track.cs` says where you can stand and what a bullet meets. Move something in both.
 - **Black and white:** a shape has a shade, not a color. Only what belongs to a player gets red or blue, and `FairPage.shader` adds it at the end.
 - **The ink** goes wherever two shapes meet or one ends: every shape has a number, and `FairPage.shader` draws a line where the numbers differ. Put shapes that belong together in `with one():` and there's no line between them. `plain=True` leaves a shape out of it altogether.
 - **Everybody's limbs** are bent in `FairToon.shader`, between the points that `FairPose.cs` works out. There are no animations. Faces are switched: all of them are in the model, and `Face` in `FairPose.cs` says which parts show.

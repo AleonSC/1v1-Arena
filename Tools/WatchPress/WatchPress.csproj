@@ -6,7 +6,7 @@
     <LangVersion>9.0</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Root>$(MSBuildThisFileDirectory)../../</Root>
-    <Watch>$(Root)Assets/Scripts/Scenarios/Watch/</Watch>
+    <Watch>$(Root)Assets/Scripts/Scenarios/YouWatchIt/</Watch>
     <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067;CS8632</NoWarn>
   </PropertyGroup>
   <ItemGroup>

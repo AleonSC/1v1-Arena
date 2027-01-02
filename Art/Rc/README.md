@@ -13,7 +13,7 @@ for place in rug dirt chalk bench; do python3 shoot.py $place; done
 
 A picture takes about seven minutes on four cores. `python3 shoot.py rug 0.25 16 /tmp` is a quick small one.
 
-- **Where the tracks, ramps, tires and batteries are** is in `Assets/Scripts/Scenarios/Rc/Sim/Track.cs` a second time. Move something in one, move it in the other, then take the picture and pack again. Camera and sun are in `Scene.All` in `RcLook.cs` too.
+- **Where the tracks, ramps, tires and batteries are** is in `Assets/Scripts/Scenarios/ShortCircuit/Sim/Track.cs` a second time. Move something in one, move it in the other, then take the picture and pack again. Camera and sun are in `Scene.All` in `RcLook.cs` too.
 - **Shaders:** `RcSet.shader` shows a place and what is in the shade, `RcThing.shader` lights whatever moves as Blender lit the rest, `RcMark.shader` draws tracks and dust. `RcLight.cginc` is what they share.
 - **Lettering:** Lilita One, Barlow Condensed and Caveat Brush (Open Font License, next to them in `Resources/Fonts/`). The start banner is in Bungee (Open Font License, in `source/fonts/`).
 - **Pictures without Unity:** `Tools/RcPress`, needs what `Tools/ApexPress/draw.js` says. The menu's picture, `Resources/Rc/Menu.png`, is one of them:

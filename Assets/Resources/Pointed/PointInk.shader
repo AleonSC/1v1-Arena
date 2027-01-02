@@ -1,4 +1,4 @@
-// Pointed Out: the hall and its crowd in 55 colours. Pointed/PointEye.cs says what is drawn when: first how far everything is from the
+// Pointed Out: the hall and its crowd in 55 colours. PointedOut/PointEye.cs says what is drawn when: first how far everything is from the
 // sun (passes 2 and 3), then the picture in big dots with how far each is from the eye (0 and 1), and then that goes on the screen (4).
 // The hall's meshes have the number of a colour in their first texture coordinate, and visitors which part of them it is and which of
 // their colours. Who stands where is in the texture _PointFolk, four dots to each.

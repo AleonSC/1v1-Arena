@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace Fair
 {
-    /// <summary>In the game this one draws (Scenarios/Fair/FairStage.cs).</summary>
+    /// <summary>In the game this one draws (Scenarios/PopEm/FairStage.cs).</summary>
     public sealed class FairStage
     {
         public TextWriter Out;

@@ -12,7 +12,7 @@
 
   <ItemGroup>
     <Compile Include="*.cs;$(Root)Tools/Tests/Unity.cs" />
-    <Compile Include="$(Root)Assets/Scripts/Scenarios/Push/Sim/*.cs" />
+    <Compile Include="$(Root)Assets/Scripts/Scenarios/Pushover/Sim/*.cs" />
     <!-- Unity.cs uses it. -->
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>

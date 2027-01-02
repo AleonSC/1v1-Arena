@@ -1,5 +1,5 @@
 // The blood on the floor in Saber Duel's hard mode: a sheet just above the stone, clear where there is none. How much
-// lies where is in _Stains, seen from above, which SaberStain.shader adds to. See Scripts/Scenarios/Saber/SaberGore.cs.
+// lies where is in _Stains, seen from above, which SaberStain.shader adds to. See Scripts/Scenarios/SaberDuel/SaberGore.cs.
 Shader "Arena/Saber Pool"
 {
     Properties

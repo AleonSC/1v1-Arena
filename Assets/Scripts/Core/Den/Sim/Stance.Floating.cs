@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Den.Sim
 {
-    /// <summary>Somebody without any weight, as big as they are at home (see Ends/EndsCrew.cs). Everything is in their own space: from between their feet, facing +z.</summary>
+    /// <summary>Somebody without any weight, as big as they are at home (see LooseEnds/EndsCrew.cs). Everything is in their own space: from between their feet, facing +z.</summary>
     public struct Floater
     {
         /// <summary>Any clock, a little different for each.</summary>

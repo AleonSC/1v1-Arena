@@ -34,7 +34,7 @@ public static class Controls { public static bool OnPad => false; public static 
 
 namespace Tin
 {
-    /// <summary>In the game this one draws (Scenarios/Tin/TinSigns.cs).</summary>
+    /// <summary>In the game this one draws (Scenarios/KickTheCan/TinSigns.cs).</summary>
     public static class TinSigns
     {
         static readonly Dictionary<string, float> wide = new Dictionary<string, float>();

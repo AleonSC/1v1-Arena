@@ -52,7 +52,7 @@ struct ArtMatter\n\
 \n\
 // Everything in the haunted house, and the light in it. Needs ArenaArt.cginc. Plain enough to be read as GLSL as well.\n\
 //\n\
-// The lamps hang still: what each can see was worked out beforehand (Scripts/Scenarios/Curse/Shade.cs), as a map of the\n\
+// The lamps hang still: what each can see was worked out beforehand (Scripts/Scenarios/TheCurse/Shade.cs), as a map of the\n\
 // house from above. The two candles move: for those there's a picture of how far their light gets in every direction.\n\
 \n\
 \n\

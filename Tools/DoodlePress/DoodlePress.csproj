@@ -10,7 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Press.cs;$(Root)Tools/Tests/Unity.cs" />
-    <Compile Include="$(Root)Assets/Scripts/Scenarios/Doodle/Sim/**/*.cs;$(Root)Assets/Scripts/Scenarios/Doodle/Ink.cs;$(Root)Assets/Scripts/Scenarios/Doodle/DoodleArt.cs" />
+    <Compile Include="$(Root)Assets/Scripts/Scenarios/DrawTheLine/Sim/**/*.cs;$(Root)Assets/Scripts/Scenarios/DrawTheLine/Ink.cs;$(Root)Assets/Scripts/Scenarios/DrawTheLine/DoodleArt.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>
 </Project>

@@ -6,7 +6,7 @@
 
 The shapes are those of the mockup: Art/Showroom/source/store.py. Needs bpy, numpy, scipy and Pillow.
 
-Showroom.bytes, all of it little endian. A list of models, in the order of `models` below (Showroom/ShowLook.cs has the same one). Each:
+Showroom.bytes, all of it little endian. A list of models, in the order of `models` below (FloorModel/ShowLook.cs has the same one). Each:
   int corners, int indices, then for all corners the places (3 shorts of 0.1 mm), the ways they face (3 signed bytes), what they are
   made of (a byte: the number in `ROLE`, ShowWoods.cs has the same list) and which part of the thing they belong to (a byte); then the indices (ushorts).
 Unity's x is Blender's -x, y is z, z is -y: things look towards z.

@@ -1,6 +1,6 @@
 // Everything solid in Saber Duel. There is next to no light but the two blades, so they are done properly: each is a
 // line of light, not a point, and the duelists stand in its way. Their bodies are known to the shader as a handful of
-// tapered capsules (Scripts/Scenarios/Saber/SaberLight.cs), which is enough for soft shadows that swing with the blades.
+// tapered capsules (Scripts/Scenarios/SaberDuel/SaberLight.cs), which is enough for soft shadows that swing with the blades.
 // Paint comes from the vertex colours, detail from Skins.cs.
 Shader "Arena/Saber Lit"
 {

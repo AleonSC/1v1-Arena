@@ -1,5 +1,5 @@
 // The duelists in hard mode: SaberLit.shader, plus limbs that come off, cuts, and blood that soaks into what they wear.
-// Scripts/Scenarios/Saber/SaberGore.cs gives every point the place it has in the model at rest, so that all of it stays
+// Scripts/Scenarios/SaberDuel/SaberGore.cs gives every point the place it has in the model at rest, so that all of it stays
 // where it is on them however they move.
 Shader "Arena/Saber Gore"
 {

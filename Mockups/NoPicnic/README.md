@@ -1,6 +1,6 @@
 # No Picnic: a tower defense for two, in a storybook
 
-The mockup that No Picnic was made from: each of you guards a picnic. Build a maze of ketchup and juice boxes on your lawn, and spend the same sugar on bugs that go for the other one's lunch. It's in the game now, with the same rules, numbers and models: see `Scenarios/Picnic/`.
+The mockup that No Picnic was made from: each of you guards a picnic. Build a maze of ketchup and juice boxes on your lawn, and spend the same sugar on bugs that go for the other one's lunch. It's in the game now, with the same rules, numbers and models: see `Scenarios/NoPicnic/`.
 
 Open `index.html` in a browser to play it against a simple bot, or to watch two of them. Or see `pictures/`:
 

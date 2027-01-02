@@ -1,4 +1,4 @@
-"""The suit both players wear: soft shapes that melt into each other, made once and bent in the game (Loops/Figure.cs has the bones),
+"""The suit both players wear: soft shapes that melt into each other, made once and bent in the game (Again/Figure.cs has the bones),
 and the loose pencil lines that are left of whoever is from long ago (Pencil.bytes).   python3 suit.py
 
 Suit: colour says what it is made of (red: cloth in their colour, green: white, blue: the visor, none: dark), its alpha how much of the
@@ -9,7 +9,7 @@ import re
 from base import *
 from skimage.measure import marching_cubes
 
-_cs = open(os.path.join(HERE, '..', '..', 'Assets', 'Scripts', 'Scenarios', 'Loops', 'Figure.cs'), encoding='utf-8').read()
+_cs = open(os.path.join(HERE, '..', '..', 'Assets', 'Scripts', 'Scenarios', 'Again', 'Figure.cs'), encoding='utf-8').read()
 REST = [V(*[float(x.strip().rstrip('f')) for x in m.split(',')]) for m in re.findall(r'new Vector3\(([^)]*)\),\s+// ', _cs)]
 HIPS, CHEST, HEAD, ARML, FOREL, HANDL, ARMR, FORER, HANDR, THIGHL, SHINL, FOOTL, THIGHR, SHINR, FOOTR = range(15)
 assert len(REST) == 15

@@ -4,7 +4,7 @@ MODEL_STORAGE set to a checkout of the Model-Storage repository; README.md says 
     python3 pack.py            all of it (about a minute)
 
 The workbench, the figures and where things stand come from the mock-up (Art/Beach/source). The water's edge, the tanks and what is in the way are
-what the game says: Assets/Scripts/Scenarios/Beach/Sim/Shore.cs.
+what the game says: Assets/Scripts/Scenarios/WishYouWereHere/Sim/Shore.cs.
 
 Beach.bytes, little-endian: how many meshes; for each a letter count, its name, points, corners, 6 floats (the box it fits in), then all points (3
 ushort in that box), normals (3 sbyte and a 0), colours (red, green, blue, and what it is: 0 a thing, 1 sand and sea, 2 water in something, 3 always lit),

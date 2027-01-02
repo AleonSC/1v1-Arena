@@ -2,12 +2,12 @@
 how far it is to the nearest strip of light. body.py turns that into a model.
 
 Axes as in the game: x to the right, y up, z to the front, metres. Everything is given for the right half and mirrored.
-The joints come from Rest in Assets/Scripts/Scenarios/Neon/Sim/Stance.cs."""
+The joints come from Rest in Assets/Scripts/Scenarios/Ricochet/Sim/Stance.cs."""
 import os, re
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SIM = os.path.join(HERE, '..', '..', 'Assets', 'Scripts', 'Scenarios', 'Neon', 'Sim', 'Stance.cs')
+SIM = os.path.join(HERE, '..', '..', 'Assets', 'Scripts', 'Scenarios', 'Ricochet', 'Sim', 'Stance.cs')
 NAMES = ['Hips', 'Spine', 'Chest', 'Neck', 'Head', 'ArmL', 'ForeL', 'HandL', 'ArmR', 'ForeR', 'HandR', 'ThighL', 'CalfL', 'FootL', 'ThighR', 'CalfR', 'FootR']
 
 

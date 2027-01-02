@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Den.Sim
 {
-    /// <summary>What somebody at a quiz desk is up to (see Quiz/QuizView.cs). They stand at the origin, and the button is in front of them.</summary>
+    /// <summary>What somebody at a quiz desk is up to (see DropQuiz/QuizView.cs). They stand at the origin, and the button is in front of them.</summary>
     public struct Quizzer
     {
         /// <summary>Any clock, a little different for each.</summary>

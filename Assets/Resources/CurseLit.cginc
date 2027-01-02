@@ -1,7 +1,7 @@
 // Everything in the haunted house, and the light in it. Needs ArenaArt.cginc. Plain enough to be read as GLSL as well.
 //
 // The televisions and night-lights stay where they are: what each can see was worked out beforehand
-// (Scripts/Scenarios/Curse/Shade.cs), as a map of the house from above. The lights of the players' two cameras move: for
+// (Scripts/Scenarios/TheCurse/Shade.cs), as a map of the house from above. The lights of the players' two cameras move: for
 // those there's a picture of how far their light gets in every direction.
 //
 // All of this is light, not colour: CurseTape.shader makes a picture of it.

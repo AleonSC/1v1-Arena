@@ -7,7 +7,7 @@ pip install bpy==5.3.1 numpy
 python3 pack.py
 ```
 
-- **The ground** isn't in there: the game makes it from `Assets/Scripts/Scenarios/Lunar/Sim/Luna.cs`, which the rules walk on as well.
+- **The ground** isn't in there: the game makes it from `Assets/Scripts/Scenarios/MoonRace/Sim/Luna.cs`, which the rules walk on as well.
 - **Shaders:** `LunarCard.shader` is cardboard, foil, tape, sheet, wool and fairy lights, and draws the rings onto the ground. `LunarFire.shader` is the tissue paper that comes out of an engine.
 - **Lettering:** Permanent Marker (Apache License) and Gochi Hand (Open Font License), licences next to them in `Resources/Fonts/`. Tape, plates and paper of the HUD are drawn by `LunarPaper.cs`.
 - **Pictures without Unity:** `Tools/LunarPress`, needs what `Tools/ApexPress/draw.js` says. The menu's picture, `Resources/Lunar/Menu.png`, is one of them:

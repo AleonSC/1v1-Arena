@@ -1,4 +1,4 @@
-// Small Wheels: the rules, with no drawing. Riding, flying, landing and grinding are Big Air's (Assets/Scripts/Scenarios/Bmx/Sim).
+// Small Wheels: the rules, with no drawing. Riding, flying, landing and grinding are Big Air's (Assets/Scripts/Scenarios/BigAir/Sim).
 // New: flick tricks, manuals, and a course from one end of a bedroom to the other. Finish it with more points than your rival.
 // Metres, seconds, degrees. Forward is (sin yaw, cos yaw).
 (function (root) {
