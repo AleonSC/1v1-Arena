@@ -1,0 +1,13 @@
+{
+    "name": "Picnic.Tests",
+    "rootNamespace": "Picnic.Tests",
+    "references": ["Picnic.Sim"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "PICNIC_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.test-framework", "expression": "1.0.0", "define": "PICNIC_TESTS" }
+    ]
+}
