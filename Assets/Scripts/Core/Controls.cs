@@ -208,6 +208,24 @@ public struct QuietInput
     public int Pocket, Turn;
 }
 
+/// <summary>A hand over a lawn. See Controls.LocalPicnic.</summary>
+public struct PicnicInput
+{
+    /// <summary>Where the mouse is (same units as Controls.Pointer), if this hand has one.</summary>
+    public bool HasMouse;
+    public Vector2 Mouse;
+    /// <summary>Moves a cursor without a mouse. Length ≤ 1.</summary>
+    public Vector2 Nudge;
+    /// <summary>Held.</summary>
+    public bool Click;
+    /// <summary>Pressed this frame.</summary>
+    public bool Cancel, Stronger, Remove, Send;
+    /// <summary>0 to 5: a key that picks something to build, or that sends something. -1: none.</summary>
+    public int Build, Bug;
+    /// <summary>The next one to build (1) or the one before (-1), and the same for what to send.</summary>
+    public int Step, Cross;
+}
+
 /// <summary>A soldier with two guns and two gadgets. See Controls.LocalStand.</summary>
 public struct StandInput
 {
@@ -420,6 +438,10 @@ public struct PointerEvent
 /// Big Air uses Controls.LocalBike():
 ///   W A S D, Left Shift pedal harder, E bunny hop, Space crouch and jump, F barspin, G tailwhip, H superman
 ///   Gamepad:  left stick, RT pedal harder, RB bunny hop, A crouch and jump, X barspin, Y tailwhip, B superman
+///
+/// No Picnic uses Controls.LocalPicnic():
+///   The mouse points, left click builds and slaps, right click lets go, 1 to 6 pick what to build, Q W E R T Y send bugs, F makes stronger, X takes away
+///   Gamepad:  left stick cursor, A click, B let go, LB / RB pick what to build, d-pad left / right pick bugs and up (or RT) sends them, X stronger, Y take away
 ///
 /// Say Cheese uses Controls.LocalPhone():
 ///   The mouse aims, the wheel (or W / S) zooms, left click (or F) takes the photo
@@ -1196,6 +1218,24 @@ public static class Controls
         return input;
     }
 
+    // ================================================================ picnic API
+
+    /// <summary>Nothing while the game is paused.</summary>
+    public static PicnicInput LocalPicnic()
+    {
+        var input = new PicnicInput { Build = -1, Bug = -1 };
+        if (frozen) return input;
+        PadPicnic(ref input);
+        input.HasMouse = LocalPointer(out input.Mouse, unused);
+        input.Click |= MouseHeld();
+        input.Cancel |= CancelMousePressed();
+        for (int i = 0; i < 6; i++) { if (FpsKeyPressed(Digits[i + 1])) input.Build = i; if (FpsKeyPressed(PicnicSends[i])) input.Bug = i; }
+        input.Stronger |= FpsKeyPressed(FpsFire);
+        input.Remove |= FpsKeyPressed(Digits[11]);
+        input.Nudge = Vector2.ClampMagnitude(input.Nudge, 1f);
+        return input;
+    }
+
     // ================================================================ manor API
 
     /// <summary>Nothing while the game is paused.</summary>
@@ -1543,6 +1583,7 @@ public static class Controls
     static readonly Key[] BikeBars = { Key.F }, BikeWhip = { Key.G }, BikeSuper = { Key.H };
     static readonly Key[] BikePedal = { Key.LeftShift }, BikeHop = { Key.E };
     static readonly Key[] WheelsKick = { Key.J }, WheelsHeel = { Key.H }, WheelsShove = { Key.K }, WheelsGrab = { Key.L }, WheelsReset = { Key.R };
+    static readonly Key[][] PicnicSends = { new[] { Key.Q }, new[] { Key.W }, new[] { Key.E }, new[] { Key.R }, new[] { Key.T }, new[] { Key.Y } };
     static readonly Key[][] Digits =
     {
         new[] { Key.Digit0 }, new[] { Key.Digit1 }, new[] { Key.Digit2 }, new[] { Key.Digit3 }, new[] { Key.Digit4 },
@@ -2078,6 +2119,21 @@ public static class Controls
         if (p.dpad.left.wasPressedThisFrame || p.dpad.up.wasPressedThisFrame) input.Turn = -1;
     }
 
+    static void PadPicnic(ref PicnicInput input)
+    {
+        var p = Pad();
+        if (p == null) return;
+        var stick = p.leftStick.ReadValue();
+        input.Nudge += stick * stick.magnitude; // softer near the centre
+        input.Click |= p.buttonSouth.isPressed;
+        input.Cancel |= p.buttonEast.wasPressedThisFrame;
+        input.Stronger |= p.buttonWest.wasPressedThisFrame;
+        input.Remove |= p.buttonNorth.wasPressedThisFrame;
+        input.Step += (p.rightShoulder.wasPressedThisFrame ? 1 : 0) - (p.leftShoulder.wasPressedThisFrame ? 1 : 0);
+        input.Cross += (p.dpad.right.wasPressedThisFrame ? 1 : 0) - (p.dpad.left.wasPressedThisFrame ? 1 : 0);
+        input.Send |= p.dpad.up.wasPressedThisFrame || p.rightTrigger.wasPressedThisFrame;
+    }
+
     static bool stickSprint;
 
     static void PadStand(ref StandInput input)
@@ -2223,6 +2279,7 @@ public static class Controls
     static readonly KeyCode[] BikeBars = { KeyCode.F }, BikeWhip = { KeyCode.G }, BikeSuper = { KeyCode.H };
     static readonly KeyCode[] BikePedal = { KeyCode.LeftShift }, BikeHop = { KeyCode.E };
     static readonly KeyCode[] WheelsKick = { KeyCode.J }, WheelsHeel = { KeyCode.H }, WheelsShove = { KeyCode.K }, WheelsGrab = { KeyCode.L }, WheelsReset = { KeyCode.R };
+    static readonly KeyCode[][] PicnicSends = { new[] { KeyCode.Q }, new[] { KeyCode.W }, new[] { KeyCode.E }, new[] { KeyCode.R }, new[] { KeyCode.T }, new[] { KeyCode.Y } };
     static readonly KeyCode[][] Digits =
     {
         new[] { KeyCode.Alpha0 }, new[] { KeyCode.Alpha1 }, new[] { KeyCode.Alpha2 }, new[] { KeyCode.Alpha3 }, new[] { KeyCode.Alpha4 },
@@ -2410,6 +2467,7 @@ public static class Controls
     static void PadWheels(ref WheelsInput input) { }
     static void PadManor(ref ManorInput input, bool guest) { }
     static void PadQuiet(ref QuietInput input) { }
+    static void PadPicnic(ref PicnicInput input) { }
     static void PadStand(ref StandInput input) { }
     static void PadDress(ref DressInput input) { }
     static void PadCrunch(ref CrunchInput input) { }
