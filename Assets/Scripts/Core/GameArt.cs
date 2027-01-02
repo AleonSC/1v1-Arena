@@ -134,6 +134,7 @@ public static class GameArt
         { typeof(HalfLight), new Entry { Tagline = "1,000 mph, and the roof is road too", Draw = Lights, Start = 0.2f } }, // moments of the game, by its own shaders
         { typeof(BigCrunch), new Entry { Tagline = "Move your galaxy. Feed theirs too much", Draw = Universe, Start = 0.2f } }, // moments of the game, by its own shaders
         { typeof(SplitTheParty), new Entry { Tagline = "Three heroes each. One dragon. Mind the chests", Draw = Dungeon, Start = 0.9f } }, // moments of the game, by its own shaders
+        { typeof(NoPicnic), new Entry { Tagline = "Guard your lunch. Send ants to theirs", Draw = Thieves, Start = 0.2f } }, // drawn by its own shaders
         { typeof(Handoff), new Entry { Tagline = "Trust them. Or don't.", Draw = Dealers, Start = 0.4f } }, // drawn by its own shaders; it's the wildcard, so it isn't in the menu
     };
 
@@ -1747,6 +1748,17 @@ public static class GameArt
         float there = Mathf.Clamp01((2.6f - at) * 2.5f);
         c.Image(dungeon[now], shift, there);
         c.Image(dungeon[now + 1], shift, (n - now) * there);
+    }
+
+    static readonly Texture2D[] thieves = new Texture2D[8];
+
+    /// <summary>No Picnic: a raccoon makes off with lunch, and everybody else helps. Eight pictures that go round, as in a flip book. Art/Picnic/menu.py took them.</summary>
+    static void Thieves(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.62f, 0.75f, 0.4f));
+        for (int i = 0; i < thieves.Length; i++) if (thieves[i] == null) thieves[i] = Resources.Load<Texture2D>("Picnic/Menu" + i);
+        var now = thieves[(int)Mathf.Repeat(t / 1.2f * thieves.Length, thieves.Length) % thieves.Length];
+        if (now != null) c.Image(now, new Shift(0f, 0f, 1f));
     }
 
     static readonly Texture2D[] universe = new Texture2D[6];

@@ -1,6 +1,6 @@
 # No Picnic: a tower defense for two, in a storybook
 
-A mockup for a new game: each of you guards a picnic. Build a maze of ketchup and juice boxes on your lawn, and spend the same sugar on bugs that go for the other one's lunch. Nothing of it is in Unity yet, and the name is only a working title.
+The mockup that No Picnic was made from: each of you guards a picnic. Build a maze of ketchup and juice boxes on your lawn, and spend the same sugar on bugs that go for the other one's lunch. It's in the game now, with the same rules, numbers and models: see `Scenarios/Picnic/`.
 
 Open `index.html` in a browser to play it against a simple bot, or to watch two of them. Or see `pictures/`:
 
@@ -51,7 +51,7 @@ Open `index.html` in a browser to play it against a simple bot, or to watch two 
 - **Towers get stronger twice.** Each yellow button on the base is a level.
 - **Both get the same wild bugs**, and for the last 75 seconds a lot more of them, so a lead isn't safe.
 
-**To decide:** the name, whether four minutes is right, and how it plays with a controller: a cursor on the lawn would do it, but each of you needs to see prices at the same time.
+**To decide:** whether four minutes is right.
 
 Bot against bot, both sides win about equally often, and a good bot always beats a clumsy one. No two people have played it yet.
 

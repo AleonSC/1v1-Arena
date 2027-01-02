@@ -259,6 +259,7 @@ namespace UnityEngine
     {
         public readonly Shader shader;
         public int renderQueue = -1;
+        public bool enableInstancing;
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         public Dictionary<string, float[]> Values => block.Values;
         public readonly Dictionary<string, Texture> Textures = new Dictionary<string, Texture>();

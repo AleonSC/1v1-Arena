@@ -87,4 +87,5 @@ DressCode
 HalfLight
 BigCrunch
 SplitTheParty
+NoPicnic
 Handoff

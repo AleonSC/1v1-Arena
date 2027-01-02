@@ -112,6 +112,7 @@ namespace Den.Sim
             { "HardShoulder", (Genre.Shooter, 17) },
             { "BigCrunch", (Genre.Sports, 13) },
             { "SplitTheParty", (Genre.Strategy, 21) },
+            { "NoPicnic", (Genre.Strategy, 16) },
         };
 
         public static bool Knows(string game) => all.ContainsKey(game);
