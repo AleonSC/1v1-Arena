@@ -72,7 +72,10 @@ namespace Standing
             root = parent;
             Camera = Make.Cam(parent, "Street camera", new Color(0.54f, 0.5f, 0.45f));
             Camera.nearClipPlane = 0.06f; Camera.farClipPlane = 260f;
-            Camera.GetComponent<PostFx>().enabled = false; // its shaders put light on film by themselves
+            var post = Camera.GetComponent<PostFx>(); // its shaders put light on film by themselves: this only adds glow, shade where things meet, and rays from the sun
+            post.Set(0.45f, 0.78f, 0f, 1.06f, 0.16f);
+            post.Occlusion = 0.65f; post.Grain = 0.35f; post.Shafts = 0.16f; post.ShaftsFrom = new Vector3(-0.62f, 0.3f, 0.52f);
+            post.Dark = new Color(0.9f, 0.98f, 1.08f); post.Light = new Color(1.03f, 1f, 0.95f);
             whose = Camera.gameObject.AddComponent<PlayerView>();
             Make.Sun(parent, new Color(1f, 0.8f, 0.6f), 1f, Quaternion.LookRotation(new Vector3(31f, -24f, -26f)).eulerAngles);
             var smoke = StandingLook.Paint("StandingSmoke");
@@ -140,6 +143,8 @@ namespace Standing
                 case Ev.Flash: boom = 900f; lamps[2] = e.At + Vector3.up * 0.4f; break;
                 case Ev.Frag: Explode(e.At); shake = Mathf.Min(2.4f, shake + Mathf.Max(0f, 2.4f - (g.P[Me].At - e.At).magnitude * 0.12f)); break;
                 case Ev.Throw: poses[e.Who].Threw = 0.34f; break;
+                case Ev.Hook: Dust(e.To, (e.At - e.To).normalized, 2); break;
+                case Ev.Climb: case Ev.Vault: for (int i = 0; i < 3; i++) Skid(e.At + V(Any * 0.4f, e.Kind == Ev.Climb ? 0.1f : 0.6f, Any * 0.4f)); break;
                 case Ev.Pop: Burst(e.At); break;
                 case Ev.Broke: Burst(e.At - Vector3.up); break;
                 case Ev.Block: Dust(e.At, Vector3.up * 0.4f, 1); if (mine) shake += 0.2f; break;
@@ -184,7 +189,10 @@ namespace Standing
         {
             lamps[who] = from; flash[who] = bright;
             if (!seen) return;
-            for (int i = 0; i < 3; i++) puffs.Glow(StandingPuffs.New(from, Vector3.zero, V(3.2f, 1.9f, 0.8f), 0.05f + i * 0.012f, 0.16f + i * 0.16f, 0.42f + i * 0.1f, 0.9f));
+            var star = StandingPuffs.New(from, Vector3.zero, V(1.5f, 0.62f, 0.15f), 0.055f, 0.34f, 0.62f, 1f); star.Kind = StandingPuffs.Star;
+            puffs.Glow(star);
+            puffs.Glow(StandingPuffs.New(from, Vector3.zero, V(2.2f, 1.4f, 0.6f), 0.05f, 0.1f, 0.2f, 0.9f)); puffs.Glow(StandingPuffs.New(from, Vector3.zero, V(0.4f, 0.14f, 0.03f), 0.08f, 0.6f, 1.1f, 0.5f));
+            for (int i = 0; i < 3; i++) { var q = StandingPuffs.New(from, V(Any * 5f, Any * 4f + 1f, Any * 5f), V(3f, 1.4f, 0.4f), Random.Range(0.1f, 0.22f), 0.03f, 0.015f, 1f); q.Fall = 9f; puffs.Glow(q); }
             puffs.Smoke(StandingPuffs.New(from, V(Any, 0.5f, Any), V(0.33f, 0.31f, 0.29f), 0.7f, 0.12f, 0.9f, 0.2f));
         }
 
@@ -276,13 +284,32 @@ namespace Standing
 
         void Explode(Vector3 p, bool burns = true)
         {
-            boom = 320f; lamps[2] = p + Vector3.up;
-            for (int i = 0; i < 9; i++) { var q = StandingPuffs.New(p + V(Any * 0.8f, 0.3f + Any * 0.5f, Any * 0.8f), V(Any * 6f, 2f + Random.value * 4f, Any * 6f), V(4f, 1.9f, 0.55f), Random.Range(0.2f, 0.42f), 0.8f, 3.1f, 0.95f); q.Drag = 3f; puffs.Glow(q); }
-            for (int i = 0; i < 34; i++) { var q = StandingPuffs.New(p + V(0f, 0.2f, 0f), V(Any * 22f, 3f + Random.value * 10f, Any * 22f), V(3f, 1.3f, 0.4f), Random.Range(0.4f, 1f), 0.08f, 0.03f, 1f); q.Fall = 16f; q.Drag = 1.2f; puffs.Glow(q); }
+            boom = 200f; lamps[2] = p + Vector3.up * 1.4f;
+            puffs.Glow(StandingPuffs.New(p + Vector3.up * 0.6f, Vector3.zero, V(0.7f, 0.3f, 0.08f), 0.16f, 3f, 7f, 0.6f)); // one flash
+            for (int i = 0; i < 15; i++) // the ball of fire, which turns to soot
+            {
+                var q = StandingPuffs.New(p + V(Any * 1.1f, 0.4f + Random.value * 0.7f, Any * 1.1f), V(Any * 8f, 1.5f + Random.value * 5f, Any * 8f), V(Random.Range(0.85f, 1.25f), 0f, 0f), Random.Range(0.45f, 0.95f), 1f, 3.4f, 1f);
+                q.Drag = 4f; q.Spin = Any * 2f; q.Power = 0.6f; q.Kind = StandingPuffs.Fire;
+                puffs.Smoke(q);
+            }
+            for (int i = 0; i < 46; i++) { var q = StandingPuffs.New(p + V(0f, 0.2f, 0f), V(Any * 24f, 3f + Random.value * 12f, Any * 24f), V(3.4f, 1.4f, 0.35f), Random.Range(0.4f, 1.3f), 0.08f, 0.025f, 1f); q.Fall = 16f; q.Drag = 1.1f; puffs.Glow(q); }
+            for (int i = 0; i < 16; i++) // dust that runs along the ground
+            {
+                float a = i * Mathf.PI / 8f + Any * 0.3f;
+                var q = StandingPuffs.New(p + V(0f, 0.25f, 0f), V(Mathf.Cos(a) * 11f, 0.5f + Random.value * 0.6f, Mathf.Sin(a) * 11f), V(0.3f, 0.25f, 0.19f), Random.Range(0.9f, 1.7f), 0.6f, 2.4f, 0.5f);
+                q.Drag = 3.6f; q.Spin = Any;
+                puffs.Smoke(q);
+            }
+            for (int i = 0; i < 18; i++) // stones
+            {
+                var q = StandingPuffs.New(p + V(0f, 0.3f, 0f), V(Any * 13f, 5f + Random.value * 8f, Any * 13f), V(0.05f, 0.042f, 0.035f), Random.Range(0.8f, 1.4f), 0.12f, 0.1f, 1f);
+                q.Fall = 18f; q.Drag = 0.2f; q.Power = 0.1f;
+                puffs.Smoke(q);
+            }
             for (int i = 0; i < 20; i++)
             {
-                var q = StandingPuffs.New(p + V(Any, 0.4f, Any), V(Any * 8f, 1.5f + Random.value * 4.5f, Any * 8f), i % 3 > 0 ? V(0.09f, 0.08f, 0.07f) : V(0.27f, 0.22f, 0.17f), Random.Range(1.2f, 3.4f), 0.8f, 3.6f + Random.value * 2f, 0.75f);
-                q.Drag = 2.4f; q.Spin = Any;
+                var q = StandingPuffs.New(p + V(Any, 0.4f, Any), V(Any * 8f, 1.5f + Random.value * 4.5f, Any * 8f), i % 3 > 0 ? V(0.09f, 0.08f, 0.07f) : V(0.27f, 0.22f, 0.17f), Random.Range(1.4f, 3.6f), 0.8f, 3.6f + Random.value * 2f, 0.75f);
+                q.Drag = 2.4f; q.Spin = Any; q.Fade = 0.18f;
                 puffs.Smoke(q);
             }
             if (burns) puffs.Hole(V(p.x, Mathf.Max(0f, p.y - 0.16f), p.z), Vector3.up, 3.6f, true);
@@ -553,9 +580,9 @@ namespace Standing
                 if ((burns[i] -= dt) > 0f) continue;
                 burns[i] = 0.075f;
                 var f = fires[i];
-                var q = StandingPuffs.New(f + V(Any * 0.7f, 0.1f, Any * 0.7f), V(0.25f, 1.4f + Random.value, 0f), V(1.05f, 0.3f, 0.045f), Random.Range(0.4f, 0.75f), 0.62f, 0.16f, 0.62f);
-                q.Tall = 1.5f; q.Drag = 0.4f;
-                puffs.Glow(q);
+                var q = StandingPuffs.New(f + V(Any * 0.75f, 0.1f, Any * 0.75f), V(0.25f, 1.3f + Random.value * 0.9f, 0f), V(Random.Range(0.9f, 1.25f), 0f, 0f), Random.Range(0.5f, 0.9f), 0.75f, 0.3f, 0.8f);
+                q.Tall = 1.7f; q.Drag = 0.4f; q.Turn = Any * 0.5f; q.Fade = 0.1f; q.Power = 0.8f; q.Kind = StandingPuffs.Fire;
+                puffs.Smoke(q);
                 if (Random.value < 0.32f)
                 {
                     q = StandingPuffs.New(f + V(Any * 0.4f, 0.9f, Any * 0.4f), V(Random.Range(0.5f, 0.9f), Random.Range(1.5f, 2.1f), -0.15f), V(0.065f, 0.058f, 0.052f), 4.6f, 0.5f, 3.6f, 0.5f);

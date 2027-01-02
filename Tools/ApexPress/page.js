@@ -222,6 +222,15 @@ function hud(c, shot, scale) {
     else if (what === 'triangle') { c.beginPath(); c.moveTo(x + w / 2, y); c.lineTo(x + w, y + h); c.lineTo(x, y + h); c.fill(); }
     else if (what === 'circle') { c.beginPath(); c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 7); c.fill(); }
     else if (what === 'vignette') { c.translate(x + w / 2, y + h / 2); c.scale(w / 2, h / 2); const q = c.createRadialGradient(0, 0, 0.55, 0, 0, 1.35); for (let i = 0; i <= 8; i++) { const t = i / 8; q.addColorStop(t, color(a * t * t * (3 - 2 * t))); } c.fillStyle = q; c.fillRect(-1, -1, 2, 2); }
+    else if (what === 'spatter') { // as UI.Spatter has it, with noise of its own
+      const n = 256, o = document.createElement('canvas'), d = (o.width = o.height = n, o.getContext('2d')), px = d.createImageData(n, n), step = (a, z, v) => Math.min(1, Math.max(0, (v - a) / (z - a)));
+      const dot = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }, noise = (u, v) => { const i = Math.floor(u), j = Math.floor(v), f = u - i, q = v - j, a = f * f * (3 - 2 * f), e = q * q * (3 - 2 * q); return (dot(i, j) * (1 - a) + dot(i + 1, j) * a) * (1 - e) + (dot(i, j + 1) * (1 - a) + dot(i + 1, j + 1) * a) * e; };
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const u = i / (n - 1), v = j / (n - 1), wet = noise(u * 7 + 3, v * 7 + 9) * 0.5 + noise(u * 19, v * 19 + 40) * 0.32 + noise(u * 47 + 70, v * 47) * 0.18 + (Math.hypot(u - 0.5, v - 0.5) * 2 - 1.08) * 0.75, t = step(0.5, 0.58, wet);
+        px.data.set([r * 255, g * 255, b * 255, t * t * (3 - 2 * t) * (0.65 + 0.35 * step(0.55, 0.85, wet)) * a * 255], (j * n + i) * 4);
+      }
+      d.putImageData(px, 0, 0); c.drawImage(o, x, y, w, h);
+    }
     else if (what === 'scope') { const cx = x + w / 2, cy = y + h / 2, l = h * 0.435; c.beginPath(); c.rect(x, y, w, h); c.moveTo(cx + l, cy); c.arc(cx, cy, l, 0, Math.PI * 2, true); c.fill('evenodd'); c.fillRect(cx - l, cy - 1, l - 9, 2); c.fillRect(cx + 9, cy - 1, l - 9, 2); c.fillRect(cx - 1, cy - l, 2, l - 9); c.fillRect(cx - 1, cy + 9, 2, l - 9); }
     else if (what === 'glow') { const q = c.createRadialGradient(x + w / 2, y + h / 2, 0, x + w / 2, y + h / 2, w / 2); q.addColorStop(0, color(a)); q.addColorStop(1, color(0)); c.fillStyle = q; c.translate(0, y + h / 2); c.scale(1, h / w); c.translate(0, -(y + h / 2)); c.fillRect(x, y + h / 2 - w / 2, w, w); }
     else { c.font = `bold ${size * 0.8}px sans-serif`; c.textAlign = ['left', 'center', 'right'][align % 3]; c.textBaseline = ['top', 'middle', 'bottom'][align / 3 | 0]; const px = x + w * (align % 3) / 2, py = y + h * (align / 3 | 0) / 2, plain = text.replace(/<.*?>/g, ''); c.lineWidth = line * 2; c.strokeStyle = `rgba(0,0,0,${a})`; if (line) c.strokeText(plain, px, py); c.fillText(plain, px, py); }
