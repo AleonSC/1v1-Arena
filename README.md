@@ -1849,7 +1849,7 @@ Your room, clothes, money, wins, pets, keys, settings and pictures survive every
 - Something new to save for a player also goes in the list in `Core/Den/Keeper.cs`.
 
 ## Add a scenario
-1. Create a class in `Assets/Scripts/Scenarios/` that inherits `Scenario`.
+1. Give it a folder of its own in `Assets/Scripts/Scenarios/`, and create a class in there that inherits `Scenario`.
 2. Build the world in `BuildWorld()`, parenting everything under `transform` (auto-cleaned after the round).
    Make objects with `Make.Prim` and materials with `Make.Lit`. `GameObject.CreatePrimitive` on its own is pink in builds: Unity leaves out its material.
 3. Gate player input on `IsPlaying`. Use `Controls.Horizontal/Vertical/ActionPressed(playerIndex)`, or `Controls.Pointer(playerIndex, ...)`
@@ -1923,11 +1923,15 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Core/Voxels.cs` — block grid (raycast, collision, who painted what), its mesh, and the small 3D textures that tell Spray Rush's shaders what is painted
 - `Core/Pixel.cs` — the look of a 16-bit cartridge, which every menu, window and score has: its colours, windows, buttons and titles. What a game draws during a round is up to that game
 - `Core/UI.cs` — rounded panels, outlined text, slanted slabs and bars for the games' HUDs, plus keyboard/gamepad focus
+- Every game has all its files in one folder of `Scenarios/`. What several of them share is in `Core/`, `Scenarios/Duel/` and `Scenarios/Fighting/`.
+- `Scenarios/Crown/` — Crown Climb: `CrownClimb.cs` is the game, `CrownHazards.cs` its spikes, maces and lava
 - `Scenarios/Zombies/` — Zombie Survival's street, zombies, survivors and effects (rules and players are in `ZombieSurvival.cs`)
   The intro, in `Film/`: `ZombieFilm.cs` is shot by shot who does what and where the camera is, `ZombieFilmSound.cs` what it sounds like, `FilmStreet.cs` the street outside, `FilmSurvivor.cs` and `FilmDead.cs` how the players and the zombies move, `FilmTitle.cs` the letters, `FilmPainter.cs` how it's drawn, `ZombieFilmView.cs` how it gets on screen; its shaders are `Resources/Zombies/Film*.shader`.
 - `Scenarios/Spray/` — Spray Rush: `SprayMap.cs` (what a map is, and the random rooftops), `SpraySites.cs` (the other four maps), `SprayMover.cs` (their trains, containers and gondolas), `SprayRunner.cs` (parkour movement), `SprayNet.cs` (the net below that throws you back up), `SprayPlayer.cs` (view, spray can, what the rival looks like), `SprayNav.cs` + `SprayBot.cs` (bot), `SprayBombs.cs` (paint bombs: where they lie, how they fly and what they paint) + `SprayBombView.cs` (what they look like),
   `SprayGlow.cs` (the light that paint throws), `SprayNight.cs` (each map's colours, sky and distance) + `Resources/Spray/` (their shaders; `Town.shader` draws the blocks and the paint, `Net.shader` the net). `Mockups/SprayRush/` has the pictures it was made after
   The intro, in `Film/`: `SprayFilm.cs` is shot by shot who does what and where the camera is, `SprayFilmSound.cs` what it sounds like, `FilmLetters.cs` how the words are written, `FilmStage.cs` its town, paint and mist, `FilmBody.cs` and `FilmShapes.cs` the players and cans, `SprayFilmView.cs` how it gets on screen; its shaders are `Resources/Spray/Film*.shader`
+- `Scenarios/Sniper/` — Sniper Showdown: `SniperShowdown.cs` is the game, `SniperTower.cs` the tower, its lift and its glass
+- `Scenarios/Archery/` — Archery Duel: `ArcheryDuel.cs` is the game, `ArcheryArena.cs` and `ArcheryFort.cs` what they fight in
 - `Scenarios/Duel/` — shared by Sniper Showdown and Archery Duel: `WalkGraph.cs` (where bots can walk), `WalkingDecoy.cs` (the wandering decoys), `Figure.cs` (the jointed people)
 - `Scenarios/Racing/` — Apex Rush. `Sim/` is the race itself (no scene objects, 120 steps a second): `Car.cs` (tyres, contact), `Drift.cs`, `Race.cs`
   (rules, collisions), `Items.cs` and `Wormholes.cs` (power-ups), `Driver.cs` (AI), `Layout.cs` (the five tracks), `Track.cs` and `Fork.cs` (side lanes), `Online.cs` (the race on the joiner's machine). `RaceView.cs` draws a `RaceState`,
@@ -1953,7 +1957,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `blender -b Art/Wizard/ember.blend -P Art/Wizard/export.py`, which writes the FBX in `Assets/Resources/Wizard/`. `build.py` makes them from scratch, and says at the top how to bake the hall's light again. `hud.py` paints the gold frames, stones and crosshair.
 - `Tools/WizardFrames/` — pictures of Wizard Duel without Unity: runs the game's own C# and shaders and draws them in a browser. `python3 models.py` once, then `sh go.sh 1280 720 fire_charge ward:22-86/16` (a scene, or a film of one). They land in `Art/Wizard/work/`; the scenes are in `Frames.cs`
 - `Tools/SunderFrames/` — the same for Skysunder: `sh go.sh 1600 900 beam erupt:0-22/7`, into `Art/Sunder/work/`. `WHO=1` looks through Tarn's eyes, `STAGE=0` to `5` picks the stage, `PART=half` gives them half of the screen
-- `Scenarios/UntilSunrise.cs` — the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number), `NightBodies.cs` (the ones that are alive: monster, survivor, hands), `NightFlesh.cs` (limbs, balls and boxes that melt into one skin) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
+- `Scenarios/Night/` — Until Sunrise. `UntilSunrise.cs` is the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number), `NightBodies.cs` (the ones that are alive: monster, survivor, hands), `NightFlesh.cs` (limbs, balls and boxes that melt into one skin) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
   `NightFilm.cs` + `Resources/NightFilm.*` turn the picture into an old film and print the words on it, and `NightHud.cs` says what they are: leader, title card, hearts, traps, the sign over a trap you can pick up, "The End". Old film hardly sees red, so everything there is in greys and every light is white
   The film before a round: `UntilSunriseFilm.cs` is the cutscene itself (when each shot begins, the camera, what the two do), `UntilSunriseFilmView.cs` puts it on screen with doubles of the two, on each machine for itself, and `UntilSunriseFilmSound.cs` makes its sound
 - `Tools/NightFrames/` — plays Until Sunrise up to a few moments and draws them, with its own code and shaders, for a look at it without Unity (`--models`: the monster and the survivor in plain light). `Mockups/UntilSunrise/` is where the look comes from
@@ -2277,7 +2281,7 @@ All in `Scenarios/Racing/Sim/`:
 - `Layout.cs` — the tracks: their road, jumps, boost pads and hour, and the side lanes: where each leaves and rejoins, how far it swings out, how high it climbs, its jump
 
 ## Tune the grapple in Sumo Ring
-At the top of `Scenarios/SumoGrapple.cs`:
+At the top of `Scenarios/Sumo/SumoGrapple.cs`:
 - `Learn`, `FirstBeat`, `NextBeat` — seconds to choose: at the start of a round's first grapple, at the start of the others, and for each pick after that
 - `Reveal` — how long both see what they did
 - `Gain`, `PlantLead`, `GiantLead` — what a won pick is worth, and the head starts

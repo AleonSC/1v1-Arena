@@ -11,7 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs;$(Root)Tools/ApexPress/Stand.cs;$(Root)Tools/ApexPress/Write.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs;$(Root)Assets/Scripts/Core/Net/Sim/*.cs" />
-    <Compile Include="$(Watch)*.cs;$(Watch)Sim/*.cs" Exclude="$(Watch)WatchAudio.cs;$(Watch)WatchSounds.cs;$(Watch)WatchType.cs" />
+    <Compile Include="$(Watch)*.cs;$(Watch)Sim/*.cs" Exclude="$(Watch)YouWatchIt.cs;$(Watch)WatchAudio.cs;$(Watch)WatchSounds.cs;$(Watch)WatchType.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>
 </Project>

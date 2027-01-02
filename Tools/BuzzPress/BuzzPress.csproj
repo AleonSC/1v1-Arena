@@ -12,7 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Press.cs;Stand.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs;$(Root)Assets/Scripts/Core/BakedLight.cs" />
-    <Compile Include="$(Buzz)*.cs;$(Buzz)Sim/*.cs" Exclude="$(Buzz)BuzzAudio.cs;$(Buzz)BuzzSounds.cs;$(Buzz)BuzzTunes.cs;$(Buzz)Hands.cs" />
+    <Compile Include="$(Buzz)*.cs;$(Buzz)Sim/*.cs" Exclude="$(Buzz)BuzzOff.cs;$(Buzz)BuzzAudio.cs;$(Buzz)BuzzSounds.cs;$(Buzz)BuzzTunes.cs;$(Buzz)Hands.cs" />
     <Compile Include="$(Root)Assets/Scripts/Core/Net/Sim/*.cs" />
     <Compile Include="$(Skate)*.cs;$(Skate)Sim/*.cs;$(Root)Assets/Scripts/Scenarios/Hockey/Sim/Tape.cs" Exclude="$(Skate)ThinIce.cs;$(Skate)SkateAudio.cs;$(Skate)SkateSounds.cs;$(Skate)SkateTune.cs" /> <!-- its Quads -->
     <PackageReference Include="NUnit" Version="3.14.0" />
