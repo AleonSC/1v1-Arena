@@ -3109,7 +3109,7 @@ How many rounds a room has, what is in it and what its chests are worth is in `R
 
 ## Tune No Picnic
 
-Everything is in `Scenarios/Picnic/Sim/Rules.cs`: how long it lasts, sugar, lunch, every tower (`guns`) and every bug (`breeds`). What comes by itself, and when, is in `Hatch()` in `Game.cs`; what the bot builds, in which order, at the top of `Brain.cs`. Colours of the lawn are in `PicnicLawn.shader`, those of everything else in `PicnicLook.cs`, and how strong pencil, paper and outlines are in `PicnicFilm.shader`. After changing a model in `Mockups/NoPicnic/models.js`, run `node Art/Picnic/bake.js`.
+Everything is in `Scenarios/Picnic/Sim/Rules.cs`: how long it lasts, sugar, lunch, every tower (`guns`) and every bug (`breeds`). What comes by itself, and when, is in `Come()` in `Game.cs`; what the bot builds, in which order, at the top of `Brain.cs`. Colours of the lawn are in `PicnicLawn.shader`, those of everything else in `PicnicLook.cs`, and how strong pencil, paper and outlines are in `PicnicFilm.shader`. After changing a model in `Mockups/NoPicnic/models.js`, run `node Art/Picnic/bake.js`.
 
 ## Tune Moon Race
 All in `Scenarios/Lunar/Sim/Rules.cs`:
