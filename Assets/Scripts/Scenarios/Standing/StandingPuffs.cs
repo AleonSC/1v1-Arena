@@ -10,13 +10,16 @@ namespace Standing
         {
             public Vector3 At, Speed, Color;
             public float Age, Life, From, To, Thick, Fall, Drag, Turn, Spin, Tall, Fade, Power;
+            /// <summary>What it is, when it isn't plain smoke or a plain glow: see StandingSmoke.shader.</summary>
+            public float Kind;
             internal float Far;
         }
 
         struct Mark { public Vector3 At, A, B; public bool Burn; }
         struct Trace { public Vector3 From, Way; public float Long, Left, Full; }
 
-        const int Smokes = 520, Glows = 420, Holes = 170, Burns = 16, Traces = 22;
+        public const float Fire = 6f, Star = 7f;
+        const int Smokes = 620, Glows = 420, Holes = 170, Burns = 16, Traces = 22;
 
         readonly List<Puff> smoke = new List<Puff>(Smokes), glow = new List<Puff>(Glows);
         readonly Mark[] holes = new Mark[Holes], burns = new Mark[Burns];
@@ -83,7 +86,7 @@ namespace Standing
             triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2); triangles.Add(i); triangles.Add(i + 2); triangles.Add(i + 3);
         }
 
-        void Line(Vector3 a, Vector3 b, float wide, Vector3 color, float alpha) => Card((a + b) / 2f, (b - a) / 2f, Vector3.Cross(b - a, a - eye).normalized * wide, color, alpha, 4f);
+        void Line(Vector3 a, Vector3 b, float wide, Vector3 color, float alpha, float kind = 4f) => Card((a + b) / 2f, (b - a) / 2f, Vector3.Cross(b - a, a - eye).normalized * wide, color, alpha, kind);
 
         void Pour(Mesh m)
         {
@@ -115,7 +118,7 @@ namespace Standing
             foreach (var p in all)
             {
                 float u = p.Age / p.Life, e = 1f - (1f - u) * (1f - u), size = Mathf.Lerp(p.From, p.To, e) / 2f, c = Mathf.Cos(p.Turn) * size, s = Mathf.Sin(p.Turn) * size;
-                Card(p.At, right * c + up * s, (up * c - right * s) * p.Tall, p.Color, p.Thick * Mathf.Min(1f, p.Age / p.Fade) * Mathf.Pow(1f - u, p.Power), kind);
+                Card(p.At, right * c + up * s, (up * c - right * s) * p.Tall, p.Kind == Fire ? p.Color * (1f - u * u) : p.Color, p.Thick * Mathf.Min(1f, p.Age / p.Fade) * Mathf.Pow(1f - u, p.Power), p.Kind > 0f ? p.Kind : kind); // fire cools down
             }
         }
 
@@ -129,7 +132,7 @@ namespace Standing
 
             for (int i = Mathf.Max(0, burn - Burns); i < burn; i++) { var m = burns[i % Burns]; Card(m.At, m.A, m.B, Vector3.zero, 1f, 3f); }
             for (int i = Mathf.Max(0, hole - Holes); i < hole; i++) { var m = holes[i % Holes]; Card(m.At, m.A, m.B, Vector3.zero, 1f, 2f); }
-            foreach (var (a, b) in ropes) Line(Vector3.MoveTowards(a, b, Mathf.Max(0f, 1.6f - (a - eye).magnitude)), b, 0.014f, /* not right in front of the lens */ new Vector3(0.03f, 0.024f, 0.018f), 1f);
+            foreach (var (a, b) in ropes) Line(Vector3.MoveTowards(a, b, Mathf.Max(0f, 1.6f - (a - eye).magnitude)), b, 0.019f, /* not right in front of the lens */ new Vector3(0.06f, 0.047f, 0.033f), 1f);
             Cards(smoke, 0f);
             Pour(dullMesh);
 
@@ -139,7 +142,7 @@ namespace Standing
                 if (traces[i].Left <= 0f) continue;
                 var t = traces[i];
                 float u = 1f - t.Left / t.Full, a = Mathf.Max(0f, u * 1.25f - 0.25f) * t.Long, b = Mathf.Min(1f, u * 1.25f) * t.Long;
-                Line(t.From + t.Way * a, t.From + t.Way * Mathf.Max(b, a + 0.01f), 0.013f, new Vector3(1.6f, 1.1f, 0.55f), 0.95f);
+                Line(t.From + t.Way * a, t.From + t.Way * Mathf.Max(b, a + 0.01f), 0.02f + 0.0009f * (t.From - eye).magnitude, new Vector3(3.2f, 1.7f, 0.6f), 1f, 8f);
                 traces[i].Left -= dt;
             }
             if (arc != null)

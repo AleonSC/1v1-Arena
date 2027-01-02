@@ -411,6 +411,44 @@ namespace Standing.Tests
             Assert.Greater(far.Count, 25);
         }
 
+        /// <summary>Nobody gets through a floor, neither from below nor by going over its edge and ending up under it. From everywhere, by climbing and with the hook.</summary>
+        [Test]
+        public void NobodyGoesThroughAFloor([Values(1, 2, 3, 4)] int seed)
+        {
+            var floors = Street.Solids.Where(s => s.Min.y > 2.5f && s.Max.y - s.Min.y < 0.3f && s.Max.x - s.Min.x > 1f && s.Max.z - s.Min.z > 1f).ToArray();
+            Assert.AreEqual(10, floors.Length);
+            var dice = new System.Random(seed);
+            float R(float a, float b) => a + (float)dice.NextDouble() * (b - a);
+            var g = Fight(GadgetId.Hook);
+            var p = g.P[0];
+            int climbed = 0, hooked = 0;
+            for (int n = 0; n < 4000; n++)
+            {
+                var at = new Vector3(R(-23f, 23f), 0f, R(-29f, 29f));
+                if (Street.Inside(at.x, 0.01f, at.z, 1.8f) >= 0f) continue;
+                Put(p, at.x, at.z); p.Tall = Rules.Tall; p.Climb = Rules.Climb; p.Held = default; p.Pouch[0] = new Pouch { Kind = (int)GadgetId.Hook, Left = 2 };
+                bool hook = dice.Next(2) == 0;
+                int again = dice.Next(8, 40);
+                float pitch = hook ? R(-5f, 70f) : 0f, yaw = R(0f, 360f);
+                string told = $"from {at}, yaw {yaw}, pitch {pitch}";
+                for (int i = 0; i < 90; i++)
+                {
+                    var was = p.At; var act = p.Act;
+                    g.Time = 1f;
+                    g.Step(new Stick { Move = Vector2.up, Yaw = yaw, Pitch = pitch, Sprint = n % 2 == 0, A = hook && i == 2, Jump = (!hook || i > 50) && i % again > 1 }, Stick.Idle(g.P[1]));
+                    if (p.Act != act) { told += $", {p.Act} at {p.At}"; if (p.Act == Act.Mantle) climbed++; else if (p.Act == Act.Hook) hooked++; }
+                    foreach (var f in floors)
+                    {
+                        bool In(Vector3 v) => v.x > f.Min.x + 0.05f && v.x < f.Max.x - 0.05f && v.z > f.Min.z + 0.05f && v.z < f.Max.z - 0.05f;
+                        if (In(p.At) && In(was)) Assert.IsFalse(was.y < f.Min.y && p.At.y >= f.Min.y || was.y > f.Max.y - 0.01f && p.At.y < f.Min.y, "through a floor: " + told);
+                        if (p.Act != act && (p.Act == Act.Vault || p.Act == Act.Mantle) && In(p.To)) Assert.IsFalse(p.Top > f.Max.y - 0.3f && p.To.y < f.Min.y, "put under a floor: " + told);
+                    }
+                }
+                g.Events.Clear();
+            }
+            Assert.Greater(climbed, 200); Assert.Greater(hooked, 400);
+        }
+
         sealed class Tally { public int Medkits, Healed, Stopped, Still; public float Time; public readonly Dictionary<Ev, int> Did = new Dictionary<Ev, int>(); }
 
         static Duel Play(float red, float blue, int seed, Tally t)

@@ -33,6 +33,8 @@ public static class UI
     public static void Put(string what, Rect r, Color c, params object[] more) { if (c.a > 0.002f) Drawn.Add(new object[] { what, r.x, r.y, r.width, r.height, c.r, c.g, c.b, c.a }.Concat(more).ToArray()); }
     public static void Fill(Rect r, Color c) => Put("fill", r, c);
     public static void Vignette(Rect r, Color c) => Put("vignette", r, c);
+    public static void Glow(Rect r, Color c) => Put("glow", r, c);
+    public static void Spatter(Rect r, Color c) => Put("spatter", r, c);
     public static void Scope(Rect r) => Put("scope", r, Color.black);
     public static void Circle(Vector2 at, float radius, Color c) => Put("circle", new Rect(at.x - radius, at.y - radius, radius * 2f, radius * 2f), c);
     public static void HurtArc(Vector2 centre, float angle, float strength) { for (int k = -9; k <= 9; k++) { float a = (angle + k * 2.6f) * Mathf.Deg2Rad; Circle(centre + new Vector2(Mathf.Sin(a), -Mathf.Cos(a)) * 150f, 7f - Mathf.Abs(k) * 0.55f, new Color(0.95f, 0.25f, 0.2f, Mathf.Clamp01(strength) * 0.75f)); } }
