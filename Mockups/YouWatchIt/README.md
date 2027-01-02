@@ -2,7 +2,7 @@
 
 A mockup for a new horror game, one against one. There's a thing in the room that only moves while nobody's looking at it. You each have a padlock to pick, and you have to look down to do that. So who keeps watching?
 
-**The tailor's workshop won, and it can be played:** open `index.html` in a browser, against the computer. Nothing of it is in Unity yet.
+**The tailor's workshop won, and it can be played:** open `index.html` in a browser, against the computer. It is in the game now: see You Watch It in the main README. There it turns away faster the nearer it is.
 
 - **Hold Space** (or the mouse button) to look down and pick. Let go to look up. A pin takes 3.6 seconds, and one you leave half done drops back. Five pins and you're out.
 - **It only moves while nobody's looking**, and it's always after one of you: first whoever looks down first. When you look up you see who it is, because it's facing them.

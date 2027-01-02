@@ -22,7 +22,7 @@ using UnityEngine;
 /// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
 /// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
 /// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), Double Time's (Art/Sector/menu.py), Say Cheese's (Art/Cosplay/see.html), Tin Bull's (Art/Bull/README.md), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py), Quiet Please's (Art/Quiet/menu.py), Guest of Horror's (Art/Manor/menu.py), Small Wheels' (Tools/WheelsPress), Last Two Standing's (Art/Standing/menu.py), Floor Model's (Art/Showroom/menu.py), Hard Shoulder's (Art/Shoulder/README.md), Dress Code's (Art/Dress/menu.py), Half Light's (Art/HalfPipe/menu.py), Big Crunch's (Art/Crunch/menu.py), Split the Party's (Art/Split/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), You Watch It's (Art/Watch/menu.py), Double Time's (Art/Sector/menu.py), Say Cheese's (Art/Cosplay/see.html), Tin Bull's (Art/Bull/README.md), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py), Quiet Please's (Art/Quiet/menu.py), Guest of Horror's (Art/Manor/menu.py), Small Wheels' (Tools/WheelsPress), Last Two Standing's (Art/Standing/menu.py), Floor Model's (Art/Showroom/menu.py), Hard Shoulder's (Art/Shoulder/README.md), Dress Code's (Art/Dress/menu.py), Half Light's (Art/HalfPipe/menu.py), Big Crunch's (Art/Crunch/menu.py), Split the Party's (Art/Split/menu.py) and the Handoff's (Art/Handoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -123,6 +123,7 @@ public static class GameArt
         { typeof(ShortCircuit), new Entry { Tagline = "Small cars. Large egos. Mind the cat", Draw = RemoteRacers, Start = 0.4f } }, // a moment of a real race
         { typeof(HangTime), new Entry { Tagline = "Keep swinging. It's a long way down", Draw = Swingers, Start = 0.4f } }, // drawn by its own shaders
         { typeof(QuietPlease), new Entry { Tagline = "She can't see you. She can hear you", Draw = Shushed, Start = 0.4f } }, // drawn by its own shaders
+        { typeof(YouWatchIt), new Entry { Tagline = "It only moves when you don't look", Draw = Creeper, Start = 0.4f } }, // the game's own pictures
         { typeof(GuestOfHorror), new Entry { Tagline = "Dinner is served. Don't stay for it", Draw = Guests, Start = 0.4f } }, // moments of the game, by its own shaders
         { typeof(HardShoulder), new Entry { Tagline = "Don't slow down. Don't look up", Draw = Trucker, Start = 0.4f } }, // both of its films
         { typeof(SmallWheels), new Entry { Tagline = "The floor is off limits", Draw = Fingerboards, Start = 0.4f } }, // a moment of a real race
@@ -1662,6 +1663,21 @@ public static class GameArt
         c.Image(shushed[0], new Shift(2f * Sin(t * turn), 0f, 1.06f + 0.02f * Sin(t * turn + 1f)));
         c.Image(shushed[1], new Shift(4f * Sin(t * turn + 2f), 2f * Sin(t * turn * 2f), 1.06f + 0.025f * Sin(t * turn + 2f)));
         c.Image(shushed[2], new Shift(-3f * Sin(t * turn + 0.6f), 1.5f * Sin(t * turn * 2f + 1f), 1.08f));
+    }
+
+    static readonly Texture2D[] creeper = new Texture2D[4];
+
+    /// <summary>You Watch It: the bulb blinks, and every time it's nearer. Art/Watch/menu.py took the pictures.</summary>
+    static void Creeper(Canvas c, float t)
+    {
+        c.Box(0f, 0f, 900f, 900f, new Color(0.02f, 0.016f, 0.014f));
+        for (int i = 0; i < creeper.Length; i++) if (creeper[i] == null) creeper[i] = Resources.Load<Texture2D>("Watch/Menu" + i);
+        foreach (var p in creeper) if (p == null) return;
+        const float each = 1.3f;
+        float beat = Mathf.Repeat(t, each * creeper.Length), on = Mathf.Repeat(beat, each);
+        if (Mathf.Min(on, each - on) < 0.07f) return; // you blinked
+        float near = (int)(beat / each) / 3f, shake = near * near * 0.8f;
+        c.Image(creeper[(int)(beat / each)], new Shift(shake * Sin(t * 47f), shake * Sin(t * 39f + 1f), 1.05f + 0.03f * on / each));
     }
 
     static readonly Texture2D[] guests = new Texture2D[4];
