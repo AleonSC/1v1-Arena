@@ -5,14 +5,14 @@ using UnityEngine.Rendering;
 
 namespace Ends
 {
-    /// <summary>Brings in what was made in Blender (see Art/Ends) and dresses it in the game's own materials.</summary>
+    /// <summary>Brings in what was made in Blender (see Art/LooseEnds) and dresses it in the game's own materials.</summary>
     public static class EndsLook
     {
-        /// <summary>Texture, and smoothness, metal, kind, what shines: see Ends.shader. Art/Ends/base.py has the same table.</summary>
+        /// <summary>Texture, and smoothness, metal, kind, what shines: see Ends.shader. Art/LooseEnds/base.py has the same table.</summary>
         static readonly Dictionary<string, (string texture, Vector4 look)> table = new Dictionary<string, (string, Vector4)>
         {
             ["Pad"] = ("Heist/Fabric", new Vector4(0.14f, 0f)), ["Paint"] = ("Heist/Smooth", new Vector4(0.55f, 0f)), ["Steel"] = ("Heist/Metal", new Vector4(0.6f, 0.85f)),
-            ["Print"] = ("Ends/Prints", new Vector4(0.45f, 0f, 1f)), ["Label"] = ("Ends/Labels", new Vector4(0.4f, 0f, 4f)), ["Kit"] = (null, new Vector4(0f, 0f, 2f)),
+            ["Print"] = ("LooseEnds/Prints", new Vector4(0.45f, 0f, 1f)), ["Label"] = ("LooseEnds/Labels", new Vector4(0.4f, 0f, 4f)), ["Kit"] = (null, new Vector4(0f, 0f, 2f)),
             ["Strap"] = (null, new Vector4(0.25f, 0f, 3f)), ["Lit"] = (null, new Vector4(0f, 0f, 0f, 2f)), ["Glow"] = (null, new Vector4(0f, 0f, 0f, 1f)),
         };
 
@@ -31,7 +31,7 @@ namespace Ends
 
         public static Material New(string shader)
         {
-            var s = Find<Shader>("Ends/" + shader);
+            var s = Find<Shader>("LooseEnds/" + shader);
             return new Material(s != null ? s : Make.LitBase.shader) { name = shader, hideFlags = HideFlags.DontUnloadUnusedAsset };
         }
 
@@ -71,7 +71,7 @@ namespace Ends
         {
             var made = new GameObject("Station").transform;
             made.SetParent(parent, false);
-            var source = Find<GameObject>("Ends/Station");
+            var source = Find<GameObject>("LooseEnds/Station");
             if (source == null) return made;
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
             foreach (var r in Object.Instantiate(source, made, false).GetComponentsInChildren<Renderer>(true)) Plain(r, Get(Made(r), r.name.StartsWith("Out") ? 2 : 1));
@@ -84,7 +84,7 @@ namespace Ends
             if (!kit.TryGetValue(name, out var it) || it == null)
             {
                 kit.Clear();
-                var source = Find<GameObject>("Ends/Things");
+                var source = Find<GameObject>("LooseEnds/Things");
                 if (source != null) foreach (var f in source.GetComponentsInChildren<MeshFilter>(true)) kit[f.name] = f.transform;
                 if (!kit.TryGetValue(name, out it)) { Debug.LogError("Missing from Things: " + name); return null; }
             }
@@ -99,7 +99,7 @@ namespace Ends
 
         /// <summary>Where a word is on Labels.png: 5 across, 8 down, from the top.</summary>
         public static Rect Label(int label) => new Rect(label % 5 / 5f, 1f - (label / 5 + 1) / 8f, 1f / 5f, 1f / 8f);
-        public static Texture2D Labels => labels != null ? labels : labels = Find<Texture2D>("Ends/Labels");
+        public static Texture2D Labels => labels != null ? labels : labels = Find<Texture2D>("LooseEnds/Labels");
         static Texture2D labels;
         static Mesh sheet;
 
@@ -199,7 +199,7 @@ namespace Ends
                 }
             var m = New("EndsEarth");
             m.hideFlags = HideFlags.None;
-            m.SetTexture("_Main", Find<Texture2D>("Ends/Earth"));
+            m.SetTexture("_Main", Find<Texture2D>("LooseEnds/Earth"));
             Body("Earth", parent, new Mesh { name = "Ends sky", hideFlags = HideFlags.DontSave, vertices = at, triangles = tris, bounds = Everywhere }, m);
             return m;
         }
@@ -241,9 +241,9 @@ namespace Ends
         /// <summary>Hands the baked light to the shaders. The air's goes where the players' own bodies look for it.</summary>
         public static void Light()
         {
-            BakedLight.Set("_EndsLight", Find<Texture2D>("Ends/Light"));
-            BakedLight.Set("_MartAir", Find<Texture2D>("Ends/Air"));
-            BakedLight.Set("_EndsAround", Find<Texture2D>("Ends/Around"));
+            BakedLight.Set("_EndsLight", Find<Texture2D>("LooseEnds/Light"));
+            BakedLight.Set("_MartAir", Find<Texture2D>("LooseEnds/Air"));
+            BakedLight.Set("_EndsAround", Find<Texture2D>("LooseEnds/Around"));
         }
 
         /// <summary>How bright the lamps and the alarm are. Also lights the players' own bodies like the station.</summary>

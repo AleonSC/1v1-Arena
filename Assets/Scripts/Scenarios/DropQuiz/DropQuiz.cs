@@ -10,7 +10,7 @@ using UnityEngine;
 /// and there are four.
 ///
 /// The game itself is in Sim/ (no scene objects); everything on screen is in QuizView. Between them goes a QuizState, which is also
-/// what online play sends. The questions are in Resources/Quiz/Questions.txt, which says how to add some.
+/// what online play sends. The questions are in Resources/DropQuiz/Questions.txt, which says how to add some.
 /// </summary>
 public class DropQuiz : Scenario
 {
@@ -63,7 +63,7 @@ public class DropQuiz : Scenario
         view = new QuizView(transform);
         if (NetSession.Mode == NetSession.Role.Client) { stream = new QuizStream(); return; }
 
-        var text = Resources.Load<TextAsset>("Quiz/Questions");
+        var text = Resources.Load<TextAsset>("DropQuiz/Questions");
         bank = new Bank(text != null ? text.text : "");
         foreach (string line in bank.Wrong) Debug.LogWarning("Questions.txt, not a question: " + line);
         Remember();

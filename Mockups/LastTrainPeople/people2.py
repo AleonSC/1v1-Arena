@@ -1,11 +1,11 @@
-"""Three ways to improve the two gunslingers of Last Train, on the game's own skeleton (Art/Train/gunman.py), so that every move fits as it is.
+"""Three ways to improve the two gunslingers of Last Train, on the game's own skeleton (Art/LastTrain/gunman.py), so that every move fits as it is.
 
     figure(look, who) -> (Model, skeleton), hat(look, who) -> Model.   look: 'tailored', 'outlaws' or 'heroes'; who: 0 red, 1 blue
 
 The game only takes a flat ink from each material (TrainInk.cs): a dark Leather or Cloth is purple there, a light one tan or cream.
 """
 import os, sys
-HERE = os.path.dirname(os.path.abspath(__file__)); TRAIN = os.path.join(HERE, '..', '..', 'Art', 'Train')
+HERE = os.path.dirname(os.path.abspath(__file__)); TRAIN = os.path.join(HERE, '..', '..', 'Art', 'LastTrain')
 os.environ.setdefault('TRAIN_WORK', os.path.join(HERE, 'work'))
 sys.path.insert(0, TRAIN)
 from base import *

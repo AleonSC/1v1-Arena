@@ -7,7 +7,7 @@ namespace Train
     public enum Wood { Head, Block, Plain }
 
     /// <summary>
-    /// The printer's shop for TrainHud: pictures of paper from Art/Train/bills.py, and words on them in wood type. A bill is as large
+    /// The printer's shop for TrainHud: pictures of paper from Art/LastTrain/bills.py, and words on them in wood type. A bill is as large
     /// as its paper; the shadow round it comes on top of that.
     /// </summary>
     public static class TrainBills
@@ -29,8 +29,8 @@ namespace Train
         static Texture2D Picture(string name)
         {
             if (pictures.TryGetValue(name, out var t) && t != null) return t;
-            t = Resources.Load<Texture2D>("Train/" + name);
-            if (t == null) { Debug.LogError("Missing picture: Resources/Train/" + name); t = Texture2D.whiteTexture; }
+            t = Resources.Load<Texture2D>("LastTrain/" + name);
+            if (t == null) { Debug.LogError("Missing picture: Resources/LastTrain/" + name); t = Texture2D.whiteTexture; }
             return pictures[name] = t;
         }
 

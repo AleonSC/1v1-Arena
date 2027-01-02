@@ -8,7 +8,7 @@ using UnityEngine;
 ///
 /// The game itself is in Sim/ (no scene objects, 60 steps a second); everything on screen is in DumpView. Between them goes a
 /// DumpState, which is also what online play sends, so the joiner draws the pit itself. The models are made in Blender: see
-/// Art/Dump.
+/// Art/DumpsterDive.
 /// </summary>
 public class DumpsterDive : Scenario
 {

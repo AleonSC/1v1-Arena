@@ -15,7 +15,7 @@ namespace Showroom
 
         public ShowShade(Transform world)
         {
-            depth = Resources.Load<Shader>("Showroom/ShowDepth");
+            depth = Resources.Load<Shader>("FloorModel/ShowDepth");
             map = new RenderTexture(Size, Size, 24, RenderTextureFormat.RFloat, RenderTextureReadWrite.Linear) { name = "Flashlight", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
             var go = new GameObject("Flashlight");
             go.transform.SetParent(world, false);

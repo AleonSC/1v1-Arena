@@ -18,7 +18,7 @@ namespace Loops
         {
             if (material == null)
             {
-                var s = Resources.Load<Shader>("Loops/LoopsPaint");
+                var s = Resources.Load<Shader>("Again/LoopsPaint");
                 if (s == null || !s.isSupported) { Graphics.Blit(source, destination); return; }
                 material = new Material(s) { hideFlags = HideFlags.HideAndDontSave };
             }
@@ -44,7 +44,7 @@ namespace Loops
         {
             if (material == null)
             {
-                var s = Resources.Load<Shader>("Loops/LoopsPaper");
+                var s = Resources.Load<Shader>("Again/LoopsPaper");
                 if (s == null || !s.isSupported) { Graphics.Blit(source, destination); return; }
                 material = new Material(s) { hideFlags = HideFlags.HideAndDontSave };
             }

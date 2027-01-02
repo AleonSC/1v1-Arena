@@ -1,6 +1,6 @@
 """What Probable Cause writes over its picture, without Unity: the game's own HUD code at every kind of moment, over a picture of the game's look.
 
-    python3 frames.py                    all of them, to Art/Cause/work/hud
+    python3 frames.py                    all of them, to Art/ProbableCause/work/hud
     python3 frames.py driver radio       only those (the names are in Frames.cs)
     ... --size 1440x1080                 on another screen; --to <folder> puts the pictures elsewhere
 
@@ -11,7 +11,7 @@ from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..'); FONTS = os.path.join(ROOT, 'Assets', 'Resources', 'Fonts')
-a = argparse.ArgumentParser(); a.add_argument('names', nargs='*'); a.add_argument('--size', default='1920x1080'); a.add_argument('--to', default=os.path.join(ROOT, 'Art', 'Cause', 'work', 'hud'))
+a = argparse.ArgumentParser(); a.add_argument('names', nargs='*'); a.add_argument('--size', default='1920x1080'); a.add_argument('--to', default=os.path.join(ROOT, 'Art', 'ProbableCause', 'work', 'hud'))
 a = a.parse_args(); W, H = map(int, a.size.split('x')); os.makedirs(a.to, exist_ok=True)
 COP = set(re.findall(r'Name = "([\w-]+)", Cop = true', open(os.path.join(HERE, 'Frames.cs')).read()))
 

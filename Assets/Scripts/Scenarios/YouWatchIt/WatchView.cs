@@ -9,7 +9,7 @@ namespace Watch
 
     /// <summary>
     /// What is seen by whoever plays here: the room, or with their head down the lock. Nothing in the room ever moves while one looks, so all of it
-    /// is pictures (Art/Watch). It only takes its new place while it can't be seen: behind a lowered head, in the dark, or in the blink of an eye.
+    /// is pictures (Art/YouWatchIt). It only takes its new place while it can't be seen: behind a lowered head, in the dark, or in the blink of an eye.
     /// </summary>
     public sealed class WatchView
     {
@@ -49,7 +49,7 @@ namespace Watch
             Camera.cullingMask = 0;
             Camera.GetComponent<PostFx>().enabled = false; // it has a film of its own
             film = Camera.gameObject.AddComponent<WatchFilm>();
-            film.Paint = paint = new Material(Resources.Load<Shader>("Watch/WatchFilm")) { hideFlags = HideFlags.DontSave };
+            film.Paint = paint = new Material(Resources.Load<Shader>("YouWatchIt/WatchFilm")) { hideFlags = HideFlags.DontSave };
             Get("room");
             foreach (string n in boxes.Keys) Get(n);
             for (int i = 0; i < (int)Turns; i++) Get("down-w" + i);
@@ -67,7 +67,7 @@ namespace Watch
 
         Texture2D Get(string name)
         {
-            if (!pictures.TryGetValue(name, out var t)) pictures[name] = t = Resources.Load<Texture2D>("Watch/" + me + "/" + name);
+            if (!pictures.TryGetValue(name, out var t)) pictures[name] = t = Resources.Load<Texture2D>("YouWatchIt/" + me + "/" + name);
             return t;
         }
 

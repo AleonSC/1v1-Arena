@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Hockey
 {
     /// <summary>
-    /// Brings in the models made in Blender (see Art/Hockey) and gives them their materials. Every mesh in them is named
+    /// Brings in the models made in Blender (see Art/AirHockey) and gives them their materials. Every mesh in them is named
     /// Part_Material, and that is all the game goes by.
     /// </summary>
     public static class HockeyLook
@@ -38,15 +38,15 @@ namespace Hockey
 
         static Shader Load(string name)
         {
-            var s = Resources.Load<Shader>("Hockey/" + name);
+            var s = Resources.Load<Shader>("AirHockey/" + name);
             if (s != null) return s;
-            Debug.LogError("Missing shader: Resources/Hockey/" + name);
+            Debug.LogError("Missing shader: Resources/AirHockey/" + name);
             return Make.LitBase.shader;
         }
 
         static Texture2D Picture(string name)
         {
-            var t = Resources.Load<Texture2D>("Hockey/" + name);
+            var t = Resources.Load<Texture2D>("AirHockey/" + name);
             return t != null ? t : Resources.Load<Texture2D>("Heist/" + name);
         }
 
@@ -58,9 +58,9 @@ namespace Hockey
                 solid = Load("Hockey"); mirror = Load("HockeyMirror"); deep = Load("HockeyDeep"); ice = Load("HockeyIce");
                 swirl = Load("HockeySwirl"); glass = Load("HockeyGlass"); fx = Load("HockeyFx");
             }
-            BakedLight.Set("_HockeyLight", Resources.Load<Texture2D>("Hockey/Light"));
-            BakedLight.Set("_HockeyStrips", Resources.Load<Texture2D>("Hockey/Strips"));
-            BakedLight.Set("_HockeyAround", Resources.Load<Texture2D>("Hockey/Around"));
+            BakedLight.Set("_HockeyLight", Resources.Load<Texture2D>("AirHockey/Light"));
+            BakedLight.Set("_HockeyStrips", Resources.Load<Texture2D>("AirHockey/Strips"));
+            BakedLight.Set("_HockeyAround", Resources.Load<Texture2D>("AirHockey/Around"));
             Shine(1f, 1f, 1f, 1f, Red, Blue);
         }
 
@@ -107,9 +107,9 @@ namespace Hockey
         {
             var holder = new GameObject(name).transform;
             holder.SetParent(parent, false);
-            var source = Resources.Load<GameObject>("Hockey/" + name);
+            var source = Resources.Load<GameObject>("AirHockey/" + name);
             var model = new HockeyModel(holder);
-            if (source == null) { Debug.LogError("Missing model: Resources/Hockey/" + name); return model; }
+            if (source == null) { Debug.LogError("Missing model: Resources/AirHockey/" + name); return model; }
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
             Object.Instantiate(source, holder, false);
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))

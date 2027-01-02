@@ -3,7 +3,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 
-/// <summary>What a voxel is made of. Air is empty space. The numbers are the same in Resources/Spray/Town.shader.</summary>
+/// <summary>What a voxel is made of. Air is empty space. The numbers are the same in Resources/SprayRush/Town.shader.</summary>
 public enum Block : byte
 {
     Air, Concrete, Plaster, Brick, Window, Wood, Metal, Trim, Leaves, Pad,
@@ -133,7 +133,7 @@ public class VoxelGrid
 
 /// <summary>
 /// Draws a VoxelGrid at night, with everything around it (SprayNight) and the net below it (SprayNet): one mesh per 16x16 column of blocks that never changes. What is
-/// painted, and the light it gives (SprayGlow), goes to Resources/Spray/Town.shader in small 3D textures with a pixel for each block, which
+/// painted, and the light it gives (SprayGlow), goes to Resources/SprayRush/Town.shader in small 3D textures with a pixel for each block, which
 /// draws the rest. The online Mirror sends the grid itself. What moves about in the town (SprayMover) has a view of its own, which is
 /// just the blocks: the light on them is the town's.
 /// </summary>

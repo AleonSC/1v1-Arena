@@ -4,7 +4,7 @@ namespace Tapes
 {
     /// <summary>
     /// Makes the picture of a camera into one off an old tape: few large dots, few colours, lines round things, and everything that goes
-    /// wrong on a tape on top (Resources/Tapes/TapeDeck.shader). What the camcorder writes into the picture (TapesOsd) goes on with it.
+    /// wrong on a tape on top (Resources/RunItBack/TapeDeck.shader). What the camcorder writes into the picture (TapesOsd) goes on with it.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class TapesDeck : MonoBehaviour
@@ -35,7 +35,7 @@ namespace Tapes
         {
             if (deck == null)
             {
-                var shader = Resources.Load<Shader>("Tapes/TapeDeck");
+                var shader = Resources.Load<Shader>("RunItBack/TapeDeck");
                 if (shader == null || !shader.isSupported) { Graphics.Blit(source, destination); return; }
                 deck = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
             }

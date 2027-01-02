@@ -6,7 +6,7 @@ using UnityEngine;
 
 /// <summary>
 /// dotnet run -c Release -- seed heights file [every]: a whole match between two bots, and where every model is, twice a second (or so often).
-/// heights: a line for every model, its name and how high it is, as Art/Belt/look.py writes it, with the people next to it. look.py also reads the outcome.
+/// heights: a line for every model, its name and how high it is, as Art/MixedSignals/look.py writes it, with the people next to it. look.py also reads the outcome.
 /// </summary>
 static class Frames
 {

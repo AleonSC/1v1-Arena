@@ -5,7 +5,7 @@ namespace Belt.Sim
     /// <summary>
     /// How whoever stands at a belt holds their body, worked out from where their hand has to be. Feet step after it, the back bends as
     /// far as the arm is too short, and the head follows the hand. Everything here is as they see it themselves: x to the right, z ahead.
-    /// It only looks at the game and never changes it. The people come from Art/Belt/people.py, all with the same bones in the same order.
+    /// It only looks at the game and never changes it. The people come from Art/MixedSignals/people.py, all with the same bones in the same order.
     /// </summary>
     public sealed class Worker
     {

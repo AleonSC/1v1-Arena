@@ -1,4 +1,4 @@
-"""Small Town's workbench: Dumpster Dive's (../Dump/base.py) with the materials of a model railway.
+"""Small Town's workbench: Dumpster Dive's (../DumpsterDive/base.py) with the materials of a model railway.
 
 The town is measured in its own metres (a door is 3 high) and a spot (x, y) of it, x east and y north, at height z is at (-x, -y, z)
 here: T() turns one into the other. A model's front looks along -y, its right hand is at -x. One material does for everything
@@ -11,7 +11,7 @@ import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 WORK = os.environ.get('TOWN_WORK', os.path.join(HERE, 'work'))
 os.environ['DUMP_WORK'] = WORK
-sys.path.append(os.path.join(HERE, '..', 'Dump'))
+sys.path.append(os.path.join(HERE, '..', 'DumpsterDive'))
 sys.dont_write_bytecode = True
 import base
 from base import *

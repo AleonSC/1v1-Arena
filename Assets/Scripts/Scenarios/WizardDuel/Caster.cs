@@ -11,7 +11,7 @@ namespace Wizardry
     /// </summary>
     public class Caster
     {
-        /// <summary>From the hand to the end of the wand. As in Art/Wizard/wizards.py.</summary>
+        /// <summary>From the hand to the end of the wand. As in Art/WizardDuel/wizards.py.</summary>
         public const float Wand = 0.4f;
         const float Reach = 0.6f, Leg = 0.868f, Spine = Figure.NeckHeight - Figure.HipHeight;
 
@@ -77,7 +77,7 @@ namespace Wizardry
             }
             torso = Add("Torso"); head = Add("Head"); hilt = Add("Hilt");
 
-            var model = Rig.Load(parent, player == 0 ? "Wizard/Ember" : "Wizard/Frost", "WizardRobe");
+            var model = Rig.Load(parent, player == 0 ? "WizardDuel/Ember" : "WizardDuel/Frost", "WizardRobe");
             skins = model.GetComponentsInChildren<Renderer>(true);
             rig = new Rig(parent, model);
             Bone Upright(string name) => rig.Tie(name, Quaternion.identity);

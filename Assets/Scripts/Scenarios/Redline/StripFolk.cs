@@ -39,9 +39,9 @@ namespace Strip
             for (int i = 0; i < Kinds; i++) kinds[i] = new Kind();
             var turns = new Quaternion[Kinds];
             var sizes = new Vector3[Kinds];
-            var source = Resources.Load<GameObject>("Strip/Folk");
+            var source = Resources.Load<GameObject>("Redline/Folk");
             var places = Resources.Load<TextAsset>(StripLook.File(place, "Places"));
-            if (source == null || places == null) { Debug.LogError("Missing: Resources/Strip/Folk or " + StripLook.File(place, "Places")); return; }
+            if (source == null || places == null) { Debug.LogError("Missing: Resources/Redline/Folk or " + StripLook.File(place, "Places")); return; }
             foreach (var f in source.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (f.name.Length < 2 || f.name[0] != 'P' || !char.IsDigit(f.name[1])) continue;

@@ -2,7 +2,7 @@
 
 This is in the game now: `Assets/Scripts/Scenarios/LastTwoStanding/StandingFilm.cs`, with the same shots and numbers.
 
-A mockup of an 18 second cutscene that plays before the first round of Last Two Standing (its first version, in a browser, is `Art/Standing/source`). It is drawn live with that game's street, soldiers and sounds. The kit choice would come right after it.
+A mockup of an 18 second cutscene that plays before the first round of Last Two Standing (its first version, in a browser, is `Art/LastTwoStanding/source`). It is drawn live with that game's street, soldiers and sounds. The kit choice would come right after it.
 
 Open `index.html` in a browser and press "Play the intro". Sound needs that click.
 

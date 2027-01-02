@@ -190,7 +190,7 @@ namespace Siege
             if (filled > 1f) UI.Panel(new Rect(side == 0 ? bar.x : bar.xMax - filled, bar.y, filled, bar.height), c, true);
 
             var at = new Vector2(far + way * (face / 2f + 12f), mid);
-            if (faces[side] == null) faces[side] = Resources.Load<Texture2D>("Siege/King" + side);
+            if (faces[side] == null) faces[side] = Resources.Load<Texture2D>("CastleSiege/King" + side);
             UI.Circle(at, face / 2f + 3f, oak);
             UI.Circle(at, face / 2f, sides[side]);
             if (faces[side] != null) UI.Image(new Rect(at.x - face / 2f + 5f, at.y - face / 2f + 5f, face - 10f, face - 10f), faces[side]);

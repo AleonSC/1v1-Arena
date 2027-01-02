@@ -7,7 +7,7 @@ using UnityEngine;
 /// grandfather clock, down the dollhouse's stairs. Every match is on another map (BuzzOff/Sim/Map.cs): the house on Christmas night, the
 /// garden, the arcade or the garage.
 /// The rules are in BuzzOff/Sim (numbers in Rules.cs), how it looks in BuzzOff/BuzzView.cs and BuzzOff/BuzzSetting.cs, and the models come from
-/// Art/Buzz. This fits it into the arena.
+/// Art/BuzzOff. This fits it into the arena.
 ///
 /// Online the whole race is sent, and the joiner's machine runs its own a little ahead of it, with their hands on their drone: see
 /// BuzzOff/Sim/Online.cs. What becomes of the rival, and who was first, only the host decides.

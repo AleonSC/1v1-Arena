@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Dodgeball in a glass box, at night, in suits of light: the balls come off every wall, and whoever is quick bends out of their way
 /// or takes them out of the air. The rules are in Ricochet/Sim (numbers in Rules.cs), how it looks in Ricochet/NeonView.cs, and the suit
-/// comes from Art/Neon. This fits it into the arena.
+/// comes from Art/Ricochet. This fits it into the arena.
 ///
 /// Online the whole game is sent, and the joiner's machine runs its own a little ahead of it, with their hands on their player: see
 /// Ricochet/Sim/Online.cs. Whether the joiner has hit anybody, only the host decides.

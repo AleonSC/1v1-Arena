@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Train
 {
-    /// <summary>The bones of the model: see skeleton() in Art/Train/gunman.py. They have these names there too.</summary>
+    /// <summary>The bones of the model: see skeleton() in Art/LastTrain/gunman.py. They have these names there too.</summary>
     public enum Bone { Hips, Spine, Chest, Neck, Head, ArmL, ForeL, HandL, ArmR, ForeR, HandR, LegL, ShinL, FootL, LegR, ShinR, FootR }
 
     /// <summary>

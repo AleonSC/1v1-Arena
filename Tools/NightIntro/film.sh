@@ -3,7 +3,7 @@
 # Needs dotnet 8, node with playwright, and ffmpeg.
 set -e
 here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../.." && pwd); out=$(realpath -m "$1"); w=${2:-1280}; h=${3:-720}
-export WORK=$root/Art/Night/work/intro
+export WORK=$root/Art/UntilSunrise/work/intro
 export NODE_PATH=${NODE_PATH:-$(npm root -g)}
 dotnet run --project "$here" -c Release
 node "$root/Tools/NightFrames/see.js" "$w" "$h" > /dev/null

@@ -130,7 +130,7 @@ namespace Dibs
         static Color Hex(int c) => new Color32((byte)(c >> 16), (byte)(c >> 8), (byte)c, 255);
         static Prop Car(Prop p, int luck) => p.Paint(paints[(int)(Chance(luck) * (paints.Length - 0.01f))]);
 
-        // The family's car, and what is where in it: right, up, ahead, as it says in Art/Dibs/motor.py
+        // The family's car, and what is where in it: right, up, ahead, as it says in Art/Shotgun/motor.py
         static readonly Vector3 rideAt = new Vector3(0.2f, 0f, Place.Goal);
         static readonly Quaternion rideWay = Quaternion.Euler(0f, 90f, 0f);
         static readonly Vector3 hinge = new Vector3(0.966f, 0f, 1.298f), wheelSeat = new Vector3(-0.42f, 0.70f, 0.12f), frontSeat = new Vector3(0.42f, 0.70f, 0.02f), backSeat = new Vector3(0.43f, 0.72f, -1.02f), dogRides = new Vector3(-0.34f, 0.64f, -0.98f), dogWaits = new Vector3(0.12f, 0.64f, -1.0f);

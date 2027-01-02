@@ -19,15 +19,15 @@ namespace Spy
         static Texture2D icons, marks;
         static Material ink, print;
 
-        public static Isle Isle => isle ?? (isle = new Isle(Resources.Load<TextAsset>("Spy/World").bytes));
-        static Texture2D Icons => icons != null ? icons : (icons = Resources.Load<Texture2D>("Spy/Icons"));
-        static Texture2D Marks => marks != null ? marks : (marks = Resources.Load<Texture2D>("Spy/Marks"));
-        public static Material InkMaterial => ink != null ? ink : (ink = New("Spy/SpyInk"));
-        public static Material PrintMaterial => print != null ? print : (print = New("Spy/SpyPrint"));
+        public static Isle Isle => isle ?? (isle = new Isle(Resources.Load<TextAsset>("EyeSpy/World").bytes));
+        static Texture2D Icons => icons != null ? icons : (icons = Resources.Load<Texture2D>("EyeSpy/Icons"));
+        static Texture2D Marks => marks != null ? marks : (marks = Resources.Load<Texture2D>("EyeSpy/Marks"));
+        public static Material InkMaterial => ink != null ? ink : (ink = New("EyeSpy/SpyInk"));
+        public static Material PrintMaterial => print != null ? print : (print = New("EyeSpy/SpyPrint"));
 
         static Material New(string shader) => new Material(Resources.Load<Shader>(shader)) { hideFlags = HideFlags.HideAndDontSave };
 
-        /// <summary>The pictures in Marks.png, from Art/Spy/marks.py.</summary>
+        /// <summary>The pictures in Marks.png, from Art/EyeSpy/marks.py.</summary>
         public enum Mark { Card, Frame, Stamp, Blot, Glass, Behind, Dashes, Dot, Hole, Tick }
 
         const int Across = 12, Down = 10; // Icons.png

@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Robed
 {
     /// <summary>
-    /// The four robes, and the shapes of Dress Code from Resources/Dress/Models.bytes: the mannequin, what they wear and the giants round
-    /// the stage. Art/Dress/bake.js makes that file.
+    /// The four robes, and the shapes of Dress Code from Resources/DressCode/Models.bytes: the mannequin, what they wear and the giants round
+    /// the stage. Art/DressCode/bake.js makes that file.
     /// </summary>
     public static class DressLook
     {
@@ -62,12 +62,12 @@ namespace Robed
 
         public static Material Paint(string shader)
         {
-            var s = Resources.Load<Shader>("Dress/" + shader);
-            if (s == null) Debug.LogError("Missing shader: Resources/Dress/" + shader);
+            var s = Resources.Load<Shader>("DressCode/" + shader);
+            if (s == null) Debug.LogError("Missing shader: Resources/DressCode/" + shader);
             return new Material(s) { name = shader, hideFlags = HideFlags.DontSave };
         }
 
-        public static Texture2D Picture(string name) { var t = Resources.Load<Texture2D>("Dress/" + name); if (t == null) Debug.LogError("Missing picture: Resources/Dress/" + name); return t; }
+        public static Texture2D Picture(string name) { var t = Resources.Load<Texture2D>("DressCode/" + name); if (t == null) Debug.LogError("Missing picture: Resources/DressCode/" + name); return t; }
 
         static byte[] b;
         static int at;
@@ -78,7 +78,7 @@ namespace Robed
         public static void Load()
         {
             if (Body != null) return;
-            b = Resources.Load<TextAsset>("Dress/Models").bytes;
+            b = Resources.Load<TextAsset>("DressCode/Models").bytes;
             at = 4;
             for (int i = 0; i < Inverse.Length; i++) Inverse[i] = new Vector4(Float(), Float(), Float(), Float());
             Body = Shape("Mannequin", true);

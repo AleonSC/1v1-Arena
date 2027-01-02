@@ -6,8 +6,8 @@ using UnityEngine.Rendering;
 namespace Neon
 {
     /// <summary>
-    /// Ricochet's colours, materials and meshes. Only the suit comes out of a file (Art/Neon makes it); the court and the balls are
-    /// built here. Everything has shaders of its own, in Resources/Neon: no Unity lights, but the balls light up what they pass,
+    /// Ricochet's colours, materials and meshes. Only the suit comes out of a file (Art/Ricochet makes it); the court and the balls are
+    /// built here. Everything has shaders of its own, in Resources/Ricochet: no Unity lights, but the balls light up what they pass,
     /// and the glass remembers where it has been hit. Set() hands all that over.
     /// </summary>
     public static class NeonLook
@@ -26,8 +26,8 @@ namespace Neon
         {
             string name = twin ? shader + " below" : shader;
             if (made.TryGetValue(name, out var m) && m != null) return m;
-            var s = Resources.Load<Shader>("Neon/" + shader);
-            if (s == null) { Debug.LogError("Missing shader: Resources/Neon/" + shader); s = Make.LitBase.shader; }
+            var s = Resources.Load<Shader>("Ricochet/" + shader);
+            if (s == null) { Debug.LogError("Missing shader: Resources/Ricochet/" + shader); s = Make.LitBase.shader; }
             m = new Material(s) { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset };
             if (twin)
             {
@@ -42,8 +42,8 @@ namespace Neon
 
         static Texture2D Picture(string name)
         {
-            var t = Resources.Load<Texture2D>("Neon/" + name);
-            if (t == null) Debug.LogError("Missing picture: Resources/Neon/" + name);
+            var t = Resources.Load<Texture2D>("Ricochet/" + name);
+            if (t == null) Debug.LogError("Missing picture: Resources/Ricochet/" + name);
             return t;
         }
 
@@ -81,9 +81,9 @@ namespace Neon
         public static Mesh Suit(out Matrix4x4 lies)
         {
             lies = Matrix4x4.identity;
-            var source = Resources.Load<GameObject>("Neon/Suit");
+            var source = Resources.Load<GameObject>("Ricochet/Suit");
             var f = source != null ? source.GetComponentInChildren<MeshFilter>(true) : null;
-            if (f == null) { Debug.LogError("Missing model: Resources/Neon/Suit"); return null; }
+            if (f == null) { Debug.LogError("Missing model: Resources/Ricochet/Suit"); return null; }
             lies = f.transform.localToWorldMatrix;
             return f.sharedMesh;
         }

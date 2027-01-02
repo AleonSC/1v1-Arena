@@ -1,4 +1,4 @@
-// The shaders. COMMON, SKY, ROCK, WATER, BODY and GLOW are the game's own (Assets/Resources/Sunder), moved over to WebGL line by line.
+// The shaders. COMMON, SKY, ROCK, WATER, BODY and GLOW are the game's own (Assets/Resources/Skysunder), moved over to WebGL line by line.
 // CLEAN, INK, HALO and FLAME are what this mockup adds.
 const SHADERS = {};
 

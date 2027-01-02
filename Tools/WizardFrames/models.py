@@ -1,4 +1,4 @@
-"""Takes the models in Assets/Resources/Wizard apart for Frames.cs and see.js, into Art/Wizard/work/. Once, or after changing one:
+"""Takes the models in Assets/Resources/WizardDuel apart for Frames.cs and see.js, into Art/WizardDuel/work/. Once, or after changing one:
 python3 models.py (with Blender's own Python: pip install bpy numpy)
 
 Everything is turned the way Unity turns it: the parts keep Blender's axes, with x the other way round, and lie on their back in
@@ -7,7 +7,7 @@ import json, os
 import bpy, numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..')
-OUT = os.path.join(ROOT, 'Art', 'Wizard', 'work'); os.makedirs(OUT, exist_ok=True)
+OUT = os.path.join(ROOT, 'Art', 'WizardDuel', 'work'); os.makedirs(OUT, exist_ok=True)
 FLIP, STAND = np.diag([-1.0, 1, 1, 1]), np.array([[1.0, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1]])
 models, blob, size = {}, [], 0
 
@@ -20,7 +20,7 @@ def put(a):
 
 for file in ('Props', 'Hall', 'Ember', 'Frost'):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.fbx(filepath=os.path.join(ROOT, 'Assets', 'Resources', 'Wizard', file + '.fbx'), colors_type='SRGB')
+    bpy.ops.import_scene.fbx(filepath=os.path.join(ROOT, 'Assets', 'Resources', 'WizardDuel', file + '.fbx'), colors_type='SRGB')
     nodes, bones = [], {}
     def node(name, parent, m, **more): nodes.append(dict(name=name, parent=parent, m=[round(float(x), 6) for x in m.T.ravel()], **more)); return len(nodes) - 1
     for o in bpy.data.objects:

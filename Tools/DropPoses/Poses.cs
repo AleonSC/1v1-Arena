@@ -8,8 +8,8 @@ using Den.Sim;
 using UnityEngine;
 
 /// <summary>
-/// Writes down where every limb is in some poses: Art/Chute/work/poses.json with the middle of the body at the origin and going along
-/// +z, Art/Quiz/work/poses.json standing at the origin. Art/Chute/kids.py puts them into a picture.
+/// Writes down where every limb is in some poses: Art/GoldenParachute/work/poses.json with the middle of the body at the origin and going along
+/// +z, Art/DropQuiz/work/poses.json standing at the origin. Art/GoldenParachute/kids.py puts them into a picture.
 /// </summary>
 static class Poses
 {
@@ -46,7 +46,7 @@ static class Poses
     static void Main()
     {
         var down = new Vector3(0f, -8f, 6f);
-        Write("Chute", new Dictionary<string, string>
+        Write("GoldenParachute", new Dictionary<string, string>
         {
             ["spread"] = Fall(new Faller { T = 0.7f, Eyes = down, Mouth = Mouth.Oh }),
             ["steer"] = Fall(new Faller { T = 1.2f, Eyes = down, Lean = new Vector2(1f, 0.4f), Mouth = Mouth.Grit, Angry = true }),
@@ -63,7 +63,7 @@ static class Poses
             ["stand"] = Fall(new Faller { T = 0.95f, Now = Faller.Way.Stand, Eyes = down, Mouth = Mouth.Grin }),
         });
         var out_ = new Vector3(0f, 1f, 5f);
-        Write("Quiz", new Dictionary<string, string>
+        Write("DropQuiz", new Dictionary<string, string>
         {
             ["stand"] = Quiz(new Quizzer { T = 0.7f, Eyes = out_ }),
             ["ready"] = Quiz(new Quizzer { T = 0.7f, Hover = 1f, Eyes = out_, Mouth = Mouth.Grit, Angry = true }),

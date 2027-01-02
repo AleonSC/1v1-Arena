@@ -105,7 +105,7 @@ namespace Den
             new Tape("ShortCircuit", null, All(() => Rc.RcMusic.All(), 32000, 1f, 0.85f, 1f)),
             new Tape("HangTime", null, Mix((() => Hang.HangSynth.Make(Hang.HangNoise.Bass), 0.42f), (() => Hang.HangSynth.Make(Hang.HangNoise.Horn), 0.3f))),
             new Tape("SmallWheels", null, Mix((() => Wheels.WheelsSynth.Make(Wheels.WheelsNoise.Music), 1f))),
-            new Tape("DoubleTime", "Sector 7 Loop", "Sector/Sector7Loop"),
+            new Tape("DoubleTime", "Sector 7 Loop", "DoubleTime/Sector7Loop"),
             new Tape("FloorModel", null, Mix((() => Showroom.ShowSynth.Make(Showroom.ShowNoise.Tiptoe), 1f), (() => Showroom.ShowSynth.Make(Showroom.ShowNoise.Vibes), 0.8f))),
             new Tape("DressCode", null, Mix((() => Raw(Robed.DressMusic.Layer(0), 32000), 1f), (() => Raw(Robed.DressMusic.Layer(1), 32000), 1f), (() => Raw(Robed.DressMusic.Layer(2), 32000), 0.8f))),
             new Tape("HardShoulder", "Hard Shoulder: Sun", Mix((() => Shoulder.ShoulderSynth.Make(Shoulder.ShoulderNoise.Sun), 0.38f), (() => Shoulder.ShoulderSynth.Make(Shoulder.ShoulderNoise.SunClose), 0.34f))),

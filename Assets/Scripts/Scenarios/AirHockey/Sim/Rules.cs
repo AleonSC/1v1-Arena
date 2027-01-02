@@ -37,7 +37,7 @@ namespace Hockey.Sim
         public const int GoalsToWin = 7;
         public const float MatchSeconds = 150f, DropSeconds = 0.8f, GoalSeconds = 1.7f;
 
-        // The table. Art/Hockey/base.py and Resources/Hockey/Hockey.cginc have the same numbers.
+        // The table. Art/AirHockey/base.py and Resources/AirHockey/Hockey.cginc have the same numbers.
         public const float HalfWidth = 0.78f, HalfLength = 1.45f, Corner = 0.19f, GateReach = HalfWidth - Corner;
         public const float GoalHalf = 0.26f, WideGoalHalf = 0.45f, GoldenGrowth = 0.005f, GateSpeed = 0.55f, SlideRate = 1.5f;
 

@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace Cats
 {
-    /// <summary>Brings in what was made in Blender (see Art/Cats). One material does for nearly all of it: the models say what they are made of.</summary>
+    /// <summary>Brings in what was made in Blender (see Art/YoureWelcome). One material does for nearly all of it: the models say what they are made of.</summary>
     public static class CatsLook
     {
         /// <summary>A model out of a file, with the spot it turns round and how it is turned in there.</summary>
@@ -18,8 +18,8 @@ namespace Cats
         public static Material Get(string shader)
         {
             if (materials.TryGetValue(shader, out var m) && m != null) return m;
-            var s = Resources.Load<Shader>("Cats/" + shader);
-            if (s == null) { Debug.LogError("Missing shader: Resources/Cats/" + shader); s = Make.LitBase.shader; }
+            var s = Resources.Load<Shader>("YoureWelcome/" + shader);
+            if (s == null) { Debug.LogError("Missing shader: Resources/YoureWelcome/" + shader); s = Make.LitBase.shader; }
             m = new Material(s) { name = shader, hideFlags = HideFlags.DontUnloadUnusedAsset };
             return materials[shader] = m;
         }
@@ -30,8 +30,8 @@ namespace Cats
         {
             if (files.TryGetValue(name, out var parts)) { foreach (var p in parts.Values) if (p.Mesh == null) { parts = null; break; } if (parts != null) return parts; }
             parts = new Dictionary<string, Shape>();
-            var source = Resources.Load<GameObject>("Cats/" + name);
-            if (source == null) Debug.LogError("Missing model: Resources/Cats/" + name);
+            var source = Resources.Load<GameObject>("YoureWelcome/" + name);
+            if (source == null) Debug.LogError("Missing model: Resources/YoureWelcome/" + name);
             else foreach (var f in source.GetComponentsInChildren<MeshFilter>(true))
                 parts[f.name] = new Shape { Mesh = f.sharedMesh, Pivot = f.transform.position, Rest = f.transform.rotation, Scale = f.transform.lossyScale };
             return files[name] = parts;
@@ -45,7 +45,7 @@ namespace Cats
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = Get(shader);
             Quiet(r);
-            if (!File(file).TryGetValue(part, out var shape)) { Debug.LogError("Resources/Cats/" + file + " has no " + part); return r; }
+            if (!File(file).TryGetValue(part, out var shape)) { Debug.LogError("Resources/YoureWelcome/" + file + " has no " + part); return r; }
             go.AddComponent<MeshFilter>().sharedMesh = shape.Mesh;
             go.transform.localRotation = shape.Rest;
             go.transform.localScale = shape.Scale;
@@ -58,8 +58,8 @@ namespace Cats
         public static Transform Body(string file, Transform parent, out Dictionary<string, Transform> bones)
         {
             bones = new Dictionary<string, Transform>();
-            var source = Resources.Load<GameObject>("Cats/" + file);
-            if (source == null) { Debug.LogError("Missing model: Resources/Cats/" + file); return null; }
+            var source = Resources.Load<GameObject>("YoureWelcome/" + file);
+            if (source == null) { Debug.LogError("Missing model: Resources/YoureWelcome/" + file); return null; }
             var go = Object.Instantiate(source, parent, false);
             go.name = file;
             foreach (var t in go.GetComponentsInChildren<Transform>(true)) bones[t.name] = t;

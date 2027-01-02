@@ -27,7 +27,7 @@ namespace HalfPipe.Sim
     /// <summary>
     /// The track: a line through the air and a half pipe round it, which now and then closes over your head. Everything on it has a place:
     /// how far along, and which way round the pipe in degrees, where 0 is the bottom. It is always the same, and the same as in
-    /// Art/HalfPipe/source/track.js, number for number.
+    /// Art/HalfLight/source/track.js, number for number.
     /// </summary>
     public static class Track
     {

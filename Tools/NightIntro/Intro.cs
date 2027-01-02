@@ -9,7 +9,7 @@ using UnityEngine;
 /// <summary>
 /// The film before a round of Until Sunrise, as the game plays it, without Unity.
 /// dotnet run [-- [seed=N] [turn=degrees] [monster=0|1] seconds ...] writes every frame (or only those at the given moments) into
-/// Art/Night/work/intro for Tools/NightFrames/see.js to draw, and sound.wav next to them.
+/// Art/UntilSunrise/work/intro for Tools/NightFrames/see.js to draw, and sound.wav next to them.
 /// </summary>
 static class Intro
 {
@@ -21,7 +21,7 @@ static class Intro
         int Told(string what, int otherwise) => args.Where(a => a.StartsWith(what + "=")).Select(a => int.Parse(a.Substring(what.Length + 1), CultureInfo.InvariantCulture)).DefaultIfEmpty(otherwise).First();
         int seed = Told("seed", 5), turn = Told("turn", 0), monster = Told("monster", 1);
         var moments = args.Where(a => !a.Contains('=')).Select(a => float.Parse(a, CultureInfo.InvariantCulture)).ToArray();
-        Frames.work = Path.Combine(Folder(), "..", "..", "Art", "Night", "work", "intro");
+        Frames.work = Path.Combine(Folder(), "..", "..", "Art", "UntilSunrise", "work", "intro");
         if (Directory.Exists(Frames.work)) Directory.Delete(Frames.work, true);
         Directory.CreateDirectory(Frames.work);
 

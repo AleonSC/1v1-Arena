@@ -71,7 +71,7 @@ namespace Wizardry
         public const int BlinkFor = 10;
     }
 
-    /// <summary>The room they fight in. Built in Blender to these measures: see Art/Wizard/hall.py.</summary>
+    /// <summary>The room they fight in. Built in Blender to these measures: see Art/WizardDuel/hall.py.</summary>
     public static class Hall
     {
         /// <summary>How far they can walk, and where the walls are.</summary>

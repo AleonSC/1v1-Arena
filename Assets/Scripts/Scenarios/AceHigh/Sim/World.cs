@@ -41,7 +41,7 @@ namespace Aces.Sim
     }
 
     /// <summary>
-    /// The islands, the clouds and the airship: the same in every game. Art/Aces/islands.py reads the numbers of Rocks from this
+    /// The islands, the clouds and the airship: the same in every game. Art/AceHigh/islands.py reads the numbers of Rocks from this
     /// file and makes the islands you see from them, so run it again after changing any.
     /// </summary>
     public static class World

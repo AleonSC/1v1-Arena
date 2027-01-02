@@ -5,12 +5,12 @@ using UnityEngine;
 namespace Lair
 {
     /// <summary>
-    /// Brings in the models made in Blender (see Art/Monologue) and gives them their materials. Every mesh in them is named
+    /// Brings in the models made in Blender (see Art/TheMonologue) and gives them their materials. Every mesh in them is named
     /// Part_Material, as in Heist, whose textures and HeistModel they share.
     /// </summary>
     public static class LairLook
     {
-        /// <summary>Texture, smoothness, metalness. Art/Monologue/base.py and Art/Heist/kit.py have the same table.</summary>
+        /// <summary>Texture, smoothness, metalness. Art/TheMonologue/base.py and Art/Heist/kit.py have the same table.</summary>
         static readonly Dictionary<string, (string texture, float smooth, float metal)> Table = new Dictionary<string, (string, float, float)>
         {
             ["Rock"] = ("Stone", 0.12f, 0f), ["Wall"] = ("Concrete", 0.22f, 0f), ["Deck"] = ("Concrete", 0.62f, 0f), ["Check"] = ("Tiles", 0.8f, 0f),
@@ -28,9 +28,9 @@ namespace Lair
 
         static Shader Load(string name)
         {
-            var s = Resources.Load<Shader>("Monologue/" + name);
+            var s = Resources.Load<Shader>("TheMonologue/" + name);
             if (s != null) return s;
-            Debug.LogError("Missing shader: Resources/Monologue/" + name);
+            Debug.LogError("Missing shader: Resources/TheMonologue/" + name);
             return Make.LitBase.shader;
         }
 
@@ -38,9 +38,9 @@ namespace Lair
         public static void Prepare()
         {
             if (solid == null) { solid = Load("Lair"); glow = Load("LairGlow"); glass = Load("LairGlass"); shade = Load("LairShade"); }
-            BakedLight.Set("_LairLight", Resources.Load<Texture2D>("Monologue/Light"));
-            BakedLight.Set("_LairGloss", Resources.Load<Texture2D>("Monologue/Gloss"));
-            BakedLight.Set("_LairAir", Resources.Load<Texture2D>("Monologue/Air"));
+            BakedLight.Set("_LairLight", Resources.Load<Texture2D>("TheMonologue/Light"));
+            BakedLight.Set("_LairGloss", Resources.Load<Texture2D>("TheMonologue/Gloss"));
+            BakedLight.Set("_LairAir", Resources.Load<Texture2D>("TheMonologue/Air"));
             Light(1f, Color.black, new float[Sim.Plan.Floors]);
         }
 
@@ -66,7 +66,7 @@ namespace Lair
             bool lamp = name == "Glow" || name == "Sky", screen = name == "Screen";
             if (!Table.TryGetValue(name, out var row)) row = ("Smooth", 0.5f, 0f);
             m = New(solid, name);
-            m.SetTexture("_Main", Resources.Load<Texture2D>(screen ? "Monologue/Screens" : "Heist/" + row.texture));
+            m.SetTexture("_Main", Resources.Load<Texture2D>(screen ? "TheMonologue/Screens" : "Heist/" + row.texture));
             if (!screen) m.SetTexture("_Bumps", Resources.Load<Texture2D>("Heist/" + row.texture + "Bumps"));
             m.SetVector("_Look", new Vector4(row.smooth, row.metal, screen ? 1f : 0f, lamp ? 1f : 0f));
             m.SetFloat("_Still", building ? 1f : 0f);
@@ -81,9 +81,9 @@ namespace Lair
             holder.SetParent(parent, false);
             holder.localPosition = at;
             holder.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            var source = Resources.Load<GameObject>("Monologue/" + name);
+            var source = Resources.Load<GameObject>("TheMonologue/" + name);
             var model = new HeistModel(holder);
-            if (source == null) { Debug.LogError("Missing model: Resources/Monologue/" + name); return model; }
+            if (source == null) { Debug.LogError("Missing model: Resources/TheMonologue/" + name); return model; }
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
             Object.Instantiate(source, holder, false);
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))

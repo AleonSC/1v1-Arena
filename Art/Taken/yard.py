@@ -1,4 +1,4 @@
-"""Taken's workbench: Dumpster Dive's (../Dump/base.py) with other materials, and a way to bring in models from the Model-Storage
+"""Taken's workbench: Dumpster Dive's (../DumpsterDive/base.py) with other materials, and a way to bring in models from the Model-Storage
 repository.
 
 A spot (x, y, z) of the farm is at (-x, -z, y) here: G() turns one into the other. A model's front looks along -y, its right hand
@@ -10,7 +10,7 @@ import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 WORK = os.environ.get('TAKEN_WORK', os.path.join(HERE, 'work'))
 os.environ['DUMP_WORK'] = WORK
-sys.path.append(os.path.join(HERE, '..', 'Dump'))
+sys.path.append(os.path.join(HERE, '..', 'DumpsterDive'))
 sys.dont_write_bytecode = True
 import base
 from base import *

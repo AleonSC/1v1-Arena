@@ -15,7 +15,7 @@ namespace Wheels
     }
 
     /// <summary>
-    /// What Art/Wheels/bake.js took out of the mockup: the room, the hands and boards, and all that is painted on them. How the file is
+    /// What Art/SmallWheels/bake.js took out of the mockup: the room, the hands and boards, and all that is painted on them. How the file is
     /// built, that says. All colours are kept as they are on the screen, whatever the project's colour space: the shaders see to that.
     /// </summary>
     public static class WheelsLook
@@ -29,8 +29,8 @@ namespace Wheels
 
         public static Shader Get(string name)
         {
-            var s = Resources.Load<Shader>("Wheels/" + name);
-            if (s == null) Debug.LogError("Missing shader: Resources/Wheels/" + name);
+            var s = Resources.Load<Shader>("SmallWheels/" + name);
+            if (s == null) Debug.LogError("Missing shader: Resources/SmallWheels/" + name);
             return s;
         }
 
@@ -38,8 +38,8 @@ namespace Wheels
         {
             var m = new Material(Get(shader)) { name = shader + " " + picture, hideFlags = HideFlags.DontSave };
             if (picture == "") return m;
-            var t = Resources.Load<Texture2D>("Wheels/" + picture);
-            if (t == null) Debug.LogError("Missing picture: Resources/Wheels/" + picture); else m.SetTexture("_Main", t);
+            var t = Resources.Load<Texture2D>("SmallWheels/" + picture);
+            if (t == null) Debug.LogError("Missing picture: Resources/SmallWheels/" + picture); else m.SetTexture("_Main", t);
             return m;
         }
 
@@ -88,7 +88,7 @@ namespace Wheels
         {
             if (all != null && all[0].Mesh != null) return;
             all = new List<WheelsShape>();
-            var b = Resources.Load<TextAsset>("Wheels/Models").bytes;
+            var b = Resources.Load<TextAsset>("SmallWheels/Models").bytes;
             int at = 0;
             int Int() { at += 4; return BitConverter.ToInt32(b, at - 4); }
             float Float() { at += 4; return BitConverter.ToSingle(b, at - 4); }

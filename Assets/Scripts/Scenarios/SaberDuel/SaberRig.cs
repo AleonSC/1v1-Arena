@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Saber
 {
     /// <summary>
-    /// Somebody modelled in Blender (Art/Blender and Art/Wizard, imported from Resources): one skinned body and some loose parts.
+    /// Somebody modelled in Blender (Art/Blender and Art/WizardDuel, imported from Resources): one skinned body and some loose parts.
     /// Whatever way the importer turned the bones, each remembers how it sat on its joint when the model stood still, and
     /// Put moves it along with that joint from then on.
     /// </summary>
@@ -20,7 +20,7 @@ namespace Saber
         /// <summary>Everything of the model that is drawn.</summary>
         public readonly Renderer[] Drawn;
 
-        /// <summary>model: a file in Resources/Saber.</summary>
+        /// <summary>model: a file in Resources/SaberDuel.</summary>
         public Rig(Transform parent, string model) : this(parent, Load(parent, model)) { }
 
         /// <summary>One that is in the scene already: see Load.</summary>
@@ -35,7 +35,7 @@ namespace Saber
             }
         }
 
-        public static GameObject Load(Transform parent, string model) => Load(parent, "Saber/" + model, "SaberLit");
+        public static GameObject Load(Transform parent, string model) => Load(parent, "SaberDuel/" + model, "SaberLit");
 
         /// <summary>Puts a model in the scene with the game's own materials. They go by the names they have in Blender: see Skin.</summary>
         public static GameObject Load(Transform parent, string path, string shader)

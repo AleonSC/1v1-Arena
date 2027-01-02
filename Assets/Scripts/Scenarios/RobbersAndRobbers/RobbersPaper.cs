@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Robbers
 {
-    /// <summary>Cut paper and the lettering that goes on it, for RobbersHud. The shapes come from Art/Robbers/pack.py (Resources/Robbers/Paper.bytes).</summary>
+    /// <summary>Cut paper and the lettering that goes on it, for RobbersHud. The shapes come from Art/RobbersAndRobbers/pack.py (Resources/RobbersAndRobbers/Paper.bytes).</summary>
     public static class RobbersPaper
     {
         public static readonly Color Ink = Hex(0x1b1230), Paper = Hex(0xf7e9c6), Cream = Hex(0xffe9b0), Red = Hex(0xec3b2b), Blue = Hex(0x2a6bf0), RedDark = Hex(0x8a1a20), BlueDark = Hex(0x153a90), Amber = Hex(0xf2b544), Pink = Hex(0xf6b49c), Lime = Hex(0xb8c44e), Mint = Hex(0x7fd8c0), Yellow = Hex(0xffe14d), Orange = Hex(0xff6a2c), Rust = Hex(0x7a3a1c);
@@ -19,7 +19,7 @@ namespace Robbers
         {
             if (shapes.TryGetValue(name, out var t) && t != null) return t;
             shapes.Clear();
-            var all = Resources.Load<TextAsset>("Robbers/Paper").bytes;
+            var all = Resources.Load<TextAsset>("RobbersAndRobbers/Paper").bytes;
             int at = 4;
             for (int left = BitConverter.ToInt32(all, 0); left > 0; left--)
             {

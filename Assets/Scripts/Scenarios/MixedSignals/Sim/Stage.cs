@@ -21,7 +21,7 @@ namespace Belt.Sim
 
     /// <summary>
     /// Where everything there is to see stands, and how whoever works there holds themselves, worked out from the game alone. BeltView.cs
-    /// draws it, and Tools/BeltFrames writes it down for the pictures that Art/Belt makes.
+    /// draws it, and Tools/BeltFrames writes it down for the pictures that Art/MixedSignals makes.
     /// </summary>
     public sealed class Stage
     {

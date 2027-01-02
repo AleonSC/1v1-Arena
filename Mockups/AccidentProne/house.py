@@ -3,7 +3,7 @@
 The same moment for every look: the tub upstairs runs over, the water comes through the kitchen's ceiling onto the floor, and Death tips the bowling ball off its shelf. It'll land on the ironing board."""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); os.environ.setdefault('WATCH_WORK', os.environ.get('PRONE_WORK', '/tmp/prone'))
-sys.path.insert(0, os.path.join(HERE, '../../Art/Watch/source'))
+sys.path.insert(0, os.path.join(HERE, '../../Art/YouWatchIt/source'))
 import figure
 from figure import *
 HERE = os.path.dirname(os.path.abspath(__file__))

@@ -2,7 +2,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright'), { shader } = require('../ApexPress/shaders.js'), [things, out, w, h, ...frames] = process.argv.slice(2);
 (async () => {
-  const shaders = {}; for (const name of ['FilmSolid', 'FilmAir', 'FilmCard', 'FilmLens', 'FilmTitle']) shaders[name] = shader('Zombies/' + name, []);
+  const shaders = {}; for (const name of ['FilmSolid', 'FilmAir', 'FilmCard', 'FilmLens', 'FilmTitle']) shaders[name] = shader('ZombieSurvival/' + name, []);
   // Unity's Blit draws a square: here it's one large corner of it, made from nothing.
   shaders.FilmLens[5].vert = '#version 300 es\nout vec2 between0; void main() { vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0; between0 = p; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }'; shaders.FilmLens[5].attributes = [];
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), page = await browser.newPage(); page.on('console', m => m.text().includes('ReadPixels') || console.log(m.text()));

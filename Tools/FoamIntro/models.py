@@ -11,7 +11,7 @@ import bend
 
 WORK = sys.argv[1]
 C = np.array([[-1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1.0]])  # from the game's axes to Blender's
-# The two as the menu's picture has them (Art/Chute/kids.py): top, trim, legs, hair, and skin
+# The two as the menu's picture has them (Art/GoldenParachute/kids.py): top, trim, legs, hair, and skin
 WEAR, SKIN = (('#d8433a', '#f2eee4', '#33415c', '#5a3a22'), ('#2f6fd0', '#f0b429', '#4a4f5a', '#1f1a18')), ('#e3ab7d', '#f2c9a4')
 TEAM = ('#e8433a', '#2f7bff')
 
@@ -54,17 +54,17 @@ def write(group, name, data, **more):
     table.append(dict(group=group, name=name, file=file, count=len(data), **more))
 
 
-for o in load('Foam/Yard.fbx'):
+for o in load('SoldSeparately/Yard.fbx'):
     name = o.name.split('.')[0]; write('yard', name, corners(o), mat=name.rsplit('_', 1)[1])
 
-mats = load('Foam/Mat.fbx')
+mats = load('SoldSeparately/Mat.fbx')
 for who in (0, 1):
     for o in mats:
         name = o.name.split('.')[0]; part, mat = name.rsplit('_', 1); data = corners(o)
         if part == 'Team': data[:, 6:9] *= rgb(TEAM[who])
         write(f'mat{who}', name, data, mat=mat)
 
-for o in load('Foam/Blaster.fbx'):
+for o in load('SoldSeparately/Blaster.fbx'):
     name = o.name.split('.')[0]; part, mat = name.rsplit('_', 1); write('gun', name, corners(o), mat=mat, part=part)
 
 parts = load('Den/Kid.fbx')

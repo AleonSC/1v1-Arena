@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Two kids want the front seat. While Mom pays they fill a bag in the shop, and then they run for the car, across a parking lot in the worst
 /// storm in years. The rules are in Shotgun/Sim (numbers in Rules.cs, what can be bought in Goods.cs, the shop and the lot in Place.cs), how it
-/// looks in Shotgun/DibsView.cs, and the models come from Art/Dibs. This fits it into the arena.
+/// looks in Shotgun/DibsView.cs, and the models come from Art/Shotgun. This fits it into the arena.
 ///
 /// Online the whole game is sent, and the joiner's machine runs its own a little ahead of it: see Shotgun/Sim/Online.cs.
 /// </summary>

@@ -9,7 +9,7 @@ import moderngl, numpy as np
 from PIL import Image
 import shaders
 
-HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.path.join(HERE, '..', '..', 'Art', 'Cause', 'work', 'frames')
+HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.path.join(HERE, '..', '..', 'Art', 'ProbableCause', 'work', 'frames')
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(WORK, 'seen'); WIDTH = int(sys.argv[2]) if len(sys.argv) > 2 else 1280
 PART, PARTS = (int(x) for x in sys.argv[3].split('/')) if len(sys.argv) > 3 else (0, 1)
 BLOCKS = ['UnityPerCamera', 'UnityPerDraw', 'UnityPerFrame', 'UnityLighting', 'UnityShadows', '$Global']

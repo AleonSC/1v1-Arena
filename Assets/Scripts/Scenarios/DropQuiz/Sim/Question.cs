@@ -47,7 +47,7 @@ namespace Quiz.Sim
         public static string[] Yes(bool _ = true) => new[] { "", "TRUE", "FALSE", "" };
     }
 
-    /// <summary>The list of questions: Resources/Quiz/Questions.txt, which says how to add some.</summary>
+    /// <summary>The list of questions: Resources/DropQuiz/Questions.txt, which says how to add some.</summary>
     public sealed class Bank
     {
         sealed class Line { public Question Q; public string[] Four; public uint Key; }

@@ -7,7 +7,7 @@ player's colour a spot takes, and green how bright it is.
 from bench import *
 from importlib import util
 
-_spec = util.spec_from_file_location('diver', os.path.join(HERE, '..', 'Dump', 'diver.py'))
+_spec = util.spec_from_file_location('diver', os.path.join(HERE, '..', 'DumpsterDive', 'diver.py'))
 diver = util.module_from_spec(_spec); _spec.loader.exec_module(diver)
 
 UPPER, FORE, THIGH, SHIN = 0.28, 0.26, 0.42, 0.42

@@ -14,10 +14,10 @@ namespace Sumo
         static readonly Task<Solid>[] solids = new Task<Solid>[files.Length];
 
         /// <summary>Its passes: 0 whatever has bones, 1 what stands still, 2 the ring; 3 and 4 the shadows of the first and of the last.</summary>
-        public static Material Solid => solid != null ? solid : (solid = New("Sumo/SumoSolid"));
+        public static Material Solid => solid != null ? solid : (solid = New("SumoRing/SumoSolid"));
         /// <summary>0: the lake and the outlines. 1: onto paper.</summary>
-        public static Material Paint => paint != null ? paint : (paint = New("Sumo/SumoPaint"));
-        public static Material Marks => marks != null ? marks : (marks = New("Sumo/SumoMarks"));
+        public static Material Paint => paint != null ? paint : (paint = New("SumoRing/SumoPaint"));
+        public static Material Marks => marks != null ? marks : (marks = New("SumoRing/SumoMarks"));
         /// <summary>The same as in Post Haste: ink on paper is ink on paper.</summary>
         public static Texture2D Noise => Posts.PostsLook.Noise;
 
@@ -30,7 +30,7 @@ namespace Sumo
             for (int i = 0; i < files.Length; i++)
             {
                 if (meshes[i] != null || solids[i] != null) continue;
-                var bytes = Resources.Load<TextAsset>("Sumo/" + files[i]).bytes;
+                var bytes = Resources.Load<TextAsset>("SumoRing/" + files[i]).bytes;
                 solids[i] = threads ? Task.Run(() => SumoShapes.Read(bytes)) : Task.FromResult(SumoShapes.Read(bytes));
             }
             Posts.PostsLook.Prepare();

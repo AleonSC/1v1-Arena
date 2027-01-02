@@ -53,7 +53,7 @@ public class SprayRush : Scenario
 
     public override void BuildWorld()
     {
-        // Only for the players: the town works out its own light (see Resources/Spray/Town.shader), all but the moon's shadows.
+        // Only for the players: the town works out its own light (see Resources/SprayRush/Town.shader), all but the moon's shadows.
         map = SprayMap.Build(SprayMap.Drawn(), Random.Range(0, int.MaxValue));
         var look = SprayNight.Of(map.Site);
         Make.Atmosphere(new Color(0.28f, 0.24f, 0.56f), new Color(0.32f, 0.2f, 0.58f), new Color(0.27f, 0.13f, 0.48f), look.Air, 0.007f);

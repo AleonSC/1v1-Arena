@@ -8,12 +8,12 @@ using Object = UnityEngine.Object;
 namespace Strip
 {
     /// <summary>
-    /// Brings in the models made in Blender (see Art/Strip) and gives them their materials. Every mesh in them is named
+    /// Brings in the models made in Blender (see Art/Redline) and gives them their materials. Every mesh in them is named
     /// Part_Material, and that is all the game goes by.
     /// </summary>
     public static class StripLook
     {
-        // ---- In metres; Art/Strip/base.py, car.py and the shaders have the same numbers.
+        // ---- In metres; Art/Redline/base.py, car.py and the shaders have the same numbers.
         public const float Lane = 2.7f, TreeAt = 8f;
         /// <summary>
         /// The strip was built for a quarter of a mile, and a song is longer than that. So what stands between Seam - Again and Seam is there
@@ -35,7 +35,7 @@ namespace Strip
         static readonly string[] names = { "Desert", "City", "Beach", "Lake", "Blossom" };
         /// <summary>The desert's files have the oldest names.</summary>
         public static string Model(int place) => place == Sim.Tour.Desert ? "Strip" : names[place];
-        public static string File(int place, string what) => "Strip/" + (place == Sim.Tour.Desert ? "" : names[place]) + what;
+        public static string File(int place, string what) => "Redline/" + (place == Sim.Tour.Desert ? "" : names[place]) + what;
 
         static Dictionary<string, Vector4>[] colours;
 
@@ -50,8 +50,8 @@ namespace Strip
         {
             colours = new Dictionary<string, Vector4>[names.Length];
             for (int i = 0; i < names.Length; i++) colours[i] = new Dictionary<string, Vector4>();
-            var file = Resources.Load<TextAsset>("Strip/Looks");
-            if (file == null) { Debug.LogError("Missing: Resources/Strip/Looks"); return; }
+            var file = Resources.Load<TextAsset>("Redline/Looks");
+            if (file == null) { Debug.LogError("Missing: Resources/Redline/Looks"); return; }
             int at = -1;
             foreach (var line in file.text.Split('\n'))
             {
@@ -79,8 +79,8 @@ namespace Strip
             string file = drawnBy[name];
             if (!shaders.TryGetValue(file, out var shader) || shader == null)
             {
-                shader = Resources.Load<Shader>("Strip/" + file);
-                if (shader == null) { Debug.LogError("Missing shader: Resources/Strip/" + file); shader = Make.LitBase.shader; }
+                shader = Resources.Load<Shader>("Redline/" + file);
+                if (shader == null) { Debug.LogError("Missing shader: Resources/Redline/" + file); shader = Make.LitBase.shader; }
                 shaders[file] = shader;
             }
             return made[name] = new Material(shader) { name = "Strip " + name, enableInstancing = name == "Folk", hideFlags = HideFlags.DontUnloadUnusedAsset };
@@ -102,8 +102,8 @@ namespace Strip
         {
             var holder = new GameObject(name).transform;
             holder.SetParent(parent, false);
-            var source = Resources.Load<GameObject>("Strip/" + name);
-            if (source == null) { Debug.LogError("Missing model: Resources/Strip/" + name); return holder; }
+            var source = Resources.Load<GameObject>("Redline/" + name);
+            if (source == null) { Debug.LogError("Missing model: Resources/Redline/" + name); return holder; }
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
             Object.Instantiate(source, holder, false);
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))

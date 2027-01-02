@@ -7,7 +7,7 @@ using UnityEngine;
 /// briefcases. Twenty seconds to talk, promise and lie; then both hand over a full case or an empty one.
 ///
 /// The game itself is in Sim/ (no scene objects): the rules, the bot, and who stands where. Everything on screen is in BridgeView
-/// and BridgeHud, and only reads the Deal, which online play sends. The models were made in Blender: see Art/Handoff.
+/// and BridgeHud, and only reads the Deal, which online play sends. The models were made in Blender: see Art/TheHandoff.
 /// </summary>
 public class Handoff : Scenario
 {

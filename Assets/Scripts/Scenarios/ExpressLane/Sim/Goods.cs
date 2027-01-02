@@ -1,6 +1,6 @@
 namespace Mart.Sim
 {
-    /// <summary>Everything the shop sells: twelve departments of four. Art/Mart/goods.py makes them in the same order.</summary>
+    /// <summary>Everything the shop sells: twelve departments of four. Art/ExpressLane/goods.py makes them in the same order.</summary>
     public static class Goods
     {
         public const int Each = 4, Departments = 12, Count = Departments * Each;

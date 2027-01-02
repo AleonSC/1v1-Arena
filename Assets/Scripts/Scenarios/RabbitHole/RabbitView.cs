@@ -6,7 +6,7 @@ namespace Rabbit
 {
     /// <summary>
     /// The way down the hole, from behind the two of them. They stay where they are, and everything else comes up to meet them. What it looks
-    /// like is in Resources/Rabbit; nothing here changes the game.
+    /// like is in Resources/RabbitHole; nothing here changes the game.
     /// </summary>
     public sealed class RabbitView : IPicture<Tumble>
     {

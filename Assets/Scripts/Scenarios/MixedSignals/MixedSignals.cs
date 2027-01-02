@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Two people at a long conveyor belt each, face to face: things come along, and go into the slot for that kind of thing or into the
 /// trash, wherever the labels hang just now. Nobody hears what was wrong until the slots are opened at the end. The rules are in MixedSignals/Sim (numbers in
-/// Rules.cs, the things in Things.cs), how it looks in MixedSignals/BeltView.cs, and the hall, the things and the people come from Art/Belt. This fits it into the arena.
+/// Rules.cs, the things in Things.cs), how it looks in MixedSignals/BeltView.cs, and the hall, the things and the people come from Art/MixedSignals. This fits it into the arena.
 ///
 /// Online the whole game is sent, and the joiner's machine runs its own a little ahead of it, with their hand on their belt: see
 /// MixedSignals/Sim/Online.cs.

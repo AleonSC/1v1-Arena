@@ -5,7 +5,7 @@ using UnityEngine;
 
 /// <summary>
 /// dotnet run -c Release -- seed seconds file: ten times a second where every coin, both rams and both gates are.
-/// The seconds of a match that is over sooner aren't there. Art/Push/look.py reads it.
+/// The seconds of a match that is over sooner aren't there. Art/Pushover/look.py reads it.
 /// </summary>
 static class Frames
 {

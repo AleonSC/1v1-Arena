@@ -7,22 +7,22 @@ using UnityEngine;
 /// <summary>
 /// The menu's picture and one-line summary for each game. A picture is a small clay scene (see MenuArt/Scenes) whose layers
 /// are moved around here, with a few live sparks on top; there are no art files, but for Masquerade's (Art/Masquerade/textures.py),
-/// Rainbow's End's (Art/Rainbow/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py),
-/// Thin Ice's (Art/Skate/menu.py), Ace High's (Art/Aces/menu.py), Dumpster Dive's (Art/Dump/menu.py),
-/// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/Train/look.py),
-/// Ripcord's (Art/Ripcord/menu.py), Cube Rage's (Art/CubeRage/menu.py), Golden Parachute's (Art/Chute/menu.py),
-/// Drop Quiz's (Art/Quiz/menu.py), Taken's (Art/Taken/menu.py), Small Town's (Art/SmallTown/menu.py),
+/// Rainbow's End's (Art/RainbowsEnd/menu.py), Tightrope's (Art/Tightrope/look.py), Broadside's (Art/Broadside/menu.py),
+/// Thin Ice's (Art/ThinIce/menu.py), Ace High's (Art/AceHigh/menu.py), Dumpster Dive's (Art/DumpsterDive/menu.py),
+/// Dead Air's (Art/DeadAir/menu.py), Blockfall's (Art/Blockfall/menu.py), Last Train's (Art/LastTrain/look.py),
+/// Ripcord's (Art/Ripcord/menu.py), Cube Rage's (Art/CubeRage/menu.py), Golden Parachute's (Art/GoldenParachute/menu.py),
+/// Drop Quiz's (Art/DropQuiz/menu.py), Taken's (Art/Taken/menu.py), Small Town's (Art/SmallTown/menu.py),
 /// Hush's (Art/Hush/menu.py), Moonshadow's (Art/Moonshadow/menu.py), Flesh Wound's (Art/FleshWound/menu.js),
-/// Redline's (Art/Strip/menu.py), You're Welcome's (Art/Cats/menu.py), Updraft's (Art/Updraft/menu.py),
-/// Buzz Off's (Art/Buzz/menu.py), Stopgap's (Art/Stopgap/menu.py), Floor War's (Art/FloorWar/menu.py),
-/// The Floor Is Lava's (Art/Lava/menu.py), Getaway's (Art/Getaway/menu.py),
-/// Claim Jumpers' (Art/Claim/menu.py), Express Lane's (Art/Mart/menu.py), Probable Cause's (Art/Cause/menu.py),
-/// Loose Ends' (Art/Ends/menu.py), Ricochet's (Art/Neon/menu.py),
-/// Small Gods' (see Art/Gods/README.md), Again's (see Art/Loops/README.md),
-/// Eye Spy's (Art/Spy/print.html), Sold Separately's (Art/Foam/menu.py),
-/// Pushover's (Art/Push/menu.py), Post Haste's (Art/Posts/menu.py), Pop 'Em's (Art/Fair/press.py),
-/// Kick the Can's (Art/Tin/press.py), Big Air's (its own models, in Resources/Bmx), Draw the Line's (Art/Doodle/press.py), Spare Parts' (Art/Scrap/README.md), Rabbit Hole's (Art/Rabbit/menu.py),
-/// Robbers and Robbers' (Art/Robbers/README.md), Laser Tag's (Art/Laser/menu.py), Run It Back's (Art/Tapes/menu.py), Wish You Were Here's (Art/Beach/README.md), Shotgun's (Art/Dibs/README.md), Moon Race's (Art/Lunar/README.md), Splash Page's (Art/Splash/menu.py), Pointed Out's (Art/Pointed/menu.py), You Watch It's (Art/Watch/menu.py), Double Time's (Art/Sector/menu.py), Say Cheese's (Art/Cosplay/see.html), Tin Bull's (Art/Bull/README.md), Loose Ball's (Art/Giants/README.md), Hang Time's (Art/Hang/menu.py), Quiet Please's (Art/Quiet/menu.py), Guest of Horror's (Art/Manor/menu.py), Small Wheels' (Tools/WheelsPress), Last Two Standing's (Art/Standing/menu.py), Floor Model's (Art/Showroom/menu.py), Hard Shoulder's (Art/Shoulder/README.md), Dress Code's (Art/Dress/menu.py), Half Light's (Art/HalfPipe/menu.py), Big Crunch's (Art/Crunch/menu.py), Split the Party's (Art/Split/menu.py) and the Handoff's (Art/Handoff/menu.py).
+/// Redline's (Art/Redline/menu.py), You're Welcome's (Art/YoureWelcome/menu.py), Updraft's (Art/Updraft/menu.py),
+/// Buzz Off's (Art/BuzzOff/menu.py), Stopgap's (Art/Stopgap/menu.py), Floor War's (Art/FloorWar/menu.py),
+/// The Floor Is Lava's (Art/TheFloorIsLava/menu.py), Getaway's (Art/Getaway/menu.py),
+/// Claim Jumpers' (Art/ClaimJumpers/menu.py), Express Lane's (Art/ExpressLane/menu.py), Probable Cause's (Art/ProbableCause/menu.py),
+/// Loose Ends' (Art/LooseEnds/menu.py), Ricochet's (Art/Ricochet/menu.py),
+/// Small Gods' (see Art/SmallGods/README.md), Again's (see Art/Again/README.md),
+/// Eye Spy's (Art/EyeSpy/print.html), Sold Separately's (Art/SoldSeparately/menu.py),
+/// Pushover's (Art/Pushover/menu.py), Post Haste's (Art/PostHaste/menu.py), Pop 'Em's (Art/PopEm/press.py),
+/// Kick the Can's (Art/KickTheCan/press.py), Big Air's (its own models, in Resources/BigAir), Draw the Line's (Art/DrawTheLine/press.py), Spare Parts' (Art/SpareParts/README.md), Rabbit Hole's (Art/RabbitHole/menu.py),
+/// Robbers and Robbers' (Art/RobbersAndRobbers/README.md), Laser Tag's (Art/LaserTag/menu.py), Run It Back's (Art/RunItBack/menu.py), Wish You Were Here's (Art/WishYouWereHere/README.md), Shotgun's (Art/Shotgun/README.md), Moon Race's (Art/MoonRace/README.md), Splash Page's (Art/SplashPage/menu.py), Pointed Out's (Art/PointedOut/menu.py), You Watch It's (Art/YouWatchIt/menu.py), Double Time's (Art/DoubleTime/menu.py), Say Cheese's (Art/SayCheese/see.html), Tin Bull's (Art/TinBull/README.md), Loose Ball's (Art/LooseBall/README.md), Hang Time's (Art/HangTime/menu.py), Quiet Please's (Art/QuietPlease/menu.py), Guest of Horror's (Art/GuestOfHorror/menu.py), Small Wheels' (Tools/WheelsPress), Last Two Standing's (Art/LastTwoStanding/menu.py), Floor Model's (Art/FloorModel/menu.py), Hard Shoulder's (Art/HardShoulder/README.md), Dress Code's (Art/DressCode/menu.py), Half Light's (Art/HalfLight/menu.py), Big Crunch's (Art/BigCrunch/menu.py), Split the Party's (Art/SplitTheParty/menu.py) and the Handoff's (Art/TheHandoff/menu.py).
 /// To add one: build a scene, write a Picture method that draws its layers, and list both in `All`. Games without one get
 /// a plain red-vs-blue picture. The menu on the TV shows them as pixel art: run Art/Den/tv.py after changing one.
 ///
@@ -336,11 +336,11 @@ public static class GameArt
 
     static readonly Texture2D[] sumo = new Texture2D[4];
 
-    /// <summary>Sumo Ring: they charge, clash, and off blue goes. Art/Sumo/menu.py drew each moment.</summary>
+    /// <summary>Sumo Ring: they charge, clash, and off blue goes. Art/SumoRing/menu.py drew each moment.</summary>
     static void Sumo(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.13f, 0.25f, 0.42f));
-        for (int i = 0; i < sumo.Length; i++) if (sumo[i] == null) sumo[i] = Resources.Load<Texture2D>("Sumo/Menu" + i);
+        for (int i = 0; i < sumo.Length; i++) if (sumo[i] == null) sumo[i] = Resources.Load<Texture2D>("SumoRing/Menu" + i);
         foreach (var p in sumo) if (p == null) return;
         const float round = 2.4f, near = 0.55f, clash = 0.8f, off = 0.98f, back = 1.9f;
         float now = Mathf.Repeat(t, round), hit = now >= clash && now < back ? Mathf.Exp(-(now - clash) * 8f) : 0f;
@@ -810,7 +810,7 @@ public static class GameArt
         c.Box(0f, 0f, 900f, 900f, new Color(0.30f, 0.52f, 0.25f));
         for (int i = 0; i < plunge.Length; i++)
         {
-            if (plunge[i] == null) plunge[i] = Resources.Load<Texture2D>("Chute/Menu" + i);
+            if (plunge[i] == null) plunge[i] = Resources.Load<Texture2D>("GoldenParachute/Menu" + i);
             if (plunge[i] == null) continue;
             if (i == 0) c.Image(plunge[i], new Shift(2f * Sin(t * 0.5f), 1.5f * Sin(t * 0.7f), 1.05f + 0.03f * Sin(t * 0.8f - 1f)));
             else if (i == 1)
@@ -843,7 +843,7 @@ public static class GameArt
         float wave = since < 0f ? 0f : 7f * Mathf.Exp(-since * 2.5f) * Sin(since * 14f);
         for (int i = 0; i < quizzed.Length; i++)
         {
-            if (quizzed[i] == null) quizzed[i] = Resources.Load<Texture2D>("Quiz/Menu" + i);
+            if (quizzed[i] == null) quizzed[i] = Resources.Load<Texture2D>("DropQuiz/Menu" + i);
             if (quizzed[i] == null) continue;
             if (i == 0) c.Image(quizzed[i], new Shift(0f, 0f, 1f));
             else if (i == 1) { if (down < 210f) c.Image(quizzed[i], new Shift(1.6f * Sin(t * 27f), down - 14f, 1f)); }
@@ -917,7 +917,7 @@ public static class GameArt
         c.Box(0f, 0f, 900f, 900f, new Color(0.13f, 0.15f, 0.18f));
         const float again = 3.4f, open = 1.5f;
         float now = Mathf.Repeat(t, again), since = now - open;
-        for (int i = 0; i < dealers.Length; i++) if (dealers[i] == null) dealers[i] = Resources.Load<Texture2D>("Handoff/Menu" + i);
+        for (int i = 0; i < dealers.Length; i++) if (dealers[i] == null) dealers[i] = Resources.Load<Texture2D>("TheHandoff/Menu" + i);
         // It creeps closer while nobody dares to look, and jumps back when they do.
         float close = since < 0f ? 0.05f * Mathf.Pow(now / open, 2f) : 0.05f * Mathf.Exp(-since * 14f), shake = since < 0f ? 0.5f * Mathf.Max(0f, now - 0.8f) * Sin(t * 50f) : 0f;
         var picture = dealers[since < 0f ? 0 : 1];
@@ -940,7 +940,7 @@ public static class GameArt
     static void Scrapped(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.10f, 0.13f));
-        if (scrapped == null) scrapped = Resources.Load<Texture2D>("Scrap/Menu");
+        if (scrapped == null) scrapped = Resources.Load<Texture2D>("SpareParts/Menu");
         const float again = 2.6f;
         float since = Mathf.Repeat(t, again), hit = Mathf.Exp(-since * 6f), shake = 2.6f * hit * Sin(t * 60f);
         var at = new Shift(shake, 0.6f * shake, 1.03f + 0.05f * hit, 0f, 0f);
@@ -961,7 +961,7 @@ public static class GameArt
     static void Bathers(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.96f, 0.62f, 0.22f));
-        if (bathers == null) bathers = Resources.Load<Texture2D>("Beach/Menu");
+        if (bathers == null) bathers = Resources.Load<Texture2D>("WishYouWereHere/Menu");
         var at = new Shift(2f * Sin(t * 0.9f), 2.2f * Mathf.Abs(Sin(t * 5f)), 1.05f, 0f, 0f);
         if (bathers != null) c.Image(bathers, at);
         for (int k = 0; k < 12; k++)
@@ -978,7 +978,7 @@ public static class GameArt
     static void Rodeo(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.09f, 0.07f));
-        if (rodeo == null) rodeo = Resources.Load<Texture2D>("Bull/Menu");
+        if (rodeo == null) rodeo = Resources.Load<Texture2D>("TinBull/Menu");
         float hop = Mathf.Abs(Sin(t * 4.4f));
         var at = new Shift(1.2f * Sin(t * 2.2f), 3f * hop, 1.07f);
         if (rodeo != null) c.Image(rodeo, at);
@@ -995,7 +995,7 @@ public static class GameArt
     static void Runaways(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.02f, 0.10f, 0.14f));
-        if (runaways == null) runaways = Resources.Load<Texture2D>("Dibs/Menu");
+        if (runaways == null) runaways = Resources.Load<Texture2D>("Shotgun/Menu");
         float hit = Mathf.Exp(-Mathf.Repeat(t - 0.5f, 2.2f) * 3f);
         var at = new Shift(2.6f * hit * Sin(t * 61f), 2.6f * hit * Sin(t * 53f + 1f) + 1.4f * Mathf.Abs(Sin(t * 5.4f)), 1.05f + 0.03f * hit, 0f, 0f);
         if (runaways != null) c.Image(runaways, at);
@@ -1019,7 +1019,7 @@ public static class GameArt
     static void Astronomers(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.03f, 0.03f, 0.08f));
-        if (lunar == null) lunar = Resources.Load<Texture2D>("Lunar/Menu");
+        if (lunar == null) lunar = Resources.Load<Texture2D>("MoonRace/Menu");
         var at = new Shift(1.1f * Sin(t * 31f), 1.1f * Sin(t * 37f + 1f), 1.05f, 0f, 0f);
         if (lunar != null) c.Image(lunar, at);
         for (int k = 0; k < 16; k++)
@@ -1036,7 +1036,7 @@ public static class GameArt
     static void Footballers(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.05f, 0.08f, 0.07f));
-        if (footballers == null) footballers = Resources.Load<Texture2D>("Giants/Menu");
+        if (footballers == null) footballers = Resources.Load<Texture2D>("LooseBall/Menu");
         const float again = 1.2f;
         float hit = Mathf.Exp(-Mathf.Repeat(t, again) * 6f);
         var at = new Shift(0.8f * hit * Sin(t * 60f), 27f + 3f * hit * Sin(t * 47f), 1.02f + 0.025f * hit, 0f, 0f);
@@ -1055,7 +1055,7 @@ public static class GameArt
     static void RemoteRacers(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.20f, 0.50f, 0.18f));
-        if (remoteRacers == null) remoteRacers = Resources.Load<Texture2D>("Rc/Menu");
+        if (remoteRacers == null) remoteRacers = Resources.Load<Texture2D>("ShortCircuit/Menu");
         const float again = 2.4f;
         float since = Mathf.Repeat(t, again), hit = Mathf.Exp(-since * 6f), shake = 2.2f * hit * Sin(t * 70f);
         var at = new Shift(shake + 3f * Sin(t * 0.8f), 0.6f * shake, 1.05f + 0.03f * hit, 0f, 0f);
@@ -1074,7 +1074,7 @@ public static class GameArt
     static void Burglars(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.24f, 0.15f, 0.34f));
-        if (burglars == null) burglars = Resources.Load<Texture2D>("Robbers/Menu");
+        if (burglars == null) burglars = Resources.Load<Texture2D>("RobbersAndRobbers/Menu");
         const float again = 2.8f;
         float since = Mathf.Repeat(t, again), hit = Mathf.Exp(-since * 7f), shake = 2.4f * hit * Sin(t * 60f);
         var at = new Shift(shake, 0.5f * shake, 1.03f + 0.04f * hit, 0f, 0f);
@@ -1089,11 +1089,11 @@ public static class GameArt
 
     static readonly Texture2D[] taggers = new Texture2D[3];
 
-    /// <summary>Laser Tag: red shoots, and a moment later blue shoots back. Art/Laser/menu.py drew all three.</summary>
+    /// <summary>Laser Tag: red shoots, and a moment later blue shoots back. Art/LaserTag/menu.py drew all three.</summary>
     static void Taggers(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.004f, 0.005f, 0.012f));
-        for (int i = 0; i < taggers.Length; i++) if (taggers[i] == null) taggers[i] = Resources.Load<Texture2D>("Laser/Menu" + i);
+        for (int i = 0; i < taggers.Length; i++) if (taggers[i] == null) taggers[i] = Resources.Load<Texture2D>("LaserTag/Menu" + i);
         if (taggers[0] == null || taggers[1] == null || taggers[2] == null) return;
         const float again = 1.5f; // from one shot to the next
         float since = Mathf.Repeat(t - 0.3f, again), hit = Mathf.Exp(-since * 9f);
@@ -1105,11 +1105,11 @@ public static class GameArt
 
     static readonly Texture2D[] copycats = new Texture2D[3];
 
-    /// <summary>Run It Back: three moves from the tape, with a jump and a line of noise at every cut. Art/Tapes/menu.py drew them.</summary>
+    /// <summary>Run It Back: three moves from the tape, with a jump and a line of noise at every cut. Art/RunItBack/menu.py drew them.</summary>
     static void Copycats(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.16f, 0.12f, 0.25f));
-        for (int i = 0; i < copycats.Length; i++) if (copycats[i] == null) copycats[i] = Resources.Load<Texture2D>("Tapes/Menu" + i);
+        for (int i = 0; i < copycats.Length; i++) if (copycats[i] == null) copycats[i] = Resources.Load<Texture2D>("RunItBack/Menu" + i);
         if (copycats[0] == null || copycats[1] == null || copycats[2] == null) return;
         const float shot = 2.2f;
         float since = Mathf.Repeat(t, shot), cut = t < shot ? 0f : Mathf.Max(0f, 1f - since / 0.22f);
@@ -1123,11 +1123,11 @@ public static class GameArt
 
     static readonly Texture2D[] panels = new Texture2D[4];
 
-    /// <summary>Splash Page: face to face, a kick, the panels, and what they were for. Art/Splash/menu.py drew them.</summary>
+    /// <summary>Splash Page: face to face, a kick, the panels, and what they were for. Art/SplashPage/menu.py drew them.</summary>
     static void Panels(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.055f, 0.051f, 0.063f));
-        for (int i = 0; i < panels.Length; i++) if (panels[i] == null) panels[i] = Resources.Load<Texture2D>("Splash/Menu" + i);
+        for (int i = 0; i < panels.Length; i++) if (panels[i] == null) panels[i] = Resources.Load<Texture2D>("SplashPage/Menu" + i);
         foreach (var p in panels) if (p == null) return;
         // One after the other, as if somebody turned the pages
         float at = Mathf.Repeat(t, 3.7f);
@@ -1138,11 +1138,11 @@ public static class GameArt
 
     static readonly Texture2D[] pointers = new Texture2D[4];
 
-    /// <summary>Pointed Out: a cursor over a crowd, and then what that looks like from in there, coming closer. Art/Pointed/menu.py drew them.</summary>
+    /// <summary>Pointed Out: a cursor over a crowd, and then what that looks like from in there, coming closer. Art/PointedOut/menu.py drew them.</summary>
     static void Pointers(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.11f, 0.09f, 0.18f));
-        for (int i = 0; i < pointers.Length; i++) if (pointers[i] == null) pointers[i] = Resources.Load<Texture2D>("Pointed/Menu" + i);
+        for (int i = 0; i < pointers.Length; i++) if (pointers[i] == null) pointers[i] = Resources.Load<Texture2D>("PointedOut/Menu" + i);
         foreach (var p in pointers) if (p == null) return;
         const float shot = 1.8f;
         float since = Mathf.Repeat(t, shot * 2f);
@@ -1183,7 +1183,7 @@ public static class GameArt
         float sway = Sin(t * 0.4f);
         for (int i = 0; i < rainbow.Length; i++)
         {
-            if (rainbow[i] == null) rainbow[i] = Resources.Load<Texture2D>("Rainbow/Menu" + i);
+            if (rainbow[i] == null) rainbow[i] = Resources.Load<Texture2D>("RainbowsEnd/Menu" + i);
             if (rainbow[i] == null) continue;
             var move = i == 0 ? new Shift(-2f * sway, 0f, 1.03f) : i == 1 ? new Shift(1f * sway, 1.6f * Sin(t * 1.1f + 1.4f), 1.03f) : new Shift(3.5f * sway, 2f * Sin(t * 0.9f), 1.02f);
             c.Image(rainbow[i], move);
@@ -1254,7 +1254,7 @@ public static class GameArt
         float beat = t * 1.7f;
         for (int i = 0; i < canal.Length; i++)
         {
-            if (canal[i] == null) canal[i] = Resources.Load<Texture2D>("Skate/Menu" + i);
+            if (canal[i] == null) canal[i] = Resources.Load<Texture2D>("ThinIce/Menu" + i);
             if (canal[i] == null) continue;
             float phase = i == 1 ? 1.9f : 0f, near = Sin(t * 0.7f + phase);
             // Each stride carries them over to one side.
@@ -1388,11 +1388,11 @@ public static class GameArt
 
     static readonly Texture2D[] garden = new Texture2D[3];
 
-    /// <summary>You're Welcome: one cat sits by its gift, the other one comes flying for it, and the owner is overjoyed. Art/Cats/menu.py drew them and says where they are.</summary>
+    /// <summary>You're Welcome: one cat sits by its gift, the other one comes flying for it, and the owner is overjoyed. Art/YoureWelcome/menu.py drew them and says where they are.</summary>
     static void Givers(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.60f, 0.68f, 0.76f));
-        for (int i = 0; i < garden.Length; i++) if (garden[i] == null) garden[i] = Resources.Load<Texture2D>("Cats/Menu" + i);
+        for (int i = 0; i < garden.Length; i++) if (garden[i] == null) garden[i] = Resources.Load<Texture2D>("YoureWelcome/Menu" + i);
         if (garden[0] == null || garden[1] == null || garden[2] == null) return;
         // Off it goes, hangs there for a bit and falls back, over and over.
         float leap = Mathf.Repeat(t * 0.55f, 1f), far = Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, leap * 1.7f)) - Mathf.SmoothStep(0f, 1f, (leap - 0.62f) / 0.38f);
@@ -1439,11 +1439,11 @@ public static class GameArt
 
     static readonly Texture2D[] claim = new Texture2D[3];
 
-    /// <summary>Claim Jumpers: red tows gold home, and blue burns through the line. Art/Claim/menu.py drew them; the numbers are where it put the cutter and the line.</summary>
+    /// <summary>Claim Jumpers: red tows gold home, and blue burns through the line. Art/ClaimJumpers/menu.py drew them; the numbers are where it put the cutter and the line.</summary>
     static void Prospectors(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.19f, 0.15f, 0.27f));
-        for (int i = 0; i < claim.Length; i++) if (claim[i] == null) claim[i] = Resources.Load<Texture2D>("Claim/Menu" + i);
+        for (int i = 0; i < claim.Length; i++) if (claim[i] == null) claim[i] = Resources.Load<Texture2D>("ClaimJumpers/Menu" + i);
         if (claim[0] == null || claim[1] == null || claim[2] == null) return;
         const float round = 3.6f, turn = Mathf.PI * 2f / round;
         var them = new Shift(-3f + 2.5f * Sin(t * turn + 0.8f), 5f + 2.5f * Sin(t * turn + 2f), 1f);
@@ -1475,11 +1475,11 @@ public static class GameArt
 
     static readonly Texture2D[] strip = new Texture2D[4];
 
-    /// <summary>Redline: two cars shiver under the start lights, and jump when they turn green. Art/Strip/menu.py drew them; the numbers are where it put their lamps.</summary>
+    /// <summary>Redline: two cars shiver under the start lights, and jump when they turn green. Art/Redline/menu.py drew them; the numbers are where it put their lamps.</summary>
     static void Dragsters(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.27f, 0.17f, 0.35f));
-        for (int i = 0; i < strip.Length; i++) if (strip[i] == null) strip[i] = Resources.Load<Texture2D>("Strip/Menu" + i);
+        for (int i = 0; i < strip.Length; i++) if (strip[i] == null) strip[i] = Resources.Load<Texture2D>("Redline/Menu" + i);
         if (strip[0] == null || strip[1] == null || strip[2] == null || strip[3] == null) return;
         const float round = 3.6f, green = 1.5f;
         float now = Mathf.Repeat(t, round), go = now - green, jump = go < 0f ? 0f : Mathf.SmoothStep(0f, 1f, go / 0.45f) * Mathf.SmoothStep(1f, 0f, (go - 0.8f) / 1.1f);
@@ -1520,11 +1520,11 @@ public static class GameArt
 
     static readonly Texture2D[] tumbling = new Texture2D[3];
 
-    /// <summary>Rabbit Hole: the two of them on their way to a keyhole. Art/Rabbit/menu.py drew them.</summary>
+    /// <summary>Rabbit Hole: the two of them on their way to a keyhole. Art/RabbitHole/menu.py drew them.</summary>
     static void Tumblers(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.03f, 0.10f, 0.08f));
-        for (int i = 0; i < tumbling.Length; i++) if (tumbling[i] == null) tumbling[i] = Resources.Load<Texture2D>("Rabbit/Menu" + i);
+        for (int i = 0; i < tumbling.Length; i++) if (tumbling[i] == null) tumbling[i] = Resources.Load<Texture2D>("RabbitHole/Menu" + i);
         if (tumbling[0] == null || tumbling[1] == null || tumbling[2] == null) return;
         const float turn = Mathf.PI * 2f / 3.6f;
         // The hole comes a little nearer and goes back; they swim about in front of it
@@ -1540,11 +1540,11 @@ public static class GameArt
 
     static readonly Texture2D[] survivors = new Texture2D[3];
 
-    /// <summary>Last Two Standing: one fires, and a moment later the other fires back. Art/Standing/menu.py drew all three.</summary>
+    /// <summary>Last Two Standing: one fires, and a moment later the other fires back. Art/LastTwoStanding/menu.py drew all three.</summary>
     static void Survivors(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.20f, 0.17f, 0.15f));
-        for (int i = 0; i < survivors.Length; i++) if (survivors[i] == null) survivors[i] = Resources.Load<Texture2D>("Standing/Menu" + i);
+        for (int i = 0; i < survivors.Length; i++) if (survivors[i] == null) survivors[i] = Resources.Load<Texture2D>("LastTwoStanding/Menu" + i);
         if (survivors[0] == null || survivors[1] == null || survivors[2] == null) return;
         const float again = 1.5f; // from one shot to the next
         float since = Mathf.Repeat(t - 0.3f, again), hit = Mathf.Exp(-since * 9f);
@@ -1561,11 +1561,11 @@ public static class GameArt
 
     static readonly Texture2D[] trucker = new Texture2D[3];
 
-    /// <summary>Hard Shoulder: somebody climbs along a truck, on a summer evening and then in the rain. Art/Shoulder/README.md says how the pictures are made.</summary>
+    /// <summary>Hard Shoulder: somebody climbs along a truck, on a summer evening and then in the rain. Art/HardShoulder/README.md says how the pictures are made.</summary>
     static void Trucker(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.08f, 0.10f));
-        for (int i = 0; i < trucker.Length; i++) if (trucker[i] == null) trucker[i] = Resources.Load<Texture2D>("Shoulder/Menu" + i);
+        for (int i = 0; i < trucker.Length; i++) if (trucker[i] == null) trucker[i] = Resources.Load<Texture2D>("HardShoulder/Menu" + i);
         if (trucker[0] == null || trucker[1] == null || trucker[2] == null) return;
         const float each = 3f; // seconds of one film
         float at = Mathf.Repeat(t, 2f * each), rain = Mathf.Clamp01((at - each) * 5f) * Mathf.Clamp01((2f * each - at) * 5f);
@@ -1586,11 +1586,11 @@ public static class GameArt
 
     static readonly Texture2D[] mannequins = new Texture2D[3];
 
-    /// <summary>Dress Code: they stand ready, one strikes and the other gets under it, and then the other way round. Art/Dress/menu.py drew all three.</summary>
+    /// <summary>Dress Code: they stand ready, one strikes and the other gets under it, and then the other way round. Art/DressCode/menu.py drew all three.</summary>
     static void Mannequins(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.03f, 0.05f, 0.12f));
-        for (int i = 0; i < mannequins.Length; i++) if (mannequins[i] == null) mannequins[i] = Resources.Load<Texture2D>("Dress/Menu" + i);
+        for (int i = 0; i < mannequins.Length; i++) if (mannequins[i] == null) mannequins[i] = Resources.Load<Texture2D>("DressCode/Menu" + i);
         if (mannequins[0] == null || mannequins[1] == null || mannequins[2] == null) return;
         const float again = 1.4f; // from one blow to the next
         float since = Mathf.Repeat(t - 0.4f, again), hit = Mathf.Exp(-since * 8f);
@@ -1607,11 +1607,11 @@ public static class GameArt
 
     static readonly Texture2D[] marksman = new Texture2D[3];
 
-    /// <summary>Double Time: the ring closes on a drone, on the beat, and the shot goes off. Art/Sector/menu.py drew the pictures.</summary>
+    /// <summary>Double Time: the ring closes on a drone, on the beat, and the shot goes off. Art/DoubleTime/menu.py drew the pictures.</summary>
     static void Marksman(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.05f, 0.03f, 0.12f));
-        if (marksman[0] == null) { marksman[0] = Resources.Load<Texture2D>("Sector/Menu"); marksman[1] = Resources.Load<Texture2D>("Sector/MenuBand"); marksman[2] = Resources.Load<Texture2D>("Sector/MenuRing"); }
+        if (marksman[0] == null) { marksman[0] = Resources.Load<Texture2D>("DoubleTime/Menu"); marksman[1] = Resources.Load<Texture2D>("DoubleTime/MenuBand"); marksman[2] = Resources.Load<Texture2D>("DoubleTime/MenuRing"); }
         if (marksman[0] == null || marksman[1] == null || marksman[2] == null) return;
         const float beat = 60f / 108f;
         float left = 1f - Mathf.Repeat(t / beat, 1f), since = 1f - left, hit = Mathf.Exp(-since * 7f);
@@ -1635,11 +1635,11 @@ public static class GameArt
         }
     }
 
-    /// <summary>Hang Time: one on their line over the avenue, the other flies at them. Art/Hang/menu.py drew them.</summary>
+    /// <summary>Hang Time: one on their line over the avenue, the other flies at them. Art/HangTime/menu.py drew them.</summary>
     static void Swingers(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.10f, 0.095f));
-        for (int i = 0; i < swinging.Length; i++) if (swinging[i] == null) swinging[i] = Resources.Load<Texture2D>("Hang/Menu" + i);
+        for (int i = 0; i < swinging.Length; i++) if (swinging[i] == null) swinging[i] = Resources.Load<Texture2D>("HangTime/Menu" + i);
         if (swinging[0] == null || swinging[1] == null || swinging[2] == null) return;
         const float turn = Mathf.PI * 2f / 3.4f;
         c.Image(swinging[0], new Shift(3f * Sin(t * turn), 0f, 1.08f + 0.03f * Sin(t * turn + 1f)));
@@ -1654,11 +1654,11 @@ public static class GameArt
 
     static readonly Texture2D[] shushed = new Texture2D[3];
 
-    /// <summary>Quiet Please: a bell on the floor of the library, and who has come for it. Art/Quiet/menu.py took the pictures.</summary>
+    /// <summary>Quiet Please: a bell on the floor of the library, and who has come for it. Art/QuietPlease/menu.py took the pictures.</summary>
     static void Shushed(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.015f, 0.014f, 0.013f));
-        for (int i = 0; i < shushed.Length; i++) if (shushed[i] == null) shushed[i] = Resources.Load<Texture2D>("Quiet/Menu" + i);
+        for (int i = 0; i < shushed.Length; i++) if (shushed[i] == null) shushed[i] = Resources.Load<Texture2D>("QuietPlease/Menu" + i);
         if (shushed[0] == null || shushed[1] == null || shushed[2] == null) return;
         const float turn = Mathf.PI * 2f / 3.4f;
         c.Image(shushed[0], new Shift(2f * Sin(t * turn), 0f, 1.06f + 0.02f * Sin(t * turn + 1f)));
@@ -1668,11 +1668,11 @@ public static class GameArt
 
     static readonly Texture2D[] creeper = new Texture2D[4];
 
-    /// <summary>You Watch It: the bulb blinks, and every time it's nearer. Art/Watch/menu.py took the pictures.</summary>
+    /// <summary>You Watch It: the bulb blinks, and every time it's nearer. Art/YouWatchIt/menu.py took the pictures.</summary>
     static void Creeper(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.02f, 0.016f, 0.014f));
-        for (int i = 0; i < creeper.Length; i++) if (creeper[i] == null) creeper[i] = Resources.Load<Texture2D>("Watch/Menu" + i);
+        for (int i = 0; i < creeper.Length; i++) if (creeper[i] == null) creeper[i] = Resources.Load<Texture2D>("YouWatchIt/Menu" + i);
         foreach (var p in creeper) if (p == null) return;
         const float each = 1.3f;
         float beat = Mathf.Repeat(t, each * creeper.Length), on = Mathf.Repeat(beat, each);
@@ -1683,11 +1683,11 @@ public static class GameArt
 
     static readonly Texture2D[] guests = new Texture2D[4];
 
-    /// <summary>Guest of Horror: somebody alone in a passage, until the house looks in and its candles go green. Art/Manor/menu.py took the pictures.</summary>
+    /// <summary>Guest of Horror: somebody alone in a passage, until the house looks in and its candles go green. Art/GuestOfHorror/menu.py took the pictures.</summary>
     static void Guests(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.02f, 0.012f, 0.014f));
-        for (int i = 0; i < guests.Length; i++) if (guests[i] == null) guests[i] = Resources.Load<Texture2D>("Manor/Menu" + i);
+        for (int i = 0; i < guests.Length; i++) if (guests[i] == null) guests[i] = Resources.Load<Texture2D>("GuestOfHorror/Menu" + i);
         foreach (var g in guests) if (g == null) return;
         float beat = Mathf.Repeat(t, 2.4f);
         bool seen = beat > 1.2f;
@@ -1703,7 +1703,7 @@ public static class GameArt
     static void Fingerboards(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(1f, 0.95f, 0.86f));
-        if (fingerboards == null) fingerboards = Resources.Load<Texture2D>("Wheels/Menu");
+        if (fingerboards == null) fingerboards = Resources.Load<Texture2D>("SmallWheels/Menu");
         if (fingerboards == null) return;
         const float turn = Mathf.PI * 2f / 3.4f;
         c.Image(fingerboards, new Shift(5f * Sin(t * turn), 3f * Sin(t * turn * 2f), 1.09f + 0.03f * Sin(t * turn + 1f)));
@@ -1716,11 +1716,11 @@ public static class GameArt
 
     static readonly Texture2D[] furniture = new Texture2D[3];
 
-    /// <summary>Floor Model: an armchair tiptoes to the exit, and is only an armchair whenever the light comes round. Art/Showroom/menu.py drew it.</summary>
+    /// <summary>Floor Model: an armchair tiptoes to the exit, and is only an armchair whenever the light comes round. Art/FloorModel/menu.py drew it.</summary>
     static void Furniture(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.11f, 0.07f, 0.05f));
-        for (int i = 0; i < furniture.Length; i++) if (furniture[i] == null) furniture[i] = Resources.Load<Texture2D>("Showroom/Menu" + i);
+        for (int i = 0; i < furniture.Length; i++) if (furniture[i] == null) furniture[i] = Resources.Load<Texture2D>("FloorModel/Menu" + i);
         foreach (var p in furniture) if (p == null) return;
         const float walk = 1.6f, still = 1.4f;
         float since = Mathf.Repeat(t, walk + still), big = 1.03f + 0.02f * Mathf.Min(1f, since / walk);
@@ -1731,11 +1731,11 @@ public static class GameArt
 
     static readonly Texture2D[] dungeon = new Texture2D[6];
 
-    /// <summary>Split the Party: the dragon breathes in, and then out, six moments of it. Art/Split/menu.py took them.</summary>
+    /// <summary>Split the Party: the dragon breathes in, and then out, six moments of it. Art/SplitTheParty/menu.py took them.</summary>
     static void Dungeon(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.03f, 0.02f, 0.02f));
-        for (int i = 0; i < dungeon.Length; i++) if (dungeon[i] == null) dungeon[i] = Resources.Load<Texture2D>("Split/Menu" + i);
+        for (int i = 0; i < dungeon.Length; i++) if (dungeon[i] == null) dungeon[i] = Resources.Load<Texture2D>("SplitTheParty/Menu" + i);
         float at = Mathf.Repeat(t, 2.6f), blow = at - 0.6f;
         // It waits, the fire comes out and flickers for a while, and then it's gone
         float n = blow < 0f ? 0f : blow < 0.6f ? blow / 0.6f * 5f : 4.5f + 0.5f * Sin(blow * 17f);
@@ -1752,24 +1752,24 @@ public static class GameArt
 
     static readonly Texture2D[] thieves = new Texture2D[8];
 
-    /// <summary>No Picnic: a raccoon makes off with lunch, and everybody else helps. Eight pictures that go round, as in a flip book. Art/Picnic/menu.py took them.</summary>
+    /// <summary>No Picnic: a raccoon makes off with lunch, and everybody else helps. Eight pictures that go round, as in a flip book. Art/NoPicnic/menu.py took them.</summary>
     static void Thieves(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.62f, 0.75f, 0.4f));
-        for (int i = 0; i < thieves.Length; i++) if (thieves[i] == null) thieves[i] = Resources.Load<Texture2D>("Picnic/Menu" + i);
+        for (int i = 0; i < thieves.Length; i++) if (thieves[i] == null) thieves[i] = Resources.Load<Texture2D>("NoPicnic/Menu" + i);
         var now = thieves[(int)Mathf.Repeat(t / 1.2f * thieves.Length, thieves.Length) % thieves.Length];
         if (now != null) c.Image(now, new Shift(0f, 0f, 1f));
     }
 
     static readonly Texture2D[] universe = new Texture2D[6];
 
-    /// <summary>Big Crunch: a throw on its way, six moments of it one after the other, there and back. Art/Crunch/menu.py drew them.</summary>
+    /// <summary>Big Crunch: a throw on its way, six moments of it one after the other, there and back. Art/BigCrunch/menu.py drew them.</summary>
     static void Universe(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.03f, 0.03f, 0.07f));
         float at = Mathf.PingPong(t * 2.4f, universe.Length - 1.001f);
         int now = (int)at;
-        for (int i = now; i <= now + 1; i++) if (universe[i] == null) universe[i] = Resources.Load<Texture2D>("Crunch/Menu" + i);
+        for (int i = now; i <= now + 1; i++) if (universe[i] == null) universe[i] = Resources.Load<Texture2D>("BigCrunch/Menu" + i);
         if (universe[now] == null || universe[now + 1] == null) return;
         var shift = new Shift(0f, 3f * Sin(t * 1.2f), 1.04f);
         c.Image(universe[now], shift);
@@ -1778,12 +1778,12 @@ public static class GameArt
 
     static readonly Texture2D[] lights = new Texture2D[6];
 
-    /// <summary>Half Light: down the pipe behind the blue one, six moments that go round. Art/HalfPipe/menu.py drew them.</summary>
+    /// <summary>Half Light: down the pipe behind the blue one, six moments that go round. Art/HalfLight/menu.py drew them.</summary>
     static void Lights(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.36f, 0.64f, 0.94f));
         int now = (int)Mathf.Repeat(t * 15f, lights.Length);
-        if (lights[now] == null) lights[now] = Resources.Load<Texture2D>("HalfPipe/Menu" + now);
+        if (lights[now] == null) lights[now] = Resources.Load<Texture2D>("HalfLight/Menu" + now);
         if (lights[now] == null) return;
         const float turn = Mathf.PI * 2f / 2.4f;
         c.Image(lights[now], new Shift(2f * Sin(t * turn), 1.5f * Sin(t * turn * 2f), 1.10f));
@@ -1791,11 +1791,11 @@ public static class GameArt
 
     static readonly Texture2D[] buzzing = new Texture2D[3];
 
-    /// <summary>Buzz Off: the two of them between the presents, off into the tunnel. Art/Buzz/menu.py drew them and says where their lights are.</summary>
+    /// <summary>Buzz Off: the two of them between the presents, off into the tunnel. Art/BuzzOff/menu.py drew them and says where their lights are.</summary>
     static void Buzzing(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.09f, 0.05f, 0.04f));
-        for (int i = 0; i < buzzing.Length; i++) if (buzzing[i] == null) buzzing[i] = Resources.Load<Texture2D>("Buzz/Menu" + i);
+        for (int i = 0; i < buzzing.Length; i++) if (buzzing[i] == null) buzzing[i] = Resources.Load<Texture2D>("BuzzOff/Menu" + i);
         if (buzzing[0] == null || buzzing[1] == null || buzzing[2] == null) return;
         // They never hang still: a slow swing, and a little shiver on top.
         var blue = new Shift(6f * Sin(t * 0.9f) + 0.5f * Sin(t * 23f), 4f * Sin(t * 1.5f + 1f), 1f + 0.04f * Sin(t * 0.6f), 73f, -49f);
@@ -1891,7 +1891,7 @@ public static class GameArt
     static void Climbers(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.03f, 0.02f));
-        for (int i = 0; i < house.Length; i++) if (house[i] == null) house[i] = Resources.Load<Texture2D>("Lava/Menu" + i);
+        for (int i = 0; i < house.Length; i++) if (house[i] == null) house[i] = Resources.Load<Texture2D>("TheFloorIsLava/Menu" + i);
         if (house[0] == null || house[1] == null || house[2] == null) return;
         var room = new Shift(-1.5f * Sin(t * 0.5f), -10f, 1.03f);
         c.Image(house[0], room);
@@ -1948,11 +1948,11 @@ public static class GameArt
 
     static readonly Texture2D[] stop = new Texture2D[5];
 
-    /// <summary>Probable Cause: the driver points at nothing at all, and the package goes the other way. Art/Cause/menu.py drew them, with the game's own shaders.</summary>
+    /// <summary>Probable Cause: the driver points at nothing at all, and the package goes the other way. Art/ProbableCause/menu.py drew them, with the game's own shaders.</summary>
     static void PulledOver(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.09f, 0.11f, 0.29f));
-        for (int i = 0; i < stop.Length; i++) if (stop[i] == null) stop[i] = Resources.Load<Texture2D>("Cause/Menu" + i);
+        for (int i = 0; i < stop.Length; i++) if (stop[i] == null) stop[i] = Resources.Load<Texture2D>("ProbableCause/Menu" + i);
         foreach (var picture in stop) if (picture == null) return;
         // The strobes take turns, as slowly as in the game: the road and the bridge once more, in the red and in the blue.
         float Flash(float x) { x = Mathf.Repeat(x, 1f); return Mathf.Clamp01(x / 0.16f) * Mathf.Clamp01((0.52f - x) / 0.18f); }
@@ -1968,11 +1968,11 @@ public static class GameArt
 
     static readonly Texture2D[] mart = new Texture2D[3];
 
-    /// <summary>Express Lane: two full carts come down the shop, wobbling. Art/Mart/menu.py drew them.</summary>
+    /// <summary>Express Lane: two full carts come down the shop, wobbling. Art/ExpressLane/menu.py drew them.</summary>
     static void Shoppers(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.85f, 0.80f, 0.68f));
-        for (int i = 0; i < mart.Length; i++) if (mart[i] == null) mart[i] = Resources.Load<Texture2D>("Mart/Menu" + i);
+        for (int i = 0; i < mart.Length; i++) if (mart[i] == null) mart[i] = Resources.Load<Texture2D>("ExpressLane/Menu" + i);
         if (mart[0] == null || mart[1] == null || mart[2] == null) return;
         // The shop comes past, and they take turns to be ahead.
         c.Image(mart[0], new Shift(1.5f * Sin(t * 0.8f), 0f, 1.05f + 0.02f * Sin(t * 0.5f), 0f, -10f));
@@ -1986,11 +1986,11 @@ public static class GameArt
 
     static readonly Texture2D[] ends = new Texture2D[3];
 
-    /// <summary>Loose Ends: two of them float over the Earth, each with a bag they're sure about. Art/Ends/menu.py drew them; the numbers are where it put the warning lights.</summary>
+    /// <summary>Loose Ends: two of them float over the Earth, each with a bag they're sure about. Art/LooseEnds/menu.py drew them; the numbers are where it put the warning lights.</summary>
     static void Astronauts(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.62f, 0.62f, 0.60f));
-        for (int i = 0; i < ends.Length; i++) if (ends[i] == null) ends[i] = Resources.Load<Texture2D>("Ends/Menu" + i);
+        for (int i = 0; i < ends.Length; i++) if (ends[i] == null) ends[i] = Resources.Load<Texture2D>("LooseEnds/Menu" + i);
         if (ends[0] == null || ends[1] == null || ends[2] == null) return;
         const float round = 3.6f, turn = Mathf.PI * 2f / round;
         var room = new Shift(1.5f * Sin(t * turn + 1f), -1.5f * Sin(t * turn), 1.05f);
@@ -2004,7 +2004,7 @@ public static class GameArt
 
     static readonly Texture2D[] neon = new Texture2D[3];
 
-    /// <summary>Where a spot in Ricochet's court is in its picture (x, y), and how far away (z). The eye is that of Art/Neon/menu.py.</summary>
+    /// <summary>Where a spot in Ricochet's court is in its picture (x, y), and how far away (z). The eye is that of Art/Ricochet/menu.py.</summary>
     static Vector3 InCourt(Vector3 p)
     {
         Vector3 eye = new Vector3(2.30f, 0.58f, -4.05f), look = (new Vector3(-0.80f, 1.13f, -1.05f) - eye).normalized, right = Vector3.Cross(Vector3.up, look).normalized, up = Vector3.Cross(look, right);
@@ -2012,11 +2012,11 @@ public static class GameArt
         return new Vector3(Vector3.Dot(p - eye, right) * k, -Vector3.Dot(p - eye, up) * k, far);
     }
 
-    /// <summary>Ricochet: blue's ball comes off the wall, and red bends over backwards to let it by. Art/Neon/menu.py drew them.</summary>
+    /// <summary>Ricochet: blue's ball comes off the wall, and red bends over backwards to let it by. Art/Ricochet/menu.py drew them.</summary>
     static void Dodgers(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.05f, 0.07f, 0.11f));
-        for (int i = 0; i < neon.Length; i++) if (neon[i] == null) neon[i] = Resources.Load<Texture2D>("Neon/Menu" + i);
+        for (int i = 0; i < neon.Length; i++) if (neon[i] == null) neon[i] = Resources.Load<Texture2D>("Ricochet/Menu" + i);
         if (neon[0] == null || neon[1] == null || neon[2] == null) return;
         const float round = 2.6f, turn = Mathf.PI * 2f / round;
         var court = new Shift(0f, 0f, 1.02f);
@@ -2050,11 +2050,11 @@ public static class GameArt
 
     static readonly Texture2D[] foam = new Texture2D[3];
 
-    /// <summary>Sold Separately: red empties the drum, and blue bends over backwards under the darts. Art/Foam/menu.py drew them; the numbers are where it put the muzzle.</summary>
+    /// <summary>Sold Separately: red empties the drum, and blue bends over backwards under the darts. Art/SoldSeparately/menu.py drew them; the numbers are where it put the muzzle.</summary>
     static void Shootout(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.42f, 0.62f, 0.85f));
-        for (int i = 0; i < foam.Length; i++) if (foam[i] == null) foam[i] = Resources.Load<Texture2D>("Foam/Menu" + i);
+        for (int i = 0; i < foam.Length; i++) if (foam[i] == null) foam[i] = Resources.Load<Texture2D>("SoldSeparately/Menu" + i);
         if (foam[0] == null || foam[1] == null || foam[2] == null) return;
         const float round = 2.4f, turn = Mathf.PI * 2f / round, first = 0.2f, apart = 0.2f, speed = 380f;
         const int shots = 7;
@@ -2086,11 +2086,11 @@ public static class GameArt
 
     static readonly Texture2D[] posts = new Texture2D[4];
 
-    /// <summary>Post Haste: they wait, red goes down, and blue's hook goes over. Art/Posts/menu.py drew each moment.</summary>
+    /// <summary>Post Haste: they wait, red goes down, and blue's hook goes over. Art/PostHaste/menu.py drew each moment.</summary>
     static void Masters(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.89f, 0.87f, 0.81f));
-        for (int i = 0; i < posts.Length; i++) if (posts[i] == null) posts[i] = Resources.Load<Texture2D>("Posts/Menu" + i);
+        for (int i = 0; i < posts.Length; i++) if (posts[i] == null) posts[i] = Resources.Load<Texture2D>("PostHaste/Menu" + i);
         foreach (var p in posts) if (p == null) return;
         const float round = 2.4f, down = 0.95f, over = 1.15f, up = 2.2f, turn = Mathf.PI * 2f / round;
         float now = Mathf.Repeat(t, round), swing = now >= over && now < up ? Mathf.Exp(-(now - over) * 9f) : 0f;
@@ -2104,11 +2104,11 @@ public static class GameArt
 
     static readonly Texture2D[] push = new Texture2D[3];
 
-    /// <summary>Pushover: the statue rocks on red's edge, and coins drop past the glass. Art/Push/menu.py drew them; the numbers are where its rubies and bulbs are.</summary>
+    /// <summary>Pushover: the statue rocks on red's edge, and coins drop past the glass. Art/Pushover/menu.py drew them; the numbers are where its rubies and bulbs are.</summary>
     static void Teetering(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.09f, 0.03f, 0.17f));
-        for (int i = 0; i < push.Length; i++) if (push[i] == null) push[i] = Resources.Load<Texture2D>("Push/Menu" + i);
+        for (int i = 0; i < push.Length; i++) if (push[i] == null) push[i] = Resources.Load<Texture2D>("Pushover/Menu" + i);
         if (push[0] == null || push[1] == null || push[2] == null) return;
         const float round = 2.4f, turn = Mathf.PI * 2f / round;
         // A shove, then it rocks until the next one
@@ -2128,11 +2128,11 @@ public static class GameArt
 
     static readonly Texture2D[] belt = new Texture2D[3];
 
-    /// <summary>Mixed Signals: somebody reaches for a slot, and a banana peel is on its way over. Art/Belt/menu.py drew them.</summary>
+    /// <summary>Mixed Signals: somebody reaches for a slot, and a banana peel is on its way over. Art/MixedSignals/menu.py drew them.</summary>
     static void Sorters(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.80f, 0.82f, 0.82f));
-        for (int i = 0; i < belt.Length; i++) if (belt[i] == null) belt[i] = Resources.Load<Texture2D>("Belt/Menu" + i);
+        for (int i = 0; i < belt.Length; i++) if (belt[i] == null) belt[i] = Resources.Load<Texture2D>("MixedSignals/Menu" + i);
         if (belt[0] == null || belt[1] == null || belt[2] == null) return;
         const float round = 2.8f, turn = Mathf.PI * 2f / round;
         c.Image(belt[0], new Shift(1.2f * Sin(t * turn + 1f), 0f, 1.03f));
@@ -2147,7 +2147,7 @@ public static class GameArt
     static void Tea(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.08f, 0.04f));
-        for (int i = 0; i < gods.Length; i++) if (gods[i] == null) gods[i] = Resources.Load<Texture2D>("Gods/Menu" + i);
+        for (int i = 0; i < gods.Length; i++) if (gods[i] == null) gods[i] = Resources.Load<Texture2D>("SmallGods/Menu" + i);
         if (gods[0] == null || gods[1] == null || gods[2] == null) return;
         const float round = 3.6f, turn = Mathf.PI * 2f / round;
         var room = new Shift(1.2f * Sin(t * turn), 1f * Sin(t * turn + 1f), 1.04f);
@@ -2163,11 +2163,11 @@ public static class GameArt
 
     static readonly Texture2D[] spy = new Texture2D[3];
 
-    /// <summary>Eye Spy: the whole island on a sunny page, and a glass that goes over it. There's a duck under it. Art/Spy/print.html printed them.</summary>
+    /// <summary>Eye Spy: the whole island on a sunny page, and a glass that goes over it. There's a duck under it. Art/EyeSpy/print.html printed them.</summary>
     static void Searchers(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.97f, 0.48f, 0.55f));
-        for (int i = 0; i < spy.Length; i++) if (spy[i] == null) spy[i] = Resources.Load<Texture2D>("Spy/Menu" + i);
+        for (int i = 0; i < spy.Length; i++) if (spy[i] == null) spy[i] = Resources.Load<Texture2D>("EyeSpy/Menu" + i);
         if (spy[0] == null || spy[1] == null || spy[2] == null) return;
         const float turn = Mathf.PI * 2f / 3.6f;
         c.Image(spy[0], new Shift(0f, 0f, 1.06f + 0.02f * Sin(t * turn)));
@@ -2177,11 +2177,11 @@ public static class GameArt
 
     static readonly Texture2D[] cheese = new Texture2D[3];
 
-    /// <summary>Say Cheese: a full hall, two of the people in it, and a phone that has found one. Every now and then it flashes. Art/Cosplay/see.html took them.</summary>
+    /// <summary>Say Cheese: a full hall, two of the people in it, and a phone that has found one. Every now and then it flashes. Art/SayCheese/see.html took them.</summary>
     static void Photographers(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.10f, 0.08f, 0.08f));
-        for (int i = 0; i < cheese.Length; i++) if (cheese[i] == null) cheese[i] = Resources.Load<Texture2D>("Cosplay/Menu" + i);
+        for (int i = 0; i < cheese.Length; i++) if (cheese[i] == null) cheese[i] = Resources.Load<Texture2D>("SayCheese/Menu" + i);
         if (cheese[0] == null || cheese[1] == null || cheese[2] == null) return;
         const float round = 3.6f, turn = Mathf.PI * 2f / round;
         float since = Mathf.Repeat(t, round), flash = Mathf.Clamp01(1f - since / 0.3f), kick = Mathf.Clamp01(1f - since / 0.2f);
@@ -2197,7 +2197,7 @@ public static class GameArt
     static void Selves(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.11f, 0.08f, 0.13f));
-        for (int i = 0; i < selves.Length; i++) if (selves[i] == null) selves[i] = Resources.Load<Texture2D>("Loops/Menu" + i);
+        for (int i = 0; i < selves.Length; i++) if (selves[i] == null) selves[i] = Resources.Load<Texture2D>("Again/Menu" + i);
         if (selves[0] == null || selves[1] == null || selves[2] == null) return;
         const float round = 3.6f, step = Mathf.PI * 2f / 0.6f;
         // Run for a while, then back to where it started in no time
@@ -2216,7 +2216,7 @@ public static class GameArt
     static void Flyers(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.98f, 0.97f, 0.94f));
-        for (int i = 0; i < bmx.Length; i++) if (bmx[i] == null) bmx[i] = Resources.Load<Texture2D>("Bmx/Menu" + i);
+        for (int i = 0; i < bmx.Length; i++) if (bmx[i] == null) bmx[i] = Resources.Load<Texture2D>("BigAir/Menu" + i);
         foreach (var b in bmx) if (b == null) return;
         float a = Mathf.PI * 2f * t / 2.4f;
         c.Image(bmx[0], new Shift(-5f * Sin(a), 4f + 5f * Sin(a + 1.57f), 1.1f));
@@ -2226,11 +2226,11 @@ public static class GameArt
 
     static readonly Texture2D[] paper = new Texture2D[3];
 
-    /// <summary>Draw the Line: somebody in red ballpoint runs, and a pencil draws a line right in front of them. Art/Doodle/press.py drew them.</summary>
+    /// <summary>Draw the Line: somebody in red ballpoint runs, and a pencil draws a line right in front of them. Art/DrawTheLine/press.py drew them.</summary>
     static void Pencilled(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.99f, 0.99f, 0.98f));
-        for (int i = 0; i < paper.Length; i++) if (paper[i] == null) paper[i] = Resources.Load<Texture2D>("Doodle/Menu" + i);
+        for (int i = 0; i < paper.Length; i++) if (paper[i] == null) paper[i] = Resources.Load<Texture2D>("DrawTheLine/Menu" + i);
         foreach (var p in paper) if (p == null) return;
         const float round = 2.4f, turn = Mathf.PI * 2f / round;
         c.Image(paper[0], new Shift(0f, 0f, 1.02f));
@@ -2239,11 +2239,11 @@ public static class GameArt
         c.Image(paper[2], new Shift(-5f + 3f * Sin(t * turn * 3f), -22f + 22f * up, 1f, 28f, 8f));
     }
 
-    /// <summary>Pop 'Em: a balloon looks from one barrel to the other, then it goes off, and what's left of it goes up. Art/Fair/press.py drew them.</summary>
+    /// <summary>Pop 'Em: a balloon looks from one barrel to the other, then it goes off, and what's left of it goes up. Art/PopEm/press.py drew them.</summary>
     static void Poppers(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.55f, 0.52f, 0.46f));
-        for (int i = 0; i < fair.Length; i++) if (fair[i] == null) fair[i] = Resources.Load<Texture2D>("Fair/Menu" + i);
+        for (int i = 0; i < fair.Length; i++) if (fair[i] == null) fair[i] = Resources.Load<Texture2D>("PopEm/Menu" + i);
         foreach (var f in fair) if (f == null) return;
         const float round = 3f, turn = Mathf.PI * 2f / round, bang = 1.55f;
         float now = Mathf.Repeat(t, round), since = now - bang, kick = since > 0f ? Mathf.Exp(-since * 9f) : 0f;
@@ -2260,11 +2260,11 @@ public static class GameArt
 
     static readonly Texture2D[] tin = new Texture2D[2];
 
-    /// <summary>Kick the Can: it comes flying at the lens, again and again, twelve pictures a second. Art/Tin/press.py filmed it.</summary>
+    /// <summary>Kick the Can: it comes flying at the lens, again and again, twelve pictures a second. Art/KickTheCan/press.py filmed it.</summary>
     static void Kicked(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.62f, 0.58f, 0.54f));
-        for (int i = 0; i < tin.Length; i++) if (tin[i] == null) tin[i] = Resources.Load<Texture2D>("Tin/Menu" + i);
+        for (int i = 0; i < tin.Length; i++) if (tin[i] == null) tin[i] = Resources.Load<Texture2D>("KickTheCan/Menu" + i);
         foreach (var f in tin) if (f == null) return;
         const float round = 2.5f, turn = Mathf.PI * 2f / round;
         t = Mathf.Floor(t * 12f + 0.01f) / 12f; // it's moved by hand
@@ -2278,7 +2278,7 @@ public static class GameArt
     static void Dogfight(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.38f, 0.58f, 0.86f));
-        for (int i = 0; i < sky.Length; i++) if (sky[i] == null) sky[i] = Resources.Load<Texture2D>("Aces/Menu" + i);
+        for (int i = 0; i < sky.Length; i++) if (sky[i] == null) sky[i] = Resources.Load<Texture2D>("AceHigh/Menu" + i);
         if (sky[0] == null || sky[1] == null || sky[2] == null) return;
         var them = new Shift(9f + 7f * Sin(t * 0.7f), 11f + 4f * Sin(t * 1.1f + 1f), 1.12f, -65f, -82f);
         var me = new Shift(-9f - 3f * Sin(t * 0.7f - 0.5f), -17f + 2f * Sin(t * 1.3f), 1f);
@@ -2313,7 +2313,7 @@ public static class GameArt
     static void Divers(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.5f, 0.47f, 0.42f));
-        for (int i = 0; i < dump.Length; i++) if (dump[i] == null) dump[i] = Resources.Load<Texture2D>("Dump/Menu" + i);
+        for (int i = 0; i < dump.Length; i++) if (dump[i] == null) dump[i] = Resources.Load<Texture2D>("DumpsterDive/Menu" + i);
         if (dump[0] == null || dump[1] == null || dump[2] == null) return;
         var far = new Shift(-1.5f * Sin(t * 0.4f), 0f, 1.03f);
         c.Image(dump[0], far);
@@ -2384,7 +2384,7 @@ public static class GameArt
     static void Showdown(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.2f, 0.1f, 0.16f));
-        for (int i = 0; i < volcano.Length; i++) if (volcano[i] == null) volcano[i] = Resources.Load<Texture2D>("Monologue/Menu" + i);
+        for (int i = 0; i < volcano.Length; i++) if (volcano[i] == null) volcano[i] = Resources.Load<Texture2D>("TheMonologue/Menu" + i);
         if (volcano[0] == null || volcano[1] == null || volcano[2] == null) return;
         // He nods along with every word, and takes a breath now and then
         float words = Mathf.Clamp01(Sin(t * 0.9f) * 3f + 1.6f);
@@ -2407,7 +2407,7 @@ public static class GameArt
     static void Robbers(Canvas c, float t)
     {
         c.Box(0f, 0f, 900f, 900f, new Color(0.94f, 0.72f, 0.42f));
-        for (int i = 0; i < train.Length; i++) if (train[i] == null) train[i] = Resources.Load<Texture2D>(i < 3 ? "Train/Menu" + i : "Train/Spark");
+        for (int i = 0; i < train.Length; i++) if (train[i] == null) train[i] = Resources.Load<Texture2D>(i < 3 ? "LastTrain/Menu" + i : "LastTrain/Spark");
         if (train[0] == null || train[1] == null || train[2] == null || train[3] == null) return;
         float since = Mathf.Repeat(t, 3.2f) - 0.6f, kick = Fade(since, 6f), rattle = 0.5f * Sin(t * 23f) + 0.4f * Sin(t * 31f + 1f), sway = 1.2f * Sin(t * 0.6f);
         float hop = Mathf.Clamp01((since + 0.25f) / 0.7f), jump = 4f * hop * (1f - hop);

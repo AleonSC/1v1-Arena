@@ -54,7 +54,7 @@ namespace Den.Sim
     /// </summary>
     public sealed partial class Stance
     {
-        /// <summary>The blaster's grip and how it is turned, while they have it: see Art/Foam/toys.py. Its barrel runs along z.</summary>
+        /// <summary>The blaster's grip and how it is turned, while they have it: see Art/SoldSeparately/toys.py. Its barrel runs along z.</summary>
         public Vector3 Gun;
         public Quaternion GunTurn = Quaternion.identity;
 

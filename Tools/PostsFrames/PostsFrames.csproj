@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- What Post Haste draws at any moment of a fight, in numbers, for Art/Posts/print.mjs, which runs it. Each moment is written as
+  <!-- What Post Haste draws at any moment of a fight, in numbers, for Art/PostHaste/print.mjs, which runs it. Each moment is written as
        hookl-right:0:1.778:52 (what red does, what blue does : whose eyes, or menu, or film : width by height : steps since the start). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

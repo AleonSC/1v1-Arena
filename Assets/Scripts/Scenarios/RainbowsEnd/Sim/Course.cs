@@ -182,7 +182,7 @@ namespace Rainbow.Sim
 
     /// <summary>
     /// The way from the start to the pot, the same for both players. x is to the right, y up and z along the way, with the start at 0.
-    /// Art/Rainbow/course.json is written from this (see its README): what is seen is built round these numbers.
+    /// Art/RainbowsEnd/course.json is written from this (see its README): what is seen is built round these numbers.
     /// </summary>
     public sealed class Course
     {

@@ -1,4 +1,4 @@
-"""Takes the models in Assets/Resources/Sunder apart for Frames.cs and see.js, into Art/Sunder/work/. Once, or after changing one:
+"""Takes the models in Assets/Resources/Skysunder apart for Frames.cs and see.js, into Art/Skysunder/work/. Once, or after changing one:
 python3 models.py (with Blender's own Python: pip install bpy numpy)
 
 Everything is turned the way Unity turns it: the parts keep Blender's axes, with x the other way round, and lie on their back in
@@ -7,7 +7,7 @@ import json, os
 import bpy, numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..')
-OUT = os.path.join(ROOT, 'Art', 'Sunder', 'work'); os.makedirs(OUT, exist_ok=True)
+OUT = os.path.join(ROOT, 'Art', 'Skysunder', 'work'); os.makedirs(OUT, exist_ok=True)
 FLIP, STAND = np.diag([-1.0, 1, 1, 1]), np.array([[1.0, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1]])
 models, blob, size = {}, [], 0
 
@@ -19,7 +19,7 @@ def put(a):
 
 
 def outward(at, normal, tris):
-    """Assets/Editor/Sunder/SunderEdge.cs: one way out for all the corners on one spot."""
+    """Assets/Editor/Skysunder/SunderEdge.cs: one way out for all the corners on one spot."""
     big = max(np.abs(at).max(), 1e-6); spot = np.unique(np.round(at * 2000 / big).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
     out = np.zeros((spot.max() + 1, 3))
     for k in range(3):
@@ -32,7 +32,7 @@ def outward(at, normal, tris):
 
 for file in ('Kiln', 'Tarn'):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.fbx(filepath=os.path.join(ROOT, 'Assets', 'Resources', 'Sunder', file + '.fbx'), colors_type='SRGB')
+    bpy.ops.import_scene.fbx(filepath=os.path.join(ROOT, 'Assets', 'Resources', 'Skysunder', file + '.fbx'), colors_type='SRGB')
     nodes, bones = [], {}
     def node(name, parent, m, **more): nodes.append(dict(name=name, parent=parent, m=[round(float(x), 6) for x in m.T.ravel()], **more)); return len(nodes) - 1
     for o in bpy.data.objects:

@@ -90,7 +90,7 @@ namespace Quiet
             for (int i = 0; i < loose.Length; i++) { loose[i] = Put("Loose", QuietLook.Thing("bell"), gold, Flat(Hall.Spots[i])); loose[i].localScale = Vector3.one * 1.5f; }
 
             var ink = Keep(QuietLook.Paint("QuietInk"));
-            ink.SetTexture("_Words", Resources.Load<Texture2D>("Quiet/Words"));
+            ink.SetTexture("_Words", Resources.Load<Texture2D>("QuietPlease/Words"));
             var board = Keep(Sheet(1.1f, 0.36f));
             foreach (var c in Hall.Creaks) Ink(Put("Board", board, ink, Flat(c) + Vector3.up * 0.012f, 180f).GetComponent<MeshRenderer>(), QuietLook.Gold, 1f, (int)Snd.Creak, 1, true);
             for (int i = 0; i < radii.Length; i++) ringMesh[i] = Keep(Hoop(radii[i], Broad(radii[i])));

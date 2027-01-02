@@ -30,7 +30,7 @@ namespace Belt
         public void Jump(bool arrived) { intro = arrived ? 1f : 0f; knock = near = along = 0f; }
         public void Knock(float much) => knock = Mathf.Min(1f, knock + much);
 
-        /// <summary>The place and the angle that Art/Belt/look.py has too.</summary>
+        /// <summary>The place and the angle that Art/MixedSignals/look.py has too.</summary>
         public void Draw(Sorting g, Stick hand, bool started, float dt)
         {
             float real = Mathf.Min(0.05f, Time.unscaledDeltaTime);

@@ -31,7 +31,7 @@ namespace Spy.Sim
     }
 
     /// <summary>
-    /// The island as Art/Spy/build.py made it (Resources/Spy/World.bytes): what stands on it, what there is to find and where to hide it.
+    /// The island as Art/EyeSpy/build.py made it (Resources/EyeSpy/World.bytes): what stands on it, what there is to find and where to hide it.
     /// That file counts x the other way, as the models do. It is turned round here, or every sign would read backwards.
     /// </summary>
     public sealed class Isle
@@ -44,7 +44,7 @@ namespace Spy.Sim
 
         public Isle(byte[] d)
         {
-            if (d == null || d.Length < 1030 || d[0] != 'S' || d[1] != 'P' || d[2] != 'Y' || d[3] != '1') throw new ArgumentException("Not an island. Run Art/Spy/build.py.");
+            if (d == null || d.Length < 1030 || d[0] != 'S' || d[1] != 'P' || d[2] != 'Y' || d[3] != '1') throw new ArgumentException("Not an island. Run Art/EyeSpy/build.py.");
             int o = 4;
             Buffer.BlockCopy(d, o, Inks, 0, 1024); o += 1024;
             int U16() { o += 2; return d[o - 2] | d[o - 1] << 8; }

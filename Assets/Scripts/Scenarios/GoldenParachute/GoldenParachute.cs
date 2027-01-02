@@ -7,7 +7,7 @@ using UnityEngine;
 /// when it opens wins; the other one lands anyway.
 ///
 /// The game itself is in Sim/ (no scene objects, 60 steps a second); everything on screen is in ChuteView. Between them goes a
-/// ChuteState. The models are made in Blender: see Art/Chute.
+/// ChuteState. The models are made in Blender: see Art/GoldenParachute.
 ///
 /// Online the whole game is sent, and the joiner's machine runs its own a little ahead of it, so that both of them are equally quick:
 /// see Sim/Online.cs.

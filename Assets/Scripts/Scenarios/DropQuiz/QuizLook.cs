@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace Quiz
 {
-    /// <summary>Brings in the models made in Blender (see Art/Quiz) and gives them their materials, by the names of their meshes.</summary>
+    /// <summary>Brings in the models made in Blender (see Art/DropQuiz) and gives them their materials, by the names of their meshes.</summary>
     public static class QuizLook
     {
         public static readonly Color Gold = Make.Hex("#ffc637"), Cream = Make.Hex("#fff1cf"), Night = Make.Hex("#1d1440"), Grape = Make.Hex("#3a2478"), Teal = Make.Hex("#17c3c9"), Pink = Make.Hex("#ff4f9a"), Goo = Make.Hex("#7dff3c"),
@@ -23,8 +23,8 @@ namespace Quiz
             if (made.TryGetValue(key, out var m) && m != null) return m;
             if (!shaders.TryGetValue(shader, out var s) || s == null)
             {
-                shaders[shader] = s = Resources.Load<Shader>("Quiz/" + shader);
-                if (s == null) { Debug.LogError("Missing shader: Resources/Quiz/" + shader); s = Make.LitBase.shader; }
+                shaders[shader] = s = Resources.Load<Shader>("DropQuiz/" + shader);
+                if (s == null) { Debug.LogError("Missing shader: Resources/DropQuiz/" + shader); s = Make.LitBase.shader; }
             }
             return made[key] = new Material(s) { name = "Drop Quiz " + key, hideFlags = HideFlags.DontUnloadUnusedAsset };
         }
@@ -37,7 +37,7 @@ namespace Quiz
             if (surface == "Face") return New("face", "QuizFace");
             var m = New((set ? "set " : "") + surface, set ? "QuizRoom" : "QuizSolid");
             m.SetVector(look, Finish(surface));
-            if (set) m.SetTexture("_Light", Resources.Load<Texture2D>("Quiz/Light"));
+            if (set) m.SetTexture("_Light", Resources.Load<Texture2D>("DropQuiz/Light"));
             return m;
         }
 
@@ -50,8 +50,8 @@ namespace Quiz
             var holder = new GameObject(name).transform;
             holder.SetParent(parent, false);
             holder.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            var source = Resources.Load<GameObject>("Quiz/" + name);
-            if (source == null) { Debug.LogError("Missing model: Resources/Quiz/" + name); return holder; }
+            var source = Resources.Load<GameObject>("DropQuiz/" + name);
+            if (source == null) { Debug.LogError("Missing model: Resources/DropQuiz/" + name); return holder; }
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
             Object.Instantiate(source, holder, false);
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))

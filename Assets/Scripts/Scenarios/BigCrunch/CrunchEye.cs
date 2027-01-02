@@ -107,7 +107,7 @@ namespace Crunch
         }
     }
 
-    /// <summary>Makes the picture of what that saw (Resources/Crunch/CrunchFilm.shader).</summary>
+    /// <summary>Makes the picture of what that saw (Resources/BigCrunch/CrunchFilm.shader).</summary>
     [RequireComponent(typeof(Camera))]
     public sealed class CrunchPicture : MonoBehaviour
     {

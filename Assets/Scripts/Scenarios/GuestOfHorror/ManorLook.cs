@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Manor
 {
-    /// <summary>What everything in the house is drawn with: what Art/Manor/pack.js has put into Resources/Manor.</summary>
+    /// <summary>What everything in the house is drawn with: what Art/GuestOfHorror/pack.js has put into Resources/GuestOfHorror.</summary>
     public static class ManorLook
     {
         /// <summary>The film: as many lines as a television had.</summary>
@@ -58,15 +58,15 @@ namespace Manor
 
         public static Material Paint(string shader)
         {
-            var s = Resources.Load<Shader>("Manor/" + shader);
-            if (s == null) Debug.LogError("Missing shader: Resources/Manor/" + shader);
+            var s = Resources.Load<Shader>("GuestOfHorror/" + shader);
+            if (s == null) Debug.LogError("Missing shader: Resources/GuestOfHorror/" + shader);
             return new Material(s) { name = shader, hideFlags = HideFlags.DontSave };
         }
 
         static Texture2D Sheet(string name)
         {
-            var t = Resources.Load<Texture2D>("Manor/" + name);
-            if (t == null) Debug.LogError("Missing picture: Resources/Manor/" + name);
+            var t = Resources.Load<Texture2D>("GuestOfHorror/" + name);
+            if (t == null) Debug.LogError("Missing picture: Resources/GuestOfHorror/" + name);
             return t;
         }
 
@@ -104,7 +104,7 @@ namespace Manor
 
         static void Load()
         {
-            var data = Resources.Load<TextAsset>("Manor/Cast").bytes;
+            var data = Resources.Load<TextAsset>("GuestOfHorror/Cast").bytes;
             int at = 0;
             int Int() { int v = System.BitConverter.ToInt32(data, at); at += 4; return v; }
             float Number() { float v = System.BitConverter.ToSingle(data, at); at += 4; return v; }

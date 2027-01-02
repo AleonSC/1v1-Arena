@@ -4,7 +4,7 @@ namespace Skate
 {
     /// <summary>
     /// The air on each map, by the order of Course.All: what colour it has, where the light comes from, and what falls through it.
-    /// Art/Skate/maps.py reads these numbers for the baked light and the sky: after a change, make those again.
+    /// Art/ThinIce/maps.py reads these numbers for the baked light and the sky: after a change, make those again.
     /// </summary>
     public sealed class SkateMood
     {

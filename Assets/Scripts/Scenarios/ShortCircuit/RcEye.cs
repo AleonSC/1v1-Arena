@@ -3,12 +3,12 @@ using UnityEngine;
 namespace Rc
 {
     /// <summary>
-    /// The camera. It never moves: the place it looks at is a picture that was taken from exactly there (Resources/Rc/RcSet.shader puts it on).
+    /// The camera. It never moves: the place it looks at is a picture that was taken from exactly there (Resources/ShortCircuit/RcSet.shader puts it on).
     /// That shows more than fits on most screens, so that there is always enough of it.
     /// </summary>
     public sealed class RcEye
     {
-        /// <summary>Half as wide and as high as the picture is, one metre away, and how much of that has to be on the screen. As in Art/Rc/sets.py.</summary>
+        /// <summary>Half as wide and as high as the picture is, one metre away, and how much of that has to be on the screen. As in Art/ShortCircuit/sets.py.</summary>
         const float Wide = 0.5119f, High = 0.2879f, LeastWide = 0.3839f, LeastHigh = 0.2159f;
         static readonly int sun = Shader.PropertyToID("_RcSun"), sunLook = Shader.PropertyToID("_RcSunLook"), sky = Shader.PropertyToID("_RcSky"), ground = Shader.PropertyToID("_RcGround"), shade = Shader.PropertyToID("_RcShade"), span = Shader.PropertyToID("_RcSpan"),
             eye = Shader.PropertyToID("_RcEye"), right = Shader.PropertyToID("_RcRight"), up = Shader.PropertyToID("_RcUp"), ahead = Shader.PropertyToID("_RcAhead");
@@ -82,7 +82,7 @@ namespace Rc
         }
     }
 
-    /// <summary>Finishes the picture (Resources/Rc/RcPage.shader).</summary>
+    /// <summary>Finishes the picture (Resources/ShortCircuit/RcPage.shader).</summary>
     [RequireComponent(typeof(Camera))]
     public sealed class RcPage : MonoBehaviour
     {

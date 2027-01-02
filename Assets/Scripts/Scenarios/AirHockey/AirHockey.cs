@@ -8,7 +8,7 @@ using UnityEngine;
 ///
 /// The game itself is in Sim/ (no scene objects, 120 steps a second); everything on screen is in HockeyView. Online, the joiner
 /// runs the same game a little ahead of the host's word, so that their own mallet answers at once: see Sim/Online.cs. The models
-/// and the light on them are made in Blender: see Art/Hockey.
+/// and the light on them are made in Blender: see Art/AirHockey.
 /// </summary>
 public class AirHockey : Scenario
 {

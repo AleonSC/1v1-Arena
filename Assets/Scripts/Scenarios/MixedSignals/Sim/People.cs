@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Belt.Sim
 {
-    /// <summary>One of the people who can stand at a belt, as Art/Belt/people.py writes them: corners that hang on up to four bones each.</summary>
+    /// <summary>One of the people who can stand at a belt, as Art/MixedSignals/people.py writes them: corners that hang on up to four bones each.</summary>
     public sealed class Person
     {
         /// <summary>Where each bone is when nothing is turned, in the order of Worker.cs.</summary>
@@ -16,7 +16,7 @@ namespace Belt.Sim
         public float[] Glove;
         public int[] Body, Head;
 
-        /// <summary>Everybody in Resources/Belt/People.bytes.</summary>
+        /// <summary>Everybody in Resources/MixedSignals/People.bytes.</summary>
         public static Person[] Read(byte[] file)
         {
             using (var plain = new MemoryStream())
@@ -26,7 +26,7 @@ namespace Belt.Sim
                 var r = new BinaryReader(plain);
                 var all = new Person[r.ReadInt32()];
                 int bones = r.ReadInt32();
-                if (bones != Worker.Bones) throw new InvalidDataException("Belt/People has " + bones + " bones, not " + Worker.Bones);
+                if (bones != Worker.Bones) throw new InvalidDataException("MixedSignals/People has " + bones + " bones, not " + Worker.Bones);
                 for (int i = 0; i < all.Length; i++) all[i] = One(r, bones);
                 return all;
             }

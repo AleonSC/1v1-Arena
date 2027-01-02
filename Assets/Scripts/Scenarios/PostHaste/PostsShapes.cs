@@ -14,7 +14,7 @@ namespace Posts
         public int[] Triangles;
     }
 
-    /// <summary>What there is to see: the two masters, from Art/Posts, and the posts and the lake, from here.</summary>
+    /// <summary>What there is to see: the two masters, from Art/PostHaste, and the posts and the lake, from here.</summary>
     public static class PostsShapes
     {
         public const byte Wood = 9, Water = 10;
@@ -89,7 +89,7 @@ namespace Posts
             return new Solid { At = at, Facing = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up }, Color = new[] { c, c, c, c }, More = new Vector4[4], Triangles = new[] { 0, 1, 2, 0, 2, 3 } };
         }
 
-        /// <summary>One of the masters, as Art/Posts/sdf.py has written it.</summary>
+        /// <summary>One of the masters, as Art/PostHaste/sdf.py has written it.</summary>
         public static Solid Master(byte[] d)
         {
             int n = BitConverter.ToInt32(d, 4), t = BitConverter.ToInt32(d, 8), p = 12;

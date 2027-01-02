@@ -6,7 +6,7 @@ using Object = UnityEngine.Object;
 namespace Standing
 {
     /// <summary>
-    /// The models of Last Two Standing, from Resources/Standing/Models.bytes, and what they are drawn with. Art/Standing/pack.py makes that
+    /// The models of Last Two Standing, from Resources/LastTwoStanding/Models.bytes, and what they are drawn with. Art/LastTwoStanding/pack.py makes that
     /// file and says what is in it.
     ///
     /// The mockup's world was right-handed: z ran the other way. The models, the street and the soldiers' poses are still worked out there
@@ -47,12 +47,12 @@ namespace Standing
         public static Vector3 Flip(Vector3 v) => new Vector3(v.x, v.y, -v.z);
         public static Quaternion Flip(Quaternion q) => new Quaternion(-q.x, -q.y, q.z, q.w);
 
-        static Texture2D Picture(string name) { var t = Resources.Load<Texture2D>("Standing/" + name); if (t == null) Debug.LogError("Missing picture: Resources/Standing/" + name); return t; }
+        static Texture2D Picture(string name) { var t = Resources.Load<Texture2D>("LastTwoStanding/" + name); if (t == null) Debug.LogError("Missing picture: Resources/LastTwoStanding/" + name); return t; }
 
         public static Material Paint(string shader)
         {
-            var s = Resources.Load<Shader>("Standing/" + shader);
-            if (s == null) Debug.LogError("Missing shader: Resources/Standing/" + shader);
+            var s = Resources.Load<Shader>("LastTwoStanding/" + shader);
+            if (s == null) Debug.LogError("Missing shader: Resources/LastTwoStanding/" + shader);
             var m = new Material(s) { name = shader, hideFlags = HideFlags.DontSave };
             m.SetTexture("_Grime", Picture("grime"));
             return m;
@@ -145,7 +145,7 @@ namespace Standing
         static void Load()
         {
             if (raws.Count > 0) return;
-            var b = Resources.Load<TextAsset>("Standing/Models").bytes;
+            var b = Resources.Load<TextAsset>("LastTwoStanding/Models").bytes;
             int at = 0;
             int Int() { at += 4; return BitConverter.ToInt32(b, at - 4); }
             float Float() { at += 4; return BitConverter.ToSingle(b, at - 4); }

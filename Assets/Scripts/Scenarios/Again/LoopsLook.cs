@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace Loops
 {
-    /// <summary>Brings in what was made in Blender (see Art/Loops) and dresses it in the game's own materials.</summary>
+    /// <summary>Brings in what was made in Blender (see Art/Again) and dresses it in the game's own materials.</summary>
     public static class LoopsLook
     {
         public static readonly Color Red = new Color(0.847f, 0.208f, 0.165f), Blue = new Color(0.169f, 0.384f, 0.851f);
@@ -23,8 +23,8 @@ namespace Loops
 
         static T Find<T>(string path) where T : Object
         {
-            var it = Resources.Load<T>("Loops/" + path);
-            if (it == null) Debug.LogError("Missing: Resources/Loops/" + path);
+            var it = Resources.Load<T>("Again/" + path);
+            if (it == null) Debug.LogError("Missing: Resources/Again/" + path);
             return it;
         }
 
@@ -169,7 +169,7 @@ namespace Loops
         static float Float(byte[] d, ref int at) { at += 4; return System.BitConverter.ToSingle(d, at - 4); }
         static Vector3 Three(byte[] d, ref int at) { float x = Float(d, ref at), y = Float(d, ref at), z = Float(d, ref at); return new Vector3(x, y, z); }
 
-        /// <summary>The edges of a model, which Art/Loops/base.py writes down next to it. Null if it has none.</summary>
+        /// <summary>The edges of a model, which Art/Again/base.py writes down next to it. Null if it has none.</summary>
         static Mesh Lines(string file, string name)
         {
             string key = file + "/" + name;

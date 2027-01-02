@@ -36,7 +36,7 @@ namespace Gods
         {
             if (material == null)
             {
-                var s = Resources.Load<Shader>("Gods/GodsFilm");
+                var s = Resources.Load<Shader>("SmallGods/GodsFilm");
                 if (s == null || !s.isSupported) { Graphics.Blit(source, destination); return; }
                 material = new Material(s) { hideFlags = HideFlags.HideAndDontSave };
             }

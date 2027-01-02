@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Two cowboys and a mechanical bull, in a silent film. It asks for one thing after the other, and each time it is harder; whoever sits on
 /// it does what it asks, or falls off. Three rides each, and the seconds are added up. The rules are in TinBull/Sim (numbers in Rules.cs),
-/// how it looks in TinBull/BullView.cs, and the models come from Art/Bull. This fits it into the arena.
+/// how it looks in TinBull/BullView.cs, and the models come from Art/TinBull. This fits it into the arena.
 ///
 /// Online the whole game is sent, and the joiner's machine runs its own a little ahead of it: see TinBull/Sim/Online.cs.
 /// </summary>

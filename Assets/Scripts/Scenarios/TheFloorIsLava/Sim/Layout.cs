@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace FloorIsLava.Sim
 {
-    /// <summary>The house as Blender reads it: Art/Lava/layout.json (menu: Tools / 1v1 Arena / Write Lava Layout For Blender).</summary>
+    /// <summary>The house as Blender reads it: Art/TheFloorIsLava/layout.json (menu: Tools / 1v1 Arena / Write Lava Layout For Blender).</summary>
     public static class Layout
     {
         static string N(float v) => (Mathf.Round(v * 1000f) / 1000f + 0f).ToString("0.###", CultureInfo.InvariantCulture);

@@ -11,7 +11,7 @@ namespace Sunder
     /// </summary>
     public sealed class SunderFighter
     {
-        /// <summary>Where the joints are, in metres, the same as at the top of Art/Sunder/kiln.py and tarn.py.</summary>
+        /// <summary>Where the joints are, in metres, the same as at the top of Art/Skysunder/kiln.py and tarn.py.</summary>
         struct Build { public float Hips, Chest, Neck, ShoulderOut, ShoulderUp, Upper, Hip, Thigh, Shin, Ankle, Fore; }
         static readonly Build[] Builds =
         {

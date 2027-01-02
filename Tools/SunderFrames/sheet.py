@@ -1,7 +1,7 @@
 """Puts the pictures on sheets to look at: python3 sheet.py <out.png> <columns> <name ...>"""
 import sys
 from PIL import Image, ImageDraw
-work = __file__.rsplit("Tools", 1)[0] + "Art/Sunder/work/"
+work = __file__.rsplit("Tools", 1)[0] + "Art/Skysunder/work/"
 out, columns, names = sys.argv[1], int(sys.argv[2]), sys.argv[3:]
 w = 1920 // columns; h = w * 9 // 16
 s = Image.new("RGB", (w * columns, h * -(-len(names) // columns)))

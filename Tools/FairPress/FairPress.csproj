@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Pop 'Em without Unity, for Art/Fair/press.py: the game's own rules and drawing, but whatever is drawn is written down. -->
+  <!-- Pop 'Em without Unity, for Art/PopEm/press.py: the game's own rules and drawing, but whatever is drawn is written down. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>

@@ -8,7 +8,7 @@ using UnityEngine;
 ///
 /// The race itself is in Sim/ (no scene objects, 120 steps a second), and what there is to play in Sim/Chart.cs, which the song is
 /// made from as well (StripSongs). Everything on screen is in StripView, inked by StripPage, with StripHud on top. Online, each
-/// machine drives its own car against lights that both know beforehand: see Sim/Online.cs. The models are made in Blender: Art/Strip.
+/// machine drives its own car against lights that both know beforehand: see Sim/Online.cs. The models are made in Blender: Art/Redline.
 /// </summary>
 public class Redline : Scenario
 {

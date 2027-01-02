@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Strip
 {
     /// <summary>
-    /// What a player's picture goes through last (Resources/Strip/StripPage.shader): ink along every edge, lines of speed, and paper. It
+    /// What a player's picture goes through last (Resources/Redline/StripPage.shader): ink along every edge, lines of speed, and paper. It
     /// takes the place of PostFx, and is there with "Glow effects" off too: it's how the game looks.
     /// </summary>
     [RequireComponent(typeof(Camera))]

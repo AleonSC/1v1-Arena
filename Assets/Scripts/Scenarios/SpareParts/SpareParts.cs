@@ -6,7 +6,7 @@ using UnityEngine;
 /// <summary>
 /// Build a robot out of parts, then drive it by remote from outside a steel box until one of the two is scrap. The rules, the
 /// physics and what breaks are in SpareParts/Sim (numbers in Rules.cs), how it looks in SpareParts/ScrapView.cs, and the models come from
-/// Art/Scrap. This fits it into the arena.
+/// Art/SpareParts. This fits it into the arena.
 ///
 /// Online the whole fight is sent, and the joiner's machine runs its own a little ahead of it, with their hands on their robot: see
 /// SpareParts/Sim/Online.cs. What breaks, and who has won, only the host decides.

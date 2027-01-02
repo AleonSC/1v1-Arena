@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Bull
 {
     /// <summary>
-    /// The bull and what it stands on, put together from the pieces of Art/Bull/pack.py. Its body turns about a ball on top of a spring.
+    /// The bull and what it stands on, put together from the pieces of Art/TinBull/pack.py. Its body turns about a ball on top of a spring.
     /// Everything about how it moves is in Buck: a clock that goes round once a jump, and how wild that is.
     /// x is ahead, y up, and what is nearer to the audience has the smaller z.
     /// </summary>

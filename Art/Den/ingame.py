@@ -18,14 +18,14 @@ Blender's pictures (people.py, Mockups/) flatter: they have real shadows and mir
     python3 ingame.py yard               two of them out in the yard: work/game-yard.png
     python3 ingame.py street             what you see of the street through the doors and windows (see streetlook.py): work/game-street.png
 
-Needs what Art/Handoff/look.py needs: UNITY_CG, the folder with Unity's own UnityCG.cginc, glslang-tools, spirv-cross and moderngl.
+Needs what Art/TheHandoff/look.py needs: UNITY_CG, the folder with Unity's own UnityCG.cginc, glslang-tools, spirv-cross and moderngl.
 """
 import importlib.util
 from soft import *
 import bend, json, people, pooltable, streetlook
 import moderngl
 from PIL import Image, ImageDraw
-spec = importlib.util.spec_from_file_location('handoff_look', os.path.join(HERE, '..', 'Handoff', 'look.py')); game = importlib.util.module_from_spec(spec); spec.loader.exec_module(game)
+spec = importlib.util.spec_from_file_location('handoff_look', os.path.join(HERE, '..', 'TheHandoff', 'look.py')); game = importlib.util.module_from_spec(spec); spec.loader.exec_module(game)
 
 CS = os.path.join(kit.ROOT, 'Assets', 'Scripts', 'Core', 'Den', 'DenLook.cs')
 TABLE = {n: (t, float(s), float(m), float(k)) for n, t, s, m, k in re.findall(r'\["(\w+)"\] = \("([\w/]+)", ([\d.]+)f, ([\d.]+)f, ([\d.]+)f\)', open(CS).read())}  # DenLook.Table

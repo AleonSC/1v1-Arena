@@ -9,7 +9,7 @@ namespace Robbers
     /// </summary>
     public sealed class RobbersEye
     {
-        /// <summary>As in Art/Robbers and the mock-up: from the south, high up and far away.</summary>
+        /// <summary>As in Art/RobbersAndRobbers and the mock-up: from the south, high up and far away.</summary>
         const float Far = 60f, Up = 54f;
         /// <summary>What has to fit into the picture: half of the width, and of the height, at that distance.</summary>
         const float HalfWide = 17.42f, HalfHigh = 9.8f;
@@ -151,7 +151,7 @@ namespace Robbers
         public void Free() { Drop(); if (sights != null) Object.Destroy(sights); sights = null; }
     }
 
-    /// <summary>Paints what that saw (Resources/Robbers/RobbersPage.shader).</summary>
+    /// <summary>Paints what that saw (Resources/RobbersAndRobbers/RobbersPage.shader).</summary>
     [RequireComponent(typeof(Camera))]
     public sealed class RobbersPage : MonoBehaviour
     {

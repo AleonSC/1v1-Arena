@@ -5,7 +5,7 @@ namespace Buzz.Sim
 {
     /// <summary>
     /// The garden on a summer afternoon. x goes from the washing line (0) to the greenhouse (110), z from the fence (0) to the back of the
-    /// house (62). Models: Art/Buzz/garden.py, which reads the course from here; what moves must fit it.
+    /// house (62). Models: Art/BuzzOff/garden.py, which reads the course from here; what moves must fit it.
     /// </summary>
     public sealed class Garden : Map
     {

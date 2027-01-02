@@ -54,11 +54,11 @@ namespace Claim
             for (int k = 0; k < Bones; k++) turn[k] = Quaternion.identity;
         }
 
-        /// <summary>Where the bones are: written by Art/Claim/miner.py along with the model.</summary>
+        /// <summary>Where the bones are: written by Art/ClaimJumpers/miner.py along with the model.</summary>
         void Read(int who)
         {
-            var file = Resources.Load<TextAsset>("Claim/Bones");
-            if (file == null) { Debug.LogError("Missing: Resources/Claim/Bones"); return; }
+            var file = Resources.Load<TextAsset>("ClaimJumpers/Bones");
+            if (file == null) { Debug.LogError("Missing: Resources/ClaimJumpers/Bones"); return; }
             int k = 0;
             foreach (var line in file.text.Split('\n'))
             {

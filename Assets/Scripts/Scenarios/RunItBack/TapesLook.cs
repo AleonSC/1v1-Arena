@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Tapes
 {
-    /// <summary>What the shaders in Resources/Tapes and the view have to agree on.</summary>
+    /// <summary>What the shaders in Resources/RunItBack and the view have to agree on.</summary>
     public static class TapesLook
     {
         public static readonly int Main = Shader.PropertyToID("_MainTex"), Face = Shader.PropertyToID("_Face"), Tint = Shader.PropertyToID("_Tint"), Kind = Shader.PropertyToID("_Kind"), Test = Shader.PropertyToID("_Test"), Now = Shader.PropertyToID("_TapeNow");
@@ -14,8 +14,8 @@ namespace Tapes
 
         public static Material Paint(string name)
         {
-            var shader = Resources.Load<Shader>("Tapes/" + name);
-            if (shader == null) Debug.LogError("Missing shader: Resources/Tapes/" + name);
+            var shader = Resources.Load<Shader>("RunItBack/" + name);
+            if (shader == null) Debug.LogError("Missing shader: Resources/RunItBack/" + name);
             return new Material(shader) { hideFlags = HideFlags.DontSave };
         }
 

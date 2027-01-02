@@ -6,12 +6,12 @@ using Object = UnityEngine.Object;
 namespace Rainbow
 {
     /// <summary>
-    /// Brings in the models made in Blender (see Art/Rainbow) and gives them their materials. Every mesh in them is named
+    /// Brings in the models made in Blender (see Art/RainbowsEnd) and gives them their materials. Every mesh in them is named
     /// Part_Material, and that is all the game goes by.
     /// </summary>
     public static class RainLook
     {
-        /// <summary>Towards the sun. The models' shadows are baked for exactly this: SUN_GAME in Art/Rainbow/base.py.</summary>
+        /// <summary>Towards the sun. The models' shadows are baked for exactly this: SUN_GAME in Art/RainbowsEnd/base.py.</summary>
         public static readonly Vector3 Sun = new Vector3(-0.50f, 0.60f, -0.62f).normalized;
 
         /// <summary>What RainSolid.shader calls each material, and whether both sides of it are seen.</summary>
@@ -28,9 +28,9 @@ namespace Rainbow
 
         static Shader Load(string name)
         {
-            var s = Resources.Load<Shader>("Rainbow/" + name);
+            var s = Resources.Load<Shader>("RainbowsEnd/" + name);
             if (s != null) return s;
-            Debug.LogError("Missing shader: Resources/Rainbow/" + name);
+            Debug.LogError("Missing shader: Resources/RainbowsEnd/" + name);
             return Make.LitBase.shader;
         }
 
@@ -86,8 +86,8 @@ namespace Rainbow
         {
             var holder = new GameObject(name).transform;
             holder.SetParent(parent, false);
-            var source = Resources.Load<GameObject>("Rainbow/" + name);
-            if (source == null) { Debug.LogError("Missing model: Resources/Rainbow/" + name); return holder; }
+            var source = Resources.Load<GameObject>("RainbowsEnd/" + name);
+            if (source == null) { Debug.LogError("Missing model: Resources/RainbowsEnd/" + name); return holder; }
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
             Object.Instantiate(source, holder, false);
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))

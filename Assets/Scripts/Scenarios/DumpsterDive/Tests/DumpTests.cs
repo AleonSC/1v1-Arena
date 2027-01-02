@@ -11,7 +11,7 @@ namespace Dump.Tests
     public class DumpTests
     {
         const float Dt = 1f / 60f;
-        static readonly string Home = Path.GetFullPath(Path.Combine(Here(), "../../../../Resources/Dump"));
+        static readonly string Home = Path.GetFullPath(Path.Combine(Here(), "../../../../Resources/DumpsterDive"));
         static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file);
 
         static Pit pit;
@@ -21,7 +21,7 @@ namespace Dump.Tests
 
         /// <summary>
         /// Drops every loose heap and writes down how it settles, which takes half a minute. Run it by hand after changing the
-        /// pit (Art/Dump/pit.py), the heaps (Pit.Drifts) or the shapes of the rubbish (Junk).
+        /// pit (Art/DumpsterDive/pit.py), the heaps (Pit.Drifts) or the shapes of the rubbish (Junk).
         /// </summary>
         [Test, Explicit]
         public void BakeThePiles() => File.WriteAllBytes(Path.Combine(Home, "Piles.bytes"), Baker.Bake(ThePit, 1).Save());

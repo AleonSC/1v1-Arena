@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 
 namespace Lunar
 {
-    /// <summary>The models of Moon Race, from Resources/Lunar/Lunar.bytes. Art/Lunar/pack.py builds that and says what is in it. The ground comes from Luna.cs.</summary>
+    /// <summary>The models of Moon Race, from Resources/MoonRace/Lunar.bytes. Art/MoonRace/pack.py builds that and says what is in it. The ground comes from Luna.cs.</summary>
     public static class LunarLook
     {
         static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
@@ -26,8 +26,8 @@ namespace Lunar
 
         static Material New(string name)
         {
-            var shader = Resources.Load<Shader>("Lunar/" + name);
-            if (shader == null) Debug.LogError("Missing shader: Resources/Lunar/" + name);
+            var shader = Resources.Load<Shader>("MoonRace/" + name);
+            if (shader == null) Debug.LogError("Missing shader: Resources/MoonRace/" + name);
             return new Material(shader) { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset };
         }
 
@@ -67,7 +67,7 @@ namespace Lunar
         static void Load()
         {
             if (meshes.Count > 0) return;
-            var all = Resources.Load<TextAsset>("Lunar/Lunar").bytes;
+            var all = Resources.Load<TextAsset>("MoonRace/Lunar").bytes;
             int at = 0;
             int Int() { at += 4; return BitConverter.ToInt32(all, at - 4); }
             float Float() { at += 4; return BitConverter.ToSingle(all, at - 4); }

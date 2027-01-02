@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 
 namespace Beach
 {
-    /// <summary>The models of Wish You Were Here, from Resources/Beach/Beach.bytes. Art/Beach/pack.py builds that and says what is in it.</summary>
+    /// <summary>The models of Wish You Were Here, from Resources/WishYouWereHere/Beach.bytes. Art/WishYouWereHere/pack.py builds that and says what is in it.</summary>
     public static class BeachLook
     {
         static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
@@ -19,7 +19,7 @@ namespace Beach
             get
             {
                 if (grain != null) return grain;
-                var all = Resources.Load<TextAsset>("Beach/Grain").bytes;
+                var all = Resources.Load<TextAsset>("WishYouWereHere/Grain").bytes;
                 var px = new Color32[256 * 256];
                 for (int i = 0; i < px.Length; i++) px[i] = new Color32(all[i * 4], all[i * 4 + 1], all[i * 4 + 2], all[i * 4 + 3]);
                 grain = new Texture2D(256, 256, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Repeat, hideFlags = HideFlags.DontUnloadUnusedAsset };
@@ -48,8 +48,8 @@ namespace Beach
 
         public static Shader Get(string name)
         {
-            var shader = Resources.Load<Shader>("Beach/" + name);
-            if (shader == null) Debug.LogError("Missing shader: Resources/Beach/" + name);
+            var shader = Resources.Load<Shader>("WishYouWereHere/" + name);
+            if (shader == null) Debug.LogError("Missing shader: Resources/WishYouWereHere/" + name);
             return shader;
         }
 
@@ -63,7 +63,7 @@ namespace Beach
         static void Load()
         {
             if (meshes.Count > 0) return;
-            var all = Resources.Load<TextAsset>("Beach/Beach").bytes;
+            var all = Resources.Load<TextAsset>("WishYouWereHere/Beach").bytes;
             int at = 0;
             int Int() { at += 4; return BitConverter.ToInt32(all, at - 4); }
             float Float() { at += 4; return BitConverter.ToSingle(all, at - 4); }

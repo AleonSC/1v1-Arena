@@ -56,8 +56,8 @@ namespace TrafficStop
         /// <summary>One mesh for every 32 metres of either side, so that what's behind a camera isn't drawn.</summary>
         void Plant(Transform root)
         {
-            var list = Resources.Load<TextAsset>("Cause/Plants");
-            if (list == null) { Debug.LogError("Missing: Resources/Cause/Plants.txt"); return; }
+            var list = Resources.Load<TextAsset>("ProbableCause/Plants");
+            if (list == null) { Debug.LogError("Missing: Resources/ProbableCause/Plants.txt"); return; }
             var shapes = CauseLook.File("Road");
             var plots = new Dictionary<int, List<CombineInstance>>();
             foreach (string line in list.text.Split('\n'))

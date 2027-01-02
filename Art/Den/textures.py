@@ -38,7 +38,7 @@ def fit(font, words, width, size):
 
 def art(game):
     """The picture of a mini-game, from its cover or its menu tile."""
-    cover = os.path.join(HERE, '..', 'Hockey', 'covers', game + '.jpg')
+    cover = os.path.join(HERE, '..', 'AirHockey', 'covers', game + '.jpg')
     if os.path.exists(cover): return Image.open(cover).convert('RGB')
     im = None
     for k in range(3):

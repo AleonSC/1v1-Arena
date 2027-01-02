@@ -1,15 +1,15 @@
 """Probable Cause with hands that float: the car, the bridge, and people without arms, for all the looks.
 
-Everything is given in the game's axes (x to the right, y up, z ahead), as in Art/Cause/layby.py. A look is a module that says what
+Everything is given in the game's axes (x to the right, y up, z ahead), as in Art/ProbableCause/layby.py. A look is a module that says what
 the people are like and what every kind of material becomes; see felt.py, vinyl.py and noir.py."""
 import os, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.environ.setdefault('CAUSE_WORK', os.path.join(tempfile.gettempdir(), 'cause-mockups'))
-sys.path.insert(0, os.path.join(HERE, '..', '..', 'Art', 'Cause'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'Art', 'ProbableCause'))
 from layby import *
 import people, props, wagon
 HERE = os.path.dirname(os.path.abspath(__file__))
-MODELS = os.path.join(kit.ROOT, 'Assets', 'Resources', 'Cause')
+MODELS = os.path.join(kit.ROOT, 'Assets', 'Resources', 'ProbableCause')
 RED, BLUE = '#e0342b', '#2f6bf0'
 C = Matrix(((-1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # the game's axes to Blender's
 Q = float(next((a for a in sys.argv[1:] if a.replace('.', '').isdigit()), 1))

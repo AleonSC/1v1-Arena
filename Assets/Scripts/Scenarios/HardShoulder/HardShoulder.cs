@@ -6,7 +6,7 @@ using UnityEngine;
 /// An action hero drives a truck with an EMP out of the city, and an assassin climbs along the outside to the cab. Below 30 mph it goes
 /// off. When its battery is flat the truck stops, and the two finish it on the road with what they have left. Which of two films it is,
 /// a summer evening or neon in the rain, is left to chance every time. The rules are in HardShoulder/Sim (numbers in Rules.cs), what there
-/// is to see in HardShoulder/ShoulderView.cs and Resources/Shoulder. This fits it into the arena.
+/// is to see in HardShoulder/ShoulderView.cs and Resources/HardShoulder. This fits it into the arena.
 ///
 /// Online the whole game is sent except for the road, which both throw from the same number. The joiner's machine runs its own a little
 /// ahead of it, with their hands on their side: see HardShoulder/Sim/Online.cs. When it is over, only the host decides.

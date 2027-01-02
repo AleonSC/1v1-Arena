@@ -4,7 +4,7 @@ namespace Train
 {
     /// <summary>
     /// What the intro does to its picture once it's printed: smears the passing train, wipes, whips over, and puts the title under the
-    /// train (Resources/Train/TrainCut.shader). One of them at a time, or nothing. TrainPage runs it.
+    /// train (Resources/LastTrain/TrainCut.shader). One of them at a time, or nothing. TrainPage runs it.
     /// </summary>
     public sealed class TrainCut
     {
@@ -27,9 +27,9 @@ namespace Train
 
         public TrainCut()
         {
-            var shader = Resources.Load<Shader>("Train/TrainCut");
+            var shader = Resources.Load<Shader>("LastTrain/TrainCut");
             if (shader != null && shader.isSupported) material = new Material(shader) { hideFlags = HideFlags.DontSave };
-            sheet = Resources.Load<Texture2D>("Train/Title");
+            sheet = Resources.Load<Texture2D>("LastTrain/Title");
             for (int i = 0; i < 9; i++)
             {
                 var l = TrainIntro.Letters[i];

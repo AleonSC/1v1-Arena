@@ -5,7 +5,7 @@ using UnityEngine;
 
 /// <summary>
 /// Two old masters on posts in a lake, in ink. Nobody can take a step: they punch, bend out of the way and block. The rules are in
-/// PostHaste/Sim (numbers in Rules.cs), how it looks in PostHaste/PostsView.cs, and the masters come from Art/Posts. This fits it into the arena.
+/// PostHaste/Sim (numbers in Rules.cs), how it looks in PostHaste/PostsView.cs, and the masters come from Art/PostHaste. This fits it into the arena.
 ///
 /// Online the host sends the state of the fight, and the joiner goes on from it by itself until the next one arrives. Its own master
 /// is always ahead of that, by what its hands have done and the host hasn't heard of yet. What lands, only the host decides.
@@ -28,7 +28,7 @@ public class PostHaste : Scenario
             ("Test jabs", "Test your opponent's reflexes with jabs that don't do damage."),
         },
         SticksLeft = true,
-        SignSheet = "Posts/Signs", // Art/Posts/signs.py
+        SignSheet = "PostHaste/Signs", // Art/PostHaste/signs.py
         Signs = new[] { "Jab", "Kick", "Hook", "Uppercut", "Superman", "Clinch" },
         Controls = new[]
         {

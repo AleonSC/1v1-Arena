@@ -7,7 +7,7 @@ namespace Loops.Sim
 
     /// <summary>
     /// The ship: one long corridor from the bunks (z 0) to the pod (z 63), with a wall, a hole, another wall and a hatch on the
-    /// way. x is to the right. Vector2 is (x, z) here. Art/Loops/plan.py reads these numbers.
+    /// way. x is to the right. Vector2 is (x, z) here. Art/Again/plan.py reads these numbers.
     /// </summary>
     public static class Deck
     {

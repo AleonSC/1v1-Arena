@@ -57,7 +57,7 @@ namespace Watch
 
         Texture2D Get(string name)
         {
-            if (!pictures.TryGetValue(name, out var t) || t == null) pictures[name] = t = Resources.Load<Texture2D>("Watch/Hud/" + name);
+            if (!pictures.TryGetValue(name, out var t) || t == null) pictures[name] = t = Resources.Load<Texture2D>("YouWatchIt/Hud/" + name);
             return t;
         }
         void Put(string name, float x, float y, float w, float h, Color c) => WatchType.Picture(new Rect(x, y, w, h), Get(name), c);

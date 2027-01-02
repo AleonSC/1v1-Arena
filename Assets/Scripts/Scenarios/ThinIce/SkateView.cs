@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Skate
 {
     /// <summary>
-    /// The picture, on every machine, from a Race. Each map and the light on it were made in Blender (Art/Skate); this
+    /// The picture, on every machine, from a Race. Each map and the light on it were made in Blender (Art/ThinIce); this
     /// puts skaters on the ice, keeps the cameras behind them, and lets the thin ice break.
     /// </summary>
     public sealed class SkateView
@@ -54,7 +54,7 @@ namespace Skate
 
             var places = new Dictionary<string, List<string[]>>();
             var file = SkateLook.Places;
-            if (file == null) Debug.LogError("Missing: Resources/Skate/" + race.Course.Folder + "/Places");
+            if (file == null) Debug.LogError("Missing: Resources/ThinIce/" + race.Course.Folder + "/Places");
             else
                 foreach (var line in file.text.Split('\n'))
                 {
