@@ -3,14 +3,14 @@
 Blender's axes, metres. Your eyes are in the origin of height, the wall you climb is at +y, and the sky is straight up."""
 import os, sys, json
 HERE = os.path.dirname(os.path.abspath(__file__)); os.environ.setdefault('WATCH_WORK', os.environ.get('WELL_WORK', '/tmp/well'))
-sys.path.insert(0, os.path.join(HERE, '../../Art/Watch/source'))
+sys.path.insert(0, os.path.join(HERE, '../../Art/YouWatchIt/source'))
 from figure import *
 from mathutils import Vector
 import importlib.util
 def borrow(name, path):  # two files are called looks.py
     s = importlib.util.spec_from_file_location(name, path); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
-HERE = os.path.dirname(os.path.abspath(__file__)); S = borrow('shotgun_looks', os.path.join(HERE, '../../Art/Dibs/source/looks.py')); camera, light = S.camera, S.light
-_w = open(os.path.join(HERE, '../../Art/Watch/source/looks.py')).read(); exec(_w[_w.index('class Nodes:'):_w.index('def surface')])  # its way to write a shader
+HERE = os.path.dirname(os.path.abspath(__file__)); S = borrow('shotgun_looks', os.path.join(HERE, '../../Art/Shotgun/source/looks.py')); camera, light = S.camera, S.light
+_w = open(os.path.join(HERE, '../../Art/YouWatchIt/source/looks.py')).read(); exec(_w[_w.index('class Nodes:'):_w.index('def surface')])  # its way to write a shader
 
 R, TOP = .98, 8.2            # the well: how wide, and how far up its mouth is
 RIVAL = (.60, .30, 1.62)     # where your rival's feet are

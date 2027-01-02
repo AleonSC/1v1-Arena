@@ -1,6 +1,6 @@
 """What's done after Blender: python finish.py [eye paper], from $WELL_WORK's renders to <look>_done.png there."""
 import sys, os, json
-HERE = os.path.dirname(os.path.abspath(__file__)); W = os.environ.get('WELL_WORK', '/tmp/well'); os.environ['SHOTGUN_WORK'] = W; sys.path.insert(0, os.path.join(HERE, '../../Art/Dibs/source'))
+HERE = os.path.dirname(os.path.abspath(__file__)); W = os.environ.get('WELL_WORK', '/tmp/well'); os.environ['SHOTGUN_WORK'] = W; sys.path.insert(0, os.path.join(HERE, '../../Art/Shotgun/source'))
 from press import *
 def glow(c, over, *k): hot = np.clip(c - over, 0, 1.5); return c + sum(blur(hot, r) * a for r, a in k)
 
