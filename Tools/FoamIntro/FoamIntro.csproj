@@ -9,7 +9,7 @@
     <LangVersion>9.0</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Root>$(MSBuildThisFileDirectory)../../</Root>
-    <Game>$(Root)Assets/Scripts/Scenarios/Foam/</Game>
+    <Game>$(Root)Assets/Scripts/Scenarios/SoldSeparately/</Game>
     <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067;CS8632</NoWarn>
   </PropertyGroup>
 

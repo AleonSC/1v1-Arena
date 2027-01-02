@@ -3,7 +3,7 @@
     python3 pack.py            all of it (about a minute)
 
 The workbench, the paint and most shapes come from the mock-up (Art/Bull/source). Whatever moves in the game is a model of its own here, at 0 where it
-turns; how the pieces go together is in Assets/Scripts/Scenarios/Bull/BullBeast.cs, BullRider.cs and BullView.cs.
+turns; how the pieces go together is in Assets/Scripts/Scenarios/TinBull/BullBeast.cs, BullRider.cs and BullView.cs.
 
 Bull.bytes, little-endian: how many meshes; for each a letter count, its name, points, corners, 6 floats (the box it fits in), then all points (3 ushort
 in that box), normals (3 sbyte) with how much light gets there (a byte), colours (red, green, blue, and what it is: see KIND), and corners (ushort, or int

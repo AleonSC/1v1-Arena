@@ -17,7 +17,7 @@ the street outside the map is new.
 
 The film: `Tools/ZombieIntro/film.sh intro.mp4` makes it from the game's own code and shaders. `film.sh intro.mp4 1280 720 24 8` films it in another street.
 
-To change it, in `Assets/Scripts/Scenarios/Zombies/Film/`:
+To change it, in `Assets/Scripts/Scenarios/ZombieSurvival/Film/`:
 
 - `ZombieFilm.cs`: when everything happens (at the top), and every shot with its camera, who is in it and what they do.
 - `FilmStreet.cs`: the map with a hole in its wall, and the street. `FilmSurvivor.cs` and `FilmDead.cs`: how the players and the zombies move.

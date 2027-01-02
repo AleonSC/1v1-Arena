@@ -7,7 +7,7 @@ pip install bpy==5.3.1 numpy scipy pillow
 MODEL_STORAGE=/path/to/Model-Storage python3 pack.py
 ```
 
-- **The water's edge, the tanks and what stands in the way** are in `Assets/Scripts/Scenarios/Beach/Sim/Shore.cs` a second time. Move something in one, move it in the other. The edge is in `BeachPoster.shader` too.
+- **The water's edge, the tanks and what stands in the way** are in `Assets/Scripts/Scenarios/WishYouWereHere/Sim/Shore.cs` a second time. Move something in one, move it in the other. The edge is in `BeachPoster.shader` too.
 - **Shaders:** `BeachPoster.shader` gives everything three flat tones of its colour, and paints the sand and the sea. `BeachPage.shader` puts the sun and its rays behind that, and paper over it.
 - **Lettering:** Limelight (Open Font License, next to it in `Resources/Fonts/`).
 - **Pictures without Unity:** `Tools/BeachPress`, needs what `Tools/ApexPress/draw.js` says. The menu's picture, `Resources/Beach/Menu.png`, is one of them:

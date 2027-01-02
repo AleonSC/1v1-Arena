@@ -6,12 +6,12 @@
     <LangVersion>9.0</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Root>$(MSBuildThisFileDirectory)../../</Root>
-    <Dress>$(Root)Assets/Scripts/Scenarios/Dress/</Dress>
+    <Dress>$(Root)Assets/Scripts/Scenarios/DressCode/</Dress>
     <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067;CS8632</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs;$(Root)Tools/ApexPress/Stand.cs;$(Root)Tools/ApexPress/Write.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs;$(Root)Assets/Scripts/Core/Net/Sim/*.cs" />
-    <Compile Include="$(Dress)*.cs;$(Dress)Sim/*.cs" Exclude="$(Dress)DressAudio.cs;$(Dress)DressSounds.cs;$(Dress)DressMusic.cs;$(Dress)DressType.cs" />
+    <Compile Include="$(Dress)*.cs;$(Dress)Sim/*.cs" Exclude="$(Dress)DressCode.cs;$(Dress)DressAudio.cs;$(Dress)DressSounds.cs;$(Dress)DressMusic.cs;$(Dress)DressType.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>
 </Project>

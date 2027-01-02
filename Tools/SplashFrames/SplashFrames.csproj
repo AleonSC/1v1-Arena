@@ -9,7 +9,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Root>$(MSBuildThisFileDirectory)../../</Root>
-    <Splash>$(Root)Assets/Scripts/Scenarios/Splash/</Splash>
+    <Splash>$(Root)Assets/Scripts/Scenarios/SplashPage/</Splash>
     <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067</NoWarn>
   </PropertyGroup>
 

@@ -2,7 +2,7 @@
 
     python3 fair.py
 
-The places are those of Scenarios/Fair/Sim/Track.cs. Change both.
+The places are those of Scenarios/PopEm/Sim/Track.cs. Change both.
 """
 import sys
 from kit import *

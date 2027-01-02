@@ -6,7 +6,7 @@ namespace Den.Sim
     public enum Dodge { None, Plant, Dive, Slide, Flip, Hop, Skid }
 
     /// <summary>
-    /// What somebody is up to in the backyard (see Foam/Sim/Runner.cs, which fills this in): out of the way of foam darts, or behind the
+    /// What somebody is up to in the backyard (see SoldSeparately/Sim/Runner.cs, which fills this in): out of the way of foam darts, or behind the
     /// blaster. They stand at the origin and face +z, to where the other one is.
     /// </summary>
     public struct Dodger
@@ -49,7 +49,7 @@ namespace Den.Sim
     }
 
     /// <summary>
-    /// Somebody in the backyard. The dodges are Ricochet's (Neon/Sim/Stance.cs), for a body two thirds as large; ducking goes together
+    /// Somebody in the backyard. The dodges are Ricochet's (Ricochet/Sim/Stance.cs), for a body two thirds as large; ducking goes together
     /// with all that is done standing or planted.
     /// </summary>
     public sealed partial class Stance

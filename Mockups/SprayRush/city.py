@@ -1,4 +1,4 @@
-"""The rooftops of one round of Spray Rush (as Scenarios/Spray/SprayMap.cs makes them), half painted. Up is z here."""
+"""The rooftops of one round of Spray Rush (as Scenarios/SprayRush/SprayMap.cs makes them), half painted. Up is z here."""
 import math, random
 import numpy as np
 

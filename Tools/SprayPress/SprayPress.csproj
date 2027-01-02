@@ -10,7 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs;$(Root)Tools/ApexPress/Stand.cs;$(Root)Tools/ApexPress/Write.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs;$(Root)Assets/Scripts/Core/Voxels.cs" />
-    <Compile Include="$(Root)Assets/Scripts/Scenarios/Spray/*.cs" Exclude="$(Root)Assets/Scripts/Scenarios/Spray/SprayPlayer.cs;$(Root)Assets/Scripts/Scenarios/Spray/SprayBombView.cs" />
+    <Compile Include="$(Root)Assets/Scripts/Scenarios/SprayRush/*.cs" Exclude="$(Root)Assets/Scripts/Scenarios/SprayRush/SprayRush.cs;$(Root)Assets/Scripts/Scenarios/SprayRush/SprayPlayer.cs;$(Root)Assets/Scripts/Scenarios/SprayRush/SprayBombView.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>
 </Project>

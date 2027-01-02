@@ -72,6 +72,6 @@ public static class Make { public static string PlayerName(int p) => p == 0 ? "R
 
 namespace Fair
 {
-    /// <summary>In the game this one has cameras (Scenarios/Fair/FairEye.cs).</summary>
+    /// <summary>In the game this one has cameras (Scenarios/PopEm/FairEye.cs).</summary>
     public sealed class FairEye { public bool On; public Rect Part = new Rect(0f, 0f, 1f, 1f); public Seen Seen; }
 }

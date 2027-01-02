@@ -1,6 +1,6 @@
 # Until Sunrise, as an old horror film
 
-A mockup of the game as a black and white film from around 1930, seen through a projector. It has since been built into the game (`Assets/Scripts/Scenarios/NightFilm.cs`; `Tools/NightFrames` draws that). The graveyard, the monster and the survivor are the game's own (`Tools/NightShapes` writes them down); only light, lens and film are new. The pictures show the models of that time: they have since been resculpted with knees and elbows, which `scene.py` doesn't pose, so draw new pictures with `Tools/NightFrames`.
+A mockup of the game as a black and white film from around 1930, seen through a projector. It has since been built into the game (`Assets/Scripts/Scenarios/UntilSunrise/NightFilm.cs`; `Tools/NightFrames` draws that). The graveyard, the monster and the survivor are the game's own (`Tools/NightShapes` writes them down); only light, lens and film are new. The pictures show the models of that time: they have since been resculpted with knees and elbows, which `scene.py` doesn't pose, so draw new pictures with `Tools/NightFrames`.
 
 - **`pictures/reel.mp4`**: how it moves: countdown, title card, survivor, monster, sunrise.
 - **`1-survivor`**, **`2-monster`**, **`3-sunrise`**, **`4-title`**: stills.

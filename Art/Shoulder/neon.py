@@ -25,6 +25,6 @@ for i, w in enumerate(WORDS):
     x, y = i % 5 * 204, i // 5 * 512; out[y:y + 512, x:x + 204] = np.stack([tubes, np.clip(halo, 0, 1), b], 2)
     out[y + high + 4:y + 512, x:x + 204] = 0
 to = root / 'Assets/Resources/Shoulder/Neon.png'; Image.fromarray((out * 255).astype('u1')).save(to, optimize=True); print(to, to.stat().st_size // 1024, 'KB')
-said = ''.join(sorted(set(''.join(re.findall(r'[\u3000-\u9fff\uff00-\uffef]+', (root / 'Assets/Scripts/Scenarios/Shoulder/ShoulderHud.cs').read_text(encoding='utf8'))) ))) if (root / 'Assets/Scripts/Scenarios/Shoulder/ShoulderHud.cs').exists() else ''
+said = ''.join(sorted(set(''.join(re.findall(r'[\u3000-\u9fff\uff00-\uffef]+', (root / 'Assets/Scripts/Scenarios/HardShoulder/ShoulderHud.cs').read_text(encoding='utf8'))) ))) if (root / 'Assets/Scripts/Scenarios/HardShoulder/ShoulderHud.cs').exists() else ''
 if said:
     into = root / 'Assets/Resources/Fonts/NotoSansTC-Subtitles.ttf'; subprocess.run(['python3', '-m', 'fontTools.subset', str(font), '--text=' + said + ' !.,', f'--output-file={into}', '--layout-features='], check=True); print(into, into.stat().st_size // 1024, 'KB', said)

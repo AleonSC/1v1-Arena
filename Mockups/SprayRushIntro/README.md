@@ -16,7 +16,7 @@ drum and bass (174 beats a minute), always over the same Rooftops map, whichever
 
 The film with sound: `Tools/SprayIntro/film.sh intro.mp4` (about ten minutes on four cores).
 
-The film is made from the game's own code. To change it, in `Assets/Scripts/Scenarios/Spray/Film/`:
+The film is made from the game's own code. To change it, in `Assets/Scripts/Scenarios/SprayRush/Film/`:
 
 - `SprayFilm.cs`: when everything happens, in beats (at the top), every shot with its camera, and how big the pulses are (`High`).
 - `FilmLetters.cs`: how the words are written.

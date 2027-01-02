@@ -6,12 +6,12 @@
     <LangVersion>9.0</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Root>$(MSBuildThisFileDirectory)../../</Root>
-    <Shoulder>$(Root)Assets/Scripts/Scenarios/Shoulder/</Shoulder>
+    <Shoulder>$(Root)Assets/Scripts/Scenarios/HardShoulder/</Shoulder>
     <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067;CS8632</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="*.cs;$(Root)Tools/ApexPress/Stand.cs;$(Root)Tools/ApexPress/Write.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs;$(Root)Assets/Scripts/Core/Net/Sim/*.cs;$(Root)Assets/Scripts/Scenarios/Racing/Procedural/Synth.cs;$(Root)Assets/Scripts/Scenarios/Heist/HeistSounds.cs" />
-    <Compile Include="$(Shoulder)*.cs;$(Shoulder)Sim/*.cs" Exclude="$(Shoulder)ShoulderAudio.cs;$(Shoulder)ShoulderType.cs" />
+    <Compile Include="*.cs;$(Root)Tools/ApexPress/Stand.cs;$(Root)Tools/ApexPress/Write.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs;$(Root)Assets/Scripts/Core/Net/Sim/*.cs;$(Root)Assets/Scripts/Scenarios/ApexRush/Procedural/Synth.cs;$(Root)Assets/Scripts/Scenarios/Heist/HeistSounds.cs" />
+    <Compile Include="$(Shoulder)*.cs;$(Shoulder)Sim/*.cs" Exclude="$(Shoulder)HardShoulder.cs;$(Shoulder)ShoulderAudio.cs;$(Shoulder)ShoulderType.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>
 </Project>

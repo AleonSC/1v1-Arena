@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Den.Sim
 {
-    /// <summary>What somebody with a briefcase is up to (see Handoff/Sim/Scene.cs). Everything is in their own space, on the ground they stand on.</summary>
+    /// <summary>What somebody with a briefcase is up to (see TheHandoff/Sim/Scene.cs). Everything is in their own space, on the ground they stand on.</summary>
     public struct Carrier
     {
         /// <summary>Any clock, a little different for each.</summary>

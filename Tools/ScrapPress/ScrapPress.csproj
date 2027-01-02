@@ -6,12 +6,12 @@
     <LangVersion>9.0</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Root>$(MSBuildThisFileDirectory)../../</Root>
-    <Scrap>$(Root)Assets/Scripts/Scenarios/Scrap/</Scrap>
+    <Scrap>$(Root)Assets/Scripts/Scenarios/SpareParts/</Scrap>
     <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067;CS8632</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs;$(Root)Tools/ApexPress/Stand.cs;$(Root)Tools/ApexPress/Write.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs;$(Root)Assets/Scripts/Core/Net/Sim/*.cs" />
-    <Compile Include="$(Scrap)*.cs;$(Scrap)Sim/*.cs" Exclude="$(Scrap)ScrapAudio.cs;$(Scrap)ScrapSounds.cs" />
+    <Compile Include="$(Scrap)*.cs;$(Scrap)Sim/*.cs" Exclude="$(Scrap)SpareParts.cs;$(Scrap)ScrapAudio.cs;$(Scrap)ScrapSounds.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>
 </Project>

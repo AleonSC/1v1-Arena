@@ -15,7 +15,7 @@
 
   <ItemGroup>
     <Compile Include="*.cs;$(Root)Tools/Tests/Unity.cs" />
-    <Compile Include="$(Game)Hush/Sim/**/*.cs;$(Game)Hush/HushPose.cs;$(Game)Hush/HushFilm.cs;$(Game)Hush/HushFilmSound.cs;$(Game)Hush/HushSounds.cs;$(Game)Heist/HeistSounds.cs;$(Game)Racing/Procedural/Synth.cs" />
+    <Compile Include="$(Game)Hush/Sim/**/*.cs;$(Game)Hush/HushPose.cs;$(Game)Hush/HushFilm.cs;$(Game)Hush/HushFilmSound.cs;$(Game)Hush/HushSounds.cs;$(Game)Heist/HeistSounds.cs;$(Game)ApexRush/Procedural/Synth.cs" />
     <!-- Unity.cs uses it. -->
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>

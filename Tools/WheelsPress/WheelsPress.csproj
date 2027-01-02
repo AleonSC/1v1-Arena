@@ -6,12 +6,12 @@
     <LangVersion>9.0</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Root>$(MSBuildThisFileDirectory)../../</Root>
-    <Wheels>$(Root)Assets/Scripts/Scenarios/Wheels/</Wheels>
+    <Wheels>$(Root)Assets/Scripts/Scenarios/SmallWheels/</Wheels>
     <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067;CS8632</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs;$(Root)Tools/ApexPress/Stand.cs;$(Root)Tools/ApexPress/Write.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs;$(Root)Assets/Scripts/Core/Net/Sim/*.cs" />
-    <Compile Include="$(Wheels)*.cs;$(Wheels)Sim/*.cs" Exclude="$(Wheels)WheelsAudio.cs;$(Wheels)WheelsSounds.cs;$(Wheels)WheelsType.cs;$(Wheels)WheelsPaint.cs" />
+    <Compile Include="$(Wheels)*.cs;$(Wheels)Sim/*.cs" Exclude="$(Wheels)SmallWheels.cs;$(Wheels)WheelsAudio.cs;$(Wheels)WheelsSounds.cs;$(Wheels)WheelsType.cs;$(Wheels)WheelsPaint.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>
 </Project>

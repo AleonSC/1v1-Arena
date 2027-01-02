@@ -19,7 +19,7 @@ from the mockup it was built from, which had no lunge (shot 7).
 
 The film with sound, from the game's own code: `Tools/NightIntro/film.sh intro.mp4` (half an hour on four cores).
 
-To change it, in `Assets/Scripts/Scenarios/`:
+To change it, in `Assets/Scripts/Scenarios/UntilSunrise/`:
 
 - `UntilSunriseFilm.cs` is the cutscene: when each shot begins (at the top), the camera, where both of them run and what
   they act.

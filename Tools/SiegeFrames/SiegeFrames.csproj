@@ -8,7 +8,7 @@
     <LangVersion>9.0</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Root>$(MSBuildThisFileDirectory)../../</Root>
-    <Siege>$(Root)Assets/Scripts/Scenarios/Siege/</Siege>
+    <Siege>$(Root)Assets/Scripts/Scenarios/CastleSiege/</Siege>
     <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067</NoWarn>
   </PropertyGroup>
 

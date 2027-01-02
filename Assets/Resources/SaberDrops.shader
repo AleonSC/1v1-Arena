@@ -1,4 +1,4 @@
-// Blood in the air in Saber Duel's hard mode: drops, mist and steam. Scripts/Scenarios/Saber/SaberGore.cs builds the mesh.
+// Blood in the air in Saber Duel's hard mode: drops, mist and steam. Scripts/Scenarios/SaberDuel/SaberGore.cs builds the mesh.
 Shader "Arena/Saber Drops"
 {
     SubShader

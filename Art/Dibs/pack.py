@@ -5,7 +5,7 @@ to a checkout of the Model-Storage repository; README.md says more.
     python3 pack.py icons      only what is in the bag
 
 borrow.py gets models out of the other games, motor.py makes cars of them, and things.py is what Shotgun has of its own. Where things stand is what
-the game says: Assets/Scripts/Scenarios/Dibs/Sim/Place.cs.
+the game says: Assets/Scripts/Scenarios/Shotgun/Sim/Place.cs.
 
 Dibs.bytes, little-endian: how many meshes; for each a letter count and its name, another count and its picture (under Resources; mostly none), how many
 bones it has, for each bone its parent (int) and joint (3 floats), then points, corners, 6 floats (the box it fits in), with a picture also 4 (the
@@ -68,7 +68,7 @@ def write():
 
 # --- the game's own numbers
 
-place = open(os.path.join(ROOT, 'Assets/Scripts/Scenarios/Dibs/Sim/Place.cs')).read()
+place = open(os.path.join(ROOT, 'Assets/Scripts/Scenarios/Shotgun/Sim/Place.cs')).read()
 LANE, DEEP, WIDE, GOAL, ROAD0, ROAD1 = 4.3, 5.3, 2.85, 74., 39.8, 47.8; SIDE = LANE + DEEP
 for n, v in (('Lane', LANE), ('Deep', DEEP), ('Space', WIDE), ('Goal', GOAL), ('RoadFrom', ROAD0), ('RoadTo', ROAD1)): assert float(re.search(r'\b' + n + r' = ([\d.]+)f', place)[1]) == v, n
 row = lambda k: 3.2 + (k + .5) * WIDE

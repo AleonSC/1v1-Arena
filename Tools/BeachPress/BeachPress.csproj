@@ -6,13 +6,13 @@
     <LangVersion>9.0</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Root>$(MSBuildThisFileDirectory)../../</Root>
-    <Beach>$(Root)Assets/Scripts/Scenarios/Beach/</Beach>
+    <Beach>$(Root)Assets/Scripts/Scenarios/WishYouWereHere/</Beach>
     <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067;CS8632</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs;$(Root)Tools/ApexPress/Stand.cs;$(Root)Tools/ApexPress/Write.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs;$(Root)Assets/Scripts/Core/Net/Sim/*.cs" />
-    <Compile Include="$(Beach)*.cs;$(Beach)Sim/*.cs" Exclude="$(Beach)BeachAudio.cs" />
-    <Compile Include="$(Root)Assets/Scripts/Scenarios/Neon/NeonSounds.cs" />
+    <Compile Include="$(Beach)*.cs;$(Beach)Sim/*.cs" Exclude="$(Beach)WishYouWereHere.cs;$(Beach)BeachAudio.cs" />
+    <Compile Include="$(Root)Assets/Scripts/Scenarios/Ricochet/NeonSounds.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>
 </Project>

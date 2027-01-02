@@ -14,11 +14,11 @@ Yellow line: the start. Yellow triangles: jumps. Coloured roads: the side lanes.
 | `4-high-orbit` | First light at the edge of the Earth | Space motels, sails, a glowing grid in the road; violet and mint walls | 4.0 km, crosses over itself | AIRLOCK, SOLAR SAIL, CARGO BAY |
 
 - Switchback's last jump comes a little earlier in the game than on the plan, so that nobody lands in the turn-off to the PINES.
-- The roads are in `Scenarios/Racing/Sim/Layout.cs`, what stands along them in `Scenarios/Racing/Procedural/Worlds/`. To see the ones in the game without Unity: `Tools/ApexPress`.
+- The roads are in `Scenarios/ApexRush/Sim/Layout.cs`, what stands along them in `Scenarios/ApexRush/Procedural/Worlds/`. To see the ones in the game without Unity: `Tools/ApexPress`.
 
 # An intro before the countdown
 
-**In the game now**, on all five tracks: `Scenarios/Racing/Sim/Intro.cs` has its times. 28 seconds, then the countdown. It can be skipped.
+**In the game now**, on all five tracks: `Scenarios/ApexRush/Sim/Intro.cs` has its times. 28 seconds, then the countdown. It can be skipped.
 
 ![](pictures/5-intro.jpg)
 

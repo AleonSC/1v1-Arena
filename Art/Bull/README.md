@@ -7,7 +7,7 @@ pip install bpy==5.3.1 numpy scipy pillow
 python3 pack.py
 ```
 
-- **How they move** isn't in the models: `BullBeast.cs`, `BullRider.cs` and `BullView.cs` in `Assets/Scripts/Scenarios/Bull/` turn their parts.
+- **How they move** isn't in the models: `BullBeast.cs`, `BullRider.cs` and `BullView.cs` in `Assets/Scripts/Scenarios/TinBull/` turn their parts.
 - **Shaders:** `BullStage.shader` lights painted wood, tin, brass and cloth. `BullPage.shader` makes a film of it: brown, with only the strong colours left, grain, scratches, and a shutter that closes round the rider.
 - **Lettering:** Elsie Swash Caps and IM Fell English SC (Open Font License, next to them in `Resources/Fonts/`).
 - **Pictures without Unity:** `Tools/BullPress`, needs what `Tools/ApexPress/draw.js` says. The menu's picture, `Resources/Bull/Menu.png`, is one of them, without its alpha:

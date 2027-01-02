@@ -3,7 +3,7 @@
     python3 pack.py            all of it (about half a minute)
 
 The workbench and the look of most things come from the mock-up (Art/Robbers/source). Where walls, doors and furniture go is what the
-game says: Assets/Scripts/Scenarios/Robbers/Sim/House.cs. Its doors are read from there; the furniture below stands where its blocks are.
+game says: Assets/Scripts/Scenarios/RobbersAndRobbers/Sim/House.cs. Its doors are read from there; the furniture below stands where its blocks are.
 
 House.bytes, little-endian: how many colours; for each a letter count, its name, red, green, blue, and how much of a torch's yellow it takes (all
 bytes). Then how many meshes; for each a letter count, its name, points, corners, 6 floats (the box it fits in), then all points (3 ushort in
@@ -19,7 +19,7 @@ OUT = os.path.join(ROOT, 'Assets/Resources/Robbers/House.bytes')
 
 # --- the game's doors, wider than the mock-up's
 
-lines = open(os.path.join(ROOT, 'Assets/Scripts/Scenarios/Robbers/Sim/House.cs')).read()
+lines = open(os.path.join(ROOT, 'Assets/Scripts/Scenarios/RobbersAndRobbers/Sim/House.cs')).read()
 plan = lines[lines.index('Doors ='):lines.index('FrontDoor')]
 house.DOORS[:] = [('y' if a == 'true' else 'x', float(b), float(c), float(d)) for a, b, c, d in re.findall(r'new Wall\((true|false), (-?[\d.]+)f, (-?[\d.]+)f, (-?[\d.]+)f\)', plan)]
 assert len(house.DOORS) == 14

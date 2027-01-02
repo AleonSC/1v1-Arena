@@ -844,7 +844,7 @@ public static class Controls
 
     /// <summary>
     /// Pushes count when a button goes down, so nothing is held over a pause. Bots skate by themselves, and the joiner's machine
-    /// sends its own pushes (see Skate/Sim/Online.cs): theirs are empty.
+    /// sends its own pushes (see ThinIce/Sim/Online.cs): theirs are empty.
     /// </summary>
     public static SkateInput Skate(int player)
     {
@@ -858,7 +858,7 @@ public static class Controls
 
     // ================================================================ drag racing API
 
-    /// <summary>Bots drive themselves, and the joiner's machine drives its own car (see Strip/Sim/Online.cs): theirs are empty.</summary>
+    /// <summary>Bots drive themselves, and the joiner's machine drives its own car (see Redline/Sim/Online.cs): theirs are empty.</summary>
     public static GearInput Gears(int player)
     {
         if (frozen || player == 1 && (Bot.Active || NetSession.Mode == NetSession.Role.Host)) return default;

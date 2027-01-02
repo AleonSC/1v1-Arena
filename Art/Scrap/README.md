@@ -1,6 +1,6 @@
 # Spare Parts: what it looks like
 
-- **Robots, box, workshop:** made by the game itself, in `Assets/Scripts/Scenarios/Scrap/` (`ScrapRobot.cs`, `ScrapPlace.cs`, with the tools in `ScrapShop.cs`). Nothing to export.
+- **Robots, box, workshop:** made by the game itself, in `Assets/Scripts/Scenarios/SpareParts/` (`ScrapRobot.cs`, `ScrapPlace.cs`, with the tools in `ScrapShop.cs`). Nothing to export.
 - **Props and crowd:** from [Model-Storage](https://github.com/AleonSC/model-storage), packed into `Resources/Scrap/Kit.bytes`. To add one, put its name in the lists at the top of `kit.py`, then:
 
 ```bash

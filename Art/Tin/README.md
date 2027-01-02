@@ -9,7 +9,7 @@ python3 street.py 160    # Assets/Resources/Tin/Street.bytes: the street with it
 python3 signs.py 56      # Assets/Resources/Tin/Signs.png and SignsList.txt: the scoreboard. A minute or so
 ```
 
-- **What's in the way is in the game too:** `Assets/Scripts/Scenarios/Tin/Sim/Street.cs`. Move something in both.
+- **What's in the way is in the game too:** `Assets/Scripts/Scenarios/KickTheCan/Sim/Street.cs`. Move something in both.
 - **The lamp** is `FROM` in `street.py`, `from` in `TinEye.cs` and `SUN` in `press.py`.
 - **The kids** come from `Art/Tin/source/kids.py`. Their limbs are bent in `TinKid.shader`, between the points that `TinPose.cs` works out.
 - **The can** is there three times, more and more dented.

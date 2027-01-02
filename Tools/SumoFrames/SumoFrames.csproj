@@ -10,11 +10,11 @@
     <LangVersion>9.0</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <NoWarn>CS0169;CS0649</NoWarn>
-    <S>..\..\Assets\Scripts\Scenarios\Sumo\</S>
+    <S>..\..\Assets\Scripts\Scenarios\SumoRing\</S>
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="*.cs;$(S)Sim\*.cs;$(S)SumoShapes.cs;$(S)SumoScene.cs;$(S)SumoEye.cs;$(S)SumoMarks.cs;$(S)SumoHud.cs;..\..\Assets\Scripts\Scenarios\SumoGrapple.cs;..\..\Assets\Scripts\Scenarios\Posts\PostsNoise.cs" />
+    <Compile Include="*.cs;$(S)Sim\*.cs;$(S)SumoShapes.cs;$(S)SumoScene.cs;$(S)SumoEye.cs;$(S)SumoMarks.cs;$(S)SumoHud.cs;..\..\Assets\Scripts\Scenarios\SumoRing\SumoGrapple.cs;..\..\Assets\Scripts\Scenarios\PostHaste\PostsNoise.cs" />
     <Compile Include="..\Tests\Unity.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>

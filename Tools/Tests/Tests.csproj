@@ -18,8 +18,8 @@
     <Compile Include="$(Scripts)/**/Sim/**/*.cs;$(Scripts)/**/Tests/**/*.cs" />
     <!-- What the tests in this folder are about. -->
     <Compile Include="$(Scripts)/Core/Bouts.cs;$(Scripts)/Core/Den/Keeper.cs;$(Scripts)/Core/Net/Link.cs;$(Scripts)/Core/Net/Nearby.cs;$(Scripts)/Core/Net/PacketStream.cs;$(Scripts)/Core/Net/RoomWords.cs" />
-    <Compile Include="$(Scripts)/Scenarios/Saber/SaberSim.cs;$(Scripts)/Scenarios/Saber/SaberBot.cs;$(Scripts)/Scenarios/Saber/SaberMoves.cs;$(Scripts)/Scenarios/Fighting/Moves.cs;$(Scripts)/Scenarios/Fighting/Sim.cs" />
-    <Compile Include="$(Scripts)/Scenarios/Wizard/WizardSim.cs;$(Scripts)/Scenarios/Wizard/Spells.cs;$(Scripts)/Scenarios/SumoGrapple.cs;$(Scripts)/Scenarios/FloorWar/ToyState.cs" />
+    <Compile Include="$(Scripts)/Scenarios/SaberDuel/SaberSim.cs;$(Scripts)/Scenarios/SaberDuel/SaberBot.cs;$(Scripts)/Scenarios/SaberDuel/SaberMoves.cs;$(Scripts)/Scenarios/SquareUp/Moves.cs;$(Scripts)/Scenarios/SquareUp/Sim.cs" />
+    <Compile Include="$(Scripts)/Scenarios/WizardDuel/WizardSim.cs;$(Scripts)/Scenarios/WizardDuel/Spells.cs;$(Scripts)/Scenarios/SumoRing/SumoGrapple.cs;$(Scripts)/Scenarios/FloorWar/ToyState.cs" />
   </ItemGroup>
 
   <ItemGroup>

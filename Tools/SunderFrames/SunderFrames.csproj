@@ -14,7 +14,7 @@
 
   <ItemGroup>
     <Compile Include="*.cs;$(Root)Tools/Tests/Unity.cs" />
-    <Compile Include="$(Games)Sunder/*.cs;$(Games)Sunder/Sim/*.cs" Exclude="$(Games)Sunder/SunderMusic.cs" />
+    <Compile Include="$(Games)Skysunder/*.cs;$(Games)Skysunder/Sim/*.cs" Exclude="$(Games)Skysunder/Skysunder.cs;$(Games)Skysunder/SunderMusic.cs" />
     <Compile Include="$(Root)Assets/Scripts/Core/Net/Sim/*.cs" />
     <!-- Unity.cs uses it. -->
     <PackageReference Include="NUnit" Version="3.14.0" />

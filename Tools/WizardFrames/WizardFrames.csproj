@@ -14,7 +14,7 @@
 
   <ItemGroup>
     <Compile Include="*.cs;$(Root)Tools/Tests/Unity.cs" />
-    <Compile Include="$(Games)Wizard/*.cs;$(Games)Saber/SaberRig.cs;$(Games)Saber/SaberCloth.cs;$(Games)Saber/SaberLight.cs;$(Games)Saber/SaberPose.cs;$(Games)Saber/SaberSim.cs;$(Games)Saber/SaberMoves.cs;$(Games)Fighting/Sim.cs;$(Games)Fighting/Moves.cs;$(Games)Duel/Figure.cs" />
+    <Compile Include="$(Games)WizardDuel/*.cs;$(Games)SaberDuel/SaberRig.cs;$(Games)SaberDuel/SaberCloth.cs;$(Games)SaberDuel/SaberLight.cs;$(Games)SaberDuel/SaberPose.cs;$(Games)SaberDuel/SaberSim.cs;$(Games)SaberDuel/SaberMoves.cs;$(Games)SquareUp/Sim.cs;$(Games)SquareUp/Moves.cs;$(Games)Duel/Figure.cs" Exclude="$(Games)WizardDuel/WizardDuel.cs" />
     <Compile Include="$(Root)Assets/Scripts/Core/Art/Skins.cs;$(Root)Assets/Scripts/Core/BakedLight.cs" />
     <!-- Unity.cs uses it. -->
     <PackageReference Include="NUnit" Version="3.14.0" />
