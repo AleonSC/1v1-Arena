@@ -1,0 +1,6 @@
+{
+    "name": "Watch.Sim",
+    "rootNamespace": "Watch.Sim",
+    "references": ["Foresight"],
+    "autoReferenced": true
+}

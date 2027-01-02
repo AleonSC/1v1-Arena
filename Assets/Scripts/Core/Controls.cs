@@ -208,6 +208,15 @@ public struct QuietInput
     public int Pocket, Turn;
 }
 
+/// <summary>Somebody who picks a lock, and looks up now and then. See Controls.LocalWatch.</summary>
+public struct WatchInput
+{
+    /// <summary>Degrees to turn this frame: x = yaw right, y = pitch up.</summary>
+    public Vector2 Look;
+    /// <summary>Head down, at the lock. Held.</summary>
+    public bool Down;
+}
+
 /// <summary>A hand over a lawn. See Controls.LocalPicnic.</summary>
 public struct PicnicInput
 {
@@ -483,6 +492,10 @@ public struct PointerEvent
 ///   W A S D, the mouse looks, Left Shift run, C sneak (on, off), Space hold your breath, E take and stamp,
 ///   left click (or F) held and let go throws, 1 2 3 or the wheel what
 ///   Gamepad:  left stick (a little: sneak), right stick looks, RB run, B sneak, LB (or LT) hold your breath, A (or X) take and stamp, RT throw, d-pad what
+///
+/// You Watch It uses Controls.LocalWatch():
+///   Space (or left click, or F) held: head down and pick the lock. Let go: look up. The mouse looks a little to the sides
+///   Gamepad:  A (or RT, or X), right stick looks
 ///
 /// Guest of Horror uses Controls.LocalManor(), for two very different pairs of hands:
 ///   The guest:  W S walk, A D turn, Left Shift run, E use, F (or right click) aim, Space (or left click) fire, Q turn around, H tonic, M map, T tank controls (on, off)
@@ -1215,6 +1228,20 @@ public static class Controls
         for (int i = 1; i <= 3; i++) if (FpsKeyHeld(Digits[i])) input.Pocket = i;
         float wheel = Wheel();
         if (wheel != 0f) input.Turn = wheel > 0f ? -1 : 1;
+        return input;
+    }
+
+    // ================================================================ watch API
+
+    /// <summary>Nothing while the game is paused: whoever pauses looks up.</summary>
+    public static WatchInput LocalWatch()
+    {
+        var input = new WatchInput();
+        if (frozen) return input;
+        PadWatch(ref input);
+        var stick = PadLook();
+        input.Look = MouseDelta() * MouseSensitivity + stick * stick.magnitude * (StickLookSpeed * 0.5f * Time.unscaledDeltaTime);
+        input.Down |= FpsKeyHeld(FpsJump) || FpsKeyHeld(FpsFire) || MouseHeld();
         return input;
     }
 
@@ -2119,6 +2146,12 @@ public static class Controls
         if (p.dpad.left.wasPressedThisFrame || p.dpad.up.wasPressedThisFrame) input.Turn = -1;
     }
 
+    static void PadWatch(ref WatchInput input)
+    {
+        var p = Pad();
+        if (p != null) input.Down |= p.buttonSouth.isPressed || p.buttonWest.isPressed || p.rightTrigger.isPressed;
+    }
+
     static void PadPicnic(ref PicnicInput input)
     {
         var p = Pad();
@@ -2467,6 +2500,7 @@ public static class Controls
     static void PadWheels(ref WheelsInput input) { }
     static void PadManor(ref ManorInput input, bool guest) { }
     static void PadQuiet(ref QuietInput input) { }
+    static void PadWatch(ref WatchInput input) { }
     static void PadPicnic(ref PicnicInput input) { }
     static void PadStand(ref StandInput input) { }
     static void PadDress(ref DressInput input) { }
