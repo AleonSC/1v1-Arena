@@ -22,6 +22,8 @@ Open `index.html` in a browser to play it against a simple bot, or to watch two 
 | **Pixel** | **Storybook** |
 | ![](pictures/look-pixel.jpg) | ![](pictures/look-story.jpg) |
 
+**The maze stays.** The other way was Bloons: a fixed path, towers anywhere beside it, and bugs in layers. Decided against.
+
 **How it goes:** twelve things to eat each. A bug that gets through takes one and has to carry it all the way back to the anthill. Squash it before that and it drops it. If it makes it, the food lands on the other blanket. Most lunch after four minutes wins, or right away if the other blanket is empty.
 
 | Build | Sugar | |
