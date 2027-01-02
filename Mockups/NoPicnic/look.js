@@ -46,6 +46,5 @@ pixel:{name:'Pixel',css:{cloth:'#f6d9a0',hem:'#f6d9a0',ink:'#2a1a33',red:'#c83a3
   cloth:gingham('vec3(.95,.90,.76)'),
   post:EDGE+`void main(){vec2 u=(floor(vU*size)+.5)/size;vec3 c=texture2D(map,u).rgb;float e=edge(u,1.);c=mix(c,c*vec3(.2,.14,.3),step(.5,e));gl_FragColor=vec4(c,1.);`,after:`{vec2 a=floor(vU*size);float b=mod(a.x+a.y,2.)*.5-.25;gl_FragColor.rgb=floor(gl_FragColor.rgb*10.+.5+b*.55)/10.;}`}};
 function NOISE2(){return`float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}\n`}
-let last='';try{last=sessionStorage.look}catch{}
-const k=new URLSearchParams(location.search).get('look')||location.hash.slice(1)||last,key=Object.hasOwn(Looks,k)?k:'felt';window.Look={key,...Looks[key]};
+const k=new URLSearchParams(location.search).get('look'),key=Object.hasOwn(Looks,k)?k:'story';window.Look={key,...Looks[key]};
 })();
