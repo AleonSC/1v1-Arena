@@ -11,7 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs;$(Root)Tools/ApexPress/Stand.cs;$(Root)Tools/ApexPress/Write.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs;$(Root)Assets/Scripts/Core/Net/Sim/*.cs" />
-    <Compile Include="$(Standing)*.cs;$(Standing)Sim/*.cs" Exclude="$(Standing)StandingAudio.cs;$(Standing)StandingSounds.cs;$(Standing)StandingType.cs" />
+    <Compile Include="$(Standing)*.cs;$(Standing)Sim/*.cs" Exclude="$(Standing)LastTwoStanding.cs;$(Standing)StandingAudio.cs;$(Standing)StandingSounds.cs;$(Standing)StandingType.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>
 </Project>

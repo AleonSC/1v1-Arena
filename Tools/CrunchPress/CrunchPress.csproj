@@ -11,7 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs;$(Root)Tools/ApexPress/Stand.cs;$(Root)Tools/ApexPress/Write.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs;$(Root)Assets/Scripts/Core/Net/Sim/*.cs" />
-    <Compile Include="$(Crunch)*.cs;$(Crunch)Sim/*.cs" Exclude="$(Crunch)CrunchAudio.cs" />
+    <Compile Include="$(Crunch)*.cs;$(Crunch)Sim/*.cs" Exclude="$(Crunch)BigCrunch.cs;$(Crunch)CrunchAudio.cs" />
     <Compile Include="$(Root)Assets/Scripts/Scenarios/Neon/NeonSounds.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>
