@@ -25,6 +25,7 @@ static class Pictures
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var g = new Duel(seed);
         var brains = new[] { new Brain(0.75f, seed), new Brain(0.75f, seed + 7) };
+        if (Environment.GetEnvironmentVariable("STANDING_MENU") != null) Street.Looks.RemoveAll(l => l.Kind == "fire" && l.Spot.x > 5f); // on the bus, right behind a head
         var view = new StandingView(new GameObject("Game").transform);
         var hud = new StandingHud();
         Controls.OnPad = Environment.GetEnvironmentVariable("STANDING_PAD") != null;

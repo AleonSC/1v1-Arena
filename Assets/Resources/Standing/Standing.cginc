@@ -9,12 +9,19 @@ float4 _StandingNow;      // seconds, and how much brighter it is than in a figh
 float4 _StandingLamps[6]; // where, and 1 / how far each goes
 float4 _StandingGlows[6]; // their colours
 
-static const float3 Fog = float3(0.254, 0.216, 0.171), Sun = float3(1.0, 0.597, 0.314) * 4.2;
+static const float3 Fog = float3(0.205, 0.205, 0.2), Sun = float3(1.0, 0.56, 0.25) * 5.6, Low = normalize(float3(-0.62, 0.3, 0.52)); // Low: where the sun glows through the cloud
+
+/// The haze in some direction: cold, but towards the sun it burns.
+float3 Haze(float3 way)
+{
+    float s = saturate(dot(way, Low));
+    return Fog + float3(0.15, 0.05, -0.03) * (s * s * s) + float3(0.16, 0.06, 0.0) * pow(s, 20.0);
+}
 
 float3 Tone(float3 c)
 {
     float l = dot(c, float3(0.3, 0.56, 0.14));
-    c = lerp(l.xxx, c, 0.62) * float3(1.02, 1.0, 0.95) * (1.75 / 0.6 * (1.0 + _StandingNow.y));
+    c = lerp(l.xxx, c, 0.84) * float3(1.0, 1.0, 0.98) * (1.95 / 0.6 * (1.0 + _StandingNow.y));
     float3 v = float3(dot(c, float3(0.59719, 0.35458, 0.04823)), dot(c, float3(0.07600, 0.90834, 0.01566)), dot(c, float3(0.02840, 0.13383, 0.83777)));
     v = (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.4329510) + 0.238081);
     return saturate(float3(dot(v, float3(1.60475, -0.53108, -0.07367)), dot(v, float3(-0.10208, 1.10813, -0.00605)), dot(v, float3(-0.00327, -0.07276, 1.07602))));
@@ -34,9 +41,9 @@ float4 Film(float3 c, float alpha)
 float3 Paint(float3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 
 /// The same through the haze that lies between. It comes last, on top of the film: like that it stays as grey as it is meant to be.
-float4 Hazy(float3 c, float far, float alpha)
+float4 Hazy(float3 c, float far, float3 way, float alpha)
 {
-    c = lerp(LinearToGammaSpace(Fog), LinearToGammaSpace(Tone(max(c, 0.0))), exp(-far * far * 0.00042));
+    c = lerp(LinearToGammaSpace(Haze(way)), LinearToGammaSpace(Tone(max(c, 0.0))), exp(-far * far * 0.00042));
     #ifndef UNITY_COLORSPACE_GAMMA
     c = Paint(c);
     #endif
@@ -48,9 +55,9 @@ float3 SkyLight(float3 n)
     float h = max(n.y, 0.0);
     float2 p = float2(n.x, -n.z) / (h + 0.22);
     float a = tex2Dlod(_Grime, float4(p * 0.07 + _StandingNow.x * 0.0011, 0.0, 1.0)).r * 0.6 + tex2Dlod(_Grime, float4(p * 0.17 - _StandingNow.x * 0.0017, 0.0, 1.0)).r * 0.4;
-    float3 c = lerp(Fog, lerp(float3(0.105, 0.105, 0.108), float3(0.3, 0.28, 0.255), smoothstep(0.25, 0.8, a)), smoothstep(0.0, 0.38, h));
-    float s = max(dot(n, normalize(float3(-0.62, 0.3, 0.52))), 0.0);
-    return c + float3(1.0, 0.6, 0.32) * (pow(s, 7.0) * 0.34 + pow(s, 90.0) * 0.55) * (1.2 - a);
+    float3 c = lerp(Haze(n), lerp(float3(0.075, 0.085, 0.1), float3(0.27, 0.27, 0.27), smoothstep(0.25, 0.8, a)), smoothstep(0.0, 0.38, h));
+    float s = max(dot(n, Low), 0.0);
+    return c + float3(1.0, 0.47, 0.16) * (pow(s, 7.0) * 0.2 + pow(s, 160.0) * 0.9) * (1.25 - a);
 }
 
 /// The normal with what a picture adds to it. No tangents are needed: which way the picture lies follows from how it runs over the screen.
@@ -70,7 +77,7 @@ float3 Bumped(float3 n, float3 world, float2 uv, float3 bump)
 float3 Lit(float3 paint, float3 n, float3 v, float3 world, float shade, float rough, float metal)
 {
     float3 l = _WorldSpaceLightPos0.xyz, sun = Sun * saturate(dot(n, l)) * shade;
-    float3 all = sun + lerp(float3(0.045, 0.031, 0.02), float3(0.912, 0.958, 1.018), n.y * 0.5 + 0.5);
+    float3 all = sun + lerp(float3(0.3, 0.24, 0.19), float3(1.08, 1.22, 1.4), n.y * 0.5 + 0.5);
     for (int i = 0; i < 6; i++)
     {
         float3 to = _StandingLamps[i].xyz - world;

@@ -137,10 +137,12 @@ namespace Standing.Sim
                     p.Speed = d * v; p.Ground = false;
                     bool stuck = p.ActFor > 0.4f && (p.At - p.From).magnitude < v * dt * 0.25f;
                     p.From = p.At;
-                    if (l >= 1.5f && !stuck && !jump && p.ActFor <= 2f) break;
-                    p.Act = Act.None; p.Climb = Rules.Climb; p.Hooked = 0.5f; jump = false;
+                    // near the end they take hold of the first edge there is; until then it pulls them on
                     var flat = new Vector2(d.x, d.z);
-                    if (!Ledge(p, flat / Mathf.Max(flat.magnitude, 1e-6f), 2.6f)) p.Speed = new Vector3(p.Speed.x * 0.55f, Mathf.Max(p.Speed.y * 0.4f, 0f) + 4.2f, p.Speed.z * 0.55f);
+                    bool held = (l < 1.5f || stuck) && !jump && (Ledge(p, flat / Mathf.Max(flat.magnitude, 1e-6f), 3.3f) || Ledge(p, w / Mathf.Max(w.magnitude, 1e-6f), 3.3f));
+                    if (!held && l >= 0.5f && !stuck && !jump && p.ActFor <= 2f) break;
+                    p.Climb = Rules.Climb; p.Hooked = 0.5f; jump = false;
+                    if (!held) { p.Act = Act.None; p.Speed = new Vector3(p.Speed.x * 0.55f, Mathf.Max(p.Speed.y * 0.4f, 0f) + 4.2f, p.Speed.z * 0.55f); }
                     break;
                 }
             }
@@ -177,7 +179,7 @@ namespace Standing.Sim
                 bool free = false;
                 for (int n = 0; n < 8; n++) { float t = Street.Inside(X, y, Z, 1f, 0.3f, true); if (t < 0f) { free = true; break; } y = t; }
                 float d = y - p.At.y;
-                if (!free || d <= Rules.Step || d > up || y > 8.5f || Street.Inside(p.At.x, y, p.At.z, 1f, 0.3f) >= 0f) continue;
+                if (!free || d <= Rules.Step || d > up || y > 8.5f || Street.Inside(p.At.x, p.At.y + 0.05f, p.At.z, d + 0.95f, 0.3f) >= 0f) continue; // not through what is above them
                 bool over = false, on = false;
                 Vector3 to = default;
                 if (d <= 1.4f)
@@ -185,7 +187,8 @@ namespace Standing.Sim
                     {
                         float r = 0.95f + 0.35f * n, u = p.At.x + dx * r, v = p.At.z + dz * r;
                         if (Street.Inside(u, y, v, 1f) >= 0f) break;
-                        if (Street.Inside(u, p.At.y + 0.02f, v, 1f) < 0f) { over = true; to = new Vector3(u, p.At.y, v); break; }
+                        // free all the way down: when there is a floor in between, that is where they want to be, and not under it
+                        if (Street.Inside(u, p.At.y + 0.02f, v, d + 0.98f) < 0f) { over = true; to = new Vector3(u, p.At.y, v); break; }
                     }
                 for (int n = 0; n < 3 && !over && !on; n++)
                 {
@@ -197,7 +200,7 @@ namespace Standing.Sim
                 bool tall = d > 1.4f;
                 float s = p.Flat.magnitude;
                 Begin(p, tall ? Act.Mantle : Act.Vault, new Vector2(dx, dz));
-                p.ActLong = tall ? 0.44f : over ? 0.3f : 0.26f;
+                p.ActLong = tall ? 0.44f * Mathf.Max(1f, d / 2.6f) : over ? 0.3f : 0.26f;
                 p.From = p.At; p.To = to; p.Top = y; p.Over = over; p.Pace = tall ? 3f : Mathf.Max(5.2f * p.Fit, s); p.WallAgo = 9f;
                 Say(Ev.Vault, p.Who, p.At, n: tall ? 1 : 0);
                 return true;
@@ -246,7 +249,7 @@ namespace Standing.Sim
             else if (y <= 0f) on = 0f;
             else if (was && p.Act != Act.Hook)
             {
-                float q = Street.Inside(p.At.x, p.At.y - Rules.Step, p.At.z, 0.2f);
+                float q = Street.Inside(p.At.x, p.At.y - Rules.Step, p.At.z, Rules.Step - 0.002f); // the highest: a thin floor may lie on top of a wall
                 if (q >= 0f && q <= p.At.y) on = q; else if (p.At.y <= Rules.Step) on = 0f;
             }
             if (on >= 0f)
