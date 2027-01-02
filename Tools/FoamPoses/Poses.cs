@@ -8,8 +8,8 @@ using Den.Sim;
 using UnityEngine;
 
 /// <summary>
-/// Some moments out of Sold Separately, limb by limb, each standing at the origin and looking along +z: Art/Foam/work/poses.json.
-/// Art/Foam/menu.py makes the menu's picture of two of them, without Unity.
+/// Some moments out of Sold Separately, limb by limb, each standing at the origin and looking along +z: Art/SoldSeparately/work/poses.json.
+/// Art/SoldSeparately/menu.py makes the menu's picture of two of them, without Unity.
 /// </summary>
 static class Poses
 {
@@ -35,7 +35,7 @@ static class Poses
             ["duck"] = One(new Dodger { T = 1f, Low = 1f, Eyes = eyes }),
             ["ready"] = One(new Dodger { T = 1f, Eyes = eyes }),
         };
-        string work = Environment.GetEnvironmentVariable("FOAM_WORK") ?? Path.Combine(Folder(), "..", "..", "Art", "Foam", "work");
+        string work = Environment.GetEnvironmentVariable("FOAM_WORK") ?? Path.Combine(Folder(), "..", "..", "Art", "SoldSeparately", "work");
         Directory.CreateDirectory(work);
         File.WriteAllText(Path.Combine(work, "poses.json"), "{\n" + string.Join(",\n", all.Select(p => "\"" + p.Key + "\":" + p.Value)) + "\n}\n");
         Console.WriteLine(string.Join(" ", all.Keys));

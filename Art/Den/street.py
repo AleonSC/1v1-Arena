@@ -13,7 +13,7 @@ from outside import *
 from mathutils.bvhtree import BVHTree
 
 KINDS = {n: i for i, n in enumerate('Coat Siding Shingle Lawn Tar Leaves Bark Shiny Window Curtain Lit Door CarPaint CarGlass Head Tail Skin Hair Shirt Trousers Shoe Walk'.split())}  # Street.cginc has the same
-CAUSE = {0: 'Coat', 1: 'Shiny', 2: 'CarPaint', 3: 'Coat', 4: 'CarGlass', 5: 'Shiny', 14: 'Coat', 18: 'Leaves', 22: 'Head', 23: 'Tail', 24: 'CarPaint', 31: 'Bark'}  # what Cause/Cars.fbx and Road.fbx are made of
+CAUSE = {0: 'Coat', 1: 'Shiny', 2: 'CarPaint', 3: 'Coat', 4: 'CarGlass', 5: 'Shiny', 14: 'Coat', 18: 'Leaves', 22: 'Head', 23: 'Tail', 24: 'CarPaint', 31: 'Bark'}  # what ProbableCause/Cars.fbx and Road.fbx are made of
 kit.MATERIALS.update({n: ('None', 1.0, 0.3, 0.0) for n in KINDS})
 kit.material = lambda name: bpy.data.materials.get(name) or bpy.data.materials.new(name)
 AFAR = 110.0  # from there on trees have fewer leaves

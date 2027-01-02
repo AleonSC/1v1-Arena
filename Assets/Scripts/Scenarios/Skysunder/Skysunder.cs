@@ -5,7 +5,7 @@ using InputQueue = Fighting.InputQueue;
 
 /// <summary>
 /// A duel out in the void, on one of six stages picked at random: two rivals, five forms each, bought in the middle of the fight. The rules are in
-/// Skysunder/Sim (numbers in Rules.cs), how it looks in Skysunder/SunderView.cs, and the models come from Art/Sunder. This fits it
+/// Skysunder/Sim (numbers in Rules.cs), how it looks in Skysunder/SunderView.cs, and the models come from Art/Skysunder. This fits it
 /// into the arena.
 ///
 /// Online the host sends the whole fight, and the joiner's runs ahead of it, by just enough for what they press to arrive in time:

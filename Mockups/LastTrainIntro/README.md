@@ -20,5 +20,5 @@ To change it, in `Assets/Scripts/Scenarios/LastTrain/`:
 - `TrainIntro.cs`: when everything happens (at the top), the camera, the tumbleweed, the train and the eyes.
 - `TrainIntroSound.cs`: everything you hear, all made in code.
 - `TrainView.Intro.cs`: how it gets on screen, with smoke, dust and sand.
-- `TrainCut.cs` and `Resources/Train/TrainCut.shader`: the smear of the passing train, the wipe, the whip and the title.
-- `Stare` in `Resources/Train/TrainSolid.shader`: how the eyes move. The title's letters come from `Art/Train/title.py`.
+- `TrainCut.cs` and `Resources/LastTrain/TrainCut.shader`: the smear of the passing train, the wipe, the whip and the title.
+- `Stare` in `Resources/LastTrain/TrainSolid.shader`: how the eyes move. The title's letters come from `Art/LastTrain/title.py`.

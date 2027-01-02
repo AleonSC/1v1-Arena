@@ -272,7 +272,7 @@ namespace Belt.Tests
         {
             var at = new System.IO.DirectoryInfo(TestContext.CurrentContext.TestDirectory);
             while (at != null && !System.IO.Directory.Exists(System.IO.Path.Combine(at.FullName, "Assets", "Resources"))) at = at.Parent;
-            return Person.Read(System.IO.File.ReadAllBytes(System.IO.Path.Combine(at.FullName, "Assets", "Resources", "Belt", "People.bytes")));
+            return Person.Read(System.IO.File.ReadAllBytes(System.IO.Path.Combine(at.FullName, "Assets", "Resources", "MixedSignals", "People.bytes")));
         }
 
         [Test]

@@ -17,7 +17,7 @@ namespace Ends.Sim
 
     /// <summary>
     /// The space station: four modules round a node, and a bay with a view. All of it is boxes that open into each other, and that is
-    /// all anything ever bumps into. Art/Ends/plan.py has the same numbers; a test compares them.
+    /// all anything ever bumps into. Art/LooseEnds/plan.py has the same numbers; a test compares them.
     /// x is to the right, z ahead, and there's an up only because the labels say so.
     /// </summary>
     public static class Station

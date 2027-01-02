@@ -5,7 +5,7 @@ namespace Buzz.Sim
 {
     /// <summary>
     /// The arcade after closing time. x goes from the pinball table (0) to the prizes (110), z from the wall behind the cabinets (0) to the
-    /// skee-ball lanes (62). Models: Art/Buzz/arcade.py, which reads the course from here; what moves must fit it.
+    /// skee-ball lanes (62). Models: Art/BuzzOff/arcade.py, which reads the course from here; what moves must fit it.
     /// </summary>
     public sealed class Arcade : Map
     {

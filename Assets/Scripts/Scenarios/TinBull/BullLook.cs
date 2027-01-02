@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace Bull
 {
-    /// <summary>The models of Tin Bull, from Resources/Bull/Bull.bytes. Art/Bull/pack.py builds that and says what is in it.</summary>
+    /// <summary>The models of Tin Bull, from Resources/TinBull/Bull.bytes. Art/TinBull/pack.py builds that and says what is in it.</summary>
     public static class BullLook
     {
         static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
@@ -18,7 +18,7 @@ namespace Bull
             get
             {
                 if (grain != null) return grain;
-                var all = Resources.Load<TextAsset>("Bull/Grain").bytes;
+                var all = Resources.Load<TextAsset>("TinBull/Grain").bytes;
                 var px = new Color32[256 * 256];
                 for (int i = 0; i < px.Length; i++) px[i] = new Color32(all[i * 4], all[i * 4 + 1], all[i * 4 + 2], all[i * 4 + 3]);
                 grain = new Texture2D(256, 256, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Repeat, hideFlags = HideFlags.DontUnloadUnusedAsset };
@@ -47,15 +47,15 @@ namespace Bull
 
         public static Shader Get(string name)
         {
-            var shader = Resources.Load<Shader>("Bull/" + name);
-            if (shader == null) Debug.LogError("Missing shader: Resources/Bull/" + name);
+            var shader = Resources.Load<Shader>("TinBull/" + name);
+            if (shader == null) Debug.LogError("Missing shader: Resources/TinBull/" + name);
             return shader;
         }
 
         static void Load()
         {
             if (meshes.Count > 0) return;
-            var all = Resources.Load<TextAsset>("Bull/Bull").bytes;
+            var all = Resources.Load<TextAsset>("TinBull/Bull").bytes;
             int at = 0;
             int Int() { at += 4; return BitConverter.ToInt32(all, at - 4); }
             float Float() { at += 4; return BitConverter.ToSingle(all, at - 4); }

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Bridge
 {
-    /// <summary>Brings in the models made in Blender (see Art/Handoff). The cases and what's in them are of the living room's materials, the bridge has its own.</summary>
+    /// <summary>Brings in the models made in Blender (see Art/TheHandoff). The cases and what's in them are of the living room's materials, the bridge has its own.</summary>
     public static class BridgeLook
     {
         static readonly Dictionary<string, Material> made = new Dictionary<string, Material>();
@@ -12,16 +12,16 @@ namespace Bridge
 
         static Shader Load(ref Shader shader, string name)
         {
-            if (shader == null) shader = Resources.Load<Shader>("Handoff/" + name);
+            if (shader == null) shader = Resources.Load<Shader>("TheHandoff/" + name);
             if (shader != null) return shader;
-            Debug.LogError("Missing shader: Resources/Handoff/" + name);
+            Debug.LogError("Missing shader: Resources/TheHandoff/" + name);
             return shader = Make.LitBase.shader;
         }
 
         static Material New(string key, Shader shader, string slot, float kind)
         {
             var m = new Material(shader) { name = "Bridge " + key, hideFlags = HideFlags.DontUnloadUnusedAsset };
-            m.SetTexture("_Fog", Resources.Load<Texture2D>("Handoff/Fog"));
+            m.SetTexture("_Fog", Resources.Load<Texture2D>("TheHandoff/Fog"));
             m.SetFloat(slot, kind);
             return made[key] = m;
         }
@@ -31,7 +31,7 @@ namespace Bridge
         {
             if (made.TryGetValue(surface, out var m) && m != null) return m;
             m = New(surface, Load(ref solid, "Bridge"), "_Kind", surface == "Iron" ? 0f : surface == "Stone" ? 1f : surface == "Lamp" ? 2f : 3f);
-            m.mainTexture = Resources.Load<Texture2D>("Handoff/Far");
+            m.mainTexture = Resources.Load<Texture2D>("TheHandoff/Far");
             return m;
         }
 
@@ -50,8 +50,8 @@ namespace Bridge
             var holder = new GameObject(name).transform;
             holder.SetParent(parent, false);
             var model = new DenModel(holder);
-            var source = Resources.Load<GameObject>("Handoff/" + name);
-            if (source == null) { Debug.LogError("Missing model: Resources/Handoff/" + name); return model; }
+            var source = Resources.Load<GameObject>("TheHandoff/" + name);
+            if (source == null) { Debug.LogError("Missing model: Resources/TheHandoff/" + name); return model; }
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
             Object.Instantiate(source, holder, false);
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))

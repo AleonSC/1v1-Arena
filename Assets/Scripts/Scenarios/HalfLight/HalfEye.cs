@@ -105,7 +105,7 @@ namespace HalfPipe
         public void Free() => Drop();
     }
 
-    /// <summary>Makes the picture of what that saw (Resources/HalfPipe/HalfFilm.shader).</summary>
+    /// <summary>Makes the picture of what that saw (Resources/HalfLight/HalfFilm.shader).</summary>
     [RequireComponent(typeof(Camera))]
     public sealed class HalfPicture : MonoBehaviour
     {

@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Two children's race to the moon: land softly and with fuel to spare, dig up what you can lift, and be back in your hoop before time is up.
 /// The rules are in MoonRace/Sim (numbers in Rules.cs, the ground and what is in it in Luna.cs), how it looks in MoonRace/LunarView.cs, and the
-/// models come from Art/Lunar. This fits it into the arena.
+/// models come from Art/MoonRace. This fits it into the arena.
 ///
 /// Online the whole game is sent, and the joiner's machine runs its own a little ahead of it: see MoonRace/Sim/Online.cs.
 /// </summary>

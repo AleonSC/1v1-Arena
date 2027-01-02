@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Showroom
 {
-    /// <summary>What things are made of, in the order of Art/Showroom/pack.py, and which wood that is when it's dark, lit by the flashlight, or lit by the lamps.</summary>
+    /// <summary>What things are made of, in the order of Art/FloorModel/pack.py, and which wood that is when it's dark, lit by the flashlight, or lit by the lamps.</summary>
     public static class ShowWoods
     {
         public const byte Floor = 0, Wall = 1, Paper = 2, Skirting = 3, Frame = 4, Glass = 5, Brass = 6, Exit = 7, Plinth = 10, Chair = 11, ChairTrim = 12, You = 13, YouTrim = 14, Dent = 15, Wood = 22, WoodB = 23, Pot = 38, ShadeA = 30, ShadeB = 31, Rug = 33, RugB = 34, RugC = 35, Ceramic = 29, Lens = 48, Night = 65;

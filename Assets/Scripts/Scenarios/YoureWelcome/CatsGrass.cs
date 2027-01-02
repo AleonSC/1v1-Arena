@@ -92,7 +92,7 @@ namespace Cats
 
         // ---------------------------------------------------------------- the garden from above
 
-        /// <summary>Where people go all the time: from the deck to the pond, the shed and the washing line. The same as in Art/Cats/garden.py.</summary>
+        /// <summary>Where people go all the time: from the deck to the pond, the shed and the washing line. The same as in Art/YoureWelcome/garden.py.</summary>
         static readonly Vector2[][] paths =
         {
             new[] { new Vector2(-1.5f, 7.6f), new Vector2(-2.4f, 4.4f), new Vector2(-6.0f, 0.6f), new Vector2(-8.2f, -3.4f) },

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Writes down how both players of Ricochet stand in the picture on the menu, which Art/Neon/menu.py makes. In this folder: dotnet run -->
+  <!-- Writes down how both players of Ricochet stand in the picture on the menu, which Art/Ricochet/menu.py makes. In this folder: dotnet run -->
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>

@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Crunch
 {
-    /// <summary>What you see: thirty-six thousand planets round seven black holes, two gods above them, and the light of all that. How it looks is in the shaders (Resources/Crunch).</summary>
+    /// <summary>What you see: thirty-six thousand planets round seven black holes, two gods above them, and the light of all that. How it looks is in the shaders (Resources/BigCrunch).</summary>
     public sealed class CrunchView : Foresight.IPicture<Heavens>
     {
         const int N = Rules.Planets, Across = 256, Down = (N + Across - 1) / Across, Tails = 1600, Dots = 30;

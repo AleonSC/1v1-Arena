@@ -1,9 +1,9 @@
-// Draws what Frames.cs wrote down, in Chromium: node see.js [width] [height] [name ...]. Pictures go to Art/Wizard/work/<name>.png.
+// Draws what Frames.cs wrote down, in Chromium: node see.js [width] [height] [name ...]. Pictures go to Art/WizardDuel/work/<name>.png.
 // The game's own shaders do it. They are compiled as they are, by a real HLSL compiler, so what's wrong with one shows up here:
 //   apt-get install glslang-tools spirv-cross
 // PART=1/4 draws every fourth picture from the second on, HUD=0 leaves out the HUD. Not in it: shaking, and the clock at the top.
 const fs = require('fs'), path = require('path'), http = require('http'), { execFileSync } = require('child_process'), { chromium } = require('playwright');
-const root = path.join(__dirname, '..', '..'), work = path.join(root, 'Art', 'Wizard', 'work'), assets = path.join(root, 'Assets', 'Resources');
+const root = path.join(__dirname, '..', '..'), work = path.join(root, 'Art', 'WizardDuel', 'work'), assets = path.join(root, 'Assets', 'Resources');
 const W = +process.argv[2] || 1280, H = +process.argv[3] || 720, only = process.argv.slice(4).map(n => n.split(':')[0]), [PART, PARTS] = (process.env.PART || '0/1').split('/').map(Number), HUD = process.env.HUD !== '0';
 
 // ---------------------------------------------------------------- from Unity's HLSL to WebGL

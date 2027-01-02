@@ -4,7 +4,7 @@ namespace Train
 {
     /// <summary>
     /// One picture on the screen, and what it takes: a camera that sees the train, up to twice as large as it's shown, as light and
-    /// inks (Resources/Train/TrainSolid), and another one that has TrainPage print that.
+    /// inks (Resources/LastTrain/TrainSolid), and another one that has TrainPage print that.
     /// </summary>
     public sealed class TrainReel
     {
@@ -85,7 +85,7 @@ namespace Train
         }
     }
 
-    /// <summary>Prints what that saw (Resources/Train/TrainPage.shader).</summary>
+    /// <summary>Prints what that saw (Resources/LastTrain/TrainPage.shader).</summary>
     [RequireComponent(typeof(Camera))]
     public sealed class TrainPage : MonoBehaviour
     {

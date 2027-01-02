@@ -1,5 +1,5 @@
 """The first way of dressing Model-Storage's two bodies, with coats, hats and bags made here. Hush's own people are made by
-people.py now; the gardener in Cats (../Cats/owner.py) is still dressed with these.
+people.py now; the gardener in Cats (../YoureWelcome/owner.py) is still dressed with these.
 
 The first texture coordinate isn't one: it says which of a person's colours a face takes, see SLOTS. The vertex colours are only the
 shades within it.

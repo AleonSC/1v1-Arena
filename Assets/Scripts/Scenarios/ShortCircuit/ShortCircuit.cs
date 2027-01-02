@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Two remote control cars on a small track that both see all of. First each picks a car on the workbench, then they race over a road rug, through
 /// the backyard, or along a chalk line on the sidewalk. The rules are in ShortCircuit/Sim (numbers in Rules.cs, the tracks in Track.cs), how it
-/// looks in ShortCircuit/RcView.cs, and the places and models come from Art/Rc. This fits it into the arena.
+/// looks in ShortCircuit/RcView.cs, and the places and models come from Art/ShortCircuit. This fits it into the arena.
 ///
 /// Online the whole race is sent, and the joiner's machine runs its own a little ahead of it: see ShortCircuit/Sim/Online.cs.
 /// </summary>

@@ -16,7 +16,7 @@ X = lambda x: x + maps.MID
 def goods_paint():
     """The shop's: the label times the colour of the corner, whose alpha says how shiny it is."""
     m = bpy.data.materials.new('Goods'); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; b = next(x for x in n if x.type == 'BSDF_PRINCIPLED')
-    c, t, mix = n.new('ShaderNodeVertexColor'), n.new('ShaderNodeTexImage'), n.new('ShaderNodeMix'); c.layer_name = 'Col'; t.image = bpy.data.images.load(os.path.join(RES, 'Mart', 'Goods.png')); mix.data_type, mix.blend_type = 'RGBA', 'MULTIPLY'; mix.inputs['Factor'].default_value = 1
+    c, t, mix = n.new('ShaderNodeVertexColor'), n.new('ShaderNodeTexImage'), n.new('ShaderNodeMix'); c.layer_name = 'Col'; t.image = bpy.data.images.load(os.path.join(RES, 'ExpressLane', 'Goods.png')); mix.data_type, mix.blend_type = 'RGBA', 'MULTIPLY'; mix.inputs['Factor'].default_value = 1
     l.new(t.outputs['Color'], mix.inputs['A']); l.new(c.outputs['Color'], mix.inputs['B']); l.new(mix.outputs['Result'], b.inputs['Base Color']); b.inputs['Roughness'].default_value = .42; return m
 
 

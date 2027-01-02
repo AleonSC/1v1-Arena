@@ -13,7 +13,7 @@ namespace Wizardry
 
         readonly View view;
         readonly Texture2D[] icons = new Texture2D[SpellBook.Count];
-        readonly Texture2D frame, gem, orb, reticle;   // Art/Wizard/hud.py
+        readonly Texture2D frame, gem, orb, reticle;   // Art/WizardDuel/hud.py
         static readonly Color Gold = new Color(0.86f, 0.66f, 0.32f), Edge = new Color(0.30f, 0.21f, 0.09f);
         readonly float[] shown = { Rules.Full, Rules.Full }; // health bars drain a moment after the hit
         readonly float[,] ready = new float[2, SpellBook.Count]; // since it could be cast again, for a flash
@@ -21,9 +21,9 @@ namespace Wizardry
         public Hud(View view)
         {
             this.view = view;
-            for (int s = 0; s < icons.Length; s++) icons[s] = Resources.Load<Texture2D>("Wizard/Icon_" + (Spell)s);
-            frame = Resources.Load<Texture2D>("Wizard/Icon_Frame"); gem = Resources.Load<Texture2D>("Wizard/Icon_Gem");
-            orb = Resources.Load<Texture2D>("Wizard/Icon_Orb"); reticle = Resources.Load<Texture2D>("Wizard/Icon_Reticle");
+            for (int s = 0; s < icons.Length; s++) icons[s] = Resources.Load<Texture2D>("WizardDuel/Icon_" + (Spell)s);
+            frame = Resources.Load<Texture2D>("WizardDuel/Icon_Frame"); gem = Resources.Load<Texture2D>("WizardDuel/Icon_Gem");
+            orb = Resources.Load<Texture2D>("WizardDuel/Icon_Orb"); reticle = Resources.Load<Texture2D>("WizardDuel/Icon_Reticle");
         }
 
         public void Reset(Sim sim)

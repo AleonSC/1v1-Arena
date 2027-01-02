@@ -4,7 +4,7 @@ namespace Fair.Sim
 {
     /// <summary>
     /// The fair from one end to the other: x to the right, y up, z on. Where the stops are, what stands in the way between them, and where
-    /// whatever moves by itself is at any time. Art/Fair/fair.py builds the same places; change both.
+    /// whatever moves by itself is at any time. Art/PopEm/fair.py builds the same places; change both.
     /// </summary>
     public static class Track
     {

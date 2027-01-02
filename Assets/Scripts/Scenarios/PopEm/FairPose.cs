@@ -282,7 +282,7 @@ namespace Fair
         }
     }
 
-    /// <summary>Which of a toon's parts can be seen: see PART in Art/Fair/toons.py.</summary>
+    /// <summary>Which of a toon's parts can be seen: see PART in Art/PopEm/toons.py.</summary>
     public static class Face
     {
         const int Open = 1 << 1, Pupil = 1 << 2, Shut = 1 << 3, Crossed = 1 << 4, Flat = 1 << 5, Smile = 1 << 6, Mouth = 1 << 7, Brows = 1 << 8, HandL = 1 << 9, HandR = 1 << 10, Teeth = 1 << 13;

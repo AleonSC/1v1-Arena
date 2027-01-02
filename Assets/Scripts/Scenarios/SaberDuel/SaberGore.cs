@@ -220,7 +220,7 @@ namespace Saber
             {
                 var s = new Skin { On = r, Was = r is SkinnedMeshRenderer k ? k.sharedMesh : r.GetComponent<MeshFilter>()?.sharedMesh, Wore = r.sharedMaterials };
                 if (s.Was == null) continue;
-                if (!s.Was.isReadable) { Debug.LogWarning($"Saber Duel: {s.Was.name} can't be read, so limbs stay on. Reimport Assets/Resources/Saber."); return; }
+                if (!s.Was.isReadable) { Debug.LogWarning($"Saber Duel: {s.Was.name} can't be read, so limbs stay on. Reimport Assets/Resources/SaberDuel."); return; }
                 s.Now = Keep(UnityEngine.Object.Instantiate(s.Was));
                 s.Now.name = s.Was.name + " (hard mode)";
                 s.Now.hideFlags = HideFlags.DontSave;

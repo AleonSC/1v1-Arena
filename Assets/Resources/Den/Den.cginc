@@ -50,7 +50,7 @@ UNITY_DECLARE_TEX2D_NOSAMPLER(_DenBare); // the light behind them and in their s
 #define BED_END -3.69 // its far wall, and its right one
 #define BED_SIDE -2.02
 #include "DenStage.cginc"
-#include "../Lava/LavaLight.cginc"
+#include "../TheFloorIsLava/LavaLight.cginc"
 
 static const float TOP = 6; // the brightest light the pictures hold
 #define GARAGE_LOUD half2(2.5, 2.2) // how much brighter the garage's lamps, and what's always on in there, are than they were baked: see Homely

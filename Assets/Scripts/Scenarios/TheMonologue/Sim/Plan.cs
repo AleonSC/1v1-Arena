@@ -5,7 +5,7 @@ namespace Lair.Sim
 {
     public enum Trap { Henchmen, Sharks, Laser, Trapdoor, Press }
 
-    /// <summary>The lair as the rules see it, in metres. Art/Monologue/base.py has the same numbers: change both.</summary>
+    /// <summary>The lair as the rules see it, in metres. Art/TheMonologue/base.py has the same numbers: change both.</summary>
     public static class Plan
     {
         public const int Floors = 5, PerFloor = 3, Traps = Floors * PerFloor;

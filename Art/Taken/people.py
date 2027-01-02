@@ -7,7 +7,7 @@ from clothes import *
 from farmer import farmer
 from alien import alien
 
-_spec = importlib.util.spec_from_file_location('diver', os.path.join(HERE, '..', 'Dump', 'diver.py'))
+_spec = importlib.util.spec_from_file_location('diver', os.path.join(HERE, '..', 'DumpsterDive', 'diver.py'))
 _diver = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_diver)
 finger, light, limb = _diver.finger, _diver.light, _diver.limb
 

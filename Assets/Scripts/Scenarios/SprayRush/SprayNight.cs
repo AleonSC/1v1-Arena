@@ -84,11 +84,11 @@ public sealed class SprayNight
         floor = Shader.PropertyToID("_SprayFloor"), glow = Shader.PropertyToID("_SprayGlow"), low = Shader.PropertyToID("_SprayLow"), high = Shader.PropertyToID("_SprayHigh"),
         haze = Shader.PropertyToID("_SprayHaze"), far = Shader.PropertyToID("_SprayFar"), site_ = Shader.PropertyToID("_SpraySite");
 
-    /// <summary>A new material of one of the shaders in Resources/Spray. Whoever asks destroys it.</summary>
+    /// <summary>A new material of one of the shaders in Resources/SprayRush. Whoever asks destroys it.</summary>
     public static Material Look(string shader, SpraySite site)
     {
-        var s = Resources.Load<Shader>("Spray/" + shader);
-        if (s == null) { Debug.LogError("Missing shader: Resources/Spray/" + shader); s = Make.LitBase.shader; }
+        var s = Resources.Load<Shader>("SprayRush/" + shader);
+        if (s == null) { Debug.LogError("Missing shader: Resources/SprayRush/" + shader); s = Make.LitBase.shader; }
         var m = new Material(s) { name = shader };
         var p = Of(site);
         m.SetVector(size, new Vector4(SprayMap.Size, SprayMap.Size, SprayMap.Tall, 1f));

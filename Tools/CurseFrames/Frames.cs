@@ -10,14 +10,14 @@ using UnityEngine;
 
 /// <summary>
 /// Sets The Curse up at a few moments, lets the game's own CurseView and CurseHud draw them, and writes down what they'd
-/// have Unity show. dotnet run, then node see.js. Everything goes to Art/Curse/work.
+/// have Unity show. dotnet run, then node see.js. Everything goes to Art/TheCurse/work.
 /// </summary>
 static class Frames
 {
     const float Dt = 1f / 60f;
 
     static string Folder([CallerFilePath] string here = "") => Path.GetDirectoryName(here);
-    static readonly string work = Path.Combine(Folder(), "..", "..", "Art", "Curse", "work");
+    static readonly string work = Path.Combine(Folder(), "..", "..", "Art", "TheCurse", "work");
     static string N(float v) => v.ToString("0.######", CultureInfo.InvariantCulture);
     static string L(IEnumerable<float> v) => "[" + string.Join(",", v.Select(N)) + "]";
     static float[] F(Vector4 v) => new[] { v.x, v.y, v.z, v.w };

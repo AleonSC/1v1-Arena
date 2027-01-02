@@ -4,7 +4,7 @@
 # Needs dotnet, pip install bpy numpy pillow, node with playwright, and ffmpeg.
 set -e
 here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../.." && pwd); out=$(realpath -m "$1"); w=${2:-1280}; h=${3:-720}; who=${4:-0}
-work=$root/Art/Foam/work/intro
+work=$root/Art/SoldSeparately/work/intro
 rm -rf "$work"; mkdir -p "$work" "$(dirname "$out")"
 dotnet run --project "$here" -c Release -- "$work" "$who"
 python3 "$here/models.py" "$work" >/dev/null

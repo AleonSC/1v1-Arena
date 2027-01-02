@@ -67,7 +67,7 @@ static class Frames
 
     static void Main(string[] args)
     {
-        string root = Path.Combine(Folder(), "..", ".."), work = Environment.GetEnvironmentVariable("SUMO_WORK") ?? Path.Combine(root, "Art", "Sumo", "work"), models = Path.Combine(root, "Assets", "Resources", "Sumo");
+        string root = Path.Combine(Folder(), "..", ".."), work = Environment.GetEnvironmentVariable("SUMO_WORK") ?? Path.Combine(root, "Art", "SumoRing", "work"), models = Path.Combine(root, "Assets", "Resources", "SumoRing");
         Directory.CreateDirectory(work);
         File.WriteAllBytes(Path.Combine(work, "noise.bin"), Posts.PostsNoise.Make());
         foreach (string name in new[] { "Wrestler0", "Wrestler1", "Ring", "Still", "Floats", "Rice" }) Write(Path.Combine(work, name + ".bin"), SumoShapes.Read(File.ReadAllBytes(Path.Combine(models, name + ".bytes"))));

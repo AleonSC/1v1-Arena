@@ -478,18 +478,18 @@ namespace Ends.Tests
         [Test]
         public void TheArtHasTheSamePlan()
         {
-            string plan = Path.Combine(Application.dataPath, "..", "Art", "Ends", "plan.py");
+            string plan = Path.Combine(Application.dataPath, "..", "Art", "LooseEnds", "plan.py");
             if (!File.Exists(plan)) Assert.Ignore("no art here");
             string text = File.ReadAllText(plan);
             string F(float v) => v.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
             foreach (var (name, v) in new[] { ("HALF", Station.Half), ("NEAR", Station.Near), ("FAR", Station.Far), ("END", Station.End), ("HATCH", Station.Hatch), ("BAY", Station.Bay), ("BAY_END", Station.BayEnd), ("CORD", Rules.Cord) })
                 StringAssert.Contains($"{name} = {F(v)}\n", text.Replace("\r", ""));
             // slots.txt is written by plan.py
-            string slots = File.ReadAllText(Path.Combine(Application.dataPath, "..", "Art", "Ends", "slots.txt")).Replace("\r", "").Trim();
+            string slots = File.ReadAllText(Path.Combine(Application.dataPath, "..", "Art", "LooseEnds", "slots.txt")).Replace("\r", "").Trim();
             string V(Vector3 v) => $"{F(v.x + 0f)} {F(v.y + 0f)} {F(v.z + 0f)}".Replace("-0 ", "0 ");
             var mine = Station.All.Select(s => $"{s.Kind} {s.Room} {V(s.Pos)} {V(s.Out)} {V(s.Up)}").Concat(Station.Roots.Select(r => $"Root {V(r)}"));
             Assert.AreEqual(string.Join("\n", mine), slots);
-            string labels = File.ReadAllText(Path.Combine(Application.dataPath, "..", "Art", "Ends", "labels.py"));
+            string labels = File.ReadAllText(Path.Combine(Application.dataPath, "..", "Art", "LooseEnds", "labels.py"));
             foreach (string w in Labels.Word) StringAssert.Contains($"'{w}'", labels);
         }
     }

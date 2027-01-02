@@ -10,7 +10,7 @@ namespace Spy.Tests
     public class SpyTests
     {
         static Isle isle;
-        static Isle Island => isle ?? (isle = new Isle(File.ReadAllBytes(Path.Combine(Application.dataPath, "Resources", "Spy", "World.bytes"))));
+        static Isle Island => isle ?? (isle = new Isle(File.ReadAllBytes(Path.Combine(Application.dataPath, "Resources", "EyeSpy", "World.bytes"))));
         static Hunt New(int seed = 3) => new Hunt(Island, seed);
 
         /// <summary>Turns until the thing is right under the ring and nothing is in the way. False if it never shows.</summary>

@@ -9,7 +9,7 @@ import importlib.util, json
 from base import *
 import moderngl
 from PIL import Image
-spec = importlib.util.spec_from_file_location('handoff_look', os.path.join(HERE, '..', 'Handoff', 'look.py')); game = importlib.util.module_from_spec(spec); spec.loader.exec_module(game)
+spec = importlib.util.spec_from_file_location('handoff_look', os.path.join(HERE, '..', 'TheHandoff', 'look.py')); game = importlib.util.module_from_spec(spec); spec.loader.exec_module(game)
 
 # Where from, where to, how wide.
 LOOKS = {'door': ((-2.3, 1.55, 2.2), (-3.4, 1.3, 16), 70), 'left': ((-2.6, 1.55, 3.0), (-20, 1.4, 16), 70), 'right': ((-2.0, 1.55, 3.0), (18, 1.0, 14), 70), 'drive': ((-7.9, 1.55, 2.4), (-7.9, 1.2, 16), 70), 'bed': ((-6.0, 1.5, -5.5), (-20, 1.4, -4.5), 70),

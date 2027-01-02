@@ -4,7 +4,7 @@ namespace Fair
 {
     /// <summary>
     /// One picture on the screen, and what it takes: a camera that sees the fair, up to twice as large as it's shown, as keys and tones
-    /// (Resources/Fair/Fair.cginc), and another one that has FairPage.shader draw a page of an old cartoon from that.
+    /// (Resources/PopEm/Fair.cginc), and another one that has FairPage.shader draw a page of an old cartoon from that.
     /// </summary>
     public sealed class FairEye
     {
@@ -106,7 +106,7 @@ namespace Fair
         }
     }
 
-    /// <summary>Makes a page of what that saw: ink, paint, and ninety years in a tin (Resources/Fair/FairPage.shader).</summary>
+    /// <summary>Makes a page of what that saw: ink, paint, and ninety years in a tin (Resources/PopEm/FairPage.shader).</summary>
     [RequireComponent(typeof(Camera))]
     public sealed class FairPage : MonoBehaviour
     {

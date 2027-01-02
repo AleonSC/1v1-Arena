@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Writes the poses of Golden Parachute and Drop Quiz for the pictures that Art/Chute and Art/Quiz make of them. In this folder: dotnet run -->
+  <!-- Writes the poses of Golden Parachute and Drop Quiz for the pictures that Art/GoldenParachute and Art/DropQuiz make of them. In this folder: dotnet run -->
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>

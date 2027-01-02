@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace Robbers
 {
-    /// <summary>The models and colours of Robbers and Robbers, from Resources/Robbers/House.bytes. Art/Robbers/pack.py builds that and says what is in it.</summary>
+    /// <summary>The models and colours of Robbers and Robbers, from Resources/RobbersAndRobbers/House.bytes. Art/RobbersAndRobbers/pack.py builds that and says what is in it.</summary>
     public static class RobbersLook
     {
         public const int Colors = 128;
@@ -33,7 +33,7 @@ namespace Robbers
             get
             {
                 if (grain != null) return grain;
-                var all = Resources.Load<TextAsset>("Robbers/Grain").bytes;
+                var all = Resources.Load<TextAsset>("RobbersAndRobbers/Grain").bytes;
                 var px = new Color32[256 * 256];
                 for (int i = 0; i < px.Length; i++) px[i] = new Color32(all[i * 4], all[i * 4 + 1], all[i * 4 + 2], all[i * 4 + 3]);
                 return grain = Picture(256, 256, px, FilterMode.Bilinear);
@@ -73,15 +73,15 @@ namespace Robbers
 
         public static Shader Get(string name)
         {
-            var shader = Resources.Load<Shader>("Robbers/" + name);
-            if (shader == null) Debug.LogError("Missing shader: Resources/Robbers/" + name);
+            var shader = Resources.Load<Shader>("RobbersAndRobbers/" + name);
+            if (shader == null) Debug.LogError("Missing shader: Resources/RobbersAndRobbers/" + name);
             return shader;
         }
 
         static void Load()
         {
             if (meshes.Count > 0) return;
-            var all = Resources.Load<TextAsset>("Robbers/House").bytes;
+            var all = Resources.Load<TextAsset>("RobbersAndRobbers/House").bytes;
             int at = 0;
             int Int() { at += 4; return BitConverter.ToInt32(all, at - 4); }
             float Float() { at += 4; return BitConverter.ToSingle(all, at - 4); }

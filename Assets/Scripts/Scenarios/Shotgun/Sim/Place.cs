@@ -35,7 +35,7 @@ namespace Dibs.Sim
     }
 
     /// <summary>
-    /// The shop and the parking lot. x: to the right, y: from the back of the shop through its doors (y = 0) and up the lot to the car. Art/Dibs/pack.py
+    /// The shop and the parking lot. x: to the right, y: from the back of the shop through its doors (y = 0) and up the lot to the car. Art/Shotgun/pack.py
     /// builds what stands still from the same numbers.
     /// </summary>
     public static class Place

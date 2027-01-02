@@ -3,7 +3,7 @@ python models.py [Skater Folk Lantern Floes Sails Canal/Canal Fjord/Canal ...] (
 import json, os, sys
 import bpy, numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__)); FROM = os.path.join(HERE, '..', '..', 'Assets', 'Resources', 'Skate')
+HERE = os.path.dirname(os.path.abspath(__file__)); FROM = os.path.join(HERE, '..', '..', 'Assets', 'Resources', 'ThinIce')
 OUT = os.path.join(HERE, 'out', 'models')
 UNITY = np.array(((-1, 0, 0), (0, 0, 1), (0, -1, 0)), np.float32)  # as Unity turns them: y up, x the other way
 for name in sys.argv[1:] or 'Skater Folk Lantern Floes Sails Canal/Canal Fjord/Canal Harbour/Canal Palace/Canal'.split():

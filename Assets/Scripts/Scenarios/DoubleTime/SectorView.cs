@@ -67,7 +67,7 @@ namespace Sector
             fx.Grain = 0.2f; fx.Fringe = 0.12f;
             var sun = Make.Sun(world, Color.white, 0.2f, new Vector3(50f, 20f, 0f)); sun.shadowStrength = 0f;
 
-            var signs = Resources.Load<Texture2D>("Sector/Signs"); var fish = Resources.Load<Texture2D>("Sector/Koi");
+            var signs = Resources.Load<Texture2D>("DoubleTime/Signs"); var fish = Resources.Load<Texture2D>("DoubleTime/Koi");
             Material Paint(string shader, float upside = 0f, int queue = -1)
             {
                 var m = SectorLook.Paint(shader);

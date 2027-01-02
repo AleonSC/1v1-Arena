@@ -6,7 +6,7 @@ namespace Strip
 {
     /// <summary>
     /// The picture, on every machine, from a Runner. The strips, one in every place (Tour), and the light on them were made in Blender
-    /// (Art/Strip); this puts two cars on one, works the start lights, keeps the cameras behind their drivers, and everything in time.
+    /// (Art/Redline); this puts two cars on one, works the start lights, keeps the cameras behind their drivers, and everything in time.
     /// The shaders make a comic of it: see Strip.cginc and StripPage. Each run is somewhere else: the page turns, and there it is.
     /// </summary>
     public sealed class StripView
@@ -74,7 +74,7 @@ namespace Strip
             }
         }
 
-        /// <summary>How high the lamps hang on the pole: Tree in Art/Strip/car.py.</summary>
+        /// <summary>How high the lamps hang on the pole: Tree in Art/Redline/car.py.</summary>
         static readonly float[] Heights = { 2.76f, 2.61f, 2.36f, 2.06f, 1.76f, 1.44f, 1.12f };
 
         public void Destroy()
@@ -102,7 +102,7 @@ namespace Strip
             if (coming == next) return;
             coming = next;
             Resources.UnloadUnusedAssets();
-            model = Resources.LoadAsync<GameObject>("Strip/" + StripLook.Model(next));
+            model = Resources.LoadAsync<GameObject>("Redline/" + StripLook.Model(next));
             light = Resources.LoadAsync<Texture2D>(StripLook.File(next, "Light"));
         }
 

@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// Two burglars turn up at the same mansion on the same night. The rules are in RobbersAndRobbers/Sim (numbers in Rules.cs, the house in House.cs),
-/// how it looks in RobbersAndRobbers/RobbersView.cs, and the models come from Art/Robbers. This fits it into the arena.
+/// how it looks in RobbersAndRobbers/RobbersView.cs, and the models come from Art/RobbersAndRobbers. This fits it into the arena.
 ///
 /// Online the whole game is sent, and the joiner's machine runs its own a little ahead of it: see RobbersAndRobbers/Sim/Online.cs.
 /// </summary>

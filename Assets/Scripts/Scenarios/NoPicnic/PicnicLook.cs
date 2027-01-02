@@ -15,7 +15,7 @@ namespace Picnic
         public Mesh Mesh;
     }
 
-    /// <summary>The models of No Picnic, from Resources/Picnic/Models.bytes (Art/Picnic/bake.js makes that, and says what is in it), and its colours.</summary>
+    /// <summary>The models of No Picnic, from Resources/NoPicnic/Models.bytes (Art/NoPicnic/bake.js makes that, and says what is in it), and its colours.</summary>
     public static class PicnicLook
     {
         public static readonly Color Cloth = Hex(0xfbf3e0), Ink = Hex(0x54443b), Dim = Hex(0x7d6754), Red = Hex(0xc8604e), Blue = Hex(0x5f86b5), Gold = Hex(0xe8bb62), Card = Hex(0xead9b4), Leaf = Hex(0xd9e0c0), Green = Hex(0x3d7a2c);
@@ -33,14 +33,14 @@ namespace Picnic
         /// <summary>The small picture of a Tool, a Pest or the Sandwich.</summary>
         public static Texture2D Picture(string name)
         {
-            if (!cards.TryGetValue(name, out var t) || t == null) cards[name] = t = Resources.Load<Texture2D>("Picnic/Cards/" + name);
+            if (!cards.TryGetValue(name, out var t) || t == null) cards[name] = t = Resources.Load<Texture2D>("NoPicnic/Cards/" + name);
             return t;
         }
 
         public static Material Paint(string shader)
         {
-            var s = Resources.Load<Shader>("Picnic/" + shader);
-            if (s == null) Debug.LogError("Missing shader: Resources/Picnic/" + shader);
+            var s = Resources.Load<Shader>("NoPicnic/" + shader);
+            if (s == null) Debug.LogError("Missing shader: Resources/NoPicnic/" + shader);
             return new Material(s) { name = shader, hideFlags = HideFlags.DontSave };
         }
 
@@ -48,7 +48,7 @@ namespace Picnic
         {
             if (all.Count > 0 && all["hill"].Mesh != null) return;
             all.Clear();
-            var b = Resources.Load<TextAsset>("Picnic/Models").bytes;
+            var b = Resources.Load<TextAsset>("NoPicnic/Models").bytes;
             int at = 0;
             int Int() { at += 4; return BitConverter.ToInt32(b, at - 4); }
             for (int left = Int(); left > 0; left--)

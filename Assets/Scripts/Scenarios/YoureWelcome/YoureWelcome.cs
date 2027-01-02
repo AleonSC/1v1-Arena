@@ -8,7 +8,7 @@ using UnityEngine;
 ///
 /// The game itself is in Sim/ (no scene objects, 60 steps a second); everything on screen is in CatsView. Between them goes
 /// a CatsState, which is also what online play sends, so the joiner draws the garden itself. The models are made in Blender:
-/// see Art/Cats.
+/// see Art/YoureWelcome.
 /// </summary>
 public class YoureWelcome : Scenario
 {

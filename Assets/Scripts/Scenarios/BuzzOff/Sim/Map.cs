@@ -10,7 +10,7 @@ namespace Buzz.Sim
     /// <summary>One of the places that a course goes through.</summary>
     public readonly struct Place
     {
-        /// <summary>What Art/Buzz calls it; and what the players read when they come there, if anything.</summary>
+        /// <summary>What Art/BuzzOff calls it; and what the players read when they come there, if anything.</summary>
         public readonly string Key, Name, Hint;
         public readonly Dust Dust;
         public Place(string key, string name, string hint, Dust dust = Dust.Plain) { Key = key; Name = name; Hint = hint; Dust = dust; }
@@ -66,7 +66,7 @@ namespace Buzz.Sim
     public sealed class Mover
     {
         public Kind Kind;
-        /// <summary>Resources/Buzz/&lt;map&gt;/&lt;Model&gt;; null for drops and spray, which BuzzView draws itself.</summary>
+        /// <summary>Resources/BuzzOff/&lt;map&gt;/&lt;Model&gt;; null for drops and spray, which BuzzView draws itself.</summary>
         public string Model;
         public Func<float, Vector3> At;
         /// <summary>Null: it never turns.</summary>
@@ -117,7 +117,7 @@ namespace Buzz.Sim
 
     /// <summary>
     /// Somewhere to race: the way through it, what moves about in it, and who lies in wait there. Everything that stands still comes
-    /// from Art/Buzz, in Resources/Buzz/Folder. The host picks one, and its number goes to the joiner with the race.
+    /// from Art/BuzzOff, in Resources/BuzzOff/Folder. The host picks one, and its number goes to the joiner with the race.
     /// </summary>
     public abstract class Map
     {

@@ -5,7 +5,7 @@ namespace Sumo
 {
     /// <summary>
     /// Corners and triangles, as SumoSolid.shader wants them. In the colour's alpha is what it's made of; More: how open a spot is, which
-    /// of the two faces it belongs to, and two numbers that depend on what it is (see Art/Sumo).
+    /// of the two faces it belongs to, and two numbers that depend on what it is (see Art/SumoRing).
     /// </summary>
     public sealed class Solid
     {
@@ -15,7 +15,7 @@ namespace Sumo
         public int[] Triangles;
     }
 
-    /// <summary>What there is to see, from the files that Art/Sumo has written.</summary>
+    /// <summary>What there is to see, from the files that Art/SumoRing has written.</summary>
     public static class SumoShapes
     {
         public static Solid Read(byte[] d)

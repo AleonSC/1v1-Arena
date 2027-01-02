@@ -9,7 +9,7 @@ namespace Belt.Sim
     /// <summary>Something that comes along on the belt.</summary>
     public struct Thing
     {
-        /// <summary>For Art/Belt/things.py: the model has the same name.</summary>
+        /// <summary>For Art/MixedSignals/things.py: the model has the same name.</summary>
         public string Model, Name;
         /// <summary>Every label it is right under. None: it's trash.</summary>
         public Sign Fits;

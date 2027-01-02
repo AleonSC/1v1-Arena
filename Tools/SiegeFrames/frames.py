@@ -1,6 +1,6 @@
 """What Castle Siege writes over its picture, without Unity: the game's own HUD code at a few moments of a real battle.
 
-    python3 frames.py                    all of them, to Art/Siege/work/hud
+    python3 frames.py                    all of them, to Art/CastleSiege/work/hud
     python3 frames.py build war-pad      only those (the names are in Frames.cs)
     ... --size 1440x1080                 on another screen;  --to <folder> puts the pictures elsewhere
     dotnet run -- test                   goes through what the keys and clicks on the bar do
@@ -12,7 +12,7 @@ from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..'); FONTS = os.path.join(ROOT, 'Assets', 'Resources', 'Fonts'); PICTURES = os.path.join(ROOT, 'Mockups', 'CastleSiege', 'pictures')
-a = argparse.ArgumentParser(); a.add_argument('names', nargs='*'); a.add_argument('--size', default='1920x1080'); a.add_argument('--to', default=os.path.join(ROOT, 'Art', 'Siege', 'work', 'hud'))
+a = argparse.ArgumentParser(); a.add_argument('names', nargs='*'); a.add_argument('--size', default='1920x1080'); a.add_argument('--to', default=os.path.join(ROOT, 'Art', 'CastleSiege', 'work', 'hud'))
 a = a.parse_args(); W, H = map(int, a.size.split('x')); os.makedirs(a.to, exist_ok=True)
 
 
@@ -29,7 +29,7 @@ def behind(name):
 def picture(p):
     """One that the HUD made itself, or one that it loaded."""
     if p['name'][:4] == 'Icon': return Image.open(os.path.join(PICTURES, 'icons', p['name'][4:] + '.png')).convert('RGBA')
-    if p['name'][:6] == 'Siege/': return Image.open(os.path.join(ROOT, 'Assets', 'Resources', p['name'] + '.png')).convert('RGBA')
+    if p['name'].startswith('CastleSiege/'): return Image.open(os.path.join(ROOT, 'Assets', 'Resources', p['name'] + '.png')).convert('RGBA')
     return Image.frombytes('RGBA', (p['w'], p['h']), base64.b64decode(p['px'])).transpose(Image.FLIP_TOP_BOTTOM)
 
 

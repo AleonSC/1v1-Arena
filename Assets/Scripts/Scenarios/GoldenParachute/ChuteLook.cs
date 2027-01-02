@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Chute
 {
-    /// <summary>Brings in the models made in Blender (see Art/Chute) and gives them their materials, by the names of their meshes.</summary>
+    /// <summary>Brings in the models made in Blender (see Art/GoldenParachute) and gives them their materials, by the names of their meshes.</summary>
     public static class ChuteLook
     {
         public static readonly Color Gold = Make.Hex("#ffc62b"), Pale = Make.Hex("#fff3d0"), Sky = Make.Hex("#bfe3fb");
@@ -19,8 +19,8 @@ namespace Chute
             if (made.TryGetValue(key, out var m) && m != null) return m;
             if (!shaders.TryGetValue(shader, out var s) || s == null)
             {
-                shaders[shader] = s = Resources.Load<Shader>("Chute/" + shader);
-                if (s == null) { Debug.LogError("Missing shader: Resources/Chute/" + shader); s = Make.LitBase.shader; }
+                shaders[shader] = s = Resources.Load<Shader>("GoldenParachute/" + shader);
+                if (s == null) { Debug.LogError("Missing shader: Resources/GoldenParachute/" + shader); s = Make.LitBase.shader; }
             }
             return made[key] = new Material(s) { name = "Golden Parachute " + key, hideFlags = HideFlags.DontUnloadUnusedAsset };
         }
@@ -39,8 +39,8 @@ namespace Chute
         {
             var holder = new GameObject(name).transform;
             holder.SetParent(parent, false);
-            var source = Resources.Load<GameObject>("Chute/" + name);
-            if (source == null) { Debug.LogError("Missing model: Resources/Chute/" + name); return holder; }
+            var source = Resources.Load<GameObject>("GoldenParachute/" + name);
+            if (source == null) { Debug.LogError("Missing model: Resources/GoldenParachute/" + name); return holder; }
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
             Object.Instantiate(source, holder, false);
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))

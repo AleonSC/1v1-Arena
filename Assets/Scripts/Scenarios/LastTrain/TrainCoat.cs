@@ -5,7 +5,7 @@ namespace Train
     /// <summary>
     /// The skirts of a gunman's coat: cloth that hangs from the belt round the back, split up the middle, in the wind of the ride.
     /// A few points that remember where they were, held together by threads, swing; what is drawn is finer cloth sewn through them, with
-    /// pleats and a thickness. skirts() in Art/Train/tailor.py does the same for the cards. Only sums in here.
+    /// pleats and a thickness. skirts() in Art/LastTrain/tailor.py does the same for the cards. Only sums in here.
     /// </summary>
     public sealed class TrainCoat
     {

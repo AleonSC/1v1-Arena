@@ -142,8 +142,8 @@ namespace Wizardry
             root.SetParent(parent, false);
 
             // The hall, with its light.
-            var hall = Rig.Load(root, "Wizard/Hall", "WizardLit");
-            var light = Resources.Load<Texture2D>("Wizard/HallLight");
+            var hall = Rig.Load(root, "WizardDuel/Hall", "WizardLit");
+            var light = Resources.Load<Texture2D>("WizardDuel/HallLight");
             foreach (var r in hall.GetComponentsInChildren<Renderer>(true))
                 foreach (var m in r.sharedMaterials)
                 {
@@ -163,10 +163,10 @@ namespace Wizardry
             floatAt = new Vector3[floats.Length]; wickAt = new Vector3[wicks.Length]; adrift = new bool[wicks.Length];
             for (int i = 0; i < floats.Length; i++) floatAt[i] = floats[i].position;
             for (int i = 0; i < wicks.Length; i++) { wickAt[i] = wicks[i].position; adrift[i] = wicks[i].parent != null && wicks[i].parent.name.StartsWith("Float_"); }
-            SpellLight.Night(Resources.Load<Texture2D>("Wizard/HallAir"));
+            SpellLight.Night(Resources.Load<Texture2D>("WizardDuel/HallAir"));
 
             // What spells are made of.
-            var props = Rig.Load(root, "Wizard/Props", "WizardRobe");
+            var props = Rig.Load(root, "WizardDuel/Props", "WizardRobe");
             Transform Prop(string name) { foreach (var t in props.GetComponentsInChildren<Transform>(true)) if (t.name == name) return t; throw new System.Exception("No " + name + " in Props"); }
             for (int p = 0; p < 2; p++)
             {

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Bull
 {
     /// <summary>
-    /// A cowboy, put together from rigid pieces (Art/Bull/pack.py, rider) and posed anew every picture from where the hands and feet are:
+    /// A cowboy, put together from rigid pieces (Art/TinBull/pack.py, rider) and posed anew every picture from where the hands and feet are:
     /// elbows and knees follow. They look along x; y is up, their right hand is on the side of the audience, and 0 is where their hips are.
     /// </summary>
     public sealed class BullRider

@@ -17,7 +17,7 @@ namespace Shoulder
         const int Ahead = 9, Behind = 3, Sorts = 6, Wrecks = 12;
         static readonly int own = Shader.PropertyToID("_Own"), shades = Shader.PropertyToID("_Shades"), far = Shader.PropertyToID("_Far");
 
-        /// <summary>How many letters each sign has: see Art/Shoulder/neon.py.</summary>
+        /// <summary>How many letters each sign has: see Art/HardShoulder/neon.py.</summary>
         static readonly int[] Signs = { 3, 3, 2, 2, 2, 2, 2, 3, 2, 2 };
         static readonly Color[] Neons = { new Color32(0xff, 0x20, 0x50, 255), new Color32(0x0f, 0xd8, 0xb8, 255), new Color32(0xff, 0x30, 0x10, 255), new Color32(0x2a, 0x8c, 0xff, 255), new Color32(0xff, 0xb8, 0x1a, 255), new Color32(0xff, 0x2a, 0xd0, 255) };
         static readonly Color[] walls = { new Color32(0x8a, 0x7a, 0x68, 255), new Color32(0x6d, 0x76, 0x80, 255), new Color32(0xa5, 0x8f, 0x78, 255), new Color32(0x54, 0x58, 0x5e, 255), new Color32(0x8c, 0x5b, 0x48, 255), new Color32(0x2b, 0x36, 0x40, 255) };
@@ -247,7 +247,7 @@ namespace Shoulder
 
         void Neon(System.Random r)
         {
-            neon.SetTexture("_MainTex", Resources.Load<Texture2D>("Shoulder/Neon"));
+            neon.SetTexture("_MainTex", Resources.Load<Texture2D>("HardShoulder/Neon"));
             const int wide = 1024, high = 128; // 144 metres by 20, the left side below the right one
             var light = new Vector3[wide * high];
             for (int half = 0; half < 2; half++)

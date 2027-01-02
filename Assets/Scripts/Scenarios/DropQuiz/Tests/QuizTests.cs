@@ -12,7 +12,7 @@ namespace Quiz.Tests
     public class QuizTests
     {
         const float Dt = 1f / 60f;
-        static string Text => File.ReadAllText(Path.Combine(Application.dataPath, "Resources", "Quiz", "Questions.txt"));
+        static string Text => File.ReadAllText(Path.Combine(Application.dataPath, "Resources", "DropQuiz", "Questions.txt"));
         static readonly Pad Go = new Pad { Go = true };
         static Pad Pick(Way way) => new Pad { Pick = way };
         static Way Bad(Question q) => q.Right == Way.Left ? Way.Right : Way.Left;

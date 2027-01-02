@@ -6,7 +6,7 @@ namespace ZombieFilming
 {
     /// <summary>
     /// Draws a Stage. Nothing in it is in the scene, and none of Unity's lights are used: up to 14 lamps light each dot, four of them with
-    /// shadows, and what they light in the air is added up along the line of sight. Then come the camera's own faults. The shaders are Resources/Zombies/Film*.shader.
+    /// shadows, and what they light in the air is added up along the line of sight. Then come the camera's own faults. The shaders are Resources/ZombieSurvival/Film*.shader.
     /// </summary>
     sealed class Painter
     {
@@ -67,7 +67,7 @@ namespace ZombieFilming
 
         static Material Load(string name)
         {
-            var s = Resources.Load<Shader>("Zombies/" + name);
+            var s = Resources.Load<Shader>("ZombieSurvival/" + name);
             return s == null || !s.isSupported ? null : new Material(s) { name = name, hideFlags = HideFlags.HideAndDontSave };
         }
 

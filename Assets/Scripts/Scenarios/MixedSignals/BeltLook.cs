@@ -10,12 +10,12 @@ namespace Belt
 {
     /// <summary>
     /// Mixed Signals' colours, materials, models and people, and how a Piece gets on the screen. The models and the people come out of two
-    /// files that Art/Belt writes (Resources/Belt/Models.bytes and People.bytes), the shaders are in the same folder.
+    /// files that Art/MixedSignals writes (Resources/MixedSignals/Models.bytes and People.bytes), the shaders are in the same folder.
     /// </summary>
     public static class BeltLook
     {
         public static readonly Color Cream = Make.Hex("#f4f7f8"), Ink = Make.Hex("#1f2428"), Good = Make.Hex("#7ddc7a"), Bad = Make.Hex("#ff6a55"), Gold = Make.Hex("#f2c42e");
-        /// <summary>The colour of each word's plate, as in Art/Belt/words.py.</summary>
+        /// <summary>The colour of each word's plate, as in Art/MixedSignals/words.py.</summary>
         static readonly Color[] plates = { Make.Hex("#c8472a"), Make.Hex("#d4567c"), Make.Hex("#2f6fb0"), Make.Hex("#4b5563"), Make.Hex("#1f918c"), Make.Hex("#4c8c36"), Make.Hex("#7a4396"), Make.Hex("#c07a12") };
         public static Color Plate(int word) => plates[word];
 
@@ -31,8 +31,8 @@ namespace Belt
 
         static Material New(string shader, int upside)
         {
-            var s = Resources.Load<Shader>("Belt/" + shader);
-            if (s == null) { Debug.LogError("Missing shader: Resources/Belt/" + shader); s = Make.LitBase.shader; }
+            var s = Resources.Load<Shader>("MixedSignals/" + shader);
+            if (s == null) { Debug.LogError("Missing shader: Resources/MixedSignals/" + shader); s = Make.LitBase.shader; }
             var m = new Material(s) { name = shader, hideFlags = HideFlags.DontUnloadUnusedAsset };
             m.SetFloat(mirror, upside);
             if (upside > 0) { m.renderQueue = 1980; m.SetFloat(cull, (float)CullMode.Off); }
@@ -41,8 +41,8 @@ namespace Belt
 
         static Texture2D Picture(string name)
         {
-            var t = Resources.Load<Texture2D>("Belt/" + name);
-            if (t == null) Debug.LogError("Missing picture: Resources/Belt/" + name);
+            var t = Resources.Load<Texture2D>("MixedSignals/" + name);
+            if (t == null) Debug.LogError("Missing picture: Resources/MixedSignals/" + name);
             return t;
         }
 
@@ -91,8 +91,8 @@ namespace Belt
         {
             if (people == null)
             {
-                var file = Resources.Load<TextAsset>("Belt/People");
-                if (file == null) { Debug.LogError("Missing people: Resources/Belt/People"); return null; }
+                var file = Resources.Load<TextAsset>("MixedSignals/People");
+                if (file == null) { Debug.LogError("Missing people: Resources/MixedSignals/People"); return null; }
                 people = Person.Read(file.bytes);
                 bodies = new Mesh[people.Length];
                 Resources.UnloadAsset(file);
@@ -161,16 +161,16 @@ namespace Belt
         public static Mesh Model(string name)
         {
             if (models == null || !models.TryGetValue(name, out var m) || m == null) { Load(); models.TryGetValue(name, out m); }
-            if (m == null) Debug.LogError("Missing model: " + name + " in Resources/Belt/Models");
+            if (m == null) Debug.LogError("Missing model: " + name + " in Resources/MixedSignals/Models");
             return m;
         }
 
-        /// <summary>The file as Art/Push/mesh.py writes it, which Art/Belt uses too.</summary>
+        /// <summary>The file as Art/Pushover/mesh.py writes it, which Art/MixedSignals uses too.</summary>
         static void Load()
         {
             models = new Dictionary<string, Mesh>();
-            var file = Resources.Load<TextAsset>("Belt/Models");
-            if (file == null) { Debug.LogError("Missing models: Resources/Belt/Models"); return; }
+            var file = Resources.Load<TextAsset>("MixedSignals/Models");
+            if (file == null) { Debug.LogError("Missing models: Resources/MixedSignals/Models"); return; }
             using (var plain = new MemoryStream())
             {
                 using (var packed = new DeflateStream(new MemoryStream(file.bytes), CompressionMode.Decompress)) packed.CopyTo(plain);

@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace Giants
 {
-    /// <summary>The models of Loose Ball, from Resources/Giants/Giants.bytes: Art/Giants/pack.py builds that and says what is in it. Grass, rain and what glows are made here.</summary>
+    /// <summary>The models of Loose Ball, from Resources/LooseBall/Giants.bytes: Art/LooseBall/pack.py builds that and says what is in it. Grass, rain and what glows are made here.</summary>
     public static class GiantsLook
     {
         static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
@@ -20,12 +20,12 @@ namespace Giants
             return meshes[name] = new Mesh();
         }
 
-        /// <summary>The shaders in Resources/Giants, by the last part of their names: Man, Ghost, Turf, Grass, Place, Fx.</summary>
+        /// <summary>The shaders in Resources/LooseBall, by the last part of their names: Man, Ghost, Turf, Grass, Place, Fx.</summary>
         public static Material Stuff(string name)
         {
             if (materials.TryGetValue(name, out var m) && m != null) return m;
-            var shader = Resources.Load<Shader>("Giants/Giants" + name);
-            if (shader == null) Debug.LogError("Missing shader: Resources/Giants/Giants" + name);
+            var shader = Resources.Load<Shader>("LooseBall/Giants" + name);
+            if (shader == null) Debug.LogError("Missing shader: Resources/LooseBall/Giants" + name);
             m = new Material(shader) { name = "Giants " + name, hideFlags = HideFlags.DontUnloadUnusedAsset };
             if (name == "Man" || name == "Ghost") { Load(); m.SetTexture("_Digits", digits); }
             return materials[name] = m;
@@ -136,7 +136,7 @@ namespace Giants
         static void Load()
         {
             if (digits != null) return;
-            var all = Resources.Load<TextAsset>("Giants/Giants").bytes;
+            var all = Resources.Load<TextAsset>("LooseBall/Giants").bytes;
             int at = 0;
             int Int() { at += 4; return BitConverter.ToInt32(all, at - 4); }
             float Float() { at += 4; return BitConverter.ToSingle(all, at - 4); }

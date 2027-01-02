@@ -4,7 +4,7 @@
 //     dotnet run -c Release --project Tools/SplashFrames -- out                  a sheet for every move, and the end of a round
 //     dotnet run -c Release --project Tools/SplashFrames -- out film 300 600 2   every 2nd step of a fight between two bots
 //     ... poses                                                                  every key drawing of both
-//     ... menu                                                                   the game's pictures for the menu, see Art/Splash/menu.py
+//     ... menu                                                                   the game's pictures for the menu, see Art/SplashPage/menu.py
 //     ... close                                                                  both of them and their faces, large
 //     ... time                                                                   how much there is to draw, and how long it takes to
 using System;
@@ -34,7 +34,7 @@ static class Frames
         Directory.CreateDirectory(dir);
         string root = AppContext.BaseDirectory;
         while (!Directory.Exists(System.IO.Path.Combine(root, "Assets"))) root = System.IO.Path.GetDirectoryName(root);
-        Glyph.Load(File.ReadAllBytes(System.IO.Path.Combine(root, "Assets/Resources/Splash/Letters.bytes")));
+        Glyph.Load(File.ReadAllBytes(System.IO.Path.Combine(root, "Assets/Resources/SplashPage/Letters.bytes")));
         string what = args.Length > 1 ? args[1] : "moves";
         if (what == "film") Film(int.Parse(args[2]), int.Parse(args[3]), int.Parse(args[4]));
         else if (what == "poses") Poses();

@@ -2,7 +2,7 @@ namespace Sector.Sim
 {
     /// <summary>
     /// "Sector 7 Loop": where the targets stand, and which part of it is heard where. The targets stand on hits that are in the recording, so a
-    /// change here has to be checked against it. Art/Sector/song.py cuts the file (Resources/Sector/Sector7Loop.ogg) out of the whole song.
+    /// change here has to be checked against it. Art/DoubleTime/song.py cuts the file (Resources/DoubleTime/Sector7Loop.ogg) out of the whole song.
     /// </summary>
     public static class Song
     {

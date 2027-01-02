@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Say Cheese: from the balcony of a packed convention centre, both players look for the same five cosplayers and photograph them with
 /// their phone. First to three wins. The rules are in SayCheese/Sim (numbers in Rules.cs), how it looks in SayCheese/CosplayView.cs and its
-/// shaders, and the hall comes from Art/Cosplay. This fits it into the arena.
+/// shaders, and the hall comes from Art/SayCheese. This fits it into the arena.
 ///
 /// Online each machine draws its own hall, filled from the same seed. The host says who has photographed whom; the joiner says whom it
 /// has in its picture when it takes one.

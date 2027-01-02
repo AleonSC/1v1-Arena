@@ -5,14 +5,14 @@ using UnityEngine.Rendering;
 
 namespace Mart
 {
-    /// <summary>Brings in what was made in Blender (see Art/Mart) and dresses it in the game's own materials.</summary>
+    /// <summary>Brings in what was made in Blender (see Art/ExpressLane) and dresses it in the game's own materials.</summary>
     public static class MartLook
     {
-        /// <summary>Texture, and smoothness, metal, kind, what shines: see Mart.shader. Art/Mart/base.py has the same table.</summary>
+        /// <summary>Texture, and smoothness, metal, kind, what shines: see Mart.shader. Art/ExpressLane/base.py has the same table.</summary>
         static readonly Dictionary<string, (string texture, Vector4 look)> table = new Dictionary<string, (string, Vector4)>
         {
-            ["Floor"] = ("Mart/Vinyl", new Vector4(0.80f, 0f)), ["Ceiling"] = ("Mart/Vinyl", new Vector4(0.10f, 0f)),
-            ["Goods"] = ("Mart/Goods", new Vector4(0f, 0f, 2f)), ["Picture"] = ("Mart/Posters", new Vector4(0.45f, 0f, 1f)), ["Sign"] = ("Mart/Signs", new Vector4(0.45f, 0f, 1f)),
+            ["Floor"] = ("ExpressLane/Vinyl", new Vector4(0.80f, 0f)), ["Ceiling"] = ("ExpressLane/Vinyl", new Vector4(0.10f, 0f)),
+            ["Goods"] = ("ExpressLane/Goods", new Vector4(0f, 0f, 2f)), ["Picture"] = ("ExpressLane/Posters", new Vector4(0.45f, 0f, 1f)), ["Sign"] = ("ExpressLane/Signs", new Vector4(0.45f, 0f, 1f)),
             ["Steel"] = ("Heist/Metal", new Vector4(0.55f, 0.85f)), ["Metal"] = ("Heist/Metal", new Vector4(0.68f, 0.9f)), ["Concrete"] = ("Heist/Concrete", new Vector4(0.2f, 0f)),
             ["Plaster"] = ("Heist/Plaster", new Vector4(0.18f, 0f)), ["Wood"] = ("Heist/Wood", new Vector4(0.55f, 0f)), ["Fabric"] = ("Heist/Fabric", new Vector4(0.08f, 0f)),
             ["Paint"] = ("Heist/Smooth", new Vector4(0.6f, 0f)), ["Glow"] = ("Heist/Smooth", new Vector4(0.5f, 0f, 0f, 1f)), ["Outside"] = ("Heist/Smooth", new Vector4(0f, 0f, 0f, 2f)),
@@ -32,7 +32,7 @@ namespace Mart
 
         static Material Make_(string shader)
         {
-            var s = Find<Shader>("Mart/" + shader);
+            var s = Find<Shader>("ExpressLane/" + shader);
             return new Material(s != null ? s : Make.LitBase.shader) { name = shader, hideFlags = HideFlags.DontUnloadUnusedAsset };
         }
 
@@ -71,7 +71,7 @@ namespace Mart
         {
             var made = new GameObject(name).transform;
             made.SetParent(parent, false);
-            var source = Find<GameObject>("Mart/" + name);
+            var source = Find<GameObject>("ExpressLane/" + name);
             if (source == null) return made;
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
             foreach (var r in Object.Instantiate(source, made, false).GetComponentsInChildren<Renderer>(true)) Plain(r, Get(r.name.Substring(r.name.LastIndexOf('_') + 1), still));
@@ -84,7 +84,7 @@ namespace Mart
             if (!files.TryGetValue(file, out var parts) || parts.Count == 0)
             {
                 files[file] = parts = new Dictionary<string, Transform>();
-                var source = Find<GameObject>("Mart/" + file);
+                var source = Find<GameObject>("ExpressLane/" + file);
                 if (source != null) foreach (var f in source.GetComponentsInChildren<MeshFilter>(true)) parts[f.name] = f.transform;
             }
             var made = new GameObject(Goods.Name[product]).transform;
@@ -183,7 +183,7 @@ namespace Mart
             public int Product { set { var r = Icon(value); look.SetVector(cell, new Vector4(r.width, r.height, r.x, r.y)); } }
         }
 
-        public static Texture2D Icons => icons != null ? icons : icons = Find<Texture2D>("Mart/Icons");
+        public static Texture2D Icons => icons != null ? icons : icons = Find<Texture2D>("ExpressLane/Icons");
         static Texture2D icons;
 
         /// <summary>Where a product's picture is on the sheet: 8 across, 6 down, from the top.</summary>
@@ -197,7 +197,7 @@ namespace Mart
         /// <summary>Hands the baked light to the shaders.</summary>
         public static void Light()
         {
-            foreach (string n in new[] { "Light", "Air", "Around" }) BakedLight.Set("_Mart" + n, Find<Texture2D>("Mart/" + n));
+            foreach (string n in new[] { "Light", "Air", "Around" }) BakedLight.Set("_Mart" + n, Find<Texture2D>("ExpressLane/" + n));
         }
 
         /// <summary>Whatever throws a shadow on the floor: x, z, how wide, how dark. Also lights the players' own bodies like the shop.</summary>

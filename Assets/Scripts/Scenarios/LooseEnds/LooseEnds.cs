@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Cleaning up a space station without any weight: two astronauts put things back, plug cables in and strap it all down, and take
 /// each other's jobs over. Nobody says what's right until Mission Control looks at every job at the end. The rules are in LooseEnds/Sim
-/// (numbers in Rules.cs), how it looks in LooseEnds/EndsView.cs, and the models come from Art/Ends. This fits it into the arena.
+/// (numbers in Rules.cs), how it looks in LooseEnds/EndsView.cs, and the models come from Art/LooseEnds. This fits it into the arena.
 ///
 /// Online the whole game is sent, and the joiner's machine runs its own a little ahead of it, with their hands on their astronaut:
 /// see LooseEnds/Sim/Online.cs. What becomes of the other one, only the host decides.

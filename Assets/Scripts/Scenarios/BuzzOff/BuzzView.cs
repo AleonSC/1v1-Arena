@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Buzz
 {
     /// <summary>
-    /// The picture, on every machine, from a Race. The maps and the light in them were made in Blender (Art/Buzz); this puts everything
+    /// The picture, on every machine, from a Race. The maps and the light in them were made in Blender (Art/BuzzOff); this puts everything
     /// that moves where the race has it, keeps an eye behind each drone, and makes sparks fly.
     /// </summary>
     public sealed class BuzzView : Foresight.IPicture<Race>

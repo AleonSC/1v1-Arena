@@ -14,8 +14,8 @@ namespace Sector
 
         public static Material Paint(string shader)
         {
-            var s = Resources.Load<Shader>("Sector/" + shader);
-            if (s == null) Debug.LogError("Missing shader: Resources/Sector/" + shader);
+            var s = Resources.Load<Shader>("DoubleTime/" + shader);
+            if (s == null) Debug.LogError("Missing shader: Resources/DoubleTime/" + shader);
             return new Material(s) { name = shader, hideFlags = HideFlags.DontSave };
         }
     }

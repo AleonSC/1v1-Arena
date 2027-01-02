@@ -7,7 +7,7 @@ using UnityEngine;
 /// Two kids on a street, one tin can, all of them clay, and a cameraman who runs after it. That picture is the one that counts: up is away from
 /// the lens, whichever way it looks by now, and somebody can run into whoever holds it. In a corner of it is what the camera in your own kid's hand sees,
 /// straight ahead. The rules are in KickTheCan/Sim (numbers in Rules.cs, the cameraman in
-/// Game.cs), what there is to see in KickTheCan/TinShow.cs, and the models come from Art/Tin.
+/// Game.cs), what there is to see in KickTheCan/TinShow.cs, and the models come from Art/KickTheCan.
 ///
 /// Online it works like Pop 'Em: the host sends the state of the game, and the joiner plays on from it by itself until the next one arrives, with its own
 /// hands on its own player. What happened, only the host says.

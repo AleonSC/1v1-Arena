@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Robbers
 {
     /// <summary>
-    /// A thief or a guard, put together from rigid pieces (Art/Robbers/pack.py, folk) and posed anew every picture from where the hands, feet,
+    /// A thief or a guard, put together from rigid pieces (Art/RobbersAndRobbers/pack.py, folk) and posed anew every picture from where the hands, feet,
     /// hips and chest are: knees and elbows follow. Ahead, left and up, in metres, before they are made as large as they are.
     /// </summary>
     public sealed class RobbersBody

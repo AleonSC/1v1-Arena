@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace TrafficStop
 {
-    /// <summary>Brings in what was made in Blender (see Art/Cause). One material does for nearly all of it: the models say what they are made of.</summary>
+    /// <summary>Brings in what was made in Blender (see Art/ProbableCause). One material does for nearly all of it: the models say what they are made of.</summary>
     public static class CauseLook
     {
         /// <summary>A model out of a file, with the spot it turns round and how it is turned in there (Blender's z is up).</summary>
@@ -18,8 +18,8 @@ namespace TrafficStop
         public static Material Get(string shader)
         {
             if (materials.TryGetValue(shader, out var m) && m != null) return m;
-            var s = Resources.Load<Shader>("Cause/" + shader);
-            if (s == null) { Debug.LogError("Missing shader: Resources/Cause/" + shader); s = Make.LitBase.shader; }
+            var s = Resources.Load<Shader>("ProbableCause/" + shader);
+            if (s == null) { Debug.LogError("Missing shader: Resources/ProbableCause/" + shader); s = Make.LitBase.shader; }
             m = new Material(s) { name = shader, hideFlags = HideFlags.DontUnloadUnusedAsset };
             if (shader == "CauseSolid") { m.SetVector(tint, new Vector4(1f, 1f, 1f, 0f)); m.SetVector(team, Vector4.one); }
             return materials[shader] = m;
@@ -31,8 +31,8 @@ namespace TrafficStop
         {
             if (files.TryGetValue(name, out var parts)) { foreach (var p in parts.Values) if (p.Mesh == null) { parts = null; break; } if (parts != null) return parts; }
             parts = new Dictionary<string, Shape>();
-            var source = Resources.Load<GameObject>("Cause/" + name);
-            if (source == null) Debug.LogError("Missing model: Resources/Cause/" + name);
+            var source = Resources.Load<GameObject>("ProbableCause/" + name);
+            if (source == null) Debug.LogError("Missing model: Resources/ProbableCause/" + name);
             else foreach (var f in source.GetComponentsInChildren<MeshFilter>(true))
                 parts[f.name] = new Shape { Mesh = f.sharedMesh, Pivot = f.transform.position, Rest = f.transform.rotation, Scale = f.transform.lossyScale };
             return files[name] = parts;
@@ -46,7 +46,7 @@ namespace TrafficStop
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = Get(shader);
             Quiet(r);
-            if (!File(file).TryGetValue(part, out var shape)) { Debug.LogError("Resources/Cause/" + file + " has no " + part); return r; }
+            if (!File(file).TryGetValue(part, out var shape)) { Debug.LogError("Resources/ProbableCause/" + file + " has no " + part); return r; }
             go.AddComponent<MeshFilter>().sharedMesh = shape.Mesh;
             go.transform.localRotation = shape.Rest;
             go.transform.localScale = shape.Scale;

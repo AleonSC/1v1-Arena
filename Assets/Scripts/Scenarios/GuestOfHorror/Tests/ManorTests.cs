@@ -57,7 +57,7 @@ namespace Manor.Tests
             string root = TestContext.CurrentContext.TestDirectory;
             while (root != null && !Directory.Exists(Path.Combine(root, "Art"))) root = Path.GetDirectoryName(root);
             if (root == null) Assert.Ignore("no Art folder here");
-            string js = File.ReadAllText(Path.Combine(root, "Art/Manor/source/house.js")).Replace(" ", "");
+            string js = File.ReadAllText(Path.Combine(root, "Art/GuestOfHorror/source/house.js")).Replace(" ", "");
             string N(float f) { string s = f.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture); return s.StartsWith("0.") ? s.Substring(1) : s.StartsWith("-0.") ? "-" + s.Substring(2) : s; }
             foreach (var s in House.Shots.SelectMany(c => c))
             {

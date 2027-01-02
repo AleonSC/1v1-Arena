@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// The two take turns at being the ball in a football match between giants, and whoever is kicked least wins. The rules are in LooseBall/Sim
-/// (numbers in Rules.cs, the men in Man.cs), how it looks in LooseBall/GiantsView.cs, and the models come from Art/Giants. This fits it into the
+/// (numbers in Rules.cs, the men in Man.cs), how it looks in LooseBall/GiantsView.cs, and the models come from Art/LooseBall. This fits it into the
 /// arena.
 ///
 /// Online the whole game is sent, and the joiner's machine runs its own a little ahead of it: see LooseBall/Sim/Online.cs.

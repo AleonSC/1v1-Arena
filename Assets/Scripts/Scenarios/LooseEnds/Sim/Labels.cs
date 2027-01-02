@@ -2,11 +2,11 @@ using System.Collections.Generic;
 
 namespace Ends.Sim
 {
-    /// <summary>What a thing is, for those who look at it. The order is that of the models in Art/Ends/props.py.</summary>
+    /// <summary>What a thing is, for those who look at it. The order is that of the models in Art/LooseEnds/props.py.</summary>
     public enum Shape { Pouch, Can, Mug, Jar, Wrench, Laptop, Sample, Box, Bag, Plug }
 
     /// <summary>
-    /// The words on things and on where they go. They come in pairs that are easily mixed up, and that is the game. Art/Ends/labels.py
+    /// The words on things and on where they go. They come in pairs that are easily mixed up, and that is the game. Art/LooseEnds/labels.py
     /// paints them, in this order.
     /// </summary>
     public static class Labels

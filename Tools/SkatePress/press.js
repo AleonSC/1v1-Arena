@@ -1,5 +1,5 @@
 // Pictures of Thin Ice without Unity: the game's own race, view, models, shaders and post effects, and roughly its HUD.
-//   node press.js <canal|fjord|harbour|palace> <width> <height> <who looks: 0 or 1> <moments ...> [--out folder] [--hud] [--quick] [--without Skate/SkateIce] [--eye x,y,z --to x,y,z --fov 60]
+//   node press.js <canal|fjord|harbour|palace> <width> <height> <who looks: 0 or 1> <moments ...> [--out folder] [--hud] [--quick] [--without ThinIce/SkateIce] [--eye x,y,z --to x,y,z --fov 60]
 // Moments: 12.5 (seconds after the start, -2 before it), @240 (metres), burst, burst+0.4, ready, done+2.
 // First once: python models.py (see there). Needs dotnet 8, Playwright with Chromium, glslangValidator and spirv-cross (apt install glslang-tools spirv-cross).
 'use strict';

@@ -38,7 +38,7 @@ namespace Showroom
         public const int Size = 1024;
         public const float Angle = 38f;
         public ShowShade(Transform world) { }
-        public void Draw(Vector3 at, Quaternion turn) => Paper.Map = new Paper.Aside { image = "_TorchMap", shader = "Showroom/ShowDepth", size = Size, fov = Angle, near = 0.05f, far = 40f, eye = at, turn = turn, without = 1 << ShowView.Held };
+        public void Draw(Vector3 at, Quaternion turn) => Paper.Map = new Paper.Aside { image = "_TorchMap", shader = "FloorModel/ShowDepth", size = Size, fov = Angle, near = 0.05f, far = 40f, eye = at, turn = turn, without = 1 << ShowView.Held };
         public void Destroy() { }
     }
 }

@@ -9,7 +9,7 @@ namespace HalfPipe
 
     /// <summary>
     /// The Daylight look: the two colours, the shaders, and corners being collected for a mesh. All of it goes back to the still pictures in
-    /// Art/HalfPipe/source (stills.js), and Tools/HalfPress holds the two against each other.
+    /// Art/HalfLight/source (stills.js), and Tools/HalfPress holds the two against each other.
     /// </summary>
     public static class HalfLook
     {
@@ -29,8 +29,8 @@ namespace HalfPipe
 
         public static Material Get(string shader)
         {
-            var s = Resources.Load<Shader>("HalfPipe/" + shader);
-            if (s == null) Debug.LogError("Missing shader: Resources/HalfPipe/" + shader);
+            var s = Resources.Load<Shader>("HalfLight/" + shader);
+            if (s == null) Debug.LogError("Missing shader: Resources/HalfLight/" + shader);
             return new Material(s) { name = shader, hideFlags = HideFlags.DontSave };
         }
 
@@ -41,7 +41,7 @@ namespace HalfPipe
             {
                 if (clouds != null) return clouds;
                 const int w = 854, h = 571;
-                var b = Resources.Load<TextAsset>("HalfPipe/Clouds").bytes;
+                var b = Resources.Load<TextAsset>("HalfLight/Clouds").bytes;
                 var px = new Color32[w * h];
                 for (int i = 0; i < px.Length; i++) px[i] = new Color32(b[i], b[i], b[i], 255);
                 clouds = new Texture2D(w, h, TextureFormat.RGBA32, false, true) { name = "Clouds", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };

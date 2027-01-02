@@ -8,14 +8,14 @@ using Object = UnityEngine.Object;
 namespace Buzz
 {
     /// <summary>
-    /// Brings in the models made in Blender (see Art/Buzz) and gives them their materials. Every mesh in them is named Part_Material,
+    /// Brings in the models made in Blender (see Art/BuzzOff) and gives them their materials. Every mesh in them is named Part_Material,
     /// and that is all the game goes by.
     /// </summary>
     public static class BuzzLook
     {
         const float Grey = 0f, Toy = 1f, Print = 2f, Lamp = 3f; // kinds, as BuzzSolid.shader knows them
 
-        /// <summary>Texture, smoothness, metalness and kind: MATERIALS in Art/Buzz/base.py. The wallpaper is Masquerade's.</summary>
+        /// <summary>Texture, smoothness, metalness and kind: MATERIALS in Art/BuzzOff/base.py. The wallpaper is Masquerade's.</summary>
         static readonly Dictionary<string, (string texture, float smooth, float metal, float kind)> table = new Dictionary<string, (string, float, float, float)>
         {
             ["Toy"] = ("Smooth", 0.5f, 0f, Toy), ["Glow"] = ("Smooth", 0.5f, 0f, Lamp), ["Print"] = ("Print", 0.5f, 0f, Print),
@@ -25,9 +25,9 @@ namespace Buzz
             ["Wrap0"] = ("Wrap0", 0.62f, 0f, Grey), ["Wrap1"] = ("Wrap1", 0.62f, 0f, Grey), ["Wrap2"] = ("Wrap2", 0.62f, 0f, Grey), ["Wrap3"] = ("Wrap3", 0.62f, 0f, Grey), ["Wrap4"] = ("Wrap4", 0.62f, 0f, Grey), ["Wrap5"] = ("Wrap5", 0.62f, 0f, Grey),
         };
 
-        /// <summary>Which light map a part of the place has its light in: PAGE in Art/Buzz/light.py, which writes it down.</summary>
+        /// <summary>Which light map a part of the place has its light in: PAGE in Art/BuzzOff/light.py, which writes it down.</summary>
         static readonly Dictionary<string, int> pages = new Dictionary<string, int>();
-        /// <summary>The map's own folder in Resources/Buzz, with a / behind it; empty for the house.</summary>
+        /// <summary>The map's own folder in Resources/BuzzOff, with a / behind it; empty for the house.</summary>
         static string folder = "";
         static Course course;
 
@@ -39,17 +39,17 @@ namespace Buzz
 
         static Shader Load(string name)
         {
-            var s = Resources.Load<Shader>("Buzz/" + name);
+            var s = Resources.Load<Shader>("BuzzOff/" + name);
             if (s != null) return s;
-            Debug.LogError("Missing shader: Resources/Buzz/" + name);
+            Debug.LogError("Missing shader: Resources/BuzzOff/" + name);
             return Make.LitBase.shader;
         }
 
         /// <summary>The map's own, or else one that all of them share.</summary>
         static T Find<T>(string name) where T : Object
         {
-            var own = folder == "" ? null : Resources.Load<T>("Buzz/" + folder + name);
-            return own != null ? own : Resources.Load<T>("Buzz/" + name);
+            var own = folder == "" ? null : Resources.Load<T>("BuzzOff/" + folder + name);
+            return own != null ? own : Resources.Load<T>("BuzzOff/" + name);
         }
 
         static Texture2D Picture(string name)
@@ -135,7 +135,7 @@ namespace Buzz
             var holder = new GameObject(name).transform;
             holder.SetParent(parent, false);
             var source = Find<GameObject>(name);
-            if (source == null) { Debug.LogError("Missing model: Resources/Buzz/" + folder + name); return holder; }
+            if (source == null) { Debug.LogError("Missing model: Resources/BuzzOff/" + folder + name); return holder; }
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
             Object.Instantiate(source, holder, false).GetComponentsInChildren(true, found);
             foreach (var r in found)
@@ -202,7 +202,7 @@ namespace Buzz
             public void Show(bool on) { foreach (var r in renderers) r.forceRenderingOff = !on; }
         }
 
-        const float Columns = 1024f, Rail = 64f; // in Air.png: AIR and RAIL in Art/Buzz/light.py
+        const float Columns = 1024f, Rail = 64f; // in Air.png: AIR and RAIL in Art/BuzzOff/light.py
 
         /// <summary>The place in the light of the air that belongs to a spot on the course.</summary>
         public static float Along(float s) => (Mathf.Clamp(Mathf.Repeat(s / course.Length, 1f) * Columns, 0f, Columns - 1f) + 0.5f) / (Columns + Rail);
@@ -212,8 +212,8 @@ namespace Buzz
         /// <summary>The lines of one of the small lists that come with the models, in words.</summary>
         public static IEnumerable<string[]> Lines(string name)
         {
-            var file = Resources.Load<TextAsset>("Buzz/" + folder + name); // never another map's
-            if (file == null) { Debug.LogError("Missing: Resources/Buzz/" + folder + name); yield break; }
+            var file = Resources.Load<TextAsset>("BuzzOff/" + folder + name); // never another map's
+            if (file == null) { Debug.LogError("Missing: Resources/BuzzOff/" + folder + name); yield break; }
             foreach (var line in file.text.Split('\n'))
             {
                 var words = line.Trim().Split(' ');
@@ -226,9 +226,9 @@ namespace Buzz
         /// <summary>Which parts are out of the walls the drones fly between.</summary>
         public static Solid Walls(Map map)
         {
-            var file = Resources.Load<TextAsset>("Buzz/" + (map.Folder == "" ? "" : map.Folder + "/") + "Solid");
+            var file = Resources.Load<TextAsset>("BuzzOff/" + (map.Folder == "" ? "" : map.Folder + "/") + "Solid");
             if (file != null) return new Solid(file.bytes);
-            Debug.LogError("Missing: Resources/Buzz/" + map.Folder + "/Solid");
+            Debug.LogError("Missing: Resources/BuzzOff/" + map.Folder + "/Solid");
             return new Solid();
         }
     }

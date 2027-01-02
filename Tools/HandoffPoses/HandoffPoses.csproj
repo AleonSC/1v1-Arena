@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Writes the Handoff's poses for the pictures that Art/Handoff makes of them. In this folder: dotnet run -->
+  <!-- Writes the Handoff's poses for the pictures that Art/TheHandoff makes of them. In this folder: dotnet run -->
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>

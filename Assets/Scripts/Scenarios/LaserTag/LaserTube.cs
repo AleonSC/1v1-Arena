@@ -30,7 +30,7 @@ namespace Laser
         {
             if (material == null)
             {
-                var s = Resources.Load<Shader>("Laser/LaserTube");
+                var s = Resources.Load<Shader>("LaserTag/LaserTube");
                 if (s == null || !s.isSupported) { Graphics.Blit(source, destination); return; }
                 material = new Material(s) { hideFlags = HideFlags.HideAndDontSave };
             }

@@ -1,11 +1,11 @@
-"""Puts the new gunslingers into real moments of the game and draws them with its own shaders (Art/Train/press.py).
+"""Puts the new gunslingers into real moments of the game and draws them with its own shaders (Art/LastTrain/press.py).
 
     python3 cast.py make [look[0|1] ...]      sculpts them: work/press/<look><who>.<part>.npz
     python3 cast.py scenes                    plays a match and keeps the moments in work/scenes
     python3 cast.py shots <look> <shot> ...   work/out/<shot>-<look>.png; look 'now' is the game as it is
 """
 import glob, json, os, re, shutil, subprocess, sys, tempfile
-HERE = os.path.dirname(os.path.abspath(__file__)); TRAIN = os.path.join(HERE, '..', '..', 'Art', 'Train'); WORK = os.path.join(HERE, 'work')
+HERE = os.path.dirname(os.path.abspath(__file__)); TRAIN = os.path.join(HERE, '..', '..', 'Art', 'LastTrain'); WORK = os.path.join(HERE, 'work')
 os.environ['TRAIN_WORK'] = WORK; sys.path[:0] = [HERE, TRAIN]
 import numpy as np
 import press

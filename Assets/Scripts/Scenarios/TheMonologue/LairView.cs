@@ -91,7 +91,7 @@ namespace Lair
 
             // Screens on every floor but the last, which has a big one of its own.
             face = new RenderTexture(384, 256, 16) { name = "The villain's face", hideFlags = HideFlags.DontSave };
-            logo = Resources.Load<Texture2D>("Monologue/Logo");
+            logo = Resources.Load<Texture2D>("TheMonologue/Logo");
             for (int i = 0; i < Screens.Length; i++)
             {
                 var m = LairLook.Add("Monitor", root, new Vector3(Screens[i].y, Screens[i].x * Plan.Pitch + 3.05f, 2.9f), Screens[i].y > 0f ? -6f : 6f);

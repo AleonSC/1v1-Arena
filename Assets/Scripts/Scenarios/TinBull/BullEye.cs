@@ -94,7 +94,7 @@ namespace Bull
         public void Free() => Drop();
     }
 
-    /// <summary>Makes an old film of what that saw (Resources/Bull/BullPage.shader).</summary>
+    /// <summary>Makes an old film of what that saw (Resources/TinBull/BullPage.shader).</summary>
     [RequireComponent(typeof(Camera))]
     public sealed class BullPage : MonoBehaviour
     {

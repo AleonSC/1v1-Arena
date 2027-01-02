@@ -2,7 +2,7 @@
 import os, sys, math, random
 HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.join(HERE, '../../Art')
 os.environ['SHOTGUN_WORK'] = os.environ['QUIET_WORK'] = os.environ.get('WATCH_WORK', '/tmp/watch')  # folk.py and stage.py are Shotgun's, tube() and ball() Quiet Please's
-sys.path.insert(0, os.path.join(ART, 'Dibs/source')); sys.path.insert(0, os.path.join(ART, 'Quiet/source'))
+sys.path.insert(0, os.path.join(ART, 'Shotgun/source')); sys.path.insert(0, os.path.join(ART, 'QuietPlease/source'))
 from library import *
 from skimage.measure import marching_cubes
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = folk.WORK

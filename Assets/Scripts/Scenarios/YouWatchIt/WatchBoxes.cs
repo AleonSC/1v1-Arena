@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Watch
 {
-    /// <summary>Where the pieces of the picture of the room belong, and where it stands. Written by Art/Watch/pack.py.</summary>
+    /// <summary>Where the pieces of the picture of the room belong, and where it stands. Written by Art/YouWatchIt/pack.py.</summary>
     public static class WatchBoxes
     {
         /// <summary>The whole room: so many dots, this many degrees to either side, and from so far down to so far up.</summary>

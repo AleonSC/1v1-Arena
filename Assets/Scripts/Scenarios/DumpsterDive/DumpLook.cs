@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace Dump
 {
-    /// <summary>Brings in what was made in Blender (see Art/Dump). One material does for all of it: the models say what they are made of.</summary>
+    /// <summary>Brings in what was made in Blender (see Art/DumpsterDive). One material does for all of it: the models say what they are made of.</summary>
     public static class DumpLook
     {
         static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
@@ -19,21 +19,21 @@ namespace Dump
 
         static byte[] Numbers(string name)
         {
-            var file = Resources.Load<TextAsset>("Dump/" + name);
-            if (file == null) Debug.LogError("Missing file: Resources/Dump/" + name + ".bytes");
+            var file = Resources.Load<TextAsset>("DumpsterDive/" + name);
+            if (file == null) Debug.LogError("Missing file: Resources/DumpsterDive/" + name + ".bytes");
             return file.bytes;
         }
 
         public static Material Get(string shader)
         {
             if (materials.TryGetValue(shader, out var m) && m != null) return m;
-            var s = Resources.Load<Shader>("Dump/" + shader);
-            if (s == null) { Debug.LogError("Missing shader: Resources/Dump/" + shader); s = Make.LitBase.shader; }
+            var s = Resources.Load<Shader>("DumpsterDive/" + shader);
+            if (s == null) { Debug.LogError("Missing shader: Resources/DumpsterDive/" + shader); s = Make.LitBase.shader; }
             m = new Material(s) { name = shader, hideFlags = HideFlags.DontUnloadUnusedAsset };
             if (shader == "DumpSolid")
             {
                 m.enableInstancing = SystemInfo.supportsInstancing;
-                m.SetTexture("_Print", Resources.Load<Texture2D>("Dump/Print"));
+                m.SetTexture("_Print", Resources.Load<Texture2D>("DumpsterDive/Print"));
                 m.SetVector(tint, new Vector4(1f, 1f, 1f, 0f));
                 m.SetVector(team, Vector4.one);
             }
@@ -45,8 +45,8 @@ namespace Dump
         public static Dictionary<string, MeshRenderer> Add(string name, Transform parent)
         {
             var parts = new Dictionary<string, MeshRenderer>();
-            var source = Resources.Load<GameObject>("Dump/" + name);
-            if (source == null) { Debug.LogError("Missing model: Resources/Dump/" + name); return parts; }
+            var source = Resources.Load<GameObject>("DumpsterDive/" + name);
+            if (source == null) { Debug.LogError("Missing model: Resources/DumpsterDive/" + name); return parts; }
             var holder = new GameObject(name).transform;
             holder.SetParent(parent, false);
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
@@ -130,8 +130,8 @@ namespace Dump
         public DumpJunk()
         {
             var meshes = new Dictionary<string, MeshFilter>();
-            var source = Resources.Load<GameObject>("Dump/Junk");
-            if (source == null) { Debug.LogError("Missing model: Resources/Dump/Junk"); return; }
+            var source = Resources.Load<GameObject>("DumpsterDive/Junk");
+            if (source == null) { Debug.LogError("Missing model: Resources/DumpsterDive/Junk"); return; }
             foreach (var f in source.GetComponentsInChildren<MeshFilter>(true)) meshes[f.name] = f;
             for (int k = 0; k < shapes.Length; k++)
             {

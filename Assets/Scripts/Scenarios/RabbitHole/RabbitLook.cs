@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Rabbit
 {
-    /// <summary>What the shaders and the view have to agree on: see Resources/Rabbit/Rabbit.cginc.</summary>
+    /// <summary>What the shaders and the view have to agree on: see Resources/RabbitHole/Rabbit.cginc.</summary>
     public static class RabbitLook
     {
         /// <summary>What the shaders of Rabbit.cginc want to know: see there.</summary>
@@ -10,8 +10,8 @@ namespace Rabbit
 
         public static Material Paint(string name)
         {
-            var shader = Resources.Load<Shader>("Rabbit/" + name);
-            if (shader == null) Debug.LogError("Missing shader: Resources/Rabbit/" + name);
+            var shader = Resources.Load<Shader>("RabbitHole/" + name);
+            if (shader == null) Debug.LogError("Missing shader: Resources/RabbitHole/" + name);
             return new Material(shader) { hideFlags = HideFlags.DontSave };
         }
 

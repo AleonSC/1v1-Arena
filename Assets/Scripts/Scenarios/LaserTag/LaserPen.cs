@@ -31,8 +31,8 @@ namespace Laser
     }
 
     /// <summary>
-    /// Draws lines that glow and solid things that hide them, all of them anew for every picture. Two meshes: the lines (Laser/LaserLine)
-    /// and the insides (Laser/LaserFill). What is drawn with a Place is drawn there.
+    /// Draws lines that glow and solid things that hide them, all of them anew for every picture. Two meshes: the lines (LaserTag/LaserLine)
+    /// and the insides (LaserTag/LaserFill). What is drawn with a Place is drawn there.
     /// </summary>
     public sealed class LaserPen
     {
@@ -56,9 +56,9 @@ namespace Laser
         public LaserPen(Transform parent, string name, bool fades = false, bool held = false, bool flat = false)
         {
             var how = new Vector4(flat ? 1f : 0f, fades ? 1f : 0f, held ? 1f : 0f, flat ? 0.12f : 0.7f);
-            lines = Thing(parent, name + " lines", "Laser/LaserLine", how, flat ? 3100 : 3000, out lineInk, out lineThing);
+            lines = Thing(parent, name + " lines", "LaserTag/LaserLine", how, flat ? 3100 : 3000, out lineInk, out lineThing);
             lineInk.SetFloat("_Test", (float)(flat ? CompareFunction.Always : CompareFunction.LessEqual));
-            if (!flat && !fades) solids = Thing(parent, name + " insides", "Laser/LaserFill", how, 2000, out solidInk, out solidThing);
+            if (!flat && !fades) solids = Thing(parent, name + " insides", "LaserTag/LaserFill", how, 2000, out solidInk, out solidThing);
         }
 
         static Mesh Thing(Transform parent, string name, string shader, Vector4 how, int queue, out Material ink, out GameObject go)

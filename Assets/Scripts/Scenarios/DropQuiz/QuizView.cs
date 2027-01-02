@@ -9,11 +9,11 @@ namespace Quiz
     /// <summary>
     /// Everything on screen: the studio, both players on their trapdoors, the host, and the one camera that films it. It only reads a
     /// QuizState, so it's the same for the host and the joiner. Seen from the front: x is to the right and
-    /// z goes away, as in Art/Quiz.
+    /// z goes away, as in Art/DropQuiz.
     /// </summary>
     public sealed class QuizView
     {
-        // The studio, in metres: the same as in Art/Quiz/base.py.
+        // The studio, in metres: the same as in Art/DropQuiz/base.py.
         public const float Stand = 1.45f, Slime = -1.35f;
         static readonly Vector3 Host = new Vector3(0f, 0.14f, 1.05f), Button = new Vector3(0f, 0.64f, -0.34f);
         const float Edge = 0.80f, Near = -2.13f, Wide = 4.3f;

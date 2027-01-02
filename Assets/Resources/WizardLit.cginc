@@ -1,5 +1,5 @@
 // The light in the wizards' hall. Needs ArenaArt.cginc.
-//   What never changes (moon, candles) was worked out in Blender: Art/Wizard/hall.py, HallLight.png and HallAir.png.
+//   What never changes (moon, candles) was worked out in Blender: Art/WizardDuel/hall.py, HallLight.png and HallAir.png.
 //   Up to eight spells at once are lamps that move, with shadows of the pillars and of the two wizards.
 //   Scripts/Scenarios/WizardDuel/SpellLight.cs sets the _Wiz... globals.
 #ifndef WIZARD_LIT_INCLUDED

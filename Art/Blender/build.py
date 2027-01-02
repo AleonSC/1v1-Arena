@@ -1,6 +1,6 @@
 """
 Builds the models of Saber Duel and saves them twice: as saber_*.blend next to this file, to open and change by hand, and
-as FBX in Assets/Resources/Saber, which is what the game loads.
+as FBX in Assets/Resources/SaberDuel, which is what the game loads.
 
     blender -b -P Art/Blender/build.py -- Dark Light Ring
 

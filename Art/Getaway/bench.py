@@ -1,4 +1,4 @@
-"""Getaway's workbench: Dumpster Dive's (../Dump/base.py) with a city's materials, and a way to bring in models from the
+"""Getaway's workbench: Dumpster Dive's (../DumpsterDive/base.py) with a city's materials, and a way to bring in models from the
 Model-Storage repository.
 
 A spot (x, y, z) of the city is at (-x, -z, y) here: G() turns one into the other. A model's front looks along -y, its right hand
@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WORK = os.environ.get('GETAWAY_WORK', os.path.join(HERE, 'work'))
 os.environ['DUMP_WORK'] = WORK
 os.makedirs(WORK, exist_ok=True)
-sys.path.append(os.path.join(HERE, '..', 'Dump'))
+sys.path.append(os.path.join(HERE, '..', 'DumpsterDive'))
 sys.dont_write_bytecode = True
 import base
 from base import *

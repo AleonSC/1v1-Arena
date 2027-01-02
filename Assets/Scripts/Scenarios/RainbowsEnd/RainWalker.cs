@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Rainbow
 {
     /// <summary>
-    /// Somebody carrying a sack: moves the parts of Carrier.fbx (Art/Rainbow/folk.py has the same joints) so that hands stay
+    /// Somebody carrying a sack: moves the parts of Carrier.fbx (Art/RainbowsEnd/folk.py has the same joints) so that hands stay
     /// on the sack wherever it swings, and feet do what the rules say they do. Everything is in the course's own space.
     /// </summary>
     public sealed class RainWalker

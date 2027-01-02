@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace Foam
 {
-    /// <summary>Brings in the models made in Blender (see Art/Foam) and gives them their materials, by the names of their meshes. The lawn and the sky are made here.</summary>
+    /// <summary>Brings in the models made in Blender (see Art/SoldSeparately) and gives them their materials, by the names of their meshes. The lawn and the sky are made here.</summary>
     public static class FoamLook
     {
         public static readonly Color Yellow = Make.Hex("#ffdc28"), Pink = Make.Hex("#ff3c8c"), Orange = Make.Hex("#ff6a13"), Purple = Make.Hex("#6a30aa"), Cream = Make.Hex("#fff6dc"), Aqua = Make.Hex("#28d4e8"), Lime = Make.Hex("#8fe82f"), Danger = Make.Hex("#ff2d20");
@@ -13,12 +13,12 @@ namespace Foam
 
         /// <summary>The way to the sun: SUN in Foam.cginc.</summary>
         public static readonly Vector3 Sun = new Vector3(0.76f, 0.60f, -0.25f);
-        /// <summary>How high the grass begins. The mats are as thick as that, and they stand on those at 0. See Art/Foam/base.py.</summary>
+        /// <summary>How high the grass begins. The mats are as thick as that, and they stand on those at 0. See Art/SoldSeparately/base.py.</summary>
         public const float Lawn = -0.03f;
         /// <summary>Half of a mat, as modelled: models.py and FoamLawn.shader have the same.</summary>
         public const float MatWide = 1.625f, MatDeep = 1.05f;
 
-        // Where things turn round: see Art/Foam/models.py
+        // Where things turn round: see Art/SoldSeparately/models.py
         public static readonly Vector3 Drum = new Vector3(0f, 0.020f, 0.215f), Trigger = new Vector3(0f, 0.010f, 0.045f), Sprinkler = new Vector3(1.75f, Lawn + 0.13f, 4.62f), Duck = new Vector3(-2.83f, 0.27f, 0.37f);
         public static Vector3 Swing(int i) => new Vector3(3.35f, 1.95f, 1.55f + (i == 0 ? -0.5f : 0.5f));
         public static readonly Vector2 Pool = new Vector2(-3.05f, 0.55f);
@@ -33,8 +33,8 @@ namespace Foam
             if (made.TryGetValue(key, out var m) && m != null) return m;
             if (!shaders.TryGetValue(shader, out var s) || s == null)
             {
-                shaders[shader] = s = Resources.Load<Shader>("Foam/" + shader);
-                if (s == null) { Debug.LogError("Missing shader: Resources/Foam/" + shader); s = Make.LitBase.shader; }
+                shaders[shader] = s = Resources.Load<Shader>("SoldSeparately/" + shader);
+                if (s == null) { Debug.LogError("Missing shader: Resources/SoldSeparately/" + shader); s = Make.LitBase.shader; }
             }
             return made[key] = new Material(s) { name = "Sold Separately " + key, hideFlags = HideFlags.DontUnloadUnusedAsset };
         }
@@ -59,8 +59,8 @@ namespace Foam
         {
             var holder = new GameObject(name).transform;
             holder.SetParent(parent, false);
-            var source = Resources.Load<GameObject>("Foam/" + name);
-            if (source == null) { Debug.LogError("Missing model: Resources/Foam/" + name); return holder; }
+            var source = Resources.Load<GameObject>("SoldSeparately/" + name);
+            if (source == null) { Debug.LogError("Missing model: Resources/SoldSeparately/" + name); return holder; }
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
             Object.Instantiate(source, holder, false);
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))
@@ -189,7 +189,7 @@ namespace Foam
     }
 
     /// <summary>
-    /// What a player's picture goes through last (Resources/Foam/FoamTape.shader): a videotape. It has to be added after PostFx, and is
+    /// What a player's picture goes through last (Resources/SoldSeparately/FoamTape.shader): a videotape. It has to be added after PostFx, and is
     /// there with "Glow effects" off, too: it's how the game looks.
     /// </summary>
     [RequireComponent(typeof(Camera))]

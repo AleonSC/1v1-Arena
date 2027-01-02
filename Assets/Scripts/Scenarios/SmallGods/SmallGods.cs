@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Two gods at a table in a hallway that goes on for too long, each with a small planet over a saucer. Sun and rain make their own
 /// people do well; meteors, ice ages and bad ideas keep the other's from it. Whoever's people leave first wins. The rules are in
-/// SmallGods/Sim (numbers in Rules.cs), how it looks in SmallGods/GodsView.cs, and the models come from Art/Gods. This fits it into the arena.
+/// SmallGods/Sim (numbers in Rules.cs), how it looks in SmallGods/GodsView.cs, and the models come from Art/SmallGods. This fits it into the arena.
 ///
 /// Online the state of the game is sent, and the joiner's machine runs its own a little ahead of it, with their hands on their
 /// planet: see SmallGods/Sim/Online.cs. What the other god catches, and who leaves first, only the host decides.

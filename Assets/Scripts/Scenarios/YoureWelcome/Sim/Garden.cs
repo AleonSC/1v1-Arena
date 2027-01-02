@@ -31,7 +31,7 @@ namespace Cats.Sim
         }
     }
 
-    /// <summary>A model that stands in the garden. The names are those of Art/Cats/garden.py.</summary>
+    /// <summary>A model that stands in the garden. The names are those of Art/YoureWelcome/garden.py.</summary>
     public struct Prop { public string What; public Vector2 At; public float Turn, Size, High; }
 
     /// <summary>

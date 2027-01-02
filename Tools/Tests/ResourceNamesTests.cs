@@ -8,7 +8,7 @@ using UnityEngine;
 
 /// <summary>
 /// Resources.Load goes by the name without its ending, and in the editor a .cginc is a TextAsset too. With Hang.bytes next to Hang.cginc,
-/// Load&lt;TextAsset&gt;("Hang/Hang") can hand over the shader's text, and the game then reads its models out of that.
+/// Load&lt;TextAsset&gt;("HangTime/Hang") can hand over the shader's text, and the game then reads its models out of that.
 /// </summary>
 public class ResourceNamesTests
 {

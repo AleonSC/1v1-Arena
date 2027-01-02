@@ -224,8 +224,8 @@ namespace Scrap
         static Shader metal, air;
         static Shader Load(ref Shader shader, string name)
         {
-            if (shader == null) shader = Resources.Load<Shader>("Scrap/" + name);
-            if (shader == null) Debug.LogError("Missing shader: Resources/Scrap/" + name);
+            if (shader == null) shader = Resources.Load<Shader>("SpareParts/" + name);
+            if (shader == null) Debug.LogError("Missing shader: Resources/SpareParts/" + name);
             return shader;
         }
         public static Material Metal() => new Material(Load(ref metal, "ScrapMetal")) { name = "Scrap metal" };
@@ -246,7 +246,7 @@ namespace Scrap
         }
     }
 
-    /// <summary>The models from Model-Storage, packed by Art/Scrap/kit.py.</summary>
+    /// <summary>The models from Model-Storage, packed by Art/SpareParts/kit.py.</summary>
     public sealed class Kit
     {
         public Vector3[] Points, Normals;
@@ -259,14 +259,14 @@ namespace Scrap
         {
             if (all == null) Read();
             if (all.TryGetValue(name, out var k)) return k;
-            Debug.LogError("Not in Resources/Scrap/Kit: " + name);
+            Debug.LogError("Not in Resources/SpareParts/Kit: " + name);
             return null;
         }
 
         static void Read()
         {
             all = new Dictionary<string, Kit>();
-            var file = Resources.Load<TextAsset>("Scrap/Kit");
+            var file = Resources.Load<TextAsset>("SpareParts/Kit");
             if (file == null) return;
             using (var r = new BinaryReader(new MemoryStream(file.bytes)))
                 for (int n = r.ReadInt32(); n > 0; n--)

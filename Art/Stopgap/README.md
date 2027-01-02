@@ -1,6 +1,6 @@
 # Stopgap's junk, tourists, outhouse and plane, made in Blender
 
-Scripts for Blender's own Python. They write straight into `Assets/Resources/Stopgap/`; Unity reads the files as set in `Assets/Editor/Stopgap/GapImport.cs`. They share `kit.py` with `Art/Heist`, and the workbenches of `Art/Dump` and `Art/Taken`.
+Scripts for Blender's own Python. They write straight into `Assets/Resources/Stopgap/`; Unity reads the files as set in `Assets/Editor/Stopgap/GapImport.cs`. They share `kit.py` with `Art/Heist`, and the workbenches of `Art/DumpsterDive` and `Art/Taken`.
 
 ```
 pip install bpy==5.3.1 numpy scipy pillow

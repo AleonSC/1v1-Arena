@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Eye Spy: a tiny island full of things, printed on paper, that both players turn round and search for the same nine things. First to
 /// five wins. The rules are in EyeSpy/Sim (numbers in Rules.cs), how it looks in EyeSpy/SpyView.cs and its shaders, and the island comes from
-/// Art/Spy. This fits it into the arena.
+/// Art/EyeSpy. This fits it into the arena.
 ///
 /// Online each machine draws its own island. The host says who has found what; the joiner says what it has picked.
 /// </summary>

@@ -23,7 +23,7 @@ namespace Neon.Sim
         public const int Hips = 0, Spine = 1, Chest = 2, Neck = 3, Head = 4, ArmL = 5, ForeL = 6, HandL = 7, ArmR = 8, ForeR = 9, HandR = 10, ThighL = 11, CalfL = 12, FootL = 13, ThighR = 14, CalfR = 15, FootR = 16, Bones = 17;
         public static readonly int[] Parent = { -1, 0, 1, 2, 3, 2, 5, 6, 2, 8, 9, 0, 11, 12, 0, 14, 15 };
 
-        /// <summary>The joints of the model as it was made, facing +z. Art/Neon/body.py reads them from here.</summary>
+        /// <summary>The joints of the model as it was made, facing +z. Art/Ricochet/body.py reads them from here.</summary>
         public static readonly Vector3[] Rest =
         {
             new Vector3(0f, 0.950f, 0f),            // hips

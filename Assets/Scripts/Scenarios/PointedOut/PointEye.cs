@@ -44,7 +44,7 @@ namespace Pointed
     /// <summary>
     /// The camera: it only keeps the place on the screen, and fills it with a picture it draws itself, in big dots and 55 colours. There
     /// are no objects in the scene for the hall or the 3000 visitors: each kind of them is drawn in one go, from a texture that says where
-    /// everybody is. The shader is Resources/Pointed/PointInk.shader.
+    /// everybody is. The shader is Resources/PointedOut/PointInk.shader.
     /// </summary>
     public sealed class PointEye : MonoBehaviour
     {
@@ -107,7 +107,7 @@ namespace Pointed
         {
             if (ink != null) return;
             PointShapes.Make();
-            ink = new Material(Resources.Load<Shader>("Pointed/PointInk")) { hideFlags = HideFlags.HideAndDontSave };
+            ink = new Material(Resources.Load<Shader>("PointedOut/PointInk")) { hideFlags = HideFlags.HideAndDontSave };
             block = new MaterialPropertyBlock();
             work = new CommandBuffer { name = "Pointed Out" };
             folk = new Texture2D(Across * 4, Down, TextureFormat.RGBAFloat, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };

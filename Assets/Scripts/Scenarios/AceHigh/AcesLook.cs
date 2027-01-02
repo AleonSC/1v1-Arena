@@ -5,12 +5,12 @@ using UnityEngine;
 namespace Aces
 {
     /// <summary>
-    /// Ace High's materials and models. The models come out of Blender (Art/Aces) and keep their names there: Part_Material.
-    /// Everything has shaders of its own, in Resources/Aces.
+    /// Ace High's materials and models. The models come out of Blender (Art/AceHigh) and keep their names there: Part_Material.
+    /// Everything has shaders of its own, in Resources/AceHigh.
     /// </summary>
     public static class AcesLook
     {
-        /// <summary>Which way the sun is. The islands were lit by it in Blender: SUN in Art/Aces/base.py is the same.</summary>
+        /// <summary>Which way the sun is. The islands were lit by it in Blender: SUN in Art/AceHigh/base.py is the same.</summary>
         public static readonly Vector3 Sun = new Vector3(-0.62f, 0.6f, -0.5f).normalized;
         /// <summary>Metres across the maps of the sea and of the clouds' shade, as in Ace.cginc.</summary>
         public const float Span = 2200f;
@@ -28,15 +28,15 @@ namespace Aces
         static Material New(string shader)
         {
             if (made.TryGetValue(shader, out var m) && m != null) return m;
-            var s = Resources.Load<Shader>("Aces/" + shader);
-            if (s == null) { Debug.LogError("Missing shader: Resources/Aces/" + shader); s = Make.LitBase.shader; }
+            var s = Resources.Load<Shader>("AceHigh/" + shader);
+            if (s == null) { Debug.LogError("Missing shader: Resources/AceHigh/" + shader); s = Make.LitBase.shader; }
             return made[shader] = new Material(s) { name = shader, hideFlags = HideFlags.DontUnloadUnusedAsset };
         }
 
         public static Texture2D Picture(string name)
         {
-            var t = Resources.Load<Texture2D>("Aces/" + name);
-            if (t == null) Debug.LogError("Missing picture: Resources/Aces/" + name);
+            var t = Resources.Load<Texture2D>("AceHigh/" + name);
+            if (t == null) Debug.LogError("Missing picture: Resources/AceHigh/" + name);
             return t;
         }
 
@@ -96,8 +96,8 @@ namespace Aces
         {
             var holder = new GameObject(name).transform;
             holder.SetParent(parent, false);
-            var source = Resources.Load<GameObject>("Aces/" + name);
-            if (source == null) { Debug.LogError("Missing model: Resources/Aces/" + name); return holder; }
+            var source = Resources.Load<GameObject>("AceHigh/" + name);
+            if (source == null) { Debug.LogError("Missing model: Resources/AceHigh/" + name); return holder; }
             // The file's own turn (Blender's z is up) stays on the nodes under the holder.
             Object.Instantiate(source, holder, false);
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))

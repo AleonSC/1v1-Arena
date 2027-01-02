@@ -223,8 +223,8 @@ namespace FloorIsLava.Tests
         [Test]
         public void TheBlenderLayoutIsUpToDate()
         {
-            string path = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Art", "Lava", "layout.json");
-            Assert.AreEqual(Layout.Json().Replace("\r", ""), File.ReadAllText(path).Replace("\r", ""), "Tools / 1v1 Arena / Write Lava Layout For Blender, then build the house again (see Art/Lava/README.md)");
+            string path = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Art", "TheFloorIsLava", "layout.json");
+            Assert.AreEqual(Layout.Json().Replace("\r", ""), File.ReadAllText(path).Replace("\r", ""), "Tools / 1v1 Arena / Write Lava Layout For Blender, then build the house again (see Art/TheFloorIsLava/README.md)");
         }
     }
 }

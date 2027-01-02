@@ -21,7 +21,7 @@ namespace Manor
         public bool Hurt;
     }
 
-    /// <summary>One of those who move, or one of the things they find. The model and how it moves are the mock-up's (Art/Manor/source/cast.js).</summary>
+    /// <summary>One of those who move, or one of the things they find. The model and how it moves are the mock-up's (Art/GuestOfHorror/source/cast.js).</summary>
     public sealed class ManorRig
     {
         static readonly int tint = Shader.PropertyToID("_Tint"), add = Shader.PropertyToID("_Add"), skin = Shader.PropertyToID("_Skin"), flat = Shader.PropertyToID("_Flat");

@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// A dogfight: two fighter planes over sea cliffs and clouds, with guns, rockets that home in, and barrel rolls and flares against those.
-/// The rules are in AceHigh/Sim (numbers in Rules.cs), how it looks in AceHigh/AcesView.cs, and the models come from Art/Aces. This
+/// The rules are in AceHigh/Sim (numbers in Rules.cs), how it looks in AceHigh/AcesView.cs, and the models come from Art/AceHigh. This
 /// fits it into the arena.
 ///
 /// Online the whole battle is sent, and the joiner's machine runs its own a little ahead of it, with their hands on their plane, guns

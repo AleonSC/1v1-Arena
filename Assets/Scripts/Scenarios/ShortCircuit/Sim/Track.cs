@@ -13,7 +13,7 @@ namespace Rc.Sim
     }
 
     /// <summary>
-    /// One of the three places: where the track goes, and what is on it and beside it. The pictures (Art/Rc) are made from the same numbers:
+    /// One of the three places: where the track goes, and what is on it and beside it. The pictures (Art/ShortCircuit) are made from the same numbers:
     /// change something in one, change it in the other. x is to the right and y away from whoever looks.
     /// </summary>
     public sealed class Track

@@ -18,7 +18,7 @@ def tipped(h): return move(0, 0, h[0] / 2) @ turn(y=90) @ move(0, 0, -h[1] / 2) 
 # ---------------------------------------------------------------- kitchen
 
 def kitchen(d, new=False):
-    st = Stage(maps.kitchen(), ['Mart/Goods']); m = st.m; dice = np.random.default_rng(5); front = 1.25; cream, green, wood = '#e9e0c6', '#3f7f78', '#b98650'
+    st = Stage(maps.kitchen(), ['ExpressLane/Goods']); m = st.m; dice = np.random.default_rng(5); front = 1.25; cream, green, wood = '#e9e0c6', '#3f7f78', '#b98650'
     st.checks(-3.4, 3.4, -3.0, front + .1, .24, '#e4dcc6', '#474c50')
     st.walls(front + .6, 3.4, (0, .92, 'Paint', '#d9cfb8'), (.92, 1.36, 'Paint', '#b8ae98'), (1.36, 2.8, 'Paint', '#5d938c'))
     for i in range(61):
@@ -220,7 +220,7 @@ def rail(s):
 
 
 def bedroom(d, new=False):
-    st = Stage(maps.bedroom(), ['Mart/Goods', 'Den/Furniture', 'Lava/Engine', 'Lava/Wagon']); m = st.m; dice = np.random.default_rng(6)
+    st = Stage(maps.bedroom(), ['ExpressLane/Goods', 'Den/Furniture', 'TheFloorIsLava/Engine', 'TheFloorIsLava/Wagon']); m = st.m; dice = np.random.default_rng(6)
     for i in range(46): x = -3.4 + i * .15; m.box(spot(X(x), -.6, -.012), (.148, 5.2, .022), 'Panel', shade('#a8713f', dice.uniform(.88, 1.10)), .002, 1)
     g = Model('Mat'); q = [spot(X(x), z, .004) for x, z in ((-1.62, -1.90), (1.62, -1.90), (1.62, .80), (-1.62, .80))]; g.quad([tuple(p) for p in q][::-1], 'Paint', (1, 1, 1), uv=(1, 1, 0, 0)); bm_mat = play_mat(); st.own(g, mat=bm_mat); st.slab(-1.64, 1.64, -1.92, .82, -.001, .0035, 'Cloth', '#2c5f8a', .001)
     # Wallpaper with stars on it, the window the moon comes through, the bed, the chest, the bear.

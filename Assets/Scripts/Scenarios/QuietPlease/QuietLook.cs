@@ -18,7 +18,7 @@ namespace Quiet
         public Vector4[][] From, To;
     }
 
-    /// <summary>The models of Quiet Please, from Resources/Quiet/Models.bytes, and what everything is drawn with. Art/Quiet/pack.py builds that and says what is in it.</summary>
+    /// <summary>The models of Quiet Please, from Resources/QuietPlease/Models.bytes, and what everything is drawn with. Art/QuietPlease/pack.py builds that and says what is in it.</summary>
     public static class QuietLook
     {
         /// <summary>Player 1 and player 2, what can be thrown, paper, and her.</summary>
@@ -42,8 +42,8 @@ namespace Quiet
 
         public static Material Paint(string shader)
         {
-            var s = Resources.Load<Shader>("Quiet/" + shader);
-            if (s == null) Debug.LogError("Missing shader: Resources/Quiet/" + shader);
+            var s = Resources.Load<Shader>("QuietPlease/" + shader);
+            if (s == null) Debug.LogError("Missing shader: Resources/QuietPlease/" + shader);
             return new Material(s) { name = shader, hideFlags = HideFlags.DontSave };
         }
 
@@ -53,7 +53,7 @@ namespace Quiet
         public static Material Print(bool bold, float metres, Color tint, float lift, float grey, float glow = 0f, string shader = "QuietPrint")
         {
             var m = Paint(shader);
-            m.SetTexture("_Sheet", Resources.Load<Texture2D>(bold ? "Quiet/PageBold" : "Quiet/PageFine"));
+            m.SetTexture("_Sheet", Resources.Load<Texture2D>(bold ? "QuietPlease/PageBold" : "QuietPlease/PageFine"));
             m.SetVector("_Tint", tint.linear);
             m.SetVector("_Look", new Vector4(1f / metres, lift, grey, glow));
             return m;
@@ -63,7 +63,7 @@ namespace Quiet
         {
             if (all.Count > 0 && all["case"] != null && kid != null) return;
             all.Clear();
-            var b = Resources.Load<TextAsset>("Quiet/Models").bytes;
+            var b = Resources.Load<TextAsset>("QuietPlease/Models").bytes;
             int at = 0;
             int Int() { at += 4; return BitConverter.ToInt32(b, at - 4); }
             float Float() { at += 4; return BitConverter.ToSingle(b, at - 4); }

@@ -21,7 +21,7 @@ namespace TrafficStop.Sim
 
     /// <summary>
     /// The car on the bridge, which looks along z with the driver on the left and the railing on its right, and the cruiser behind it. In metres; the
-    /// models are built round the same numbers (Art/Cause/car.json).
+    /// models are built round the same numbers (Art/ProbableCause/car.json).
     /// </summary>
     public static class Car
     {

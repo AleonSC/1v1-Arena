@@ -28,7 +28,7 @@ namespace Cosplay.Sim
     public struct Landmark { public string Name; public Vector2 At; }
 
     /// <summary>
-    /// The convention hall as Art/Cosplay/build.py made it (Resources/Cosplay/World.bytes): only what can be seen from the balcony, who
+    /// The convention hall as Art/SayCheese/build.py made it (Resources/SayCheese/World.bytes): only what can be seen from the balcony, who
     /// can be there, and where they can stand. The balcony is at x = z = 0, and the hall is ahead.
     /// </summary>
     public sealed class Venue
@@ -86,7 +86,7 @@ namespace Cosplay.Sim
             byte[] d;
             using (var from = new GZipStream(new MemoryStream(packed), CompressionMode.Decompress))
             using (var to = new MemoryStream(packed.Length * 3)) { from.CopyTo(to); d = to.ToArray(); }
-            if (d.Length < 800 || d[0] != 'C' || d[1] != 'O' || d[2] != 'N' || d[3] != '3') throw new ArgumentException("Not a convention. Run Art/Cosplay/build.py.");
+            if (d.Length < 800 || d[0] != 'C' || d[1] != 'O' || d[2] != 'N' || d[3] != '3') throw new ArgumentException("Not a convention. Run Art/SayCheese/build.py.");
             int o = 4;
             int U16() { o += 2; return d[o - 2] | d[o - 1] << 8; }
             int I32() { o += 4; return BitConverter.ToInt32(d, o - 4); }

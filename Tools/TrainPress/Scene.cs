@@ -1,5 +1,5 @@
 // As much of Unity as Last Train needs to put its scene together and to draw its HUD. Nothing is drawn: Press.cs writes down what
-// there is, and Art/Train/press.py makes a picture of that.
+// there is, and Art/LastTrain/press.py makes a picture of that.
 using System;
 using System.Collections;
 using System.Collections.Generic;

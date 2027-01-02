@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// A toy commercial from 1994: two kids in a backyard and one foam blaster. Ten darts as fast as you can click, then it's the other
 /// one's turn, five times over, and whoever has hit more has won. In front of it you lean, duck and dive. The rules are in SoldSeparately/Sim
-/// (numbers in Rules.cs), how it looks in SoldSeparately/FoamView.cs, and the yard comes from Art/Foam. This fits it into the arena.
+/// (numbers in Rules.cs), how it looks in SoldSeparately/FoamView.cs, and the yard comes from Art/SoldSeparately. This fits it into the arena.
 ///
 /// Online the whole game is sent, and the joiner's machine runs its own a little ahead of it, with their hands on their player: see
 /// SoldSeparately/Sim/Online.cs. Whether the joiner has hit anybody, only the host decides.

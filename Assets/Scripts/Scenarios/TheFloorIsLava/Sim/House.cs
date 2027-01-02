@@ -61,7 +61,7 @@ namespace FloorIsLava.Sim
 
     /// <summary>
     /// The house: two storeys, five rooms, and what's in them. This is the plan that everything goes by: the rules, the bot, and
-    /// through Art/Lava/layout.json the models and their light (a test writes that file and checks that it is up to date).
+    /// through Art/TheFloorIsLava/layout.json the models and their light (a test writes that file and checks that it is up to date).
     /// The course is a spiral: up the bedroom (+z), along the hall (+x), down the stairs into the kitchen (-z), and through the
     /// living room (-x) to the couch, which is right under the bedroom.
     /// </summary>

@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// A furniture store at night. One player is one of the pieces and wants to get out: they may only walk while nobody looks. The other one
 /// is the guard, sees it all through their own eyes and has to notice what has moved. The rules are in FloorModel/Sim (numbers in Rules.cs),
-/// what there is to see in FloorModel/ShowView.cs, and the wood it is made of in Resources/Showroom. This fits it into the arena.
+/// what there is to see in FloorModel/ShowView.cs, and the wood it is made of in Resources/FloorModel. This fits it into the arena.
 ///
 /// Online the whole game is sent except for the store, which both build from the same number. The joiner's machine runs its own a little
 /// ahead of it, with their hands on their side: see FloorModel/Sim/Online.cs. When it is over, only the host decides.

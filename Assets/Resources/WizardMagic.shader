@@ -1,4 +1,4 @@
-// The models that spells are made of (Art/Wizard/props.py): barrier, ice, the circle on the floor, the vortex.
+// The models that spells are made of (Art/WizardDuel/props.py): barrier, ice, the circle on the floor, the vortex.
 // _Kind picks which. Premultiplied: light adds, ice and darkness cover.
 Shader "Arena/Wizard Magic"
 {

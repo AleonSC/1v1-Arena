@@ -1,16 +1,16 @@
-"""Takes the models in Assets/Resources/Cause apart for Frames.cs and see.py, into Art/Cause/work/frames/. Once, or after changing one:
+"""Takes the models in Assets/Resources/ProbableCause apart for Frames.cs and see.py, into Art/ProbableCause/work/frames/. Once, or after changing one:
 python models.py [Driver ...] (with Blender's own Python: pip install bpy==5.3.1 numpy)"""
 import json, os, sys
 import bpy, numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..')
-OUT = os.path.join(ROOT, 'Art', 'Cause', 'work', 'frames'); os.makedirs(OUT, exist_ok=True)
+OUT = os.path.join(ROOT, 'Art', 'ProbableCause', 'work', 'frames'); os.makedirs(OUT, exist_ok=True)
 FILES = 'Wagon Driver Officer Dog Props Cars Bridge Road'.split()
 listed = os.path.join(OUT, 'models.json')
 table = json.load(open(listed)) if os.path.exists(listed) else {}
 for name in sys.argv[1:] or FILES:
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.fbx(filepath=os.path.join(ROOT, 'Assets', 'Resources', 'Cause', name + '.fbx'), colors_type='LINEAR')
+    bpy.ops.import_scene.fbx(filepath=os.path.join(ROOT, 'Assets', 'Resources', 'ProbableCause', name + '.fbx'), colors_type='LINEAR')
     parts = {}
     for o in bpy.data.objects:
         if o.type != 'MESH': continue

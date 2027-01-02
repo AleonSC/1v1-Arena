@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace TrafficStop.Sim
 {
-    /// <summary>Writes the car out for Blender (Art/Cause/car.json), so that the models are built where the game thinks they are.</summary>
+    /// <summary>Writes the car out for Blender (Art/ProbableCause/car.json), so that the models are built where the game thinks they are.</summary>
     public static class Layout
     {
         public static string Json()

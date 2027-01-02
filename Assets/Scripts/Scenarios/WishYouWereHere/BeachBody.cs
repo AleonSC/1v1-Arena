@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Beach
 {
     /// <summary>
-    /// One of the two, put together from rigid pieces (Art/Beach/pack.py, folk) and posed anew every picture from where the hands, feet, hips and
+    /// One of the two, put together from rigid pieces (Art/WishYouWereHere/pack.py, folk) and posed anew every picture from where the hands, feet, hips and
     /// chest are: knees and elbows follow. Ahead, left and up, in metres, before they are made as large as they are. It also knows where
     /// what they carry is.
     /// </summary>

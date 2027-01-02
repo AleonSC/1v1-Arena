@@ -6,7 +6,7 @@ namespace Buzz.Sim
 {
     /// <summary>
     /// How far it is to the nearest thing that stands still, anywhere near the course. Worked out in Blender from the very meshes that
-    /// are drawn (Art/Buzz/solid.py), so whatever looks solid is, down to the handle of a teapot. Kept in blocks of 8 x 8 x 8 numbers,
+    /// are drawn (Art/BuzzOff/solid.py), so whatever looks solid is, down to the handle of a teapot. Kept in blocks of 8 x 8 x 8 numbers,
     /// and only where something is near.
     /// </summary>
     public sealed class Solid

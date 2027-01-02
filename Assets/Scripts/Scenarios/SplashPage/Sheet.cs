@@ -544,7 +544,7 @@ namespace Splash
         }
     }
 
-    /// <summary>A letter of the font the page is lettered in, already cut into triangles (Art/Splash/letters.py did that).</summary>
+    /// <summary>A letter of the font the page is lettered in, already cut into triangles (Art/SplashPage/letters.py did that).</summary>
     public sealed class Glyph
     {
         public Vector2[] Points;

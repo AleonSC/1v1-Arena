@@ -11,7 +11,7 @@ stock, elsewhere = {}, den.image
 
 def image(name, color=True):
     """Pictures that only this game has, or that the shop has, besides the room's."""
-    for path in (os.path.join(OUT, name + '.png'), os.path.join(os.path.dirname(OUT), 'Mart', name + '.png')):
+    for path in (os.path.join(OUT, name + '.png'), os.path.join(os.path.dirname(OUT), 'ExpressLane', name + '.png')):
         if name in ('Sand', 'PlayMat', 'Goods') and os.path.exists(path): im = bpy.data.images.get(name + '.png') or bpy.data.images.load(path); im.alpha_mode = 'CHANNEL_PACKED'; return im
     return elsewhere(name, color)
 
@@ -93,8 +93,8 @@ def Car(m, n=0):
         for e in (-1, 1): m.cyl((x, e * .040, .021), .021, .018, 'Rubber', '#1b1b1e', rot=(90, 0, 0), seg=24, bevel=.003); m.cyl((x, e * .0495, .021), .011, .002, 'Gloss', '#ffd23c', rot=(90, 0, 0), seg=16)
 
 
-def Ball(m, n=0): bring(m, 'Mart/Goods', '42', turn(30, 20, 40 + 90 * n) @ scale(.77))
-def Teddy(m, n=0): bring(m, 'Mart/Goods', '40', turn(z=180 + 40 * (-1) ** n) @ scale(.66))
+def Ball(m, n=0): bring(m, 'ExpressLane/Goods', '42', turn(30, 20, 40 + 90 * n) @ scale(.77))
+def Teddy(m, n=0): bring(m, 'ExpressLane/Goods', '40', turn(z=180 + 40 * (-1) ** n) @ scale(.66))
 
 
 # ---------------------------------------------------------------- the train: along -y, as whatever looks somewhere
@@ -102,8 +102,8 @@ def Teddy(m, n=0): bring(m, 'Mart/Goods', '40', turn(z=180 + 40 * (-1) ** n) @ s
 DECK = .014 + .50 * .205 - .010  # how high its wagons' floor is over the mat. ToyYard.cs has the same
 
 
-def Engine(): m = Model('Engine'); bring(m, 'Lava/Engine', 'Body', move(z=.014) @ scale(.205)); return m
-def Wagon(): m = Model('Wagon'); bring(m, 'Lava/Wagon', 'Body', move(z=.014) @ scale(.205)); return m
+def Engine(): m = Model('Engine'); bring(m, 'TheFloorIsLava/Engine', 'Body', move(z=.014) @ scale(.205)); return m
+def Wagon(): m = Model('Wagon'); bring(m, 'TheFloorIsLava/Wagon', 'Body', move(z=.014) @ scale(.205)); return m
 
 
 # ---------------------------------------------------------------- in the sand

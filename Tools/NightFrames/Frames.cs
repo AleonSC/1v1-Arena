@@ -11,7 +11,7 @@ public enum Sound { Shoot, Hit, Hurt, PlayerDie, Jump, Land, Dash, Splash, Picku
 
 /// <summary>
 /// Plays Until Sunrise up to a few moments with the game's own scripts, and writes down what they'd have Unity show.
-/// dotnet run [scene ...], then node see.js. Everything goes to Art/Night/work. --reel writes every picture of a second or two instead, for a film.
+/// dotnet run [scene ...], then node see.js. Everything goes to Art/UntilSunrise/work. --reel writes every picture of a second or two instead, for a film.
 /// </summary>
 static class Frames
 {
@@ -102,7 +102,7 @@ static class Frames
     }
 
     static string Folder([CallerFilePath] string here = "") => Path.GetDirectoryName(here);
-    internal static string work = Path.Combine(Folder(), "..", "..", "Art", "Night", "work");
+    internal static string work = Path.Combine(Folder(), "..", "..", "Art", "UntilSunrise", "work");
     static string L(params float[] v) => "[" + string.Join(",", v.Select(f => f.ToString("0.######", CultureInfo.InvariantCulture))) + "]";
     static string L(Color c) => L(c.r, c.g, c.b, c.a);
     static string L(Matrix4x4 m) => L(m.X.x, m.X.y, m.X.z, 0f, m.Y.x, m.Y.y, m.Y.z, 0f, m.Z.x, m.Z.y, m.Z.z, 0f, m.At.x, m.At.y, m.At.z, 1f);

@@ -72,7 +72,7 @@ static class Pictures
         Paper.End("Laser Tag");
     }
 
-    /// <summary>For Art/Laser/menu.py: the two of them face to face; then red hits blue; then blue hits red.</summary>
+    /// <summary>For Art/LaserTag/menu.py: the two of them face to face; then red hits blue; then blue hits red.</summary>
     static void Menu(LaserView view, LaserTube tube)
     {
         var g = new Match();

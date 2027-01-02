@@ -5,7 +5,7 @@ namespace TrafficStop
 {
     /// <summary>
     /// How much room there is in the car, for hands, shoulders and heads: its insides as a handful of boxes, measured from the model
-    /// (Art/Cause/wagon.py). CausePose keeps the driver and the officer out of them, and out of themselves.
+    /// (Art/ProbableCause/wagon.py). CausePose keeps the driver and the officer out of them, and out of themselves.
     /// </summary>
     public sealed class CauseRoom
     {

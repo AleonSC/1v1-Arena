@@ -1923,13 +1923,13 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Core/Voxels.cs` — block grid (raycast, collision, who painted what), its mesh, and the small 3D textures that tell Spray Rush's shaders what is painted
 - `Core/Pixel.cs` — the look of a 16-bit cartridge, which every menu, window and score has: its colours, windows, buttons and titles. What a game draws during a round is up to that game
 - `Core/UI.cs` — rounded panels, outlined text, slanted slabs and bars for the games' HUDs, plus keyboard/gamepad focus
-- Every game has all its files in one folder of `Scenarios/`, named after its title. Its namespace, and its folders in `Resources/`, `Editor/` and `Art/`, often have a shorter name. What several of them share is in `Core/`, `Scenarios/Duel/` and `Scenarios/SquareUp/`.
+- Every game has all its files in one folder of `Scenarios/`, named after its title, and its folders in `Resources/`, `Editor/` and `Art/` have the same name. Only its namespace and its shaders' names are often shorter. What several of them share is in `Core/`, `Scenarios/Duel/` and `Scenarios/SquareUp/`.
 - `Scenarios/CrownClimb/` — Crown Climb: `CrownClimb.cs` is the game, `CrownHazards.cs` its spikes, maces and lava
 - `Scenarios/ZombieSurvival/` — Zombie Survival's street, zombies, survivors and effects (rules and players are in `ZombieSurvival.cs`)
-  The intro, in `Film/`: `ZombieFilm.cs` is shot by shot who does what and where the camera is, `ZombieFilmSound.cs` what it sounds like, `FilmStreet.cs` the street outside, `FilmSurvivor.cs` and `FilmDead.cs` how the players and the zombies move, `FilmTitle.cs` the letters, `FilmPainter.cs` how it's drawn, `ZombieFilmView.cs` how it gets on screen; its shaders are `Resources/Zombies/Film*.shader`.
+  The intro, in `Film/`: `ZombieFilm.cs` is shot by shot who does what and where the camera is, `ZombieFilmSound.cs` what it sounds like, `FilmStreet.cs` the street outside, `FilmSurvivor.cs` and `FilmDead.cs` how the players and the zombies move, `FilmTitle.cs` the letters, `FilmPainter.cs` how it's drawn, `ZombieFilmView.cs` how it gets on screen; its shaders are `Resources/ZombieSurvival/Film*.shader`.
 - `Scenarios/SprayRush/` — Spray Rush: `SprayMap.cs` (what a map is, and the random rooftops), `SpraySites.cs` (the other four maps), `SprayMover.cs` (their trains, containers and gondolas), `SprayRunner.cs` (parkour movement), `SprayNet.cs` (the net below that throws you back up), `SprayPlayer.cs` (view, spray can, what the rival looks like), `SprayNav.cs` + `SprayBot.cs` (bot), `SprayBombs.cs` (paint bombs: where they lie, how they fly and what they paint) + `SprayBombView.cs` (what they look like),
-  `SprayGlow.cs` (the light that paint throws), `SprayNight.cs` (each map's colours, sky and distance) + `Resources/Spray/` (their shaders; `Town.shader` draws the blocks and the paint, `Net.shader` the net). `Mockups/SprayRush/` has the pictures it was made after
-  The intro, in `Film/`: `SprayFilm.cs` is shot by shot who does what and where the camera is, `SprayFilmSound.cs` what it sounds like, `FilmLetters.cs` how the words are written, `FilmStage.cs` its town, paint and mist, `FilmBody.cs` and `FilmShapes.cs` the players and cans, `SprayFilmView.cs` how it gets on screen; its shaders are `Resources/Spray/Film*.shader`
+  `SprayGlow.cs` (the light that paint throws), `SprayNight.cs` (each map's colours, sky and distance) + `Resources/SprayRush/` (their shaders; `Town.shader` draws the blocks and the paint, `Net.shader` the net). `Mockups/SprayRush/` has the pictures it was made after
+  The intro, in `Film/`: `SprayFilm.cs` is shot by shot who does what and where the camera is, `SprayFilmSound.cs` what it sounds like, `FilmLetters.cs` how the words are written, `FilmStage.cs` its town, paint and mist, `FilmBody.cs` and `FilmShapes.cs` the players and cans, `SprayFilmView.cs` how it gets on screen; its shaders are `Resources/SprayRush/Film*.shader`
 - `Scenarios/SniperShowdown/` — Sniper Showdown: `SniperShowdown.cs` is the game, `SniperTower.cs` the tower, its lift and its glass
 - `Scenarios/ArcheryDuel/` — Archery Duel: `ArcheryDuel.cs` is the game, `ArcheryArena.cs` and `ArcheryFort.cs` what they fight in
 - `Scenarios/Duel/` — shared by Sniper Showdown and Archery Duel: `WalkGraph.cs` (where bots can walk), `WalkingDecoy.cs` (the wandering decoys), `Figure.cs` (the jointed people)
@@ -1950,13 +1950,13 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `SaberRig.cs` (moves the Blender models), `SaberCloth.cs` (robes), `SaberLight.cs` + `Resources/SaberLit.*` (the blades light everything; bodies cast shadows), `SaberGlow.cs` (blades, streaks, sparks), `SaberView.cs` (camera, effects, hum),
   `SaberGore.cs` + `Resources/SaberGore|SaberPool|SaberStain|SaberDrops.shader` (hard mode: severed limbs, stumps, blood; `Amount` sets how much). Its rules are the constants from `FirstLimb` on in `SaberSim.cs`
 - `Art/Blender/` — the models of Saber Duel, outside `Assets` so Unity leaves the `.blend` files alone. To change one by hand, edit `saber_dark.blend`, `saber_light.blend` or `saber_ring.blend`, then run
-  `blender -b Art/Blender/saber_dark.blend -P Art/Blender/export.py`, which writes the FBX in `Assets/Resources/Saber/`. Keep the bone names. `build.py` makes all three from scratch and overwrites the `.blend` files.
+  `blender -b Art/Blender/saber_dark.blend -P Art/Blender/export.py`, which writes the FBX in `Assets/Resources/SaberDuel/`. Keep the bone names. `build.py` makes all three from scratch and overwrites the `.blend` files.
 - `Scenarios/WizardDuel/` — Wizard Duel: `Spells.cs` (cooldowns, damage and every other number, and the hall's walls), `WizardSim.cs` (rules, no scene objects, 60 steps a second), `WizardBot.cs`, `CasterPose.cs` and `Caster.cs` (how a wizard moves),
   `SpellLight.cs` + `Resources/WizardLit.*` (spells light up the hall), `SpellGlow.cs` + `Resources/WizardGlow.shader` (bolts, fire, sparks, magic circles), `Resources/WizardMagic.shader` (barrier, ice, vortex), `Resources/WizardSign.cginc` (the signs and a circle for each spell), `WizardView.cs` (cameras, effects, sound), `WizardHud.cs` (spell bar). Robes and bones come from `Scenarios/SaberDuel/`
-- `Art/Wizard/` — its models, made in Blender: `ember.blend`, `frost.blend` (the wizards), `props.blend` (barrier, ice, spell pictures), `hall.blend`. To change one by hand, edit it, then run
-  `blender -b Art/Wizard/ember.blend -P Art/Wizard/export.py`, which writes the FBX in `Assets/Resources/Wizard/`. `build.py` makes them from scratch, and says at the top how to bake the hall's light again. `hud.py` paints the gold frames, stones and crosshair.
-- `Tools/WizardFrames/` — pictures of Wizard Duel without Unity: runs the game's own C# and shaders and draws them in a browser. `python3 models.py` once, then `sh go.sh 1280 720 fire_charge ward:22-86/16` (a scene, or a film of one). They land in `Art/Wizard/work/`; the scenes are in `Frames.cs`
-- `Tools/SunderFrames/` — the same for Skysunder: `sh go.sh 1600 900 beam erupt:0-22/7`, into `Art/Sunder/work/`. `WHO=1` looks through Tarn's eyes, `STAGE=0` to `5` picks the stage, `PART=half` gives them half of the screen
+- `Art/WizardDuel/` — its models, made in Blender: `ember.blend`, `frost.blend` (the wizards), `props.blend` (barrier, ice, spell pictures), `hall.blend`. To change one by hand, edit it, then run
+  `blender -b Art/WizardDuel/ember.blend -P Art/WizardDuel/export.py`, which writes the FBX in `Assets/Resources/WizardDuel/`. `build.py` makes them from scratch, and says at the top how to bake the hall's light again. `hud.py` paints the gold frames, stones and crosshair.
+- `Tools/WizardFrames/` — pictures of Wizard Duel without Unity: runs the game's own C# and shaders and draws them in a browser. `python3 models.py` once, then `sh go.sh 1280 720 fire_charge ward:22-86/16` (a scene, or a film of one). They land in `Art/WizardDuel/work/`; the scenes are in `Frames.cs`
+- `Tools/SunderFrames/` — the same for Skysunder: `sh go.sh 1600 900 beam erupt:0-22/7`, into `Art/Skysunder/work/`. `WHO=1` looks through Tarn's eyes, `STAGE=0` to `5` picks the stage, `PART=half` gives them half of the screen
 - `Scenarios/UntilSunrise/` — Until Sunrise. `UntilSunrise.cs` is the night hunt, with `Graveyard.cs` (map, sunrise, bot navigation), `NightActors.cs` (survivor, monster), `NightTrap.cs`, `NightModels.cs` (every sculpted model; sent online as a number), `NightBodies.cs` (the ones that are alive: monster, survivor, hands), `NightFlesh.cs` (limbs, balls and boxes that melt into one skin) and `NightScenery.cs` (everything you see of the graveyard; grown from a seed, so only the seed is sent)
   `NightFilm.cs` + `Resources/NightFilm.*` turn the picture into an old film and print the words on it, and `NightHud.cs` says what they are: leader, title card, hearts, traps, the sign over a trap you can pick up, "The End". Old film hardly sees red, so everything there is in greys and every light is white
   The film before a round: `UntilSunriseFilm.cs` is the cutscene itself (when each shot begins, the camera, what the two do), `UntilSunriseFilmView.cs` puts it on screen with doubles of the two, on each machine for itself, and `UntilSunriseFilmSound.cs` makes its sound
@@ -1966,7 +1966,7 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
   `HeistState.cs` is one moment of it, from the simulation or the network; `HeistView.cs`, `HeistPeople.cs`, `HeistHud.cs` (what's on the alarm panel and the signs), `HeistPanel.cs` (its steel, windows, digits, buttons), `HeistSounds.cs` and `HeistAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Tools/HeistFrames/` — draws its HUD at every kind of moment, with the game's own code and without Unity: `python3 Tools/HeistFrames/frames.py`. `Mockups/HeistHud/` is where the look comes from
 - `Scenarios/CastleSiege/` — Castle Siege. `Sim/` is the game itself (no scene objects, 60 steps a second): `Truss.cs` (what holds and what breaks), `Castle.cs`, `Battle*.cs` (rules, shots, troops), `Plot.cs` (what may be built, and whether it will hold), `Field.cs` (the four battlefields), `Rules.cs` (every number to tune), `Commander.cs` (bot).
-  `SiegeState.cs` is one moment of it, from the simulation or the network; `SiegeView.cs`, `SiegeCamera.cs`, `SiegeEngines.cs`, `SiegeFx.cs`, `SiegeGhosts.cs` and `SiegeHud.cs` draw it, and `SiegeHand.cs` turns a cursor into orders. The models are in `Core/Art/SiegeArt*.cs`, the kings' portraits in `Resources/Siege/`. Tested in `Tests/`.
+  `SiegeState.cs` is one moment of it, from the simulation or the network; `SiegeView.cs`, `SiegeCamera.cs`, `SiegeEngines.cs`, `SiegeFx.cs`, `SiegeGhosts.cs` and `SiegeHud.cs` draw it, and `SiegeHand.cs` turns a cursor into orders. The models are in `Core/Art/SiegeArt*.cs`, the kings' portraits in `Resources/CastleSiege/`. Tested in `Tests/`.
 - `Tools/SiegeFrames/` — draws its HUD at a few moments of a battle, with the game's own code and without Unity: `python3 Tools/SiegeFrames/frames.py`. `dotnet run --project Tools/SiegeFrames -- test` goes through what its keys and tabs do. The layouts it was picked from are in `Mockups/CastleSiege/`.
 - `Art/Heist/` + `Resources/Heist/` — Heist's models, textures and baked light, made in Blender by script. [How to change them](Art/Heist/README.md)
 - `Scenarios/TheCurse/` — The Curse. `Sim/` is the game itself (no scene objects, 60 steps a second): `House.cs` (floor plan, furniture, finding the way), `CurseSim.cs` (rules), `Rules.cs` (every number to tune), `Brain.cs` (bot).
@@ -1981,30 +1981,30 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Tightrope/` + `Resources/Tightrope/` — its gorge, rope, walkers and sticks, made in Blender by script, and their shaders. [How to change them](Art/Tightrope/README.md)
 - `Scenarios/AirHockey/` — Air Hockey. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rink.cs` (puck, mallets, power-ups, twists), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead), `Tape.cs` (the game as numbers).
   `AirHockey.cs` ties it to the match; `HockeyView.cs`, `HockeyFx.cs`, `HockeyBoard.cs`, `HockeyHud.cs`, `HockeySounds.cs` and `HockeyAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Hockey/` + `Resources/Hockey/` — its arcade, table and pieces, made in Blender by script. [How to change them](Art/Hockey/README.md)
+- `Art/AirHockey/` + `Resources/AirHockey/` — its arcade, table and pieces, made in Blender by script. [How to change them](Art/AirHockey/README.md)
 - `Scenarios/Skysunder/` — Skysunder. `Sim/` is the fight itself (no scene objects, 60 steps a second): `Duel.cs` (moving, the chase), `Duel.Blows.cs` (fists, bolts, beams, forms, finales), `Fighter.cs`, `Stages.cs` (the six stages: where every stone is, their colours and special rules), `Carve.cs` (cuts the stones, for the eye and to run into), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the joiner's fight, ahead of the host's).
   `Skysunder.cs` ties it to the match; `SunderView.cs` (events, sounds), `SunderView.Storm.cs` (what energy looks like: the aura that grows with the ki bar, blows, beams, finales), `SunderStorm.cs` (the ink and light it is drawn with), `SunderStage.cs` (the stones, and how they break), `SunderGlow.cs` (smoke, dust, ribbons), `SunderFighter.cs` and `SunderPose.cs` (the figures and how each move looks), `SunderSpring.cs` (what makes figures and cameras move smoothly), `SunderLook.cs` (paints of every form, light), `SunderCamera.cs`, `SunderHud.cs` and `SunderMusic.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Sunder/` + `Resources/Sunder/` — its fighters, made in Blender by script, and all its shaders. [How to change them](Art/Sunder/README.md)
+- `Art/Skysunder/` + `Resources/Skysunder/` — its fighters, made in Blender by script, and all its shaders. [How to change them](Art/Skysunder/README.md)
 - `Scenarios/Masquerade/` — Masquerade. `Sim/` is the game itself (no scene objects, 60 steps a second): `BallSim.cs` (rules), `Mingler.cs` (how a guest moves; this is the disguise), `Ballroom.cs` (floor and errands), `Rules.cs` (every number to tune), `Brain.cs` (bot; it only goes by what can be seen and heard).
   `BallState.cs` is one moment of it, from the simulation or the network, and leaves out who the players are; `BallView.cs` (camera, marks, effects), `BallGuest.cs` (how a guest moves), `BallLook.cs` (models, materials) and `BallHud.cs` draw it. Tested in `Tests/`.
 - `Art/Masquerade/` + `Resources/Masquerade/` — its ballroom, guests and baked light, made in Blender by script, and their shaders. [How to change them](Art/Masquerade/README.md)
 - `Scenarios/RainbowsEnd/` — Rainbow's End. `Sim/` is the game itself (no scene objects, 60 steps a second): `RainbowSim.cs` (rules), `Course.cs` (every island and obstacle), `Runner.cs` (running, climbing, sliding), `Sack.cs` (the sack and every coin in it), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `RainState.cs` is one moment of it, from the simulation or the network; `RainView.cs` (cameras, effects, sounds), `RainLane.cs` (a course and what moves on it), `RainWalker.cs` (a carrier), `RainLook.cs` (models, materials) and `RainHud.cs` draw it. Tested in `Tests/`.
-- `Art/Rainbow/` + `Resources/Rainbow/` — its islands, carriers and gold, made in Blender by script, and their shaders. [How to change them](Art/Rainbow/README.md)
+- `Art/RainbowsEnd/` + `Resources/RainbowsEnd/` — its islands, carriers and gold, made in Blender by script, and their shaders. [How to change them](Art/RainbowsEnd/README.md)
 - `Scenarios/Broadside/` — Broadside. `Sim/` is the game itself (no scene objects, 60 steps a second): `ShipSim.cs` (rules), `Ship.cs` (a ship and its sailor), `Hull.cs` (its shape, where you can walk), `Sea.cs` (waves, rocks), `Rules.cs` (every number to tune), `Brain.cs` (bot; walks and aims by the same rules).
   `ShipState.cs` is one moment of it, from the simulation or the network. `ShipView.cs` (camera), `ShipBody.cs` (a ship), `ShipCrew.cs` (sailors and hands), `ShipAir.cs` (sea and weather), `ShipFx.cs`, `ShipLook.cs` (models, materials), `ShipHud.cs` (what's written over it), `ShipPens.cs` (its torn flags, letters and keys) and `ShipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Broadside/` + `Resources/Broadside/` — its ships, sailors and rocks, made in Blender by script, and their shaders. [How to change them](Art/Broadside/README.md)
 - `Tools/ShipFrames/` — draws its HUD at a few moments, with the game's own code and without Unity: `node Tools/ShipFrames/frames.js`. `Mockups/BroadsideHud/` is where the look comes from
 - `Scenarios/ThinIce/` — Thin Ice. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (pushing, sprinting, gliding, bumping, breaking through), `Course.cs` (the maps: how each one bends, and where the ice is thin), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (host, and the joiner that runs ahead).
   `ThinIce.cs` ties it to the match; `SkateView.cs` (the map, cameras, holes), `SkateMood.cs` (each map's light, air and snow), `SkaterPose.cs` (every bone of the stride), `SkaterModel.cs`, `SkateScarf.cs`, `SkateFolk.cs` (onlookers), `SkateFx.cs`, `SkateLook.cs` (materials), `SkateHud.cs`, `SkateSounds.cs` and `SkateAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Skate/` + `Resources/Skate/` — its four maps, skaters and baked light, made in Blender by script, and their shaders. What each map has of its own is in a folder of that name. [How to change them, or add a map](Art/Skate/README.md)
+- `Art/ThinIce/` + `Resources/ThinIce/` — its four maps, skaters and baked light, made in Blender by script, and their shaders. What each map has of its own is in a folder of that name. [How to change them, or add a map](Art/ThinIce/README.md)
 - `Tools/SkatePress/` — lets two bots race and makes pictures of any moment on any map without Unity: `node press.js fjord 1280 720 0 @300 burst+0.4 --hud`. The top of `press.js` says what it needs
 - `Scenarios/AceHigh/` — Ace High. `Sim/` is the dogfight itself (no scene objects, 60 steps a second): `Battle.cs` (guns, rockets, supplies, shoot-downs), `Plane.cs` (flying), `World.cs` (cliffs, clouds, airship), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `AceHigh.cs` ties it to the match and `Yoke.cs` turns mouse, keys and sticks into flying; `AcesView.cs` (world, effects), `AcesPlane.cs`, `AcesClouds.cs`, `AcesGlow.cs` (tracers, fire, smoke), `AcesLook.cs` (models, materials, light), `AcesCamera.cs`, `AcesHud.cs`, `AcesAudio.cs` (engines, wind) and `AcesMusic.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Aces/` + `Resources/Aces/` — its planes, islands, clouds and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Aces/README.md)
+- `Art/AceHigh/` + `Resources/AceHigh/` — its planes, islands, clouds and menu picture, made in Blender by script, and their shaders. [How to change them](Art/AceHigh/README.md)
 - `Scenarios/DumpsterDive/` — Dumpster Dive. `Sim/` is the game itself (no scene objects, 60 steps a second): `DumpSim.cs` (grabbing, throwing, punching, holding on, the incinerator), `Diver.cs` (a player), `Heap.cs` (over a thousand loose pieces of rubbish), `Junk.cs` (what there is, and how heavy), `Pit.cs` (walls, ground, heaps), `Rules.cs` (every number to tune), `Brain.cs` and `Trails.cs` (bot).
   `DumpState.cs` is one moment of it, from the simulation or the network, and says what has to be sent. `DumpView.cs` (cameras, what happens), `DumpAir.cs` (pit, light, incinerator), `DumpLook.cs` (models, drawing the rubbish), `DumpBody.cs` and `DumpPose.cs` (divers), `DumpFx.cs` (dust, flies, aim line), `DumpHud.cs`, `DumpAudio.cs` and `DumpSounds.cs` turn that into picture and sound. Tested in `Tests/`.
-- `Art/Dump/` + `Resources/Dump/` — its pit, rubbish, divers and incinerator, made in Blender by script, and their shaders. [How to change them](Art/Dump/README.md)
+- `Art/DumpsterDive/` + `Resources/DumpsterDive/` — its pit, rubbish, divers and incinerator, made in Blender by script, and their shaders. [How to change them](Art/DumpsterDive/README.md)
 - `Scenarios/DeadAir/` — Dead Air. `Sim/` is the game itself (no scene objects, 60 steps a second): `Ship.cs` (deck plan, doors, finding the way), `ShipSim.cs` (rules, air and wind), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `DeadAirState.cs` is one moment of it, from the simulation or the network; `CrtPicture.cs` draws the monitor dot by dot; `DeadAirView.cs`, `DeadAirPeople.cs`, `DeadAirHud.cs`, `DeadAirSounds.cs` and `DeadAirAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/DeadAir/` + `Resources/DeadAir/` — its ship, crew, monitor and baked light, made in Blender by script, and their shaders. [How to change them](Art/DeadAir/README.md)
@@ -2013,11 +2013,11 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/Blockfall/` + `Resources/Blockfall/` — its shaft, blocks and runners, made in Blender by script, and their shaders. [How to change them](Art/Blockfall/README.md)
 - `Scenarios/TheMonologue/` — The Monologue. `Sim/` is the game itself (no scene objects, 60 steps a second): `LairSim.cs` (rules), `Plan.cs` (the five floors and their traps), `Speech.cs` (every speech and one-liner), `Rules.cs` (every number to tune), `Brain.cs` (bot, plays either side), `Online.cs` (the joiner's game, ahead of the host's).
   `Monologue.cs` ties it to the match and swaps the roles. `LairState.cs` is one moment of it; `LairView.cs` (effects), `LairEye.cs` (every camera shot), `LairPerson.cs` (the cast), `LairTraps.cs`, `LairLook.cs` (models, materials), `LairHud.cs`, `LairSounds.cs` and `LairAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Monologue/` + `Resources/Monologue/` — its volcano, cast, traps and baked light, made in Blender by script, and their shaders. [How to change them](Art/Monologue/README.md)
+- `Art/TheMonologue/` + `Resources/TheMonologue/` — its volcano, cast, traps and baked light, made in Blender by script, and their shaders. [How to change them](Art/TheMonologue/README.md)
 - `Scenarios/LastTrain/` — Last Train. `Sim/` is the game itself (no scene objects, 60 steps a second): `Board.cs` (which move beats which, who is hit), `TrainSim.cs` (turns, clock, carriages), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `LastTrain.cs` ties it to the match and `TrainState.cs` is what the joiner is sent (never the host's picks before both are done); `TrainView.cs` (train, effects), `TrainLand.cs` (desert), `TrainLine.cs` (where everyone stands), `TrainPose.cs` (every bone), `TrainPerson.cs`, `TrainCoat.cs`, `TrainEye.cs` (cameras), `TrainLook.cs` and `TrainInk.cs` (materials and their colours), `TrainReel.cs` (prints the picture as a show bill), `TrainBits.cs` (smoke, chips, flashes), `TrainHud.cs` and `TrainBills.cs` (the paper on the screen), `TrainSounds.cs` and `TrainAudio.cs` turn it into picture and sound. Tested in `Tests/`.
   The intro: `TrainIntro.cs` is shot by shot who does what and where the camera is, `TrainIntroSound.cs` what it sounds like, `TrainView.Intro.cs` and `TrainAudio.Intro.cs` how it gets on screen and into your ears, `TrainCut.cs` and `TrainCut.shader` the smear, the wipe, the whip and the title.
-- `Art/Train/` + `Resources/Train/` — its train, gunmen and desert, made in Blender by script, the shaders that print them, and its cards, posters and menu picture. `Tools/TrainPress/` plays a match for `press.py` there, which draws it without Unity. [How to change them](Art/Train/README.md)
+- `Art/LastTrain/` + `Resources/LastTrain/` — its train, gunmen and desert, made in Blender by script, the shaders that print them, and its cards, posters and menu picture. `Tools/TrainPress/` plays a match for `press.py` there, which draws it without Unity. [How to change them](Art/LastTrain/README.md)
 - `Tools/TrainIntro/` — its intro as a film with sound, without Unity, from the game's own code and shaders: `./film.sh intro.mp4`. `Mockups/LastTrainIntro/` has its shots
 - `Scenarios/Ripcord/` — Ripcord. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rules.cs` (every card and number to tune), `Arena.cs` (choosing, pulling, who wins), `Arena.Shout.cs` (shouts, and which beats which), `Arena.Fight.cs` (physics and beasts), `Ground.cs` (both places: the bowl, its bank, open edges), `Shots.cs` (where the camera goes), `Brain.cs` (the bot), `Online.cs` (the joiner).
   `RipView.cs` (camera, what happens), `RipBlade.cs`, `RipBeast.cs`, `RipKid.cs` (the players on their ledges; `Core/Den/Sim/Stance.Blader.cs` has their poses), `RipCut.cs` (whoever is cut in), `RipPuffs.cs` (dust, clouds), `RipGlow.cs` (sparks, light), `RipAir.cs` (sky), `RipLook.cs` (materials and colours), `RipPage.cs` (turns the picture into a drawing), `RipHud.cs`, `RipSounds.cs` and `RipAudio.cs` turn that into picture and sound. Tested in `Tests/`.
@@ -2029,11 +2029,11 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Tools/CubeFrames/` — Cube Rage's HUD at a few moments, without Unity: `python3 frames.py`
 - `Scenarios/GoldenParachute/` — Golden Parachute. `Sim/` is the game itself (no scene objects): `ChuteSim.cs` (falling, lunging, tugging, buckles), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `ChuteView.cs` (what happens), `ChuteAir.cs` (sky, clouds, wind), `ChuteProps.cs` (what floats about), `ChuteLook.cs` (models, materials), `ChuteHud.cs`, `ChuteSounds.cs` and `ChuteAudio.cs` turn that into picture and sound. The divers are the kids of the living room: `Core/Den/Sim/Stance.Fall.cs` has their poses. Tested in `Tests/`.
-- `Art/Chute/` + `Resources/Chute/` — its models, land and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Chute/README.md)
+- `Art/GoldenParachute/` + `Resources/GoldenParachute/` — its models, land and menu picture, made in Blender by script, and their shaders. [How to change them](Art/GoldenParachute/README.md)
 - `Scenarios/DropQuiz/` — Drop Quiz. `Sim/` is the game itself (no scene objects): `QuizSim.cs` (buzzing, daring, bolts), `Question.cs` (reads the list and picks the next one), `Maker.cs` (sums, series and other questions made on the spot), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (what is sent, and the joiner's own copy).
   `QuizView.cs` (what happens, and the camera), `QuizLook.cs` (models, materials), `QuizHud.cs`, `QuizSounds.cs` and `QuizAudio.cs` turn that into picture and sound. The players are the kids of the living room: `Core/Den/Sim/Stance.Quiz.cs` has their poses. Tested in `Tests/`.
-- `Resources/Quiz/Questions.txt` — the questions. The top of the file says how to add one; a test reads them all
-- `Art/Quiz/` + `Resources/Quiz/` — its studio with baked light, trapdoors, host and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Quiz/README.md)
+- `Resources/DropQuiz/Questions.txt` — the questions. The top of the file says how to add one; a test reads them all
+- `Art/DropQuiz/` + `Resources/DropQuiz/` — its studio with baked light, trapdoors, host and menu picture, made in Blender by script, and their shaders. [How to change them](Art/DropQuiz/README.md)
 - `Tools/DropPoses/` — writes the players' poses down for both games' menu pictures
 - `Scenarios/Taken/` — Taken. `Sim/` is the game itself (no scene objects, 60 steps a second): `Farm.cs` (houses, roofs, hideouts, fields, finding the way), `TakenSim.cs` (rules), `Rules.cs` (every number to tune), `Brains.cs` (both bots).
   `TakenState.cs` is one moment of it, from the simulation or the network; `TakenView.cs` (cameras, what happens), `TakenNight.cs` (moon, lamps, beam, torch), `TakenFields.cs` (corn, grass), `TakenLook.cs` (models), `TakenFx.cs` (smoke, sparks, bangs), `TakenPage.cs` (prints the picture as a comic: ink lines and dots), `TakenBody.cs`, `TakenPose.cs` and `TakenEye.cs` (alien, farmer, their eyes), `TakenHud.cs`, `TakenAudio.cs` and `TakenSounds.cs` turn that into picture and sound. Tested in `Tests/`.
@@ -2057,17 +2057,17 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Art/FleshWound/source/` — the same rules in a browser page, to try ideas quickly. `Art/FleshWound/menu.js` has it draw the menu picture.
 - `Scenarios/Redline/` — Redline. `Sim/` is the race itself (no scene objects, 120 steps a second): `Tour.cs` (which place and song each run gets), `Chart.cs` (the notes, which the song is made from too), `Car.cs` (what a tap and a shift do), `Meet.cs` (start lights, runs, time slips), `Rules.cs` (every number to tune), `Brain.cs` (bot; it works the same pedal and lever), `Online.cs`.
   `Redline.cs` ties it to the match; `StripView.cs` (strip, start lights, cameras), `StripRacer.cs` (a car), `StripFolk.cs` (onlookers), `StripFx.cs` (smoke, fire, confetti), `StripLook.cs` (models, materials), `StripPage.cs` (ink lines and printed dots over all of it), `StripHud.cs` and `StripPrint.cs` (notes, rev counter, big words, time slip), `StripSongs.cs` (writes the songs), `StripMusic.cs` (records them in the background), `StripSounds.cs` and `StripAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Strip/` + `Resources/Strip/` — its cars, strip, crowd and baked light, made in Blender by script, partly from the Model-Storage repository, the shaders that draw them as a comic, and the menu picture. [How to change them](Art/Strip/README.md)
+- `Art/Redline/` + `Resources/Redline/` — its cars, strip, crowd and baked light, made in Blender by script, partly from the Model-Storage repository, the shaders that draw them as a comic, and the menu picture. [How to change them](Art/Redline/README.md)
 - `Scenarios/YoureWelcome/` — You're Welcome. `Sim/` is the game itself (no scene objects, 60 steps a second): `GiftSim.cs` (cats, clock), `Wild.cs` (mice, butterflies, sparrows, fish, the rat), `People.cs` (the owner), `Garden.cs` (where everything stands), `Bodies.cs`, `Paths.cs` (finding the way), `Rules.cs` (every number to tune), `Brain.cs` (bot; it plays through the same buttons as a person), `Layout.cs` (the garden's plan for Blender).
   `YoureWelcome.cs` ties it to the match and `CatsState.cs` is what the joiner is sent; `CatsView.cs` (cameras, what happens), `CatsCat.cs`, `CatsOwner.cs` and `CatsWild.cs` (how everybody moves), `CatsBones.cs`, `CatsGrass.cs` (the lawn), `CatsLight.cs`, `CatsMarks.cs` (ring, hearts, feathers), `CatsLook.cs` (models, materials), `CatsHud.cs`, `CatsSounds.cs` and `CatsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Cats/` + `Resources/Cats/` — its garden, cats, owner, prey and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Cats/README.md)
+- `Art/YoureWelcome/` + `Resources/YoureWelcome/` — its garden, cats, owner, prey and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/YoureWelcome/README.md)
 - `Scenarios/Updraft/` — Updraft. `Sim/` is the game itself (no scene objects, 240 steps a second): `Design.cs` (the six settings), `Craft.cs` (the folded sheet: weight, balance, every part of its wings), `Flight.cs` and `Flier.cs` (the air on each part, bumps, landing, tricks), `Wind.cs` (the wind around the houses, gusts, warm air), `Breath.cs` (the gusts players blow), `City.cs` (the houses), `Trial.cs` (the test glide and its advice), `Game.cs` (folding, throwing, the score), `Brain.cs` (bot; it folds and tests as a person does), `Online.cs` (the joiner), `Tape.cs` (what is sent), `Rules.cs` (every number to tune).
   `FoldView.cs` (cameras, what happens), `FoldPlane.cs` (a design as a mesh), `FoldCity.cs` (town, harbour, birds), `FoldBalcony.cs`, `FoldAir.cs` (wind, trails, dust), `FoldLook.cs` (materials, light), `FoldHud.cs` (what's written over it), `FoldPens.cs` (its letters, lines and signs), `FoldSketch.cs` (the drawing of the plane), `FoldSounds.cs` and `FoldAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Tools/FoldFrames/` — draws its HUD at a few moments of a round, with the game's own code and without Unity: `python3 Tools/FoldFrames/frames.py`
 - `Art/Updraft/` + `Resources/Updraft/` — what stands on its balcony and roofs, and its menu picture, made in Blender by script from the Model-Storage repository, and its shaders. [How to change them](Art/Updraft/README.md)
 - `Scenarios/BuzzOff/` — Buzz Off. `Sim/` is the race itself (no scene objects, 120 steps a second): `Race.cs` (flying, charge, crashes), `Map.cs` (what a map is, and the list of them), `House.cs`, `Garden.cs`, `Arcade.cs`, `Garage.cs` (each one's course, hoops and what moves), `Things.cs` (the house's train, pendulum, toast, fan, cat), `Solid.cs` (what a drone can hit: the drawn map itself), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `BuzzOff.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into flying; `BuzzView.cs` (the map, what moves in it), `BuzzSetting.cs` (each map's light, words and sounds), `BuzzCamera.cs`, `BuzzDrone.cs`, `BuzzFx.cs` (flames, dust, sparks, guide lights), `BuzzLook.cs` (models, materials), `BuzzHud.cs`, `BuzzSounds.cs`, `BuzzTunes.cs` and `BuzzAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Buzz/` + `Resources/Buzz/` — its maps, drones, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Buzz/README.md)
+- `Art/BuzzOff/` + `Resources/BuzzOff/` — its maps, drones, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/BuzzOff/README.md)
 - `Scenarios/Stopgap/` — Stopgap. `Sim/` is the game itself (no scene objects, 60 steps a second) with a small physics engine of its own, so that it can be tested without Unity: `World.cs` (bodies, contacts, friction), `Hull.cs` (shapes and where they touch), `Joints.cs` (hands and tape), `Hauler.cs` (a player), `GapSim.cs` (picking up, throwing, bridges that snap, the plane), `Laying.cs` (taping things into one, where a bridge would lie, and sliding it there), `Canyon.cs` (rims, rocks, the outhouse), `Junk.cs` (what there is, how heavy, what it is shaped like), `Rules.cs` (every number to tune), `Brain.cs` (bot; it plays through the same inputs as a person).
   `GapState.cs` is one moment of it, from the simulation or the network. `GapView.cs` (cameras), `GapLand.cs` (cliffs and rocks, different every round), `GapAir.cs` (sun, plane, vulture), `GapPose.cs` and `GapBody.cs` (how a tourist moves), `GapLook.cs` (models, materials, tape), `GapFx.cs` (dust, splinters, the lines that show where things land), `GapHud.cs`, `GapSounds.cs` and `GapAudio.cs` turn that into picture and sound. Tested in `Tests/`.
 - `Art/Stopgap/` + `Resources/Stopgap/` — its junk, tourists, outhouse, plane and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Stopgap/README.md)
@@ -2077,183 +2077,183 @@ Most games keep their rules in a `Sim/` folder that works without a scene, with 
 - `Tools/ToyPoses/` — writes a battle down for those pictures
 - `Scenarios/TheFloorIsLava/` — The Floor Is Lava. `Sim/` is the game itself (no scene objects, 60 steps a second): `LavaSim.cs` (the race, shoving, cushions, burning), `Kid.cs` (running, climbing, hanging, sliding), `House.cs` (rooms, furniture, everything that moves), `Solid.cs` (what can be bumped into and stood on), `Rules.cs` (every number to tune), `Brain.cs` (the bot), `Layout.cs` (the plan, for Blender).
   `TheFloorIsLava.cs` ties it to the match. `LavaState.cs` is one moment of it, from the simulation or the network. `LavaView.cs` (what moves, cameras, effects, sounds), `LavaKid.cs` (the living room's characters: how they run and hang is in `Core/Den/Sim/Stance.Run.cs`), `LavaLook.cs` (models, materials, which rooms are drawn) and `LavaHud.cs` turn that into picture and sound. Tested in `Tests/`.
-- `Art/Lava/` + `Resources/Lava/` — its house, furniture, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Lava/README.md)
+- `Art/TheFloorIsLava/` + `Resources/TheFloorIsLava/` — its house, furniture, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/TheFloorIsLava/README.md)
 - `Scenarios/Getaway/` — Getaway. `Sim/` is the chase itself (no scene objects, 60 steps a second): `City.cs` (every street, wall, ramp and way out), `Car.cs` (how a car drives), `ChaseSim.cs` (rules, abilities), `Traffic.cs`, `Routes.cs` (the way from anywhere to anywhere), `Rules.cs` (every number to tune), `Brains.cs` (both bots), `Online.cs` (the chase on the joiner's machine).
   `GetawayState.cs` is one moment of it, from the simulation or the network. `GetawayView.cs` (what happens), `GetawayEye.cs` (camera), `GetawayCity.cs`, `GetawayNight.cs` (headlights, siren, searchlight, wet streets), `GetawayRig.cs` (a car), `GetawayGuide.cs` (arrows on the street), `GetawayBits.cs` (smoke, sparks, rain, skid marks), `GetawayLook.cs` (models), `GetawayHud.cs`, `GetawaySounds.cs` and `GetawayAudio.cs` turn it into picture and sound. Tested in `Tests/`.
 - `Art/Getaway/` + `Resources/Getaway/` — its city, cars, light and pictures, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Getaway/README.md)
 - `Scenarios/ClaimJumpers/` — Claim Jumpers. `Sim/` is the game itself (no scene objects, 60 steps a second): `Dig.cs` (flying, towing, silos), `Dig.Tools.cs` (cutter, charges, blasts), `Field.cs` (asteroids and veins), `Miner.cs` (a player), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `ClaimJumpers.cs` ties it to the match and `Grip.cs` turns mouse, keys and sticks into flying; `ClaimView.cs` (ships, ore, lines), `ClaimView.Effects.cs` (beams, blasts, jets), `ClaimMiner.cs` (an astronaut's every bone), `ClaimRocks.cs`, `ClaimGlow.cs`, `ClaimLook.cs` (models, materials, light), `ClaimCamera.cs`, `ClaimHud.cs`, `ClaimAudio.cs` and `ClaimMusic.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Claim/` + `Resources/Claim/` — its astronauts, ships, ore, planet and menu picture, made in Blender by script, largely from the Model-Storage and Space Game repositories, and their shaders. [How to change them](Art/Claim/README.md)
+- `Art/ClaimJumpers/` + `Resources/ClaimJumpers/` — its astronauts, ships, ore, planet and menu picture, made in Blender by script, largely from the Model-Storage and Space Game repositories, and their shaders. [How to change them](Art/ClaimJumpers/README.md)
 - `Scenarios/ExpressLane/` — Express Lane. `Sim/` is the game itself (no scene objects, 60 steps a second): `MartSim.cs` (carts, crashes, what falls out, the registers), `Shopper.cs` (one of the two), `Shop.cs` (the floor plan, what stands where, finding the way), `Goods.cs` (the 48 things for sale), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `ExpressLane.cs` ties it to the match and `MartState.cs` is one moment of it, from the simulation or the network. `MartView.cs` (cameras, shelves, what happens), `MartCart.cs` (a cart and whoever pushes it: the same people as in the living room, see `Core/Den/Sim/Stance.Shopping.cs`), `MartTower.cs` (tins), `MartLook.cs` (models, materials, signs), `MartHud.cs`, `MartSounds.cs` and `MartAudio.cs` turn that into picture and sound. Tested in `Tests/`.
-- `Art/Mart/` + `Resources/Mart/` — its shop, goods, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Mart/README.md)
+- `Art/ExpressLane/` + `Resources/ExpressLane/` — its shop, goods, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/ExpressLane/README.md)
 - `Scenarios/ProbableCause/` — Probable Cause. `Sim/` is the traffic stop itself (no scene objects, 60 steps a second): `StopSim.cs` (hands, eyes, questions, trouble, looks), `Car.cs` (the 16 hiding spots, where it all lies at first, and what can't be seen through), `Rules.cs` (every number to tune, and everything that's said), `Brains.cs` (both bots), `Layout.cs` (the car's plan for Blender). It's printed like a cop show's poster: `Cause.cginc` and `CauseSolid.shader` have the inks, `CauseNight.cs` has the lights. Nobody has arms: `DriverHand` and `OfficerHand` in `CausePose.cs` say where each hand floats.
   `ProbableCause.cs` ties it to the match and `CauseState.cs` is one moment of it, from the simulation or the network. `CauseView.cs` (what happens), `CauseEye.cs` (cameras), `CauseWagon.cs` (the car, its lids and what swings in it), `CauseBody.cs` and `CausePose.cs` (the two people), `CauseRoom.cs` (what of the car they have to stay out of), `CauseMirrors.cs`, `CauseNight.cs` (torch, headlights, strobes), `CauseRoad.cs` (the bridge, the river, and who drives by), `CauseLook.cs` (models), `CauseHud.cs` (what's written over it, for each of the two), `CausePrint.cs` (the slabs, keys and lights that's made of), `CauseSounds.cs` and `CauseAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Cause/` + `Resources/Cause/` — its car, bridge, people and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Cause/README.md)
+- `Art/ProbableCause/` + `Resources/ProbableCause/` — its car, bridge, people and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/ProbableCause/README.md)
 - `Tools/CauseFrames/` — draws any moment of Probable Cause, from both seats, with the game's own shaders and without Unity
 - `Tools/CauseHudFrames/` — draws its HUD at every kind of moment, with the game's own code and without Unity: `python3 Tools/CauseHudFrames/frames.py`
 - `Scenarios/LooseEnds/` — Loose Ends. `Sim/` is the game itself (no scene objects, 60 steps a second): `Cleanup.cs` (jobs, straps, engines), `Crew.cs` (a player, floating), `Station.cs` (the rooms, and where everything goes), `Labels.cs` (the words, and who gets which), `Report.cs` (the inspection), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `LooseEnds.cs` ties it to the match and `Grip.cs` turns mouse, keys and sticks into floating. `EndsView.cs` (what happens), `EndsCrew.cs` (the players: the same people as in the living room, see `Core/Den/Sim/Stance.Floating.cs`), `EndsCable.cs`, `EndsEye.cs` (their cameras, and the inspector's), `EndsLook.cs` (models, materials, light), `EndsHud.cs`, `EndsSounds.cs` and `EndsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Ends/` + `Resources/Ends/` — its station, things, labels, Earth, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/Ends/README.md)
+- `Art/LooseEnds/` + `Resources/LooseEnds/` — its station, things, labels, Earth, baked light and menu picture, made in Blender by script, partly from the Model-Storage repository, and their shaders. [How to change them](Art/LooseEnds/README.md)
 - `Scenarios/Ricochet/` — Ricochet. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (throwing, catching, hits, overtime), `Runner.cs` (a player, a ball), `Court.cs` (walls, and where a ball goes), `Stance.cs` (how they stand, run, bend, dive and flip: it's also what a ball hits), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `Ricochet.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into aim. `NeonView.cs` (court, balls, the line), `NeonView.Effects.cs` (sparks, waves), `NeonBody.cs` (a player: suit, echoes, falling to pieces), `NeonGlow.cs` (light), `NeonLook.cs` (colours, materials, meshes), `NeonCamera.cs`, `NeonHud.cs`, `NeonSounds.cs`, `NeonMusic.cs` and `NeonAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Neon/` + `Resources/Neon/` — its suit and menu picture, made by script, and their shaders. [How to change them](Art/Neon/README.md)
+- `Art/Ricochet/` + `Resources/Ricochet/` — its suit and menu picture, made by script, and their shaders. [How to change them](Art/Ricochet/README.md)
 - `Tools/NeonPoses/` — writes the players' poses down for that picture
 - `Scenarios/SmallGods/` — Small Gods. `Sim/` is the game itself (no scene objects, 60 steps a second): `Creation.cs` (weather, people, miracles, meteors, rockets), `God.cs` (a player and their planet), `Globe.cs` (its 20 lots and 12 seas, and where everything is at the table), `Rules.cs` (every number to tune), `Words.cs` (planets and bad ideas), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `SmallGods.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into gestures. `GodsView.cs` (what happens, and what the tiny people say about it), `GodsWorld.cs` (a planet and all who live on it), `GodsBody.cs` (the two at the table), `GodsAir.cs` (rain, breath, steam, meteors), `GodsEye.cs` (cameras, and the last three shots), `GodsFilm.cs` (big pixels, few colours, worn tape), `GodsLook.cs` (models, materials, light), `GodsHud.cs`, `GodsSounds.cs` and `GodsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Gods/` + `Resources/Gods/` — its hallway, gods, goose, blocky textures and menu picture, made in Blender and Python by script, and their shaders. [How to change them](Art/Gods/README.md)
+- `Art/SmallGods/` + `Resources/SmallGods/` — its hallway, gods, goose, blocky textures and menu picture, made in Blender and Python by script, and their shaders. [How to change them](Art/SmallGods/README.md)
 - `Scenarios/SayCheese/` — Say Cheese. `Sim/` is the game itself (no scene objects): `Rules.cs` (all numbers), `Venue.cs` (reads the hall), `Shoot.cs` (who stands where, the list, who photographed whom), `Gaze.cs` (where a player looks, and who is in the picture), `Walks.cs` (where people walk), `Life.cs` (how the crowd moves), `Crowd.cs` (who is in sight, and how finely they're drawn), `Brain.cs` (bot). Tested in `Tests/`.
   `SayCheese.cs` ties it to the match. `CosplayView.cs` (the hall, the crowd and the phone's camera), `CosplayLook.cs` (meshes and pictures), `CosplayHud.cs`, `CosplaySounds.cs` and `CosplayAudio.cs` turn it into picture and sound
-- `Art/Cosplay/` + `Resources/Cosplay/` — its hall, people, signs, shaders and pictures. [How to change them](Art/Cosplay/README.md)
-- `Tools/ConPress/` — plays it up to a moment without Unity; `node Art/Cosplay/see.mjs moment` makes a picture of that
+- `Art/SayCheese/` + `Resources/SayCheese/` — its hall, people, signs, shaders and pictures. [How to change them](Art/SayCheese/README.md)
+- `Tools/ConPress/` — plays it up to a moment without Unity; `node Art/SayCheese/see.mjs moment` makes a picture of that
 - `Scenarios/EyeSpy/` — Eye Spy. `Sim/` is the game itself (no scene objects): `Hunt.cs` (what lies where, the list, who found what), `Isle.cs` (reads the island), `Lens.cs` (a player's view and glass), `Finger.cs` (what is under it), `Sun.cs` (shadows), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `EyeSpy.cs` ties it to the match. `SpyView.cs` (draws the island and prints it), `SpyLook.cs` (inks, pictures, meshes), `SpyHud.cs`, `SpySounds.cs` and `SpyAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Spy/` + `Resources/Spy/` — its island, what's hidden on it and its menu picture, put together by script from the Model-Storage repository, and the shaders that print it. [How to change them](Art/Spy/README.md)
+- `Art/EyeSpy/` + `Resources/EyeSpy/` — its island, what's hidden on it and its menu picture, put together by script from the Model-Storage repository, and the shaders that print it. [How to change them](Art/EyeSpy/README.md)
 - `Scenarios/SoldSeparately/` — Sold Separately. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (turns, darts, hits, tiebreakers), `Runner.cs` (a player, with or without the blaster), `Body.cs` (what of them a dart can hit), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `SoldSeparately.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into aim. `FoamView.cs` (yard, blaster, darts), `FoamView.Effects.cs` (smoke, hits, the mark), `FoamView.Toys.cs` (the toys to shoot, the lid, the wet mat), `FoamKid.cs` (the players: the kids of the living room, see `Core/Den/Sim/Stance.Yard.cs`), `FoamInk.cs` (what is drawn into the air), `FoamLook.cs` (colours, materials, grass, videotape), `FoamCamera.cs`, `FoamHud.cs`, `FoamSounds.cs`, `FoamMusic.cs` and `FoamAudio.cs` turn it into picture and sound. Tested in `Tests/`.
   The intro: `FoamFilm.cs` is shot by shot who does what and where the camera is, `FoamFilmSound.cs` what it sounds like, `FoamView.Film.cs` how it gets on screen; its soft backgrounds are Hush's (`Resources/Hush/HushBlur.shader`).
-- `Art/Foam/` + `Resources/Foam/` — its yard, blaster, darts and menu picture, made in Blender by script, and their shaders. [How to change them](Art/Foam/README.md)
+- `Art/SoldSeparately/` + `Resources/SoldSeparately/` — its yard, blaster, darts and menu picture, made in Blender by script, and their shaders. [How to change them](Art/SoldSeparately/README.md)
 - `Tools/FoamPoses/` — writes the players' poses down for that picture
 - `Tools/FoamIntro/` — its intro as a film with sound, without Unity, from the game's own code: `./film.sh intro.mp4`. `Mockups/SoldSeparatelyIntro/` has its shots
 - `Scenarios/Pushover/` — Pushover. `Sim/` is the game itself (no scene objects, 60 steps a second): `Pile.cs` (the physics: 400 coins and a statue), `Game.cs` (chutes, rams, gates, magnets, tilting, trays), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Scene.cs` (one moment of it to draw, and how that gets to the joiner).
   `Pushover.cs` ties it to the match, `PushRun.cs` plays the game on a thread of its own and `PushHands.cs` turns mouse, keys and sticks into moves. `PushView.cs` (what happens), `PushFx.cs` (sparks, dust, stars), `PushLook.cs` (materials, models, light), `PushCamera.cs`, `PushHud.cs`, `PushSounds.cs`, `PushMusic.cs` and `PushAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Push/` + `Resources/Push/` — its machine, statue, coin, paintings and menu picture, made by script, and their shaders. [How to change them](Art/Push/README.md)
+- `Art/Pushover/` + `Resources/Pushover/` — its machine, statue, coin, paintings and menu picture, made by script, and their shaders. [How to change them](Art/Pushover/README.md)
 - `Tools/PushFrames/` — plays a match and writes down where every coin is, to draw it without Unity
 - `Scenarios/Again/` — Again. `Sim/` is the game itself (no scene objects, 60 steps a second): `Voyage.cs` (the loops, who holds what, who gets in whose way), `Self.cs` (somebody, and the notes of what they did), `Deck.cs` (where everything is on the ship), `Rules.cs` (every number to tune), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine), `Guide.cs` (what to do next).
   `Again.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into what a player wants. `LoopsView.cs` (what happens, and the film that runs backwards), `LoopsShip.cs` (doors, bridges, wheels), `LoopsBody.cs` (somebody, at any age), `Poses.cs` and `Figure.cs` (how they stand and bend), `LoopsAir.cs` (fire, dust, glows), `LoopsEye.cs` (cameras), `LoopsFilm.cs` (turns the picture into a painting), `LoopsLook.cs` (models and materials), `LoopsHud.cs`, `LoopsSounds.cs` and `LoopsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Loops/` + `Resources/Loops/` — its ship, suit, lines of ink, signs and baked light, made in Blender and Python by script, and their shaders. [How to change them](Art/Loops/README.md)
+- `Art/Again/` + `Resources/Again/` — its ship, suit, lines of ink, signs and baked light, made in Blender and Python by script, and their shaders. [How to change them](Art/Again/README.md)
 - `Scenarios/PostHaste/` — Post Haste. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (blows, blocks, dodges), `Fighter.cs` (one of the two), `Stance.cs` (every pose, worked out: there are no animations), `Hands.cs` (what somebody pressed, and its way to the host), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `PostHaste.cs` ties it to the match. `PostsView.cs` (the steps of the painting), `PostsFilm.cs` (the camera of the film before every round), `PostsBody.cs` (cloth, belts and beards), `PostsMarks.cs` (brush strokes, blots), `PostsShapes.cs` (models), `PostsNoise.cs` (the paper's grain), `PostsEye.cs` (camera and light), `PostsLook.cs` (colours, materials), `PostsHud.cs`, `PostsSounds.cs`, `PostsMusic.cs` and `PostsAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Posts/` + `Resources/Posts/` — its two masters and its menu picture, made by script, and the shaders that paint it. [How to change them](Art/Posts/README.md)
+- `Art/PostHaste/` + `Resources/PostHaste/` — its two masters and its menu picture, made by script, and the shaders that paint it. [How to change them](Art/PostHaste/README.md)
 - `Tools/PostsFrames/` — plays a fight up to any moment, for a look at it without Unity
 - `Scenarios/SumoRing/` — how Sumo Ring looks. The rules are in `SumoRing.cs` (Unity's physics push two balls about) and `SumoGrapple.cs`. `Sim/` has no scene objects: `SumoState.cs` (all there is to see at one moment, sent to the joiner as it is) and `SumoFigure.cs` (every pose, worked out: there are no animations).
   `SumoView.cs` (the steps of the print), `SumoScene.cs` (boats, lanterns, moonlight), `SumoMarks.cs` (dust, foam, petals, clashes), `SumoEye.cs` (camera), `SumoShapes.cs` and `SumoLook.cs` (models, materials) and `SumoHud.cs` turn it into a picture. Tested in `Tests/`.
-- `Art/Sumo/` + `Resources/Sumo/` — its wrestlers, its ring, what's in the lake and its menu picture, made by script, and the shaders that print it. [How to change them](Art/Sumo/README.md)
+- `Art/SumoRing/` + `Resources/SumoRing/` — its wrestlers, its ring, what's in the lake and its menu picture, made by script, and the shaders that print it. [How to change them](Art/SumoRing/README.md)
 - `Tools/SumoFrames/` — little scenes of a bout, for a look at it without Unity
 - `Scenarios/PopEm/` — Pop 'Em. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (stops, balloons, clocks, who won), `Game.Shots.cs` (what a bullet hits), `Game.Moves.cs` (running, bouncing, surfing, climbing, shoving), `Track.cs` (where everything is), `Parts.cs`, `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `PopEm.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into aim. `FairShow.cs` (what there is to see), `FairFolk.cs` (the two of them, the crowd, the booth man), `FairPose.cs` (how they move), `FairLook.cs` (where the eye is), `FairStage.cs` (shapes and materials), `FairEye.cs` (cameras, ink and film), `FairHud.cs`, `FairSounds.cs`, `FairMusic.cs` and `FairAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Fair/` + `Resources/Fair/` — its carnival, its people and its menu picture, made by script, and the shaders that ink them. [How to change them](Art/Fair/README.md)
+- `Art/PopEm/` + `Resources/PopEm/` — its carnival, its people and its menu picture, made by script, and the shaders that ink them. [How to change them](Art/PopEm/README.md)
 - `Scenarios/KickTheCan/` — Kick the Can. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (kicks, sabotage, the can, the cameraman), `Street.cs` (what's in the way), `Parts.cs`, `Rules.cs` (every number to tune), `Brain.cs` (bot). `Tests/` checks the rules.
   `KickTheCan.cs` ties it to the match and `Hands.cs` reads the buttons. `TinShow.cs` (what there is to see), `TinPose.cs` (how they move), `TinLens.cs` (the fisheye), `TinHud.cs` and `TinSigns.cs` (the scoreboard), `TinStage.cs` (shapes and materials), `TinEye.cs` (cameras), `TinSounds.cs` and `TinAudio.cs`
-- `Art/Tin/` + `Resources/Tin/` — its street, its kids, its scoreboard and its menu picture, all out of clay and made by script, and their shaders. [How to change them](Art/Tin/README.md)
+- `Art/KickTheCan/` + `Resources/KickTheCan/` — its street, its kids, its scoreboard and its menu picture, all out of clay and made by script, and their shaders. [How to change them](Art/KickTheCan/README.md)
 - `Tools/FairPress/` — plays it with two bots and writes down what's drawn, to look at it without Unity
 - `Scenarios/MixedSignals/` — Mixed Signals. `Sim/` is the game itself (no scene objects, 60 steps a second): `Sorting.cs` (belts, hands, tricks), `Things.cs` (what comes along, what it fits, and the words on the labels), `Rules.cs` (every number to tune), `Report.cs` (what has come out of the slots so far), `Stage.cs` (where every model stands), `Worker.cs` (how a body reaches for things), `People.cs` (who they are), `Brain.cs` (bot), `Online.cs` (the game on the joiner's machine).
   `MixedSignals.cs` ties it to the match and `BeltHands.cs` turns mouse, keys and sticks into a hand. `BeltView.cs`, `BeltEye.cs` (the cameras), `BeltLook.cs` (models, materials), `BeltHud.cs`, `BeltSounds.cs` and `BeltAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Belt/` + `Resources/Belt/` — its factory, things, labels and menu picture, made by script, and their shaders. The workers are Microsoft Rocketbox avatars from Model-Storage's Tokyo Walk ([MIT licence](Assets/Resources/Belt/People-LICENSE.txt)). [How to change them](Art/Belt/README.md)
+- `Art/MixedSignals/` + `Resources/MixedSignals/` — its factory, things, labels and menu picture, made by script, and their shaders. The workers are Microsoft Rocketbox avatars from Model-Storage's Tokyo Walk ([MIT licence](Assets/Resources/MixedSignals/People-LICENSE.txt)). [How to change them](Art/MixedSignals/README.md)
 - `Scenarios/BigAir/` — Big Air. `Sim/` is the game itself (no scene objects, 60 steps a second): `Park.cs` (how high the ground is everywhere, and the rails), `Game.cs` (riding, flying, landing, falling, collisions), `Game.Points.cs`, `Rider.cs`, `Rules.cs` (every number to tune), `Hands.cs`, `Brain.cs` (bot).
-  `BigAir.cs` ties it to the match. `BmxView.cs`, `BmxPark.cs` (ramps, crowd, town), `BmxBike.cs` (bikes and riders, and how they move), `BmxBits.cs` (stars, dust, the dashed line behind a jump), `BmxCamera.cs`, `BmxLook.cs` (pens and highlighters), `BmxStage.cs` (what there is to see, its shadows, and the page it's drawn on), `BmxHud.cs`, `BmxSounds.cs` and `BmxAudio.cs` turn it into picture and sound. All models are made from code; `Resources/Bmx/` has the menu picture and the two shaders: `BmxInk.shader` finds out what is where, `BmxPage.shader` draws the doodle from that. Tested in `Tests/`.
+  `BigAir.cs` ties it to the match. `BmxView.cs`, `BmxPark.cs` (ramps, crowd, town), `BmxBike.cs` (bikes and riders, and how they move), `BmxBits.cs` (stars, dust, the dashed line behind a jump), `BmxCamera.cs`, `BmxLook.cs` (pens and highlighters), `BmxStage.cs` (what there is to see, its shadows, and the page it's drawn on), `BmxHud.cs`, `BmxSounds.cs` and `BmxAudio.cs` turn it into picture and sound. All models are made from code; `Resources/BigAir/` has the menu picture and the two shaders: `BmxInk.shader` finds out what is where, `BmxPage.shader` draws the doodle from that. Tested in `Tests/`.
 - `Scenarios/DrawTheLine/` — Draw the Line. `Sim/` is the game itself (no scene objects, 60 steps a second): `Game.cs` (running, drawing, rubbing out, turns, and its way to the other machine), `Sheets.cs` (what's printed, and what a stroke turns into), `Route.cs` (the way to the corner), `Rules.cs` (every number to tune), `Brain.cs` (bot).
   `DrawTheLine.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into what a player wants. `DoodleArt.cs` (what there is to see), `Ink.cs` (lines and shapes, all of it triangles), `DoodleView.cs` (puts them on the screen), `DoodleHud.cs`, `DoodleSounds.cs` and `DoodleAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Art/Doodle/press.py`, `Tools/DoodlePress/` — plays it with two bots and makes pictures of that without Unity, and the menu's picture in `Resources/Doodle/`
+- `Art/DrawTheLine/press.py`, `Tools/DoodlePress/` — plays it with two bots and makes pictures of that without Unity, and the menu's picture in `Resources/DrawTheLine/`
 - `Scenarios/SpareParts/` — Spare Parts. `Sim/` is the game itself (no scene objects, 60 steps a second, 4 of physics in each): `Rules.cs` (all numbers), `Build.cs` (what can be built, what it weighs and how that is spread), `Robot.cs`, `Box.cs` (rounds, building, saws, pit), `Box.Physics.cs` (hulls, wheels, contacts), `Box.Weapons.cs`, `Box.Damage.cs` (plates in 64 squares, and what is behind them), `Brain.cs` (bot), `Litter.cs` (what has come off), `Online.cs`. Tested in `Tests/`.
   `SpareParts.cs` ties it to the match and loads favorites (`Core/Den/Profile.cs` keeps them). `ScrapView.cs` (cameras, what happens), `ScrapRobot.cs` (robots, dents and holes), `ScrapPlace.cs` (hall and workshop), `ScrapShop.cs` (makes the meshes), `ScrapFx.cs` (sparks, smoke, fire), `ScrapHud.cs`, `ScrapSounds.cs` and `ScrapAudio.cs` turn it into picture and sound. The drivers are the kids of the living room: `Core/Den/Sim/Stance.Booth.cs`
-- `Art/Scrap/` + `Resources/Scrap/` — its props and crowd, from the Model-Storage repository, its shaders and the menu's picture. [How to change them](Art/Scrap/README.md)
+- `Art/SpareParts/` + `Resources/SpareParts/` — its props and crowd, from the Model-Storage repository, its shaders and the menu's picture. [How to change them](Art/SpareParts/README.md)
 - `Tools/ScrapPress/` — lets two bots fight and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/RabbitHole/` — Rabbit Hole. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rules.cs` (all numbers), `Wall.cs` (everything that can be in the way, its shape and how it moves), `Tumble.cs` (falling, steering, hits, bumps), `Brain.cs` (bot), `Online.cs`.
   `RabbitHole.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into where somebody flies. `RabbitView.cs` (camera, hole, what is in the way), `RabbitPerson.cs` (the two of them), `RabbitThings.cs` (what floats about), `RabbitSculptor.cs` (makes the meshes), `RabbitLook.cs`, `RabbitHud.cs`, `RabbitType.cs`, `RabbitSounds.cs` and `RabbitAudio.cs` turn it into picture and sound. Tested in `Tests/`.
-- `Resources/Rabbit/` — its shaders, and the menu's picture, which `Art/Rabbit/menu.py` makes. `Rabbit.cginc` has the shapes of `Wall.cs` once more: after changing one, change the other and run `node Tools/RabbitPress/shapes.js`, which compares them
+- `Resources/RabbitHole/` — its shaders, and the menu's picture, which `Art/RabbitHole/menu.py` makes. `Rabbit.cginc` has the shapes of `Wall.cs` once more: after changing one, change the other and run `node Tools/RabbitPress/shapes.js`, which compares them
 - `Tools/RabbitPress/` — lets two bots fall and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/RobbersAndRobbers/` — Robbers and Robbers. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `House.cs` (rooms, walls, furniture, loot, phones, the guards' rounds), `Paths.cs` (how to get from one room to another), `Thief.cs` (what the two and the guards are up to), `Game.cs`, `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `RobbersAndRobbers.cs` ties it to the match. `RobbersView.cs` (what there is to see, and who sees it), `RobbersEye.cs` (cameras, how far everybody sees), `RobbersBody.cs` (how they move), `RobbersMarks.cs` (rings, beams, the way a throw goes), `RobbersLook.cs` (models), `RobbersHud.cs` and `RobbersPaper.cs` (cut paper and lettering), `RobbersSounds.cs`, `RobbersMusic.cs` and `RobbersAudio.cs` turn it into picture and sound
-- `Art/Robbers/` + `Resources/Robbers/` — its house, people, loot, shaders and menu picture. [How to change them](Art/Robbers/README.md)
+- `Art/RobbersAndRobbers/` + `Resources/RobbersAndRobbers/` — its house, people, loot, shaders and menu picture. [How to change them](Art/RobbersAndRobbers/README.md)
 - `Tools/RobbersPress/` — lets two bots rob the house and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/LaserTag/` — Laser Tag. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Field.cs` (what stands there, and what beams and feet run into), `Match.cs` (walking, shooting, towers, power), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `LaserTag.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into where somebody looks. `LaserPen.cs` draws glowing lines, `LaserLetters.cs` writes with them, `LaserPerson.cs` (the players and the phaser), `LaserView.cs` (everything there is to see), `LaserHud.cs`, `LaserTube.cs` (the glow of the monitor), `LaserSounds.cs` and `LaserAudio.cs` turn it into picture and sound
-- `Resources/Laser/` — its shaders, and the menu's pictures, which `Art/Laser/menu.py` makes. There are no models: everything is drawn by script
+- `Resources/LaserTag/` — its shaders, and the menu's pictures, which `Art/LaserTag/menu.py` makes. There are no models: everything is drawn by script
 - `Tools/LaserPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/RunItBack/` — Run It Back. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Yard.cs` (what stands in the schoolyard), `Runner.cs` (how they run, and which move that was), `Reel.cs` (a recorded run), `Match.cs` (turns, grades, letters), `Brain.cs` (bot, and the runs it knows), `Online.cs`. Tested in `Tests/`.
   `RunItBack.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into a run. `TapesView.cs` (what happens, cameras, the ghost), `Kid.cs`, `KidLook.cs` and `KidPose.cs` (the two, and how they move), `Camcorder.cs`, `Trail.cs` (the tape on the ground), `Bits.cs` (dust, sparks), `YardLook.cs` (the schoolyard), `Shape.cs` (for building models), `TapesLook.cs` (materials, light), `TapesDeck.cs` (makes the picture coarse, and wears it out), `TapesOsd.cs` and `Pix.cs` (lettering, dot by dot), `TapesSounds.cs` and `TapesAudio.cs` turn it into picture and sound
-- `Resources/Tapes/` — its shaders, and the menu's pictures, which `Art/Tapes/menu.py` makes. There are no models: everything is built by script
+- `Resources/RunItBack/` — its shaders, and the menu's pictures, which `Art/RunItBack/menu.py` makes. There are no models: everything is built by script
 - `Tools/TapesPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/WishYouWereHere/` — Wish You Were Here. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Shore.cs` (the water's edge, the tanks, the containers and what stands in the way), `Swimmer.cs` (one of the two), `Pelican.cs` (where it looks), `Game.cs`, `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `WishYouWereHere.cs` ties it to the match. `BeachView.cs` (what there is to see), `BeachEye.cs` (the camera and the light), `BeachBody.cs` (how they move and hold things), `BeachLook.cs` (models), `BeachHud.cs` and `BeachPaper.cs` (cards and lettering), `BeachSounds.cs`, `BeachMusic.cs` and `BeachAudio.cs` turn it into picture and sound
-- `Art/Beach/` + `Resources/Beach/` — its beach, people, containers, shaders and menu picture. [How to change them](Art/Beach/README.md)
+- `Art/WishYouWereHere/` + `Resources/WishYouWereHere/` — its beach, people, containers, shaders and menu picture. [How to change them](Art/WishYouWereHere/README.md)
 - `Tools/BeachPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/Shotgun/` — Shotgun. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Goods.cs` (what is on the shelves), `Place.cs` (the store, the lot and all that moves there), `Runner.cs` (one of the two), `Game.cs`, `Brain.cs` (bot), `Online.cs`. `Tests/` has its tests.
-  `Shotgun.cs` ties it to the match. `DibsView.cs` (what there is to see), `DibsEye.cs` (the camera), `DibsBody.cs` (how they move), `DibsLook.cs` (models), `DibsHud.cs` and `DibsPaper.cs` (HUD and lettering), `DibsSounds.cs`, `DibsMusic.cs`, `DibsAudio.cs`. The models come from `Art/Dibs`, the light from `Resources/Dibs/DibsStorm.cginc`.
+  `Shotgun.cs` ties it to the match. `DibsView.cs` (what there is to see), `DibsEye.cs` (the camera), `DibsBody.cs` (how they move), `DibsLook.cs` (models), `DibsHud.cs` and `DibsPaper.cs` (HUD and lettering), `DibsSounds.cs`, `DibsMusic.cs`, `DibsAudio.cs`. The models come from `Art/Shotgun`, the light from `Resources/Shotgun/DibsStorm.cginc`.
 - `Scenarios/HangTime/` — Hang Time. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rules.cs` (all numbers), `Avenue.cs` (the buildings, and where a line can hold), `Chase.cs` (flying, lines, moves, who falls), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `HangTime.cs` ties it to the match. `HangView.cs` (what there is to see, and the camera), `HangCity.cs` (builds the avenue), `HangPerson.cs` and `HangPose.cs` (how the two move), `HangCloth.cs` (cape, coat and scarf), `HangThread.cs` (lines), `HangLook.cs` (models), `HangFilm.cs` (rain, grain and scratches), `HangHud.cs`, `HangType.cs`, `HangHands.cs`, `HangSounds.cs` and `HangAudio.cs` turn it into picture and sound
-- `Art/Hang/` + `Resources/Hang/` — its models (`pack.py` packs those of the mockup), shaders and the menu's picture (`menu.py`)
+- `Art/HangTime/` + `Resources/HangTime/` — its models (`pack.py` packs those of the mockup), shaders and the menu's picture (`menu.py`)
 - `Tools/HangPress/` — lets two bots chase each other and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/QuietPlease/` — Quiet Please. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Hall.cs` (where everything stands, and the way through it), `Match.cs` (walking, breath, books, throwing, what she hears and does), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `QuietPlease.cs` ties it to the match. `QuietView.cs` (what there is to see, rings of words, light and the camera), `QuietBody.cs` (how people move, and the rods that throw their shadows), `QuietLook.cs` (models and materials), `QuietFilm.cs` (glow), `QuietHud.cs`, `QuietType.cs`, `Hands.cs`, `QuietSounds.cs` and `QuietAudio.cs` turn it into picture and sound
-- `Art/Quiet/` + `Resources/Quiet/` — its models, sheets of print and words (`pack.py` packs them from the mockup), shaders (all the light is in `Quiet.cginc`) and the menu's picture (`menu.py`)
+- `Art/QuietPlease/` + `Resources/QuietPlease/` — its models, sheets of print and words (`pack.py` packs them from the mockup), shaders (all the light is in `Quiet.cginc`) and the menu's picture (`menu.py`)
 - `Tools/QuietPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/YouWatchIt/` — You Watch It. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Match.cs` (heads, pins, the dummy, the bulb), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
-  `YouWatchIt.cs` ties it to the match. Everything you see is a picture that was taken beforehand, since nothing ever moves while you look: `WatchView.cs` says which ones, and when it may take its new place, `WatchFilm.cs` puts them together, and `WatchBoxes.cs` (written by `Art/Watch/pack.py`) knows where they go. `WatchHud.cs`, `WatchType.cs`, `Hands.cs`, `WatchSounds.cs` and `WatchAudio.cs` do the rest
-- `Art/Watch/` + `Resources/Watch/` — the workshop and everybody in it, built in Blender (`source/`), and the pictures of it: `render.py` takes them, once as player 1 sees it and once as player 2 does, `pack.py` puts the look on them, `hud.js` draws what lies on the screen and `menu.py` takes the menu's pictures
+  `YouWatchIt.cs` ties it to the match. Everything you see is a picture that was taken beforehand, since nothing ever moves while you look: `WatchView.cs` says which ones, and when it may take its new place, `WatchFilm.cs` puts them together, and `WatchBoxes.cs` (written by `Art/YouWatchIt/pack.py`) knows where they go. `WatchHud.cs`, `WatchType.cs`, `Hands.cs`, `WatchSounds.cs` and `WatchAudio.cs` do the rest
+- `Art/YouWatchIt/` + `Resources/YouWatchIt/` — the workshop and everybody in it, built in Blender (`source/`), and the pictures of it: `render.py` takes them, once as player 1 sees it and once as player 2 does, `pack.py` puts the look on them, `hud.js` draws what lies on the screen and `menu.py` takes the menu's pictures
 - `Tools/WatchPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/GuestOfHorror/` — Guest of Horror. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers, and the cards), `House.cs` (rooms, doors, furniture, cameras, and the way through it), `Match.cs` (the guest, the house, its staff and its traps, who wins), `Brain.cs` (bot, for both sides), `Online.cs`. Tested in `Tests/`.
   `GuestOfHorror.cs` ties it to the match. `ManorEye.cs` (a film for each side, with the room as a picture behind it), `ManorView.cs` (who and what is in it), `ManorCast.cs` (how they move), `ManorLook.cs` (models, lamps, colours), `ManorHud.cs`, `Hands.cs`, `ManorSounds.cs` and `ManorAudio.cs` turn it into picture and sound
-- `Art/Manor/` + `Resources/Manor/` — its rooms and its cast (`pack.js` bakes them from the mockup: four kinds of light and how far away everything is, for each camera), shaders and the menu's pictures (`menu.py`). Run `pack.js` after moving furniture, a lamp or a camera, and move it in `House.cs` and `ManorLook.cs` too
+- `Art/GuestOfHorror/` + `Resources/GuestOfHorror/` — its rooms and its cast (`pack.js` bakes them from the mockup: four kinds of light and how far away everything is, for each camera), shaders and the menu's pictures (`menu.py`). Run `pack.js` after moving furniture, a lamp or a camera, and move it in `House.cs` and `ManorLook.cs` too
 - `Tools/ManorPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/SmallWheels/` — Small Wheels. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Park.cs` (the course: what there is to ride on, the rails, the way), `Rider.cs` (rolling, jumps, tricks), `Game.cs` (points, paint, who bumps into whom, who wins), `Flick.cs` (tricks from a stick), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `SmallWheels.cs` ties it to the match. `WheelsView.cs` (what there is to see), `WheelsRoom.cs` (the course and the room), `WheelsHand.cs` (how a hand rides), `WheelsPaint.cs` (what gets sprayed), `WheelsEye.cs` (the camera), `WheelsLook.cs` (models and colours), `WheelsHud.cs`, `WheelsType.cs`, `WheelsHands.cs` (keys, mouse and sticks), `WheelsSounds.cs` and `WheelsAudio.cs` turn it into picture and sound
-- `Art/Wheels/` + `Resources/Wheels/` — its room, hands, pictures and shaders. `bake.js` makes all but the shaders and the menu's picture from the browser version in `Art/Wheels/source/`, where it began: change it there, and in `Park.cs` if it is something to ride on
+- `Art/SmallWheels/` + `Resources/SmallWheels/` — its room, hands, pictures and shaders. `bake.js` makes all but the shaders and the menu's picture from the browser version in `Art/SmallWheels/source/`, where it began: change it there, and in `Park.cs` if it is something to ride on
 - `Tools/WheelsPress/` — lets two bots race and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/LastTwoStanding/` — Last Two Standing. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers, guns and gadgets), `Street.cs` (what stands in the street), `Soldier.cs` (one of the two), `Duel.cs` (a round), `Moves.cs` (walking, climbing, sliding), `Arms.cs` (shooting and gadgets), `Brain.cs` and `Paths.cs` (bot, and how it finds its way), `Online.cs`. Tested in `Tests/`.
   `LastTwoStanding.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into where somebody looks. `StandingView.cs` (what there is to see, and the camera), `StandingFilm.cs` (the intro, shot by shot), `StandingStreet.cs` (the street), `StandingPose.cs` (how the two move), `StandingPuffs.cs` (smoke, sparks and tracers), `StandingLook.cs` (models), `StandingHud.cs`, `StandingType.cs`, `StandingNoise.cs`, `StandingSounds.cs` and `StandingAudio.cs` turn it into picture and sound
-- `Art/Standing/` + `Resources/Standing/` — its models, textures, shaders, icons and menu pictures. [How to change them](Art/Standing/README.md)
+- `Art/LastTwoStanding/` + `Resources/LastTwoStanding/` — its models, textures, shaders, icons and menu pictures. [How to change them](Art/LastTwoStanding/README.md)
 - `Tools/StandingPress/` — lets two bots fight and makes pictures of any moment without Unity: the top of `press.js` says how. `Mockups/LastTwoStandingIntro/` is where its intro began
 - `Scenarios/HardShoulder/` — Hard Shoulder. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Truck.cs` (its shape, what can be climbed and shot through), `Road.cs` (what is in the way, from one number), `Match.cs` (the drive, the EMP, who wins), `Moves.cs` (leaning, climbing, walking), `Arms.cs` (guns, blows, gadgets), `Brain.cs` (bot, for both roles), `Online.cs`. Tested in `Tests/`.
   `HardShoulder.cs` ties it to the match and `ShoulderHands.cs` turns mouse, keys and sticks into where somebody looks. `ShoulderView.cs` (what there is to see, and the camera), `ShoulderStreet.cs` (the freeway, the city, wrecks), `ShoulderTruck.cs`, `ShoulderMirrors.cs`, `ShoulderPose.cs` (how the two move), `ShoulderPuffs.cs` (fire, smoke, sparks), `ShoulderFilm.cs`, `ShoulderLook.cs` (models), `ShoulderHud.cs`, `ShoulderType.cs`, `ShoulderSounds.cs` and `ShoulderAudio.cs` turn it into picture and sound. `Match.Rain` says which of the two films it is.
-- `Art/Shoulder/` + `Resources/Shoulder/` — its models, neon signs, shaders, icons and menu pictures. [How to change them](Art/Shoulder/README.md)
+- `Art/HardShoulder/` + `Resources/HardShoulder/` — its models, neon signs, shaders, icons and menu pictures. [How to change them](Art/HardShoulder/README.md)
 - `Tools/ShoulderPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/DoubleTime/` — Double Time. `Sim/` is the game itself (no scene objects, 120 steps a second): `Rules.cs` (all numbers), `Song.cs` (where the targets stand in the song), `Course.cs` (the street, gates and gaps), `Match.cs` (running, shooting, zaps, the board, loading), `Reel.cs` (plays a recording as fast as somebody runs, without changing its pitch), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `DoubleTime.cs` ties it to the match. `SectorView.cs` (what there is to see, the camera, and the rings that say when), `SectorStreet.cs` (builds the street), `SectorModels.cs` (gun, drum, cells and drones), `SectorRunner.cs` (the rival), `SectorFx.cs` (rain, sparks and arcs), `SectorShape.cs` and `SectorLook.cs` (meshes and colours), `SectorHud.cs`, `SectorType.cs`, `SectorHands.cs`, `SectorSounds.cs` and `SectorAudio.cs` turn it into picture and sound
-- `Art/Sector/` + `Resources/Sector/` — its song, signs, shaders and the menu's picture (`Art/Sector/README.md`)
+- `Art/DoubleTime/` + `Resources/DoubleTime/` — its song, signs, shaders and the menu's picture (`Art/DoubleTime/README.md`)
 - `Tools/SectorPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/FloorModel/` — Floor Model. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Store.cs` (what stands where, from one number), `Match.cs`, `Maze.cs` and `Brain.cs` (bot, for both roles), `Online.cs`. Tested in `Tests/`
   `FloorModel.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into what either of them does. `ShowView.cs` (the store, both cameras, the light), `ShowPeople.cs` (furniture with legs, and the guard), `ShowLook.cs` (reads the models), `ShowWoods.cs` (which wood everything is made of, by night, in the light and with the lamps on), `ShowShade.cs` (what the flashlight falls on), `ShowFilm.cs`, `ShowHud.cs`, `ShowType.cs`, `ShowSounds.cs` and `ShowAudio.cs` turn it into picture and sound
-- `Art/Showroom/` + `Resources/Showroom/` — its models and grain (`pack.py` packs those of the mockup), shaders and the menu's pictures (`menu.py`)
+- `Art/FloorModel/` + `Resources/FloorModel/` — its models and grain (`pack.py` packs those of the mockup), shaders and the menu's pictures (`menu.py`)
 - `Tools/ShowPress/` — lets two bots play and makes pictures of any moment, from either side, without Unity: the top of `press.js` says how
 - `Scenarios/HalfLight/` — Half Light. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Track.cs` (the pipe, its tunnels, gates and arrows, all worked out from a list of turns), `Rider.cs` (one of the two, and the light behind them), `Race.cs`, `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `HalfLight.cs` ties it to the match. `HalfView.cs` (what there is to see), `HalfEye.cs` (the camera, and the film it draws on), `HalfRoad.cs` (builds the pipe as you go), `HalfBike.cs`, `HalfLook.cs` (colours), `HalfHud.cs`, `HalfSounds.cs` and `HalfAudio.cs` turn it into picture and sound
-- `Art/HalfPipe/` + `Resources/HalfPipe/` — the menu's picture (`menu.py`), its shaders and its clouds
-- `Tools/HalfPress/` — makes pictures of any moment without Unity: the top of `press.js` says how. `match.js` compares the game's road and sky with its browser version's (`Art/HalfPipe/source/`), dot by dot: run it after changing how they look. The bikes and their light are the game's own. `clouds.js` works out the clouds
+- `Art/HalfLight/` + `Resources/HalfLight/` — the menu's picture (`menu.py`), its shaders and its clouds
+- `Tools/HalfPress/` — makes pictures of any moment without Unity: the top of `press.js` says how. `match.js` compares the game's road and sky with its browser version's (`Art/HalfLight/source/`), dot by dot: run it after changing how they look. The bikes and their light are the game's own. `clouds.js` works out the clouds
 - `Scenarios/BigCrunch/` — Big Crunch. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Galaxy.cs`, `Heavens.cs` (the seven galaxies, powers, who loses: this is what goes over the line), `Swarm.cs` (the 36,000 planets, worked out in eight parts at once; each machine has its own, and the joiner's are kept to the host's numbers), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `BigCrunch.cs` ties it to the match. `CrunchView.cs` (what there is to see), `CrunchEye.cs` (the camera, and the film it draws on), `CrunchShapes.cs` (grows the gods), `CrunchGod.cs` (how they move, and their sashes), `CrunchLook.cs` (colours), `CrunchHud.cs`, `CrunchSounds.cs` and `CrunchAudio.cs` turn it into picture and sound
-- `Art/Crunch/` + `Resources/Crunch/` — the menu's picture (`menu.py`) and its shaders
+- `Art/BigCrunch/` + `Resources/BigCrunch/` — the menu's picture (`menu.py`) and its shaders
 - `Tools/CrunchPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/SplitTheParty/` — Split the Party. `Sim/` is the game itself (no scene objects, no clock: it goes from one order to the next): `Rules.cs` (all numbers, heroes, monsters, actions), `Room.cs` (the four rooms, drawn in letters), `Floor.cs` (ways and what's in sight), `Game.cs` (a turn), `Things.cs` (who and what there is, and what can happen), `State.cs` (a game as numbers), `Match.cs` (picking heroes, the clock), `Brain.cs` (monsters and bot), `Online.cs`. Tested in `Tests/`.
   `SplitTheParty.cs` ties it to the match and `SplitHand.cs` turns mouse, keys and sticks into orders. `SplitView.cs` (what there is to see, and the camera), `SplitPlay.cs` (tells what happened, one thing after the other), `SplitReel.cs` (what makes it wait), `SplitBoard.cs` (the room), `SplitFigure.cs`, `SplitMarks.cs` (rings, flames, sparks), `SplitPick.cs` (the five heroes), `SplitLook.cs` (models and colours), `SplitHud.cs`, `SplitSounds.cs` and `SplitAudio.cs` turn it into picture and sound
-- `Art/Split/` + `Resources/Split/` — its miniatures, faces, shaders and menu picture. [How to change them](Art/Split/README.md)
+- `Art/SplitTheParty/` + `Resources/SplitTheParty/` — its miniatures, faces, shaders and menu picture. [How to change them](Art/SplitTheParty/README.md)
 - `Tools/SplitPress/` — plays it with a mouse that isn't there, makes pictures of any moment and tries the online play, without Unity: the top of `press.js` says how
 - `Scenarios/NoPicnic/` — No Picnic. `Sim/` is the game itself (no scene objects, 30 steps a second): `Rules.cs` (all numbers), `Game.cs` (lawns, bugs, towers, lunch, and the way through a maze), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `NoPicnic.cs` ties it to the match and `PicnicHand.cs` turns mouse, keys and sticks into orders. `PicnicView.cs` and `PicnicView.World.cs` (what there is to see), `PicnicLook.cs` (models and colours), `PicnicFilm.cs` (watercolor and pencil), `PicnicHud.cs`, `PicnicType.cs`, `PicnicSounds.cs` and `PicnicAudio.cs` turn it into picture and sound
-- `Art/Picnic/` + `Resources/Picnic/` — its models and cards (`bake.js` takes them from `Mockups/NoPicnic/models.js`), the menu's picture (`menu.py`) and its shaders
+- `Art/NoPicnic/` + `Resources/NoPicnic/` — its models and cards (`bake.js` takes them from `Mockups/NoPicnic/models.js`), the menu's picture (`menu.py`) and its shaders
 - `Tools/PicnicPress/` — lets two bots play, makes pictures of any moment and tries the online play, without Unity: the top of `press.js` says how
 - `Scenarios/MoonRace/` — Moon Race. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Luna.cs` (the ground, the landing places and what there is to dig up), `Racer.cs` (one of the two, and their lander), `Game.cs`, `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `MoonRace.cs` ties it to the match. `LunarView.cs` (what there is to see), `LunarEye.cs` (the camera), `LunarBody.cs` (how the children move), `LunarLook.cs` (models, and the ground), `LunarHud.cs` and `LunarPaper.cs` (tape, paper plates and felt pen), `LunarSounds.cs`, `LunarMusic.cs` and `LunarAudio.cs` turn it into picture and sound
-- `Art/Lunar/` + `Resources/Lunar/` — its landers, children, room, shaders and menu picture. [How to change them](Art/Lunar/README.md)
+- `Art/MoonRace/` + `Resources/MoonRace/` — its landers, children, room, shaders and menu picture. [How to change them](Art/MoonRace/README.md)
 - `Tools/LunarPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/DressCode/` — Dress Code. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers, and every blow), `Game.cs` (who hits, dodges, breaks and falls), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `DressCode.cs` ties it to the match. `Reflexes.cs` reads the buttons. `DressView.cs` (the camera, and what a blow leaves behind), `DressMan.cs` with `DressMotion.cs` (from move to move, steps, and where a blow goes), `DressPoses.cs`, `DressSkeleton.cs` and `DressCloth.cs` (the two of them, and how the robes swing), `DressTrails.cs` (the lines of light), `DressWorld.cs` (the place), `DressLook.cs` (shapes and colours), `DressFilm.cs` (glow), `DressHud.cs`, `DressSounds.cs`, `DressMusic.cs` and `DressAudio.cs` turn it into picture and sound
-- `Art/Dress/` + `Resources/Dress/` — its mannequins, robes, poses, shaders and menu pictures. [How to change them](Art/Dress/README.md)
+- `Art/DressCode/` + `Resources/DressCode/` — its mannequins, robes, poses, shaders and menu pictures. [How to change them](Art/DressCode/README.md)
 - `Tools/DressPress/` — lets two bots fight and makes pictures of any moment, pose or move without Unity, and measures how smooth every move is: the top of `press.js` says how
 - `Scenarios/SplashPage/` — Splash Page. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Game.cs` (moves, guard, who is hit), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `SplashPage.cs` ties it to the match. `Sheet.cs` draws flat shapes with dots and ink lines into one mesh, `Poses.cs` has the key drawings, `Figure.cs` (the two of them), `Marks.cs` (smears, bursts, lettering), `Place.cs` (what is behind them), `Page.cs` (which drawing when, what a move leaves behind, the camera), `PageHud.cs` (bars, moves, the panels before a Splash), `Look.cs` (colours), `Board.cs` (all of it on the screen), `SplashSounds.cs`, `SplashMusic.cs` and `SplashAudio.cs` turn it into picture and sound
-- `Art/Splash/` + `Resources/Splash/` — its shader, its letters (`letters.py`, after adding one to a sound) and the menu's pictures (`menu.py`). There are no models: everything is drawn by script
+- `Art/SplashPage/` + `Resources/SplashPage/` — its shader, its letters (`letters.py`, after adding one to a sound) and the menu's pictures (`menu.py`). There are no models: everything is drawn by script
 - `Tools/SplashFrames/` — lets two bots fight and makes pictures of any moment or move without Unity: the top of `Frames.cs` says how
 - `Scenarios/PointedOut/` — Pointed Out. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Look.cs` (the 55 colours, and what a visitor can look like), `Hall.cs` (what stands where), `Crowd.cs` (everybody, from one number), `Match.cs`, `Brain.cs` (bot, for both roles), `Online.cs`. Tested in `Tests/`.
   `PointedOut.cs` ties it to the match and `Hands.cs` turns mouse, keys and sticks into what either of them does. `Folk.cs` (the 24 kinds of visitors), `HallShape.cs` (the hall, the pointer, the hourglass), `Clay.cs` (for building meshes), `PointView.cs` (who is where on the screen, and the pointer over it), `PointEye.cs` (draws it: no objects, every kind of visitor in one go), `PointLens.cs` (the two cameras), `PointInks.cs`, `PointHud.cs`, `PointSounds.cs` and `PointAudio.cs` turn it into picture and sound
-- `Resources/Pointed/` — its shader, and the menu's pictures, which `Art/Pointed/menu.py` makes. There are no models: everything is built by script
+- `Resources/PointedOut/` — its shader, and the menu's pictures, which `Art/PointedOut/menu.py` makes. There are no models: everything is built by script
 - `Tools/PointPress/` — lets two bots play and makes pictures of any moment, from either side, without Unity: the top of `press.js` says how
 - `Scenarios/TinBull/` — Tin Bull. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Call.cs` (everything the bull can ask, and what a player has in their hands), `Match.cs` (whose turn it is, grip, seconds), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `TinBull.cs` ties it to the match. `BullView.cs` (what there is to see), `BullBeast.cs` (how it bucks), `BullRider.cs` (the two cowboys), `BullEye.cs` (the camera and the film), `BullLook.cs` (models), `BullHud.cs` and `BullPaper.cs` (dials, calls and lettering), `BullSounds.cs`, `BullMusic.cs` and `BullAudio.cs` turn it into picture and sound
-- `Art/Bull/` + `Resources/Bull/` — its bull, people, stage, shaders and menu picture. [How to change them](Art/Bull/README.md)
+- `Art/TinBull/` + `Resources/TinBull/` — its bull, people, stage, shaders and menu picture. [How to change them](Art/TinBull/README.md)
 - `Tools/BullPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/LooseBall/` — Loose Ball. `Sim/` is the game itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers), `Man.cs` (one of the ten, and what a player presses), `Game.cs` (turns, the ball, who comes after it, kicks), `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `LooseBall.cs` ties it to the match. `GiantsView.cs` (what there is to see), `GiantsEye.cs` (the camera and the light), `GiantsBody.cs` (how the men move), `GiantsBall.cs` (the ball and its face), `GiantsSign.cs` (the big sign), `GiantsLook.cs` (models and materials), `GiantsHud.cs` and `GiantsPaint.cs` (plates and lettering), `GiantsSounds.cs`, `GiantsMusic.cs` and `GiantsAudio.cs` turn it into picture and sound
-- `Art/Giants/` + `Resources/Giants/` — its giants, stadium, shaders and menu picture. [How to change them](Art/Giants/README.md)
+- `Art/LooseBall/` + `Resources/LooseBall/` — its giants, stadium, shaders and menu picture. [How to change them](Art/LooseBall/README.md)
 - `Tools/GiantsPress/` — lets two bots play and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/ShortCircuit/` — Short Circuit. `Sim/` is the race itself (no scene objects, 60 steps a second): `Rules.cs` (all numbers, and what the three cars can do), `Track.cs` (the three tracks and what stands on them), `Car.cs` (a car, and the cat), `Game.cs`, `Brain.cs` (bot), `Online.cs`. Tested in `Tests/`.
   `ShortCircuit.cs` ties it to the match. `RcView.cs` (what there is to see), `RcEye.cs` (the camera, which never moves), `RcCar.cs` (springs and wheels), `RcMarks.cs` (tracks and dust), `RcLook.cs` (the places' light, models), `RcHud.cs` and `RcPaper.cs` (cards and lettering), `RcSounds.cs`, `RcMusic.cs` and `RcAudio.cs` turn it into picture and sound
-- `Art/Rc/` + `Resources/Rc/` — its places, cars, shaders and menu picture. [How to change them](Art/Rc/README.md)
+- `Art/ShortCircuit/` + `Resources/ShortCircuit/` — its places, cars, shaders and menu picture. [How to change them](Art/ShortCircuit/README.md)
 - `Tools/RcPress/` — lets two bots race and makes pictures of any moment without Unity: the top of `press.js` says how
 - `Scenarios/TheHandoff/` — The Handoff. `Sim/` is the game itself (no scene objects): `Rules.cs` (points, times, how often it comes, what they can say), `Deal.cs` (what both of them do), `Brain.cs` (bot, and what it remembers), `Scene.cs` (who stands where, the cases, the camera), `Online.cs`.
   `Handoff.cs` ties it to the match; `BridgeView.cs` (what happens), `BridgeLook.cs` (models, materials, fog), `BridgeHud.cs`, `BridgeSounds.cs` and `BridgeAudio.cs` turn it into picture and sound. The players are the kids of the living room, in their own clothes: `Core/Den/Sim/Stance.Bridge.cs` has their poses. Tested in `Tests/`.
-- `Art/Handoff/` + `Resources/Handoff/` — its bridge, briefcase, moth and pictures, made in Blender by script, and their shaders. [How to change them](Art/Handoff/README.md)
+- `Art/TheHandoff/` + `Resources/TheHandoff/` — its bridge, briefcase, moth and pictures, made in Blender by script, and their shaders. [How to change them](Art/TheHandoff/README.md)
 - `Tools/HandoffPoses/` — writes the players' poses down for those pictures
 - `Tools/CardPress/` — makes a web page of every game's window between rounds, with the game's own code and without Unity, to look at and comment on
 - `Core/Make.cs` — helpers to build worlds from primitives (swap in real art later)
@@ -2337,7 +2337,7 @@ In `Scenarios/RainbowsEnd/Sim/Rules.cs`:
 - `Run`, `Hugging` — speed, and speed while holding tight
 - `Apart` — how far the two courses are apart
 
-`Course.cs` lays out the course; after changing it, see [Art/Rainbow](Art/Rainbow/README.md).
+`Course.cs` lays out the course; after changing it, see [Art/RainbowsEnd](Art/RainbowsEnd/README.md).
 
 ## Tune Tightrope
 All in `Scenarios/Tightrope/Sim/Rules.cs`:
@@ -2425,7 +2425,7 @@ All in `Scenarios/TheMonologue/Sim/Rules.cs`:
 - `Chance`, `CoolRest`, `Fluster` — how long you have for a one-liner, how often you get one, and how long it throws the villain
 - `Roll`, `RollMost` — how much quicker the speech goes when he doesn't stop
 
-What they say is in `Speech.cs`: the longer a sentence, the longer it takes. Which traps are where is in `Plan.cs`; the lair has holes to match, so change `PLAN` in `Art/Monologue/base.py` too and rebuild it ([how](Art/Monologue/README.md)).
+What they say is in `Speech.cs`: the longer a sentence, the longer it takes. Which traps are where is in `Plan.cs`; the lair has holes to match, so change `PLAN` in `Art/TheMonologue/base.py` too and rebuild it ([how](Art/TheMonologue/README.md)).
 
 ## Tune Last Train
 All in `Scenarios/LastTrain/Sim/Rules.cs`:
@@ -2476,17 +2476,17 @@ All in `Scenarios/GoldenParachute/Sim/Rules.cs`:
 - `TugTime`, `TugReady`, `Pull`, `Surprise`, `PerBuckle` — the tug of war: how long, how much of that is for getting ready, what a press is worth, and where it starts
 - `LayerEvery`, `Spread` — how much there is in the way
 
-How well the bot plays is in `Brain.cs`. Colours are in `ChuteLook.cs`, `ChuteAir.cs` and `Art/Chute/models.py`.
+How well the bot plays is in `Brain.cs`. Colours are in `ChuteLook.cs`, `ChuteAir.cs` and `Art/GoldenParachute/models.py`.
 
 ## Tune Drop Quiz
-More questions go in `Resources/Quiz/Questions.txt`. The rest is in `Scenarios/DropQuiz/Sim/Rules.cs`:
+More questions go in `Resources/DropQuiz/Questions.txt`. The rest is in `Scenarios/DropQuiz/Sim/Rules.cs`:
 - `Bolts`, `Dares` — how many each of you has
 - `Letters`, `EachAnswer` — how fast a question is read out
 - `Nobody`, `Answer`, `Dared`, `Everyone`, `Dial` — seconds for each part
 - `Numbers`, `Truths`, `Quick` — how often each sort of question comes up, out of 100
 - `FirstStep`, `Slowly`, `Sweep` — how the dial turns
 
-How much the bot knows is in `Brain.cs`. Colours are in `QuizLook.cs` and `Art/Quiz/base.py`.
+How much the bot knows is in `Brain.cs`. Colours are in `QuizLook.cs` and `Art/DropQuiz/base.py`.
 
 ## Tune Taken
 All in `Scenarios/Taken/Sim/Rules.cs`:
@@ -2576,7 +2576,7 @@ The rest is in `Scenarios/Redline/Sim/Rules.cs`:
 - `Boost`, `BoostTime` — what a perfect shift is worth
 - `Penalty` — what a red light costs
 
-In `Brain.cs`, every `By(easy, hard)` is something that makes a bot worse or better. What stands along the strip is in `Art/Strip/world.py`.
+In `Brain.cs`, every `By(easy, hard)` is something that makes a bot worse or better. What stands along the strip is in `Art/Redline/world.py`.
 
 ## Tune You're Welcome
 All in `Scenarios/YoureWelcome/Sim/Rules.cs`:
@@ -2588,7 +2588,7 @@ All in `Scenarios/YoureWelcome/Sim/Rules.cs`:
 - `Loud...`, `Ears`, `Nerves`, `GrassQuiet` — how easily prey is scared
 - `GiveReach`, `CallTime`, `MeowWait`, `ChoreTime` — the owner
 
-The garden is in `Garden.cs`. After moving something in it, see [Art/Cats](Art/Cats/README.md). In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
+The garden is in `Garden.cs`. After moving something in it, see [Art/YoureWelcome](Art/YoureWelcome/README.md). In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
 
 ## Tune Updraft
 All in `Scenarios/Updraft/Sim/Rules.cs`:
@@ -2616,7 +2616,7 @@ All in `Scenarios/BuzzOff/Sim/Rules.cs`:
 - `TowSteal`, `TowSpeed`, `ChaseMost` — how much it helps to be behind
 - `CrashAt`, `ScrapeCosts`, `TumbleTime`, `HoldTime`, `SetBack` — what counts as a crash, and what it costs
 
-How often the train, the toast and the cat come is in `Things.cs`; what moves on the other maps is in `Garden.cs`, `Arcade.cs` and `Garage.cs`. Each map's way round and hoops are in its own file: after moving any, see [Art/Buzz](Art/Buzz/README.md). `Tools/BuzzPress` draws the race without Unity: see the top of `press.js`.
+How often the train, the toast and the cat come is in `Things.cs`; what moves on the other maps is in `Garden.cs`, `Arcade.cs` and `Garage.cs`. Each map's way round and hoops are in its own file: after moving any, see [Art/BuzzOff](Art/BuzzOff/README.md). `Tools/BuzzPress` draws the race without Unity: see the top of `press.js`.
 
 ## Tune Stopgap
 All in `Scenarios/Stopgap/Sim/Rules.cs`, unless it says otherwise:
@@ -2658,7 +2658,7 @@ All in `Scenarios/TheFloorIsLava/Sim/Rules.cs`:
 - `Geyser...`, `Burner...` — how often geysers and hotplates go off
 - `Shove...`, `Throw`, `Cushion...` — what hands do to a rival
 
-The rooms and furniture are in `House.cs`. After moving any, the house has to be made again: see [Art/Lava](Art/Lava/README.md). In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
+The rooms and furniture are in `House.cs`. After moving any, the house has to be made again: see [Art/TheFloorIsLava](Art/TheFloorIsLava/README.md). In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot plays.
 
 ## Tune Getaway
 All in `Scenarios/Getaway/Sim/Rules.cs`:
@@ -2697,7 +2697,7 @@ All in `Scenarios/ExpressLane/Sim/Rules.cs`:
 - `Silly`, `Safe` — how long it knocks you out, and how long nothing more falls out
 - `SweptAfter` — how long things stay on the floor
 
-In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot shops. Goods and departments are in `Goods.cs` and `Art/Mart/goods.py`, in the same order.
+In `Brain.cs`, the `By(easy, hard)` pairs set how well the bot shops. Goods and departments are in `Goods.cs` and `Art/ExpressLane/goods.py`, in the same order.
 
 ## Tune Probable Cause
 All in `Scenarios/ProbableCause/Sim/Rules.cs`:
@@ -2713,7 +2713,7 @@ All in `Scenarios/ProbableCause/Sim/Rules.cs`:
 - `LooksWith`, `SearchEasy`, `SearchHard`, `Askew`, `Decoys` — a look after a lie
 - `BeatSlow`, `BeatFast`, `BeatWindow`, `NerveHit`, `NerveMiss` — the driver's heart
 
-Questions, answers and excuses are at the bottom of the same file. How long each spot takes, how loud it is and how much fits is in `Car.cs`; if you move one, the car has to be made again: see `Art/Cause/README.md`. In `Brains.cs`, the `By(easy, hard)` pairs set how good the bots are; `Slow` is how much slower than a computer the driver's hands are.
+Questions, answers and excuses are at the bottom of the same file. How long each spot takes, how loud it is and how much fits is in `Car.cs`; if you move one, the car has to be made again: see `Art/ProbableCause/README.md`. In `Brains.cs`, the `By(easy, hard)` pairs set how good the bots are; `Slow` is how much slower than a computer the driver's hands are.
 
 **To change how a hand moves,** find what it's doing in `DriverHand` or `OfficerHand` in `CausePose.cs`. Each line returns a `Want`: where the hand goes, which way the fingers and the back of the hand point, one of the `Grasp` shapes, and how fast it gets there. To see it without Unity, use `Tools/CauseFrames` (see the top of its `Frames.cs`).
 
@@ -2731,7 +2731,7 @@ All in `Scenarios/LooseEnds/Sim/Rules.cs`:
 - `Shove`, `Hurts`, `Dazes`, `Peace` — getting in each other's way
 - `Room`, `All`, `Last` — how long the inspection takes
 
-The words are in `Labels.cs` and `Art/Ends/labels.py`, in the same order: each two in a row are easily mixed up. How often the bot misreads one goes by its skill, in `Brain.cs`.
+The words are in `Labels.cs` and `Art/LooseEnds/labels.py`, in the same order: each two in a row are easily mixed up. How often the bot misreads one goes by its skill, in `Brain.cs`.
 
 ## Tune Ricochet
 All in `Scenarios/Ricochet/Sim/Rules.cs`:
@@ -2776,7 +2776,7 @@ All in `Scenarios/SayCheese/Sim/Rules.cs`:
 - `PhoneTall`, `ZoomFrom`, `ZoomTo` — how much the phone shows, and its zoom
 - `Big`, `Slack` — how big somebody has to be in the picture, and how near its middle
 
-How long the bot takes is in `Brain.cs`. The costumes are in `Art/Cosplay/folk.py`, and the hall in `Art/Cosplay/hall.py`.
+How long the bot takes is in `Brain.cs`. The costumes are in `Art/SayCheese/folk.py`, and the hall in `Art/SayCheese/hall.py`.
 
 ## Tune Eye Spy
 All in `Scenarios/EyeSpy/Sim/Rules.cs`:
@@ -2788,7 +2788,7 @@ All in `Scenarios/EyeSpy/Sim/Rules.cs`:
 - `FewestSides`, `MostSides`, `Apart` — how well hidden the things on the list are, and how far from each other
 - `Spin`, `Tip`, `Near`, `Slack` — turning, tilting, looking closely, and how far beside a thing still counts
 
-How long the bot takes is in `Brain.cs`. What there is to find is in `Art/Spy/things.py`, and the island in `Art/Spy/island.py`.
+How long the bot takes is in `Brain.cs`. What there is to find is in `Art/EyeSpy/things.py`, and the island in `Art/EyeSpy/island.py`.
 
 ## Tune Sold Separately
 All in `Scenarios/SoldSeparately/Sim/Rules.cs`:
@@ -2822,7 +2822,7 @@ All in `Scenarios/Pushover/Sim/Rules.cs`:
 - `GateStay`, `MagnetPull`, `MagnetStay`, `TiltPull`, `TiltStay`, `BigMass`, `BigSpeed`, `BigCost` — the other tools
 - `Charge` — how long each takes to be ready again
 
-If you change the size of the table, the ram, the gate or the statue, the models have to be made again: see `Art/Push/README.md`. In `Brain.cs`, the `By(easy, hard)` pairs set how good the bot is.
+If you change the size of the table, the ram, the gate or the statue, the models have to be made again: see `Art/Pushover/README.md`. In `Brain.cs`, the `By(easy, hard)` pairs set how good the bot is.
 
 ## Tune Again
 All in `Scenarios/Again/Sim/Rules.cs`:
@@ -2836,7 +2836,7 @@ All in `Scenarios/Again/Sim/Rules.cs`:
 - `Hurry`, `WaitFirst` — how fast time flies while you both wait
 - `LongEnough`, `WorthIt` in `Guide.cs` — how long the line at the top has you hold something, and how long it has you wait for somebody else to
 
-Where everything is on the ship is in `Deck.cs`; `Art/Loops/plan.py` reads it from there, so build the ship again after a change. How the bot plans its loops is in `Brain.cs`.
+Where everything is on the ship is in `Deck.cs`; `Art/Again/plan.py` reads it from there, so build the ship again after a change. How the bot plans its loops is in `Brain.cs`.
 
 ## Tune Post Haste
 All in `Scenarios/PostHaste/Sim/Rules.cs`; where there are eight numbers, they are for jab, hook, kick, uppercut, superman punch, grab, knee and leg catch:
@@ -2890,7 +2890,7 @@ All in `Scenarios/KickTheCan/Sim/Rules.cs`:
 
 The small pictures: where they are and how large in `Inset()` in `Scenarios/KickTheCan/TinLens.cs`, how they look about in `Aim()` in `TinShow.cs`.
 
-The clay: how lumpy it is in `Lumps()` in `Resources/Tin/Tin.cginc`. How often it's moved: `Shots` in `TinShow.cs` and `TinHud.cs`, and the 12 in `Touched()` in `Tin.cginc`.
+The clay: how lumpy it is in `Lumps()` in `Resources/KickTheCan/Tin.cginc`. How often it's moved: `Shots` in `TinShow.cs` and `TinHud.cs`, and the 12 in `Touched()` in `Tin.cginc`.
 
 ## Tune Mixed Signals
 All in `Scenarios/MixedSignals/Sim/Rules.cs`:
@@ -2899,7 +2899,7 @@ All in `Scenarios/MixedSignals/Sim/Rules.cs`:
 - `Plain`, `Sly`, `Decoys`: how much is obvious trash, trash that looks fine, and good things that wobble.
 - `Row`, `Holds`, `ThrowEvery`, `Wraps`, `ReverseFor`: the sabotage.
 
-A new thing or word goes in `Things.cs`; its model in `Art/Belt/things.py`, its plate in `Art/Belt/words.py`. How good the bot is: `Brain.cs`.
+A new thing or word goes in `Things.cs`; its model in `Art/MixedSignals/things.py`, its plate in `Art/MixedSignals/words.py`. How good the bot is: `Brain.cs`.
 
 ## Tune Big Air
 All in `Scenarios/BigAir/Sim/Rules.cs`:
@@ -3008,7 +3008,7 @@ All in `Scenarios/Shotgun/Sim/Rules.cs`:
 
 What lies on the shelves, where cars back out and what is in the way is in `Place.cs`. How good the bot is, is in `Brain.cs`; the tests let it play itself.
 
-How bright the storm is: `Storm`, `Cold` and `Film` in `Resources/Dibs/DibsStorm.cginc`. Explosions: `Boom` in `DibsView.cs`.
+How bright the storm is: `Storm`, `Cold` and `Film` in `Resources/Shotgun/DibsStorm.cginc`. Explosions: `Boom` in `DibsView.cs`.
 
 ## Tune Hang Time
 All in `Scenarios/HangTime/Sim/Rules.cs`:
@@ -3079,7 +3079,7 @@ All in `Scenarios/LastTwoStanding/Sim/Rules.cs`:
 - `Guns` — damage, rate, range, kick and ammunition of each
 - `Lob`, `FragReach`, `FragFor`, `Smoke`, `HookReach`, `ShieldHp`, `DecoyFor` — the other gadgets
 
-What stands in the street is in `Street.cs`, how good the bot is in `Brain.cs`; the tests let it play itself. How bright it is: the top of `Resources/Standing/Standing.cginc`.
+What stands in the street is in `Street.cs`, how good the bot is in `Brain.cs`; the tests let it play itself. How bright it is: the top of `Resources/LastTwoStanding/Standing.cginc`.
 
 ## Tune Hard Shoulder
 All in `Scenarios/HardShoulder/Sim/Rules.cs`:
@@ -3091,7 +3091,7 @@ All in `Scenarios/HardShoulder/Sim/Rules.cs`:
 - `Walk`, `Run`, `Nimble`, `Roll…` — on foot
 - `Guns`, `Blows` — damage, rate, reach and ammunition of each
 
-What is in the way is in `Road.cs`, how good the bot is in `Brain.cs`; the tests let it play itself. How bright it is: the top of `Resources/Shoulder/Shoulder.cginc`.
+What is in the way is in `Road.cs`, how good the bot is in `Brain.cs`; the tests let it play itself. How bright it is: the top of `Resources/HardShoulder/Shoulder.cginc`.
 
 ## Tune Double Time
 All in `Scenarios/DoubleTime/Sim/Rules.cs`:
@@ -3141,7 +3141,7 @@ How many rounds a room has, what is in it and what its chests are worth is in `R
 
 ## Tune No Picnic
 
-Everything is in `Scenarios/NoPicnic/Sim/Rules.cs`: how long it lasts, sugar, lunch, every tower (`guns`) and every bug (`breeds`). What comes by itself, and when, is in `Come()` in `Game.cs`; what the bot builds, in which order, at the top of `Brain.cs`. Colours of the lawn are in `PicnicLawn.shader`, those of everything else in `PicnicLook.cs`, and how strong pencil, paper and outlines are in `PicnicFilm.shader`. After changing a model in `Mockups/NoPicnic/models.js`, run `node Art/Picnic/bake.js`.
+Everything is in `Scenarios/NoPicnic/Sim/Rules.cs`: how long it lasts, sugar, lunch, every tower (`guns`) and every bug (`breeds`). What comes by itself, and when, is in `Come()` in `Game.cs`; what the bot builds, in which order, at the top of `Brain.cs`. Colours of the lawn are in `PicnicLawn.shader`, those of everything else in `PicnicLook.cs`, and how strong pencil, paper and outlines are in `PicnicFilm.shader`. After changing a model in `Mockups/NoPicnic/models.js`, run `node Art/NoPicnic/bake.js`.
 
 ## Tune Moon Race
 All in `Scenarios/MoonRace/Sim/Rules.cs`:
@@ -3233,7 +3233,7 @@ All in `Scenarios/ShortCircuit/Sim/Rules.cs`:
 - `Cat…`, `DizzyFor`, `SafeFor`, `Ball…` — what gets in the way
 - `Far`, `FetchFor` — how far off the track you can go, and how long it takes to be put back
 
-Where the tracks run is in `Track.cs`, and a second time in `Art/Rc/sets.py`: the places are pictures, so [take them again](Art/Rc/README.md) after moving anything. How good the bot is, is in `Brain.cs`; the tests let it race itself.
+Where the tracks run is in `Track.cs`, and a second time in `Art/ShortCircuit/sets.py`: the places are pictures, so [take them again](Art/ShortCircuit/README.md) after moving anything. How good the bot is, is in `Brain.cs`; the tests let it race itself.
 
 ## Tune The Handoff
 To try it at once: **Tools → 1v1 Arena → Next Round Is The Handoff** in Unity. Then all in `Scenarios/TheHandoff/Sim/Rules.cs`:

@@ -18,12 +18,12 @@ namespace Chute
         public ChuteAir(Transform root)
         {
             sky = ChuteLook.New("sky", "ChuteSky");
-            Picture(sky, "_MainTex", "Chute/Ground");
-            Picture(sky, "_Near", "Chute/Grass");
+            Picture(sky, "_MainTex", "GoldenParachute/Ground");
+            Picture(sky, "_Near", "GoldenParachute/Grass");
             ChuteLook.Mesh("Sky", root, Keep(Ball()), sky);
             var cloud = ChuteLook.New("cloud", "ChuteCloud");
-            Picture(cloud, "_MainTex", "Aces/Puffs0");
-            Picture(cloud, "_Under", "Aces/Puffs1");
+            Picture(cloud, "_MainTex", "AceHigh/Puffs0");
+            Picture(cloud, "_Under", "AceHigh/Puffs1");
             ChuteLook.Mesh("Clouds", root, Keep(Clouds()), cloud);
             ChuteLook.Mesh("Wind", root, Keep(Wind()), ChuteLook.New("wind", "ChuteWind"));
         }
