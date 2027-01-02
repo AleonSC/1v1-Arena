@@ -9,7 +9,7 @@
     <LangVersion>9.0</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <NoWarn>CS0169;CS0649</NoWarn>
-    <P>..\..\Assets\Scripts\Scenarios\Posts\</P>
+    <P>..\..\Assets\Scripts\Scenarios\PostHaste\</P>
   </PropertyGroup>
 
   <ItemGroup>

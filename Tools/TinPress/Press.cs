@@ -13,7 +13,7 @@ using UnityEngine;
 
 namespace Tin
 {
-    /// <summary>In the game this one draws (Scenarios/Tin/TinStage.cs).</summary>
+    /// <summary>In the game this one draws (Scenarios/KickTheCan/TinStage.cs).</summary>
     public sealed class TinStage
     {
         public TextWriter Out = TextWriter.Null;

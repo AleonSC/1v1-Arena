@@ -8,7 +8,7 @@
     <LangVersion>9.0</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Root>$(MSBuildThisFileDirectory)../../</Root>
-    <Curse>$(Root)Assets/Scripts/Scenarios/Curse/</Curse>
+    <Curse>$(Root)Assets/Scripts/Scenarios/TheCurse/</Curse>
   </PropertyGroup>
 
   <ItemGroup>

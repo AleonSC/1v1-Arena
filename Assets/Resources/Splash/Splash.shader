@@ -1,5 +1,5 @@
 // Ink on paper: flat colours, and dots on some of them. The mesh has everything in the order it was drawn, each part a hair nearer
-// than the one before (Splash/Sheet.cs). Drawn twice: first all the parts, then whatever must stay inside its own part, which is only
+// than the one before (SplashPage/Sheet.cs). Drawn twice: first all the parts, then whatever must stay inside its own part, which is only
 // let through where that part is what shows (_Test: 3 is Equal).
 Shader "Splash/Ink"
 {

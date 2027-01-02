@@ -1,7 +1,7 @@
 """The golden monkey, as a formula: how far any spot is from its surface, and what it is made of there.
 
 y is up, the foot stands on 0. It looks both ways: whoever sits at either end sees its face, so only z >= 0 is described.
-The foot and the body have to fit Statue* in Assets/Scripts/Scenarios/Push/Sim/Rules.cs.
+The foot and the body have to fit Statue* in Assets/Scripts/Scenarios/Pushover/Sim/Rules.cs.
 """
 import numpy as np
 from scipy import ndimage

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Den.Sim
 {
-    /// <summary>What somebody without a floor is up to (see Chute/ChuteView.cs).</summary>
+    /// <summary>What somebody without a floor is up to (see GoldenParachute/ChuteView.cs).</summary>
     public struct Faller
     {
         public enum Way { Spread, Lunge, Roll, Tumble, Tug, Hang, Stuck, Stand }

@@ -1,4 +1,4 @@
-// Everything in Wizard Duel that is light, fire or smoke. Scripts/Scenarios/Wizard/SpellGlow.cs builds the mesh, facing
+// Everything in Wizard Duel that is light, fire or smoke. Scripts/Scenarios/WizardDuel/SpellGlow.cs builds the mesh, facing
 // the camera. Light adds to what's behind it, smoke covers it: both go
 // through the same blend.
 Shader "Arena/Wizard Glow"

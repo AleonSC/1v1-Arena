@@ -12,7 +12,7 @@ pip install bpy==5.3.1 numpy scipy pillow xatlas
 | The wallpapers, or the pattern of the lava (`textures.py`) | `python3 textures.py Stars Leaves Flow` | seconds |
 | The menu's picture (`menu.py`) | `python3 menu.py`, then `python3 ../Den/tv.py covers` | minutes |
 | The house, or furniture that never moves (`house.py`, `things.py`) | the steps below | 10 minutes on 4 cores |
-| The floor plan (`Lava/Sim/House.cs`) | in Unity: **Tools → 1v1 Arena → Write Lava Layout For Blender**, then the steps | |
+| The floor plan (`TheFloorIsLava/Sim/House.cs`) | in Unity: **Tools → 1v1 Arena → Write Lava Layout For Blender**, then the steps | |
 
 ```
 python3 light.py build

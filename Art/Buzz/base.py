@@ -23,7 +23,7 @@ HEIST = masked.HEIST
 OUT = os.path.join(os.path.dirname(HEIST), 'Buzz')  # what every map uses
 kit.OUT = OWN = os.path.join(OUT, MAP)              # what only this one does
 os.makedirs(OWN, exist_ok=True)
-SIM = os.path.join(kit.ROOT, 'Assets', 'Scripts', 'Scenarios', 'Buzz', 'Sim')
+SIM = os.path.join(kit.ROOT, 'Assets', 'Scripts', 'Scenarios', 'BuzzOff', 'Sim')
 COURSE = os.path.join(SIM, (MAP or 'House') + '.cs')
 masked.FINE = 1.0
 

@@ -63,7 +63,7 @@ float4 Beside(float4 clip, float4 ahead, float side, float pixels)
     return clip;
 }
 
-// A body bent by its bones. See Loops/Figure.cs.
+// A body bent by its bones. See Again/Figure.cs.
 float4x4 _Bones[15];
 void Bend(inout float3 p, inout float3 n, float2 two, float share)
 {

@@ -21,7 +21,7 @@ Whoever shoots first has the blaster (red in the pictures), and each wears their
 The film without Unity: `Tools/FoamIntro/film.sh intro.mp4` (some minutes). A fourth number 1 starts with blue. It looks a
 little different from the game: no videotape look, no wind.
 
-To change it, all in `Assets/Scripts/Scenarios/Foam/`:
+To change it, all in `Assets/Scripts/Scenarios/SoldSeparately/`:
 
 - `FoamFilm.cs`: each shot's length (in bars of the music), the camera, and what both players do. The warm-up is the game
   itself, fed the button presses and the stick.

@@ -1,4 +1,4 @@
-// Everything made of light in Saber Duel: blades, streaks, sparks, waves. Scripts/Scenarios/Saber/SaberGlow.cs builds
+// Everything made of light in Saber Duel: blades, streaks, sparks, waves. Scripts/Scenarios/SaberDuel/SaberGlow.cs builds
 // the mesh. Adds to what's behind it, and goes past 1 where it should bloom.
 Shader "Arena/Saber Glow"
 {

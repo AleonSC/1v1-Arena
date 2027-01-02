@@ -10,7 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Press.cs;Hud.cs;Menu.cs;$(Root)Tools/Tests/Unity.cs" />
-    <Compile Include="$(Root)Assets/Scripts/Scenarios/Fair/Sim/**/*.cs;$(Root)Assets/Scripts/Scenarios/Fair/FairPose.cs;$(Root)Assets/Scripts/Scenarios/Fair/FairShow.cs;$(Root)Assets/Scripts/Scenarios/Fair/FairFolk.cs;$(Root)Assets/Scripts/Scenarios/Fair/FairLook.cs;$(Root)Assets/Scripts/Scenarios/Fair/FairHud.cs" />
+    <Compile Include="$(Root)Assets/Scripts/Scenarios/PopEm/Sim/**/*.cs;$(Root)Assets/Scripts/Scenarios/PopEm/FairPose.cs;$(Root)Assets/Scripts/Scenarios/PopEm/FairShow.cs;$(Root)Assets/Scripts/Scenarios/PopEm/FairFolk.cs;$(Root)Assets/Scripts/Scenarios/PopEm/FairLook.cs;$(Root)Assets/Scripts/Scenarios/PopEm/FairHud.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>
 </Project>

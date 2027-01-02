@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Den.Sim
 {
-    /// <summary>Somebody who drives a robot from outside the box (see Scrap/ScrapView.cs). In their own space, on the ground they stand on.</summary>
+    /// <summary>Somebody who drives a robot from outside the box (see SpareParts/ScrapView.cs). In their own space, on the ground they stand on.</summary>
     public struct Driver
     {
         /// <summary>Any clock, a little different for each.</summary>

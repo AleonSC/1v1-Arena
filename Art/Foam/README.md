@@ -17,6 +17,6 @@ After a new menu picture, run `python3 Art/Den/tv.py covers` for the one on the 
 - `work/` (not in git) keeps what's in between.
 - **Names count:** a part is called `Which_Material`. `FoamView.cs` moves `Drum`, `Dart0` to `Dart9`, `Trigger` and `Slide` of the blaster, and `Swing0`, `Swing1` and `Duck` of the yard. `FoamLook.cs` knows the materials by their names.
 - **Colours** are in the vertices. Their alpha says how open to the sky a spot is, which `models.py` works out; on leaves it says how far they sway. The mats are white and get their player's colour in the game.
-- **Sizes** are the game's, in metres, for kids 1.3 of them high. How far apart the mats lie and where the fence stands is in `base.py` and in `Scenarios/Foam/Sim/Rules.cs`: change both.
+- **Sizes** are the game's, in metres, for kids 1.3 of them high. How far apart the mats lie and where the fence stands is in `base.py` and in `Scenarios/SoldSeparately/Sim/Rules.cs`: change both.
 - The grass, the sky and the water have no files: `FoamLook.cs` and the shaders in `Resources/Foam` make them. The way to the sun is in `Foam.cginc`, `FoamLook.cs`, `Den/DenStage.cginc` (`InYard`) and `menu.py`.
 - If you move the eye or red in `menu.py`, `Shootout` in `Core/GameArt.cs` has to know where the muzzle is: the darts in the picture start there.

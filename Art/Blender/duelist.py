@@ -1,6 +1,6 @@
 """The two duelists: a hooded one in black with a mask and a cape, and a bareheaded one in pale robes.
 
-They stand with their arms half down. Bones sit exactly where Assets/Scripts/Scenarios/Saber/Duelist.cs bends them:
+They stand with their arms half down. Bones sit exactly where Assets/Scripts/Scenarios/SaberDuel/Duelist.cs bends them:
 keep the lengths below in step with Figure.cs.
 """
 import math

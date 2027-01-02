@@ -4,7 +4,7 @@ The bends are read from Sim/Course.cs, and where the sun is and what colour the 
 and the game can't tell different stories. What only Blender needs to know is in here.
 """
 import math, os, re
-SCRIPTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Scripts', 'Scenarios', 'Skate')
+SCRIPTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Scripts', 'Scenarios', 'ThinIce')
 NOW = os.environ.get('SKATE_MAP', 'canal').lower()
 
 # dim: the sky lights the ground less than it looks, where lamps have to matter. lamp, bulb: watts. sun: how strong, and its colour.
