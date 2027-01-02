@@ -1,4 +1,4 @@
-"""The hall they fight in: a dark gothic nave with aisles, to the measures in Assets/Scripts/Scenarios/Wizard/Spells.cs.
+"""The hall they fight in: a dark gothic nave with aisles, to the measures in Assets/Scripts/Scenarios/WizardDuel/Spells.cs.
 
 All in Unity's axes: x across, y up, z along. Player 1's end is at -z. Everything still is one mesh, "Hall", with the light
 that never changes baked into HallLight.png: moonlight in red, candles in green, how open a spot is in blue, the first two as

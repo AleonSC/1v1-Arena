@@ -7,7 +7,7 @@ using Foam;
 using UnityEngine;
 
 /// <summary>
-/// The game's film before the first turn (Scenarios/Foam/FoamFilm.cs), written down without Unity: frames.json for models.py and
+/// The game's film before the first turn (Scenarios/SoldSeparately/FoamFilm.cs), written down without Unity: frames.json for models.py and
 /// see.js, and FoamFilmSound's sound.wav. dotnet run -- [folder] [who begins: 0 red, 1 blue]
 /// </summary>
 public static class Intro

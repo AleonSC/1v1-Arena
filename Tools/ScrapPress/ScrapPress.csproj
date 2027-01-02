@@ -6,7 +6,7 @@
     <LangVersion>9.0</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Root>$(MSBuildThisFileDirectory)../../</Root>
-    <Scrap>$(Root)Assets/Scripts/Scenarios/Scrap/</Scrap>
+    <Scrap>$(Root)Assets/Scripts/Scenarios/SpareParts/</Scrap>
     <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067;CS8632</NoWarn>
   </PropertyGroup>
   <ItemGroup>

@@ -1,5 +1,5 @@
 // Makes a picture of the light in The Curse (see CurseLit.shader): a home video from 1995, at three in the morning, pushed
-// until there is more grain than picture. Scripts/Scenarios/Curse/CurseTape.cs runs it.
+// until there is more grain than picture. Scripts/Scenarios/TheCurse/CurseTape.cs runs it.
 Shader "Hidden/Curse Tape"
 {
     Properties { _MainTex ("Light", 2D) = "black" {} }

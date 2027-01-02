@@ -6,12 +6,12 @@
     <LangVersion>9.0</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Root>$(MSBuildThisFileDirectory)../../</Root>
-    <Picnic>$(Root)Assets/Scripts/Scenarios/Picnic/</Picnic>
+    <Picnic>$(Root)Assets/Scripts/Scenarios/NoPicnic/</Picnic>
     <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067;CS8632</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs;$(Root)Tools/ApexPress/Stand.cs;$(Root)Tools/ApexPress/Write.cs;$(Root)Tools/Tests/Unity.cs;$(Root)Assets/Scripts/Core/PostFx.cs;$(Root)Assets/Scripts/Core/Net/Sim/*.cs" />
-    <Compile Include="$(Picnic)*.cs;$(Picnic)Sim/*.cs;$(Root)Assets/Scripts/Core/Scenario.cs;$(Root)Assets/Scripts/Core/Briefing.cs;$(Root)Assets/Scripts/Scenarios/Siege/Sim/*.cs;$(Root)Assets/Scripts/Scenarios/Racing/Procedural/Synth.cs" Exclude="$(Picnic)PicnicType.cs" />
+    <Compile Include="$(Picnic)*.cs;$(Picnic)Sim/*.cs;$(Root)Assets/Scripts/Core/Scenario.cs;$(Root)Assets/Scripts/Core/Briefing.cs;$(Root)Assets/Scripts/Scenarios/CastleSiege/Sim/*.cs;$(Root)Assets/Scripts/Scenarios/ApexRush/Procedural/Synth.cs" Exclude="$(Picnic)PicnicType.cs" />
     <PackageReference Include="NUnit" Version="3.14.0" />
   </ItemGroup>
 </Project>

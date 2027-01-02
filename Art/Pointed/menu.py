@@ -19,7 +19,7 @@ for i, (who, place) in enumerate([('seeker', None), ('hider', '-3,16,30,22'), ('
     picture.resize((720, 720), Image.NEAREST).save(os.path.join(INTO, f'Menu{i}.png'), optimize=True)  # a dot of the game is two
 
 # The cursor, from the same drawing as the big one
-text = open(os.path.join(ROOT, 'Assets/Scripts/Scenarios/Pointed/HallShape.cs'), encoding='utf-8').read()
+text = open(os.path.join(ROOT, 'Assets/Scripts/Scenarios/PointedOut/HallShape.cs'), encoding='utf-8').read()
 rows = re.findall(r'"([ Xo]+)"', re.search(r'Arrow = \{(.*?)\}', text).group(1))
 cursor = Image.new('RGBA', (11, len(rows)))
 for y, row in enumerate(rows):

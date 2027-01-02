@@ -1,12 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Films Zombie Survival's intro: the game's own code draws it (Assets/Scripts/Scenarios/Zombies/Film), and see.js does what it says, with the game's own shaders. -->
+  <!-- Films Zombie Survival's intro: the game's own code draws it (Assets/Scripts/Scenarios/ZombieSurvival/Film), and see.js does what it says, with the game's own shaders. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Root>$(MSBuildThisFileDirectory)../../</Root>
-    <Zombies>$(Root)Assets/Scripts/Scenarios/Zombies/</Zombies>
+    <Zombies>$(Root)Assets/Scripts/Scenarios/ZombieSurvival/</Zombies>
     <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067;CS8632</NoWarn>
   </PropertyGroup>
   <ItemGroup>

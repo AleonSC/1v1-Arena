@@ -2,7 +2,7 @@
 eyes under a pointed hood.
 
 Bodies, hands, boots and belts come from the duelists of Saber Duel (Art/Blender/duelist.py), as they are bent by the same
-kind of code: Assets/Scripts/Scenarios/Wizard/Caster.cs. What hangs has chains of bones called name_chain_link.
+kind of code: Assets/Scripts/Scenarios/WizardDuel/Caster.cs. What hangs has chains of bones called name_chain_link.
 """
 import math
 import numpy as np

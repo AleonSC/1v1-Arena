@@ -12,7 +12,7 @@ from base import *
 from mathutils import noise
 from PIL import Image
 
-SOURCE = os.path.join(kit.ROOT, 'Assets', 'Scripts', 'Scenarios', 'Aces', 'Sim', 'World.cs')
+SOURCE = os.path.join(kit.ROOT, 'Assets', 'Scripts', 'Scenarios', 'AceHigh', 'Sim', 'World.cs')
 SEA = 1100.0  # half the map
 ROCK, LEAF, BUILT = 0.0, 1.0, 0.5
 STONE = [(0.76, 0.71, 0.62), (0.68, 0.64, 0.58), (0.83, 0.77, 0.66)]

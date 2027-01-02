@@ -19,7 +19,7 @@ root = here.parent.parent
 out_ = root / 'Assets' / 'Resources' / 'Quiet'
 Things = ['case', 'messy', 'table', 'chair', 'ladder', 'globe', 'clock', 'bust', 'cart', 'desk', 'book', 'bell', 'alarm', 'stapler', 'plane']
 People = ['kid', 'her']
-# In the order of Snd in Quiet/Sim/Match.cs, and then what the clock says at midnight
+# In the order of Snd in QuietPlease/Sim/Match.cs, and then what the clock says at midnight
 Words = ['tap', 'stomp', 'creak', 'hh', 'hh', 'gasp', 'slip', 'stamp', 'ding', 'ring', 'clack', 'fft', 'tick', 'here', 'tick', 'tock', 'jingle', 'hmm', 'shhh', 'dong']
 Tell = """TRUE! nervous, very, very dreadfully nervous I had been and am; but why will you say that I am mad? The disease had sharpened my senses, not destroyed, not dulled them. Above all was the sense of hearing acute. I heard all things in the heaven and in the earth. Hearken! and observe how healthily, how calmly, I can tell you the whole story. Now, I say, there came to my ears a low, dull, quick sound, such as a watch makes when enveloped in cotton. I knew that sound well, too. It grew quicker and quicker, and louder and louder every instant. I kept quite still and said nothing. For a whole hour I did not move a muscle, and in the meantime I did not hear him lie down. He was still sitting up in the bed listening. I refrained and kept still. I scarcely breathed.""".split()
 font = lambda size: ImageFont.truetype(str(root / 'Assets/Resources/Fonts/SpecialElite-Regular.ttf'), size)

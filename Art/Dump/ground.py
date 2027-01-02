@@ -3,7 +3,7 @@ incinerator. pit.py makes the model out of it; where the loose heaps go comes fr
 import os, re
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
-PIT = os.path.join(HERE, '..', '..', 'Assets', 'Scripts', 'Scenarios', 'Dump', 'Sim', 'Pit.cs')
+PIT = os.path.join(HERE, '..', '..', 'Assets', 'Scripts', 'Scenarios', 'DumpsterDive', 'Sim', 'Pit.cs')
 HALF_X, HALF_Z, CORNER, WALL = 21.0, 16.0, 6.0, 7.0
 
 

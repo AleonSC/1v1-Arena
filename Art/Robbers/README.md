@@ -7,7 +7,7 @@ pip install bpy==5.3.1 numpy scipy pillow
 python3 pack.py
 ```
 
-- **Walls and furniture** are in `Assets/Scripts/Scenarios/Robbers/Sim/House.cs` a second time, as what you bump into and can't see through. Move something in one, move it in the other.
+- **Walls and furniture** are in `Assets/Scripts/Scenarios/RobbersAndRobbers/Sim/House.cs` a second time, as what you bump into and can't see through. Move something in one, move it in the other.
 - **Shaders:** `RobbersInk.shader` writes down for every dot which colour it has, whether it's seen, whose light falls on it and what it belongs to. `RobbersPage.shader` paints that: gouache, violet where you can't see, and the ink line.
 - **Lettering:** Fontdiner Swanky (Apache licence, next to it in `Resources/Fonts/`).
 - **Pictures without Unity:** `Tools/RobbersPress`, needs what `Tools/ApexPress/draw.js` says. The menu's picture, `Resources/Robbers/Menu.png`, is one of them:

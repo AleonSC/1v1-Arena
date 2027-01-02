@@ -6,7 +6,7 @@
     <LangVersion>9.0</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Root>$(MSBuildThisFileDirectory)../../</Root>
-    <Wheels>$(Root)Assets/Scripts/Scenarios/Wheels/</Wheels>
+    <Wheels>$(Root)Assets/Scripts/Scenarios/SmallWheels/</Wheels>
     <NoWarn>$(NoWarn);CS0169;CS0649;CS0414;CS0067;CS8632</NoWarn>
   </PropertyGroup>
   <ItemGroup>

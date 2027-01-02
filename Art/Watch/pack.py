@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np, OpenEXR
 from scipy import ndimage as nd
 from PIL import Image
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..'); WORK = os.environ.get('WATCH_WORK', '/tmp/watch'); OUT = os.path.join(ROOT, 'Assets/Resources/Watch'); CODE = os.path.join(ROOT, 'Assets/Scripts/Scenarios/Watch/WatchBoxes.cs')
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..'); WORK = os.environ.get('WATCH_WORK', '/tmp/watch'); OUT = os.path.join(ROOT, 'Assets/Resources/Watch'); CODE = os.path.join(ROOT, 'Assets/Scripts/Scenarios/YouWatchIt/WatchBoxes.cs')
 GAP, MORE, EDGE = 16, 320, 44  # rows between the two halves; how far round a piece of the room the glow is worked out; how wide its edges fade
 RIVALS = ['pick0', 'pick1', 'pick2', 'lift', 'watch', 'gone', 'out']
 

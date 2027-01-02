@@ -1,5 +1,5 @@
 // Takes the room of Small Wheels out of its mockup (Art/Wheels/source) for Unity: every picture that is painted there, and the shapes of
-// everything but the tops, which Assets/Scripts/Scenarios/Wheels/WheelsRoom.cs makes itself from the course in Sim/Park.cs.
+// everything but the tops, which Assets/Scripts/Scenarios/SmallWheels/WheelsRoom.cs makes itself from the course in Sim/Park.cs.
 //   node bake.js <three.min.js, r128: npm pack three@0.128.0>
 // Needs Playwright with Chromium. Writes to Assets/Resources/Wheels: *.jpg and *.png, and Models.bytes, read by WheelsLook.cs:
 //   how many shapes there are, and for each one: its name and its picture's (a byte for how long, then letters), a byte of flags (1 doesn't

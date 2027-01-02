@@ -1,5 +1,5 @@
 """The three places the cars race in, and the workbench they are chosen on, without anything that moves: see pack.py, which takes the pictures.
-Where the track goes and what is on it is what the game says: Assets/Scripts/Scenarios/Rc/Sim/Track.cs. The rest comes from the mock-up (Art/Rc/source)."""
+Where the track goes and what is on it is what the game says: Assets/Scripts/Scenarios/ShortCircuit/Sim/Track.cs. The rest comes from the mock-up (Art/Rc/source)."""
 import math, os, sys
 import bpy, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../..'); sys.path.insert(0, os.path.join(ROOT, 'Art/Rc/source'))
